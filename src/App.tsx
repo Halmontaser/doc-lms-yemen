@@ -6,6 +6,7 @@ import { AcceptInvite } from './pages/AcceptInvite';
 import { StudentOnboarding } from './components/StudentOnboarding';
 import { GamificationOverlay } from './components/GamificationOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { DemoQuiz } from './components/DemoQuiz';
 import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -43,6 +44,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 function AppContent() {
   return (
     <Routes>
+      <Route path="/demo" element={<DemoQuiz />} />
       <Route path="/auth" element={<AuthPage />} />
       <Route path="/accept-invite" element={<AcceptInvite />} />
       <Route 
@@ -69,3 +71,4 @@ export default function App() {
     </ErrorBoundary>
   );
 }
+

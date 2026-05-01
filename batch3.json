@@ -1,0 +1,67 @@
+{
+  "adab12p1": {
+    "subject": "الأدب والنصوص والنقد",
+    "subject_code": "adab12",
+    "grade": 12,
+    "term": 1,
+    "units": [
+      {
+        "unit_name": "المحتويات",
+        "unit_code": "u1",
+        "start_page": 9,
+        "end_page": 125,
+        "uterm": null,
+        "lessons": [
+          { "lesson_name": "الأدب في العصرين المملوكي والعثماني", "lesson_code": "u1l1", "start_page": 9, "end_page": 12 },
+          { "lesson_name": "وصف الربيع", "lesson_code": "u1l2", "start_page": 13, "end_page": 17 },
+          { "lesson_name": "الأدب اليمني في العهد العثماني (945-1337هـ)", "lesson_code": "u1l3", "start_page": 18, "end_page": 24 },
+          { "lesson_name": "مدخل إلى الأدب في العصر الحديث", "lesson_code": "u1l4", "start_page": 25, "end_page": 29 },
+          { "lesson_name": "مدرسة الإحياء ( الكلاسيكية )", "lesson_code": "u1l5", "start_page": 30, "end_page": 35 },
+          { "lesson_name": "دمع وشوق", "lesson_code": "u1l6", "start_page": 36, "end_page": 42 },
+          { "lesson_name": "الشَّهِيدِ عُمَر المُخْتَار", "lesson_code": "u1l7", "start_page": 43, "end_page": 49 },
+          { "lesson_name": "فداءً لمثواك", "lesson_code": "u1l8", "start_page": 50, "end_page": 57 },
+          { "lesson_name": "المدرسة الرومانسية", "lesson_code": "u1l9", "start_page": 58, "end_page": 61 },
+          { "lesson_name": "الأمل الجسور", "lesson_code": "u1l10", "start_page": 62, "end_page": 67 },
+          { "lesson_name": "المدرسة الواقعية", "lesson_code": "u1l11", "start_page": 68, "end_page": 70 },
+          { "lesson_name": "كَفْرُ قَاسِمْ", "lesson_code": "u1l12", "start_page": 71, "end_page": 78 },
+          { "lesson_name": "أدب الثورات العربية", "lesson_code": "u1l13", "start_page": 79, "end_page": 84 },
+          { "lesson_name": "أدب المقاومة والجهاد", "lesson_code": "u1l14", "start_page": 85, "end_page": 92 },
+          { "lesson_name": "الشعر اليمني والقضية الفلسطينية", "lesson_code": "u1l15", "start_page": 93, "end_page": 97 },
+          { "lesson_name": "بشرى النبوة", "lesson_code": "u1l16", "start_page": 98, "end_page": 105 },
+          { "lesson_name": "مقدمة عن النقد الأدبي", "lesson_code": "u1l17", "start_page": 106, "end_page": 112 },
+          { "lesson_name": "التجربة الشعرية", "lesson_code": "u1l18", "start_page": 113, "end_page": 118 },
+          { "lesson_name": "القصة", "lesson_code": "u1l19", "start_page": 119, "end_page": 121 },
+          { "lesson_name": "النص المسرحي", "lesson_code": "u1l20", "start_page": 122, "end_page": 124 },
+          { "lesson_name": "المقالة", "lesson_code": "u1l21", "start_page": 125, "end_page": 125 }
+        ],
+        "exercises": [],
+        "assessments": []
+      }
+    ],
+    "slug": "adab12p1"
+  },
+  "ar7p2": {
+    "subject": "لغتي العربية",
+    "subject_code": "ar7",
+    "grade": 7,
+    "term": 2,
+    "units": [
+      {
+        "unit_name": "الْوَحْدَةُ الثَّالِثَةَ عَشْرَةَ: الْهُوِيَّةُ الإِيمَانِيَّةُ",
+        "unit_code": "u1",
+        "start_page": 9,
+        "end_page": 23,
+        "lessons": [
+          { "lesson_name": "الْعِبَادَةُ الْحَقَّةُ (قِرَاءَةُ)", "lesson_code": "u1l1", "start_page": 10, "end_page": 14 },
+          { "lesson_name": "النَّحْوُ ( النَّكِرَةُ وَالْمَعْرِفَةُ)", "lesson_code": "u1l2", "start_page": 15, "end_page": 19 },
+          { "lesson_name": "تَطْبِيقَاتُ إِمْلَائِيَّةٌ", "lesson_code": "u1l3", "start_page": 20, "end_page": 22 }
+        ],
+        "exercises": [],
+        "assessments": [
+          { "assessment_name": "تقويمُ الْوَحْدَةِ الثَّالِثَةَ عَشْرَةَ", "start_page": 23, "end_page": 23 }
+        ]
+      }
+    ],
+    "slug": "ar7p2"
+  }
+}

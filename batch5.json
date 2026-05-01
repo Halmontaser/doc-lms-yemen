@@ -1,0 +1,32 @@
+{
+  "bioearth10": {
+    "subject": "علم الأحياء وعلم الأرض",
+    "subject_code": "bioearth10",
+    "grade": 10,
+    "term": 3,
+    "units": [
+      {
+        "unit_name": "الوحدة الأولى : مظاهر الحياة",
+        "unit_code": "u1",
+        "lessons": [
+          { "lesson_name": "مظاهر الحياة", "lesson_code": "u1l1", "html_path": "10th\\biology_10th\\clean\\bioearth10u1l1.html" }
+        ]
+      }
+    ]
+  },
+  "chem10": {
+    "subject": "الكيمياء",
+    "subject_code": "chem10",
+    "grade": 10,
+    "term": 3,
+    "units": [
+      {
+        "unit_name": "الوحدة الثانية : لمحة تاريخية عن تطور مفهوم الذرة",
+        "unit_code": "u2",
+        "lessons": [
+          { "lesson_name": "تطور مفهوم الذرة", "lesson_code": "u2l1", "html_path": "10th\\chemistry_10th\\clean\\chem10u2l1.html" }
+        ]
+      }
+    ]
+  }
+}

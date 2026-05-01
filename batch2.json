@@ -1,0 +1,111 @@
+{
+  "adab10": {
+    "subject": "الأدب والنصوص والبلاغة",
+    "subject_code": "adab10",
+    "grade": 10,
+    "term": 3,
+    "units": [
+      {
+        "unit_name": "الفصل الدراسي الأول",
+        "unit_code": "u1",
+        "start_page": 11,
+        "end_page": 61,
+        "uterm": 1,
+        "lessons": [
+          { "lesson_name": "الأدب في العصر الجاهلي", "lesson_code": "u1l1", "start_page": 11, "end_page": 15 },
+          { "lesson_name": "المعلقات", "lesson_code": "u1l2", "start_page": 16, "end_page": 19 },
+          { "lesson_name": "خصائص الشعر الجاهلي", "lesson_code": "u1l3", "start_page": 20, "end_page": 21 },
+          { "lesson_name": "خيل وليل", "lesson_code": "u1l4", "start_page": 22, "end_page": 26 },
+          { "lesson_name": "من لامية العرب", "lesson_code": "u1l5", "start_page": 27, "end_page": 31 },
+          { "lesson_name": "النثر في العصر الجاهلي", "lesson_code": "u1l6", "start_page": 32, "end_page": 35 },
+          { "lesson_name": "علم البلاغة", "lesson_code": "u1l7", "start_page": 36, "end_page": 38 },
+          { "lesson_name": "التشبيه", "lesson_code": "u1l8", "start_page": 39, "end_page": 43 },
+          { "lesson_name": "التشبيه التمثيلي والتشبيه الضمني", "lesson_code": "u1l9", "start_page": 44, "end_page": 47 },
+          { "lesson_name": "الاستعارة التصريحية", "lesson_code": "u1l10", "start_page": 48, "end_page": 50 },
+          { "lesson_name": "الاستعارة المكنية", "lesson_code": "u1l11", "start_page": 51, "end_page": 53 },
+          { "lesson_name": "المجاز المرسل", "lesson_code": "u1l12", "start_page": 54, "end_page": 60 },
+          { "lesson_name": "الكناية", "lesson_code": "u1l13", "start_page": 61, "end_page": 61 }
+        ],
+        "exercises": [],
+        "assessments": []
+      },
+      {
+        "unit_name": "الفصل الدراسي الثاني",
+        "unit_code": "u2",
+        "start_page": 68,
+        "end_page": 131,
+        "uterm": 2,
+        "lessons": [
+          { "lesson_name": "عصر صدر الإسلام", "lesson_code": "u2l1", "start_page": 68, "end_page": 72 },
+          { "lesson_name": "آيات من سورة التوبة", "lesson_code": "u2l2", "start_page": 73, "end_page": 77 },
+          { "lesson_name": "أثر القرآن الكريم في اللغة والأدب", "lesson_code": "u2l3", "start_page": 78, "end_page": 82 },
+          { "lesson_name": "من البردة", "lesson_code": "u2l4", "start_page": 83, "end_page": 88 },
+          { "lesson_name": "من خطبة الوداع", "lesson_code": "u2l5", "start_page": 89, "end_page": 92 },
+          { "lesson_name": "في الجهاد", "lesson_code": "u2l6", "start_page": 93, "end_page": 97 },
+          { "lesson_name": "الأدب في العصر الأموي", "lesson_code": "u2l7", "start_page": 98, "end_page": 104 },
+          { "lesson_name": "النثر في العصر الأموي", "lesson_code": "u2l8", "start_page": 105, "end_page": 108 },
+          { "lesson_name": "رثاء الذات", "lesson_code": "u2l9", "start_page": 109, "end_page": 114 },
+          { "lesson_name": "السجع", "lesson_code": "u2l10", "start_page": 115, "end_page": 117 },
+          { "lesson_name": "الجناس", "lesson_code": "u2l11", "start_page": 118, "end_page": 122 },
+          { "lesson_name": "الطباق", "lesson_code": "u2l12", "start_page": 123, "end_page": 126 },
+          { "lesson_name": "المقابلة", "lesson_code": "u2l13", "start_page": 127, "end_page": 130 },
+          { "lesson_name": "التورية", "lesson_code": "u2l14", "start_page": 131, "end_page": 131 }
+        ],
+        "exercises": [],
+        "assessments": []
+      }
+    ],
+    "slug": "adab10"
+  },
+  "adab11": {
+    "subject": "الأدب والنصوص والبلاغة",
+    "subject_code": "adab11",
+    "grade": 11,
+    "term": 3,
+    "units": [
+      {
+        "unit_name": "الفصل الدراسي الأول",
+        "unit_code": "u1",
+        "start_page": 10,
+        "end_page": 58,
+        "uterm": 1,
+        "lessons": [
+          { "lesson_name": "الأدب في العصر العباسي الأول 132 - 334هـ", "lesson_code": "u1l1", "start_page": 10, "end_page": 14 },
+          { "lesson_name": "مدارس آيات", "lesson_code": "u1l2", "start_page": 15, "end_page": 21 },
+          { "lesson_name": "فتح عمورية", "lesson_code": "u1l3", "start_page": 22, "end_page": 29 },
+          { "lesson_name": "النثر في العصر العباسي الأول", "lesson_code": "u1l4", "start_page": 30, "end_page": 32 },
+          { "lesson_name": "علم العروض", "lesson_code": "u1l5", "start_page": 33, "end_page": 39 },
+          { "lesson_name": "مقدمة في علم المعاني", "lesson_code": "u1l6", "start_page": 40, "end_page": 41 },
+          { "lesson_name": "الأسلوب الخبري", "lesson_code": "u1l7", "start_page": 42, "end_page": 44 },
+          { "lesson_name": "الإنشاء وأقسامه", "lesson_code": "u1l8", "start_page": 45, "end_page": 49 },
+          { "lesson_name": "أساليب الإنشاء الطلبي", "lesson_code": "u1l9", "start_page": 50, "end_page": 58 }
+        ],
+        "exercises": [],
+        "assessments": []
+      },
+      {
+        "unit_name": "الفصل الدراسي الثاني",
+        "unit_code": "u2",
+        "start_page": 59,
+        "end_page": 118,
+        "uterm": 2,
+        "lessons": [
+          { "lesson_name": "الأدب في العصر العباسي الثاني 334 - 656هـ", "lesson_code": "u2l1", "start_page": 59, "end_page": 64 },
+          { "lesson_name": "عزم وانتصار", "lesson_code": "u2l2", "start_page": 65, "end_page": 72 },
+          { "lesson_name": "صبر وتضحية", "lesson_code": "u2l3", "start_page": 73, "end_page": 79 },
+          { "lesson_name": "النثر في العصر العباسي الثاني", "lesson_code": "u2l4", "start_page": 80, "end_page": 82 },
+          { "lesson_name": "المقامة البغدادية", "lesson_code": "u2l5", "start_page": 83, "end_page": 88 },
+          { "lesson_name": "العَصْرُ الأَنْدَلُسِي 92 - 897 هـ", "lesson_code": "u2l6", "start_page": 89, "end_page": 94 },
+          { "lesson_name": "في رثاء الأندلس", "lesson_code": "u2l7", "start_page": 95, "end_page": 100 },
+          { "lesson_name": "الأدب اليمني في العصر الوسيط", "lesson_code": "u2l8", "start_page": 101, "end_page": 108 },
+          { "lesson_name": "التقديم والتأخير", "lesson_code": "u2l9", "start_page": 109, "end_page": 113 },
+          { "lesson_name": "المساواة والإيجاز والإطناب", "lesson_code": "u2l10", "start_page": 114, "end_page": 117 },
+          { "lesson_name": "أسلوب القصر", "lesson_code": "u2l11", "start_page": 118, "end_page": 118 }
+        ],
+        "exercises": [],
+        "assessments": []
+      }
+    ],
+    "slug": "adab11"
+  }
+}

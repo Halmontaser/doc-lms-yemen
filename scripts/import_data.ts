@@ -127,7 +127,7 @@ async function run() {
   const typeMap = (types || []).reduce((acc, t) => ({ ...acc, [t.name]: t.id }), {});
 
   const activitiesToImport = [
-    {activity_id: 'a0f5c6ca-b6f4-45d6-ade9-7b31323e59fe', lesson_id: '5d5612e7-d5fe-42f6-a21f-6206c589271b', activity_type: 'embed', content: '{"embed_url":"/lessons/islamic8p1/u2l1.html"}', order_index: 0, title: 'الدرس الأول: الحكمة من خلق الإنسان'},
+    {activity_id: 'a0f5c6ca-b6f4-45d6-ade9-7b31323e59fe', lesson_id: '5d5612e7-d5fe-42f6-a21f-6206c589271b', activity_type: 'embed', content: '{"embed_url":"/static-courses/islamic8p1/u2l1.html"}', order_index: 0, title: 'الدرس الأول: الحكمة من خلق الإنسان'},
     // ... more activities
   ];
 

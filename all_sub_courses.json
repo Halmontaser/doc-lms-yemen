@@ -1,0 +1,2426 @@
+◇ injecting env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+[
+  {
+    "id": "cc3c51be-236c-4583-88f9-0a93a9438747",
+    "course_id": "7d6d44fd-d6bc-484a-a28c-ed4d8ca95659",
+    "title": "Algebra Foundations",
+    "slug": "algebra-foundations",
+    "img_url": null,
+    "metadata": {
+      "description": "Master Algebra Foundations with interactive lessons and practical exercises."
+    },
+    "order_index": 0,
+    "created_at": "2026-04-24T21:04:50.517323+00:00"
+  },
+  {
+    "id": "b2250b0f-7613-4805-9259-667a0bc841a6",
+    "course_id": "dd4f3d30-af94-482f-b864-6b0610446fd4",
+    "title": "لغتي العربية - الصف 8 - الترم 2",
+    "slug": "ara8p2",
+    "img_url": null,
+    "metadata": {
+      "slug": "ara8p2",
+      "term": 2,
+      "grade": 8,
+      "units": [
+        {
+          "uterm": null,
+          "lessons": [
+            {
+              "end_page": 13,
+              "start_page": 8,
+              "lesson_code": "u13l1",
+              "lesson_name": "المتقون (نصوص)"
+            },
+            {
+              "end_page": 17,
+              "start_page": 14,
+              "lesson_code": "u13l2",
+              "lesson_name": "النحو (النعت)"
+            },
+            {
+              "end_page": 21,
+              "start_page": 18,
+              "lesson_code": "u13l3",
+              "lesson_name": "الإملاء (التنوين)"
+            }
+          ],
+          "end_page": 22,
+          "exercises": [],
+          "unit_code": "u13",
+          "unit_name": "الوحدة الثالثة عشرة: الهوية الإيمانية",
+          "start_page": 8,
+          "assessments": [
+            {
+              "end_page": 22,
+              "start_page": 22,
+              "assessment_name": "تقويم الوحدة الثالثة عشرة"
+            }
+          ]
+        }
+      ],
+      "subject": "لغتي العربية",
+      "subject_code": "ara8"
+    },
+    "order_index": 62,
+    "created_at": "2026-04-26T11:24:05.909378+00:00"
+  },
+  {
+    "id": "d5697b34-34f9-4d83-a240-76b97eed1239",
+    "course_id": "9184e95d-b012-4018-bf9d-696b01d96882",
+    "title": "القراءة - الصف 10 - الترم 1",
+    "slug": "read10p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "read10p1",
+      "term": 1,
+      "grade": 10,
+      "subject": "القراءة",
+      "subject_code": "read10"
+    },
+    "order_index": 71,
+    "created_at": "2026-04-26T11:24:20.750579+00:00"
+  },
+  {
+    "id": "a60035f2-78a5-4aeb-bc80-f730663d20d9",
+    "course_id": "c91f1b30-f62a-4fb0-bb78-864faa03986f",
+    "title": "arabic_part2_9th - الصف 9 - الترم 1",
+    "slug": "ar9p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "ar9p1",
+      "term": 1,
+      "grade": 9,
+      "units": [
+        {
+          "lessons": [
+            {
+              "html_path": "9th\\ara9\\clean\\ar9u1l1.html",
+              "lesson_code": "u1l1",
+              "lesson_name": "الدرس 1"
+            },
+            {
+              "html_path": "9th\\ara9\\clean\\ar9u1l2.html",
+              "lesson_code": "u1l2",
+              "lesson_name": "الدرس 2"
+            }
+          ],
+          "unit_code": "u1",
+          "unit_name": "الوحدة 1"
+        }
+      ],
+      "subject": "اللغة العربية",
+      "subject_code": "ar9"
+    },
+    "order_index": 53,
+    "created_at": "2026-04-26T11:24:05.401007+00:00"
+  },
+  {
+    "id": "ee73e307-906a-4ef8-9678-ba398051dfe2",
+    "course_id": "c65e8dd6-f038-42cc-a3a2-29277fa7b3e6",
+    "title": "علم الأحياء وعلم الأرض - الصف 10 - الترم 3",
+    "slug": "bioearth10",
+    "img_url": null,
+    "metadata": {
+      "term": 3,
+      "grade": 10,
+      "units": [
+        {
+          "lessons": [
+            {
+              "html_path": "10th\\biology_10th\\clean\\bioearth10u1l1.html",
+              "lesson_code": "u1l1",
+              "lesson_name": "مظاهر الحياة"
+            }
+          ],
+          "unit_code": "u1",
+          "unit_name": "الوحدة الأولى : مظاهر الحياة"
+        }
+      ],
+      "subject": "علم الأحياء وعلم الأرض",
+      "subject_code": "bioearth10"
+    },
+    "order_index": 77,
+    "created_at": "2026-04-26T11:24:06.165511+00:00"
+  },
+  {
+    "id": "06d80f63-5b7c-4871-a1b5-94a49b006f23",
+    "course_id": "59b56d4c-5925-4a31-9229-3db062ab5621",
+    "title": "القرآن الكريم - الصف 11 - الترم 1",
+    "slug": "quran11p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "quran11p1",
+      "term": 1,
+      "grade": 11,
+      "subject": "القرآن الكريم"
+    },
+    "order_index": 2,
+    "created_at": "2026-04-26T11:24:19.47008+00:00"
+  },
+  {
+    "id": "103c1b17-5b69-4dc1-94fd-624e7a95cfc0",
+    "course_id": "7a4425d7-aeba-46d3-ab67-cfb17f9f8ef7",
+    "title": "التربية الوطنية - الصف 8 - الترم 1",
+    "slug": "ne8p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "ne8p1",
+      "term": 1,
+      "grade": 8,
+      "subject": "التربية الوطنية"
+    },
+    "order_index": 4,
+    "created_at": "2026-04-26T11:24:17.941318+00:00"
+  },
+  {
+    "id": "41a06e31-e36f-4d5d-912d-fd686bbfc75e",
+    "course_id": "267265e4-671a-4a01-9831-c6acc26c0efe",
+    "title": "العلوم - الصف 7 - الترم 2",
+    "slug": "sci7p2",
+    "img_url": null,
+    "metadata": {
+      "slug": "sci7p2",
+      "term": 2,
+      "grade": 7,
+      "subject": "العلوم"
+    },
+    "order_index": 17,
+    "created_at": "2026-04-26T11:24:21.781922+00:00"
+  },
+  {
+    "id": "47017e21-6b53-44cc-8ee4-e119d00c1758",
+    "course_id": "36ea166b-dd25-477d-aac6-8c7af849c476",
+    "title": "النحو والصرف - الصف 11 - الترم 2",
+    "slug": "nahw11p2",
+    "img_url": null,
+    "metadata": {
+      "slug": "nahw11p2",
+      "term": 2,
+      "grade": 11,
+      "subject": "النحو والصرف"
+    },
+    "order_index": 20,
+    "created_at": "2026-04-26T11:24:17.166275+00:00"
+  },
+  {
+    "id": "530db31b-f93d-41c9-b039-7ffebed43152",
+    "course_id": "d39001f6-7986-4cda-8792-8d541c0634ea",
+    "title": "الفيزياء - الصف 11 - الترم 3",
+    "slug": "phy11",
+    "img_url": null,
+    "metadata": {
+      "slug": "phy11",
+      "term": 3,
+      "grade": 11,
+      "subject": "الفيزياء"
+    },
+    "order_index": 22,
+    "created_at": "2026-04-26T11:24:18.699907+00:00"
+  },
+  {
+    "id": "737a7a8e-fa5f-4492-81cd-c7d99f8c540e",
+    "course_id": "24bccc4f-7c0f-4bb3-8ae9-f0b6fa1e78e0",
+    "title": "التاريخ - الصف 9 - الترم 2",
+    "slug": "hist9p2",
+    "img_url": null,
+    "metadata": {
+      "slug": "hist9p2",
+      "term": 2,
+      "grade": 9,
+      "subject": "التاريخ"
+    },
+    "order_index": 38,
+    "created_at": "2026-04-26T11:24:11.570948+00:00"
+  },
+  {
+    "id": "a6068c30-e6e4-4f27-8a73-68487f494ad4",
+    "course_id": "693a4f4c-aa59-434c-9b06-4a2309358064",
+    "title": "الرياضيات - الصف 10 - الترم 1",
+    "slug": "math10p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "math10p1",
+      "term": 1,
+      "grade": 10,
+      "subject": "الرياضيات"
+    },
+    "order_index": 54,
+    "created_at": "2026-04-26T11:24:13.862495+00:00"
+  },
+  {
+    "id": "c908d060-55ba-445c-a776-874515267c91",
+    "course_id": "7a4425d7-aeba-46d3-ab67-cfb17f9f8ef7",
+    "title": "تاريخ - الصف 8 - الترم 1",
+    "slug": "hist8p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "hist8p1",
+      "term": 1,
+      "grade": 8,
+      "subject": "تاريخ"
+    },
+    "order_index": 67,
+    "created_at": "2026-04-26T11:24:10.784682+00:00"
+  },
+  {
+    "id": "faabbc7f-a338-4acd-a560-cec24af6ebf9",
+    "course_id": "916dd3dd-323b-4343-8f9e-320d70ddbcfc",
+    "title": "القرآن الكريم - الصف 8 - الترم 1",
+    "slug": "quran8p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "quran8p1",
+      "term": 1,
+      "grade": 8,
+      "subject": "القرآن الكريم"
+    },
+    "order_index": 82,
+    "created_at": "2026-04-26T11:24:20.234562+00:00"
+  },
+  {
+    "id": "ea3b08d1-b3ae-4d82-9993-ff1750f6baba",
+    "course_id": "9184e95d-b012-4018-bf9d-696b01d96882",
+    "title": "النحو والصرف - الصف 10 - الترم 1",
+    "slug": "nahw10p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "nahw10p1",
+      "term": 1,
+      "grade": 10,
+      "subject": "النحو والصرف",
+      "subject_code": "nahw10"
+    },
+    "order_index": 76,
+    "created_at": "2026-04-26T11:24:16.409041+00:00"
+  },
+  {
+    "id": "f0702edf-d291-4a1c-a063-b66b3468490c",
+    "course_id": "5dc31471-9637-4d4c-a89a-05d11d669225",
+    "title": "الرياضيات - الصف 8 - الترم 1",
+    "slug": "math8p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "math8p1",
+      "term": 1,
+      "grade": 8,
+      "subject": "الرياضيات",
+      "subject_code": "math8"
+    },
+    "order_index": 79,
+    "created_at": "2026-04-26T11:24:15.640081+00:00"
+  },
+  {
+    "id": "05fe26b8-73a0-4167-be19-afd3bda9d1cc",
+    "course_id": "553f59b3-45e6-4b2e-8b7d-53f522576b8d",
+    "title": "الإيمان - الصف 12 - الترم 1",
+    "slug": "iman12p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "iman12p1",
+      "term": 1,
+      "grade": 12,
+      "subject": "الإيمان"
+    },
+    "order_index": 1,
+    "created_at": "2026-04-26T11:24:12.335516+00:00"
+  },
+  {
+    "id": "26d465c2-6850-4a83-adc7-baf07c4075f4",
+    "course_id": "04e6def3-4f97-462c-9c97-8ec277901ff1",
+    "title": "الكيمياء - الصف 10 - الترم 3",
+    "slug": "chem10",
+    "img_url": null,
+    "metadata": {
+      "term": 3,
+      "grade": 10,
+      "units": [
+        {
+          "lessons": [
+            {
+              "html_path": "10th\\chemistry_10th\\clean\\chem10u2l1.html",
+              "lesson_code": "u2l1",
+              "lesson_name": "تطور مفهوم الذرة"
+            }
+          ],
+          "unit_code": "u2",
+          "unit_name": "الوحدة الثانية : لمحة تاريخية عن تطور مفهوم الذرة"
+        }
+      ],
+      "subject": "الكيمياء",
+      "subject_code": "chem10"
+    },
+    "order_index": 9,
+    "created_at": "2026-04-26T11:24:06.934977+00:00"
+  },
+  {
+    "id": "22c20573-369a-4514-9032-a14c8b101c5c",
+    "course_id": "9184e95d-b012-4018-bf9d-696b01d96882",
+    "title": "النحو والصرف - الصف 10 - الترم 2",
+    "slug": "nahw10p2",
+    "img_url": null,
+    "metadata": {
+      "slug": "nahw10p2",
+      "term": 2,
+      "grade": 10,
+      "subject": "النحو والصرف"
+    },
+    "order_index": 8,
+    "created_at": "2026-04-26T11:24:16.655361+00:00"
+  },
+  {
+    "id": "3a7551fa-0975-4546-b9a6-761756219ce8",
+    "course_id": "4b8ffc36-3071-40ab-b01f-fb6b0507d4c4",
+    "title": "النحو والصرف - الصف 12 - الترم 2",
+    "slug": "nahw12p2",
+    "img_url": null,
+    "metadata": {
+      "slug": "nahw12p2",
+      "term": 2,
+      "grade": 12,
+      "subject": "النحو والصرف"
+    },
+    "order_index": 15,
+    "created_at": "2026-04-26T11:24:17.429156+00:00"
+  },
+  {
+    "id": "45d11439-ea3c-479d-bd53-c7884fcbdb25",
+    "course_id": "693a4f4c-aa59-434c-9b06-4a2309358064",
+    "title": "الرياضيات - الصف 10 - الترم 2",
+    "slug": "math10p2",
+    "img_url": null,
+    "metadata": {
+      "slug": "math10p2",
+      "term": 2,
+      "grade": 10,
+      "subject": "الرياضيات"
+    },
+    "order_index": 18,
+    "created_at": "2026-04-26T11:24:14.127421+00:00"
+  },
+  {
+    "id": "464a4188-3f27-4227-8164-aaa10c47d4d1",
+    "course_id": "b0758f42-87d7-4028-92c3-3fc51f8d6443",
+    "title": "القرآن الكريم وعلومه - الصف 12 - الترم 1",
+    "slug": "quran12p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "quran12p1",
+      "term": 1,
+      "grade": 12,
+      "subject": "القرآن الكريم وعلومه"
+    },
+    "order_index": 19,
+    "created_at": "2026-04-26T11:24:19.725312+00:00"
+  },
+  {
+    "id": "5f5915c8-450a-4ed6-8c08-e55576822ef2",
+    "course_id": "24bccc4f-7c0f-4bb3-8ae9-f0b6fa1e78e0",
+    "title": "national_education_9th - الصف 9 - الترم 1",
+    "slug": "ne9p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "ne9p1",
+      "term": 1,
+      "grade": 9,
+      "subject": "national_education_9th"
+    },
+    "order_index": 28,
+    "created_at": "2026-04-26T11:24:18.190719+00:00"
+  },
+  {
+    "id": "70a2cc11-950c-4859-b005-339991fcc6fc",
+    "course_id": "5dc31471-9637-4d4c-a89a-05d11d669225",
+    "title": "الرياضيات - الصف 8 - الترم 2",
+    "slug": "math8p2",
+    "img_url": null,
+    "metadata": {
+      "slug": "math8p2",
+      "term": 2,
+      "grade": 8,
+      "subject": "الرياضيات"
+    },
+    "order_index": 35,
+    "created_at": "2026-04-26T11:24:15.902803+00:00"
+  },
+  {
+    "id": "6064f81c-8a30-4a2b-b031-e29ac046f428",
+    "course_id": "10f8928f-4842-4941-b0a4-ae1a903a8c24",
+    "title": "الرياضيات - الصف 12 - الترم 3",
+    "slug": "math12",
+    "img_url": null,
+    "metadata": {},
+    "order_index": 29,
+    "created_at": "2026-04-26T11:24:14.879996+00:00"
+  },
+  {
+    "id": "65f6fbe6-4f2d-4a10-8ab6-717ffbb60d86",
+    "course_id": "1aef331e-70a1-4d5f-a2d3-e288a31b5bd4",
+    "title": "science_part2_9th - الصف 9 - الترم 1",
+    "slug": "sci9p2",
+    "img_url": null,
+    "metadata": {},
+    "order_index": 31,
+    "created_at": "2026-04-26T11:24:22.81809+00:00"
+  },
+  {
+    "id": "9154dfb8-37ea-4cb3-ba7c-86e0ee65299a",
+    "course_id": "7a4425d7-aeba-46d3-ab67-cfb17f9f8ef7",
+    "title": "تاريخ - الصف 8 - الترم 2",
+    "slug": "hist8p2",
+    "img_url": null,
+    "metadata": {
+      "slug": "hist8p2",
+      "term": 2,
+      "grade": 8,
+      "subject": "تاريخ"
+    },
+    "order_index": 47,
+    "created_at": "2026-04-26T11:24:11.054862+00:00"
+  },
+  {
+    "id": "92ae0d92-aaf6-44e0-9911-d90473f058e4",
+    "course_id": "36ea166b-dd25-477d-aac6-8c7af849c476",
+    "title": "القراءة - الصف 11 - الترم 1",
+    "slug": "read11p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "read11p1",
+      "term": 1,
+      "grade": 11,
+      "subject": "القراءة"
+    },
+    "order_index": 48,
+    "created_at": "2026-04-26T11:24:21.267314+00:00"
+  },
+  {
+    "id": "a722ba65-6e97-49c0-9cb0-64453ecfa635",
+    "course_id": "a08a2276-7886-406b-bd78-7413beb353d3",
+    "title": "التربية الإسلامية - الصف 8 - الترم 2",
+    "slug": "islamic8p2",
+    "img_url": null,
+    "metadata": {
+      "slug": "islamic8p2",
+      "term": 2,
+      "grade": 8,
+      "subject": "التربية الإسلامية"
+    },
+    "order_index": 55,
+    "created_at": "2026-04-26T11:24:13.354944+00:00"
+  },
+  {
+    "id": "bd808008-35df-4ba0-96ad-8304625f64b4",
+    "course_id": "821852f4-aed0-4f6c-856f-f05e104a74d7",
+    "title": "القرآن الكريم - الصف 9 - الترم 1",
+    "slug": "quran9p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "quran9p1",
+      "term": 1,
+      "grade": 9,
+      "subject": "القرآن الكريم"
+    },
+    "order_index": 65,
+    "created_at": "2026-04-26T11:24:20.50195+00:00"
+  },
+  {
+    "id": "c73a6c6c-0e9e-44a6-a9af-8a328cc48706",
+    "course_id": "147c1b0b-e51d-41ef-903e-eb8beed461ad",
+    "title": "الإيمان - الصف 10 - الترم 1",
+    "slug": "iman10p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "iman10p1",
+      "term": 1,
+      "grade": 10,
+      "subject": "الإيمان"
+    },
+    "order_index": 66,
+    "created_at": "2026-04-26T11:24:11.81917+00:00"
+  },
+  {
+    "id": "31a22951-13cf-4abf-812f-2d124b7a6294",
+    "course_id": "96f80916-ca86-4ece-92b4-05ac1bbb7810",
+    "title": "علم الأحياء وعلم الأرض - الصف 11 - الترم 3",
+    "slug": "bioearth11",
+    "img_url": null,
+    "metadata": {
+      "slug": "bioearth11",
+      "term": 3,
+      "grade": 11,
+      "units": [
+        {
+          "uterm": null,
+          "lessons": [
+            {
+              "end_page": 9,
+              "html_path": "11th\\biology_11th\\clean\\bioearth11u1l1.html",
+              "start_page": 9,
+              "lesson_code": "u1l1",
+              "lesson_name": "مبادئ انقسام الخلية"
+            },
+            {
+              "end_page": 12,
+              "html_path": "11th\\biology_11th\\clean\\bioearth11u1l2.html",
+              "start_page": 10,
+              "lesson_code": "u1l2",
+              "lesson_name": "دورة الخلية"
+            },
+            {
+              "end_page": 14,
+              "html_path": "11th\\biology_11th\\clean\\bioearth11u1l3.html",
+              "start_page": 13,
+              "lesson_code": "u1l3",
+              "lesson_name": "الانقسام المتساوي"
+            },
+            {
+              "end_page": 16,
+              "html_path": "11th\\biology_11th\\clean\\bioearth11u1l4.html",
+              "start_page": 15,
+              "lesson_code": "u1l4",
+              "lesson_name": "الأورام"
+            },
+            {
+              "end_page": 19,
+              "html_path": "11th\\biology_11th\\clean\\bioearth11u1l5.html",
+              "start_page": 17,
+              "lesson_code": "u1l5",
+              "lesson_name": "الانقسام المنصف ( الاختزال )"
+            },
+            {
+              "end_page": 21,
+              "start_page": 20,
+              "lesson_code": "u1l6",
+              "lesson_name": "مقارنة الانقسام المتساوي والمنصف"
+            }
+          ],
+          "end_page": 22,
+          "exercises": [],
+          "unit_code": "u1",
+          "unit_name": "الوحدة الأولى : انقسام الخلية",
+          "start_page": 8,
+          "assessments": [
+            {
+              "end_page": 22,
+              "start_page": 22,
+              "assessment_name": "تقويم الوحدة"
+            }
+          ]
+        }
+      ],
+      "subject": "علم الأحياء وعلم الأرض",
+      "subject_code": "bioearth11"
+    },
+    "order_index": 11,
+    "created_at": "2026-04-26T11:24:06.423266+00:00"
+  },
+  {
+    "id": "589f913d-3958-4e31-b71b-30e85178e0b4",
+    "course_id": "553f59b3-45e6-4b2e-8b7d-53f522576b8d",
+    "title": "السيرة النبوية - الصف 12 - الترم 1",
+    "slug": "sira12p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "sira12p1",
+      "term": 1,
+      "grade": 12,
+      "units": [
+        {
+          "uterm": null,
+          "lessons": [
+            {
+              "end_page": 15,
+              "html_path": "12th\\al_sira_12th\\clean\\sira12u1l1.html",
+              "start_page": 8,
+              "lesson_code": "u1l1",
+              "lesson_name": "الدرس الأول: الرسول القائد"
+            },
+            {
+              "end_page": 20,
+              "html_path": "12th\\al_sira_12th\\clean\\sira12u1l2.html",
+              "start_page": 16,
+              "lesson_code": "u1l2",
+              "lesson_name": "الدرس الثاني: صلح الحديبية"
+            },
+            {
+              "end_page": 26,
+              "html_path": "12th\\al_sira_12th\\clean\\sira12u1l3.html",
+              "start_page": 21,
+              "lesson_code": "u1l3",
+              "lesson_name": "الدرس الثالث: مكاتبات الرسول للملوك والأمراء"
+            },
+            {
+              "end_page": 33,
+              "html_path": "12th\\al_sira_12th\\clean\\sira12u1l4.html",
+              "start_page": 27,
+              "lesson_code": "u1l4",
+              "lesson_name": "الدرس الرابع: غزوة خيبر"
+            },
+            {
+              "end_page": 41,
+              "html_path": "12th\\al_sira_12th\\clean\\sira12u1l5.html",
+              "start_page": 34,
+              "lesson_code": "u1l5",
+              "lesson_name": "الدرس الخامس: غزوة مؤتة"
+            },
+            {
+              "end_page": 48,
+              "html_path": "12th\\al_sira_12th\\clean\\sira12u1l6.html",
+              "start_page": 42,
+              "lesson_code": "u1l6",
+              "lesson_name": "الدرس السادس: فتح مكة"
+            },
+            {
+              "end_page": 56,
+              "html_path": "12th\\al_sira_12th\\clean\\sira12u1l7.html",
+              "start_page": 49,
+              "lesson_code": "u1l7",
+              "lesson_name": "الدرس السابع: غزوة حنين"
+            },
+            {
+              "end_page": 65,
+              "html_path": "12th\\al_sira_12th\\clean\\sira12u1l8.html",
+              "start_page": 57,
+              "lesson_code": "u1l8",
+              "lesson_name": "الدرس الثامن: غزوة تبوك"
+            },
+            {
+              "end_page": 71,
+              "html_path": "12th\\al_sira_12th\\clean\\sira12u1l9.html",
+              "start_page": 66,
+              "lesson_code": "u1l9",
+              "lesson_name": "الدرس التاسع: عام الوفود وإعلان البراءة"
+            },
+            {
+              "end_page": 76,
+              "html_path": "12th\\al_sira_12th\\clean\\sira12u1l10.html",
+              "start_page": 72,
+              "lesson_code": "u1l10",
+              "lesson_name": "الدرس العاشر: إسلام أهل اليمن"
+            },
+            {
+              "end_page": 81,
+              "html_path": "12th\\al_sira_12th\\clean\\sira12u1l11.html",
+              "start_page": 77,
+              "lesson_code": "u1l11",
+              "lesson_name": "الدرس الحادي عشر: حجة الوداع"
+            },
+            {
+              "end_page": 82,
+              "html_path": "12th\\al_sira_12th\\clean\\sira12u1l12.html",
+              "start_page": 82,
+              "lesson_code": "u1l12",
+              "lesson_name": "الدرس الثاني عشر: أعمال النبي بعد حجة الوداع ووفاته"
+            }
+          ],
+          "end_page": 82,
+          "exercises": [],
+          "unit_code": "u1",
+          "unit_name": "المحتويات",
+          "start_page": 8,
+          "assessments": []
+        }
+      ],
+      "subject": "السيرة النبوية",
+      "subject_code": "sira12"
+    },
+    "order_index": 25,
+    "created_at": "2026-04-26T11:24:23.847302+00:00"
+  },
+  {
+    "id": "0ba2e94e-ba00-4f8c-9c77-4e1ccba3679d",
+    "course_id": "eee61fba-e408-4c36-868a-ec5991306b04",
+    "title": "علم الأحياء وعلم الأرض - الصف 12 - الترم 3",
+    "slug": "bioearth12",
+    "img_url": null,
+    "metadata": {
+      "slug": "bioearth12",
+      "term": 3,
+      "grade": 12,
+      "units": [
+        {
+          "uterm": null,
+          "lessons": [
+            {
+              "end_page": 13,
+              "html_path": "12th\\biology_12th\\clean\\bioearth12u1l1.html",
+              "start_page": 9,
+              "lesson_code": "u1l1",
+              "lesson_name": "الجهاز العصبي في الكائن الحي"
+            },
+            {
+              "end_page": 19,
+              "html_path": "12th\\biology_12th\\clean\\bioearth12u1l2.html",
+              "start_page": 14,
+              "lesson_code": "u1l2",
+              "lesson_name": "انواع الألياف العصبية"
+            },
+            {
+              "end_page": 25,
+              "html_path": "12th\\biology_12th\\clean\\bioearth12u1l3.html",
+              "start_page": 20,
+              "lesson_code": "u1l3",
+              "lesson_name": "اجزاء الجهاز العصبي في الانسان"
+            }
+          ],
+          "end_page": 38,
+          "exercises": [],
+          "unit_code": "u1",
+          "unit_name": "الوحدة الأولى: الجهاز العصبي",
+          "start_page": 9,
+          "assessments": []
+        }
+      ],
+      "subject": "علم الأحياء وعلم الأرض",
+      "subject_code": "bioearth12"
+    },
+    "order_index": 3,
+    "created_at": "2026-04-26T11:24:06.674411+00:00"
+  },
+  {
+    "id": "31e64caa-6b41-4b7d-9164-8b4405c3e15a",
+    "course_id": "7a4425d7-aeba-46d3-ab67-cfb17f9f8ef7",
+    "title": "جغرافية القارات - الصف 8 - الترم 3",
+    "slug": "geo8",
+    "img_url": null,
+    "metadata": {
+      "slug": "geo8",
+      "term": 3,
+      "grade": 8,
+      "subject": "جغرافية القارات",
+      "subject_code": "geo8"
+    },
+    "order_index": 12,
+    "created_at": "2026-04-26T11:24:08.723587+00:00"
+  },
+  {
+    "id": "78bdfff2-3f6b-42c5-804a-157eec4a8c48",
+    "course_id": "147c1b0b-e51d-41ef-903e-eb8beed461ad",
+    "title": "الحديث والتهذيب - الصف 10 - الترم 3",
+    "slug": "hadith10",
+    "img_url": null,
+    "metadata": {
+      "slug": "hadith10",
+      "term": 3,
+      "grade": 10,
+      "subject": "الحديث والتهذيب",
+      "subject_code": "hadith10"
+    },
+    "order_index": 40,
+    "created_at": "2026-04-26T11:24:09.254874+00:00"
+  },
+  {
+    "id": "866b14b9-c625-4d4a-8a18-641f598a95a2",
+    "course_id": "3024a393-b55c-4b50-a65b-deadc88f9e3f",
+    "title": "الكيمياء - الصف 11 - الترم 3",
+    "slug": "chem11",
+    "img_url": null,
+    "metadata": {
+      "slug": "chem11",
+      "term": 3,
+      "grade": 11,
+      "units": [
+        {
+          "lessons": [
+            {
+              "html_path": "11th\\chemistry_11th\\clean\\chem11u1l1.html",
+              "lesson_code": "u1l1",
+              "lesson_name": "موقع عناصر المجموعة الرئيسة الثالثة في الجدول الدوري"
+            }
+          ],
+          "unit_code": "u1",
+          "unit_name": "الوحدة الأولى : عناصر المجموعة الرئيسة الثالثة"
+        }
+      ],
+      "subject": "الكيمياء",
+      "subject_code": "chem11"
+    },
+    "order_index": 42,
+    "created_at": "2026-04-26T11:24:07.181684+00:00"
+  },
+  {
+    "id": "2ef2254c-3c2f-4fd3-8c8d-9b75af292b0b",
+    "course_id": "24bccc4f-7c0f-4bb3-8ae9-f0b6fa1e78e0",
+    "title": "geographic_9th - الصف 9 - الترم 1",
+    "slug": "geo9p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "geo9p1",
+      "term": 1,
+      "grade": 9,
+      "subject": "geographic_9th"
+    },
+    "order_index": 10,
+    "created_at": "2026-04-26T11:24:08.996878+00:00"
+  },
+  {
+    "id": "380f523a-e7e2-4d11-aa29-9c4041e4669b",
+    "course_id": "d325aef7-4b91-4b6d-993d-be6eaea075f2",
+    "title": "التربية الإسلامية - الصف 9 - الترم 1",
+    "slug": "islamic9p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "islamic9p1",
+      "term": 1,
+      "grade": 9,
+      "subject": "التربية الإسلامية"
+    },
+    "order_index": 13,
+    "created_at": "2026-04-26T11:24:13.614885+00:00"
+  },
+  {
+    "id": "38d0d6b5-ca4d-48cd-b0d1-0b382e311679",
+    "course_id": "2f2ccd21-df63-48d7-8e8c-598dcc6d848b",
+    "title": "تاريخ - الصف 7 - الترم 2",
+    "slug": "hist7p2",
+    "img_url": null,
+    "metadata": {
+      "slug": "hist7p2",
+      "term": 2,
+      "grade": 7,
+      "subject": "تاريخ"
+    },
+    "order_index": 14,
+    "created_at": "2026-04-26T11:24:10.534491+00:00"
+  },
+  {
+    "id": "557fe6e1-00f4-4658-a985-9a11e3a758f3",
+    "course_id": "0507a081-5a31-4d1d-b76f-d995d0ab3e83",
+    "title": "التربية الإسلامية - الصف 7 - الترم 2",
+    "slug": "islamic7p2",
+    "img_url": null,
+    "metadata": {
+      "slug": "islamic7p2",
+      "term": 2,
+      "grade": 7,
+      "subject": "التربية الإسلامية"
+    },
+    "order_index": 23,
+    "created_at": "2026-04-26T11:24:12.847062+00:00"
+  },
+  {
+    "id": "5c5a54ec-ef8b-4b90-8639-74fdbe3bb67c",
+    "course_id": "3a6269b2-0d54-471f-b7a1-935fb7ac1144",
+    "title": "جغرافية الإنسان والبيئة - الصف 10 - الترم 3",
+    "slug": "geo10",
+    "img_url": null,
+    "metadata": {
+      "slug": "geo10",
+      "term": 3,
+      "grade": 10,
+      "subject": "جغرافية الإنسان والبيئة"
+    },
+    "order_index": 26,
+    "created_at": "2026-04-26T11:24:08.212979+00:00"
+  },
+  {
+    "id": "5e81439b-23ae-4dbe-8854-2ada4f4381cb",
+    "course_id": "2f2ccd21-df63-48d7-8e8c-598dcc6d848b",
+    "title": "تاريخ الحضارات العربية القديمة - الصف 7 - الترم 1",
+    "slug": "hist7p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "hist7p1",
+      "term": 1,
+      "grade": 7,
+      "subject": "تاريخ الحضارات العربية القديمة"
+    },
+    "order_index": 27,
+    "created_at": "2026-04-26T11:24:10.272172+00:00"
+  },
+  {
+    "id": "6852d4b6-0787-4577-acf7-98f8b1faa85e",
+    "course_id": "553f59b3-45e6-4b2e-8b7d-53f522576b8d",
+    "title": "الفقه - الصف 12 - الترم 1",
+    "slug": "fiqh12p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "fiqh12p1",
+      "term": 1,
+      "grade": 12,
+      "subject": "الفقه"
+    },
+    "order_index": 32,
+    "created_at": "2026-04-26T11:24:07.963475+00:00"
+  },
+  {
+    "id": "d4fca812-5863-4083-be24-9130a23e4de9",
+    "course_id": "4bad286d-0e72-4de5-bf95-bd2cd45a0f6f",
+    "title": "General Modules",
+    "slug": "general-4bad286d",
+    "img_url": null,
+    "metadata": {},
+    "order_index": 0,
+    "created_at": "2026-04-26T17:24:57.084148+00:00"
+  },
+  {
+    "id": "c4e8ef06-0273-43cd-a9b8-9054912ddbb9",
+    "course_id": "63324920-2480-47d6-a0d5-cd72313fb782",
+    "title": "General Modules",
+    "slug": "general-63324920",
+    "img_url": null,
+    "metadata": {},
+    "order_index": 0,
+    "created_at": "2026-04-26T17:24:57.364145+00:00"
+  },
+  {
+    "id": "3f61c024-c931-49f2-bb3d-c02fb2d2e6cf",
+    "course_id": "7d6d44fd-d6bc-484a-a28c-ed4d8ca95659",
+    "title": "Statistics & Probability",
+    "slug": null,
+    "img_url": null,
+    "metadata": {},
+    "order_index": 16,
+    "created_at": "2026-04-24T21:04:52.868834+00:00"
+  },
+  {
+    "id": "587ebf8a-1252-4ae4-859f-1ae2ac223c93",
+    "course_id": "7d6d44fd-d6bc-484a-a28c-ed4d8ca95659",
+    "title": "Geometry & Measurements",
+    "slug": null,
+    "img_url": null,
+    "metadata": {},
+    "order_index": 24,
+    "created_at": "2026-04-24T21:04:52.088085+00:00"
+  },
+  {
+    "id": "7159ea06-0026-419d-b987-1a0b1b07d293",
+    "course_id": "7d6d44fd-d6bc-484a-a28c-ed4d8ca95659",
+    "title": "Proportional Relationships",
+    "slug": null,
+    "img_url": null,
+    "metadata": {},
+    "order_index": 36,
+    "created_at": "2026-04-24T21:04:51.321596+00:00"
+  },
+  {
+    "id": "acd89492-105b-4866-8241-46659a3653d0",
+    "course_id": "147c1b0b-e51d-41ef-903e-eb8beed461ad",
+    "title": "الفقه - الصف 10 - الترم 3",
+    "slug": "fiqh10",
+    "img_url": null,
+    "metadata": {
+      "slug": "fiqh10",
+      "term": 3,
+      "grade": 10,
+      "subject": "الفقه",
+      "subject_code": "fiqh10"
+    },
+    "order_index": 58,
+    "created_at": "2026-04-26T11:24:07.698999+00:00"
+  },
+  {
+    "id": "ae2c382e-cbfd-4533-a23d-b31c5ee2dcf6",
+    "course_id": "147c1b0b-e51d-41ef-903e-eb8beed461ad",
+    "title": "السيرة النبوية - الصف 10 - الترم 3",
+    "slug": "sira10",
+    "img_url": null,
+    "metadata": {
+      "slug": "sira10",
+      "term": 3,
+      "grade": 10,
+      "subject": "السيرة النبوية",
+      "subject_code": "sira10"
+    },
+    "order_index": 59,
+    "created_at": "2026-04-26T11:24:23.088499+00:00"
+  },
+  {
+    "id": "ae491ac5-600b-4644-973a-bef1b80588bd",
+    "course_id": "d22a4811-2a8f-4d98-8ab2-13df0170d040",
+    "title": "القرآن الكريم - الصف 7 - الترم 1",
+    "slug": "quran7p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "quran7p1",
+      "term": 1,
+      "grade": 7,
+      "subject": "القرآن الكريم",
+      "subject_code": "quran7"
+    },
+    "order_index": 60,
+    "created_at": "2026-04-26T11:24:19.986787+00:00"
+  },
+  {
+    "id": "b8a66ac9-338f-43d2-9b66-3961907a3b65",
+    "course_id": "617fcb72-e2d7-47ca-9461-a56c0a77316c",
+    "title": "الرياضيات - الصف 9 - الترم 1",
+    "slug": "math9p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "math9p1",
+      "term": 1,
+      "grade": 9,
+      "subject": "الرياضيات",
+      "subject_code": "math9"
+    },
+    "order_index": 64,
+    "created_at": "2026-04-26T11:24:16.149725+00:00"
+  },
+  {
+    "id": "cb2d5f15-c71c-4ad4-8b3e-0a8992c19e79",
+    "course_id": "2f2ccd21-df63-48d7-8e8c-598dcc6d848b",
+    "title": "مبادئ الجغرافيا الطبيعية - الصف 7 - الترم 3",
+    "slug": "geo7",
+    "img_url": null,
+    "metadata": {
+      "slug": "geo7",
+      "term": 3,
+      "grade": 7,
+      "subject": "مبادئ الجغرافيا الطبيعية",
+      "subject_code": "geo7"
+    },
+    "order_index": 68,
+    "created_at": "2026-04-26T11:24:08.475199+00:00"
+  },
+  {
+    "id": "d676356a-0ae0-42d9-b47d-419b1bdb1acc",
+    "course_id": "7311e7e2-b49a-43dd-80ef-e2a1cae0d263",
+    "title": "الكيمياء - الصف 12 - الترم 3",
+    "slug": "chem12",
+    "img_url": null,
+    "metadata": {
+      "slug": "chem12",
+      "term": 3,
+      "grade": 12,
+      "subject": "الكيمياء",
+      "subject_code": "chem12"
+    },
+    "order_index": 72,
+    "created_at": "2026-04-26T11:24:07.444346+00:00"
+  },
+  {
+    "id": "77095d05-d847-4da7-a715-14762b997670",
+    "course_id": "9184e95d-b012-4018-bf9d-696b01d96882",
+    "title": "الأدب والنصوص والبلاغة - الصف 10 - الترم 3",
+    "slug": "adab10",
+    "img_url": null,
+    "metadata": {
+      "slug": "adab10",
+      "term": 3,
+      "grade": 10,
+      "units": [
+        {
+          "uterm": 1,
+          "lessons": [
+            {
+              "end_page": 15,
+              "start_page": 11,
+              "lesson_code": "u1l1",
+              "lesson_name": "الأدب في العصر الجاهلي"
+            },
+            {
+              "end_page": 19,
+              "start_page": 16,
+              "lesson_code": "u1l2",
+              "lesson_name": "المعلقات"
+            },
+            {
+              "end_page": 21,
+              "start_page": 20,
+              "lesson_code": "u1l3",
+              "lesson_name": "خصائص الشعر الجاهلي"
+            },
+            {
+              "end_page": 26,
+              "start_page": 22,
+              "lesson_code": "u1l4",
+              "lesson_name": "خيل وليل"
+            },
+            {
+              "end_page": 31,
+              "start_page": 27,
+              "lesson_code": "u1l5",
+              "lesson_name": "من لامية العرب"
+            },
+            {
+              "end_page": 35,
+              "start_page": 32,
+              "lesson_code": "u1l6",
+              "lesson_name": "النثر في العصر الجاهلي"
+            },
+            {
+              "end_page": 38,
+              "start_page": 36,
+              "lesson_code": "u1l7",
+              "lesson_name": "علم البلاغة"
+            },
+            {
+              "end_page": 43,
+              "start_page": 39,
+              "lesson_code": "u1l8",
+              "lesson_name": "التشبيه"
+            },
+            {
+              "end_page": 47,
+              "start_page": 44,
+              "lesson_code": "u1l9",
+              "lesson_name": "التشبيه التمثيلي والتشبيه الضمني"
+            },
+            {
+              "end_page": 50,
+              "start_page": 48,
+              "lesson_code": "u1l10",
+              "lesson_name": "الاستعارة التصريحية"
+            },
+            {
+              "end_page": 53,
+              "start_page": 51,
+              "lesson_code": "u1l11",
+              "lesson_name": "الاستعارة المكنية"
+            },
+            {
+              "end_page": 60,
+              "start_page": 54,
+              "lesson_code": "u1l12",
+              "lesson_name": "المجاز المرسل"
+            },
+            {
+              "end_page": 61,
+              "start_page": 61,
+              "lesson_code": "u1l13",
+              "lesson_name": "الكناية"
+            }
+          ],
+          "end_page": 61,
+          "exercises": [],
+          "unit_code": "u1",
+          "unit_name": "الفصل الدراسي الأول",
+          "start_page": 11,
+          "assessments": []
+        },
+        {
+          "uterm": 2,
+          "lessons": [
+            {
+              "end_page": 72,
+              "start_page": 68,
+              "lesson_code": "u2l1",
+              "lesson_name": "عصر صدر الإسلام"
+            },
+            {
+              "end_page": 77,
+              "start_page": 73,
+              "lesson_code": "u2l2",
+              "lesson_name": "آيات من سورة التوبة"
+            },
+            {
+              "end_page": 82,
+              "start_page": 78,
+              "lesson_code": "u2l3",
+              "lesson_name": "أثر القرآن الكريم في اللغة والأدب"
+            },
+            {
+              "end_page": 88,
+              "start_page": 83,
+              "lesson_code": "u2l4",
+              "lesson_name": "من البردة"
+            },
+            {
+              "end_page": 92,
+              "start_page": 89,
+              "lesson_code": "u2l5",
+              "lesson_name": "من خطبة الوداع"
+            },
+            {
+              "end_page": 97,
+              "start_page": 93,
+              "lesson_code": "u2l6",
+              "lesson_name": "في الجهاد"
+            },
+            {
+              "end_page": 104,
+              "start_page": 98,
+              "lesson_code": "u2l7",
+              "lesson_name": "الأدب في العصر الأموي"
+            },
+            {
+              "end_page": 108,
+              "start_page": 105,
+              "lesson_code": "u2l8",
+              "lesson_name": "النثر في العصر الأموي"
+            },
+            {
+              "end_page": 114,
+              "start_page": 109,
+              "lesson_code": "u2l9",
+              "lesson_name": "رثاء الذات"
+            },
+            {
+              "end_page": 117,
+              "start_page": 115,
+              "lesson_code": "u2l10",
+              "lesson_name": "السجع"
+            },
+            {
+              "end_page": 122,
+              "start_page": 118,
+              "lesson_code": "u2l11",
+              "lesson_name": "الجناس"
+            },
+            {
+              "end_page": 126,
+              "start_page": 123,
+              "lesson_code": "u2l12",
+              "lesson_name": "الطباق"
+            },
+            {
+              "end_page": 130,
+              "start_page": 127,
+              "lesson_code": "u2l13",
+              "lesson_name": "المقابلة"
+            },
+            {
+              "end_page": 131,
+              "start_page": 131,
+              "lesson_code": "u2l14",
+              "lesson_name": "التورية"
+            }
+          ],
+          "end_page": 131,
+          "exercises": [],
+          "unit_code": "u2",
+          "unit_name": "الفصل الدراسي الثاني",
+          "start_page": 68,
+          "assessments": []
+        }
+      ],
+      "subject": "الأدب والنصوص والبلاغة",
+      "subject_code": "adab10"
+    },
+    "order_index": 39,
+    "created_at": "2026-04-26T11:24:03.844936+00:00"
+  },
+  {
+    "id": "8a5ef152-a20a-4985-a0d5-8ab31980c947",
+    "course_id": "566f79cb-dd85-49d4-9a24-da6e0372547b",
+    "title": "لغتي العربية - الصف 7 - الترم 1",
+    "slug": "ara7p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "ara7p1",
+      "term": 1,
+      "grade": 7,
+      "units": [
+        {
+          "lessons": [
+            {
+              "end_page": 12,
+              "start_page": 9,
+              "lesson_code": "u1l1",
+              "lesson_name": "وصايا قرآنية (نصوص)"
+            }
+          ],
+          "unit_code": "u1",
+          "unit_name": "الوحدة الأولى: القرآن كتاب هداية"
+        }
+      ],
+      "subject": "لغتي العربية",
+      "subject_code": "ara7"
+    },
+    "order_index": 43,
+    "created_at": "2026-04-26T11:24:05.65094+00:00"
+  },
+  {
+    "id": "8cd562ba-a1b0-4a74-8270-4c81fbdb6e7a",
+    "course_id": "2f2ccd21-df63-48d7-8e8c-598dcc6d848b",
+    "title": "التربية الوطنية - الصف 7",
+    "slug": "ne7p0",
+    "img_url": null,
+    "metadata": {
+      "slug": "ne7p0",
+      "term": 0,
+      "grade": 7,
+      "subject": "التربية الوطنية"
+    },
+    "order_index": 45,
+    "created_at": "2026-04-26T11:24:17.677504+00:00"
+  },
+  {
+    "id": "90497bd0-2c46-4283-a4d0-dec99e24b68e",
+    "course_id": "424c2de3-8314-4c7b-9912-204f3473bb26",
+    "title": "الإيمان - الصف 11 - الترم 3",
+    "slug": "iman11",
+    "img_url": null,
+    "metadata": {
+      "slug": "iman11",
+      "term": 3,
+      "grade": 11,
+      "subject": "الإيمان"
+    },
+    "order_index": 46,
+    "created_at": "2026-04-26T11:24:12.083187+00:00"
+  },
+  {
+    "id": "d0bdbe09-45d2-4d2b-89b7-7caf2e7d9d4c",
+    "course_id": "424c2de3-8314-4c7b-9912-204f3473bb26",
+    "title": "الحديث والتهذيب - الصف 11 - الترم 3",
+    "slug": "hadith11",
+    "img_url": null,
+    "metadata": {
+      "slug": "hadith11",
+      "term": 3,
+      "grade": 11,
+      "subject": "الحديث والتهذيب"
+    },
+    "order_index": 69,
+    "created_at": "2026-04-26T11:24:09.514624+00:00"
+  },
+  {
+    "id": "d7b75825-1428-4fb2-91ee-d75b28eb4482",
+    "course_id": "553f59b3-45e6-4b2e-8b7d-53f522576b8d",
+    "title": "الحديث والتهذيب - الصف 12 - الترم 1",
+    "slug": "hadith12p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "hadith12p1",
+      "term": 1,
+      "grade": 12,
+      "subject": "الحديث والتهذيب"
+    },
+    "order_index": 73,
+    "created_at": "2026-04-26T11:24:09.768613+00:00"
+  },
+  {
+    "id": "e8daa928-28e7-4346-8b92-d30f7285111b",
+    "course_id": "36ea166b-dd25-477d-aac6-8c7af849c476",
+    "title": "النحو والصرف - الصف 11 - الترم 1",
+    "slug": "nahw11p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "nahw11p1",
+      "term": 1,
+      "grade": 11,
+      "subject": "النحو والصرف"
+    },
+    "order_index": 75,
+    "created_at": "2026-04-26T11:24:16.917262+00:00"
+  },
+  {
+    "id": "efc85fd2-22e2-4306-b5fa-ca3f043916d9",
+    "course_id": "d3595c63-de69-4243-b2d8-40b1aa382093",
+    "title": "الرياضيات - الصف 11 - الترم 1",
+    "slug": "math11p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "math11p1",
+      "term": 1,
+      "grade": 11,
+      "subject": "الرياضيات"
+    },
+    "order_index": 78,
+    "created_at": "2026-04-26T11:24:14.375673+00:00"
+  },
+  {
+    "id": "fdfeaa0e-cc33-4b84-b1eb-66c33858b9aa",
+    "course_id": "974ad7dd-eaa5-438d-824b-ad461a4ae07d",
+    "title": "العلوم - الصف 8 - الترم 2",
+    "slug": "sci8p2",
+    "img_url": null,
+    "metadata": {
+      "slug": "sci8p2",
+      "term": 2,
+      "grade": 8,
+      "subject": "العلوم"
+    },
+    "order_index": 83,
+    "created_at": "2026-04-26T11:24:22.294956+00:00"
+  },
+  {
+    "id": "94176549-d8a7-4397-b2ea-27ae01444712",
+    "course_id": "83dd3744-c8de-47b5-8a22-6578da162024",
+    "title": "الفيزياء - الصف 10 - الترم 3",
+    "slug": "phy10",
+    "img_url": null,
+    "metadata": {
+      "slug": "phy10",
+      "term": 3,
+      "grade": 10,
+      "subject": "الفيزياء",
+      "subject_code": "phy10"
+    },
+    "order_index": 49,
+    "created_at": "2026-04-26T11:24:18.452077+00:00"
+  },
+  {
+    "id": "98e4c179-7a77-4c7d-b306-085302dea0c6",
+    "course_id": "248704b6-36d3-4c48-8fd2-54780f5af68a",
+    "title": "تاريخ حضارات العالم القديم - الصف 10 - الترم 3",
+    "slug": "hist10",
+    "img_url": null,
+    "metadata": {
+      "slug": "hist10",
+      "term": 3,
+      "grade": 10,
+      "subject": "تاريخ حضارات العالم القديم",
+      "subject_code": "hist10"
+    },
+    "order_index": 50,
+    "created_at": "2026-04-26T11:24:10.023586+00:00"
+  },
+  {
+    "id": "9b2f240a-067f-4694-a21c-c8ce01dbd283",
+    "course_id": "7d6d44fd-d6bc-484a-a28c-ed4d8ca95659",
+    "title": "الرياضيات - الصف 7 - الترم 1",
+    "slug": "math7p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "math7p1",
+      "term": 1,
+      "grade": 7,
+      "subject": "الرياضيات",
+      "subject_code": "math7"
+    },
+    "order_index": 51,
+    "created_at": "2026-04-26T11:24:15.158142+00:00"
+  },
+  {
+    "id": "51a8f0c8-1d47-4f18-9d1a-2c3fdafd4e40",
+    "course_id": "1aef331e-70a1-4d5f-a2d3-e288a31b5bd4",
+    "title": "science_part1_9th - الصف 9 - الترم 1",
+    "slug": "sci9p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "sci9p1",
+      "term": 1,
+      "grade": 9,
+      "subject": "science_part1_9th"
+    },
+    "order_index": 21,
+    "created_at": "2026-04-26T11:24:22.567137+00:00"
+  },
+  {
+    "id": "6f1bf93b-1d80-441b-8b90-9822effc9ae9",
+    "course_id": "9184e95d-b012-4018-bf9d-696b01d96882",
+    "title": "القراءة - الصف 10 - الترم 2",
+    "slug": "read10p2",
+    "img_url": null,
+    "metadata": {
+      "slug": "read10p2",
+      "term": 2,
+      "grade": 10,
+      "subject": "القراءة"
+    },
+    "order_index": 33,
+    "created_at": "2026-04-26T11:24:21.018529+00:00"
+  },
+  {
+    "id": "7a66b4bc-3b9f-4d4a-b7dd-15273e8b33bf",
+    "course_id": "d3595c63-de69-4243-b2d8-40b1aa382093",
+    "title": "الرياضيات - الصف 11 - الترم 2",
+    "slug": "math11p2",
+    "img_url": null,
+    "metadata": {
+      "slug": "math11p2",
+      "term": 2,
+      "grade": 11,
+      "subject": "الرياضيات"
+    },
+    "order_index": 41,
+    "created_at": "2026-04-26T11:24:14.633016+00:00"
+  },
+  {
+    "id": "af0fca7b-192c-4af7-aae0-22cbc5c4482c",
+    "course_id": "a08a2276-7886-406b-bd78-7413beb353d3",
+    "title": "التربية الإسلامية - الصف 8 - الترم 1",
+    "slug": "islamic8p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "islamic8p1",
+      "term": 1,
+      "grade": 8,
+      "subject": "التربية الإسلامية"
+    },
+    "order_index": 61,
+    "created_at": "2026-04-26T11:24:13.105731+00:00"
+  },
+  {
+    "id": "9dcfd922-ad52-45b8-8379-3560d3073d3b",
+    "course_id": "eef0c4ca-959f-42c2-a564-5291e0567cea",
+    "title": "الفيزياء - الصف 12 - الترم 3",
+    "slug": "phy12",
+    "img_url": null,
+    "metadata": {
+      "slug": "phy12",
+      "term": 3,
+      "grade": 12,
+      "subject": "الفيزياء"
+    },
+    "order_index": 52,
+    "created_at": "2026-04-26T11:24:18.960025+00:00"
+  },
+  {
+    "id": "aabb0723-034d-4a65-b7c4-0bc18cf7ad07",
+    "course_id": "0507a081-5a31-4d1d-b76f-d995d0ab3e83",
+    "title": "التربية الإسلامية - الصف 7 - الترم 1",
+    "slug": "islamic7p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "islamic7p1",
+      "term": 1,
+      "grade": 7,
+      "subject": "التربية الإسلامية"
+    },
+    "order_index": 57,
+    "created_at": "2026-04-26T11:24:12.595082+00:00"
+  },
+  {
+    "id": "15893786-e712-4007-94e9-3681976e8653",
+    "course_id": "974ad7dd-eaa5-438d-824b-ad461a4ae07d",
+    "title": "العلوم - الصف 8 - الترم 1",
+    "slug": "sci8p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "sci8p1",
+      "term": 1,
+      "grade": 8,
+      "subject": "العلوم",
+      "subject_code": "sci8"
+    },
+    "order_index": 6,
+    "created_at": "2026-04-26T11:24:22.047534+00:00"
+  },
+  {
+    "id": "f5dc4afe-f431-4e85-b880-1a971b0b6375",
+    "course_id": "248704b6-36d3-4c48-8fd2-54780f5af68a",
+    "title": "المجتمع اليمني - الصف 10 - الترم 1",
+    "slug": "soc10p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "soc10p1",
+      "term": 1,
+      "grade": 10,
+      "units": [
+        {
+          "uterm": null,
+          "lessons": [
+            {
+              "end_page": 9,
+              "start_page": 8,
+              "lesson_code": "u1l1",
+              "lesson_name": "الفصل الأول: الملامح الاجتماعية للمجتمع اليمني - أولاً : التركيب السكاني للمجتمع اليمني"
+            },
+            {
+              "end_page": 9,
+              "start_page": 10,
+              "lesson_code": "u1l2",
+              "lesson_name": "الفصل الأول: الملامح الاجتماعية للمجتمع اليمني - ثانياً : الأسرة في المجتمع اليمني"
+            },
+            {
+              "end_page": 14,
+              "start_page": 12,
+              "lesson_code": "u1l3",
+              "lesson_name": "الفصل الثاني: الملامح الثقافية للمجتمع اليمني - أولاً : التعليم"
+            },
+            {
+              "end_page": 16,
+              "start_page": 15,
+              "lesson_code": "u1l4",
+              "lesson_name": "الفصل الثاني: الملامح الثقافية للمجتمع اليمني - ثانياً : الإعلام"
+            },
+            {
+              "end_page": 19,
+              "start_page": 18,
+              "lesson_code": "u1l5",
+              "lesson_name": "الفصل الثالث: مشكلات المجتمع اليمني - أولاً : مشكلة البطالة"
+            },
+            {
+              "end_page": 21,
+              "start_page": 20,
+              "lesson_code": "u1l6",
+              "lesson_name": "الفصل الثالث: مشكلات المجتمع اليمني - ثانياً : مشكلة الفقر"
+            },
+            {
+              "end_page": 23,
+              "start_page": 22,
+              "lesson_code": "u1l7",
+              "lesson_name": "الفصل الثالث: مشكلات المجتمع اليمني - ثالثاً : مشكلة عمالة الأطفال"
+            },
+            {
+              "end_page": 25,
+              "start_page": 24,
+              "lesson_code": "u1l8",
+              "lesson_name": "الفصل الثالث: مشكلات المجتمع اليمني - رابعاً : مشكلة وقت الفراغ"
+            },
+            {
+              "end_page": 27,
+              "start_page": 26,
+              "lesson_code": "u1l9",
+              "lesson_name": "الفصل الثالث: مشكلات المجتمع اليمني - خامساً : مشكلة استنزاف وتلوث المياه"
+            }
+          ],
+          "end_page": 28,
+          "exercises": [],
+          "unit_code": "u1",
+          "unit_name": "الباب الأول : المجتمع اليمني ، وملامحة الاجتماعية والثقافية",
+          "start_page": 7,
+          "assessments": [
+            {
+              "end_page": 10,
+              "start_page": 10,
+              "assessment_name": "الفصل الأول: التقويم"
+            },
+            {
+              "end_page": 17,
+              "start_page": 17,
+              "assessment_name": "الفصل الثاني: التقويم"
+            },
+            {
+              "end_page": 28,
+              "start_page": 28,
+              "assessment_name": "الفصل الثالث: التقويم"
+            }
+          ]
+        },
+        {
+          "uterm": null,
+          "lessons": [
+            {
+              "end_page": 32,
+              "start_page": 30,
+              "lesson_code": "u2l1",
+              "lesson_name": "الفصل الأول: الملامح الاقتصادية للمجتمع اليمني - أولاً : القطاع الزراعي"
+            },
+            {
+              "end_page": 34,
+              "start_page": 33,
+              "lesson_code": "u2l2",
+              "lesson_name": "الفصل الأول: الملامح الاقتصادية للمجتمع اليمني - ثانياً : القطاع الصناعي"
+            },
+            {
+              "end_page": 37,
+              "start_page": 35,
+              "lesson_code": "u2l3",
+              "lesson_name": "الفصل الأول: الملامح الاقتصادية للمجتمع اليمني - ثالثاً : القطاع التجاري"
+            },
+            {
+              "end_page": 40,
+              "start_page": 38,
+              "lesson_code": "u2l4",
+              "lesson_name": "الفصل الأول: الملامح الاقتصادية للمجتمع اليمني - رابعاً : قطاع الخدمات"
+            },
+            {
+              "end_page": 44,
+              "start_page": 43,
+              "lesson_code": "u2l5",
+              "lesson_name": "الفصل الثاني: الملامح السياسية للمجتمع اليمني - أولاً : الدولة ووظائفها"
+            },
+            {
+              "end_page": 46,
+              "start_page": 45,
+              "lesson_code": "u2l6",
+              "lesson_name": "الفصل الثاني: الملامح السياسية للمجتمع اليمني - ثانياً: التطور السياسي للمجتمع اليمني: الحركة الوطنية في المجتمع اليمني"
+            },
+            {
+              "end_page": 48,
+              "start_page": 47,
+              "lesson_code": "u2l7",
+              "lesson_name": "الفصل الثاني: الملامح السياسية للمجتمع اليمني - ثانياً: التطور السياسي للمجتمع اليمني: الديمقراطية والتعددية الحزبية في المجتمع اليمني"
+            },
+            {
+              "end_page": 51,
+              "start_page": 49,
+              "lesson_code": "u2l8",
+              "lesson_name": "الفصل الثاني: الملامح السياسية للمجتمع اليمني - ثالثاً : المجالس المحلية"
+            },
+            {
+              "end_page": 53,
+              "start_page": 52,
+              "lesson_code": "u2l9",
+              "lesson_name": "الفصل الثاني: الملامح السياسية للمجتمع اليمني - رابعاً : السياسة الخارجية للجمهورية اليمنية"
+            }
+          ],
+          "end_page": 54,
+          "exercises": [],
+          "unit_code": "u2",
+          "unit_name": "الباب الثاني : الملامح الاقتصادية والسياسية للمجتمع اليمني",
+          "start_page": 29,
+          "assessments": [
+            {
+              "end_page": 41,
+              "start_page": 41,
+              "assessment_name": "الفصل الأول: التقويم"
+            },
+            {
+              "end_page": 54,
+              "start_page": 54,
+              "assessment_name": "الفصل الثاني: التقويم"
+            }
+          ]
+        }
+      ],
+      "subject": "المجتمع اليمني",
+      "subject_code": "soc10"
+    },
+    "order_index": 80,
+    "created_at": "2026-04-26T11:25:00.153854+00:00"
+  },
+  {
+    "id": "b7818244-a3c7-4caa-a3bd-2403648b4f89",
+    "course_id": "424c2de3-8314-4c7b-9912-204f3473bb26",
+    "title": "السيرة النبوية - الصف 11 - الترم 3",
+    "slug": "sira11",
+    "img_url": null,
+    "metadata": {
+      "slug": "sira11",
+      "term": 3,
+      "grade": 11,
+      "units": [
+        {
+          "uterm": 1,
+          "lessons": [
+            {
+              "end_page": 13,
+              "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u1l1.html",
+              "start_page": 9,
+              "lesson_code": "u1l1",
+              "lesson_name": "النبي صلى الله عليه وآله وسلم رحمة للعالمين"
+            },
+            {
+              "end_page": 22,
+              "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u1l2.html",
+              "start_page": 14,
+              "lesson_code": "u1l2",
+              "lesson_name": "عوامل استبدال مجتمع يثرب بمجتمع مكة"
+            },
+            {
+              "end_page": 29,
+              "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u1l3.html",
+              "start_page": 23,
+              "lesson_code": "u1l3",
+              "lesson_name": "الهجرة إلى المدينة"
+            },
+            {
+              "end_page": 35,
+              "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u1l4.html",
+              "start_page": 30,
+              "lesson_code": "u1l4",
+              "lesson_name": "البناء الديني والاجتماعي للمجتمع المسلم"
+            },
+            {
+              "end_page": 40,
+              "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u1l5.html",
+              "start_page": 36,
+              "lesson_code": "u1l5",
+              "lesson_name": "البناء السياسي للمجتمع المسلم"
+            },
+            {
+              "end_page": 45,
+              "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u1l6.html",
+              "start_page": 41,
+              "lesson_code": "u1l6",
+              "lesson_name": "البناء والإعداد الجهادي والعسكري"
+            },
+            {
+              "end_page": 53,
+              "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u1l7.html",
+              "start_page": 46,
+              "lesson_code": "u1l7",
+              "lesson_name": "السرايا والغزوات التمهيدية"
+            }
+          ],
+          "end_page": 53,
+          "exercises": [],
+          "unit_code": "u1",
+          "unit_name": "الفصل الدراسي الأول",
+          "start_page": 9,
+          "assessments": []
+        },
+        {
+          "uterm": 2,
+          "lessons": [
+            {
+              "end_page": 58,
+              "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u2l1.html",
+              "start_page": 54,
+              "lesson_code": "u2l1",
+              "lesson_name": "معركة بدر الكبرى (?)"
+            },
+            {
+              "end_page": 68,
+              "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u2l2.html",
+              "start_page": 59,
+              "lesson_code": "u2l2",
+              "lesson_name": "معركة بدر الكبرى (2)"
+            },
+            {
+              "end_page": 80,
+              "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u2l3.html",
+              "start_page": 69,
+              "lesson_code": "u2l3",
+              "lesson_name": "معركة أحد"
+            },
+            {
+              "end_page": 88,
+              "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u2l4.html",
+              "start_page": 81,
+              "lesson_code": "u2l4",
+              "lesson_name": "معركة الأحزاب (?)"
+            },
+            {
+              "end_page": 89,
+              "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u2l5.html",
+              "start_page": 89,
+              "lesson_code": "u2l5",
+              "lesson_name": "معركة الأحزاب (2) وإجلاء بني قريظة"
+            }
+          ],
+          "end_page": 89,
+          "exercises": [],
+          "unit_code": "u2",
+          "unit_name": "الفصل الدراسي الثاني",
+          "start_page": 54,
+          "assessments": []
+        }
+      ],
+      "subject": "السيرة النبوية",
+      "subject_code": "sira11"
+    },
+    "order_index": 63,
+    "created_at": "2026-04-26T11:24:23.33611+00:00"
+  },
+  {
+    "id": "d19e1e41-1865-4148-b22a-2ab25632a522",
+    "course_id": "36ea166b-dd25-477d-aac6-8c7af849c476",
+    "title": "القراءة - الصف 11 - الترم 2",
+    "slug": "read11p2",
+    "img_url": null,
+    "metadata": {
+      "slug": "read11p2",
+      "term": 2,
+      "grade": 11,
+      "subject": "القراءة"
+    },
+    "order_index": 70,
+    "created_at": "2026-04-26T11:24:21.535917+00:00"
+  },
+  {
+    "id": "dde5a22c-3257-4c83-85e8-a596c5715639",
+    "course_id": "24bccc4f-7c0f-4bb3-8ae9-f0b6fa1e78e0",
+    "title": "history_part1_9th - الصف 9 - الترم 1",
+    "slug": "hist9p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "hist9p1",
+      "term": 1,
+      "grade": 9,
+      "subject": "history_part1_9th"
+    },
+    "order_index": 74,
+    "created_at": "2026-04-26T11:24:11.308993+00:00"
+  },
+  {
+    "id": "f70cb114-ff47-4671-b7ae-1912cab9fbc4",
+    "course_id": "54f67684-89f9-4a7e-b9fd-0be7a6843f79",
+    "title": "القرآن الكريم - الصف 10 - الترم 1",
+    "slug": "quran10p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "quran10p1",
+      "term": 1,
+      "grade": 10,
+      "subject": "القرآن الكريم"
+    },
+    "order_index": 81,
+    "created_at": "2026-04-26T11:24:19.210052+00:00"
+  },
+  {
+    "id": "8ab6bc30-a972-48cc-a058-e9bfcc7b1222",
+    "course_id": "dd4f3d30-af94-482f-b864-6b0610446fd4",
+    "title": "لغتي العربية - الصف 8 - الترم 1",
+    "slug": "ar8p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "ar8p1",
+      "term": 1,
+      "grade": 8,
+      "units": [
+        {
+          "lessons": [
+            {
+              "end_page": 14,
+              "start_page": 13,
+              "lesson_code": "u1l1",
+              "lesson_name": "القُرْآنُ كِتَابُ هِدَايَةٍ (نُصُوصُ)"
+            },
+            {
+              "end_page": 17,
+              "start_page": 15,
+              "lesson_code": "u1l2",
+              "lesson_name": "النَّحْوُ (تَطْبِيقَاتٌ عَلَى مَا سَبَقَ دِرَاسَتُهُ)"
+            },
+            {
+              "end_page": 17,
+              "start_page": 18,
+              "lesson_code": "u1l3",
+              "lesson_name": "الإِمْلَاءُ (التَّطْبِيقَاتُ الإِمْلَائِيَّةُ عَلَى مَا سَبَقَ دِرَاسَتُهُ)"
+            }
+          ],
+          "end_page": 18,
+          "unit_code": "u1",
+          "unit_name": "الوَحْدَةُ الأُولَى: قَضَايَا إِيمَانِيَّةُ",
+          "start_page": 13,
+          "assessments": [
+            {
+              "end_page": 18,
+              "start_page": 18,
+              "assessment_name": "تَقْوِيمُ الوَحْدَةُ الأُولَى"
+            }
+          ]
+        }
+      ],
+      "subject": "لغتي العربية",
+      "subject_code": "ar8"
+    },
+    "order_index": 44,
+    "created_at": "2026-04-26T11:24:04.883489+00:00"
+  },
+  {
+    "id": "1051c224-e194-43be-b3fa-67e0fcb227dd",
+    "course_id": "36ea166b-dd25-477d-aac6-8c7af849c476",
+    "title": "الأدب والنصوص والبلاغة - الصف 11 - الترم 3",
+    "slug": "adab11",
+    "img_url": null,
+    "metadata": {
+      "slug": "adab11",
+      "term": 3,
+      "grade": 11,
+      "units": [
+        {
+          "uterm": 1,
+          "lessons": [
+            {
+              "end_page": 14,
+              "start_page": 10,
+              "lesson_code": "u1l1",
+              "lesson_name": "الأدب في العصر العباسي الأول 132 - 334هـ"
+            },
+            {
+              "end_page": 21,
+              "start_page": 15,
+              "lesson_code": "u1l2",
+              "lesson_name": "مدارس آيات"
+            },
+            {
+              "end_page": 29,
+              "start_page": 22,
+              "lesson_code": "u1l3",
+              "lesson_name": "فتح عمورية"
+            },
+            {
+              "end_page": 32,
+              "start_page": 30,
+              "lesson_code": "u1l4",
+              "lesson_name": "النثر في العصر العباسي الأول"
+            },
+            {
+              "end_page": 39,
+              "start_page": 33,
+              "lesson_code": "u1l5",
+              "lesson_name": "علم العروض"
+            },
+            {
+              "end_page": 41,
+              "start_page": 40,
+              "lesson_code": "u1l6",
+              "lesson_name": "مقدمة في علم المعاني"
+            },
+            {
+              "end_page": 44,
+              "start_page": 42,
+              "lesson_code": "u1l7",
+              "lesson_name": "الأسلوب الخبري"
+            },
+            {
+              "end_page": 49,
+              "start_page": 45,
+              "lesson_code": "u1l8",
+              "lesson_name": "الإنشاء وأقسامه"
+            },
+            {
+              "end_page": 58,
+              "start_page": 50,
+              "lesson_code": "u1l9",
+              "lesson_name": "أساليب الإنشاء الطلبي"
+            }
+          ],
+          "end_page": 58,
+          "exercises": [],
+          "unit_code": "u1",
+          "unit_name": "الفصل الدراسي الأول",
+          "start_page": 10,
+          "assessments": []
+        },
+        {
+          "uterm": 2,
+          "lessons": [
+            {
+              "end_page": 64,
+              "start_page": 59,
+              "lesson_code": "u2l1",
+              "lesson_name": "الأدب في العصر العباسي الثاني 334 - 656هـ"
+            },
+            {
+              "end_page": 72,
+              "start_page": 65,
+              "lesson_code": "u2l2",
+              "lesson_name": "عزم وانتصار"
+            },
+            {
+              "end_page": 79,
+              "start_page": 73,
+              "lesson_code": "u2l3",
+              "lesson_name": "صبر وتضحية"
+            },
+            {
+              "end_page": 82,
+              "start_page": 80,
+              "lesson_code": "u2l4",
+              "lesson_name": "النثر في العصر العباسي الثاني"
+            },
+            {
+              "end_page": 88,
+              "start_page": 83,
+              "lesson_code": "u2l5",
+              "lesson_name": "المقامة البغدادية"
+            },
+            {
+              "end_page": 94,
+              "start_page": 89,
+              "lesson_code": "u2l6",
+              "lesson_name": "العَصْرُ الأَنْدَلُسِي 92 - 897 هـ"
+            },
+            {
+              "end_page": 100,
+              "start_page": 95,
+              "lesson_code": "u2l7",
+              "lesson_name": "في رثاء الأندلس"
+            },
+            {
+              "end_page": 108,
+              "start_page": 101,
+              "lesson_code": "u2l8",
+              "lesson_name": "الأدب اليمني في العصر الوسيط"
+            },
+            {
+              "end_page": 113,
+              "start_page": 109,
+              "lesson_code": "u2l9",
+              "lesson_name": "التقديم والتأخير"
+            },
+            {
+              "end_page": 117,
+              "start_page": 114,
+              "lesson_code": "u2l10",
+              "lesson_name": "المساواة والإيجاز والإطناب"
+            },
+            {
+              "end_page": 118,
+              "start_page": 118,
+              "lesson_code": "u2l11",
+              "lesson_name": "أسلوب القصر"
+            }
+          ],
+          "end_page": 118,
+          "exercises": [],
+          "unit_code": "u2",
+          "unit_name": "الفصل الدراسي الثاني",
+          "start_page": 59,
+          "assessments": []
+        }
+      ],
+      "subject": "الأدب والنصوص والبلاغة",
+      "subject_code": "adab11"
+    },
+    "order_index": 5,
+    "created_at": "2026-04-26T11:24:04.099647+00:00"
+  },
+  {
+    "id": "05ded2af-937a-4ff7-8aa8-ac089c2ccf9b",
+    "course_id": "566f79cb-dd85-49d4-9a24-da6e0372547b",
+    "title": "لغتي العربية - الصف 7 - الترم 2",
+    "slug": "ar7p2",
+    "img_url": null,
+    "metadata": {
+      "slug": "ar7p2",
+      "term": 2,
+      "grade": 7,
+      "units": [
+        {
+          "lessons": [
+            {
+              "end_page": 14,
+              "start_page": 10,
+              "lesson_code": "u1l1",
+              "lesson_name": "الْعِبَادَةُ الْحَقَّةُ (قِرَاءَةُ)"
+            },
+            {
+              "end_page": 19,
+              "start_page": 15,
+              "lesson_code": "u1l2",
+              "lesson_name": "النَّحْوُ ( النَّكِرَةُ وَالْمَعْرِفَةُ)"
+            },
+            {
+              "end_page": 22,
+              "start_page": 20,
+              "lesson_code": "u1l3",
+              "lesson_name": "تَطْبِيقَاتُ إِمْلَائِيَّةٌ"
+            }
+          ],
+          "end_page": 23,
+          "exercises": [],
+          "unit_code": "u1",
+          "unit_name": "الْوَحْدَةُ الثَّالِثَةَ عَشْرَةَ: الْهُوِيَّةُ الإِيمَانِيَّةُ",
+          "start_page": 9,
+          "assessments": [
+            {
+              "end_page": 23,
+              "start_page": 23,
+              "assessment_name": "تقويمُ الْوَحْدَةِ الثَّالِثَةَ عَشْرَةَ"
+            }
+          ]
+        }
+      ],
+      "subject": "لغتي العربية",
+      "subject_code": "ar7"
+    },
+    "order_index": 0,
+    "created_at": "2026-04-26T11:24:04.61189+00:00"
+  },
+  {
+    "id": "a9ea1039-9699-425c-89f6-20746890ebe8",
+    "course_id": "4b8ffc36-3071-40ab-b01f-fb6b0507d4c4",
+    "title": "الأدب والنصوص والنقد - الصف 12 - الترم 1",
+    "slug": "adab12p1",
+    "img_url": null,
+    "metadata": {
+      "slug": "adab12p1",
+      "term": 1,
+      "grade": 12,
+      "units": [
+        {
+          "uterm": null,
+          "lessons": [
+            {
+              "end_page": 12,
+              "start_page": 9,
+              "lesson_code": "u1l1",
+              "lesson_name": "الأدب في العصرين المملوكي والعثماني"
+            },
+            {
+              "end_page": 17,
+              "start_page": 13,
+              "lesson_code": "u1l2",
+              "lesson_name": "وصف الربيع"
+            },
+            {
+              "end_page": 24,
+              "start_page": 18,
+              "lesson_code": "u1l3",
+              "lesson_name": "الأدب اليمني في العهد العثماني (945-1337هـ)"
+            },
+            {
+              "end_page": 29,
+              "start_page": 25,
+              "lesson_code": "u1l4",
+              "lesson_name": "مدخل إلى الأدب في العصر الحديث"
+            },
+            {
+              "end_page": 35,
+              "start_page": 30,
+              "lesson_code": "u1l5",
+              "lesson_name": "مدرسة الإحياء ( الكلاسيكية )"
+            },
+            {
+              "end_page": 42,
+              "start_page": 36,
+              "lesson_code": "u1l6",
+              "lesson_name": "دمع وشوق"
+            },
+            {
+              "end_page": 49,
+              "start_page": 43,
+              "lesson_code": "u1l7",
+              "lesson_name": "الشَّهِيدِ عُمَر المُخْتَار"
+            },
+            {
+              "end_page": 57,
+              "start_page": 50,
+              "lesson_code": "u1l8",
+              "lesson_name": "فداءً لمثواك"
+            },
+            {
+              "end_page": 61,
+              "start_page": 58,
+              "lesson_code": "u1l9",
+              "lesson_name": "المدرسة الرومانسية"
+            },
+            {
+              "end_page": 67,
+              "start_page": 62,
+              "lesson_code": "u1l10",
+              "lesson_name": "الأمل الجسور"
+            },
+            {
+              "end_page": 70,
+              "start_page": 68,
+              "lesson_code": "u1l11",
+              "lesson_name": "المدرسة الواقعية"
+            },
+            {
+              "end_page": 78,
+              "start_page": 71,
+              "lesson_code": "u1l12",
+              "lesson_name": "كَفْرُ قَاسِمْ"
+            },
+            {
+              "end_page": 84,
+              "start_page": 79,
+              "lesson_code": "u1l13",
+              "lesson_name": "أدب الثورات العربية"
+            },
+            {
+              "end_page": 92,
+              "start_page": 85,
+              "lesson_code": "u1l14",
+              "lesson_name": "أدب المقاومة والجهاد"
+            },
+            {
+              "end_page": 97,
+              "start_page": 93,
+              "lesson_code": "u1l15",
+              "lesson_name": "الشعر اليمني والقضية الفلسطينية"
+            },
+            {
+              "end_page": 105,
+              "start_page": 98,
+              "lesson_code": "u1l16",
+              "lesson_name": "بشرى النبوة"
+            },
+            {
+              "end_page": 112,
+              "start_page": 106,
+              "lesson_code": "u1l17",
+              "lesson_name": "مقدمة عن النقد الأدبي"
+            },
+            {
+              "end_page": 118,
+              "start_page": 113,
+              "lesson_code": "u1l18",
+              "lesson_name": "التجربة الشعرية"
+            },
+            {
+              "end_page": 121,
+              "start_page": 119,
+              "lesson_code": "u1l19",
+              "lesson_name": "القصة"
+            },
+            {
+              "end_page": 124,
+              "start_page": 122,
+              "lesson_code": "u1l20",
+              "lesson_name": "النص المسرحي"
+            },
+            {
+              "end_page": 125,
+              "start_page": 125,
+              "lesson_code": "u1l21",
+              "lesson_name": "المقالة"
+            }
+          ],
+          "end_page": 125,
+          "exercises": [],
+          "unit_code": "u1",
+          "unit_name": "المحتويات",
+          "start_page": 9,
+          "assessments": []
+        }
+      ],
+      "subject": "الأدب والنصوص والنقد",
+      "subject_code": "adab12"
+    },
+    "order_index": 56,
+    "created_at": "2026-04-26T11:24:04.360935+00:00"
+  },
+  {
+    "id": "6fc2d967-93ba-4371-b3f1-f05797941aae",
+    "course_id": "424c2de3-8314-4c7b-9912-204f3473bb26",
+    "title": "السيرة النبوية - الصف 11 - الترم 2",
+    "slug": "sira11p2",
+    "img_url": null,
+    "metadata": {
+      "slug": "sira11p2",
+      "term": 2,
+      "grade": 11,
+      "units": [
+        {
+          "uterm": null,
+          "lessons": [
+            {
+              "end_page": 17,
+              "start_page": 7,
+              "lesson_code": "u1l1",
+              "lesson_name": "غزوة بدر الكبرى"
+            },
+            {
+              "end_page": 24,
+              "start_page": 18,
+              "lesson_code": "u1l2",
+              "lesson_name": "رجال برزوا في معركة بدر"
+            },
+            {
+              "end_page": 34,
+              "start_page": 25,
+              "lesson_code": "u1l3",
+              "lesson_name": "غزوة أحد"
+            },
+            {
+              "end_page": 39,
+              "html_path": "11th\\al_sira_part2_11th\\clean\\sira11u1l4.html",
+              "start_page": 35,
+              "lesson_code": "u1l4",
+              "lesson_name": "مواقف من غزوة أحد"
+            },
+            {
+              "end_page": 43,
+              "html_path": "11th\\al_sira_part2_11th\\clean\\sira11u1l5.html",
+              "start_page": 40,
+              "lesson_code": "u1l5",
+              "lesson_name": "أصحاب الرجيع وبئر معونة"
+            },
+            {
+              "end_page": 51,
+              "html_path": "11th\\al_sira_part2_11th\\clean\\sira11u1l6.html",
+              "start_page": 44,
+              "lesson_code": "u1l6",
+              "lesson_name": "غزوة الأحزاب"
+            },
+            {
+              "end_page": 56,
+              "html_path": "11th\\al_sira_part2_11th\\clean\\sira11u1l7.html",
+              "start_page": 52,
+              "lesson_code": "u1l7",
+              "lesson_name": "رجال ومواقف من غزوة الأحزاب"
+            },
+            {
+              "end_page": 57,
+              "start_page": 57,
+              "lesson_code": "u1l8",
+              "lesson_name": "على بن أبي طالب رضي الله"
+            }
+          ],
+          "end_page": 57,
+          "exercises": [],
+          "unit_code": "u1",
+          "unit_name": "الجزء الثاني",
+          "start_page": 7,
+          "assessments": []
+        }
+      ],
+      "subject": "السيرة النبوية",
+      "subject_code": "sira11"
+    },
+    "order_index": 34,
+    "created_at": "2026-04-26T11:24:23.59749+00:00"
+  }
+]

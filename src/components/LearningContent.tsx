@@ -15,7 +15,8 @@ import {
   Layout,
   Layers,
   Maximize,
-  Minimize
+  Minimize,
+  ExternalLink
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
@@ -65,12 +66,16 @@ export const LearningContent: React.FC<LearningContentProps> = ({
   const [activeCategory, setActiveCategory] = useState<ActivityCategory>('all');
 
   useEffect(() => {
-    fetchActivities();
-    if (targetType === 'lesson') {
-      checkDynamicStaticContent();
-    } else {
-      setStaticContent(null);
-    }
+    const init = async () => {
+      const fetchedActivities = await fetchActivities();
+      const hasEmbed = fetchedActivities.some(a => a.activity_type === 'embed');
+      if (targetType === 'lesson' && !hasEmbed) {
+        checkDynamicStaticContent();
+      } else {
+        setStaticContent(null);
+      }
+    };
+    init();
   }, [targetId, targetType, unitIndex, lessonIndex, subCourseSlug, lessonSlug]);
 
   const checkDynamicStaticContent = async () => {
@@ -98,6 +103,18 @@ export const LearningContent: React.FC<LearningContentProps> = ({
       // 2. Fallback to old u1l1.html pattern if indices are provided
       if (unitIndex !== undefined && lessonIndex !== undefined) {
         const fileName = `u${unitIndex + 1}l${lessonIndex + 1}.html`;
+        
+        // Try in subcourse folder first if available
+        if (subCourseSlug) {
+          const scResponse = await fetch(`/static-courses/${subCourseSlug}/${fileName}`);
+          if (scResponse.ok) {
+            const html = await scResponse.text();
+            setStaticContent(html);
+            return;
+          }
+        }
+
+        // Final fallback to root of static-courses
         const response = await fetch(`/static-courses/${fileName}`);
         if (response.ok) {
           const html = await response.text();
@@ -136,6 +153,9 @@ export const LearningContent: React.FC<LearningContentProps> = ({
       }));
       
       const filtered = transformed.filter(a => {
+        // Exclude book quiz variant as it has its own viewer tab
+        if (a.content?.variant === 'book quiz') return false;
+
         // Check if there is a restrictive permission for this role and activity type
         if (!permissions || permissions.length === 0) return true;
         
@@ -160,8 +180,10 @@ export const LearningContent: React.FC<LearningContentProps> = ({
         });
         setActivityProgress(progressMap);
       }
+      return filtered;
     } catch (error) {
       console.error('Error fetching activities:', error);
+      return [];
     } finally {
       setLoading(false);
       setQuizSubmitted(false);
@@ -200,7 +222,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
       video: activities.filter(a => a.activity_type === 'video').length,
       html: activities.filter(a => a.activity_type === 'html' || a.activity_type === 'text').length,
       questions: activities.filter(a => ['quiz', 'challenge', 'flashcards', 'book_questions'].includes(a.activity_type)).length,
-      resources: activities.filter(a => a.activity_type === 'link' || a.activity_type === 'embed' || a.activity_type === 'pdf').length,
+      resources: activities.filter(a => a.activity_type === 'link' || a.activity_type === 'embed' || a.activity_type === 'pdf' || a.activity_type === 'external_simulator' || a.activity_type === 'internal_simulator').length,
     };
     return counts;
   }, [activities]);
@@ -211,7 +233,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
       if (activeCategory === 'video') return a.activity_type === 'video';
       if (activeCategory === 'html') return a.activity_type === 'html' || a.activity_type === 'text';
       if (activeCategory === 'questions') return ['quiz', 'challenge', 'flashcards', 'book_questions'].includes(a.activity_type);
-      if (activeCategory === 'resources') return a.activity_type === 'link' || a.activity_type === 'embed' || a.activity_type === 'pdf';
+      if (activeCategory === 'resources') return a.activity_type === 'link' || a.activity_type === 'embed' || a.activity_type === 'pdf' || a.activity_type === 'external_simulator' || a.activity_type === 'internal_simulator';
       return true;
     });
   }, [activities, activeCategory]);
@@ -560,16 +582,139 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                 )}
 
                 {activity.activity_type === 'embed' && (
-                  <div className="aspect-video bg-slate-100">
-                    {activity.content.embed_url ? (
+                  <div className="w-full h-[70vh] min-h-[600px] bg-slate-100 rounded-xl overflow-hidden border border-slate-200 shadow-inner">
+                    {activity.content.url || activity.content.embed_url ? (
                       <iframe
-                        src={activity.content.embed_url}
-                        className="w-full h-full"
+                        src={(activity.content.url || activity.content.embed_url)
+                          .replace(/\\/g, '/')
+                          .replace('/lessons/', '/static-courses/')
+                        }
+                        className="w-full h-full border-0"
                         allowFullScreen
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-slate-400">
                         No embed URL provided
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {activity.activity_type === 'external_simulator' && (
+                  <div className="w-full h-[70vh] min-h-[600px] bg-slate-100 rounded-xl overflow-hidden border border-slate-200 shadow-inner flex flex-col">
+                    <div className="bg-slate-800 text-white p-3 flex justify-between items-center shrink-0">
+                      <div className="flex items-center gap-2">
+                        <Layout className="w-5 h-5 text-indigo-400" />
+                        <span className="font-semibold">{activity.title || 'External Simulator'}</span>
+                      </div>
+                      {activity.content.url && (
+                        <a 
+                          href={activity.content.url} 
+                          target="_blank" 
+                          rel="noreferrer"
+                          className="flex items-center gap-1 text-sm bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-lg font-medium transition-colors"
+                        >
+                          <ExternalLink className="w-4 h-4" />
+                          Open in New Tab
+                        </a>
+                      )}
+                    </div>
+                    {activity.content.url ? (
+                      <iframe
+                        src={activity.content.url}
+                        className="w-full h-full border-0 grow"
+                        title={activity.title || 'External Simulator'}
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    ) : activity.content.html ? (
+                      <iframe
+                        srcDoc={activity.content.html}
+                        className="w-full h-full border-0 grow"
+                        title={activity.title || 'External Simulator'}
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-slate-400 p-10 text-center grow">
+                        <div>
+                          <Layout className="w-12 h-12 mx-auto mb-3 opacity-20" />
+                          <p>No external simulator content provided</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {activity.activity_type === 'internal_simulator' && (
+                  <div className="w-full h-[70vh] min-h-[600px] bg-slate-100 rounded-xl overflow-hidden border border-slate-200 shadow-inner flex flex-col">
+                    <div className="bg-slate-800 text-white p-3 flex justify-between items-center shrink-0">
+                      <div className="flex items-center gap-2">
+                        <Layers className="w-5 h-5 text-indigo-400" />
+                        <span className="font-semibold">{activity.title || 'Internal Simulator'}</span>
+                      </div>
+                      <button 
+                        onClick={() => {
+                          const w = window.open('', '_blank');
+                          if (w) {
+                            if (activity.content.js_code) {
+                              w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body { margin: 0; padding: 0; overflow: hidden; height: 100vh; width: 100vw; display: flex; align-items: center; justify-content: center; }</style></head><body><div id="simulator-root"></div><script>${activity.content.js_code}</script></body></html>`);
+                            } else if (activity.content.js_url) {
+                              w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body { margin: 0; padding: 0; overflow: hidden; height: 100vh; width: 100vw; display: flex; align-items: center; justify-content: center; }</style></head><body><div id="simulator-root"></div><script src="${activity.content.js_url}"></script></body></html>`);
+                            }
+                            w.document.close();
+                          }
+                        }}
+                        className="flex items-center gap-1 text-sm bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-lg font-medium transition-colors"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                        Open in New Tab
+                      </button>
+                    </div>
+                    {activity.content.js_code ? (
+                      <iframe
+                        srcDoc={`<!DOCTYPE html>
+                          <html>
+                            <head>
+                              <meta charset="utf-8">
+                              <meta name="viewport" content="width=device-width, initial-scale=1">
+                              <style>body { margin: 0; padding: 0; overflow: hidden; height: 100vh; width: 100vw; display: flex; align-items: center; justify-content: center; }</style>
+                            </head>
+                            <body>
+                              <div id="simulator-root"></div>
+                              <script>${activity.content.js_code}</script>
+                            </body>
+                          </html>`}
+                        className="w-full h-full border-0 grow"
+                        title={activity.title || 'Internal Simulator'}
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    ) : activity.content.js_url ? (
+                      <iframe
+                        srcDoc={`<!DOCTYPE html>
+                          <html>
+                            <head>
+                              <meta charset="utf-8">
+                              <meta name="viewport" content="width=device-width, initial-scale=1">
+                              <style>body { margin: 0; padding: 0; overflow: hidden; height: 100vh; width: 100vw; display: flex; align-items: center; justify-content: center; }</style>
+                            </head>
+                            <body>
+                              <div id="simulator-root"></div>
+                              <script src="${activity.content.js_url}"></script>
+                            </body>
+                          </html>`}
+                        className="w-full h-full border-0 grow"
+                        title={activity.title || 'Internal Simulator'}
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-slate-400 p-10 text-center grow">
+                        <div>
+                          <Layers className="w-12 h-12 mx-auto mb-3 opacity-20" />
+                          <p>No internal simulator JS provided</p>
+                        </div>
                       </div>
                     )}
                   </div>

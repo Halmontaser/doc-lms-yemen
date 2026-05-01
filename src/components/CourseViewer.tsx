@@ -29,6 +29,7 @@ import { QuizViewer } from './QuizViewer';
 import { QuizManager } from './QuizManager';
 import { LessonAdaptiveEditor } from './LessonAdaptiveEditor';
 import { NoteSection } from './NoteSection';
+import { BookQuestionsViewer } from './BookQuestionsViewer';
 import { useLMSEvents } from '../hooks/useLMSEvents';
 import { adaptiveEngine } from '../services/adaptiveEngine';
 
@@ -55,7 +56,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
   const [permissions, setPermissions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [completing, setCompleting] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'content' | 'quiz' | 'notes' | 'manage'>('content');
+  const [activeTab, setActiveTab] = useState<'content' | 'quiz' | 'notes' | 'manage' | 'book-questions'>('content');
   const [courseActiveTab, setCourseActiveTab] = useState<'syllabus' | 'leaderboard'>('syllabus');
   const [prerequisitesMet, setPrerequisitesMet] = useState(true);
   const [missingPrereqTitles, setMissingPrereqTitles] = useState<string[]>([]);
@@ -667,19 +668,20 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                       </h2>
                     </div>
 
-                    <div className="flex items-center gap-1 p-1 bg-slate-50 border border-slate-100 rounded-2xl w-fit mb-8">
+                    <div className="flex items-center gap-1 p-1 bg-slate-50 border border-slate-100 rounded-2xl w-fit mb-8" dir="rtl">
                        {[
-                        { id: 'content', label: 'Lesson', icon: Book },
-                        ...(viewLevel === 'lesson' ? [{ id: 'quiz', label: 'Practice', icon: HelpCircle }] : []),
-                        ...(viewLevel === 'lesson' ? [{ id: 'notes', label: 'Notes', icon: FileText }] : []),
-                        ...(isAdmin && viewLevel === 'lesson' ? [{ id: 'manage', label: 'Settings', icon: SettingsIcon }] : [])
+                        { id: 'content', label: 'المحتوى', icon: Book },
+                        ...(['unit', 'lesson'].includes(viewLevel) ? [{ id: 'book-questions', label: 'أسئلة الكتاب', icon: HelpCircle }] : []),
+                        ...(viewLevel === 'lesson' ? [{ id: 'quiz', label: 'تدريب', icon: HelpCircle }] : []),
+                        ...(viewLevel === 'lesson' ? [{ id: 'notes', label: 'ملاحظات', icon: FileText }] : []),
+                        ...(isAdmin && viewLevel === 'lesson' ? [{ id: 'manage', label: 'إعدادات', icon: SettingsIcon }] : [])
                       ].map((tab: any) => (
                         <button
                           key={tab.id}
                           onClick={() => setActiveTab(tab.id as any)}
                           className={cn(
-                            "flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
-                            activeTab === tab.id ? "bg-white text-indigo-600 shadow-sm ring-1 ring-slate-200" : "text-slate-400 hover:text-slate-600"
+                            "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all",
+                            activeTab === tab.id ? "bg-white text-indigo-600 shadow-sm ring-1 ring-slate-200" : "text-slate-500 hover:text-slate-700 hover:bg-slate-100"
                           )}
                         >
                           <tab.icon className="w-3.5 h-3.5" />
@@ -783,6 +785,8 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                         )}
 
                         {viewLevel === 'lesson' && activeTab === 'quiz' && selectedLesson && <QuizViewer targetId={selectedLesson.id} targetType="lesson" />}
+                        {viewLevel === 'lesson' && activeTab === 'book-questions' && selectedLesson && <BookQuestionsViewer targetId={selectedLesson.id} targetType="lesson" />}
+                        {viewLevel === 'unit' && activeTab === 'book-questions' && selectedModule && <BookQuestionsViewer targetId={selectedModule.id} targetType="unit" />}
                         {viewLevel === 'lesson' && activeTab === 'notes' && selectedLesson && <NoteSection targetId={selectedLesson.id} targetType="lesson" />}
                         {viewLevel === 'lesson' && activeTab === 'manage' && isAdmin && selectedLesson && (
                           <div className="space-y-8">

@@ -1,0 +1,161 @@
+{
+  "sira11": {
+    "subject": "السيرة النبوية",
+    "subject_code": "sira11",
+    "grade": 11,
+    "term": 3,
+    "units": [
+      {
+        "unit_name": "الفصل الدراسي الأول",
+        "unit_code": "u1",
+        "start_page": 9,
+        "end_page": 53,
+        "uterm": 1,
+        "lessons": [
+          { "lesson_name": "النبي صلى الله عليه وآله وسلم رحمة للعالمين", "lesson_code": "u1l1", "start_page": 9, "end_page": 13, "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u1l1.html" },
+          { "lesson_name": "عوامل استبدال مجتمع يثرب بمجتمع مكة", "lesson_code": "u1l2", "start_page": 14, "end_page": 22, "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u1l2.html" },
+          { "lesson_name": "الهجرة إلى المدينة", "lesson_code": "u1l3", "start_page": 23, "end_page": 29, "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u1l3.html" },
+          { "lesson_name": "البناء الديني والاجتماعي للمجتمع المسلم", "lesson_code": "u1l4", "start_page": 30, "end_page": 35, "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u1l4.html" },
+          { "lesson_name": "البناء السياسي للمجتمع المسلم", "lesson_code": "u1l5", "start_page": 36, "end_page": 40, "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u1l5.html" },
+          { "lesson_name": "البناء والإعداد الجهادي والعسكري", "lesson_code": "u1l6", "start_page": 41, "end_page": 45, "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u1l6.html" },
+          { "lesson_name": "السرايا والغزوات التمهيدية", "lesson_code": "u1l7", "start_page": 46, "end_page": 53, "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u1l7.html" }
+        ],
+        "exercises": [],
+        "assessments": []
+      },
+      {
+        "unit_name": "الفصل الدراسي الثاني",
+        "unit_code": "u2",
+        "start_page": 54,
+        "end_page": 89,
+        "uterm": 2,
+        "lessons": [
+          { "lesson_name": "معركة بدر الكبرى (?)", "lesson_code": "u2l1", "start_page": 54, "end_page": 58, "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u2l1.html" },
+          { "lesson_name": "معركة بدر الكبرى (2)", "lesson_code": "u2l2", "start_page": 59, "end_page": 68, "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u2l2.html" },
+          { "lesson_name": "معركة أحد", "lesson_code": "u2l3", "start_page": 69, "end_page": 80, "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u2l3.html" },
+          { "lesson_name": "معركة الأحزاب (?)", "lesson_code": "u2l4", "start_page": 81, "end_page": 88, "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u2l4.html" },
+          { "lesson_name": "معركة الأحزاب (2) وإجلاء بني قريظة", "lesson_code": "u2l5", "start_page": 89, "end_page": 89, "html_path": "11th\\al_sira_part1_11th\\clean\\sira11u2l5.html" }
+        ],
+        "exercises": [],
+        "assessments": []
+      }
+    ],
+    "slug": "sira11"
+  },
+  "sira11p2": {
+    "subject": "السيرة النبوية",
+    "subject_code": "sira11",
+    "grade": 11,
+    "term": 2,
+    "units": [
+      {
+        "unit_name": "الجزء الثاني",
+        "unit_code": "u1",
+        "start_page": 7,
+        "end_page": 57,
+        "uterm": null,
+        "lessons": [
+          { "lesson_name": "غزوة بدر الكبرى", "lesson_code": "u1l1", "start_page": 7, "end_page": 17 },
+          { "lesson_name": "رجال برزوا في معركة بدر", "lesson_code": "u1l2", "start_page": 18, "end_page": 24 },
+          { "lesson_name": "غزوة أحد", "lesson_code": "u1l3", "start_page": 25, "end_page": 34 },
+          { "lesson_name": "مواقف من غزوة أحد", "lesson_code": "u1l4", "start_page": 35, "end_page": 39, "html_path": "11th\\al_sira_part2_11th\\clean\\sira11u1l4.html" },
+          { "lesson_name": "أصحاب الرجيع وبئر معونة", "lesson_code": "u1l5", "start_page": 40, "end_page": 43, "html_path": "11th\\al_sira_part2_11th\\clean\\sira11u1l5.html" },
+          { "lesson_name": "غزوة الأحزاب", "lesson_code": "u1l6", "start_page": 44, "end_page": 51, "html_path": "11th\\al_sira_part2_11th\\clean\\sira11u1l6.html" },
+          { "lesson_name": "رجال ومواقف من غزوة الأحزاب", "lesson_code": "u1l7", "start_page": 52, "end_page": 56, "html_path": "11th\\al_sira_part2_11th\\clean\\sira11u1l7.html" },
+          { "lesson_name": "على بن أبي طالب رضي الله", "lesson_code": "u1l8", "start_page": 57, "end_page": 57 }
+        ],
+        "exercises": [],
+        "assessments": []
+      }
+    ],
+    "slug": "sira11p2"
+  },
+  "sira12p1": {
+    "subject": "السيرة النبوية",
+    "subject_code": "sira12",
+    "grade": 12,
+    "term": 1,
+    "units": [
+      {
+        "unit_name": "المحتويات",
+        "unit_code": "u1",
+        "start_page": 8,
+        "end_page": 82,
+        "uterm": null,
+        "lessons": [
+          { "lesson_name": "الدرس الأول: الرسول القائد", "lesson_code": "u1l1", "start_page": 8, "end_page": 15, "html_path": "12th\\al_sira_12th\\clean\\sira12u1l1.html" },
+          { "lesson_name": "الدرس الثاني: صلح الحديبية", "lesson_code": "u1l2", "start_page": 16, "end_page": 20, "html_path": "12th\\al_sira_12th\\clean\\sira12u1l2.html" },
+          { "lesson_name": "الدرس الثالث: مكاتبات الرسول للملوك والأمراء", "lesson_code": "u1l3", "start_page": 21, "end_page": 26, "html_path": "12th\\al_sira_12th\\clean\\sira12u1l3.html" },
+          { "lesson_name": "الدرس الرابع: غزوة خيبر", "lesson_code": "u1l4", "start_page": 27, "end_page": 33, "html_path": "12th\\al_sira_12th\\clean\\sira12u1l4.html" },
+          { "lesson_name": "الدرس الخامس: غزوة مؤتة", "lesson_code": "u1l5", "start_page": 34, "end_page": 41, "html_path": "12th\\al_sira_12th\\clean\\sira12u1l5.html" },
+          { "lesson_name": "الدرس السادس: فتح مكة", "lesson_code": "u1l6", "start_page": 42, "end_page": 48, "html_path": "12th\\al_sira_12th\\clean\\sira12u1l6.html" },
+          { "lesson_name": "الدرس السابع: غزوة حنين", "lesson_code": "u1l7", "start_page": 49, "end_page": 56, "html_path": "12th\\al_sira_12th\\clean\\sira12u1l7.html" },
+          { "lesson_name": "الدرس الثامن: غزوة تبوك", "lesson_code": "u1l8", "start_page": 57, "end_page": 65, "html_path": "12th\\al_sira_12th\\clean\\sira12u1l8.html" },
+          { "lesson_name": "الدرس التاسع: عام الوفود وإعلان البراءة", "lesson_code": "u1l9", "start_page": 66, "end_page": 71, "html_path": "12th\\al_sira_12th\\clean\\sira12u1l9.html" },
+          { "lesson_name": "الدرس العاشر: إسلام أهل اليمن", "lesson_code": "u1l10", "start_page": 72, "end_page": 76, "html_path": "12th\\al_sira_12th\\clean\\sira12u1l10.html" },
+          { "lesson_name": "الدرس الحادي عشر: حجة الوداع", "lesson_code": "u1l11", "start_page": 77, "end_page": 81, "html_path": "12th\\al_sira_12th\\clean\\sira12u1l11.html" },
+          { "lesson_name": "الدرس الثاني عشر: أعمال النبي بعد حجة الوداع ووفاته", "lesson_code": "u1l12", "start_page": 82, "end_page": 82, "html_path": "12th\\al_sira_12th\\clean\\sira12u1l12.html" }
+        ],
+        "exercises": [],
+        "assessments": []
+      }
+    ],
+    "slug": "sira12p1"
+  },
+  "soc10p1": {
+    "subject": "المجتمع اليمني",
+    "subject_code": "soc10",
+    "grade": 10,
+    "term": 1,
+    "units": [
+      {
+        "unit_name": "الباب الأول : المجتمع اليمني ، وملامحة الاجتماعية والثقافية",
+        "unit_code": "u1",
+        "start_page": 7,
+        "end_page": 28,
+        "uterm": null,
+        "lessons": [
+          { "lesson_name": "الفصل الأول: الملامح الاجتماعية للمجتمع اليمني - أولاً : التركيب السكاني للمجتمع اليمني", "lesson_code": "u1l1", "start_page": 8, "end_page": 9 },
+          { "lesson_name": "الفصل الأول: الملامح الاجتماعية للمجتمع اليمني - ثانياً : الأسرة في المجتمع اليمني", "lesson_code": "u1l2", "start_page": 10, "end_page": 9 },
+          { "lesson_name": "الفصل الثاني: الملامح الثقافية للمجتمع اليمني - أولاً : التعليم", "lesson_code": "u1l3", "start_page": 12, "end_page": 14 },
+          { "lesson_name": "الفصل الثاني: الملامح الثقافية للمجتمع اليمني - ثانياً : الإعلام", "lesson_code": "u1l4", "start_page": 15, "end_page": 16 },
+          { "lesson_name": "الفصل الثالث: مشكلات المجتمع اليمني - أولاً : مشكلة البطالة", "lesson_code": "u1l5", "start_page": 18, "end_page": 19 },
+          { "lesson_name": "الفصل الثالث: مشكلات المجتمع اليمني - ثانياً : مشكلة الفقر", "lesson_code": "u1l6", "start_page": 20, "end_page": 21 },
+          { "lesson_name": "الفصل الثالث: مشكلات المجتمع اليمني - ثالثاً : مشكلة عمالة الأطفال", "lesson_code": "u1l7", "start_page": 22, "end_page": 23 },
+          { "lesson_name": "الفصل الثالث: مشكلات المجتمع اليمني - رابعاً : مشكلة وقت الفراغ", "lesson_code": "u1l8", "start_page": 24, "end_page": 25 },
+          { "lesson_name": "الفصل الثالث: مشكلات المجتمع اليمني - خامساً : مشكلة استنزاف وتلوث المياه", "lesson_code": "u1l9", "start_page": 26, "end_page": 27 }
+        ],
+        "exercises": [],
+        "assessments": [
+          { "assessment_name": "الفصل الأول: التقويم", "start_page": 10, "end_page": 10 },
+          { "assessment_name": "الفصل الثاني: التقويم", "start_page": 17, "end_page": 17 },
+          { "assessment_name": "الفصل الثالث: التقويم", "start_page": 28, "end_page": 28 }
+        ]
+      },
+      {
+        "unit_name": "الباب الثاني : الملامح الاقتصادية والسياسية للمجتمع اليمني",
+        "unit_code": "u2",
+        "start_page": 29,
+        "end_page": 54,
+        "uterm": null,
+        "lessons": [
+          { "lesson_name": "الفصل الأول: الملامح الاقتصادية للمجتمع اليمني - أولاً : القطاع الزراعي", "lesson_code": "u2l1", "start_page": 30, "end_page": 32 },
+          { "lesson_name": "الفصل الأول: الملامح الاقتصادية للمجتمع اليمني - ثانياً : القطاع الصناعي", "lesson_code": "u2l2", "start_page": 33, "end_page": 34 },
+          { "lesson_name": "الفصل الأول: الملامح الاقتصادية للمجتمع اليمني - ثالثاً : القطاع التجاري", "lesson_code": "u2l3", "start_page": 35, "end_page": 37 },
+          { "lesson_name": "الفصل الأول: الملامح الاقتصادية للمجتمع اليمني - رابعاً : قطاع الخدمات", "lesson_code": "u2l4", "start_page": 38, "end_page": 40 },
+          { "lesson_name": "الفصل الثاني: الملامح السياسية للمجتمع اليمني - أولاً : الدولة ووظائفها", "lesson_code": "u2l5", "start_page": 43, "end_page": 44 },
+          { "lesson_name": "الفصل الثاني: الملامح السياسية للمجتمع اليمني - ثانياً: التطور السياسي للمجتمع اليمني: الحركة الوطنية في المجتمع اليمني", "lesson_code": "u2l6", "start_page": 45, "end_page": 46 },
+          { "lesson_name": "الفصل الثاني: الملامح السياسية للمجتمع اليمني - ثانياً: التطور السياسي للمجتمع اليمني: الديمقراطية والتعددية الحزبية في المجتمع اليمني", "lesson_code": "u2l7", "start_page": 47, "end_page": 48 },
+          { "lesson_name": "الفصل الثاني: الملامح السياسية للمجتمع اليمني - ثالثاً : المجالس المحلية", "lesson_code": "u2l8", "start_page": 49, "end_page": 51 },
+          { "lesson_name": "الفصل الثاني: الملامح السياسية للمجتمع اليمني - رابعاً : السياسة الخارجية للجمهورية اليمنية", "lesson_code": "u2l9", "start_page": 52, "end_page": 53 }
+        ],
+        "exercises": [],
+        "assessments": [
+          { "assessment_name": "الفصل الأول: التقويم", "start_page": 41, "end_page": 41 },
+          { "assessment_name": "الفصل الثاني: التقويم", "start_page": 54, "end_page": 54 }
+        ]
+      }
+    ],
+    "slug": "soc10p1"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "ar8p1": {
+    "subject": "لغتي العربية",
+    "subject_code": "ar8",
+    "grade": 8,
+    "term": 1,
+    "units": [
+      {
+        "unit_name": "الوَحْدَةُ الأُولَى: قَضَايَا إِيمَانِيَّةُ",
+        "unit_code": "u1",
+        "start_page": 13,
+        "end_page": 18,
+        "lessons": [
+          { "lesson_name": "القُرْآنُ كِتَابُ هِدَايَةٍ (نُصُوصُ)", "lesson_code": "u1l1", "start_page": 13, "end_page": 14 },
+          { "lesson_name": "النَّحْوُ (تَطْبِيقَاتٌ عَلَى مَا سَبَقَ دِرَاسَتُهُ)", "lesson_code": "u1l2", "start_page": 15, "end_page": 17 },
+          { "lesson_name": "الإِمْلَاءُ (التَّطْبِيقَاتُ الإِمْلَائِيَّةُ عَلَى مَا سَبَقَ دِرَاسَتُهُ)", "lesson_code": "u1l3", "start_page": 18, "end_page": 17 }
+        ],
+        "assessments": [{ "assessment_name": "تَقْوِيمُ الوَحْدَةُ الأُولَى", "start_page": 18, "end_page": 18 }]
+      }
+    ],
+    "slug": "ar8p1"
+  },
+  "ar9p1": {
+    "subject": "اللغة العربية",
+    "subject_code": "ar9",
+    "grade": 9,
+    "term": 1,
+    "units": [
+      {
+        "unit_name": "الوحدة 1",
+        "unit_code": "u1",
+        "lessons": [
+          { "lesson_name": "الدرس 1", "lesson_code": "u1l1", "html_path": "9th\\ara9\\clean\\ar9u1l1.html" },
+          { "lesson_name": "الدرس 2", "lesson_code": "u1l2", "html_path": "9th\\ara9\\clean\\ar9u1l2.html" }
+        ]
+      }
+    ],
+    "slug": "ar9p1"
+  },
+  "ara7p1": {
+    "subject": "لغتي العربية",
+    "subject_code": "ara7",
+    "grade": 7,
+    "term": 1,
+    "units": [
+      {
+        "unit_name": "الوحدة الأولى: القرآن كتاب هداية",
+        "unit_code": "u1",
+        "lessons": [
+          { "lesson_name": "وصايا قرآنية (نصوص)", "lesson_code": "u1l1", "start_page": 9, "end_page": 12 }
+        ]
+      }
+    ],
+    "slug": "ara7p1"
+  }
+}

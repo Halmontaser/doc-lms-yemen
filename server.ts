@@ -767,12 +767,12 @@ async function startServer() {
       if (!authHeader) return res.status(401).json({ error: 'No authorization header' });
       
       const token = authHeader.split(' ')[1];
-      const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+      const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
       
       if (authError || !user) return res.status(401).json({ error: 'Invalid token' });
 
       // Check if user is super_admin
-      const { data: membership } = await supabase
+      const { data: membership } = await supabaseAdmin
         .from('tenant_memberships')
         .select('role')
         .eq('user_id', user.id)
@@ -782,7 +782,7 @@ async function startServer() {
       if (!membership) {
         // Fallback check on memberships table if tenant_memberships is not the right one
         // Based on other routes, it uses 'memberships'
-        const { data: membershipAlt } = await supabase
+        const { data: membershipAlt } = await supabaseAdmin
           .from('memberships')
           .select('role')
           .eq('user_id', user.id)
@@ -794,7 +794,7 @@ async function startServer() {
         }
       }
 
-      const { data: subCourses } = await supabase
+      const { data: subCourses } = await supabaseAdmin
         .from('sub_courses')
         .select('id, title, slug');
 
@@ -2203,13 +2203,16 @@ async function startServer() {
       
       let { data: course, error: courseError } = await query.single();
 
-      // If not found in courses, check if it's a subcourse ID
+      // If not found in courses, check if it's a subcourse ID or slug
       if (!course) {
-        const { data: subCourse } = await supabaseAdmin
-          .from('sub_courses')
-          .select('course_id')
-          .eq('id', slug)
-          .single();
+        let scQuery = supabaseAdmin.from('sub_courses').select('course_id');
+        if (isUUID) {
+          scQuery = scQuery.or(`slug.eq.${slug},id.eq.${slug}`);
+        } else {
+          scQuery = scQuery.eq('slug', slug);
+        }
+        
+        const { data: subCourse } = await scQuery.maybeSingle();
         
         if (subCourse) {
           const { data: parentCourse } = await supabaseAdmin

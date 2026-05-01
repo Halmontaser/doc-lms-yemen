@@ -13,7 +13,7 @@ export interface GeneratedCourse {
       lessons: {
         title: string;
         activities: {
-          type: 'html' | 'video' | 'quiz';
+          type: 'html' | 'video' | 'quiz' | 'external_simulator' | 'internal_simulator';
           title: string;
           data: any;
         }[];
@@ -32,7 +32,7 @@ export const geminiService = {
     Each Sub-course should have 2 modules.
     Each module should have 2 lessons.
     Each lesson should have 1-2 activities. 
-    Activities can be of type 'html' (with content in html field), 'video' (with a YouTube URL in video_url field - use placeholders), or 'quiz' (with questions array).
+    Activities can be of type 'html' (with content in html field), 'video' (with a YouTube URL in video_url field - use placeholders), 'quiz' (with questions array), 'external_simulator' (with an iframe url), or 'internal_simulator' (with embedded js_code).
     
     IMPORTANT: Provide realistic and educational content for the html activities. Use formatted text (h1, h2, p, strong, ul, li).
     
@@ -72,7 +72,7 @@ export const geminiService = {
                                 items: {
                                   type: Type.OBJECT,
                                   properties: {
-                                    type: { type: Type.STRING, enum: ['html', 'video', 'quiz'] },
+                                    type: { type: Type.STRING, enum: ['html', 'video', 'quiz', 'external_simulator', 'internal_simulator'] },
                                     title: { type: Type.STRING },
                                     data: { type: Type.OBJECT }
                                   },

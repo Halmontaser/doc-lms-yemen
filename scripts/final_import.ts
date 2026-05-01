@@ -101,7 +101,7 @@ async function run() {
   types?.forEach(t => typeMap.set(t.name, t.id));
 
   const activities = [
-    ['a0f5c6ca-b6f4-45d6-ade9-7b31323e59fe', '5d5612e7-d5fe-42f6-a21f-6206c589271b', 'embed', '{"url":"/lessons/islamic8p1/u2l1.html"}', 0, 'الدرس الأول: الحكمة من خلق الإنسان']
+    ['a0f5c6ca-b6f4-45d6-ade9-7b31323e59fe', '5d5612e7-d5fe-42f6-a21f-6206c589271b', 'embed', '{"url":"/static-courses/islamic8p1/u2l1.html"}', 0, 'الدرس الأول: الحكمة من خلق الإنسان']
   ];
 
   for (const a of activities) {

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
-import { Plus, Trash2, Edit2, Save, X, PlusCircle, ListChecks, HelpCircle } from 'lucide-react';
+import { Plus, Trash2, Edit2, Save, X, PlusCircle, ListChecks, HelpCircle, AlignLeft, CheckCircle2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 
@@ -16,7 +16,7 @@ interface Question {
   question_id?: string;
   question_text: string;
   question_type: string;
-  options: string[];
+  options: any[];
   correct_answer: string;
   explanation?: string;
 }
@@ -124,13 +124,35 @@ export const QuizManager: React.FC<QuizManagerProps> = ({ targetId, targetType }
       question_text: '',
       question_type: 'multiple_choice',
       options: ['', '', '', ''],
-      correct_answer: ''
+      correct_answer: '',
+      explanation: ''
     }]);
   };
 
   const updateQuestion = (idx: number, field: keyof Question, value: any) => {
     const newQuestions = [...questions];
-    newQuestions[idx] = { ...newQuestions[idx], [field]: value };
+    
+    // Handle type change resets
+    if (field === 'question_type') {
+      if (value === 'true_false') {
+        newQuestions[idx] = { ...newQuestions[idx], question_type: value, options: ['True', 'False'], correct_answer: 'True' };
+      } else if (value === 'matching') {
+        newQuestions[idx] = { ...newQuestions[idx], question_type: value, options: ['Prompt 1::Target 1', 'Prompt 2::Target 2'], correct_answer: 'matching' };
+      } else if (value === 'fill_in_the_blank') {
+        newQuestions[idx] = { ...newQuestions[idx], question_type: value, options: ['answer1'], correct_answer: 'fill_in_the_blank', question_text: 'The capital of France is [blank].' };
+      } else if (value === 'drag_text') {
+        newQuestions[idx] = { ...newQuestions[idx], question_type: value, options: ['Paris', 'London'], correct_answer: JSON.stringify(['Paris']), question_text: 'The capital of France is [blank].' };
+      } else if (value === 'short_answer') {
+        newQuestions[idx] = { ...newQuestions[idx], question_type: value, options: [], correct_answer: '' };
+      } else if (value === 'long_answer') {
+        newQuestions[idx] = { ...newQuestions[idx], question_type: value, options: [], correct_answer: '' };
+      } else {
+        newQuestions[idx] = { ...newQuestions[idx], question_type: value, options: ['', '', '', ''], correct_answer: '' };
+      }
+    } else {
+      newQuestions[idx] = { ...newQuestions[idx], [field]: value };
+    }
+    
     setQuestions(newQuestions);
   };
 
@@ -139,6 +161,27 @@ export const QuizManager: React.FC<QuizManagerProps> = ({ targetId, targetType }
     const newOptions = [...newQuestions[qIdx].options];
     newOptions[oIdx] = value;
     newQuestions[qIdx].options = newOptions;
+    setQuestions(newQuestions);
+  };
+
+  const addOption = (qIdx: number) => {
+    const newQuestions = [...questions];
+    const q = newQuestions[qIdx];
+    if (q.question_type === 'matching') {
+      q.options.push(`Prompt ${q.options.length + 1}::Target ${q.options.length + 1}`);
+    } else {
+      q.options.push('');
+    }
+    setQuestions(newQuestions);
+  };
+
+  const removeOption = (qIdx: number, oIdx: number) => {
+    const newQuestions = [...questions];
+    newQuestions[qIdx].options = newQuestions[qIdx].options.filter((_, i) => i !== oIdx);
+    // Re-adjust correct answer if needed
+    if (newQuestions[qIdx].question_type === 'multiple_choice' && !newQuestions[qIdx].options.includes(newQuestions[qIdx].correct_answer)) {
+      newQuestions[qIdx].correct_answer = newQuestions[qIdx].options[0] || '';
+    }
     setQuestions(newQuestions);
   };
 
@@ -263,15 +306,30 @@ export const QuizManager: React.FC<QuizManagerProps> = ({ targetId, targetType }
             animate={{ opacity: 1, y: 0 }}
             className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 relative group"
           >
-            <button
-              onClick={() => setQuestions(questions.filter((_, i) => i !== qIdx))}
-              className="absolute top-4 right-4 p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
-            >
-              <Trash2 className="w-5 h-5" />
-            </button>
+            <div className="absolute top-4 right-4 flex items-center gap-2">
+              <select
+                value={q.question_type}
+                onChange={(e) => updateQuestion(qIdx, 'question_type', e.target.value)}
+                className="px-3 py-1.5 text-sm font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg outline-none"
+              >
+                <option value="multiple_choice">Multiple Choice</option>
+                <option value="true_false">True / False</option>
+                <option value="matching">Matching</option>
+                <option value="fill_in_the_blank">Fill in the Blank</option>
+                <option value="drag_text">Drag Text</option>
+                <option value="short_answer">Short Answer</option>
+                <option value="long_answer">Long Answer</option>
+              </select>
+              <button
+                onClick={() => setQuestions(questions.filter((_, i) => i !== qIdx))}
+                className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+              >
+                <Trash2 className="w-5 h-5" />
+              </button>
+            </div>
 
-            <div className="flex items-center gap-3 mb-2">
-              <span className="w-8 h-8 bg-slate-900 text-white rounded-full flex items-center justify-center font-bold text-sm">
+            <div className="flex justify-between items-start gap-3 mb-2 pr-40">
+              <span className="w-8 h-8 shrink-0 bg-slate-900 text-white rounded-full flex items-center justify-center font-bold text-sm mt-1">
                 {qIdx + 1}
               </span>
               <input
@@ -283,34 +341,231 @@ export const QuizManager: React.FC<QuizManagerProps> = ({ targetId, targetType }
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {q.options.map((opt, oIdx) => (
-                <div key={oIdx} className="flex items-center gap-3">
-                  <button
-                    onClick={() => updateQuestion(qIdx, 'correct_answer', opt)}
-                    className={cn(
-                      "w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all",
-                      q.correct_answer === opt && opt !== ''
-                        ? "bg-emerald-500 border-emerald-500 text-white"
-                        : "border-slate-200 hover:border-slate-300"
-                    )}
-                  >
-                    {q.correct_answer === opt && opt !== '' && <ListChecks className="w-4 h-4" />}
-                  </button>
-                  <input
-                    type="text"
-                    placeholder={`Option ${oIdx + 1}`}
-                    value={opt}
-                    onChange={(e) => updateOption(qIdx, oIdx, e.target.value)}
-                    className={cn(
-                      "flex-1 px-4 py-2 rounded-xl border outline-none transition-all",
-                      q.correct_answer === opt && opt !== ''
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-700 font-bold"
-                        : "border-slate-100 focus:border-indigo-500"
-                    )}
-                  />
+            {q.question_type === 'multiple_choice' && (
+              <div className="space-y-3">
+                <label className="block text-sm font-bold text-slate-700">Options & Correct Answer</label>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {q.options.map((opt, oIdx) => (
+                    <div key={oIdx} className="flex items-center gap-3">
+                      <button
+                        onClick={() => updateQuestion(qIdx, 'correct_answer', opt)}
+                        className={cn(
+                          "w-6 h-6 shrink-0 rounded-full border-2 flex items-center justify-center transition-all",
+                          q.correct_answer === opt && opt !== ''
+                            ? "bg-emerald-500 border-emerald-500 text-white"
+                            : "border-slate-200 hover:border-slate-300"
+                        )}
+                      >
+                        {q.correct_answer === opt && opt !== '' && <ListChecks className="w-4 h-4" />}
+                      </button>
+                      <input
+                        type="text"
+                        placeholder={`Option ${oIdx + 1}`}
+                        value={opt}
+                        onChange={(e) => updateOption(qIdx, oIdx, e.target.value)}
+                        className={cn(
+                          "flex-1 px-4 py-2 rounded-xl border outline-none transition-all",
+                          q.correct_answer === opt && opt !== ''
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700 font-bold"
+                            : "border-slate-100 focus:border-indigo-500"
+                        )}
+                      />
+                      <button onClick={() => removeOption(qIdx, oIdx)} className="text-slate-300 hover:text-red-500 rounded p-1">
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
                 </div>
-              ))}
+                <button 
+                  onClick={() => addOption(qIdx)}
+                  className="text-sm text-indigo-600 font-bold flex items-center gap-1 hover:underline"
+                >
+                  <Plus className="w-4 h-4"/> Add Option
+                </button>
+              </div>
+            )}
+
+            {q.question_type === 'true_false' && (
+              <div className="space-y-3">
+                <label className="block text-sm font-bold text-slate-700">Select Correct Answer</label>
+                <div className="flex gap-4">
+                  {['True', 'False'].map((opt) => (
+                    <button
+                      key={opt}
+                      onClick={() => updateQuestion(qIdx, 'correct_answer', opt)}
+                      className={cn(
+                        "flex-1 py-3 rounded-xl border-2 font-bold transition-all flex items-center justify-center gap-2",
+                        q.correct_answer === opt
+                          ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                      )}
+                    >
+                      {q.correct_answer === opt && <CheckCircle2 className="w-5 h-5"/>}
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {q.question_type === 'matching' && (
+              <div className="space-y-3">
+                <label className="block text-sm font-bold text-slate-700">Matching Pairs</label>
+                <div className="space-y-3">
+                  {q.options.map((opt, oIdx) => {
+                    const [left = '', right = ''] = (opt || '').split('::');
+                    return (
+                      <div key={oIdx} className="flex items-center gap-3">
+                        <input
+                          type="text"
+                          placeholder="Prompt (Left)"
+                          value={left}
+                          onChange={(e) => updateOption(qIdx, oIdx, `${e.target.value}::${right}`)}
+                          className="flex-1 px-4 py-2 rounded-xl border border-slate-200 outline-none focus:border-indigo-500"
+                        />
+                        <span className="font-bold text-slate-300">&rarr;</span>
+                        <input
+                          type="text"
+                          placeholder="Target (Right)"
+                          value={right}
+                          onChange={(e) => updateOption(qIdx, oIdx, `${left}::${e.target.value}`)}
+                          className="flex-1 px-4 py-2 rounded-xl border border-slate-200 outline-none focus:border-indigo-500"
+                        />
+                        <button onClick={() => removeOption(qIdx, oIdx)} className="text-slate-300 hover:text-red-500 rounded p-1 shrink-0">
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+                <button 
+                  onClick={() => addOption(qIdx)}
+                  className="text-sm text-indigo-600 font-bold flex items-center gap-1 hover:underline"
+                >
+                  <Plus className="w-4 h-4"/> Add Pair
+                </button>
+              </div>
+            )}
+
+            {q.question_type === 'fill_in_the_blank' && (
+              <div className="space-y-3">
+                <div className="p-3 bg-indigo-50 text-indigo-800 text-sm rounded-lg">
+                  Use <strong>[blank]</strong> in your question text above to create spaces for students to fill in. 
+                  Provide the correct answer for each blank below.
+                </div>
+                <label className="block text-sm font-bold text-slate-700">Correct Answers for Blanks</label>
+                <div className="space-y-3">
+                  {(q.question_text.match(/\[blank\]/g) || []).map((_, bIdx) => (
+                    <div key={bIdx} className="flex items-center gap-3">
+                      <span className="font-bold text-slate-400 w-20">Blank {bIdx + 1}:</span>
+                      <input
+                        type="text"
+                        placeholder="Correct answer..."
+                        value={q.options[bIdx] || ''}
+                        onChange={(e) => {
+                          const newOpts = [...q.options];
+                          newOpts[bIdx] = e.target.value;
+                          updateQuestion(qIdx, 'options', newOpts);
+                        }}
+                        className="flex-1 px-4 py-2 rounded-xl border border-slate-200 outline-none focus:border-indigo-500"
+                      />
+                    </div>
+                  ))}
+                  {(q.question_text.match(/\[blank\]/g) || []).length === 0 && (
+                    <p className="text-slate-500 text-sm">No [blank] found in question text.</p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {q.question_type === 'drag_text' && (
+              <div className="space-y-3">
+                <div className="p-3 bg-indigo-50 text-indigo-800 text-sm rounded-lg">
+                  Use <strong>[blank]</strong> in your question text to create spaces for students to fill in.
+                </div>
+                
+                <label className="block text-sm font-bold text-slate-700">Correct Answers (In Order of Blanks)</label>
+                <div className="space-y-3 mb-4">
+                  {(q.question_text.match(/\[blank\]/g) || []).map((_, bIdx) => {
+                    let parsedCorrect = [];
+                    try { parsedCorrect = JSON.parse(q.correct_answer || '[]'); } catch { parsedCorrect = []; }
+                    return (
+                      <div key={bIdx} className="flex items-center gap-3">
+                        <span className="font-bold text-slate-400 w-20">Blank {bIdx + 1}:</span>
+                        <input
+                          type="text"
+                          placeholder="Correct answer..."
+                          value={parsedCorrect[bIdx] || ''}
+                          onChange={(e) => {
+                            const newArr = [...parsedCorrect];
+                            newArr[bIdx] = e.target.value;
+                            updateQuestion(qIdx, 'correct_answer', JSON.stringify(newArr));
+                          }}
+                          className="flex-1 px-4 py-2 rounded-xl border border-slate-200 outline-none focus:border-emerald-500"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <label className="block text-sm font-bold text-slate-700">All Draggable Options (Answers + Distractors)</label>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {q.options.map((opt, oIdx) => (
+                    <div key={oIdx} className="flex items-center gap-3">
+                      <input
+                        type="text"
+                        placeholder={`Option ${oIdx + 1}`}
+                        value={opt}
+                        onChange={(e) => updateOption(qIdx, oIdx, e.target.value)}
+                        className="flex-1 px-4 py-2 rounded-xl border border-slate-200 outline-none focus:border-indigo-500"
+                      />
+                      <button onClick={() => removeOption(qIdx, oIdx)} className="text-slate-300 hover:text-red-500 rounded p-1">
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <button 
+                  onClick={() => addOption(qIdx)}
+                  className="text-sm text-indigo-600 font-bold flex items-center gap-1 hover:underline"
+                >
+                  <Plus className="w-4 h-4"/> Add Option
+                </button>
+              </div>
+            )}
+
+            {q.question_type === 'short_answer' && (
+              <div className="space-y-3">
+                <label className="block text-sm font-bold text-slate-700">Correct Answer</label>
+                <input
+                  type="text"
+                  placeholder="Enter the correct short answer..."
+                  value={q.correct_answer}
+                  onChange={(e) => updateQuestion(qIdx, 'correct_answer', e.target.value)}
+                  className="w-full px-4 py-2 rounded-xl border border-slate-200 outline-none focus:border-indigo-500"
+                />
+              </div>
+            )}
+
+            {q.question_type === 'long_answer' && (
+              <div className="space-y-3">
+                <div className="p-3 bg-amber-50 text-amber-800 text-sm rounded-lg flex gap-2">
+                  <HelpCircle className="w-5 h-5 shrink-0" />
+                  <p>Long answer questions (essays) will require manual grading. Alternatively, AI grading can evaluate them when integrated.</p>
+                </div>
+              </div>
+            )}
+
+            <div className="mt-4 pt-4 border-t border-slate-100">
+              <label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2">
+                <AlignLeft className="w-4 h-4" /> Explanation (Optional)
+              </label>
+              <textarea
+                placeholder="Explain the correct answer. This will be shown to the student after they submit the quiz..."
+                value={q.explanation || ''}
+                onChange={(e) => updateQuestion(qIdx, 'explanation', e.target.value)}
+                className="w-full px-4 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none min-h-[80px] resize-y"
+              />
             </div>
           </motion.div>
         ))}
