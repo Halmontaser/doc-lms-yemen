@@ -169,6 +169,119 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
 
   const viewLevel = lessonSlug ? 'lesson' : unitSlug ? 'unit' : subCourseSlug ? 'subcourse' : 'course';
 
+  const HeroSection = () => {
+    const title = selectedLesson?.title || selectedModule?.title || selectedSubCourse?.title || course?.title;
+    const description = selectedLesson?.metadata?.description || selectedModule?.metadata?.description || selectedSubCourse?.metadata?.description || selectedSubCourse?.description || course?.description;
+    const imageUrl = selectedSubCourse?.img_url || course?.img_url;
+    
+    // Don't show hero on lesson view if in study mode or if we want a more focused content view
+    if (viewLevel === 'lesson' && isStudyMode) return null;
+
+    return (
+      <div className={cn(
+        "rounded-[2.5rem] p-8 lg:p-14 relative overflow-hidden shadow-2xl mb-12 border min-h-[350px] flex flex-col justify-center transition-all duration-700",
+        isStudyMode ? "bg-slate-900 border-slate-800" : "bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 border-slate-800 text-white"
+      )}>
+        {imageUrl && (
+          <div className="absolute inset-0 opacity-40 pointer-events-none">
+            <img 
+              src={resolveUrl(imageUrl)} 
+              alt={title} 
+              className="w-full h-full object-cover" 
+              referrerPolicy="no-referrer" 
+            />
+            <div className={cn(
+              "absolute inset-0 bg-gradient-to-t via-transparent to-transparent",
+              isStudyMode ? "from-slate-950/80" : "from-slate-900"
+            )} />
+            <div className="absolute inset-0 bg-gradient-to-r from-slate-900/60 via-transparent to-slate-900/60" />
+          </div>
+        )}
+        <div className="relative z-10 space-y-6 text-white text-right">
+          <div className="flex items-center gap-2 flex-row-reverse">
+            <Sparkles className="w-6 h-6 text-indigo-400" />
+            <span className="text-xs font-black uppercase tracking-widest text-indigo-400">
+              {viewLevel === 'course' ? 'الدورة الرئيسية' : 
+               viewLevel === 'subcourse' ? 'مسار التعلم' : 
+               viewLevel === 'unit' ? 'الوحدة التعليمية' : 'الدرس'}
+            </span>
+          </div>
+          <motion.h2 
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="text-3xl lg:text-5xl font-black leading-tight"
+          >
+            {title}
+          </motion.h2>
+          {description && (
+            <motion.p 
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.1 }}
+              className="text-slate-300 max-w-2xl text-lg leading-relaxed"
+            >
+              {description}
+            </motion.p>
+          )}
+          
+          <div className="flex flex-wrap items-center gap-4 pt-4 flex-row-reverse">
+            {viewLevel === 'course' && (
+              <button 
+                onClick={() => {
+                  const firstLesson = allLessons[0];
+                  if (firstLesson) {
+                    const module = allModules.find(m => m.lessons.some((l: any) => l.id === firstLesson.id));
+                    const sc = subCourses.find(sc => sc.modules.some((m: any) => m.id === module?.id));
+                    navigate(getLessonPath(sc, module, firstLesson));
+                  }
+                }}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-2xl font-bold transition-all shadow-xl shadow-indigo-900/40 flex items-center gap-2 flex-row-reverse"
+              >
+                <Play className="w-5 h-5 fill-current rotate-180" />
+                ابدأ التعلم
+              </button>
+            )}
+            
+            {viewLevel === 'subcourse' && (
+              <button 
+                onClick={() => {
+                  const firstLesson = selectedSubCourse.modules?.[0]?.lessons?.[0];
+                  if (firstLesson) {
+                    navigate(getLessonPath(selectedSubCourse, selectedSubCourse.modules[0], firstLesson));
+                  }
+                }}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-2xl font-bold transition-all shadow-xl shadow-indigo-900/40 flex items-center gap-2 flex-row-reverse"
+              >
+                <Play className="w-5 h-5 fill-current rotate-180" />
+                متابعة التعلم
+              </button>
+            )}
+
+            <div className="flex items-center gap-6 text-sm font-bold text-slate-400 px-4 flex-row-reverse">
+               <div className="flex flex-col items-center">
+                 <span className="text-white text-xl">
+                   {viewLevel === 'subcourse' 
+                     ? selectedSubCourse.modules.reduce((acc: number, m: any) => acc + m.lessons.length, 0)
+                     : allLessons.length}
+                 </span>
+                 <span>الدروس</span>
+               </div>
+               <div className="w-px h-8 bg-slate-800" />
+               <div className="flex flex-col items-center">
+                 <span className="text-white text-xl">
+                   {viewLevel === 'subcourse'
+                     ? Math.round((selectedSubCourse.modules.reduce((acc: number, m: any) => acc + m.lessons.filter((l: any) => progress[l.id]).length, 0) / (selectedSubCourse.modules.reduce((acc: number, m: any) => acc + m.lessons.length, 0) || 1)) * 100)
+                     : Math.round((Object.values(progress).filter(Boolean).length / (allLessons.length || 1)) * 100)}%
+                 </span>
+                 <span>التقدم</span>
+               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   useEffect(() => {
     if (activeTenant) {
       fetchCourseData();
@@ -426,32 +539,6 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {viewLevel === 'lesson' && (
-              <div className="hidden sm:flex items-center gap-2 mr-4">
-                <button
-                  onClick={() => setIsStudyMode(!isStudyMode)}
-                  className={cn(
-                    "flex items-center gap-2 px-3 py-1.5 rounded-xl font-bold text-[10px] uppercase tracking-wider transition-all",
-                    isStudyMode 
-                      ? "bg-indigo-600 text-white shadow-lg shadow-indigo-900/40" 
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                  )}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Study Mode
-                </button>
-                <button
-                  onClick={handleNativeFullscreen}
-                  className={cn(
-                    "p-1.5 rounded-xl transition-all",
-                    isStudyMode ? "hover:bg-white/10 text-slate-400" : "hover:bg-slate-100 text-slate-400"
-                  )}
-                  title={isBrowserFullscreen ? "Exit Fullscreen" : "Fullscreen"}
-                >
-                  <Monitor className="w-4 h-4" />
-                </button>
-              </div>
-            )}
             {isAdmin && (
               <button
                 onClick={() => {
@@ -617,57 +704,8 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
           <div className="max-w-4xl mx-auto px-4 py-6 md:px-8 md:py-12 space-y-8">
             {(selectedLesson || selectedModule || selectedSubCourse || viewLevel === 'course') ? (
               <>
-                {viewLevel === 'course' && (
-                  <div className={cn(
-                    "rounded-[2.5rem] p-8 lg:p-14 relative overflow-hidden shadow-2xl mb-12 border min-h-[350px] flex flex-col justify-center transition-all duration-700",
-                    isStudyMode ? "bg-slate-900 border-slate-800" : "bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 border-slate-800 text-white"
-                  )}>
-                    {course?.img_url && (
-                      <div className="absolute inset-0 opacity-40 pointer-events-none">
-                        <img src={resolveUrl(course.img_url)} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                        <div className={cn(
-                          "absolute inset-0 bg-gradient-to-t via-transparent to-transparent",
-                          isStudyMode ? "from-slate-950/80" : "from-slate-900"
-                        )} />
-                      </div>
-                    )}
-                    <div className="relative z-10 space-y-6 text-white text-right">
-                      <div className="flex items-center gap-2 flex-row-reverse">
-                        <Sparkles className="w-6 h-6 text-indigo-400" />
-                        <span className="text-xs font-black uppercase tracking-widest text-indigo-400">الدورة الرئيسية</span>
-                      </div>
-                      <h2 className="text-3xl lg:text-5xl font-black">{course?.title}</h2>
-                      <p className="text-slate-300 max-w-2xl text-lg leading-relaxed">{course?.description}</p>
-                      
-                      <div className="flex flex-wrap items-center gap-4 pt-4 flex-row-reverse">
-                        <button 
-                          onClick={() => {
-                            const firstLesson = allLessons[0];
-                            if (firstLesson) {
-                              const module = allModules.find(m => m.lessons.some((l: any) => l.id === firstLesson.id));
-                              const sc = subCourses.find(sc => sc.modules.some((m: any) => m.id === module?.id));
-                              navigate(getLessonPath(sc, module, firstLesson));
-                            }
-                          }}
-                          className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-2xl font-bold transition-all shadow-xl shadow-indigo-900/40 flex items-center gap-2 flex-row-reverse"
-                        >
-                          <Play className="w-5 h-5 fill-current rotate-180" />
-                          ابدأ التعلم
-                        </button>
-                        <div className="flex items-center gap-6 text-sm font-bold text-slate-400 px-4 flex-row-reverse">
-                           <div className="flex flex-col items-center">
-                             <span className="text-white text-xl">{allLessons.length}</span>
-                             <span>الدروس</span>
-                           </div>
-                           <div className="w-px h-8 bg-slate-800" />
-                           <div className="flex flex-col items-center">
-                             <span className="text-white text-xl">{Math.round((Object.values(progress).filter(Boolean).length / (allLessons.length || 1)) * 100)}%</span>
-                             <span>التقدم</span>
-                           </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                {(viewLevel === 'course' || viewLevel === 'subcourse' || (viewLevel === 'unit' && !isStudyMode)) && (
+                  <HeroSection />
                 )}
 
                 {viewLevel === 'course' && (
@@ -901,48 +939,35 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
 
                 {viewLevel !== 'course' && (
                   <div className="space-y-6">
-                    {viewLevel === 'subcourse' && selectedSubCourse?.img_url && (
-                       <div className="relative h-48 sm:h-64 rounded-[2rem] overflow-hidden shadow-xl mb-8 border border-slate-200">
-                         <img 
-                           src={resolveUrl(selectedSubCourse.img_url)} 
-                           alt={selectedSubCourse.title}
-                           className="w-full h-full object-cover"
-                           referrerPolicy="no-referrer"
-                         />
-                         <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent flex items-end p-8">
-                            <h2 className="text-2xl sm:text-3xl font-black text-white text-right w-full">
-                              {selectedSubCourse.title}
-                            </h2>
-                         </div>
-                       </div>
-                    )}
 
-                    <div className="flex flex-col gap-4">
-                          <div className="flex items-center gap-2 flex-wrap flex-row-reverse">
-                            <span className={cn(
-                              "px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest",
-                              isStudyMode ? "bg-indigo-600/20 text-indigo-400" : "bg-indigo-50 text-indigo-600"
-                            )}>
-                              {{
-                                course: 'الدورة',
-                                subcourse: 'المسار',
-                                unit: 'الوحدة',
-                                lesson: 'الدرس'
-                              }[viewLevel] || viewLevel}
-                            </span>
-                            {selectedLesson && progress[selectedLesson.id] && (
-                              <span className="flex items-center gap-1 bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest">
-                                <CheckCircle className="w-3 h-3" /> مكتمل
+                    {viewLevel === 'lesson' && (
+                      <div className="flex flex-col gap-4">
+                            <div className="flex items-center gap-2 flex-wrap flex-row-reverse">
+                              <span className={cn(
+                                "px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest",
+                                isStudyMode ? "bg-indigo-600/20 text-indigo-400" : "bg-indigo-50 text-indigo-600"
+                              )}>
+                                {{
+                                  course: 'الدورة',
+                                  subcourse: 'المسار',
+                                  unit: 'الوحدة',
+                                  lesson: 'الدرس'
+                                }[viewLevel] || viewLevel}
                               </span>
-                            )}
-                          </div>
-                          <h2 className={cn(
-                            "text-2xl lg:text-4xl font-black text-right",
-                            isStudyMode ? "text-white" : "text-slate-900"
-                          )}>
-                            {selectedLesson?.title || selectedModule?.title || selectedSubCourse?.title}
-                          </h2>
-                    </div>
+                              {selectedLesson && progress[selectedLesson.id] && (
+                                <span className="flex items-center gap-1 bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest">
+                                  <CheckCircle className="w-3 h-3" /> مكتمل
+                                </span>
+                              )}
+                            </div>
+                            <h2 className={cn(
+                              "text-2xl lg:text-4xl font-black text-right",
+                              isStudyMode ? "text-white" : "text-slate-900"
+                            )}>
+                              {selectedLesson?.title || selectedModule?.title || selectedSubCourse?.title}
+                            </h2>
+                      </div>
+                    )}
 
                     <div className={cn(
                       "flex items-center gap-1 p-1 border rounded-2xl w-fit mb-8 transition-colors duration-500",

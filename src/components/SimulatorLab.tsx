@@ -8,7 +8,10 @@ import {
   ExternalLink, 
   ChevronLeft,
   Loader2,
-  Filter
+  Filter,
+  Maximize2,
+  Minimize2,
+  Sparkles
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { resolveUrl } from '../lib/r2';
@@ -41,6 +44,31 @@ export const SimulatorLab: React.FC = () => {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
   const [activeSim, setActiveSim] = useState<Simulator | null>(null);
+  const [isStudyMode, setIsStudyMode] = useState(false);
+  const [isBrowserFullscreen, setIsBrowserFullscreen] = useState(false);
+  const simContainerRef = React.useRef<HTMLDivElement>(null);
+
+  const toggleStudyMode = () => {
+    setIsStudyMode(!isStudyMode);
+  };
+
+  const handleNativeFullscreen = () => {
+    if (simContainerRef.current) {
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+      } else {
+        simContainerRef.current.requestFullscreen().catch(err => {
+          console.error(`Error attempting to enable full-screen mode: ${err.message}`);
+        });
+      }
+    }
+  };
+
+  useEffect(() => {
+    const handleFsChange = () => setIsBrowserFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, []);
 
   useEffect(() => {
     fetchSimulators();
@@ -110,28 +138,69 @@ export const SimulatorLab: React.FC = () => {
             العودة للمعمل
           </button>
 
-          <div className="bg-white rounded-[2.5rem] border border-slate-200 shadow-2xl overflow-hidden flex flex-col h-[85vh]">
-            <div className="bg-slate-900 text-white p-6 flex justify-between items-center shrink-0">
+          <div 
+            ref={simContainerRef}
+            className={cn(
+              "bg-white transition-all duration-500 flex flex-col",
+              isStudyMode 
+                ? "fixed inset-0 z-[9999] rounded-none border-none" 
+                : "rounded-[2.5rem] border border-slate-200 shadow-2xl overflow-hidden h-[85vh]"
+            )}
+          >
+            <div className={cn(
+              "p-6 flex justify-between items-center shrink-0 transition-colors duration-500",
+              isStudyMode ? "bg-slate-900 text-white" : "bg-slate-900 text-white"
+            )}>
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-indigo-500/20 rounded-2xl flex items-center justify-center text-indigo-400">
                   <Zap className="w-7 h-7" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-black">{activeSim.title}</h2>
+                  <h2 className={cn("text-xl font-black", isStudyMode ? "text-white" : "text-white")}>{activeSim.title}</h2>
                   <p className="text-indigo-300 text-xs font-bold uppercase tracking-wider">
                     {activeSim.lesson?.module?.course?.title} / {activeSim.lesson?.title}
                   </p>
                 </div>
               </div>
-              <a 
-                href={resolveUrl(activeSim.data.url || `/phet/${activeSim.data.file}`)} 
-                target="_blank" 
-                rel="noreferrer"
-                className="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-3 rounded-xl font-bold transition-all flex items-center gap-2 shadow-lg shadow-indigo-900/40"
-              >
-                <ExternalLink className="w-5 h-5" />
-                فتح في نافذة جديدة
-              </a>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={handleNativeFullscreen}
+                  className="p-2 bg-white/10 hover:bg-white/20 rounded-xl transition-all border border-white/20 text-white"
+                  title="Full Screen"
+                >
+                  <Maximize2 className="w-5 h-5" />
+                </button>
+                <button
+                  onClick={toggleStudyMode}
+                  className={cn(
+                    "flex items-center gap-2 px-4 py-3 rounded-xl transition-all border font-bold text-xs uppercase tracking-wider",
+                    isStudyMode 
+                      ? "bg-red-500/20 border-red-500/30 text-red-400" 
+                      : "bg-indigo-600 text-white border-indigo-500"
+                  )}
+                >
+                  {isStudyMode ? (
+                    <>
+                      <span>إغلاق وضع الدراسة</span>
+                      <Minimize2 className="w-5 h-5" />
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-5 h-5" />
+                      <span>وضع الدراسة</span>
+                    </>
+                  )}
+                </button>
+                <a 
+                  href={resolveUrl(activeSim.data.url || `/phet/${activeSim.data.file}`)} 
+                  target="_blank" 
+                  rel="noreferrer"
+                  className="hidden md:flex bg-white/10 hover:bg-white/20 text-white px-6 py-3 rounded-xl font-bold transition-all items-center gap-2 border border-white/20 shadow-lg shadow-black/20"
+                >
+                  <ExternalLink className="w-5 h-5" />
+                  مصدر خارجي
+                </a>
+              </div>
             </div>
             <iframe
               src={resolveUrl(activeSim.data.url || `/phet/${activeSim.data.file}`)}

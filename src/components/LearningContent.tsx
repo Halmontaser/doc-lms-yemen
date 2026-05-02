@@ -59,8 +59,27 @@ export const LearningContent: React.FC<LearningContentProps> = ({
   const myRole = memberships.find(m => m.tenant_id === activeTenant?.id)?.role;
   const containerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [activeStudyModeId, setActiveStudyModeId] = useState<string | null>(null);
   const [isBrowserFullscreen, setIsBrowserFullscreen] = useState(false);
-  
+  const activityRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const toggleStudyMode = (id: string | null) => {
+    setActiveStudyModeId(id === activeStudyModeId ? null : id);
+  };
+
+  const handleActivityNativeFullscreen = (id: string) => {
+    const el = activityRefs.current[id];
+    if (el) {
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+      } else {
+        el.requestFullscreen().catch(err => {
+          console.error(`Error attempting to enable full-screen mode: ${err.message}`);
+        });
+      }
+    }
+  };
+
   const [activities, setActivities] = useState<any[]>([]);
 
   const toggleFullScreen = () => {
@@ -418,12 +437,12 @@ export const LearningContent: React.FC<LearningContentProps> = ({
           {(staticContent || staticUrl) && (activeCategory === 'all' || activeCategory === 'html') && (
             <motion.div
               key="static-content"
-              ref={containerRef}
+              ref={(el) => { activityRefs.current['static-lesson'] = el; }}
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
               className={cn(
                 "bg-white border flex flex-col transition-all duration-500",
-                isFullscreen 
+                activeStudyModeId === 'static-lesson'
                   ? "fixed inset-0 z-[9999] rounded-none border-none" 
                   : "rounded-3xl border-slate-200 shadow-[0_20px_50px_rgba(0,0,0,0.1)] ring-8 ring-slate-100/30 overflow-hidden"
               )}
@@ -436,7 +455,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                   <div className="flex flex-col text-right">
                     <span className="opacity-70 text-[10px]">محتوى تفاعلي</span>
                     <span className="text-sm sm:text-base font-black truncate max-w-[150px] sm:max-w-none">
-                      {isFullscreen ? 'تم تفعيل وضع الدراسة' : 'مستعرض الدرس التفاعلي'}
+                      {activeStudyModeId === 'static-lesson' ? 'تم تفعيل وضع الدراسة' : 'مستعرض الدرس التفاعلي'}
                     </span>
                   </div>
                 </div>
@@ -476,22 +495,22 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                     </a>
                   )}
                     <button
-                    onClick={handleNativeFullscreen}
+                    onClick={() => handleActivityNativeFullscreen('static-lesson')}
                     className="p-2 bg-white/10 hover:bg-white/20 rounded-xl transition-all border border-white/20 flex items-center gap-2"
-                    title={isBrowserFullscreen ? "خروج من ملء الشاشة" : "ملء الشاشة"}
+                    title="ملء الشاشة"
                   >
-                    <Maximize2 className={cn("w-4 h-4", isBrowserFullscreen && "rotate-180")} />
+                    <Maximize2 className="w-4 h-4" />
                   </button>
                   <button
-                    onClick={toggleFullScreen}
+                    onClick={() => toggleStudyMode('static-lesson')}
                     className={cn(
                       "flex items-center gap-2 px-4 py-2 rounded-xl transition-all border border-white/20 group",
-                      isFullscreen 
+                      activeStudyModeId === 'static-lesson'
                         ? "bg-red-500/20 hover:bg-red-500/30" 
                         : "bg-white/10 hover:bg-white/20"
                     )}
                   >
-                    {isFullscreen ? (
+                    {activeStudyModeId === 'static-lesson' ? (
                       <>
                         <span className="hidden sm:inline text-xs font-bold uppercase tracking-wider">إغلاق</span>
                         <Minimize2 className="w-5 h-5" />
@@ -507,14 +526,14 @@ export const LearningContent: React.FC<LearningContentProps> = ({
               </div>
               <div className={cn(
                 "bg-white relative", 
-                isFullscreen ? "flex-1" : "aspect-[16/10] w-full"
+                activeStudyModeId === 'static-lesson' ? "flex-1" : "aspect-[16/10] w-full"
               )}>
                 {/* Shadow overlay inside the iframe container for depth */}
-                {!isFullscreen && (
+                {activeStudyModeId !== 'static-lesson' && (
                   <div className="absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-black/10 to-transparent z-1 pointer-events-none" />
                 )}
                 {/* Side shadows for more depth */}
-                {!isFullscreen && (
+                {activeStudyModeId !== 'static-lesson' && (
                   <>
                     <div className="absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-black/5 to-transparent z-1 pointer-events-none" />
                     <div className="absolute inset-y-0 right-0 w-4 bg-gradient-to-l from-black/5 to-transparent z-1 pointer-events-none" />
@@ -542,43 +561,102 @@ export const LearningContent: React.FC<LearningContentProps> = ({
               <p className="text-slate-500 font-medium">No {activeCategory} content in this lesson.</p>
             </motion.div>
           ) : (
-            filteredActivities.map((activity, index) => (
-              <motion.div
-                key={activity.activity_id}
-                layout
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
-              >
-                <div className="bg-slate-50 px-6 py-3 border-b border-slate-200 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="w-6 h-6 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs font-bold">
-                      {activity.order_index || index + 1}
-                    </span>
-                    <span className="text-sm font-bold text-slate-700 uppercase tracking-wider">
-                      {activity.activity_type}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {activity.time_estimate_minutes && (
-                      <span className="text-xs font-medium text-slate-500 bg-white px-2 py-1 rounded-md border border-slate-200">
-                        {activity.time_estimate_minutes} min
-                      </span>
-                    )}
-                    {activity.is_required ? (
-                      <span className="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded-md border border-amber-200">
-                        Required
-                      </span>
-                    ) : (
-                      <span className="text-xs font-medium text-slate-500 bg-white px-2 py-1 rounded-md border border-slate-200">
-                        Optional
-                      </span>
-                    )}
-                  </div>
-                </div>
+            filteredActivities.map((activity, index) => {
+              const isInteractive = ['embed', 'external_simulator', 'internal_simulator', 'html'].includes(activity.activity_type);
+              const isStudyModeActive = activeStudyModeId === activity.activity_id;
 
-                {activity.activity_type === 'video' && (
+              return (
+                <motion.div
+                  key={activity.activity_id}
+                  layout
+                  ref={(el) => { activityRefs.current[activity.activity_id] = el; }}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  className={cn(
+                    "bg-white transition-all duration-500 flex flex-col",
+                    isStudyModeActive 
+                      ? "fixed inset-0 z-[9999] rounded-none border-none" 
+                      : "rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
+                  )}
+                >
+                  <div className={cn(
+                    "px-6 py-3 border-b flex items-center justify-between",
+                    isStudyModeActive ? "bg-slate-900 border-slate-800 text-white" : "bg-slate-50 border-slate-200"
+                  )}>
+                    <div className="flex items-center gap-3">
+                      <span className={cn(
+                        "w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold",
+                        isStudyModeActive ? "bg-white/10 text-white" : "bg-indigo-100 text-indigo-600"
+                      )}>
+                        {activity.order_index || index + 1}
+                      </span>
+                      <span className={cn(
+                        "text-sm font-bold uppercase tracking-wider",
+                        isStudyModeActive ? "text-slate-300" : "text-slate-700"
+                      )}>
+                        {activity.title || activity.activity_type}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      {isInteractive && (
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => handleActivityNativeFullscreen(activity.activity_id)}
+                            className={cn(
+                              "p-1.5 rounded-lg transition-all border",
+                              isStudyModeActive ? "bg-white/5 border-white/10 text-slate-400" : "bg-white border-slate-200 text-slate-400"
+                            )}
+                            title="Full Screen"
+                          >
+                            <Maximize2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => toggleStudyMode(activity.activity_id)}
+                            className={cn(
+                              "flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all border font-bold text-[10px] uppercase tracking-wider",
+                              isStudyModeActive 
+                                ? "bg-red-500/20 border-red-500/30 text-red-400" 
+                                : "bg-indigo-600 text-white border-indigo-500"
+                            )}
+                          >
+                            {isStudyModeActive ? (
+                              <>
+                                <span>إغلاق</span>
+                                <Minimize2 className="w-3.5 h-3.5" />
+                              </>
+                            ) : (
+                              <>
+                                <span>وضع الدراسة</span>
+                                <Maximize2 className="w-3.5 h-3.5" />
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      )}
+                      {!isStudyModeActive && (
+                        <>
+                          {activity.time_estimate_minutes && (
+                            <span className="text-xs font-medium text-slate-500 bg-white px-2 py-1 rounded-md border border-slate-200">
+                              {activity.time_estimate_minutes} min
+                            </span>
+                          )}
+                          {activity.is_required && (
+                            <span className="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded-md border border-amber-200">
+                              Required
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className={cn(
+                    "flex-1 relative",
+                    isStudyModeActive ? "bg-slate-900" : ""
+                  )}>
+                    {activity.activity_type === 'video' && (
+
                   <div className="aspect-video bg-slate-900">
                     {activity.content.video_url ? (
                       <iframe
@@ -767,7 +845,10 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                 )}
 
                 {activity.activity_type === 'embed' && (
-                  <div className="w-full h-[70vh] min-h-[600px] bg-slate-100 rounded-xl overflow-hidden border border-slate-200 shadow-inner">
+                  <div className={cn(
+                    "w-full bg-slate-100 overflow-hidden border-slate-200 shadow-inner",
+                    isStudyModeActive ? "h-full" : "h-[70vh] min-h-[600px] rounded-xl border"
+                  )}>
                     {activity.content.url || activity.content.embed_url ? (
                       <iframe
                         src={resolveUrl(activity.content.url || activity.content.embed_url)}
@@ -783,23 +864,28 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                 )}
 
                 {activity.activity_type === 'external_simulator' && (
-                  <div className="w-full h-[70vh] min-h-[600px] bg-slate-100 rounded-xl overflow-hidden border border-slate-200 shadow-inner flex flex-col">
+                  <div className={cn(
+                    "w-full bg-slate-100 overflow-hidden border-slate-200 shadow-inner flex flex-col",
+                    isStudyModeActive ? "h-full" : "h-[70vh] min-h-[600px] rounded-xl border"
+                  )}>
                     <div className="bg-slate-800 text-white p-3 flex justify-between items-center shrink-0">
                       <div className="flex items-center gap-2">
                         <Layout className="w-5 h-5 text-indigo-400" />
                         <span className="font-semibold">{activity.title || 'External Simulator'}</span>
                       </div>
-                      {activity.content.url && (
-                        <a 
-                          href={resolveUrl(activity.content.url)} 
-                          target="_blank" 
-                          rel="noreferrer"
-                          className="flex items-center gap-1 text-sm bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-lg font-medium transition-colors"
-                        >
-                          <ExternalLink className="w-4 h-4" />
-                          Open in New Tab
-                        </a>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {activity.content.url && (
+                          <a 
+                            href={resolveUrl(activity.content.url)} 
+                            target="_blank" 
+                            rel="noreferrer"
+                            className="flex items-center gap-1 text-sm bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-lg font-medium transition-colors"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                            Open in New Tab
+                          </a>
+                        )}
+                      </div>
                     </div>
                     {activity.content.url ? (
                       <iframe
@@ -829,7 +915,10 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                 )}
 
                 {activity.activity_type === 'internal_simulator' && (
-                  <div className="w-full h-[70vh] min-h-[600px] bg-slate-100 rounded-xl overflow-hidden border border-slate-200 shadow-inner flex flex-col">
+                  <div className={cn(
+                    "w-full bg-slate-100 overflow-hidden border-slate-200 shadow-inner flex flex-col",
+                    isStudyModeActive ? "h-full" : "h-[70vh] min-h-[600px] rounded-xl border"
+                  )}>
                     <div className="bg-slate-800 text-white p-3 flex justify-between items-center shrink-0">
                       <div className="flex items-center gap-2">
                         <Layers className="w-5 h-5 text-indigo-400" />
@@ -922,7 +1011,10 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                 )}
 
                 {activity.activity_type !== 'quiz' && (
-                  <div className="bg-slate-50 border-t border-slate-200 p-4 flex justify-end">
+                  <div className={cn(
+                    "p-4 flex justify-end",
+                    isStudyModeActive ? "bg-slate-900/50 border-t border-slate-800" : "bg-slate-50 border-t border-slate-200"
+                  )}>
                     {activityProgress[activity.activity_id] ? (
                       <div className="flex items-center gap-2 text-emerald-600 font-bold px-4 py-2">
                         <CheckCircle className="w-5 h-5" />
@@ -948,10 +1040,12 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                     )}
                   </div>
                 )}
-              </motion.div>
-            ))
-          )}
-        </AnimatePresence>
+              </div>
+            </motion.div>
+          );
+        })
+      )}
+    </AnimatePresence>
 
         {targetType === 'lesson' && !isCompleted && activities.length > 0 && activities.every(a => a.activity_type !== 'quiz') && activeCategory === 'all' && onComplete && (
           <div className="flex justify-center pt-8">
