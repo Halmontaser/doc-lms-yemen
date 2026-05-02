@@ -21,6 +21,8 @@ import {
   CheckCircle,
   Share2,
   Shield,
+  Zap,
+  Layers,
   Info,
   Play
 } from 'lucide-react';
@@ -52,6 +54,7 @@ import { IntegrationManager } from '../components/IntegrationManager';
 import { SocialHub } from '../components/SocialHub';
 import { LearningContentDemo } from '../components/LearningContentDemo';
 import { GDriveAssetSync } from '../components/GDriveAssetSync';
+import { SimulatorLab } from '../components/SimulatorLab';
 
 
 export const Dashboard: React.FC = () => {
@@ -79,6 +82,7 @@ export const Dashboard: React.FC = () => {
     if (path.startsWith('/system-users')) return 'system-users';
     if (path.startsWith('/social')) return 'social';
     if (path.startsWith('/demo')) return 'demo';
+    if (path.startsWith('/simulators')) return 'simulators';
     return 'dashboard';
   };
 
@@ -271,6 +275,12 @@ export const Dashboard: React.FC = () => {
                 active={activeTab === 'my-courses'} 
                 onClick={() => handleTabChange('my-courses')}
               />
+              <SidebarItem 
+                icon={Zap} 
+                label="المحاكيات" 
+                active={activeTab === 'simulators'} 
+                onClick={() => handleTabChange('simulators')}
+              />
             </>
           )}
           {(activeRole === 'super_admin' || activeRole === 'school_admin' || activeRole === 'teacher') && (
@@ -347,6 +357,7 @@ export const Dashboard: React.FC = () => {
                       activeTab === 'courses' ? 'الدورات التدريبية' :
                       activeTab === 'my-courses' ? 'دوراتي التعليمية' :
                       activeTab === 'progress' ? 'مستوى التقدم' :
+                      activeTab === 'simulators' ? 'معمل المحاكيات' :
                       activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}
                   </h2>
                   <div className="flex items-center gap-2 text-slate-500 text-xs md:text-sm mt-1">
@@ -595,6 +606,7 @@ export const Dashboard: React.FC = () => {
             <Route path="/school-settings" element={<SchoolSettings />} />
             <Route path="/courses/*" element={<CourseList />} />
             <Route path="/my-courses/*" element={<CourseList onlyEnrolled />} />
+            <Route path="/simulators" element={<SimulatorLab />} />
             <Route path="/members" element={<MemberList />} />
             <Route path="/user-management" element={<UserManagement />} />
             <Route path="/progress" element={<ProgressTracker />} />

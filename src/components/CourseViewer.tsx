@@ -18,7 +18,11 @@ import {
   ChevronDown,
   Settings as SettingsIcon,
   Layers,
-  Trophy
+  Trophy,
+  Maximize2,
+  Minimize2,
+  Sparkles,
+  Monitor
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
@@ -93,6 +97,30 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
   const [savingEdit, setSavingEdit] = useState(false);
   const unitScrollRef = useRef<HTMLDivElement>(null);
   const [activeCurriculumTab, setActiveCurriculumTab] = useState<string | null>(null);
+  const [isStudyMode, setIsStudyMode] = useState(false);
+  const [isBrowserFullscreen, setIsBrowserFullscreen] = useState(false);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const handleNativeFullscreen = () => {
+    if (containerRef.current) {
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+      } else {
+        containerRef.current.requestFullscreen().catch(err => {
+          console.error(`Error attempting to enable full-screen mode: ${err.message}`);
+        });
+      }
+    }
+  };
+
+  useEffect(() => {
+    const handleFsChange = () => {
+      setIsBrowserFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, []);
 
   // Path helpers
   const getSubCoursePath = (sc: any) => `${basePath}/${courseSlug}/${sc.slug || sc.id}`;
@@ -153,8 +181,8 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
       navigate(targetPath, { replace: true });
     }
     
-    // Set default curriculum tab if there are 2 subcourses
-    if (subCourses.length === 2 && !activeCurriculumTab && !loading) {
+    // Set default curriculum tab if there are 2 or more subcourses
+    if (subCourses.length >= 2 && !activeCurriculumTab && !loading) {
       setActiveCurriculumTab(subCourses[0].id);
     }
   }, [viewLevel, subCourses, loading, activeCurriculumTab]);
@@ -334,31 +362,56 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
   // Path helpers removed from here - moved up
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50" dir="rtl">
+    <div 
+      ref={containerRef}
+      className={cn(
+        "flex flex-col min-h-screen bg-slate-50 transition-colors duration-500",
+        isStudyMode ? "bg-slate-900" : "bg-slate-50"
+      )} 
+      dir="rtl"
+    >
       {/* Learning Header - Immersive & Persistent */}
-      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 py-3 lg:px-8">
+      <header className={cn(
+        "sticky top-0 z-40 transition-all duration-500 border-b",
+        isStudyMode 
+          ? "bg-slate-900/90 border-slate-800 text-white" 
+          : "bg-white/80 backdrop-blur-md border-slate-200 text-slate-900",
+        "px-4 py-3 lg:px-8"
+      )}>
         <div className="max-w-screen-2xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 overflow-hidden">
             <button 
               onClick={onBack}
-              className="p-2 hover:bg-slate-100 rounded-xl transition-all shrink-0"
+              className={cn(
+                "p-2 rounded-xl transition-all shrink-0",
+                isStudyMode ? "hover:bg-white/10" : "hover:bg-slate-100"
+              )}
               title="Back to Dashboard"
             >
-              <ChevronLeft className="w-5 h-5 text-slate-500" />
+              <ChevronLeft className={cn("w-5 h-5", isStudyMode ? "text-slate-400" : "text-slate-500")} />
             </button>
             <div className="flex flex-col truncate">
-              <h1 className="text-sm lg:text-lg font-black text-slate-900 truncate">
+              <h1 className={cn(
+                "text-sm lg:text-lg font-black truncate",
+                isStudyMode ? "text-white" : "text-slate-900"
+              )}>
                 {selectedLesson?.title || selectedModule?.title || course?.title}
               </h1>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate">
+                <span className={cn(
+                  "text-[10px] font-bold uppercase tracking-widest truncate",
+                  isStudyMode ? "text-slate-500" : "text-slate-400"
+                )}>
                   {course?.title}
                 </span>
                 {selectedLesson && (
                   <>
                     <span className="text-[10px] text-slate-300">•</span>
                     <div className="flex items-center gap-1">
-                      <div className="w-16 h-1 bg-slate-100 rounded-full overflow-hidden">
+                      <div className={cn(
+                        "w-16 h-1 rounded-full overflow-hidden",
+                        isStudyMode ? "bg-slate-800" : "bg-slate-100"
+                      )}>
                         <motion.div 
                           className="h-full bg-indigo-600"
                           initial={{ width: 0 }}
@@ -373,20 +426,54 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {viewLevel === 'lesson' && (
+              <div className="hidden sm:flex items-center gap-2 mr-4">
+                <button
+                  onClick={() => setIsStudyMode(!isStudyMode)}
+                  className={cn(
+                    "flex items-center gap-2 px-3 py-1.5 rounded-xl font-bold text-[10px] uppercase tracking-wider transition-all",
+                    isStudyMode 
+                      ? "bg-indigo-600 text-white shadow-lg shadow-indigo-900/40" 
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  )}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Study Mode
+                </button>
+                <button
+                  onClick={handleNativeFullscreen}
+                  className={cn(
+                    "p-1.5 rounded-xl transition-all",
+                    isStudyMode ? "hover:bg-white/10 text-slate-400" : "hover:bg-slate-100 text-slate-400"
+                  )}
+                  title={isBrowserFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                >
+                  <Monitor className="w-4 h-4" />
+                </button>
+              </div>
+            )}
             {isAdmin && (
               <button
                 onClick={() => {
                   setEditTarget({ type: 'course', data: course });
                   setIsEditModalOpen(true);
                 }}
-                className="hidden sm:flex p-2 hover:bg-slate-100 rounded-xl transition-all"
+                className={cn(
+                  "hidden sm:flex p-2 rounded-xl transition-all",
+                  isStudyMode ? "hover:bg-white/10" : "hover:bg-slate-100"
+                )}
               >
                 <SettingsIcon className="w-5 h-5 text-slate-400" />
               </button>
             )}
             <button 
               onClick={() => setIsSidebarOpen(true)}
-              className="flex items-center gap-2 px-3 py-2 bg-indigo-50 text-indigo-600 rounded-xl font-bold text-xs hover:bg-indigo-100 transition-all"
+              className={cn(
+                "flex items-center gap-2 px-3 py-2 rounded-xl font-bold text-xs transition-all",
+                isStudyMode 
+                  ? "bg-indigo-600/20 text-indigo-400 hover:bg-indigo-600/30" 
+                  : "bg-indigo-50 text-indigo-600 hover:bg-indigo-100"
+              )}
             >
               <Menu className="w-4 h-4" />
               <span className="hidden sm:inline">Outline</span>
@@ -401,21 +488,31 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
       <div className="flex-1 flex overflow-hidden lg:max-w-screen-2xl lg:mx-auto lg:w-full">
         {/* Desktop Sidebar - Static for large screens, Drawer for small */}
         <aside className={cn(
-          "fixed lg:static inset-y-0 left-0 z-50 w-full sm:w-80 bg-white border-r border-slate-200 transform transition-transform duration-300 lg:translate-x-0 flex flex-col shadow-2xl lg:shadow-none",
+          "fixed lg:static inset-y-0 left-0 z-50 w-full sm:w-80 border-r transform transition-transform duration-300 lg:translate-x-0 flex flex-col shadow-2xl lg:shadow-none",
+          isStudyMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200",
           isSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         )}>
-          <div className="p-4 lg:p-6 border-b border-slate-100 flex items-center justify-between bg-white sticky top-0 z-10">
-            <h2 className="font-black text-xl text-slate-900">Course Outline</h2>
+          <div className={cn(
+            "p-4 lg:p-6 border-b flex items-center justify-between sticky top-0 z-10",
+            isStudyMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-100"
+          )}>
+            <h2 className={cn("font-black text-xl", isStudyMode ? "text-white" : "text-slate-900")}>Course Outline</h2>
             <button onClick={() => setIsSidebarOpen(false)} className="lg:hidden p-2 hover:bg-slate-50 rounded-xl">
               <X className="w-5 h-5 text-slate-400" />
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-4">
+          <div className={cn(
+            "flex-1 overflow-y-auto custom-scrollbar p-2 space-y-4",
+            isStudyMode ? "bg-slate-900" : "bg-white"
+          )}>
             {/* Subcourses horizontal scroll selector inside sidebar for context */}
             {subCourses.length > 0 && (
               <div className="px-2 space-y-2">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-2">Knowledge Paths</span>
+                <span className={cn(
+                  "text-[10px] font-bold uppercase tracking-widest px-2",
+                  isStudyMode ? "text-slate-500" : "text-slate-400"
+                )}>Knowledge Paths</span>
                 <div className="flex flex-col gap-1">
                   {subCourses.map(sc => (
                     <Link
@@ -424,8 +521,8 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                       className={cn(
                         "px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-3",
                         activeSubCourseId === sc.id 
-                          ? "bg-indigo-600 text-white shadow-lg shadow-indigo-100" 
-                          : "hover:bg-slate-50 text-slate-600"
+                          ? "bg-indigo-600 text-white shadow-lg shadow-indigo-900/40" 
+                          : isStudyMode ? "hover:bg-white/10 text-slate-400" : "hover:bg-slate-50 text-slate-600"
                       )}
                     >
                       <Layers className="w-4 h-4" />
@@ -437,7 +534,9 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                       to={`${basePath}/${courseSlug}`}
                       className={cn(
                         "px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-3",
-                        !activeSubCourseId ? "bg-indigo-600 text-white shadow-lg shadow-indigo-100" : "hover:bg-slate-50 text-slate-600"
+                        !activeSubCourseId 
+                          ? "bg-indigo-600 text-white shadow-lg shadow-indigo-900/40" 
+                          : isStudyMode ? "hover:bg-white/10 text-slate-400" : "hover:bg-slate-50 text-slate-600"
                       )}
                     >
                       <Book className="w-4 h-4" />
@@ -455,13 +554,15 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                     onClick={() => setActiveModuleId(activeModuleId === module.id ? null : module.id)}
                     className={cn(
                       "w-full p-3 flex items-center justify-between text-left transition-all rounded-xl mx-2 w-[calc(100%-16px)]",
-                      activeModuleId === module.id ? "bg-slate-900 text-white shadow-md" : "hover:bg-slate-100 text-slate-900"
+                      activeModuleId === module.id 
+                        ? (isStudyMode ? "bg-indigo-600 text-white" : "bg-slate-900 text-white shadow-md") 
+                        : (isStudyMode ? "hover:bg-white/5 text-slate-300" : "hover:bg-slate-100 text-slate-900")
                     )}
                   >
                     <div className="flex items-center gap-3 overflow-hidden">
                       <div className={cn(
                         "w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-black shrink-0",
-                        activeModuleId === module.id ? "bg-indigo-600" : "bg-indigo-50 text-indigo-600"
+                        activeModuleId === module.id ? "bg-white/20" : "bg-indigo-50 text-indigo-600"
                       )}>
                         {mIdx + 1}
                       </div>
@@ -472,7 +573,10 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                   <AnimatePresence>
                     {activeModuleId === module.id && (
                       <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden mt-1 px-4">
-                        <div className="py-1 space-y-0.5 border-l-2 border-slate-100 ml-5">
+                        <div className={cn(
+                          "py-1 space-y-0.5 border-l-2 ml-5",
+                          isStudyMode ? "border-slate-800" : "border-slate-100"
+                        )}>
                           {module.lessons.map((lesson: any) => (
                             <Link
                               key={lesson.id}
@@ -480,14 +584,16 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                               onClick={() => setIsSidebarOpen(false)}
                               className={cn(
                                 "w-full p-2.5 flex items-center gap-3 text-left transition-all rounded-r-xl group/item relative",
-                                lessonSlug === (lesson.slug || lesson.id) ? "bg-indigo-50 text-indigo-600" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                                lessonSlug === (lesson.slug || lesson.id) 
+                                  ? (isStudyMode ? "bg-indigo-600/20 text-indigo-400" : "bg-indigo-50 text-indigo-600") 
+                                  : (isStudyMode ? "text-slate-500 hover:bg-white/5 hover:text-slate-300" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900")
                               )}
                             >
                               <div className={cn(
                                 "w-2 h-2 rounded-full flex-shrink-0 transition-all",
                                 progress[lesson.id] 
                                   ? "bg-emerald-500" 
-                                  : lessonSlug === (lesson.slug || lesson.id) ? "bg-indigo-600 ring-4 ring-indigo-100" : "bg-slate-200 group-hover/item:bg-slate-400"
+                                  : lessonSlug === (lesson.slug || lesson.id) ? "bg-indigo-600 ring-4 ring-indigo-600/20" : "bg-slate-200 group-hover/item:bg-slate-400"
                               )} />
                               <span className="text-xs font-semibold truncate leading-tight">{lesson.title}</span>
                               {progress[lesson.id] && <CheckCircle className="w-3 h-3 text-emerald-500 absolute right-2" />}
@@ -504,26 +610,34 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
         </aside>
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto bg-white">
+        <main className={cn(
+          "flex-1 overflow-y-auto transition-colors duration-500",
+          isStudyMode ? "bg-slate-950" : "bg-white"
+        )}>
           <div className="max-w-4xl mx-auto px-4 py-6 md:px-8 md:py-12 space-y-8">
             {(selectedLesson || selectedModule || selectedSubCourse || viewLevel === 'course') ? (
               <>
                 {viewLevel === 'course' && (
-                  <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-[2.5rem] p-8 lg:p-14 text-white relative overflow-hidden shadow-2xl mb-12 border border-slate-800 min-h-[350px] flex flex-col justify-center">
+                  <div className={cn(
+                    "rounded-[2.5rem] p-8 lg:p-14 relative overflow-hidden shadow-2xl mb-12 border min-h-[350px] flex flex-col justify-center transition-all duration-700",
+                    isStudyMode ? "bg-slate-900 border-slate-800" : "bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 border-slate-800 text-white"
+                  )}>
                     {course?.img_url && (
                       <div className="absolute inset-0 opacity-40 pointer-events-none">
                         <img src={resolveUrl(course.img_url)} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                        <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent" />
-                        <div className="absolute inset-0 bg-gradient-to-r from-slate-900/80 via-transparent to-slate-900/80" />
+                        <div className={cn(
+                          "absolute inset-0 bg-gradient-to-t via-transparent to-transparent",
+                          isStudyMode ? "from-slate-950/80" : "from-slate-900"
+                        )} />
                       </div>
                     )}
-                    <div className="relative z-10 space-y-6">
-                      <div className="flex items-center gap-2">
-                        <Book className="w-6 h-6 text-indigo-400" />
+                    <div className="relative z-10 space-y-6 text-white text-right">
+                      <div className="flex items-center gap-2 flex-row-reverse">
+                        <Sparkles className="w-6 h-6 text-indigo-400" />
                         <span className="text-xs font-black uppercase tracking-widest text-indigo-400">الدورة الرئيسية</span>
                       </div>
                       <h2 className="text-3xl lg:text-5xl font-black">{course?.title}</h2>
-                      <p className="text-slate-300 max-w-2xl text-lg leading-relaxed text-right">{course?.description}</p>
+                      <p className="text-slate-300 max-w-2xl text-lg leading-relaxed">{course?.description}</p>
                       
                       <div className="flex flex-wrap items-center gap-4 pt-4 flex-row-reverse">
                         <button 
@@ -586,8 +700,8 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                           exit={{ opacity: 0, y: -10 }}
                           className="space-y-12"
                         >
-                          {/* Sub-courses Collection */}
-                          {subCourses.length > 0 && subCourses.length !== 2 && (
+                          {/* Sub-courses Collection - Grid view for many subcourses */}
+                          {subCourses.length > 5 && (
                             <section className="space-y-6">
                               <div className="flex items-center justify-between">
                                 <h3 className="text-2xl font-black text-slate-900">مسارات التعلم</h3>
@@ -637,8 +751,8 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                             </section>
                           )}
 
-                          {/* Dual Sub-course Tab View */}
-                          {subCourses.length === 2 && (
+                          {/* Tabbed View for Sub-courses (up to 5 items, e.g. Parts, Semesters) */}
+                          {subCourses.length >= 2 && subCourses.length <= 5 && (
                             <section className="space-y-8">
                               <div className="flex bg-slate-100 p-2 rounded-2xl border border-slate-200 gap-2">
                                 {subCourses.map((sc) => (
@@ -805,7 +919,10 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
 
                     <div className="flex flex-col gap-4">
                           <div className="flex items-center gap-2 flex-wrap flex-row-reverse">
-                            <span className="px-2 py-0.5 bg-indigo-50 text-indigo-600 rounded text-[9px] font-black uppercase tracking-widest">
+                            <span className={cn(
+                              "px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest",
+                              isStudyMode ? "bg-indigo-600/20 text-indigo-400" : "bg-indigo-50 text-indigo-600"
+                            )}>
                               {{
                                 course: 'الدورة',
                                 subcourse: 'المسار',
@@ -814,17 +931,23 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                               }[viewLevel] || viewLevel}
                             </span>
                             {selectedLesson && progress[selectedLesson.id] && (
-                              <span className="flex items-center gap-1 bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest">
+                              <span className="flex items-center gap-1 bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest">
                                 <CheckCircle className="w-3 h-3" /> مكتمل
                               </span>
                             )}
                           </div>
-                          <h2 className="text-2xl lg:text-4xl font-black text-slate-900 text-right">
+                          <h2 className={cn(
+                            "text-2xl lg:text-4xl font-black text-right",
+                            isStudyMode ? "text-white" : "text-slate-900"
+                          )}>
                             {selectedLesson?.title || selectedModule?.title || selectedSubCourse?.title}
                           </h2>
                     </div>
 
-                    <div className="flex items-center gap-1 p-1 bg-slate-50 border border-slate-100 rounded-2xl w-fit mb-8" dir="rtl">
+                    <div className={cn(
+                      "flex items-center gap-1 p-1 border rounded-2xl w-fit mb-8 transition-colors duration-500",
+                      isStudyMode ? "bg-slate-900 border-slate-800" : "bg-slate-50 border-slate-100"
+                    )} dir="rtl">
                        {[
                         { id: 'content', label: 'المحتوى', icon: Book },
                         ...(['unit', 'lesson'].includes(viewLevel) ? [{ id: 'book-questions', label: 'أسئلة الكتاب', icon: HelpCircle }] : []),
@@ -837,7 +960,9 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                           onClick={() => setActiveTab(tab.id as any)}
                           className={cn(
                             "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all",
-                            activeTab === tab.id ? "bg-white text-indigo-600 shadow-sm ring-1 ring-slate-200" : "text-slate-500 hover:text-slate-700 hover:bg-slate-100"
+                            activeTab === tab.id 
+                              ? (isStudyMode ? "bg-indigo-600 text-white shadow-lg shadow-indigo-900/40" : "bg-white text-indigo-600 shadow-sm ring-1 ring-slate-200") 
+                              : (isStudyMode ? "text-slate-500 hover:text-slate-300 hover:bg-white/5" : "text-slate-500 hover:text-slate-700 hover:bg-slate-100")
                           )}
                         >
                           <tab.icon className="w-3.5 h-3.5" />
@@ -961,7 +1086,10 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
 
                 {/* Sticky Mobile Nav Footer */}
                 {viewLevel === 'lesson' && (
-                  <div className="flex items-center justify-between py-6 md:py-12 border-t-2 border-slate-50 sticky bottom-0 bg-white ring-8 ring-white flex-row-reverse" dir="rtl">
+                  <div className={cn(
+                    "flex items-center justify-between py-6 md:py-12 border-t sticky bottom-0 z-10 transition-colors duration-500 flex-row-reverse",
+                    isStudyMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-100"
+                  )} dir="rtl">
                     <button
                       onClick={() => {
                         const idx = allLessons.findIndex(l => l.id === selectedLesson.id);
@@ -973,7 +1101,10 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                         }
                       }}
                       disabled={allLessons.findIndex(l => l.id === selectedLesson?.id) === 0}
-                      className="flex items-center gap-2 text-slate-400 hover:text-slate-900 disabled:opacity-20 font-bold transition-all p-4 -mr-4 flex-row-reverse"
+                      className={cn(
+                        "flex items-center gap-2 disabled:opacity-20 font-bold transition-all p-4 -mr-4 flex-row-reverse",
+                        isStudyMode ? "text-slate-400 hover:text-white" : "text-slate-400 hover:text-slate-900"
+                      )}
                     >
                       <ChevronLeft className="w-6 h-6 rotate-180" />
                       <span className="text-sm">السابق</span>
@@ -1001,7 +1132,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                         }
                       }}
                       disabled={allLessons.findIndex(l => l.id === selectedLesson?.id) === allLessons.length - 1}
-                      className="px-8 py-3 bg-indigo-600 text-white rounded-2xl font-bold hover:bg-slate-900 disabled:opacity-20 transition-all shadow-xl shadow-indigo-100 flex items-center gap-2 flex-row-reverse"
+                      className="px-8 py-3 bg-indigo-600 text-white rounded-2xl font-bold hover:bg-slate-800 disabled:opacity-20 transition-all shadow-xl shadow-indigo-900/40 flex items-center gap-2 flex-row-reverse"
                     >
                       <span>التالي</span>
                       <ChevronRight className="w-5 h-5 rotate-180" />

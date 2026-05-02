@@ -14,8 +14,9 @@ import {
   Video,
   Layout,
   Layers,
-  Maximize,
-  Minimize,
+  Zap,
+  Maximize2,
+  Minimize2,
   ExternalLink
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -39,7 +40,7 @@ interface LearningContentProps {
   htmlPath?: string;
 }
 
-type ActivityCategory = 'all' | 'video' | 'html' | 'questions' | 'resources';
+type ActivityCategory = 'all' | 'video' | 'html' | 'questions' | 'simulators' | 'resources';
 
 export const LearningContent: React.FC<LearningContentProps> = ({ 
   targetId, 
@@ -273,7 +274,8 @@ export const LearningContent: React.FC<LearningContentProps> = ({
       video: activities.filter(a => a.activity_type === 'video').length,
       html: activities.filter(a => a.activity_type === 'html' || a.activity_type === 'text').length,
       questions: activities.filter(a => ['quiz', 'challenge', 'flashcards', 'book_questions'].includes(a.activity_type)).length,
-      resources: activities.filter(a => a.activity_type === 'link' || a.activity_type === 'embed' || a.activity_type === 'pdf' || a.activity_type === 'external_simulator' || a.activity_type === 'internal_simulator').length,
+      simulators: activities.filter(a => a.activity_type === 'external_simulator' || a.activity_type === 'internal_simulator').length,
+      resources: activities.filter(a => a.activity_type === 'link' || a.activity_type === 'embed' || a.activity_type === 'pdf').length,
     };
     return counts;
   }, [activities]);
@@ -284,50 +286,66 @@ export const LearningContent: React.FC<LearningContentProps> = ({
       if (activeCategory === 'video') return a.activity_type === 'video';
       if (activeCategory === 'html') return a.activity_type === 'html' || a.activity_type === 'text';
       if (activeCategory === 'questions') return ['quiz', 'challenge', 'flashcards', 'book_questions'].includes(a.activity_type);
-      if (activeCategory === 'resources') return a.activity_type === 'link' || a.activity_type === 'embed' || a.activity_type === 'pdf' || a.activity_type === 'external_simulator' || a.activity_type === 'internal_simulator';
+      if (activeCategory === 'simulators') return a.activity_type === 'external_simulator' || a.activity_type === 'internal_simulator';
+      if (activeCategory === 'resources') return a.activity_type === 'link' || a.activity_type === 'embed' || a.activity_type === 'pdf';
       return true;
     });
   }, [activities, activeCategory]);
 
-  const markActivityComplete = async (activityId: string, score?: number) => {
+  const markActivityComplete = async (activityId: string | null, score?: number) => {
     if (!user) return;
     
-    setActivityProgress(prev => ({ ...prev, [activityId]: true }));
+    if (activityId) {
+      setActivityProgress(prev => ({ ...prev, [activityId]: true }));
+    }
     
-    const activity = activities.find(a => a.activity_id === activityId);
-    if (!activity) return;
+    // Find the activity if it exists
+    const activity = activityId ? activities.find(a => a.id === activityId || a.activity_id === activityId) : null;
 
-    // Track in activity_progress
-    await supabase.from('activity_progress').upsert({
-      user_id: user.id,
-      activity_id: activityId,
-      status: 'completed',
-      score: score || null,
-      completed_at: new Date().toISOString()
-    }, { onConflict: 'user_id,activity_id' });
+    try {
+      // 1. Track in activity_progress if it's a specific activity
+      if (activityId) {
+        await supabase.from('activity_progress').upsert({
+          user_id: user.id,
+          activity_id: activityId,
+          status: 'completed',
+          score: score || null,
+          completed_at: new Date().toISOString()
+        }, { onConflict: 'user_id,activity_id' });
+      }
 
-    // Track in user_progress according to requirements
-    const lessonId = targetType === 'lesson' ? targetId : null;
-    await supabase.from('user_progress').upsert({
-      user_id: user.id,
-      lesson_id: lessonId,
-      activity_id: activityId,
-      status: 'completed',
-      completed: true,
-      score: score || null,
-      completion_date: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-      xp_earned: activity.xp_reward || 0
-    }, { onConflict: 'user_id,lesson_id,activity_id' });
+      // 2. Track in user_progress (the main progress table)
+      const lessonId = targetType === 'lesson' ? targetId : null;
+      
+      // According to requirements: status 'completed', recording completion_date
+      await supabase.from('user_progress').upsert({
+        user_id: user.id,
+        lesson_id: lessonId,
+        activity_id: activityId, // Can be null if it's a general lesson completion
+        status: 'completed',
+        completed: true,
+        score: score || null,
+        completion_date: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        xp_earned: activity?.xp_reward || (targetType === 'lesson' ? 50 : 0) // Default lesson XP
+      }, { onConflict: 'user_id,lesson_id,activity_id' });
 
-    // Award XP
-    if (activity.xp_reward && activity.xp_reward > 0) {
-      await supabase.rpc('track_learning_event', {
-        p_user_id: user.id,
-        p_tenant_id: activeTenant?.id || null,
-        p_event_type: 'activity_completed',
-        p_points: activity.xp_reward
-      });
+      // 3. Award XP/Points
+      const xpPoints = activity?.xp_reward || (targetType === 'lesson' ? 50 : 0);
+      if (xpPoints > 0) {
+        await supabase.rpc('track_learning_event', {
+          p_user_id: user.id,
+          p_tenant_id: activeTenant?.id || null,
+          p_event_type: 'activity_completed',
+          p_points: xpPoints
+        });
+      }
+
+      if (!activityId && onComplete) {
+        onComplete(score);
+      }
+    } catch (error) {
+      console.error('Error marking progress complete:', error);
     }
   };
 
@@ -361,6 +379,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
     { id: 'video', label: 'فيديوهات', icon: Video },
     { id: 'html', label: 'الدروس', icon: BookOpen },
     { id: 'questions', label: 'اختبارات', icon: HelpCircle },
+    { id: 'simulators', label: 'المحاكيات', icon: Zap },
     { id: 'resources', label: 'مصادر', icon: LinkIcon },
   ];
 
@@ -422,6 +441,28 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                   </div>
                 </div>
                 <div className="flex items-center gap-2 sm:gap-3 flex-row-reverse">
+                  <button
+                    onClick={() => markActivityComplete(null)}
+                    disabled={isCompleted}
+                    className={cn(
+                      "flex items-center gap-2 px-4 py-2 rounded-xl border transition-all font-bold text-xs uppercase tracking-wider",
+                      isCompleted 
+                        ? "bg-emerald-500/20 border-emerald-500/30 text-emerald-400" 
+                        : "bg-white/10 hover:bg-white/20 border-white/20 text-white"
+                    )}
+                  >
+                    {isCompleted ? (
+                      <>
+                        <CheckCircle className="w-4 h-4" />
+                        <span className="hidden sm:inline">أكتمل</span>
+                      </>
+                    ) : (
+                      <>
+                        <BookOpen className="w-4 h-4" />
+                        <span className="hidden sm:inline">تمت القراءة</span>
+                      </>
+                    )}
+                  </button>
                   {staticUrl && (
                     <a
                       href={staticUrl}
@@ -434,12 +475,12 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                       <span className="hidden md:inline">المصدر</span>
                     </a>
                   )}
-                  <button
+                    <button
                     onClick={handleNativeFullscreen}
                     className="p-2 bg-white/10 hover:bg-white/20 rounded-xl transition-all border border-white/20 flex items-center gap-2"
                     title={isBrowserFullscreen ? "خروج من ملء الشاشة" : "ملء الشاشة"}
                   >
-                    <Maximize className={cn("w-4 h-4", isBrowserFullscreen && "rotate-180")} />
+                    <Maximize2 className={cn("w-4 h-4", isBrowserFullscreen && "rotate-180")} />
                   </button>
                   <button
                     onClick={toggleFullScreen}
@@ -453,12 +494,12 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                     {isFullscreen ? (
                       <>
                         <span className="hidden sm:inline text-xs font-bold uppercase tracking-wider">إغلاق</span>
-                        <Minimize className="w-5 h-5" />
+                        <Minimize2 className="w-5 h-5" />
                       </>
                     ) : (
                       <>
                         <span className="hidden sm:inline text-xs font-bold uppercase tracking-wider">وضع الدراسة</span>
-                        <Maximize className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                        <Maximize2 className="w-5 h-5 group-hover:scale-110 transition-transform" />
                       </>
                     )}
                   </button>
@@ -679,7 +720,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                         onClick={() => handleQuizSubmit(activity.activity_id, activity.content.questions || [])}
                         className="mt-10 w-full py-4 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
                       >
-                        Submit Quiz
+                        تسجيل الإجابات
                       </button>
                     ) : (
                       <div className={cn(
@@ -696,7 +737,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                           <div>
                             <div className="text-2xl font-black">{quizScore}%</div>
                             <div className="text-sm font-bold uppercase tracking-wider opacity-60">
-                              {quizScore! >= 70 ? 'Passed' : 'Try Again'}
+                              {quizScore! >= 70 ? 'ناجح' : 'حاول مرة أخرى'}
                             </div>
                           </div>
                         </div>
@@ -708,7 +749,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                             }}
                             className="px-6 py-2 bg-white border border-red-200 text-red-600 font-bold rounded-xl hover:bg-red-50 transition-all"
                           >
-                            Retry
+                            إعادة المحاولة
                           </button>
                         )}
                       </div>
@@ -802,6 +843,8 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                               w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body { margin: 0; padding: 0; overflow: hidden; height: 100vh; width: 100vw; display: flex; align-items: center; justify-content: center; }</style></head><body><div id="simulator-root"></div><script>${activity.content.js_code}</script></body></html>`);
                             } else if (activity.content.js_url) {
                               w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body { margin: 0; padding: 0; overflow: hidden; height: 100vh; width: 100vw; display: flex; align-items: center; justify-content: center; }</style></head><body><div id="simulator-root"></div><script src="${activity.content.js_url}"></script></body></html>`);
+                            } else if (activity.content.file) {
+                              w.location.href = resolveUrl(`/phet/${activity.content.file}`);
                             }
                             w.document.close();
                           }
@@ -850,6 +893,13 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowFullScreen
                       />
+                    ) : activity.content.file ? (
+                      <iframe
+                        src={resolveUrl(`/phet/${activity.content.file}`)}
+                        className="w-full h-full border-0 grow"
+                        title={activity.title || 'PhET Simulator'}
+                        allowFullScreen
+                      />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-slate-400 p-10 text-center grow">
                         <div>
@@ -876,14 +926,24 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                     {activityProgress[activity.activity_id] ? (
                       <div className="flex items-center gap-2 text-emerald-600 font-bold px-4 py-2">
                         <CheckCircle className="w-5 h-5" />
-                        Completed
+                        تم الإنجاز
                       </div>
                     ) : (
                       <button
                         onClick={() => markActivityComplete(activity.activity_id)}
-                        className="px-6 py-2 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all text-sm"
+                        className="px-6 py-2 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition-all text-sm shadow-md shadow-indigo-100"
                       >
-                        Mark as Complete
+                        {{
+                          video: 'تمت المشاهدة',
+                          html: 'تمت القراءة',
+                          text: 'تمت القراءة',
+                          pdf: 'تم الإنجاز',
+                          link: 'تمت الزيارة',
+                          embed: 'تم الإنجاز',
+                          external_simulator: 'تم الإنجاز',
+                          internal_simulator: 'تم الإنجاز',
+                          challenge: 'تم التحدي'
+                        }[activity.activity_type as string] || 'تم الإنجاز'}
                       </button>
                     )}
                   </div>
@@ -896,11 +956,11 @@ export const LearningContent: React.FC<LearningContentProps> = ({
         {targetType === 'lesson' && !isCompleted && activities.length > 0 && activities.every(a => a.activity_type !== 'quiz') && activeCategory === 'all' && onComplete && (
           <div className="flex justify-center pt-8">
             <button
-              onClick={() => onComplete()}
+              onClick={() => markActivityComplete(null)}
               className="px-10 py-4 bg-emerald-600 text-white font-bold rounded-2xl hover:bg-emerald-700 transition-all shadow-xl shadow-emerald-100 flex items-center gap-3"
             >
               <CheckCircle className="w-6 h-6" />
-              Mark Lesson as Complete
+              إكمال الدرس الحالي
             </button>
           </div>
         )}
