@@ -21,6 +21,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { useRef } from 'react';
+import { resolveUrl, getStaticBaseUrl } from '../lib/r2';
 
 import { useAuth } from '../context/AuthContext';
 
@@ -35,6 +36,7 @@ interface LearningContentProps {
   permissions?: any[];
   subCourseSlug?: string;
   lessonSlug?: string;
+  htmlPath?: string;
 }
 
 type ActivityCategory = 'all' | 'video' | 'html' | 'questions' | 'resources';
@@ -49,15 +51,42 @@ export const LearningContent: React.FC<LearningContentProps> = ({
   courseId,
   permissions = [],
   subCourseSlug,
-  lessonSlug
+  lessonSlug,
+  htmlPath
 }) => {
   const { user, memberships, activeTenant } = useAuth();
   const myRole = memberships.find(m => m.tenant_id === activeTenant?.id)?.role;
   const containerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isBrowserFullscreen, setIsBrowserFullscreen] = useState(false);
   
   const [activities, setActivities] = useState<any[]>([]);
+
+  const toggleFullScreen = () => {
+    setIsFullscreen(!isFullscreen);
+  };
+
+  const handleNativeFullscreen = () => {
+    if (containerRef.current) {
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+      } else {
+        containerRef.current.requestFullscreen().catch(err => {
+          console.error(`Error attempting to enable full-screen mode: ${err.message}`);
+        });
+      }
+    }
+  };
+
+  useEffect(() => {
+    const handleFsChange = () => {
+      setIsBrowserFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, []);
   const [staticContent, setStaticContent] = useState<string | null>(null);
+  const [staticUrl, setStaticUrl] = useState<string | null>(null);
   const [activityProgress, setActivityProgress] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
@@ -73,27 +102,60 @@ export const LearningContent: React.FC<LearningContentProps> = ({
         checkDynamicStaticContent();
       } else {
         setStaticContent(null);
+        setStaticUrl(null);
       }
     };
     init();
   }, [targetId, targetType, unitIndex, lessonIndex, subCourseSlug, lessonSlug]);
 
+  const injectBaseTag = (html: string, baseUrl: string) => {
+    // Standardize baseUrl to ensure it ends with /
+    const normalizedBaseUrl = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+    const baseTag = `<base href="${normalizedBaseUrl}">`;
+    
+    // Remove any existing base tags to avoid conflicts
+    let cleanHtml = html.replace(/<base\b[^>]*>/gi, '');
+    
+    if (/<head\b[^>]*>/i.test(cleanHtml)) {
+      return cleanHtml.replace(/(<head\b[^>]*>)/i, `$1${baseTag}`);
+    }
+    if (/<html\b[^>]*>/i.test(cleanHtml)) {
+      return cleanHtml.replace(/(<html\b[^>]*>)/i, `$1<head>${baseTag}</head>`);
+    }
+    // If no head or html tags, prepend it at least
+    return `<head>${baseTag}</head>${cleanHtml}`;
+  };
+
   const checkDynamicStaticContent = async () => {
     try {
+      // 0. Use direct html_path from metadata if provided
+      if (htmlPath) {
+        // Convert Windows backslashes to forward slashes
+        const cleanPath = htmlPath.replace(/\\/g, '/');
+        const resolvedUrl = resolveUrl(`/static-courses/${cleanPath}`);
+        const contentHeader = await fetch(resolvedUrl, { method: 'HEAD' });
+        if (contentHeader.ok) {
+          setStaticUrl(resolvedUrl);
+          setStaticContent(null);
+          return;
+        }
+      }
+
       // 1. Try to find if there's a structure.json in the subcourse folder
       if (subCourseSlug) {
-        const structResponse = await fetch(`/static-courses/${subCourseSlug}/structure.json`);
+        const resolvedStructUrl = resolveUrl(`/static-courses/${subCourseSlug}/structure.json`);
+        const structResponse = await fetch(resolvedStructUrl);
         if (structResponse.ok) {
           const structure = await structResponse.json();
           // Find the file for this lesson in the structure
-          // It could be indexed by slug or id
           const fileName = structure.lessons?.[lessonSlug || ''] || structure.lessons?.[targetId];
           
           if (fileName) {
-            const contentResponse = await fetch(`/static-courses/${subCourseSlug}/${fileName}`);
-            if (contentResponse.ok) {
-              const html = await contentResponse.text();
-              setStaticContent(html);
+            const resolvedContentUrl = resolveUrl(`/static-courses/${subCourseSlug}/${fileName}`);
+            const contentHeader = await fetch(resolvedContentUrl, { method: 'HEAD' });
+            if (contentHeader.ok) {
+              setStaticUrl(resolvedContentUrl);
+              setStaticContent(null);
               return;
             }
           }
@@ -106,27 +168,31 @@ export const LearningContent: React.FC<LearningContentProps> = ({
         
         // Try in subcourse folder first if available
         if (subCourseSlug) {
-          const scResponse = await fetch(`/static-courses/${subCourseSlug}/${fileName}`);
+          const resolvedScUrl = resolveUrl(`/static-courses/${subCourseSlug}/${fileName}`);
+          const scResponse = await fetch(resolvedScUrl, { method: 'HEAD' });
           if (scResponse.ok) {
-            const html = await scResponse.text();
-            setStaticContent(html);
+            setStaticUrl(resolvedScUrl);
+            setStaticContent(null);
             return;
           }
         }
 
         // Final fallback to root of static-courses
-        const response = await fetch(`/static-courses/${fileName}`);
+        const resolvedRootUrl = resolveUrl(`/static-courses/${fileName}`);
+        const response = await fetch(resolvedRootUrl, { method: 'HEAD' });
         if (response.ok) {
-          const html = await response.text();
-          setStaticContent(html);
+          setStaticUrl(resolvedRootUrl);
+          setStaticContent(null);
           return;
         }
       }
 
       setStaticContent(null);
+      setStaticUrl(null);
     } catch (err) {
       console.error('Error checking static content:', err);
       setStaticContent(null);
+      setStaticUrl(null);
     }
   };
 
@@ -151,8 +217,16 @@ export const LearningContent: React.FC<LearningContentProps> = ({
         activity_type: a.activity_types?.name,
         content: a.data
       }));
+
+      // If we have a primary static URL/content, filter out redundant embed/html activities
+      const hasPrimaryContent = !!staticUrl || !!staticContent;
       
       const filtered = transformed.filter(a => {
+        // If we have a primary document, don't show additional embed/html activities that might be the same thing
+        if (hasPrimaryContent && (a.activity_type === 'embed' || a.activity_type === 'html')) {
+          return false;
+        }
+
         // Exclude book quiz variant as it has its own viewer tab
         if (a.content?.variant === 'book quiz') return false;
 
@@ -193,29 +267,6 @@ export const LearningContent: React.FC<LearningContentProps> = ({
     }
   };
 
-  const toggleFullScreen = () => {
-    if (!containerRef.current) return;
-    
-    if (!document.fullscreenElement) {
-      containerRef.current.requestFullscreen().then(() => {
-        setIsFullscreen(true);
-      }).catch(err => {
-        console.error(`Error attempting to enable full-screen mode: ${err.message}`);
-      });
-    } else {
-      document.exitFullscreen();
-      setIsFullscreen(false);
-    }
-  };
-
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
-    };
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
-  }, []);
-
   const categories = useMemo(() => {
     const counts = {
       all: activities.length,
@@ -243,6 +294,10 @@ export const LearningContent: React.FC<LearningContentProps> = ({
     
     setActivityProgress(prev => ({ ...prev, [activityId]: true }));
     
+    const activity = activities.find(a => a.activity_id === activityId);
+    if (!activity) return;
+
+    // Track in activity_progress
     await supabase.from('activity_progress').upsert({
       user_id: user.id,
       activity_id: activityId,
@@ -250,6 +305,30 @@ export const LearningContent: React.FC<LearningContentProps> = ({
       score: score || null,
       completed_at: new Date().toISOString()
     }, { onConflict: 'user_id,activity_id' });
+
+    // Track in user_progress according to requirements
+    const lessonId = targetType === 'lesson' ? targetId : null;
+    await supabase.from('user_progress').upsert({
+      user_id: user.id,
+      lesson_id: lessonId,
+      activity_id: activityId,
+      status: 'completed',
+      completed: true,
+      score: score || null,
+      completion_date: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      xp_earned: activity.xp_reward || 0
+    }, { onConflict: 'user_id,lesson_id,activity_id' });
+
+    // Award XP
+    if (activity.xp_reward && activity.xp_reward > 0) {
+      await supabase.rpc('track_learning_event', {
+        p_user_id: user.id,
+        p_tenant_id: activeTenant?.id || null,
+        p_event_type: 'activity_completed',
+        p_points: activity.xp_reward
+      });
+    }
   };
 
   const handleQuizSubmit = async (activityId: string, questions: any[]) => {
@@ -278,36 +357,36 @@ export const LearningContent: React.FC<LearningContentProps> = ({
   }
 
   const tabItems: { id: ActivityCategory; label: string; icon: any }[] = [
-    { id: 'all', label: 'Overview', icon: Layout },
-    { id: 'video', label: 'Videos', icon: Video },
-    { id: 'html', label: 'Lessons', icon: BookOpen },
-    { id: 'questions', label: 'Quiz', icon: HelpCircle },
-    { id: 'resources', label: 'Resources', icon: LinkIcon },
+    { id: 'all', label: 'الكل', icon: Layout },
+    { id: 'video', label: 'فيديوهات', icon: Video },
+    { id: 'html', label: 'الدروس', icon: BookOpen },
+    { id: 'questions', label: 'اختبارات', icon: HelpCircle },
+    { id: 'resources', label: 'مصادر', icon: LinkIcon },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir="rtl">
       {/* Activity Type Toolbar */}
-      <div className="flex bg-white p-1 rounded-2xl border border-slate-200 overflow-x-auto no-scrollbar shadow-sm sticky top-0 z-10">
+      <div className="flex bg-white p-1 rounded-2xl border border-slate-200 overflow-x-auto no-scrollbar shadow-sm sticky top-0 z-10 gap-1">
         {tabItems.map((tab) => (
-          (categories[tab.id] > 0 || (tab.id === 'html' && staticContent) || tab.id === 'all') ? (
+          (categories[tab.id] > 0 || (tab.id === 'html' && (staticContent || staticUrl)) || tab.id === 'all') ? (
             <button
               key={tab.id}
               onClick={() => setActiveCategory(tab.id)}
               className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap",
+                "flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap flex-1 justify-center sm:flex-none",
                 activeCategory === tab.id 
                   ? "bg-indigo-600 text-white shadow-lg shadow-indigo-100" 
                   : "text-slate-500 hover:bg-slate-50"
               )}
             >
               <tab.icon className="w-4 h-4" />
-              {tab.label}
+              <span className="hidden xs:inline">{tab.label}</span>
               <span className={cn(
-                "text-[10px] px-1.5 py-0.5 rounded-full ml-1",
+                "text-[10px] px-1.5 py-0.5 rounded-full mr-auto sm:mr-0 sm:ml-1",
                 activeCategory === tab.id ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"
               )}>
-                {categories[tab.id] + (tab.id === 'html' && staticContent ? 1 : 0)}
+                {categories[tab.id] + (tab.id === 'html' && (staticContent || staticUrl) ? 1 : 0)}
               </span>
             </button>
           ) : null
@@ -317,40 +396,102 @@ export const LearningContent: React.FC<LearningContentProps> = ({
       <div className="space-y-8 pb-20">
         <AnimatePresence mode="wait">
           {/* Static Lesson Content - Only show in Overview or Lessons tab */}
-          {staticContent && (activeCategory === 'all' || activeCategory === 'html') && (
+          {(staticContent || staticUrl) && (activeCategory === 'all' || activeCategory === 'html') && (
             <motion.div
               key="static-content"
               ref={containerRef}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
               className={cn(
-                "bg-white border rounded-2xl shadow-sm overflow-hidden flex flex-col",
-                isFullscreen ? "fixed inset-0 z-[9999] rounded-none border-none" : "border-slate-200"
+                "bg-white border flex flex-col transition-all duration-500",
+                isFullscreen 
+                  ? "fixed inset-0 z-[9999] rounded-none border-none" 
+                  : "rounded-3xl border-slate-200 shadow-[0_20px_50px_rgba(0,0,0,0.1)] ring-8 ring-slate-100/30 overflow-hidden"
               )}
             >
-              <div className="bg-indigo-600 px-6 py-3 flex items-center justify-between font-bold text-white uppercase tracking-wider text-xs">
+              <div className="bg-indigo-600 px-6 py-4 flex items-center justify-between font-bold text-white uppercase tracking-wider text-xs shadow-lg relative z-10">
                 <div className="flex items-center gap-3">
-                  <BookOpen className="w-4 h-4" />
-                  <span>{isFullscreen ? 'Full Screen Mode' : 'Primary Lesson Document'}</span>
+                  <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm">
+                    <BookOpen className="w-4 h-4" />
+                  </div>
+                  <div className="flex flex-col text-right">
+                    <span className="opacity-70 text-[10px]">محتوى تفاعلي</span>
+                    <span className="text-sm sm:text-base font-black truncate max-w-[150px] sm:max-w-none">
+                      {isFullscreen ? 'تم تفعيل وضع الدراسة' : 'مستعرض الدرس التفاعلي'}
+                    </span>
+                  </div>
                 </div>
-                <button
-                  onClick={toggleFullScreen}
-                  className="p-1.5 hover:bg-white/10 rounded-lg transition-colors"
-                >
-                  {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
-                </button>
+                <div className="flex items-center gap-2 sm:gap-3 flex-row-reverse">
+                  {staticUrl && (
+                    <a
+                      href={staticUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2 hover:bg-white/10 rounded-xl transition-all border border-white/20 flex items-center gap-2 group"
+                      title="فتح في نافذة جديدة"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 transition-transform" />
+                      <span className="hidden md:inline">المصدر</span>
+                    </a>
+                  )}
+                  <button
+                    onClick={handleNativeFullscreen}
+                    className="p-2 bg-white/10 hover:bg-white/20 rounded-xl transition-all border border-white/20 flex items-center gap-2"
+                    title={isBrowserFullscreen ? "خروج من ملء الشاشة" : "ملء الشاشة"}
+                  >
+                    <Maximize className={cn("w-4 h-4", isBrowserFullscreen && "rotate-180")} />
+                  </button>
+                  <button
+                    onClick={toggleFullScreen}
+                    className={cn(
+                      "flex items-center gap-2 px-4 py-2 rounded-xl transition-all border border-white/20 group",
+                      isFullscreen 
+                        ? "bg-red-500/20 hover:bg-red-500/30" 
+                        : "bg-white/10 hover:bg-white/20"
+                    )}
+                  >
+                    {isFullscreen ? (
+                      <>
+                        <span className="hidden sm:inline text-xs font-bold uppercase tracking-wider">إغلاق</span>
+                        <Minimize className="w-5 h-5" />
+                      </>
+                    ) : (
+                      <>
+                        <span className="hidden sm:inline text-xs font-bold uppercase tracking-wider">وضع الدراسة</span>
+                        <Maximize className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
-              <div className={cn("bg-white", isFullscreen ? "flex-1" : "aspect-[4/3] w-full")}>
+              <div className={cn(
+                "bg-white relative", 
+                isFullscreen ? "flex-1" : "aspect-[16/10] w-full"
+              )}>
+                {/* Shadow overlay inside the iframe container for depth */}
+                {!isFullscreen && (
+                  <div className="absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-black/10 to-transparent z-1 pointer-events-none" />
+                )}
+                {/* Side shadows for more depth */}
+                {!isFullscreen && (
+                  <>
+                    <div className="absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-black/5 to-transparent z-1 pointer-events-none" />
+                    <div className="absolute inset-y-0 right-0 w-4 bg-gradient-to-l from-black/5 to-transparent z-1 pointer-events-none" />
+                  </>
+                )}
+                
                 <iframe
-                  srcDoc={staticContent}
+                  src={staticUrl || undefined}
+                  srcDoc={staticContent || undefined}
                   className="w-full h-full border-0"
                   title="Static Lesson Content"
+                  allowFullScreen
                 />
               </div>
             </motion.div>
           )}
 
-          {filteredActivities.length === 0 && (!staticContent || activeCategory !== 'html') ? (
+          {filteredActivities.length === 0 && (!(staticContent || staticUrl) || activeCategory !== 'html') ? (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -400,7 +541,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                   <div className="aspect-video bg-slate-900">
                     {activity.content.video_url ? (
                       <iframe
-                        src={activity.content.video_url.replace('watch?v=', 'embed/')}
+                        src={resolveUrl(activity.content.video_url).replace('watch?v=', 'embed/')}
                         className="w-full h-full"
                         allowFullScreen
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -456,9 +597,12 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                   <div className="aspect-[3/4] md:aspect-video w-full bg-slate-100">
                     {activity.content.url ? (
                       <iframe
-                        src={activity.content.url.includes('drive.google.com') 
-                          ? activity.content.url.replace('/view', '/preview') 
-                          : activity.content.url}
+                        src={(() => {
+                           const url = resolveUrl(activity.content.url);
+                           return url.includes('drive.google.com') 
+                            ? url.replace('/view', '/preview') 
+                            : url;
+                        })()}
                         className="w-full h-full"
                         title={activity.title || 'PDF Document'}
                       />
@@ -480,7 +624,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                       <p className="text-slate-500 mt-1">{activity.content.description || 'Click the link to view this resource.'}</p>
                     </div>
                     <a 
-                      href={activity.content.url} 
+                      href={resolveUrl(activity.content.url)} 
                       target="_blank" 
                       rel="noopener noreferrer"
                       className="px-6 py-3 bg-slate-100 text-slate-700 font-bold rounded-xl hover:bg-slate-200 transition-all"
@@ -585,10 +729,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                   <div className="w-full h-[70vh] min-h-[600px] bg-slate-100 rounded-xl overflow-hidden border border-slate-200 shadow-inner">
                     {activity.content.url || activity.content.embed_url ? (
                       <iframe
-                        src={(activity.content.url || activity.content.embed_url)
-                          .replace(/\\/g, '/')
-                          .replace('/lessons/', '/static-courses/')
-                        }
+                        src={resolveUrl(activity.content.url || activity.content.embed_url)}
                         className="w-full h-full border-0"
                         allowFullScreen
                       />
@@ -609,7 +750,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                       </div>
                       {activity.content.url && (
                         <a 
-                          href={activity.content.url} 
+                          href={resolveUrl(activity.content.url)} 
                           target="_blank" 
                           rel="noreferrer"
                           className="flex items-center gap-1 text-sm bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-lg font-medium transition-colors"
@@ -621,7 +762,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                     </div>
                     {activity.content.url ? (
                       <iframe
-                        src={activity.content.url}
+                        src={resolveUrl(activity.content.url)}
                         className="w-full h-full border-0 grow"
                         title={activity.title || 'External Simulator'}
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"

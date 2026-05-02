@@ -23,6 +23,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { LearningContent } from './LearningContent';
+import { resolveUrl } from '../lib/r2';
 import { CourseLeaderboard } from './CourseLeaderboard';
 import { GRADES, SUBJECTS } from '../constants';
 import { QuizViewer } from './QuizViewer';
@@ -36,6 +37,29 @@ import { adaptiveEngine } from '../services/adaptiveEngine';
 interface CourseViewerProps {
   onBack: () => void;
 }
+
+const SubcourseImage = ({ sc }: { sc: any }) => {
+  const [error, setError] = useState(false);
+  const defaultUrl = resolveUrl(`static-courses/assets/${sc.slug}.png`);
+
+  if (error || (!sc.img_url && !defaultUrl)) {
+    return (
+      <div className="w-16 h-16 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 group-hover:scale-110 transition-transform overflow-hidden shrink-0">
+        <Layers className="w-8 h-8" />
+      </div>
+    );
+  }
+
+  return (
+    <img 
+      src={resolveUrl(sc.img_url || defaultUrl)} 
+      alt={sc.title} 
+      className="w-16 h-16 rounded-2xl object-cover shrink-0 shadow-sm border border-slate-100 group-hover:scale-110 transition-transform"
+      onError={() => setError(true)}
+      referrerPolicy="no-referrer"
+    />
+  );
+};
 
 export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
   const params = useParams();
@@ -68,10 +92,72 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
   const [editTarget, setEditTarget] = useState<{type: 'course' | 'subcourse' | 'unit' | 'lesson', data: any} | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const unitScrollRef = useRef<HTMLDivElement>(null);
+  const [activeCurriculumTab, setActiveCurriculumTab] = useState<string | null>(null);
+
+  // Path helpers
+  const getSubCoursePath = (sc: any) => `${basePath}/${courseSlug}/${sc.slug || sc.id}`;
+  const getUnitPath = (sc: any, m: any) => sc 
+    ? `${basePath}/${courseSlug}/${sc.slug || sc.id}/${m.slug || m.id}`
+    : `${basePath}/${courseSlug}/${m.slug || m.id}`;
+  const getLessonPath = (sc: any, m: any, l: any) => sc
+    ? `${basePath}/${courseSlug}/${sc.slug || sc.id}/${m.slug || m.id}/${l.slug || l.id}`
+    : `${basePath}/${courseSlug}/${m.slug || m.id}/${l.slug || l.id}`;
+
+  // Derived state based on URL
+  const allModules = [...directModules, ...subCourses.flatMap(sc => sc.modules)];
+  const allLessons = allModules.flatMap(m => m.lessons);
+
+  const splat = params["*"] || "";
+  const parts = splat.split('/').filter(Boolean);
+  
+  let matchedSubCourse: any = null;
+  let matchedModule: any = null;
+  let matchedLesson: any = null;
+
+  if (parts.length > 0) {
+    matchedSubCourse = subCourses.find(sc => sc.slug === parts[0] || sc.id === parts[0]);
+    if (matchedSubCourse) {
+      if (parts.length > 1) {
+        matchedModule = matchedSubCourse.modules.find((m: any) => m.slug === parts[1] || m.id === parts[1]);
+      }
+      if (matchedModule && parts.length > 2) {
+        matchedLesson = matchedModule.lessons.find((l: any) => l.slug === parts[2] || l.id === parts[2]);
+      }
+    } else {
+      matchedModule = directModules.find(m => m.slug === parts[0] || m.id === parts[0]);
+      if (matchedModule && parts.length > 1) {
+        matchedLesson = matchedModule.lessons.find((l: any) => l.slug === parts[1] || l.id === parts[1]);
+      }
+    }
+  }
+
+  const selectedSubCourse = matchedSubCourse;
+  const selectedModule = matchedModule;
+  const selectedLesson = matchedLesson;
+
+  const subCourseSlug = selectedSubCourse ? (selectedSubCourse.slug || selectedSubCourse.id) : undefined;
+  const unitSlug = selectedModule ? (selectedModule.slug || selectedModule.id) : undefined;
+  const lessonSlug = selectedLesson ? (selectedLesson.slug || selectedLesson.id) : undefined;
+
+  const viewLevel = lessonSlug ? 'lesson' : unitSlug ? 'unit' : subCourseSlug ? 'subcourse' : 'course';
 
   useEffect(() => {
-    fetchCourseData();
-  }, [courseSlug]);
+    if (activeTenant) {
+      fetchCourseData();
+    }
+  }, [courseSlug, activeTenant]);
+
+  useEffect(() => {
+    if (viewLevel === 'course' && subCourses.length === 1 && !loading) {
+      const targetPath = getSubCoursePath(subCourses[0]);
+      navigate(targetPath, { replace: true });
+    }
+    
+    // Set default curriculum tab if there are 2 subcourses
+    if (subCourses.length === 2 && !activeCurriculumTab && !loading) {
+      setActiveCurriculumTab(subCourses[0].id);
+    }
+  }, [viewLevel, subCourses, loading, activeCurriculumTab]);
 
   const fetchCourseData = async () => {
     setLoading(true);
@@ -123,43 +209,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
     }
   };
 
-  // Derived state based on URL
-  const allModules = [...directModules, ...subCourses.flatMap(sc => sc.modules)];
-  const allLessons = allModules.flatMap(m => m.lessons);
-
-  const splat = params["*"] || "";
-  const parts = splat.split('/').filter(Boolean);
-  
-  let matchedSubCourse: any = null;
-  let matchedModule: any = null;
-  let matchedLesson: any = null;
-
-  if (parts.length > 0) {
-    matchedSubCourse = subCourses.find(sc => sc.slug === parts[0] || sc.id === parts[0]);
-    if (matchedSubCourse) {
-      if (parts.length > 1) {
-        matchedModule = matchedSubCourse.modules.find((m: any) => m.slug === parts[1] || m.id === parts[1]);
-      }
-      if (matchedModule && parts.length > 2) {
-        matchedLesson = matchedModule.lessons.find((l: any) => l.slug === parts[2] || l.id === parts[2]);
-      }
-    } else {
-      matchedModule = directModules.find(m => m.slug === parts[0] || m.id === parts[0]);
-      if (matchedModule && parts.length > 1) {
-        matchedLesson = matchedModule.lessons.find((l: any) => l.slug === parts[1] || l.id === parts[1]);
-      }
-    }
-  }
-
-  const selectedSubCourse = matchedSubCourse;
-  const selectedModule = matchedModule;
-  const selectedLesson = matchedLesson;
-
-  const subCourseSlug = selectedSubCourse ? (selectedSubCourse.slug || selectedSubCourse.id) : undefined;
-  const unitSlug = selectedModule ? (selectedModule.slug || selectedModule.id) : undefined;
-  const lessonSlug = selectedLesson ? (selectedLesson.slug || selectedLesson.id) : undefined;
-
-  const viewLevel = lessonSlug ? 'lesson' : unitSlug ? 'unit' : subCourseSlug ? 'subcourse' : 'course';
+  // Derived state based on URL removed from here - moved up
 
   useEffect(() => {
     if (selectedLesson && course) {
@@ -220,26 +270,26 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
         <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6">
           <Lock className="w-10 h-10 text-slate-400" />
         </div>
-        <h2 className="text-2xl font-bold text-slate-900 mb-2">Course Locked</h2>
-        <p className="text-slate-500 mb-6">You must complete the following prerequisite courses before accessing this content:</p>
-        
-        <div className="max-w-md mx-auto mb-10 space-y-3">
-          {missingPrereqTitles.map((title, idx) => (
-            <div key={idx} className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center gap-3 text-left">
-              <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-slate-500 font-bold text-sm shrink-0">
-                {idx + 1}
-              </div>
-              <span className="font-semibold text-slate-700">{title}</span>
-            </div>
-          ))}
-        </div>
+                      <h2 className="text-3xl font-black text-slate-900 mb-2">الدورة مغلقة</h2>
+                      <p className="text-slate-500 mb-6">يجب عليك إكمال الدورات التالية للمتطلبات السابقة قبل الوصول إلى هذا المحتوى:</p>
+                      
+                      <div className="max-w-md mx-auto mb-10 space-y-3">
+                        {missingPrereqTitles.map((title, idx) => (
+                          <div key={idx} className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center gap-3 text-right flex-row-reverse">
+                            <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-slate-500 font-bold text-sm shrink-0">
+                              {idx + 1}
+                            </div>
+                            <span className="font-semibold text-slate-700">{title}</span>
+                          </div>
+                        ))}
+                      </div>
 
-        <button 
-          onClick={onBack}
-          className="bg-indigo-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
-        >
-          Back to Courses
-        </button>
+                      <button 
+                        onClick={onBack}
+                        className="bg-indigo-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
+                      >
+                        العودة للدورات
+                      </button>
       </div>
     );
   }
@@ -281,16 +331,10 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
     }
   };
 
-  const getSubCoursePath = (sc: any) => `${basePath}/${courseSlug}/${sc.slug || sc.id}`;
-  const getUnitPath = (sc: any, m: any) => sc 
-    ? `${basePath}/${courseSlug}/${sc.slug || sc.id}/${m.slug || m.id}`
-    : `${basePath}/${courseSlug}/${m.slug || m.id}`;
-  const getLessonPath = (sc: any, m: any, l: any) => sc
-    ? `${basePath}/${courseSlug}/${sc.slug || sc.id}/${m.slug || m.id}/${l.slug || l.id}`
-    : `${basePath}/${courseSlug}/${m.slug || m.id}/${l.slug || l.id}`;
+  // Path helpers removed from here - moved up
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50">
+    <div className="flex flex-col min-h-screen bg-slate-50" dir="rtl">
       {/* Learning Header - Immersive & Persistent */}
       <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 py-3 lg:px-8">
         <div className="max-w-screen-2xl mx-auto flex items-center justify-between gap-4">
@@ -465,21 +509,23 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
             {(selectedLesson || selectedModule || selectedSubCourse || viewLevel === 'course') ? (
               <>
                 {viewLevel === 'course' && (
-                  <div className="bg-slate-900 rounded-3xl p-8 lg:p-12 text-white relative overflow-hidden shadow-2xl mb-12">
+                  <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-[2.5rem] p-8 lg:p-14 text-white relative overflow-hidden shadow-2xl mb-12 border border-slate-800 min-h-[350px] flex flex-col justify-center">
                     {course?.img_url && (
-                      <div className="absolute inset-0 opacity-20 pointer-events-none">
-                        <img src={course.img_url} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                      <div className="absolute inset-0 opacity-40 pointer-events-none">
+                        <img src={resolveUrl(course.img_url)} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent" />
+                        <div className="absolute inset-0 bg-gradient-to-r from-slate-900/80 via-transparent to-slate-900/80" />
                       </div>
                     )}
                     <div className="relative z-10 space-y-6">
                       <div className="flex items-center gap-2">
                         <Book className="w-6 h-6 text-indigo-400" />
-                        <span className="text-xs font-black uppercase tracking-widest text-indigo-400">Main Course</span>
+                        <span className="text-xs font-black uppercase tracking-widest text-indigo-400">الدورة الرئيسية</span>
                       </div>
                       <h2 className="text-3xl lg:text-5xl font-black">{course?.title}</h2>
-                      <p className="text-slate-300 max-w-2xl text-lg leading-relaxed">{course?.description}</p>
+                      <p className="text-slate-300 max-w-2xl text-lg leading-relaxed text-right">{course?.description}</p>
                       
-                      <div className="flex flex-wrap items-center gap-4 pt-4">
+                      <div className="flex flex-wrap items-center gap-4 pt-4 flex-row-reverse">
                         <button 
                           onClick={() => {
                             const firstLesson = allLessons[0];
@@ -489,20 +535,20 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                               navigate(getLessonPath(sc, module, firstLesson));
                             }
                           }}
-                          className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-2xl font-bold transition-all shadow-xl shadow-indigo-900/40 flex items-center gap-2"
+                          className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-2xl font-bold transition-all shadow-xl shadow-indigo-900/40 flex items-center gap-2 flex-row-reverse"
                         >
-                          <Play className="w-5 h-5 fill-current" />
-                          Start Learning
+                          <Play className="w-5 h-5 fill-current rotate-180" />
+                          ابدأ التعلم
                         </button>
-                        <div className="flex items-center gap-6 text-sm font-bold text-slate-400 px-4">
-                           <div className="flex flex-col">
+                        <div className="flex items-center gap-6 text-sm font-bold text-slate-400 px-4 flex-row-reverse">
+                           <div className="flex flex-col items-center">
                              <span className="text-white text-xl">{allLessons.length}</span>
-                             <span>Lessons</span>
+                             <span>الدروس</span>
                            </div>
                            <div className="w-px h-8 bg-slate-800" />
-                           <div className="flex flex-col">
+                           <div className="flex flex-col items-center">
                              <span className="text-white text-xl">{Math.round((Object.values(progress).filter(Boolean).length / (allLessons.length || 1)) * 100)}%</span>
-                             <span>Progress</span>
+                             <span>التقدم</span>
                            </div>
                         </div>
                       </div>
@@ -512,10 +558,10 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
 
                 {viewLevel === 'course' && (
                   <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                    <div className="flex items-center gap-1 p-1 bg-slate-50 border border-slate-100 rounded-2xl w-fit">
+                    <div className="flex items-center gap-1 p-1 bg-slate-50 border border-slate-100 rounded-2xl w-fit flex-row-reverse">
                       {[
-                        { id: 'syllabus', label: 'Curriculum', icon: Book },
-                        { id: 'leaderboard', label: 'Leaderboard', icon: Trophy }
+                        { id: 'syllabus', label: 'الخطة الدراسية', icon: Book },
+                        { id: 'leaderboard', label: 'لوحة المتصدرين', icon: Trophy }
                       ].map((tab: any) => (
                         <button
                           key={tab.id}
@@ -541,11 +587,11 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                           className="space-y-12"
                         >
                           {/* Sub-courses Collection */}
-                          {subCourses.length > 0 && (
+                          {subCourses.length > 0 && subCourses.length !== 2 && (
                             <section className="space-y-6">
                               <div className="flex items-center justify-between">
-                                <h3 className="text-2xl font-black text-slate-900">Learning Paths</h3>
-                                <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{subCourses.length} Segments</span>
+                                <h3 className="text-2xl font-black text-slate-900">مسارات التعلم</h3>
+                                <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{subCourses.length} مسارات</span>
                               </div>
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 {subCourses.map((sc) => {
@@ -560,22 +606,20 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                                       className="group bg-white p-8 rounded-[2rem] border border-slate-200 hover:border-indigo-200 transition-all shadow-sm hover:shadow-xl hover:shadow-indigo-100/50 flex flex-col gap-6"
                                     >
                                       <div className="flex items-start justify-between">
-                                        <div className="w-16 h-16 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 group-hover:scale-110 transition-transform">
-                                          <Layers className="w-8 h-8" />
-                                        </div>
+                                        <SubcourseImage sc={sc} />
                                         <div className="flex flex-col items-end">
-                                          <span className="text-[10px] font-black text-indigo-600 uppercase tracking-widest bg-indigo-50 px-3 py-1 rounded-full">Unit</span>
+                                          <span className="text-[10px] font-black text-indigo-600 uppercase tracking-widest bg-indigo-50 px-3 py-1 rounded-full">وحدة</span>
                                         </div>
                                       </div>
                                       
-                                      <div className="space-y-2">
-                                        <h4 className="text-xl font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">{sc.title}</h4>
-                                        <p className="text-sm text-slate-500 line-clamp-2">{sc.metadata?.description || `Explore ${sc.title} and master the core concepts.`}</p>
+                                      <div className="flex flex-col flex-grow space-y-2">
+                                        <h4 className="text-xl font-bold text-slate-900 group-hover:text-indigo-600 transition-colors leading-tight text-right">{sc.title}</h4>
+                                        <p className="text-sm text-slate-500 line-clamp-2 leading-relaxed text-right">{sc.metadata?.description || `استكشف ${sc.title} واتقن المفاهيم الأساسية.`}</p>
                                       </div>
 
                                       <div className="mt-auto space-y-4">
-                                        <div className="flex justify-between items-center text-xs font-bold">
-                                          <span className="text-slate-400 uppercase tracking-widest">{totalLessons} Lessons</span>
+                                        <div className="flex justify-between items-center text-xs font-bold flex-row-reverse">
+                                          <span className="text-slate-400 uppercase tracking-widest">{totalLessons} دروس</span>
                                           <span className="text-indigo-600">{progressPercent}%</span>
                                         </div>
                                         <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
@@ -593,44 +637,135 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                             </section>
                           )}
 
+                          {/* Dual Sub-course Tab View */}
+                          {subCourses.length === 2 && (
+                            <section className="space-y-8">
+                              <div className="flex bg-slate-100 p-2 rounded-2xl border border-slate-200 gap-2">
+                                {subCourses.map((sc) => (
+                                  <button
+                                    key={sc.id}
+                                    onClick={() => setActiveCurriculumTab(sc.id)}
+                                    className={cn(
+                                      "flex-1 py-4 rounded-xl text-sm font-black transition-all",
+                                      activeCurriculumTab === sc.id
+                                        ? "bg-white text-indigo-600 shadow-lg shadow-slate-200 ring-1 ring-slate-200"
+                                        : "text-slate-500 hover:text-slate-700 hover:bg-slate-50/50"
+                                    )}
+                                  >
+                                    {sc.title}
+                                  </button>
+                                ))}
+                              </div>
+
+                              <div className="space-y-6">
+                                {(() => {
+                                  const activeSc = subCourses.find(sc => sc.id === activeCurriculumTab);
+                                  if (!activeSc) return null;
+                                  
+                                  return (
+                                    <>
+                                      {activeSc.img_url && (
+                                        <div className="relative h-48 rounded-[2rem] overflow-hidden shadow-lg border border-slate-200 mb-8">
+                                          <img 
+                                            src={resolveUrl(activeSc.img_url)} 
+                                            alt={activeSc.title}
+                                            className="w-full h-full object-cover"
+                                            referrerPolicy="no-referrer"
+                                          />
+                                          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent flex items-bottom p-6 flex-col justify-end text-right">
+                                            <h4 className="text-xl font-black text-white">{activeSc.title}</h4>
+                                          </div>
+                                        </div>
+                                      )}
+                                      
+                                      {activeSc.modules.map((module: any, mIdx: number) => (
+                                        <div 
+                                          key={module.id} 
+                                          className="bg-white rounded-[2rem] p-6 pr-8 border border-slate-200 hover:border-indigo-300 transition-all shadow-sm hover:shadow-xl group cursor-pointer" 
+                                          onClick={() => {
+                                            setActiveModuleId(module.id);
+                                            const firstLesson = module.lessons[0];
+                                            if (firstLesson) navigate(getLessonPath(activeSc, module, firstLesson));
+                                          }}
+                                        >
+                                          <div className="flex items-center justify-between gap-4 flex-row-reverse">
+                                            <div className="flex items-center gap-6 flex-row-reverse">
+                                              <div className="w-16 h-16 bg-gradient-to-br from-indigo-50 leading-none to-slate-50 rounded-2xl flex items-center justify-center text-indigo-600 font-black shadow-inner border border-indigo-100 group-hover:scale-110 transition-transform shrink-0 text-xl">
+                                                {Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100) === 100 ? (
+                                                   <CheckCircle className="w-8 h-8 text-emerald-500" />
+                                                ) : (
+                                                   String(mIdx + 1).padStart(2, '0')
+                                                )}
+                                              </div>
+                                              <div className="space-y-1.5 text-right">
+                                                <h4 className="font-extrabold text-lg text-slate-900 group-hover:text-indigo-600 transition-colors leading-tight line-clamp-2">{module.title}</h4>
+                                                <div className="flex items-center gap-3 flex-row-reverse">
+                                                  <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-md">{module.lessons.length} دروس</span>
+                                                  {Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100) > 0 && (
+                                                    <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-md">
+                                                       تم إكمال {Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100)}%
+                                                    </span>
+                                                  )}
+                                                </div>
+                                              </div>
+                                            </div>
+                                            <div 
+                                              className="p-3 bg-slate-50 rounded-xl shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all text-slate-400 group-hover:shadow-md shrink-0"
+                                            >
+                                              <ChevronRight className="w-6 h-6 rotate-180" />
+                                            </div>
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </>
+                                  );
+                                })()}
+                              </div>
+                            </section>
+                          )}
+
                           {/* Direct Modules (if any) */}
                           {directModules.length > 0 && (
                             <section className="space-y-6">
-                              <div className="flex items-center justify-between">
-                                <h3 className="text-2xl font-black text-slate-900">Modules</h3>
-                                <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{directModules.length} Modules</span>
+                              <div className="flex items-center justify-between flex-row-reverse text-right">
+                                <h3 className="text-2xl font-black text-slate-900">الوحدات التعليمية</h3>
+                                <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{directModules.length} وحدات</span>
                               </div>
                               <div className="grid gap-4">
                                 {directModules.map((module, mIdx) => (
-                                  <div key={module.id} className="bg-slate-50 rounded-3xl p-6 border border-slate-100 hover:border-indigo-200 transition-all group">
-                                    <div className="flex items-start justify-between gap-4">
-                                      <div className="flex gap-4">
-                                        <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-indigo-600 font-black shadow-sm group-hover:scale-110 transition-transform">
-                                          {mIdx + 1}
-                                        </div>
-                                        <div className="space-y-1">
-                                          <h4 className="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">{module.title}</h4>
-                                          <div className="flex items-center gap-3">
-                                            <span className="text-xs font-medium text-slate-500">{module.lessons.length} Lessons</span>
-                                            <div className="w-1 h-1 bg-slate-300 rounded-full" />
-                                            <span className="text-xs font-bold text-indigo-600">
-                                              {Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100)}% Complete
+                                <div key={module.id} className="bg-white rounded-[2rem] p-6 pl-8 border border-slate-200 hover:border-indigo-300 transition-all shadow-sm hover:shadow-xl group cursor-pointer" onClick={() => {
+                                      setActiveModuleId(module.id);
+                                      const firstLesson = module.lessons[0];
+                                      if (firstLesson) navigate(getLessonPath(null, module, firstLesson));
+                                    }}>
+                                  <div className="flex items-center justify-between gap-4 flex-row-reverse">
+                                    <div className="flex items-center gap-6 flex-row-reverse">
+                                      <div className="w-16 h-16 bg-gradient-to-br from-indigo-50 leading-none to-slate-50 rounded-2xl flex items-center justify-center text-indigo-600 font-black shadow-inner border border-indigo-100 group-hover:scale-110 transition-transform shrink-0 text-xl">
+                                        {Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100) === 100 ? (
+                                           <CheckCircle className="w-8 h-8 text-emerald-500" />
+                                        ) : (
+                                           String(mIdx + 1).padStart(2, '0')
+                                        )}
+                                      </div>
+                                      <div className="space-y-1.5 text-right">
+                                        <h4 className="font-extrabold text-lg text-slate-900 group-hover:text-indigo-600 transition-colors leading-tight line-clamp-2">{module.title}</h4>
+                                        <div className="flex items-center gap-3 flex-row-reverse">
+                                          <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-md">{module.lessons.length} دروس</span>
+                                          {Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100) > 0 && (
+                                            <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-md">
+                                              منجز {Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100)}%
                                             </span>
-                                          </div>
+                                          )}
                                         </div>
                                       </div>
-                                      <button 
-                                        onClick={() => {
-                                          setActiveModuleId(module.id);
-                                          const firstLesson = module.lessons[0];
-                                          if (firstLesson) navigate(getLessonPath(null, module, firstLesson));
-                                        }}
-                                        className="p-2 bg-white rounded-xl shadow-sm hover:shadow-md transition-all text-slate-400 hover:text-indigo-600"
-                                      >
-                                        <ChevronRight className="w-5 h-5" />
-                                      </button>
+                                    </div>
+                                    <div 
+                                      className="p-3 bg-slate-50 rounded-xl shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all text-slate-400 group-hover:shadow-md shrink-0"
+                                    >
+                                      <ChevronRight className="w-6 h-6 rotate-180" />
                                     </div>
                                   </div>
+                                </div>
                                 ))}
                               </div>
                             </section>
@@ -652,20 +787,41 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
 
                 {viewLevel !== 'course' && (
                   <div className="space-y-6">
+                    {viewLevel === 'subcourse' && selectedSubCourse?.img_url && (
+                       <div className="relative h-48 sm:h-64 rounded-[2rem] overflow-hidden shadow-xl mb-8 border border-slate-200">
+                         <img 
+                           src={resolveUrl(selectedSubCourse.img_url)} 
+                           alt={selectedSubCourse.title}
+                           className="w-full h-full object-cover"
+                           referrerPolicy="no-referrer"
+                         />
+                         <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent flex items-end p-8">
+                            <h2 className="text-2xl sm:text-3xl font-black text-white text-right w-full">
+                              {selectedSubCourse.title}
+                            </h2>
+                         </div>
+                       </div>
+                    )}
+
                     <div className="flex flex-col gap-4">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="px-2 py-0.5 bg-indigo-50 text-indigo-600 rounded text-[9px] font-black uppercase tracking-widest">
-                          {viewLevel}
-                        </span>
-                        {selectedLesson && progress[selectedLesson.id] && (
-                          <span className="flex items-center gap-1 bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest">
-                            <CheckCircle className="w-3 h-3" /> Completed
-                          </span>
-                        )}
-                      </div>
-                      <h2 className="text-2xl lg:text-4xl font-black text-slate-900">
-                        {selectedLesson?.title || selectedModule?.title || selectedSubCourse?.title}
-                      </h2>
+                          <div className="flex items-center gap-2 flex-wrap flex-row-reverse">
+                            <span className="px-2 py-0.5 bg-indigo-50 text-indigo-600 rounded text-[9px] font-black uppercase tracking-widest">
+                              {{
+                                course: 'الدورة',
+                                subcourse: 'المسار',
+                                unit: 'الوحدة',
+                                lesson: 'الدرس'
+                              }[viewLevel] || viewLevel}
+                            </span>
+                            {selectedLesson && progress[selectedLesson.id] && (
+                              <span className="flex items-center gap-1 bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest">
+                                <CheckCircle className="w-3 h-3" /> مكتمل
+                              </span>
+                            )}
+                          </div>
+                          <h2 className="text-2xl lg:text-4xl font-black text-slate-900 text-right">
+                            {selectedLesson?.title || selectedModule?.title || selectedSubCourse?.title}
+                          </h2>
                     </div>
 
                     <div className="flex items-center gap-1 p-1 bg-slate-50 border border-slate-100 rounded-2xl w-fit mb-8" dir="rtl">
@@ -708,45 +864,43 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                             courseId={course?.id}
                             subCourseSlug={subCourseSlug}
                             lessonSlug={lessonSlug}
+                            htmlPath={selectedLesson?.metadata?.html_path}
                           />
                         )}
 
                         {viewLevel === 'subcourse' && activeTab === 'content' && selectedSubCourse?.modules?.length > 0 && (
                           <div className="mt-12 space-y-6 pt-8 border-t-2 border-slate-100">
-                            <h3 className="text-2xl font-black text-slate-900">Modules in this Path</h3>
+                            <h3 className="text-2xl font-black text-slate-900 text-right">الوحدات في هذا المسار</h3>
                             <div className="grid gap-4">
                               {selectedSubCourse.modules.map((module: any, mIdx: number) => (
-                                <div key={module.id} className="bg-slate-50 rounded-3xl p-6 border border-slate-100 hover:border-indigo-200 transition-all group">
-                                  <div className="flex items-start justify-between gap-4">
-                                    <div className="flex gap-4">
-                                      <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-indigo-600 font-black shadow-sm group-hover:scale-110 transition-transform">
+                                <div key={module.id} className="bg-white rounded-3xl p-6 border border-slate-200 hover:border-indigo-300 transition-all shadow-sm hover:shadow-md group cursor-pointer" onClick={() => {
+                                      setActiveModuleId(module.id);
+                                      const firstLesson = module.lessons?.[0];
+                                      if (firstLesson) navigate(getLessonPath(selectedSubCourse, module, firstLesson));
+                                    }}>
+                                  <div className="flex items-start justify-between gap-4 flex-row-reverse">
+                                    <div className="flex gap-4 items-center flex-row-reverse">
+                                      <div className="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 font-black shadow-sm group-hover:scale-110 transition-transform">
                                         {mIdx + 1}
                                       </div>
-                                      <div className="space-y-1">
+                                      <div className="space-y-1 text-right">
                                         <h4 className="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">{module.title}</h4>
-                                        <div className="flex items-center gap-3">
-                                          <span className="text-xs font-medium text-slate-500">{module.lessons?.length || 0} Lessons</span>
+                                        <div className="flex items-center gap-3 flex-row-reverse">
+                                          <span className="text-xs font-medium text-slate-500">{module.lessons?.length || 0} دروس</span>
                                           {module.lessons?.length > 0 && (
                                             <>
                                               <div className="w-1 h-1 bg-slate-300 rounded-full" />
                                               <span className="text-xs font-bold text-indigo-600">
-                                                {Math.round((module.lessons.filter((l: any) => progress[l.id]).length / module.lessons.length) * 100)}% Complete
+                                                منجز {Math.round((module.lessons.filter((l: any) => progress[l.id]).length / module.lessons.length) * 100)}%
                                               </span>
                                             </>
                                           )}
                                         </div>
                                       </div>
                                     </div>
-                                    <button 
-                                      onClick={() => {
-                                        setActiveModuleId(module.id);
-                                        const firstLesson = module.lessons?.[0];
-                                        if (firstLesson) navigate(getLessonPath(selectedSubCourse, module, firstLesson));
-                                      }}
-                                      className="p-2 bg-white rounded-xl shadow-sm hover:shadow-md transition-all text-slate-400 hover:text-indigo-600"
-                                    >
-                                      <ChevronRight className="w-5 h-5" />
-                                    </button>
+                                    <div className="p-3 bg-slate-50 rounded-xl shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all text-slate-400 group-hover:shadow-md shrink-0">
+                                      <ChevronRight className="w-5 h-5 rotate-180" />
+                                    </div>
                                   </div>
                                 </div>
                               ))}
@@ -756,27 +910,27 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
 
                         {viewLevel === 'unit' && activeTab === 'content' && selectedModule?.lessons?.length > 0 && (
                           <div className="mt-12 space-y-6 pt-8 border-t-2 border-slate-100">
-                            <h3 className="text-2xl font-black text-slate-900">Lessons in this Module</h3>
+                            <h3 className="text-2xl font-black text-slate-900 text-right">دروس هذه الوحدة</h3>
                             <div className="grid gap-4">
                               {selectedModule.lessons.map((lesson: any, lIdx: number) => (
                                 <Link 
                                   key={lesson.id}
                                   to={getLessonPath(selectedSubCourse, selectedModule, lesson)}
-                                  className="bg-slate-50 rounded-3xl p-6 border border-slate-100 hover:border-indigo-200 transition-all group flex items-start justify-between gap-4"
+                                  className="bg-white rounded-3xl p-6 border border-slate-200 hover:border-indigo-300 transition-all shadow-sm hover:shadow-md group flex items-start justify-between gap-4 flex-row-reverse"
                                 >
-                                  <div className="flex gap-4">
+                                  <div className="flex gap-4 items-center flex-row-reverse">
                                     <div className={cn(
-                                      "w-12 h-12 rounded-2xl flex items-center justify-center font-black shadow-sm transition-transform group-hover:scale-110",
-                                      progress[lesson.id] ? "bg-emerald-100 text-emerald-600" : "bg-white text-indigo-600"
+                                      "w-14 h-14 rounded-2xl flex items-center justify-center font-black shadow-sm transition-transform group-hover:scale-110",
+                                      progress[lesson.id] ? "bg-emerald-100 text-emerald-600" : "bg-indigo-50 text-indigo-600"
                                     )}>
                                       {progress[lesson.id] ? <CheckCircle className="w-6 h-6" /> : lIdx + 1}
                                     </div>
-                                    <div className="space-y-1">
+                                    <div className="space-y-1 text-right">
                                       <h4 className="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">{lesson.title}</h4>
                                     </div>
                                   </div>
-                                  <div className="p-2 bg-white rounded-xl shadow-sm hover:shadow-md transition-all text-slate-400 hover:text-indigo-600">
-                                    <ChevronRight className="w-5 h-5" />
+                                  <div className="p-3 bg-slate-50 rounded-xl shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all text-slate-400 group-hover:shadow-md">
+                                    <ChevronRight className="w-5 h-5 rotate-180" />
                                   </div>
                                 </Link>
                               ))}
@@ -807,7 +961,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
 
                 {/* Sticky Mobile Nav Footer */}
                 {viewLevel === 'lesson' && (
-                  <div className="flex items-center justify-between py-6 md:py-12 border-t-2 border-slate-50 sticky bottom-0 bg-white ring-8 ring-white">
+                  <div className="flex items-center justify-between py-6 md:py-12 border-t-2 border-slate-50 sticky bottom-0 bg-white ring-8 ring-white flex-row-reverse" dir="rtl">
                     <button
                       onClick={() => {
                         const idx = allLessons.findIndex(l => l.id === selectedLesson.id);
@@ -819,10 +973,10 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                         }
                       }}
                       disabled={allLessons.findIndex(l => l.id === selectedLesson?.id) === 0}
-                      className="flex items-center gap-2 text-slate-400 hover:text-slate-900 disabled:opacity-20 font-bold transition-all p-4 -ml-4"
+                      className="flex items-center gap-2 text-slate-400 hover:text-slate-900 disabled:opacity-20 font-bold transition-all p-4 -mr-4 flex-row-reverse"
                     >
-                      <ChevronLeft className="w-6 h-6" />
-                      <span className="text-sm">Back</span>
+                      <ChevronLeft className="w-6 h-6 rotate-180" />
+                      <span className="text-sm">السابق</span>
                     </button>
                     
                     <button
@@ -847,10 +1001,10 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                         }
                       }}
                       disabled={allLessons.findIndex(l => l.id === selectedLesson?.id) === allLessons.length - 1}
-                      className="px-8 py-3 bg-indigo-600 text-white rounded-2xl font-bold hover:bg-slate-900 disabled:opacity-20 transition-all shadow-xl shadow-indigo-100 flex items-center gap-2"
+                      className="px-8 py-3 bg-indigo-600 text-white rounded-2xl font-bold hover:bg-slate-900 disabled:opacity-20 transition-all shadow-xl shadow-indigo-100 flex items-center gap-2 flex-row-reverse"
                     >
-                      <span>Next</span>
-                      <ChevronRight className="w-5 h-5" />
+                      <span>التالي</span>
+                      <ChevronRight className="w-5 h-5 rotate-180" />
                     </button>
                   </div>
                 )}
@@ -860,10 +1014,10 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                   <div className="w-20 h-20 bg-indigo-50 rounded-3xl flex items-center justify-center text-indigo-600 mx-auto">
                     <Book className="w-10 h-10" />
                   </div>
-                  <h3 className="text-2xl font-black text-slate-900">Choose your starting point</h3>
-                  <p className="text-slate-500 max-w-sm mx-auto">Select a unit from the course outline to begin your learning journey.</p>
+                  <h3 className="text-2xl font-black text-slate-900">اختر نقطة البداية</h3>
+                  <p className="text-slate-500 max-w-sm mx-auto">حدد وحدة من مخطط الدورة التدريبية لبدء رحلة التعلم الخاصة بك.</p>
                   <button onClick={() => setIsSidebarOpen(true)} className="lg:hidden bg-slate-900 text-white px-8 py-3 rounded-2xl font-bold shadow-xl">
-                    View Outline
+                    عرض المخطط
                   </button>
                </div>
             )}

@@ -2574,6 +2574,48 @@ async function startServer() {
     }
   });
 
+  // Cloudflare R2 Endpoints
+  app.post('/api/r2/upload-url', authenticateUser, async (req: any, res: any) => {
+    try {
+      const { filename, contentType } = req.body;
+      if (!filename || !contentType) {
+        return res.status(400).json({ error: 'filename and contentType are required' });
+      }
+
+      // Import inside the route handler to avoid issues if env vars are missing on startup
+      const { generateUploadPresignedUrl } = await import('./src/services/r2Service.ts');
+      
+      const key = `uploads/${Date.now()}-${filename}`;
+      const url = await generateUploadPresignedUrl(key, contentType);
+      
+      // Also return the final public URL if configured
+      const { getFileUrl } = await import('./src/services/r2Service.ts');
+      const publicUrl = await getFileUrl(key);
+
+      res.json({ success: true, uploadUrl: url, key, publicUrl });
+    } catch (err: any) {
+      console.error('R2 Upload Error:', err);
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.get('/api/r2/download-url', authenticateUser, async (req: any, res: any) => {
+    try {
+      const { key } = req.query;
+      if (!key) {
+        return res.status(400).json({ error: 'key is required' });
+      }
+
+      const { getFileUrl } = await import('./src/services/r2Service.ts');
+      const url = await getFileUrl(key as string);
+      
+      res.json({ success: true, url });
+    } catch (err: any) {
+      console.error('R2 Download Error:', err);
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({

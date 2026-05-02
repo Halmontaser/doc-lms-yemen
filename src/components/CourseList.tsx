@@ -5,6 +5,7 @@ import { useNavigate, Routes, Route, Link } from 'react-router-dom';
 import { Book, ChevronRight, Plus, Search, X, Loader2, GraduationCap, CheckCircle, Zap, Lock, Sparkles, AlertCircle, Play } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
+import { resolveUrl } from '../lib/r2';
 import { CourseViewer } from './CourseViewer';
 import { AICourseGenerator } from './AICourseGenerator';
 import { GRADES, SUBJECTS } from '../constants';
@@ -272,7 +273,7 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
           <>
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <h2 className="text-2xl font-bold text-slate-900">
-                {onlyEnrolled ? 'My Courses' : 'All Courses'}
+                {onlyEnrolled ? 'دوراتي التعليمية' : 'جميع الدورات التدريبية'}
               </h2>
               {isAdminOrTeacher && !onlyEnrolled && (
                 <div className="flex items-center gap-3">
@@ -281,7 +282,7 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                     className="bg-purple-100 text-purple-700 px-4 py-2 rounded-xl font-semibold flex items-center gap-2 hover:bg-purple-200 transition-all shadow-sm"
                   >
                     <Sparkles className="w-5 h-5 text-purple-600" />
-                    AI Architect
+                    المهندس الذكي
                   </button>
                   <button 
                     onClick={handleGenerateDemo}
@@ -289,14 +290,14 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                     className="bg-emerald-100 text-emerald-700 px-4 py-2 rounded-xl font-semibold flex items-center gap-2 hover:bg-emerald-200 transition-all disabled:opacity-50"
                   >
                     {generatingDemo ? <Loader2 className="w-5 h-5 animate-spin" /> : <Zap className="w-5 h-5" />}
-                    Generate Demo
+                    إنشاء تجريبي
                   </button>
                   <button 
                     onClick={() => setIsModalOpen(true)}
                     className="bg-indigo-600 text-white px-4 py-2 rounded-xl font-semibold flex items-center gap-2 hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
                   >
                     <Plus className="w-5 h-5" />
-                    Create Course
+                    إضافة دورة
                   </button>
                 </div>
               )}
@@ -307,10 +308,10 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                 <input 
                   type="text" 
-                  placeholder="Search courses by title or description..." 
+                  placeholder="البحث عن الدورات بالاسم أو الوصف..." 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all outline-none text-slate-900"
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all outline-none text-slate-900 text-right"
                 />
               </div>
               <div className="flex gap-2">
@@ -318,9 +319,9 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                   <select
                     value={filterGrade}
                     onChange={(e) => setFilterGrade(e.target.value)}
-                    className="appearance-none pl-4 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all text-sm font-semibold text-slate-700 cursor-pointer"
+                    className="appearance-none pl-4 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all text-sm font-semibold text-slate-700 cursor-pointer text-right"
                   >
-                    <option value="all">All Grades</option>
+                    <option value="all">جميع الصفوف</option>
                     {GRADES.map(g => <option key={g} value={g}>{g}</option>)}
                   </select>
                   <ChevronRight className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 rotate-90 pointer-events-none" />
@@ -329,9 +330,9 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                   <select
                     value={filterSubject}
                     onChange={(e) => setFilterSubject(e.target.value)}
-                    className="appearance-none pl-4 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all text-sm font-semibold text-slate-700 cursor-pointer"
+                    className="appearance-none pl-4 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all text-sm font-semibold text-slate-700 cursor-pointer text-right"
                   >
-                    <option value="all">All Subjects</option>
+                    <option value="all">جميع المواد</option>
                     {SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
                   <ChevronRight className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 rotate-90 pointer-events-none" />
@@ -379,7 +380,7 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                       >
                         {course.img_url ? (
                           <img 
-                            src={course.img_url} 
+                            src={resolveUrl(course.img_url)} 
                             alt={course.title} 
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
                             referrerPolicy="no-referrer" 
@@ -395,7 +396,7 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                           <div className="absolute inset-0 bg-slate-900/10 backdrop-blur-[2px] flex items-center justify-center">
                             <div className="bg-white/90 px-4 py-2 rounded-2xl shadow-xl flex items-center gap-2">
                               <Lock className="w-4 h-4 text-slate-700" />
-                              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">Locked</span>
+                              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">مغلق</span>
                             </div>
                           </div>
                         )}
@@ -412,16 +413,16 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
 
                       <div className="p-8 flex flex-col flex-grow">
                         <div className="flex-grow">
-                          <div className="flex items-start justify-between gap-4 mb-3">
+                          <div className="flex items-start justify-between gap-4 mb-3 flex-row-reverse">
                             <h3 
-                              className="font-bold text-slate-900 text-xl leading-snug cursor-pointer hover:text-indigo-600 transition-colors"
+                              className="font-bold text-slate-900 text-xl leading-snug cursor-pointer hover:text-indigo-600 transition-colors text-right"
                               onClick={() => !isLocked && navigate(`/courses/${course.slug || course.id}`)}
                             >
                               {course.title}
                             </h3>
                           </div>
                           
-                          <div className="flex items-center gap-3 mb-4">
+                          <div className="flex items-center gap-3 mb-4 flex-row-reverse">
                             {course.grade && (
                               <div className="flex items-center gap-1.5 text-slate-500">
                                 <GraduationCap className="w-4 h-4" />
@@ -430,21 +431,21 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                             )}
                           </div>
 
-                          <p className="text-slate-600 text-sm line-clamp-3 mb-6 leading-relaxed">
-                            {course.description || "No description provided for this course. Start learning to discover the content."}
+                          <p className="text-slate-600 text-sm line-clamp-3 mb-6 leading-relaxed text-right">
+                            {course.description || "لا يوجد وصف متاح لهذه الدورة. ابدأ التعلم لاكتشاف المحتوى."}
                           </p>
 
                           {isLocked && missingPrereqs.length > 0 && (
-                            <div className="mb-6 p-4 bg-amber-50/50 rounded-2xl border border-amber-100/50">
-                              <p className="text-[10px] font-bold text-amber-600 uppercase tracking-widest mb-2 flex items-center gap-2">
+                            <div className="mb-6 p-4 bg-amber-50/50 rounded-2xl border border-amber-100/50 text-right">
+                              <p className="text-[10px] font-bold text-amber-600 uppercase tracking-widest mb-2 flex items-center gap-2 flex-row-reverse">
                                 <AlertCircle className="w-3 h-3" />
-                                Prerequisites Required:
+                                المتطلبات السابقة المطلوبة:
                               </p>
                               <div className="space-y-1.5">
                                 {missingPrereqs.map((id: string) => (
-                                  <div key={id} className="flex items-center gap-2 text-amber-700/70 text-xs">
+                                  <div key={id} className="flex items-center gap-2 text-amber-700/70 text-xs flex-row-reverse">
                                     <div className="w-1 h-1 rounded-full bg-amber-300" />
-                                    <span className="truncate italic">{courseTitles[id] || 'Required Course'}</span>
+                                    <span className="truncate italic">{courseTitles[id] || 'دورة مطلوبة'}</span>
                                   </div>
                                 ))}
                               </div>
@@ -452,25 +453,25 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                           )}
                         </div>
 
-                        <div className="flex items-center justify-between pt-6 border-t border-slate-50">
+                        <div className="flex items-center justify-between pt-6 border-t border-slate-50 flex-row-reverse">
                           {enrollments[course.id] ? (
                             <button 
                               onClick={() => !isLocked && navigate(`/courses/${course.slug || course.id}`)}
                               disabled={isLocked}
                               className={cn(
-                                "flex items-center gap-2 font-bold text-sm transition-all py-2 pr-4 rounded-xl",
+                                "flex items-center gap-2 font-bold text-sm transition-all py-2 pl-4 rounded-xl flex-row-reverse",
                                 isLocked ? "text-slate-400 cursor-not-allowed" : "text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50/50"
                               )}
                             >
-                              <Play className="w-4 h-4 fill-current" />
-                              Continue Learning
+                              <Play className="w-4 h-4 fill-current rotate-180" />
+                              استكمال التعلم
                             </button>
                           ) : (
                             <button 
                               onClick={() => !isLocked && handleEnroll(course.id)}
                               disabled={enrolling === course.id || isLocked}
                               className={cn(
-                                "px-6 py-2.5 rounded-xl text-sm font-bold transition-all shadow-lg active:scale-95 flex items-center gap-2",
+                                "px-6 py-2.5 rounded-xl text-sm font-bold transition-all shadow-lg active:scale-95 flex items-center gap-2 flex-row-reverse",
                                 isLocked 
                                   ? "bg-slate-100 text-slate-400 cursor-not-allowed shadow-none" 
                                   : "bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-200/50 disabled:opacity-50"
@@ -481,7 +482,7 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                               ) : (
                                 <>
                                   <Sparkles className="w-4 h-4" />
-                                  Enroll Now
+                                  سجل الآن
                                 </>
                               )}
                             </button>
@@ -490,7 +491,7 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                             "w-10 h-10 rounded-full flex items-center justify-center transition-all",
                             isLocked ? "bg-slate-50 text-slate-200" : "bg-slate-50 text-slate-400 group-hover:bg-indigo-600 group-hover:text-white"
                           )}>
-                             <ChevronRight className="w-5 h-5" />
+                             <ChevronRight className="w-5 h-5 rotate-180" />
                           </div>
                         </div>
                       </div>

@@ -40,7 +40,8 @@ async function run() {
   console.log(`Loaded ${allQs.length} questions`);
 
   const groups = new Map();
-  for (const q of allQs) {
+  for (const qRaw of allQs) {
+    const q = qRaw as any;
     let lessonKey = null;
     if (q.lesson && q.lesson.trim() !== '' && q.lesson.trim().toLowerCase() !== 'null') {
       lessonKey = q.lesson.trim();

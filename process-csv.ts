@@ -18,7 +18,8 @@ const allQuestions = [...questions1, ...questions2];
 const grouped = new Map();
 let duplicates = 0;
 
-for (const q of allQuestions) {
+for (const qRaw of allQuestions) {
+  const q = qRaw as any;
   const lessonKey = q.lesson && q.lesson.trim() !== '' ? q.lesson.trim() : 'NULL';
   // Note: the prompt says "when the lesson is null... if the lesson is not null like last question csv file but the lesson question is repeat sometime so i need to link to question one time"
   
