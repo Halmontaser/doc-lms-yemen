@@ -21,15 +21,14 @@ console.log('- Resend API Key:', process.env.RESEND_API_KEY ? `Loaded (ends with
 console.log('- App URL:', process.env.APP_URL || 'Not set (will use localhost:3000 callback)');
 
 // Supabase Admin Client (using Service Role Key if available, otherwise Anon)
-let supabaseUrl = process.env.VITE_SUPABASE_URL;
-if (!supabaseUrl || !supabaseUrl.startsWith('http')) {
-  supabaseUrl = 'https://okpruwomwojoshrbdewg.supabase.co';
-}
+const defaultUrl = 'https://okpruwomwojoshrbdewg.supabase.co';
+const defaultKey = 'sb_publishable_2DaEOu1x78bzJPOkz-lGKA_DNXRfe6v';
 
-let supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
-if (!supabaseServiceKey || supabaseServiceKey === 'undefined') {
-  supabaseServiceKey = 'sb_publishable_2DaEOu1x78bzJPOkz-lGKA_DNXRfe6v'; // Fallback to anon key
-}
+const envUrl = process.env.VITE_SUPABASE_URL;
+const envKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+
+const supabaseUrl = (envUrl && envUrl.startsWith('http')) ? envUrl : defaultUrl;
+const supabaseServiceKey = (envKey && envKey !== 'undefined' && envKey.trim() !== '') ? envKey : defaultKey;
 
 const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
