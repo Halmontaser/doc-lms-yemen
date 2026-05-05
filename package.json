@@ -1,11 +1,14 @@
 {
   "name": "react-example",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "engines": {
+    "node": "20.x"
+  },
   "type": "module",
   "scripts": {
-    "start": "tsx server.ts",
-    "dev": "tsx server.ts",
+    "start": "tsx api/index.ts",
+    "dev": "tsx api/index.ts",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist",
@@ -42,6 +45,7 @@
     "tailwindcss": "^4.1.14",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
+    "vercel": "^53.1.1",
     "vite": "^6.2.0",
     "vite-plugin-pwa": "^1.2.0"
   }

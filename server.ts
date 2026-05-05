@@ -12,8 +12,9 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+export const app = express();
+
 async function startServer() {
-  const app = express();
   const PORT = 3000;
 
   app.use(express.json());
@@ -2583,13 +2584,13 @@ async function startServer() {
       }
 
       // Import inside the route handler to avoid issues if env vars are missing on startup
-      const { generateUploadPresignedUrl } = await import('./src/services/r2Service.ts');
+      const { generateUploadPresignedUrl } = await import('./src/services/r2Service');
       
       const key = `uploads/${Date.now()}-${filename}`;
       const url = await generateUploadPresignedUrl(key, contentType);
       
       // Also return the final public URL if configured
-      const { getFileUrl } = await import('./src/services/r2Service.ts');
+      const { getFileUrl } = await import('./src/services/r2Service');
       const publicUrl = await getFileUrl(key);
 
       res.json({ success: true, uploadUrl: url, key, publicUrl });
@@ -2606,7 +2607,7 @@ async function startServer() {
         return res.status(400).json({ error: 'key is required' });
       }
 
-      const { getFileUrl } = await import('./src/services/r2Service.ts');
+      const { getFileUrl } = await import('./src/services/r2Service');
       const url = await getFileUrl(key as string);
       
       res.json({ success: true, url });
@@ -2631,9 +2632,11 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-  });
+  if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Server running on http://localhost:${PORT}`);
+    });
+  }
 }
 
 startServer().catch(console.error);
