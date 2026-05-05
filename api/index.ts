@@ -1,4 +1,4 @@
-import express from 'express';
+﻿import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
@@ -20,17 +20,23 @@ console.log('- Supabase URL:', process.env.VITE_SUPABASE_URL ? 'Loaded' : 'Missi
 console.log('- Resend API Key:', process.env.RESEND_API_KEY ? `Loaded (ends with ...${process.env.RESEND_API_KEY.slice(-4)})` : 'Missing');
 console.log('- App URL:', process.env.APP_URL || 'Not set (will use localhost:3000 callback)');
 
-// Supabase Admin Client (using Service Role Key if available, otherwise Anon)
-const defaultUrl = 'https://okpruwomwojoshrbdewg.supabase.co';
-const defaultKey = 'sb_publishable_2DaEOu1x78bzJPOkz-lGKA_DNXRfe6v';
+let supabaseAdminInstance: any = null;
 
-const envUrl = process.env.VITE_SUPABASE_URL;
-const envKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+const getSupabaseAdmin = () => {
+  if (supabaseAdminInstance) return supabaseAdminInstance;
 
-const supabaseUrl = (envUrl && envUrl.startsWith('http')) ? envUrl : defaultUrl;
-const supabaseServiceKey = (envKey && envKey !== 'undefined' && envKey.trim() !== '') ? envKey : defaultKey;
+  const defaultUrl = 'https://okpruwomwojoshrbdewg.supabase.co';
+  const defaultKey = 'sb_publishable_2DaEOu1x78bzJPOkz-lGKA_DNXRfe6v';
 
-const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+  const envUrl = process.env.VITE_SUPABASE_URL;
+  const envKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+
+  const supabaseUrl = (envUrl && envUrl.startsWith('http')) ? envUrl : defaultUrl;
+  const supabaseServiceKey = (envKey && envKey !== 'undefined' && envKey.trim() !== '') ? envKey : defaultKey;
+
+  supabaseAdminInstance = createClient(supabaseUrl, supabaseServiceKey);
+  return supabaseAdminInstance;
+};
 
 // Email helper (Resend)
 const sendEmail = async ({ to, subject, html }: { to: string, subject: string, html: string }) => {
@@ -81,7 +87,7 @@ const authenticateUser = async (req: any, res: any, next: any) => {
   if (!authHeader) return res.status(401).json({ error: 'No authorization header' });
 
   const token = authHeader.split(' ')[1];
-  const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+  const { data: { user }, error } = await getSupabaseAdmin().auth.getUser(token);
 
   if (error || !user) return res.status(401).json({ error: 'Invalid token' });
 
@@ -99,7 +105,7 @@ app.get('/api/admin/system/users', authenticateUser, async (req: any, res: any) 
 
   try {
     // Verify super_admin role in ANY tenant
-    const { data: superAdminMembership } = await supabaseAdmin
+    const { data: superAdminMembership } = await getSupabaseAdmin()
       .from('memberships')
       .select('role')
       .eq('user_id', userId)
@@ -109,7 +115,7 @@ app.get('/api/admin/system/users', authenticateUser, async (req: any, res: any) 
       return res.status(403).json({ error: 'Unauthorized: Super Admin access required' });
     }
 
-    const { data: users, error } = await supabaseAdmin
+    const { data: users, error } = await getSupabaseAdmin()
       .from('profiles')
       .select(`
         id,
@@ -156,7 +162,7 @@ app.post('/api/schools', authenticateUser, async (req: any, res: any) => {
 
   try {
     // 1. Check if user is General Admin
-    const { data: memberships, error: memError } = await supabaseAdmin
+    const { data: memberships, error: memError } = await getSupabaseAdmin()
       .from('memberships')
       .select('*, tenants!inner(*)')
       .eq('user_id', userId)
@@ -168,7 +174,7 @@ app.post('/api/schools', authenticateUser, async (req: any, res: any) => {
     }
 
     // Check if slug is already taken
-    const { data: existingTenant } = await supabaseAdmin
+    const { data: existingTenant } = await getSupabaseAdmin()
       .from('tenants')
       .select('id')
       .eq('slug', cleanSlug)
@@ -179,7 +185,7 @@ app.post('/api/schools', authenticateUser, async (req: any, res: any) => {
     }
 
     // 2. Create the school (tenant) - set as pending
-    const { data: newTenant, error: createError } = await supabaseAdmin
+    const { data: newTenant, error: createError } = await getSupabaseAdmin()
       .from('tenants')
       .insert([{ 
         name, 
@@ -192,7 +198,7 @@ app.post('/api/schools', authenticateUser, async (req: any, res: any) => {
     if (createError) throw createError;
 
     // 3. Add creator as super_admin
-    await supabaseAdmin.from('memberships').insert([{
+    await getSupabaseAdmin().from('memberships').insert([{
       user_id: userId,
       tenant_id: newTenant.id,
       role: 'super_admin'
@@ -207,14 +213,14 @@ app.post('/api/schools', authenticateUser, async (req: any, res: any) => {
       const normalizedEmail = managerEmail.toLowerCase().trim();
 
       // Check if user already exists in Supabase Auth
-      const { data: listData, error: listError } = await supabaseAdmin.auth.admin.listUsers();
+      const { data: listData, error: listError } = await getSupabaseAdmin().auth.admin.listUsers();
       const users = listData?.users || [];
       const existingAuthUser = users.find((u: any) => u.email === normalizedEmail);
 
       if (!existingAuthUser && !listError) {
         // Create user with temporary password
         temporaryPassword = Math.random().toString(36).slice(-8) + '!' + Math.floor(Math.random() * 100);
-        const { data: newUser, error: authError } = await supabaseAdmin.auth.admin.createUser({
+        const { data: newUser, error: authError } = await getSupabaseAdmin().auth.admin.createUser({
           email: normalizedEmail,
           password: temporaryPassword,
           email_confirm: true,
@@ -232,7 +238,7 @@ app.post('/api/schools', authenticateUser, async (req: any, res: any) => {
         }
       }
 
-      const { data: inviteData, error: inviteError } = await supabaseAdmin
+      const { data: inviteData, error: inviteError } = await getSupabaseAdmin()
         .from('invitations')
         .insert([{
           email: normalizedEmail,
@@ -310,7 +316,7 @@ app.put('/api/schools/:id', authenticateUser, async (req: any, res: any) => {
 
   try {
     // Verify Admin status in General tenant OR the specific tenant
-    const { data: generalMembership } = await supabaseAdmin
+    const { data: generalMembership } = await getSupabaseAdmin()
       .from('memberships')
       .select('*, tenants!inner(*)')
       .eq('user_id', userId)
@@ -318,7 +324,7 @@ app.put('/api/schools/:id', authenticateUser, async (req: any, res: any) => {
       .eq('role', 'super_admin')
       .maybeSingle();
 
-    const { data: tenantMembership } = await supabaseAdmin
+    const { data: tenantMembership } = await getSupabaseAdmin()
       .from('memberships')
       .select('role')
       .eq('user_id', userId)
@@ -330,7 +336,7 @@ app.put('/api/schools/:id', authenticateUser, async (req: any, res: any) => {
       return res.status(403).json({ error: 'Unauthorized: Only Admins can manage this school' });
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from('tenants')
       .update({ 
         name, 
@@ -354,7 +360,7 @@ app.delete('/api/schools/:id', authenticateUser, async (req: any, res: any) => {
 
   try {
     // Verify Super Admin status in General tenant
-    const { data: memberships } = await supabaseAdmin
+    const { data: memberships } = await getSupabaseAdmin()
       .from('memberships')
       .select('*, tenants!inner(*)')
       .eq('user_id', userId)
@@ -366,7 +372,7 @@ app.delete('/api/schools/:id', authenticateUser, async (req: any, res: any) => {
     }
 
     // Check if it's the general tenant (protect from deletion)
-    const { data: tenant } = await supabaseAdmin
+    const { data: tenant } = await getSupabaseAdmin()
       .from('tenants')
       .select('slug')
       .eq('id', schoolId)
@@ -376,7 +382,7 @@ app.delete('/api/schools/:id', authenticateUser, async (req: any, res: any) => {
       return res.status(400).json({ error: 'Cannot delete the general management tenant' });
     }
 
-    const { error } = await supabaseAdmin
+    const { error } = await getSupabaseAdmin()
       .from('tenants')
       .delete()
       .eq('id', schoolId);
@@ -395,7 +401,7 @@ app.post('/api/invitations', authenticateUser, async (req: any, res: any) => {
 
   try {
     // 1. Check if user is Admin of the tenant
-    const { data: membership, error: memError } = await supabaseAdmin
+    const { data: membership, error: memError } = await getSupabaseAdmin()
       .from('memberships')
       .select('*')
       .eq('user_id', userId)
@@ -407,7 +413,7 @@ app.post('/api/invitations', authenticateUser, async (req: any, res: any) => {
     }
 
     // 2. Create invitation
-    const { data: invitation, error: inviteError } = await supabaseAdmin
+    const { data: invitation, error: inviteError } = await getSupabaseAdmin()
       .from('invitations')
       .insert([{
         email: email.toLowerCase(),
@@ -421,7 +427,7 @@ app.post('/api/invitations', authenticateUser, async (req: any, res: any) => {
     if (inviteError) throw inviteError;
 
     // Fetch tenant name for the email
-    const { data: tenantContent } = await supabaseAdmin
+    const { data: tenantContent } = await getSupabaseAdmin()
       .from('tenants')
       .select('name')
       .eq('id', tenantId)
@@ -450,11 +456,11 @@ app.post('/api/invitations', authenticateUser, async (req: any, res: any) => {
     });
 
     // 4. If user exists, notify them internally
-    const { data: usersData } = await supabaseAdmin.auth.admin.listUsers();
+    const { data: usersData } = await getSupabaseAdmin().auth.admin.listUsers();
     const existingUser = usersData?.users?.find((u: any) => u.email === email.toLowerCase());
 
     if (existingUser) {
-      await supabaseAdmin.rpc('create_notification', {
+      await getSupabaseAdmin().rpc('create_notification', {
         p_tenant_id: tenantId,
         p_user_id: existingUser.id,
         p_title: 'New Invitation',
@@ -477,7 +483,7 @@ app.post('/api/students', authenticateUser, async (req: any, res: any) => {
 
   try {
     // 1. Verify user is a parent
-    const { data: parentProfile, error: profileError } = await supabaseAdmin
+    const { data: parentProfile, error: profileError } = await getSupabaseAdmin()
       .from('profiles')
       .select('role')
       .eq('id', parentId)
@@ -489,7 +495,7 @@ app.post('/api/students', authenticateUser, async (req: any, res: any) => {
 
     // 2. Create user in Supabase Auth
     const dummyEmail = username.includes('@') ? username : `${username.toLowerCase()}@nexus-internal.com`;
-    const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+    const { data: authData, error: authError } = await getSupabaseAdmin().auth.admin.createUser({
       email: dummyEmail,
       password: password,
       email_confirm: true,
@@ -508,7 +514,7 @@ app.post('/api/students', authenticateUser, async (req: any, res: any) => {
     // Wait a moment for the trigger to complete
     await new Promise(resolve => setTimeout(resolve, 500));
 
-    const { error: updateError } = await supabaseAdmin
+    const { error: updateError } = await getSupabaseAdmin()
       .from('profiles')
       .update({
         grade,
@@ -526,7 +532,7 @@ app.post('/api/students', authenticateUser, async (req: any, res: any) => {
     }
 
     // 4. Get general tenant ID
-    const { data: generalTenant } = await supabaseAdmin
+    const { data: generalTenant } = await getSupabaseAdmin()
       .from('tenants')
       .select('id')
       .eq('slug', 'general')
@@ -534,7 +540,7 @@ app.post('/api/students', authenticateUser, async (req: any, res: any) => {
 
     if (generalTenant) {
       // 5. Add membership to general tenant
-      await supabaseAdmin
+      await getSupabaseAdmin()
         .from('memberships')
         .insert([{
           user_id: studentId,
@@ -543,7 +549,7 @@ app.post('/api/students', authenticateUser, async (req: any, res: any) => {
         }]);
 
       // 6. Link parent and student
-      await supabaseAdmin
+      await getSupabaseAdmin()
         .from('parent_student')
         .insert([{
           parent_id: parentId,
@@ -552,7 +558,7 @@ app.post('/api/students', authenticateUser, async (req: any, res: any) => {
         }]);
 
       // 7. Notify student
-      await supabaseAdmin.rpc('create_notification', {
+      await getSupabaseAdmin().rpc('create_notification', {
         p_tenant_id: generalTenant.id,
         p_user_id: studentId,
         p_title: 'Welcome to Nexus!',
@@ -575,7 +581,7 @@ app.post('/api/enroll', authenticateUser, async (req: any, res: any) => {
 
   try {
     // 1. Verify user is a member of the tenant
-    const { data: membership, error: memError } = await supabaseAdmin
+    const { data: membership, error: memError } = await getSupabaseAdmin()
       .from('memberships')
       .select('*')
       .eq('user_id', userId)
@@ -587,7 +593,7 @@ app.post('/api/enroll', authenticateUser, async (req: any, res: any) => {
     }
 
     // 2. Check if already enrolled to provide a better error message
-    const { data: existing, error: existError } = await supabaseAdmin
+    const { data: existing, error: existError } = await getSupabaseAdmin()
       .from('enrollments')
       .select('id')
       .eq('user_id', userId)
@@ -599,14 +605,14 @@ app.post('/api/enroll', authenticateUser, async (req: any, res: any) => {
     }
 
     // 2.5 Check prerequisites
-    const { data: courseData } = await supabaseAdmin
+    const { data: courseData } = await getSupabaseAdmin()
       .from('courses')
       .select('prerequisites')
       .eq('id', courseId)
       .single();
     
     if (courseData && courseData.prerequisites && courseData.prerequisites.length > 0) {
-      const { data: completed } = await supabaseAdmin
+      const { data: completed } = await getSupabaseAdmin()
         .from('learning_events')
         .select('course_id')
         .eq('user_id', userId)
@@ -622,7 +628,7 @@ app.post('/api/enroll', authenticateUser, async (req: any, res: any) => {
     }
 
     // 3. Insert enrollment using admin client (bypasses RLS)
-    const { data: enrollment, error: enrollError } = await supabaseAdmin
+    const { data: enrollment, error: enrollError } = await getSupabaseAdmin()
       .from('enrollments')
       .insert([{
         user_id: userId,
@@ -636,14 +642,14 @@ app.post('/api/enroll', authenticateUser, async (req: any, res: any) => {
     if (enrollError) throw enrollError;
 
     // 4. Create notification for the user
-    const { data: course } = await supabaseAdmin
+    const { data: course } = await getSupabaseAdmin()
       .from('courses')
       .select('title')
       .eq('id', courseId)
       .single();
 
     if (course) {
-      await supabaseAdmin.rpc('create_notification', {
+      await getSupabaseAdmin().rpc('create_notification', {
         p_tenant_id: tenantId,
         p_user_id: userId,
         p_title: 'Course Enrollment',
@@ -668,7 +674,7 @@ app.post('/api/sync/gdrive', authenticateUser, async (req: any, res: any) => {
 
   try {
     // 1. Verify user is super_admin
-    const { data: superAdminMembership } = await supabaseAdmin
+    const { data: superAdminMembership } = await getSupabaseAdmin()
       .from('memberships')
       .select('role')
       .eq('user_id', userId)
@@ -762,12 +768,12 @@ app.get('/api/sync/verify', async (req, res) => {
     if (!authHeader) return res.status(401).json({ error: 'No authorization header' });
     
     const token = authHeader.split(' ')[1];
-    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
+    const { data: { user }, error: authError } = await getSupabaseAdmin().auth.getUser(token);
     
     if (authError || !user) return res.status(401).json({ error: 'Invalid token' });
 
     // Check if user is super_admin
-    const { data: membership } = await supabaseAdmin
+    const { data: membership } = await getSupabaseAdmin()
       .from('tenant_memberships')
       .select('role')
       .eq('user_id', user.id)
@@ -777,7 +783,7 @@ app.get('/api/sync/verify', async (req, res) => {
     if (!membership) {
       // Fallback check on memberships table if tenant_memberships is not the right one
       // Based on other routes, it uses 'memberships'
-      const { data: membershipAlt } = await supabaseAdmin
+      const { data: membershipAlt } = await getSupabaseAdmin()
         .from('memberships')
         .select('role')
         .eq('user_id', user.id)
@@ -789,7 +795,7 @@ app.get('/api/sync/verify', async (req, res) => {
       }
     }
 
-    const { data: subCourses } = await supabaseAdmin
+    const { data: subCourses } = await getSupabaseAdmin()
       .from('sub_courses')
       .select('id, title, slug');
 
@@ -845,7 +851,7 @@ app.post('/api/admin/bulk-import', authenticateUser, async (req: any, res: any) 
 
   try {
     // 1. Check if user is admin of the tenant
-    const { data: membership, error: memError } = await supabaseAdmin
+    const { data: membership, error: memError } = await getSupabaseAdmin()
       .from('memberships')
       .select('role')
       .eq('user_id', userId)
@@ -863,7 +869,7 @@ app.post('/api/admin/bulk-import', authenticateUser, async (req: any, res: any) 
         const { email, password, fullName, role, grade } = user;
         
         // Create Auth User
-        const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+        const { data: authData, error: authError } = await getSupabaseAdmin().auth.admin.createUser({
           email: email.toLowerCase(),
           password: password || 'Nexus123!', // Default password if not provided
           email_confirm: true,
@@ -876,10 +882,10 @@ app.post('/api/admin/bulk-import', authenticateUser, async (req: any, res: any) 
 
         // Update Profile (Trigger creates it, we update)
         await new Promise(resolve => setTimeout(resolve, 200));
-        await supabaseAdmin.from('profiles').update({ grade, role: role || 'student' }).eq('id', newUserId);
+        await getSupabaseAdmin().from('profiles').update({ grade, role: role || 'student' }).eq('id', newUserId);
 
         // Add Membership
-        await supabaseAdmin.from('memberships').insert([{
+        await getSupabaseAdmin().from('memberships').insert([{
           user_id: newUserId,
           tenant_id: tenantId,
           role: role || 'student'
@@ -892,7 +898,7 @@ app.post('/api/admin/bulk-import', authenticateUser, async (req: any, res: any) 
     }
 
     // Log import
-    await supabaseAdmin.from('bulk_import_logs').insert([{
+    await getSupabaseAdmin().from('bulk_import_logs').insert([{
       tenant_id: tenantId,
       imported_by: userId,
       total_records: users.length,
@@ -915,7 +921,7 @@ app.get('/api/admin/parents', authenticateUser, async (req: any, res: any) => {
 
   try {
     // Check admin
-    const { data: membership } = await supabaseAdmin
+    const { data: membership } = await getSupabaseAdmin()
       .from('memberships')
       .select('role')
       .eq('user_id', userId)
@@ -926,7 +932,7 @@ app.get('/api/admin/parents', authenticateUser, async (req: any, res: any) => {
       return res.status(403).json({ error: 'Unauthorized' });
     }
 
-    let query = supabaseAdmin
+    let query = getSupabaseAdmin()
       .from('profiles')
       .select('*')
       .eq('role', 'parent');
@@ -951,7 +957,7 @@ app.post('/api/admin/link-parent-student', authenticateUser, async (req: any, re
 
   try {
     // Check admin
-    const { data: membership } = await supabaseAdmin
+    const { data: membership } = await getSupabaseAdmin()
       .from('memberships')
       .select('role')
       .eq('user_id', userId)
@@ -963,7 +969,7 @@ app.post('/api/admin/link-parent-student', authenticateUser, async (req: any, re
     }
 
     // Update student profile with parent_id
-    const { error: updateError } = await supabaseAdmin
+    const { error: updateError } = await getSupabaseAdmin()
       .from('profiles')
       .update({ parent_id: parentId })
       .eq('id', studentId);
@@ -971,7 +977,7 @@ app.post('/api/admin/link-parent-student', authenticateUser, async (req: any, re
     if (updateError) throw updateError;
 
     // Add to parent_student table
-    const { error: linkError } = await supabaseAdmin
+    const { error: linkError } = await getSupabaseAdmin()
       .from('parent_student')
       .upsert([{
         parent_id: parentId,
@@ -994,7 +1000,7 @@ app.post('/api/admin/reset-password', authenticateUser, async (req: any, res: an
 
   try {
     // Check admin
-    const { data: membership } = await supabaseAdmin
+    const { data: membership } = await getSupabaseAdmin()
       .from('memberships')
       .select('role')
       .eq('user_id', userId)
@@ -1005,11 +1011,11 @@ app.post('/api/admin/reset-password', authenticateUser, async (req: any, res: an
       return res.status(403).json({ error: 'Unauthorized' });
     }
 
-    const { data: targetUser } = await supabaseAdmin.auth.admin.getUserById(targetUserId);
+    const { data: targetUser } = await getSupabaseAdmin().auth.admin.getUserById(targetUserId);
     if (!targetUser.user) return res.status(404).json({ error: 'User not found' });
 
     // Generate password reset link
-    const { data, error } = await supabaseAdmin.auth.admin.generateLink({
+    const { data, error } = await getSupabaseAdmin().auth.admin.generateLink({
       type: 'recovery',
       email: targetUser.user.email!,
     });
@@ -1033,7 +1039,7 @@ app.post('/api/subscriptions', authenticateUser, async (req: any, res: any) => {
     const endDate = new Date();
     endDate.setDate(startDate.getDate() + 30);
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from('subscriptions')
       .insert([{
         user_id: userId,
@@ -1057,7 +1063,7 @@ app.post('/api/subscriptions', authenticateUser, async (req: any, res: any) => {
 // Get Global Leaderboard
 app.get('/api/leaderboard', authenticateUser, async (req: any, res: any) => {
   try {
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from('user_stats')
       .select(`
         user_id,
@@ -1087,12 +1093,12 @@ app.get('/api/my-enrollments', authenticateUser, async (req: any, res: any) => {
 
   try {
     const [enrollRes, progressRes] = await Promise.all([
-      supabaseAdmin
+      getSupabaseAdmin()
         .from('enrollments')
         .select('course_id')
         .eq('user_id', userId)
         .eq('tenant_id', tenantId),
-      supabaseAdmin
+      getSupabaseAdmin()
         .from('user_progress')
         .select('lesson_id, status')
         .eq('user_id', userId)
@@ -1119,7 +1125,7 @@ app.get('/api/my-courses', authenticateUser, async (req: any, res: any) => {
 
   try {
     // 1. Get enrollments and courses
-    const { data: enrollments, error: enrollError } = await supabaseAdmin
+    const { data: enrollments, error: enrollError } = await getSupabaseAdmin()
       .from('enrollments')
       .select('course_id, courses(*)')
       .eq('user_id', userId)
@@ -1133,7 +1139,7 @@ app.get('/api/my-courses', authenticateUser, async (req: any, res: any) => {
       if (!course) return null;
 
       // Get all lesson IDs for this course
-      const { data: modules } = await supabaseAdmin
+      const { data: modules } = await getSupabaseAdmin()
         .from('modules')
         .select('lessons(id)')
         .eq('course_id', course.id);
@@ -1144,7 +1150,7 @@ app.get('/api/my-courses', authenticateUser, async (req: any, res: any) => {
       // Get completed lessons for this user in this course
       let completedLessons = 0;
       if (totalLessons > 0) {
-        const { count } = await supabaseAdmin
+        const { count } = await getSupabaseAdmin()
           .from('user_progress')
           .select('*', { count: 'exact', head: true })
           .eq('user_id', userId)
@@ -1176,7 +1182,7 @@ app.post('/api/courses', authenticateUser, async (req: any, res: any) => {
 
   try {
     // 1. Verify user is admin or teacher
-    const { data: membership, error: memError } = await supabaseAdmin
+    const { data: membership, error: memError } = await getSupabaseAdmin()
       .from('memberships')
       .select('*')
       .eq('user_id', userId)
@@ -1188,7 +1194,7 @@ app.post('/api/courses', authenticateUser, async (req: any, res: any) => {
     }
 
     // 2. Create Course
-    const { data: courseData, error: courseError } = await supabaseAdmin
+    const { data: courseData, error: courseError } = await getSupabaseAdmin()
       .from('courses')
       .insert({
         title,
@@ -1206,7 +1212,7 @@ app.post('/api/courses', authenticateUser, async (req: any, res: any) => {
     if (courseError) throw courseError;
 
     // 3. Notify all students in the tenant
-    const { data: students } = await supabaseAdmin
+    const { data: students } = await getSupabaseAdmin()
       .from('memberships')
       .select('user_id')
       .eq('tenant_id', tenantId)
@@ -1221,7 +1227,7 @@ app.post('/api/courses', authenticateUser, async (req: any, res: any) => {
         type: 'info'
       }));
 
-      await supabaseAdmin
+      await getSupabaseAdmin()
         .from('notifications')
         .insert(notifications);
     }
@@ -1240,7 +1246,7 @@ app.put('/api/courses/:id', authenticateUser, async (req: any, res: any) => {
     const userId = req.user.id;
 
     // Check admin
-    const { data: membership } = await supabaseAdmin
+    const { data: membership } = await getSupabaseAdmin()
       .from('memberships')
       .select('role')
       .eq('user_id', userId)
@@ -1252,7 +1258,7 @@ app.put('/api/courses/:id', authenticateUser, async (req: any, res: any) => {
     }
 
     // Check if course belongs to tenant
-    const { data: course, error: fetchError } = await supabaseAdmin
+    const { data: course, error: fetchError } = await getSupabaseAdmin()
       .from('courses')
       .select('id')
       .eq('id', id)
@@ -1263,7 +1269,7 @@ app.put('/api/courses/:id', authenticateUser, async (req: any, res: any) => {
       return res.status(404).json({ error: 'Course not found or access denied.' });
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from('courses')
       .update({
         title,
@@ -1290,7 +1296,7 @@ app.post('/api/modules', authenticateUser, async (req: any, res: any) => {
   const userId = req.user.id;
 
   try {
-    const { data: membership } = await supabaseAdmin
+    const { data: membership } = await getSupabaseAdmin()
       .from('memberships')
       .select('role')
       .eq('user_id', userId)
@@ -1301,7 +1307,7 @@ app.post('/api/modules', authenticateUser, async (req: any, res: any) => {
       return res.status(403).json({ error: 'Unauthorized' });
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from('modules')
       .insert([{
         title,
@@ -1327,7 +1333,7 @@ app.post('/api/lessons', authenticateUser, async (req: any, res: any) => {
   const userId = req.user.id;
 
   try {
-    const { data: membership } = await supabaseAdmin
+    const { data: membership } = await getSupabaseAdmin()
       .from('memberships')
       .select('role')
       .eq('user_id', userId)
@@ -1338,7 +1344,7 @@ app.post('/api/lessons', authenticateUser, async (req: any, res: any) => {
       return res.status(403).json({ error: 'Unauthorized' });
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from('lessons')
       .insert([{
         title,
@@ -1365,7 +1371,7 @@ app.put('/api/modules/:id', authenticateUser, async (req: any, res: any) => {
   const userId = req.user.id;
 
   try {
-    const { data: membership } = await supabaseAdmin
+    const { data: membership } = await getSupabaseAdmin()
       .from('memberships')
       .select('role')
       .eq('user_id', userId)
@@ -1376,7 +1382,7 @@ app.put('/api/modules/:id', authenticateUser, async (req: any, res: any) => {
       return res.status(403).json({ error: 'Unauthorized' });
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from('modules')
       .update({ title, order_index: orderIndex, img_url, slug, metadata })
       .eq('id', id)
@@ -1397,7 +1403,7 @@ app.put('/api/lessons/:id', authenticateUser, async (req: any, res: any) => {
   const userId = req.user.id;
 
   try {
-    const { data: membership } = await supabaseAdmin
+    const { data: membership } = await getSupabaseAdmin()
       .from('memberships')
       .select('role')
       .eq('user_id', userId)
@@ -1408,7 +1414,7 @@ app.put('/api/lessons/:id', authenticateUser, async (req: any, res: any) => {
       return res.status(403).json({ error: 'Unauthorized' });
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from('lessons')
       .update({ title, order_index: orderIndex, img_url, slug, metadata })
       .eq('id', id)
@@ -1429,7 +1435,7 @@ app.post('/api/demo', authenticateUser, async (req: any, res: any) => {
 
   try {
     // 1. Verify user is admin or teacher
-    const { data: membership, error: memError } = await supabaseAdmin
+    const { data: membership, error: memError } = await getSupabaseAdmin()
       .from('memberships')
       .select('*')
       .eq('user_id', userId)
@@ -1441,11 +1447,11 @@ app.post('/api/demo', authenticateUser, async (req: any, res: any) => {
     }
 
     // Fetch activity types for mapping
-    const { data: types } = await supabaseAdmin.from('activity_types').select('*');
+    const { data: types } = await getSupabaseAdmin().from('activity_types').select('*');
     const typeMap = (types || []).reduce((acc: any, t) => ({ ...acc, [t.name]: t.id }), {});
 
     // 2. Create Course
-    const { data: courseData, error: courseError } = await supabaseAdmin
+    const { data: courseData, error: courseError } = await getSupabaseAdmin()
       .from('courses')
       .insert({
         title: 'Gamification Demo Course',
@@ -1460,7 +1466,7 @@ app.post('/api/demo', authenticateUser, async (req: any, res: any) => {
     if (courseError) throw courseError;
 
     // 3. Create Module 1
-    const { data: module1, error: module1Error } = await supabaseAdmin
+    const { data: module1, error: module1Error } = await getSupabaseAdmin()
       .from('modules')
       .insert({
         course_id: courseData.id,
@@ -1475,7 +1481,7 @@ app.post('/api/demo', authenticateUser, async (req: any, res: any) => {
     if (module1Error) throw module1Error;
 
     // 4. Create Welcome Lesson
-    const { data: welcomeLesson, error: welcomeError } = await supabaseAdmin
+    const { data: welcomeLesson, error: welcomeError } = await getSupabaseAdmin()
       .from('lessons')
       .insert({
         module_id: module1.id,
@@ -1489,7 +1495,7 @@ app.post('/api/demo', authenticateUser, async (req: any, res: any) => {
 
     if (welcomeError) throw welcomeError;
 
-    await supabaseAdmin.from('activities').insert({
+    await getSupabaseAdmin().from('activities').insert({
       parent_id: welcomeLesson.id,
       parent_type: 'lesson',
       type_id: typeMap['html'],
@@ -1499,7 +1505,7 @@ app.post('/api/demo', authenticateUser, async (req: any, res: any) => {
     });
 
     // 5. Create Lesson 1.1
-    const { data: lesson1, error: lesson1Error } = await supabaseAdmin
+    const { data: lesson1, error: lesson1Error } = await getSupabaseAdmin()
       .from('lessons')
       .insert({
         module_id: module1.id,
@@ -1512,7 +1518,7 @@ app.post('/api/demo', authenticateUser, async (req: any, res: any) => {
     if (lesson1Error) throw lesson1Error;
 
     // 5. Create Blocks for Lesson 1.1
-    await supabaseAdmin.from('activities').insert([
+    await getSupabaseAdmin().from('activities').insert([
       {
         parent_id: lesson1.id,
         parent_type: 'lesson',
@@ -1548,7 +1554,7 @@ app.post('/api/demo', authenticateUser, async (req: any, res: any) => {
     ]);
 
     // 6. Create Module 2
-    const { data: module2, error: module2Error } = await supabaseAdmin
+    const { data: module2, error: module2Error } = await getSupabaseAdmin()
       .from('modules')
       .insert({
         course_id: courseData.id,
@@ -1561,7 +1567,7 @@ app.post('/api/demo', authenticateUser, async (req: any, res: any) => {
     if (module2Error) throw module2Error;
 
     // 7. Create Lesson 2.1
-    const { data: lesson2, error: lesson2Error } = await supabaseAdmin
+    const { data: lesson2, error: lesson2Error } = await getSupabaseAdmin()
       .from('lessons')
       .insert({
         module_id: module2.id,
@@ -1574,7 +1580,7 @@ app.post('/api/demo', authenticateUser, async (req: any, res: any) => {
     if (lesson2Error) throw lesson2Error;
 
     // 8. Create Blocks for Lesson 2.1
-    await supabaseAdmin.from('activities').insert([
+    await getSupabaseAdmin().from('activities').insert([
       {
         parent_id: lesson2.id,
         parent_type: 'lesson',
@@ -1602,7 +1608,7 @@ app.post('/api/demo', authenticateUser, async (req: any, res: any) => {
     ]);
 
     // 9. Create Module 3
-    const { data: module3, error: module3Error } = await supabaseAdmin
+    const { data: module3, error: module3Error } = await getSupabaseAdmin()
       .from('modules')
       .insert({
         course_id: courseData.id,
@@ -1615,7 +1621,7 @@ app.post('/api/demo', authenticateUser, async (req: any, res: any) => {
     if (module3Error) throw module3Error;
 
     // 10. Create Lesson 3.1
-    const { data: lesson3, error: lesson3Error } = await supabaseAdmin
+    const { data: lesson3, error: lesson3Error } = await getSupabaseAdmin()
       .from('lessons')
       .insert({
         module_id: module3.id,
@@ -1627,7 +1633,7 @@ app.post('/api/demo', authenticateUser, async (req: any, res: any) => {
 
     if (lesson3Error) throw lesson3Error;
 
-    await supabaseAdmin.from('activities').insert([
+    await getSupabaseAdmin().from('activities').insert([
       {
         parent_id: lesson3.id,
         parent_type: 'lesson',
@@ -1660,7 +1666,7 @@ app.post('/api/demo', authenticateUser, async (req: any, res: any) => {
     ]);
 
     // 11. Notify students
-    const { data: students } = await supabaseAdmin
+    const { data: students } = await getSupabaseAdmin()
       .from('memberships')
       .select('user_id')
       .eq('tenant_id', tenantId)
@@ -1675,7 +1681,7 @@ app.post('/api/demo', authenticateUser, async (req: any, res: any) => {
         type: 'info'
       }));
 
-      await supabaseAdmin
+      await getSupabaseAdmin()
         .from('notifications')
         .insert(notifications);
     }
@@ -1727,22 +1733,22 @@ app.post('/api/events', authenticateUser, async (req: any, res: any) => {
     if (verb === 'score') {
       xapiParams.p_score = score;
       xapiParams.p_max_score = maxScore || 100;
-      const { data: xid } = await supabaseAdmin.rpc('xapi_score', xapiParams);
+      const { data: xid } = await getSupabaseAdmin().rpc('xapi_score', xapiParams);
       results.xapi = xid;
     } else if (verb === 'end') {
       xapiParams.p_success = eventType.includes('passed') || metadata.passed;
       xapiParams.p_completion = true;
       xapiParams.p_duration = duration;
-      const { data: xid } = await supabaseAdmin.rpc('xapi_end', xapiParams);
+      const { data: xid } = await getSupabaseAdmin().rpc('xapi_end', xapiParams);
       results.xapi = xid;
     } else {
       xapiParams.p_verb = verb;
-      const { data: xid } = await supabaseAdmin.rpc('xapi_store', xapiParams);
+      const { data: xid } = await getSupabaseAdmin().rpc('xapi_store', xapiParams);
       results.xapi = xid;
     }
 
     // 2. Track Gamification
-    const { data: gSuccess, error: gError } = await supabaseAdmin.rpc('track_learning_event', {
+    const { data: gSuccess, error: gError } = await getSupabaseAdmin().rpc('track_learning_event', {
       p_user_id: userId,
       p_event_type: eventType,
       p_entity_type: entityType,
@@ -1755,7 +1761,7 @@ app.post('/api/events', authenticateUser, async (req: any, res: any) => {
 
     // 3. Trigger Webhooks/Integrations
     if (tenantId) {
-      const { data: integrations } = await supabaseAdmin
+      const { data: integrations } = await getSupabaseAdmin()
         .from('integrations')
         .select('*')
         .eq('tenant_id', tenantId)
@@ -1788,7 +1794,7 @@ app.post('/api/events', authenticateUser, async (req: any, res: any) => {
               const syncStatus = response.ok ? 'success' : 'failed';
               const responseText = await response.text();
               
-              await supabaseAdmin.from('sync_logs').insert([{
+              await getSupabaseAdmin().from('sync_logs').insert([{
                 integration_id: integration.id,
                 event_type: eventType,
                 status: syncStatus,
@@ -1820,7 +1826,7 @@ app.post('/api/xapi/start', authenticateUser, async (req: any, res: any) => {
   const userId = req.user.id;
 
   try {
-    const { data, error } = await supabaseAdmin.rpc('xapi_start', {
+    const { data, error } = await getSupabaseAdmin().rpc('xapi_start', {
       p_activity_id: activityId,
       p_activity_type: activityType,
       p_tenant_id: tenantId,
@@ -1840,7 +1846,7 @@ app.post('/api/xapi/end', authenticateUser, async (req: any, res: any) => {
   const userId = req.user.id;
 
   try {
-    const { data, error } = await supabaseAdmin.rpc('xapi_end', {
+    const { data, error } = await getSupabaseAdmin().rpc('xapi_end', {
       p_activity_id: activityId,
       p_activity_type: activityType,
       p_success: success,
@@ -1863,7 +1869,7 @@ app.post('/api/xapi/score', authenticateUser, async (req: any, res: any) => {
   const userId = req.user.id;
 
   try {
-    const { data, error } = await supabaseAdmin.rpc('xapi_score', {
+    const { data, error } = await getSupabaseAdmin().rpc('xapi_score', {
       p_activity_id: activityId,
       p_score: score,
       p_max_score: maxScore || 100,
@@ -1885,7 +1891,7 @@ app.post('/api/xapi/store', authenticateUser, async (req: any, res: any) => {
   const userId = req.user.id;
 
   try {
-    const { data, error } = await supabaseAdmin.rpc('xapi_store', {
+    const { data, error } = await getSupabaseAdmin().rpc('xapi_store', {
       p_activity_id: activityId,
       p_verb: verb,
       p_activity_type: activityType,
@@ -1905,7 +1911,7 @@ app.get('/api/xapi/public', async (req: any, res: any) => {
   const { activityId } = req.query;
 
   try {
-    let query = supabaseAdmin
+    let query = getSupabaseAdmin()
       .from('xapi_statements')
       .select('*, profiles(full_name, avatar_url)')
       .eq('is_public', true)
@@ -1938,7 +1944,7 @@ app.post('/api/integrations', authenticateUser, async (req: any, res: any) => {
 
   try {
     // Verify admin role
-    const { data: membership } = await supabaseAdmin
+    const { data: membership } = await getSupabaseAdmin()
       .from('memberships')
       .select('role')
       .eq('user_id', userId)
@@ -1949,7 +1955,7 @@ app.post('/api/integrations', authenticateUser, async (req: any, res: any) => {
       return res.status(403).json({ error: 'Unauthorized: Only admins can manage integrations' });
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from('integrations')
       .insert([{
         name,
@@ -1975,7 +1981,7 @@ app.post('/api/sync/trigger', authenticateUser, async (req: any, res: any) => {
   const userId = req.user.id;
 
   try {
-    const { data: integration, error: intError } = await supabaseAdmin
+    const { data: integration, error: intError } = await getSupabaseAdmin()
       .from('integrations')
       .select('*')
       .eq('id', integrationId)
@@ -2025,7 +2031,7 @@ app.post('/api/sync/trigger', authenticateUser, async (req: any, res: any) => {
       errorMessage = fetchError.message || 'Connection failed';
     }
 
-    const { data: log, error: logError } = await supabaseAdmin
+    const { data: log, error: logError } = await getSupabaseAdmin()
       .from('sync_logs')
       .insert([{
         integration_id: integrationId,
@@ -2066,7 +2072,7 @@ app.get('/api/managed-users', authenticateUser, async (req: any, res: any) => {
   const userId = req.user.id;
 
   try {
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from('profiles')
       .select('*')
       .eq('parent_id', userId);
@@ -2082,7 +2088,7 @@ app.get('/api/managed-users', authenticateUser, async (req: any, res: any) => {
 app.get('/api/notification-preferences', authenticateUser, async (req: any, res: any) => {
   const userId = req.user.id;
   try {
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from('notification_preferences')
       .select('*')
       .eq('user_id', userId)
@@ -2111,7 +2117,7 @@ app.put('/api/notification-preferences', authenticateUser, async (req: any, res:
   const { system_announcements, course_updates, new_badges, parent_alerts } = req.body;
 
   try {
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from('notification_preferences')
       .upsert({
         user_id: userId,
@@ -2137,7 +2143,7 @@ app.post("/api/sub-courses", authenticateUser, async (req, res) => {
   if (!title || !courseId || !tenantId) return res.status(400).json({ error: "Missing required fields" });
 
   try {
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from('sub_courses')
       .insert({
         title,
@@ -2162,7 +2168,7 @@ app.put("/api/sub-courses/:id", authenticateUser, async (req, res) => {
   const { title, orderIndex, slug, img_url, metadata } = req.body;
 
   try {
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from('sub_courses')
       .update({
         title,
@@ -2189,7 +2195,7 @@ app.get("/api/courses-full/:slug", authenticateUser, async (req, res) => {
     // Get course by slug or ID
     const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
     
-    let query = supabaseAdmin.from('courses').select('*');
+    let query = getSupabaseAdmin().from('courses').select('*');
     if (isUUID) {
       query = query.or(`slug.eq.${slug},id.eq.${slug}`);
     } else {
@@ -2200,7 +2206,7 @@ app.get("/api/courses-full/:slug", authenticateUser, async (req, res) => {
 
     // If not found in courses, check if it's a subcourse ID or slug
     if (!course) {
-      let scQuery = supabaseAdmin.from('sub_courses').select('course_id');
+      let scQuery = getSupabaseAdmin().from('sub_courses').select('course_id');
       if (isUUID) {
         scQuery = scQuery.or(`slug.eq.${slug},id.eq.${slug}`);
       } else {
@@ -2210,7 +2216,7 @@ app.get("/api/courses-full/:slug", authenticateUser, async (req, res) => {
       const { data: subCourse } = await scQuery.maybeSingle();
       
       if (subCourse) {
-        const { data: parentCourse } = await supabaseAdmin
+        const { data: parentCourse } = await getSupabaseAdmin()
           .from('courses')
           .select('*')
           .eq('id', subCourse.course_id)
@@ -2223,13 +2229,13 @@ app.get("/api/courses-full/:slug", authenticateUser, async (req, res) => {
     if (!course) return res.status(404).json({ error: "Course not found" });
 
     // Fetch permissions for this course
-    const { data: permissions } = await supabaseAdmin
+    const { data: permissions } = await getSupabaseAdmin()
       .from('course_permissions')
       .select('*')
       .eq('course_id', course.id);
 
     // Get subcourses, modules, and lessons
-    const { data: subCourses } = await supabaseAdmin
+    const { data: subCourses } = await getSupabaseAdmin()
       .from('sub_courses')
       .select('*, modules(*, lessons(*))')
       .eq('course_id', course.id)
@@ -2245,7 +2251,7 @@ app.get("/api/courses-full/:slug", authenticateUser, async (req, res) => {
     })) || [];
 
     // Also get modules that don't have a sub_course_id
-    const { data: directModules } = await supabaseAdmin
+    const { data: directModules } = await getSupabaseAdmin()
       .from('modules')
       .select('*, lessons(*)')
       .eq('course_id', course.id)
@@ -2277,7 +2283,7 @@ app.post("/api/courses/:id/permissions", authenticateUser, async (req: any, res:
 
   try {
     // Verify admin role
-    const { data: membership } = await supabaseAdmin
+    const { data: membership } = await getSupabaseAdmin()
       .from('memberships')
       .select('role')
       .eq('user_id', userId)
@@ -2288,7 +2294,7 @@ app.post("/api/courses/:id/permissions", authenticateUser, async (req: any, res:
       return res.status(403).json({ error: 'Unauthorized: Only admins can manage permissions' });
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from('course_permissions')
       .upsert({
         course_id: courseId,
@@ -2322,7 +2328,7 @@ app.post('/api/link-student', authenticateUser, async (req: any, res: any) => {
     }
 
     // 1. Find the student by username or custom_id
-    const { data: student, error: studentError } = await supabaseAdmin
+    const { data: student, error: studentError } = await getSupabaseAdmin()
       .from('profiles')
       .select('id, full_name, username')
       .or(`username.eq."${studentUsername}",custom_id.eq."${studentUsername}"`)
@@ -2333,14 +2339,14 @@ app.post('/api/link-student', authenticateUser, async (req: any, res: any) => {
     }
 
     // 1.5. Find parent details
-    const { data: parent } = await supabaseAdmin
+    const { data: parent } = await getSupabaseAdmin()
       .from('profiles')
       .select('full_name, username')
       .eq('id', parentId)
       .single();
 
     // 2. Check if already linked
-    const { data: existing } = await supabaseAdmin
+    const { data: existing } = await getSupabaseAdmin()
       .from('parent_student')
       .select('id')
       .eq('parent_id', parentId)
@@ -2353,7 +2359,7 @@ app.post('/api/link-student', authenticateUser, async (req: any, res: any) => {
     }
 
     // 3. Create Link
-    const { error: insertError } = await supabaseAdmin
+    const { error: insertError } = await getSupabaseAdmin()
       .from('parent_student')
       .insert({
         parent_id: parentId,
@@ -2364,11 +2370,11 @@ app.post('/api/link-student', authenticateUser, async (req: any, res: any) => {
     if (insertError) throw insertError;
     
     // 4. Update student profile parent_id
-    await supabaseAdmin.from('profiles').update({ parent_id: parentId }).eq('id', student.id);
+    await getSupabaseAdmin().from('profiles').update({ parent_id: parentId }).eq('id', student.id);
 
     // 5. Send Notification to Student
     const parentName = parent?.full_name || parent?.username || 'A parent';
-    await supabaseAdmin.from('notifications').insert({
+    await getSupabaseAdmin().from('notifications').insert({
       tenant_id: tenantId,
       user_id: student.id,
       title: 'Parent Linked',
@@ -2393,7 +2399,7 @@ app.post('/api/link-parent', authenticateUser, async (req: any, res: any) => {
     }
 
     // 1. Check if parent exists
-    const { data: parent, error: parentError } = await supabaseAdmin
+    const { data: parent, error: parentError } = await getSupabaseAdmin()
       .from('profiles')
       .select('id, custom_id, username, full_name')
       .or(`id.eq."${parentId}",username.eq."${parentId}",custom_id.eq."${parentId}"`)
@@ -2404,14 +2410,14 @@ app.post('/api/link-parent', authenticateUser, async (req: any, res: any) => {
     }
 
     // 1.5. Find student details
-    const { data: student } = await supabaseAdmin
+    const { data: student } = await getSupabaseAdmin()
       .from('profiles')
       .select('full_name, username')
       .eq('id', studentId)
       .single();
 
     // 2. Check link
-    const { data: existing } = await supabaseAdmin
+    const { data: existing } = await getSupabaseAdmin()
       .from('parent_student')
       .select('id')
       .eq('parent_id', parent.id)
@@ -2421,7 +2427,7 @@ app.post('/api/link-parent', authenticateUser, async (req: any, res: any) => {
 
     if (!existing) {
       // 3. Insert into parent_student
-      const { error: insertError } = await supabaseAdmin
+      const { error: insertError } = await getSupabaseAdmin()
         .from('parent_student')
         .insert({
           parent_id: parent.id,
@@ -2433,7 +2439,7 @@ app.post('/api/link-parent', authenticateUser, async (req: any, res: any) => {
       
       // Send Notification to Parent
       const studentName = student?.full_name || student?.username || 'A student';
-      await supabaseAdmin.from('notifications').insert({
+      await getSupabaseAdmin().from('notifications').insert({
         tenant_id: tenantId,
         user_id: parent.id,
         title: 'Student Linked',
@@ -2443,7 +2449,7 @@ app.post('/api/link-parent', authenticateUser, async (req: any, res: any) => {
     }
     
     // 4. update profile parent_id
-    await supabaseAdmin.from('profiles').update({ parent_id: parent.id }).eq('id', studentId);
+    await getSupabaseAdmin().from('profiles').update({ parent_id: parent.id }).eq('id', studentId);
 
     res.json({ success: true, parent_id: parent.id });
   } catch (err: any) {
@@ -2461,7 +2467,7 @@ app.get('/api/search/users', authenticateUser, async (req: any, res: any) => {
     let validUserIds: string[] | null = null;
     
     if (tenantId || role) {
-      let memQuery = supabaseAdmin.from('memberships').select('user_id');
+      let memQuery = getSupabaseAdmin().from('memberships').select('user_id');
       if (tenantId) memQuery = memQuery.eq('tenant_id', tenantId);
       if (role) memQuery = memQuery.eq('role', role);
       
@@ -2476,7 +2482,7 @@ app.get('/api/search/users', authenticateUser, async (req: any, res: any) => {
     }
 
     // 2. Query profiles
-    let query = supabaseAdmin.from('profiles').select(`
+    let query = getSupabaseAdmin().from('profiles').select(`
       id,
       full_name,
       username
@@ -2507,7 +2513,7 @@ app.get('/api/search/users', authenticateUser, async (req: any, res: any) => {
 app.get('/api/search/courses', authenticateUser, async (req: any, res: any) => {
   try {
     const { search, tenantId, status, isPublished, page = 1, limit = 20 } = req.query;
-    let query = supabaseAdmin.from('courses').select('*', { count: 'exact' });
+    let query = getSupabaseAdmin().from('courses').select('*', { count: 'exact' });
 
     if (tenantId) query = query.eq('tenant_id', tenantId);
     if (status) query = query.eq('status', status);
@@ -2533,7 +2539,7 @@ app.get('/api/search/courses', authenticateUser, async (req: any, res: any) => {
 app.get('/api/search/activities', authenticateUser, async (req: any, res: any) => {
   try {
     const { search, typeName, page = 1, limit = 20 } = req.query;
-    let query = supabaseAdmin.from('activities').select(`
+    let query = getSupabaseAdmin().from('activities').select(`
       id,
       title,
       parent_type,
@@ -2561,7 +2567,7 @@ app.get('/api/search/activities', authenticateUser, async (req: any, res: any) =
 // Get all available activity types for dynamic dropdowns
 app.get('/api/search/activity-types', authenticateUser, async (req: any, res: any) => {
   try {
-    const { data, error } = await supabaseAdmin.from('activity_types').select('*').order('name');
+    const { data, error } = await getSupabaseAdmin().from('activity_types').select('*').order('name');
     if (error) throw error;
     res.json({ success: true, data });
   } catch (err: any) {
