@@ -30,8 +30,8 @@ export const SimulatorLab: React.FC = () => {
     }
   };
 
-  // Resolving the R2 URL for the simulators index file (matching the user's local folder name)
-  const simulatorsUrl = resolveUrl('/simularors/index.html');
+  // Resolving the R2 URL for the simulators index file
+  const simulatorsUrl = resolveUrl('/simulators/index.html');
 
   return (
     <div className="space-y-8" dir="rtl">
