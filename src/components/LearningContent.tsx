@@ -147,38 +147,58 @@ export const LearningContent: React.FC<LearningContentProps> = ({
   };
 
   const checkDynamicStaticContent = async () => {
+    const baseUrl = getStaticBaseUrl();
+    const isRemote = !!(baseUrl && (baseUrl.startsWith('http://') || baseUrl.startsWith('https://')));
+
+    // Helper: For remote URLs (R2), skip fetch HEAD checks (blocked by CORS)
+    // and set the URL directly — iframes don't have CORS restrictions.
+    const trySetUrl = async (url: string): Promise<boolean> => {
+      if (isRemote) {
+        setStaticUrl(url);
+        setStaticContent(null);
+        return true;
+      }
+      try {
+        const res = await fetch(url, { method: 'HEAD' });
+        if (res.ok) {
+          setStaticUrl(url);
+          setStaticContent(null);
+          return true;
+        }
+      } catch { /* ignore */ }
+      return false;
+    };
+
     try {
       // 0. Use direct html_path from metadata if provided
       if (htmlPath) {
-        // Convert Windows backslashes to forward slashes
         const cleanPath = htmlPath.replace(/\\/g, '/');
         const resolvedUrl = resolveUrl(`/static-courses/${cleanPath}`);
-        const contentHeader = await fetch(resolvedUrl, { method: 'HEAD' });
-        if (contentHeader.ok) {
-          setStaticUrl(resolvedUrl);
-          setStaticContent(null);
-          return;
-        }
+        if (await trySetUrl(resolvedUrl)) return;
       }
 
       // 1. Try to find if there's a structure.json in the subcourse folder
       if (subCourseSlug) {
         const resolvedStructUrl = resolveUrl(`/static-courses/${subCourseSlug}/structure.json`);
-        const structResponse = await fetch(resolvedStructUrl);
-        if (structResponse.ok) {
-          const structure = await structResponse.json();
-          // Find the file for this lesson in the structure
-          const fileName = structure.lessons?.[lessonSlug || ''] || structure.lessons?.[targetId];
-          
-          if (fileName) {
-            const resolvedContentUrl = resolveUrl(`/static-courses/${subCourseSlug}/${fileName}`);
-            const contentHeader = await fetch(resolvedContentUrl, { method: 'HEAD' });
-            if (contentHeader.ok) {
-              setStaticUrl(resolvedContentUrl);
-              setStaticContent(null);
-              return;
+        try {
+          const structResponse = await fetch(resolvedStructUrl);
+          if (structResponse.ok) {
+            const structure = await structResponse.json();
+            const fileName = structure.lessons?.[lessonSlug || ''] || structure.lessons?.[targetId];
+            
+            if (fileName) {
+              const resolvedContentUrl = resolveUrl(`/static-courses/${subCourseSlug}/${fileName}`);
+              if (await trySetUrl(resolvedContentUrl)) return;
             }
           }
+        } catch {
+          // structure.json fetch failed (likely CORS) — fall through to slug-based resolution
+        }
+
+        // For remote: directly construct the URL from the lesson slug
+        if (isRemote && lessonSlug) {
+          const resolvedUrl = resolveUrl(`/static-courses/${subCourseSlug}/${lessonSlug}.html`);
+          if (await trySetUrl(resolvedUrl)) return;
         }
       }
 
@@ -186,25 +206,13 @@ export const LearningContent: React.FC<LearningContentProps> = ({
       if (unitIndex !== undefined && lessonIndex !== undefined) {
         const fileName = `u${unitIndex + 1}l${lessonIndex + 1}.html`;
         
-        // Try in subcourse folder first if available
         if (subCourseSlug) {
           const resolvedScUrl = resolveUrl(`/static-courses/${subCourseSlug}/${fileName}`);
-          const scResponse = await fetch(resolvedScUrl, { method: 'HEAD' });
-          if (scResponse.ok) {
-            setStaticUrl(resolvedScUrl);
-            setStaticContent(null);
-            return;
-          }
+          if (await trySetUrl(resolvedScUrl)) return;
         }
 
-        // Final fallback to root of static-courses
         const resolvedRootUrl = resolveUrl(`/static-courses/${fileName}`);
-        const response = await fetch(resolvedRootUrl, { method: 'HEAD' });
-        if (response.ok) {
-          setStaticUrl(resolvedRootUrl);
-          setStaticContent(null);
-          return;
-        }
+        if (await trySetUrl(resolvedRootUrl)) return;
       }
 
       setStaticContent(null);
