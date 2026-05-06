@@ -9,6 +9,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { DemoQuiz } from './components/DemoQuiz';
 import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
+import { AnimatedLogo } from './components/AnimatedLogo';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, profile, loading } = useAuth();
@@ -16,8 +17,11 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <Loader2 className="w-10 h-10 text-indigo-600 animate-spin" />
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-900">
+        <div className="w-64 h-64 mb-8">
+          <AnimatedLogo />
+        </div>
+        <Loader2 className="w-8 h-8 text-sky-500 animate-spin absolute bottom-24" />
       </div>
     );
   }

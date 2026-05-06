@@ -4,6 +4,7 @@ import { LogIn, UserPlus, Mail, Lock, Loader2, GraduationCap, User } from 'lucid
 import { motion } from 'motion/react';
 import { cn } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
+import { AnimatedLogo } from '../components/AnimatedLogo';
 
 export const AuthPage: React.FC = () => {
   const { user, loading: authLoading } = useAuth();
@@ -120,18 +121,23 @@ export const AuthPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-blue-900 p-4 relative overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute top-[-10%] left-[-10%] w-96 h-96 bg-sky-500/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-cyan-500/20 rounded-full blur-3xl pointer-events-none" />
+
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8 border border-slate-200"
+        className="w-full max-w-md bg-white rounded-[2rem] shadow-2xl p-8 border border-slate-100 z-10"
       >
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-indigo-600 rounded-2xl mb-4 shadow-lg shadow-indigo-200">
-            <GraduationCap className="text-white w-8 h-8" />
+          <div className="flex justify-center mb-4">
+            <div className="w-48 h-48">
+              <AnimatedLogo />
+            </div>
           </div>
-          <h1 className="text-3xl font-bold text-slate-900">Nexus LMS</h1>
-          <p className="text-slate-500 mt-2">
+          <p className="text-slate-500 font-medium">
             {isLogin ? 'Welcome back! Please enter your details.' : 'Create an account to get started.'}
           </p>
         </div>
@@ -141,8 +147,8 @@ export const AuthPage: React.FC = () => {
           <button
             onClick={() => setIsStudentLogin(false)}
             className={cn(
-              "flex-1 py-2 text-sm font-bold rounded-lg transition-all",
-              !isStudentLogin ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
+              "flex-1 py-2 text-sm font-bold rounded-xl transition-all",
+              !isStudentLogin ? "bg-white text-blue-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
             )}
           >
             Email Login
@@ -150,8 +156,8 @@ export const AuthPage: React.FC = () => {
           <button
             onClick={() => setIsStudentLogin(true)}
             className={cn(
-              "flex-1 py-2 text-sm font-bold rounded-lg transition-all",
-              isStudentLogin ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
+              "flex-1 py-2 text-sm font-bold rounded-xl transition-all",
+              isStudentLogin ? "bg-white text-blue-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
             )}
           >
             Student ID Login
@@ -270,7 +276,7 @@ export const AuthPage: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-200 transition-all flex items-center justify-center gap-2 disabled:opacity-70"
+              className="w-full py-3 bg-blue-900 hover:bg-blue-800 text-white font-bold rounded-xl shadow-lg shadow-blue-900/20 transition-all flex items-center justify-center gap-2 disabled:opacity-70"
             >
               {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : (isLogin ? 'Sign In' : 'Create Account')}
             </button>
@@ -280,7 +286,7 @@ export const AuthPage: React.FC = () => {
         <div className="mt-6 text-center space-y-2">
           <button
             onClick={() => setIsLogin(!isLogin)}
-            className="text-indigo-600 hover:text-indigo-700 font-medium text-sm block w-full"
+            className="text-sky-600 hover:text-sky-700 font-bold text-sm block w-full"
           >
             {isLogin ? "Don't have an account? Sign up" : 'Already have an account? Sign in'}
           </button>
