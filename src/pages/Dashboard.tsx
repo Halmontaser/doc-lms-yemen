@@ -200,11 +200,11 @@ export const Dashboard: React.FC = () => {
 
   const stats = activeRole === 'student' ? [
     { label: 'دورات مسجلة', value: dashboardStats.enrolledCourses.toString(), icon: BookOpen, color: 'bg-blue-500' },
-    { label: 'دروس مكتملة', value: dashboardStats.completedLessons.toString(), icon: CheckCircle, color: 'bg-indigo-500' },
+    { label: 'دروس مكتملة', value: dashboardStats.completedLessons.toString(), icon: CheckCircle, color: 'bg-sky-500' },
     { label: 'متوسط التقدم', value: `${dashboardStats.progress}%`, icon: GraduationCap, color: 'bg-emerald-500' },
   ] : [
     { label: 'دورات نشطة', value: dashboardStats.courses.toString(), icon: BookOpen, color: 'bg-blue-500' },
-    { label: 'إجمالي الأعضاء', value: dashboardStats.members.toString(), icon: Users, color: 'bg-indigo-500' },
+    { label: 'إجمالي الأعضاء', value: dashboardStats.members.toString(), icon: Users, color: 'bg-sky-500' },
     { label: 'متوسط التقدم', value: `${dashboardStats.progress}%`, icon: GraduationCap, color: 'bg-emerald-500' },
   ];
 
@@ -227,7 +227,7 @@ export const Dashboard: React.FC = () => {
         )}>
         <div className="p-6 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-bold">
+            <div className="w-10 h-10 bg-sky-600 rounded-xl flex items-center justify-center text-white font-bold">
               N
             </div>
             <span className="font-bold text-xl text-slate-900">منصة نكساس</span>
@@ -363,7 +363,7 @@ export const Dashboard: React.FC = () => {
                   <div className="flex items-center gap-2 text-slate-500 text-xs md:text-sm mt-1">
                     <School className="w-3 h-3 md:w-4 md:h-4 hidden sm:block" />
                     <span className="truncate max-w-[100px] sm:max-w-none">{activeTenant?.name || 'لم يتم اختيار مدرسة'}</span>
-                    <span className="px-2 py-0.5 bg-indigo-50 text-indigo-600 rounded-full text-[10px] font-bold uppercase tracking-wider hidden sm:block">
+                    <span className="px-2 py-0.5 bg-sky-50 text-sky-600 rounded-full text-[10px] font-bold uppercase tracking-wider hidden sm:block">
                       {activeRole || 'زائر'}
                     </span>
                     <ChevronDown className={cn("w-3 h-3 transition-transform", isTenantMenuOpen && "rotate-180")} />
@@ -394,7 +394,7 @@ export const Dashboard: React.FC = () => {
                             }}
                             className={cn(
                               "w-full text-left p-3 rounded-xl transition-all flex items-center justify-between group",
-                              activeTenant?.id === membership.tenant_id ? "bg-indigo-50 text-indigo-600" : "hover:bg-slate-50 text-slate-700"
+                              activeTenant?.id === membership.tenant_id ? "bg-sky-50 text-sky-600" : "hover:bg-slate-50 text-slate-700"
                             )}
                           >
                             <div>
@@ -407,7 +407,7 @@ export const Dashboard: React.FC = () => {
                               <div className="text-[10px] uppercase font-bold opacity-60">{membership.role}</div>
                             </div>
                             {activeTenant?.id === membership.tenant_id && (
-                              <div className="w-2 h-2 bg-indigo-600 rounded-full" />
+                              <div className="w-2 h-2 bg-sky-600 rounded-full" />
                             )}
                           </button>
                         ))}
@@ -425,7 +425,7 @@ export const Dashboard: React.FC = () => {
               {profile?.avatar_url ? (
                 <img src={resolveUrl(profile.avatar_url)} alt="Avatar" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center bg-indigo-100 text-indigo-600 font-bold text-sm md:text-base">
+                <div className="w-full h-full flex items-center justify-center bg-sky-100 text-sky-600 font-bold text-sm md:text-base">
                   {profile?.full_name?.[0] || 'U'}
                 </div>
               )}
@@ -436,7 +436,7 @@ export const Dashboard: React.FC = () => {
 
       <div className={cn(
           "max-w-7xl mx-auto relative",
-          isLearningMode ? "p-0" : "p-4 md:p-8 space-y-6 md:space-y-8"
+          isLearningMode ? "p-0" : "p-4 pb-24 md:p-8 space-y-6 md:space-y-8"
         )}>
           {activeTenant?.status === 'pending' && (
             <div className="absolute inset-x-4 md:inset-x-8 top-4 md:top-8 bottom-0 bg-slate-50/80 backdrop-blur-[2px] z-[5] rounded-3xl flex items-center justify-center p-6 text-center">
@@ -455,7 +455,7 @@ export const Dashboard: React.FC = () => {
                 {isSuperAdmin && (
                   <button 
                     onClick={() => handleTabChange('schools')}
-                    className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
+                    className="px-6 py-3 bg-sky-600 text-white rounded-xl font-bold hover:bg-sky-700 transition-all shadow-lg shadow-sky-100"
                   >
                     View Invitation Link
                   </button>
@@ -469,25 +469,26 @@ export const Dashboard: React.FC = () => {
               activeRole === 'parent' ? <ParentDashboard /> : (
                 <>
                   {activeRole === 'student' && (
-                    <section className="bg-indigo-600 rounded-3xl p-8 text-white relative overflow-hidden shadow-2xl">
-                      <div className="absolute right-0 top-0 w-64 h-64 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
-                      <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6 pb-2">
-                        <div className="space-y-2 text-right">
-                          <h3 className="text-2xl font-black">تابع التعلم</h3>
-                          <p className="text-indigo-100 max-w-md">استكمل من حيث توقفت وحقق أهدافك التعليمية اليومية!</p>
+                    <section className="bg-blue-900 rounded-[2rem] p-6 md:p-8 text-white relative overflow-hidden shadow-2xl mt-4 md:mt-0">
+                      <div className="absolute left-0 top-0 w-64 h-64 bg-sky-500/20 rounded-full -translate-y-1/2 -translate-x-1/2 blur-3xl" />
+                      <div className="absolute right-0 bottom-0 w-64 h-64 bg-cyan-500/20 rounded-full translate-y-1/2 translate-x-1/2 blur-3xl" />
+                      <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6 pb-2 text-right">
+                        <div className="space-y-3">
+                          <h3 className="text-3xl font-black tracking-tight">تابع التعلم</h3>
+                          <p className="text-sky-100 max-w-md text-sm md:text-base leading-relaxed">استكمل من حيث توقفت وحقق أهدافك التعليمية اليومية لتتصدر لوحة المتصدرين!</p>
                         </div>
                         {recentCourses.length > 0 ? (
                           <button 
                             onClick={() => navigate(`/courses/${recentCourses[0].slug || recentCourses[0].id}`)}
-                            className="bg-white text-indigo-600 px-8 py-4 rounded-2xl font-bold hover:bg-slate-50 transition-all shadow-xl shadow-indigo-900/20 flex items-center gap-2"
+                            className="bg-sky-500 text-white w-full md:w-auto px-8 py-4 rounded-2xl font-black hover:bg-sky-400 transition-all shadow-xl shadow-sky-500/20 flex items-center justify-center gap-3 text-lg"
                           >
-                            <Play className="w-5 h-5 fill-current" />
+                            <Play className="w-6 h-6 fill-current" />
                             استئناف: {recentCourses[0].title}
                           </button>
                         ) : (
                           <button 
                             onClick={() => handleTabChange('courses')}
-                            className="bg-white text-indigo-600 px-8 py-4 rounded-2xl font-bold hover:bg-slate-50 transition-all shadow-xl shadow-indigo-900/20"
+                            className="bg-white text-sky-600 px-8 py-4 rounded-2xl font-bold hover:bg-slate-50 transition-all shadow-xl shadow-sky-900/20"
                           >
                             تصفح الدورات
                           </button>
@@ -526,12 +527,12 @@ export const Dashboard: React.FC = () => {
                       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                         <div className="p-6 border-b border-slate-200 flex items-center justify-between flex-row-reverse">
                           <h3 className="font-bold text-slate-900">أحدث الدورات</h3>
-                          <button onClick={() => handleTabChange('courses')} className="text-indigo-600 text-sm font-semibold hover:underline">عرض الكل</button>
+                          <button onClick={() => handleTabChange('courses')} className="text-sky-600 text-sm font-semibold hover:underline">عرض الكل</button>
                         </div>
                         <div className="divide-y divide-slate-100">
                           {isLoadingStats ? (
                             <div className="p-8 flex justify-center">
-                              <Loader2 className="w-6 h-6 text-indigo-600 animate-spin" />
+                              <Loader2 className="w-6 h-6 text-sky-600 animate-spin" />
                             </div>
                           ) : recentCourses.length > 0 ? (
                             recentCourses.map((course) => (
@@ -549,7 +550,7 @@ export const Dashboard: React.FC = () => {
                                     <p className="text-sm text-slate-500 line-clamp-1">{course.description || 'لا يوجد وصف متاح'}</p>
                                   </div>
                                 </div>
-                                <ChevronRight className="w-5 h-5 text-slate-300 group-hover:text-indigo-500 transition-all rotate-180" />
+                                <ChevronRight className="w-5 h-5 text-slate-300 group-hover:text-sky-500 transition-all rotate-180" />
                               </div>
                             ))
                           ) : (
@@ -563,23 +564,23 @@ export const Dashboard: React.FC = () => {
                       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                         <div className="p-6 border-b border-slate-200 flex items-center justify-between flex-row-reverse">
                           <h3 className="font-bold text-slate-900">آخر الأخبار والإعلانات</h3>
-                          <button onClick={() => handleTabChange('social')} className="text-indigo-600 text-sm font-semibold hover:underline">عرض الكل</button>
+                          <button onClick={() => handleTabChange('social')} className="text-sky-600 text-sm font-semibold hover:underline">عرض الكل</button>
                         </div>
                         <div className="p-6 space-y-4">
                           {recentNews.length > 0 ? recentNews.map((item) => (
                             <div 
                               key={item.id} 
                               onClick={() => handleTabChange('social')}
-                              className="p-4 bg-indigo-50/50 rounded-xl border border-indigo-100/50 cursor-pointer hover:bg-indigo-50 hover:border-indigo-300 transition-all group"
+                              className="p-4 bg-sky-50/50 rounded-xl border border-sky-100/50 cursor-pointer hover:bg-sky-50 hover:border-sky-300 transition-all group"
                             >
-                              <h4 className="font-bold text-indigo-900 flex items-center justify-between flex-row-reverse">
+                              <h4 className="font-bold text-sky-900 flex items-center justify-between flex-row-reverse">
                                 إعلان هـام
-                                <ChevronRight className="w-4 h-4 text-indigo-300 group-hover:text-indigo-600 transition-colors rotate-180" />
+                                <ChevronRight className="w-4 h-4 text-sky-300 group-hover:text-sky-600 transition-colors rotate-180" />
                               </h4>
-                              <p className="text-sm text-indigo-700 mt-1 whitespace-pre-wrap line-clamp-2 text-right">
+                              <p className="text-sm text-sky-700 mt-1 whitespace-pre-wrap line-clamp-2 text-right">
                                 {item.content}
                               </p>
-                              <span className="text-[10px] font-bold text-indigo-400 uppercase mt-2 block text-right">
+                              <span className="text-[10px] font-bold text-sky-400 uppercase mt-2 block text-right">
                                 {formatRelativeTime(item.created_at)}
                               </span>
                             </div>
@@ -621,16 +622,70 @@ export const Dashboard: React.FC = () => {
           </Routes>
         </div>
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      {!isLearningMode && (
+        <div className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 pb-safe z-50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
+          <div className="flex items-center justify-around p-2">
+            <BottomNavItem 
+              icon={LayoutDashboard} 
+              label="الرئيسية" 
+              active={activeTab === 'dashboard'} 
+              onClick={() => handleTabChange('dashboard')}
+            />
+            <BottomNavItem 
+              icon={BookOpen} 
+              label="الدورات" 
+              active={activeTab === 'courses'} 
+              onClick={() => handleTabChange('courses')}
+            />
+            <BottomNavItem 
+              icon={Zap} 
+              label="المحاكيات" 
+              active={activeTab === 'simulators'} 
+              onClick={() => handleTabChange('simulators')}
+            />
+            <BottomNavItem 
+              icon={Share2} 
+              label="الاجتماعي" 
+              active={activeTab === 'social'} 
+              onClick={() => handleTabChange('social')}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
+
+const BottomNavItem = ({ icon: Icon, label, active = false, onClick }: { icon: any, label: string, active?: boolean, onClick?: () => void }) => (
+  <button 
+    onClick={onClick}
+    className={cn(
+      "flex flex-col items-center justify-center w-full py-2 gap-1 rounded-2xl transition-all relative overflow-hidden",
+      active ? "text-sky-600" : "text-slate-400 hover:text-slate-600 hover:bg-slate-50"
+    )}
+  >
+    {active && <div className="absolute top-0 inset-x-4 h-1 bg-sky-500 rounded-b-full" />}
+    <div className={cn(
+      "p-1.5 rounded-xl transition-colors",
+      active ? "bg-sky-50 text-sky-600" : "bg-transparent"
+    )}>
+      <Icon className="w-6 h-6" />
+    </div>
+    <span className={cn(
+      "text-[10px] font-bold transition-all",
+      active ? "opacity-100 translate-y-0" : "opacity-70 translate-y-0.5"
+    )}>{label}</span>
+  </button>
+);
 
 const SidebarItem = ({ icon: Icon, label, active = false, onClick }: { icon: any, label: string, active?: boolean, onClick?: () => void }) => (
   <button 
     onClick={onClick}
     className={cn(
       "flex items-center gap-3 w-full p-3 rounded-xl font-medium transition-all",
-      active ? "bg-indigo-50 text-indigo-600" : "text-slate-600 hover:bg-slate-50"
+      active ? "bg-sky-50 text-sky-600" : "text-slate-600 hover:bg-slate-50"
     )}
   >
     <Icon className="w-5 h-5" />
