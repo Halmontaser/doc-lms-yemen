@@ -131,7 +131,7 @@ export const GamificationWidget: React.FC = () => {
   const progressToNextLevel = ((currentXp - xpForCurrentLevel) / (xpForNextLevel - xpForCurrentLevel)) * 100;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" dir="rtl">
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex items-center gap-4 w-full md:w-auto">
           <div className="w-16 h-16 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-100 relative overflow-hidden group">
@@ -139,25 +139,25 @@ export const GamificationWidget: React.FC = () => {
             <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent opacity-50" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <p className="text-xs font-black text-indigo-600 uppercase tracking-widest">Level {currentLevel}</p>
+            <div className="flex items-center gap-2 text-right">
+              <p className="text-xs font-black text-indigo-600 uppercase tracking-widest">مستوى {currentLevel}</p>
               <div className="w-1 h-1 bg-slate-300 rounded-full" />
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{currentXp} Total XP</p>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{currentXp} نقطة خبرة</p>
             </div>
-            <p className="text-2xl font-black text-slate-900 leading-tight">Master Learner</p>
+            <p className="text-2xl font-black text-slate-900 leading-tight">متعلم متميز</p>
           </div>
         </div>
 
         <div className="flex-1 w-full max-w-md">
           <div className="flex justify-between text-xs font-bold text-slate-500 mb-2 uppercase tracking-wider">
-            <span>Next Level</span>
-            <span>{currentXp} / {xpForNextLevel} XP</span>
+            <span>المستوى التالي</span>
+            <span>{currentXp} / {xpForNextLevel} نقطة</span>
           </div>
-          <div className="h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200/50">
+          <div className="h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200/50 relative">
             <motion.div 
               initial={{ width: 0 }}
               animate={{ width: `${Math.min(100, Math.max(0, progressToNextLevel))}%` }}
-              className="h-full bg-indigo-600 rounded-full shadow-[0_0_10px_rgba(79,70,229,0.4)]"
+              className="absolute top-0 right-0 h-full bg-indigo-600 rounded-full shadow-[0_0_10px_rgba(79,70,229,0.4)]"
             />
           </div>
         </div>
@@ -168,8 +168,8 @@ export const GamificationWidget: React.FC = () => {
               <Zap className="w-5 h-5 fill-current" />
             </div>
             <div>
-              <p className="text-[10px] font-black text-orange-600 uppercase tracking-widest leading-none mb-1">Streak</p>
-              <p className="text-lg font-black text-orange-700 leading-none">{currentStreak} Days</p>
+              <p className="text-[10px] font-black text-orange-600 uppercase tracking-widest leading-none mb-1 text-right">أيام متتالية</p>
+              <p className="text-lg font-black text-orange-700 leading-none">{currentStreak} أيام</p>
             </div>
           </div>
 
@@ -178,7 +178,7 @@ export const GamificationWidget: React.FC = () => {
               <Star className="w-5 h-5 fill-current" />
             </div>
             <div>
-              <p className="text-[10px] font-black text-indigo-600 uppercase tracking-widest leading-none mb-1">Badges</p>
+              <p className="text-[10px] font-black text-indigo-600 uppercase tracking-widest leading-none mb-1 text-right">الأوسمة</p>
               <p className="text-lg font-black text-indigo-700 leading-none">{badges.length}</p>
             </div>
           </div>

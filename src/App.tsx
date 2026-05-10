@@ -7,23 +7,35 @@ import { StudentOnboarding } from './components/StudentOnboarding';
 import { GamificationOverlay } from './components/GamificationOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DemoQuiz } from './components/DemoQuiz';
-import { Loader2 } from 'lucide-react';
-import { useState } from 'react';
-import { AnimatedLogo } from './components/AnimatedLogo';
+import { SplashScreen } from './components/SplashScreen';
+import { useState, useEffect, useCallback } from 'react';
+
+/** Remove the inline HTML splash preloader once React has taken over */
+function dismissHtmlSplash() {
+  const el = document.getElementById('splash-preloader');
+  if (el) {
+    el.classList.add('fade-out');
+    setTimeout(() => el.remove(), 500);
+  }
+}
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, profile, loading } = useAuth();
   const [onboardingComplete, setOnboardingComplete] = useState(false);
+  const [splashDone, setSplashDone] = useState(false);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-900">
-        <div className="w-64 h-64 mb-8">
-          <AnimatedLogo />
-        </div>
-        <Loader2 className="w-8 h-8 text-sky-500 animate-spin absolute bottom-24" />
-      </div>
-    );
+  const handleSplashFinished = useCallback(() => {
+    setSplashDone(true);
+  }, []);
+
+  // Dismiss the HTML preloader as soon as we show the React splash
+  useEffect(() => {
+    dismissHtmlSplash();
+  }, []);
+
+  // Show the React-powered splash while auth is loading
+  if (loading || !splashDone) {
+    return <SplashScreen isLoading={loading} onFinished={handleSplashFinished} />;
   }
 
   if (!user) {
@@ -46,6 +58,11 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 function AppContent() {
+  // Dismiss HTML splash for non-protected routes too
+  useEffect(() => {
+    dismissHtmlSplash();
+  }, []);
+
   return (
     <Routes>
       <Route path="/demo" element={<DemoQuiz />} />
@@ -75,4 +92,3 @@ export default function App() {
     </ErrorBoundary>
   );
 }
-

@@ -26,8 +26,11 @@ export const StudentOnboarding: React.FC<{ onComplete: () => void }> = ({ onComp
       if (selectedRole === 'parent') {
         const { error: updateError } = await supabase
           .from('profiles')
-          .update({ role: 'parent' })
-          .eq('id', profile.id);
+          .upsert({ 
+            id: profile.id,
+            role: 'parent',
+            updated_at: new Date().toISOString()
+          });
 
         if (updateError) throw updateError;
         
@@ -70,14 +73,15 @@ export const StudentOnboarding: React.FC<{ onComplete: () => void }> = ({ onComp
 
       const { error: updateError } = await supabase
         .from('profiles')
-        .update({
+        .upsert({
+          id: profile.id,
           role: 'student',
           grade,
           city,
           school_name: schoolName.trim() || null,
           parent_id: parentId.trim() || null,
-        })
-        .eq('id', profile.id);
+          updated_at: new Date().toISOString()
+        });
 
       if (updateError) throw updateError;
 
@@ -138,11 +142,11 @@ export const StudentOnboarding: React.FC<{ onComplete: () => void }> = ({ onComp
           <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
             <GraduationCap className="w-8 h-8 text-white" />
           </div>
-          <h2 className="text-2xl font-bold">Welcome to Nexus!</h2>
-          <p className="text-indigo-100 mt-1">Let's set up your profile.</p>
+          <h2 className="text-2xl font-bold">مرحباً بك في المنصة!</h2>
+          <p className="text-indigo-100 mt-1">دعنا نقوم بإعداد ملفك الشخصي.</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4" dir="rtl">
           {error && (
             <div className="p-3 bg-red-50 text-red-600 text-sm rounded-xl border border-red-100">
               {error}
@@ -151,7 +155,7 @@ export const StudentOnboarding: React.FC<{ onComplete: () => void }> = ({ onComp
 
           {!profile?.role && (
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">I am a...</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">أنا...</label>
               <div className="flex gap-4">
                 <button
                   type="button"
@@ -162,7 +166,7 @@ export const StudentOnboarding: React.FC<{ onComplete: () => void }> = ({ onComp
                       : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
                   }`}
                 >
-                  Student
+                  طالب
                 </button>
                 <button
                   type="button"
@@ -173,7 +177,7 @@ export const StudentOnboarding: React.FC<{ onComplete: () => void }> = ({ onComp
                       : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
                   }`}
                 >
-                  Parent
+                  ولي أمر
                 </button>
               </div>
             </div>
@@ -182,76 +186,76 @@ export const StudentOnboarding: React.FC<{ onComplete: () => void }> = ({ onComp
           {selectedRole === 'student' && (
             <>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Grade Level *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">* المرحلة الدراسية</label>
                 <div className="relative">
-                  <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                  <GraduationCap className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                   <select
                     required
                     value={grade}
                     onChange={(e) => setGrade(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 appearance-none"
+                    className="w-full pr-10 pl-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 appearance-none text-slate-700"
                   >
-                    <option value="" disabled>Select your grade</option>
-                    <option value="1st Grade">1st Grade</option>
-                    <option value="2nd Grade">2nd Grade</option>
-                    <option value="3rd Grade">3rd Grade</option>
-                    <option value="4th Grade">4th Grade</option>
-                    <option value="5th Grade">5th Grade</option>
-                    <option value="6th Grade">6th Grade</option>
-                    <option value="7th Grade">7th Grade</option>
-                    <option value="8th Grade">8th Grade</option>
-                    <option value="9th Grade">9th Grade</option>
-                    <option value="10th Grade">10th Grade</option>
-                    <option value="11th Grade">11th Grade</option>
-                    <option value="12th Grade">12th Grade</option>
-                    <option value="College/University">College/University</option>
-                    <option value="Other">Other</option>
+                    <option value="" disabled>اختر المرحلة الدراسية</option>
+                    <option value="1st Grade">الصف الأول</option>
+                    <option value="2nd Grade">الصف الثاني</option>
+                    <option value="3rd Grade">الصف الثالث</option>
+                    <option value="4th Grade">الصف الرابع</option>
+                    <option value="5th Grade">الصف الخامس</option>
+                    <option value="6th Grade">الصف السادس</option>
+                    <option value="7th Grade">الصف السابع</option>
+                    <option value="8th Grade">الصف الثامن</option>
+                    <option value="9th Grade">الصف التاسع</option>
+                    <option value="10th Grade">الصف الأول الثانوي</option>
+                    <option value="11th Grade">الصف الثاني الثانوي</option>
+                    <option value="12th Grade">الصف الثالث الثانوي</option>
+                    <option value="College/University">جامعة/كلية</option>
+                    <option value="Other">أخرى</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">City *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">* المدينة</label>
                 <div className="relative">
-                  <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                  <MapPin className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                   <input
                     type="text"
                     required
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    placeholder="e.g. New York"
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+                    placeholder="مثال: صنعاء"
+                    className="w-full pr-10 pl-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 placeholder-slate-500 text-slate-800"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">School Name (Optional)</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">اسم المدرسة (اختياري)</label>
                 <div className="relative">
-                  <School className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                  <School className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                   <input
                     type="text"
                     value={schoolName}
                     onChange={(e) => setSchoolName(e.target.value)}
-                    placeholder="e.g. Springfield High"
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+                    placeholder="مثال: مدرسة الوحدة"
+                    className="w-full pr-10 pl-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 placeholder-slate-500 text-slate-800"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Parent ID (Optional)</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">معرف ولي الأمر (اختياري)</label>
                 <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                  <User className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                   <input
                     type="text"
                     value={parentId}
                     onChange={(e) => setParentId(e.target.value)}
-                    placeholder="Ask your parent for their ID"
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+                    placeholder="اطلب من ولي أمرك معرفه الخاص"
+                    className="w-full pr-10 pl-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 placeholder-slate-500 text-slate-800"
                   />
                 </div>
-                <p className="text-xs text-slate-500 mt-1">This links your account to your parent's dashboard.</p>
+                <p className="text-xs text-slate-500 mt-1">هذا يربط حسابك بلوحة تحكم ولي أمرك.</p>
               </div>
             </>
           )}
@@ -261,7 +265,7 @@ export const StudentOnboarding: React.FC<{ onComplete: () => void }> = ({ onComp
             disabled={loading || !selectedRole || (selectedRole === 'student' && (!grade || !city))}
             className="w-full py-3 mt-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition-all flex items-center justify-center gap-2 disabled:opacity-70"
           >
-            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Complete Setup'}
+            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'إكمال الإعداد'}
           </button>
         </form>
       </motion.div>

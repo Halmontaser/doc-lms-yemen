@@ -326,21 +326,21 @@ export const ParentDashboard: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir="rtl">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900">My Children</h2>
-          <p className="text-slate-500 text-sm">Monitor your children's learning progress and activities.</p>
+          <h2 className="text-2xl font-bold text-slate-900">أبنائي</h2>
+          <p className="text-slate-500 text-sm">متابعة تقدم تعلم أبنائك والأنشطة الخاصة بهم.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative group mr-2">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
             <input
               type="text"
-              placeholder="Search children..."
+              placeholder="البحث عن الأبناء..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm shadow-sm transition-all"
+              className="pr-10 pl-4 py-2 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm shadow-sm transition-all"
             />
           </div>
           {error && (
@@ -358,8 +358,8 @@ export const ParentDashboard: React.FC = () => {
             </div>
           )}
           <div className="bg-white border border-slate-200 px-4 py-2 rounded-xl shadow-sm flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Your Parent ID:</span>
-            <code className="text-sm font-mono text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">معرف ولي الأمر الخاص بك:</span>
+            <code className="text-sm font-mono text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded" dir="ltr">
               {/* @ts-ignore - custom_id might not be in the type yet */}
               {profile?.custom_id || user?.id}
             </code>
@@ -368,35 +368,35 @@ export const ParentDashboard: React.FC = () => {
                 const idToCopy = (profile as any)?.custom_id || user?.id;
                 if (idToCopy) {
                   navigator.clipboard.writeText(idToCopy);
-                  setStatus({ type: 'success', message: 'Parent ID copied to clipboard!' });
+                  setStatus({ type: 'success', message: 'تم نسخ معرف ولي الأمر!' });
                   setTimeout(() => setStatus(null), 3000);
                 }
               }}
-              className="text-xs text-slate-500 hover:text-indigo-600 underline ml-2"
+              className="text-xs text-slate-500 hover:text-indigo-600 underline mr-2"
             >
-              Copy
+              نسخ
             </button>
           </div>
           <button 
             onClick={() => setIsEditProfileOpen(true)}
-            className="bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-xl font-semibold flex items-center gap-2 hover:bg-slate-50 transition-all shadow-sm"
+            className="bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-xl font-semibold flex items-center gap-2 hover:bg-slate-50 transition-all shadow-sm flex-row-reverse"
           >
             <Edit2 className="w-4 h-4" />
-            Edit Profile
+            تعديل الملف الشخصي
           </button>
           <button 
             onClick={() => setIsLinkModalOpen(true)}
-            className="bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-xl font-semibold flex items-center gap-2 hover:bg-slate-50 transition-all shadow-sm"
+            className="bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-xl font-semibold flex items-center gap-2 hover:bg-slate-50 transition-all shadow-sm flex-row-reverse"
           >
             <Search className="w-4 h-4" />
-            Link Existing
+            ربط حساب حالي
           </button>
           <button 
             onClick={() => setIsAddModalOpen(true)}
-            className="bg-indigo-600 text-white px-4 py-2 rounded-xl font-semibold flex items-center gap-2 hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
+            className="bg-indigo-600 text-white px-4 py-2 rounded-xl font-semibold flex items-center gap-2 hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100 flex-row-reverse"
           >
             <Plus className="w-5 h-5" />
-            Add Child
+            إضافة ابن
           </button>
         </div>
       </div>
@@ -427,19 +427,19 @@ export const ParentDashboard: React.FC = () => {
                   </div>
                   <div>
                     <h3 className="font-bold text-slate-900 text-lg">{data.student.full_name}</h3>
-                    <p className="text-slate-500 text-sm">
+                    <p className="text-slate-500 text-sm" dir="ltr" style={{textAlign: 'right'}}>
                       ID: {(data.student as any).custom_id || data.student.username}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider flex-row-reverse">
                   <CheckCircle className="w-4 h-4" />
-                  Linked
+                  تم الربط
                 </div>
               </div>
 
               <div className="p-6">
-                <h4 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-4">Course Progress</h4>
+                <h4 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-4">تقدم الدورات</h4>
                 {data.courses.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {data.courses.map(course => (
@@ -451,16 +451,16 @@ export const ParentDashboard: React.FC = () => {
                           </div>
                           <span className="text-sm font-bold text-indigo-600">{course.progress}%</span>
                         </div>
-                        <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden mb-2">
+                        <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden mb-2 relative" dir="ltr">
                           <motion.div 
                             initial={{ width: 0 }}
                             animate={{ width: `${course.progress}%` }}
-                            className="h-full bg-indigo-600 rounded-full"
+                            className="absolute right-0 h-full bg-indigo-600 rounded-full"
                           />
                         </div>
                         <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase">
-                          <span>{course.completed_lessons} / {course.total_lessons} Lessons</span>
-                          <span>{course.progress === 100 ? 'Completed' : 'In Progress'}</span>
+                          <span>{course.completed_lessons} / {course.total_lessons} دروس</span>
+                          <span>{course.progress === 100 ? 'مكتمل' : 'قيد التقدم'}</span>
                         </div>
                       </div>
                     ))}
@@ -468,7 +468,7 @@ export const ParentDashboard: React.FC = () => {
                 ) : (
                   <div className="text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-200">
                     <GraduationCap className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-                    <p className="text-slate-500 text-sm font-medium">Not enrolled in any courses yet.</p>
+                    <p className="text-slate-500 text-sm font-medium">غير مسجل في أي دورات حالياً.</p>
                   </div>
                 )}
               </div>
@@ -478,25 +478,25 @@ export const ParentDashboard: React.FC = () => {
       ) : (
         <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-slate-300">
           <Users className="w-16 h-16 text-slate-200 mx-auto mb-4" />
-          <h3 className="text-xl font-bold text-slate-900">No students linked</h3>
+          <h3 className="text-xl font-bold text-slate-900">لا يوجد أبناء مرتبطين</h3>
           <p className="text-slate-500 mt-2 max-w-sm mx-auto">
-            Link your children's accounts using their Student ID or create a new account for them.
+            قم بربط حسابات أبنائك باستخدام معرف الطالب الخاص بهم أو قم بإنشاء حساب جديد لهم.
           </p>
           <div className="mt-6 flex items-center justify-center gap-4">
             <button 
               onClick={() => setIsLinkModalOpen(true)}
-              className="text-indigo-600 font-bold hover:underline flex items-center gap-2"
+              className="text-indigo-600 font-bold hover:underline flex items-center gap-2 flex-row-reverse"
             >
               <Search className="w-5 h-5" />
-              Link Existing
+              ربط حساب حالي
             </button>
             <span className="text-slate-300">|</span>
             <button 
               onClick={() => setIsAddModalOpen(true)}
-              className="text-indigo-600 font-bold hover:underline flex items-center gap-2"
+              className="text-indigo-600 font-bold hover:underline flex items-center gap-2 flex-row-reverse"
             >
               <Plus className="w-5 h-5" />
-              Create New
+              إنشاء حساب جديد
             </button>
           </div>
         </div>
@@ -519,8 +519,8 @@ export const ParentDashboard: React.FC = () => {
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 border border-slate-200 max-h-[90vh] overflow-y-auto"
             >
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold text-slate-900">Edit Profile</h3>
+              <div className="flex items-center justify-between mb-6 flex-row-reverse">
+                <h3 className="text-xl font-bold text-slate-900">تعديل الملف الشخصي</h3>
                 <button 
                   onClick={() => setIsEditProfileOpen(false)}
                   className="p-2 hover:bg-slate-100 rounded-lg transition-all"
@@ -529,42 +529,44 @@ export const ParentDashboard: React.FC = () => {
                 </button>
               </div>
 
-              <form onSubmit={handleUpdateProfile} className="space-y-4">
+              <form onSubmit={handleUpdateProfile} className="space-y-4 text-right">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">الاسم الكامل</label>
                   <input
                     type="text"
                     required
                     value={editProfile.fullName}
                     onChange={(e) => setEditProfile({...editProfile, fullName: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all text-right"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Phone</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">رقم الهاتف</label>
                   <input
                     type="tel"
                     value={editProfile.phone}
                     onChange={(e) => setEditProfile({...editProfile, phone: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all text-left"
+                    dir="ltr"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">WhatsApp</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">واتساب</label>
                   <input
                     type="tel"
                     value={editProfile.whatsapp}
                     onChange={(e) => setEditProfile({...editProfile, whatsapp: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all text-left"
+                    dir="ltr"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">City</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">المدينة</label>
                   <input
                     type="text"
                     value={editProfile.city}
                     onChange={(e) => setEditProfile({...editProfile, city: e.target.value})}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all text-right"
                   />
                 </div>
 
@@ -574,20 +576,20 @@ export const ParentDashboard: React.FC = () => {
                   </div>
                 )}
 
-                <div className="flex gap-3 pt-4">
+                <div className="flex gap-3 pt-4 flex-row-reverse">
                   <button
                     type="button"
                     onClick={() => setIsEditProfileOpen(false)}
                     className="flex-1 py-2.5 border border-slate-200 text-slate-600 font-semibold rounded-xl hover:bg-slate-50 transition-all"
                   >
-                    Cancel
+                    إلغاء
                   </button>
                   <button
                     type="submit"
                     disabled={updatingProfile}
                     className="flex-1 py-2.5 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 transition-all flex items-center justify-center gap-2"
                   >
-                    {updatingProfile ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Save Changes'}
+                    {updatingProfile ? <Loader2 className="w-5 h-5 animate-spin" /> : 'حفظ التغييرات'}
                   </button>
                 </div>
               </form>
@@ -613,8 +615,8 @@ export const ParentDashboard: React.FC = () => {
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 border border-slate-200"
             >
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold text-slate-900">Link Existing Student</h3>
+              <div className="flex items-center justify-between mb-6 flex-row-reverse">
+                <h3 className="text-xl font-bold text-slate-900">ربط حساب طالب حالي</h3>
                 <button 
                   onClick={() => setIsLinkModalOpen(false)}
                   className="p-2 hover:bg-slate-100 rounded-lg transition-all"
@@ -623,19 +625,21 @@ export const ParentDashboard: React.FC = () => {
                 </button>
               </div>
 
-              <form onSubmit={handleLinkStudent} className="space-y-4">
+              <form onSubmit={handleLinkStudent} className="space-y-4 text-right">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Search or Enter Student ID</label>
-                  <DynamicDropdown 
-                    type="users" 
-                    filterParams={{ tenantId: activeTenant?.id, role: 'student' }} 
-                    value={studentUsername} 
-                    valueKey="username"
-                    onChange={(val) => setStudentUsername(val)} 
-                    placeholder="Search for a student by ID or Name..." 
-                  />
+                  <label className="block text-sm font-medium text-slate-700 mb-1">ابحث أو أدخل معرف الطالب</label>
+                  <div dir="rtl">
+                    <DynamicDropdown 
+                      type="users" 
+                      filterParams={{ tenantId: activeTenant?.id, role: 'student' }} 
+                      value={studentUsername} 
+                      valueKey="username"
+                      onChange={(val) => setStudentUsername(val)} 
+                      placeholder="ابحث عن طالب بالاسم أو المعرف..." 
+                    />
+                  </div>
                   <p className="text-[10px] text-slate-400 mt-2 font-medium">
-                    Ask your child for their Student ID or username used to log in, or search for their name using the dropdown above.
+                    اطلب من ابنك معرف الطالب الخاص به، أو ابحث عن اسمه باستخدام القائمة أعلاه.
                   </p>
                 </div>
 
@@ -645,20 +649,20 @@ export const ParentDashboard: React.FC = () => {
                   </div>
                 )}
 
-                <div className="flex gap-3 pt-4">
+                <div className="flex gap-3 pt-4 flex-row-reverse">
                   <button
                     type="button"
                     onClick={() => setIsLinkModalOpen(false)}
                     className="flex-1 py-2.5 border border-slate-200 text-slate-600 font-semibold rounded-xl hover:bg-slate-50 transition-all"
                   >
-                    Cancel
+                    إلغاء
                   </button>
                   <button
                     type="submit"
                     disabled={linking}
                     className="flex-1 py-2.5 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 transition-all flex items-center justify-center gap-2"
                   >
-                    {linking ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Link Account'}
+                    {linking ? <Loader2 className="w-5 h-5 animate-spin" /> : 'ربط الحساب'}
                   </button>
                 </div>
               </form>
@@ -684,8 +688,8 @@ export const ParentDashboard: React.FC = () => {
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 border border-slate-200 max-h-[90vh] overflow-y-auto"
             >
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold text-slate-900">Create Student Account</h3>
+              <div className="flex items-center justify-between mb-6 flex-row-reverse">
+                <h3 className="text-xl font-bold text-slate-900">إنشاء حساب طالب</h3>
                 <button 
                   onClick={() => setIsAddModalOpen(false)}
                   className="p-2 hover:bg-slate-100 rounded-lg transition-all"
@@ -694,91 +698,95 @@ export const ParentDashboard: React.FC = () => {
                 </button>
               </div>
 
-              <form onSubmit={handleAddChild} className="space-y-4">
+              <form onSubmit={handleAddChild} className="space-y-4 text-right">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Full Name *</label>
-                    <input
-                      type="text"
-                      required
-                      value={newChild.fullName}
-                      onChange={(e) => setNewChild({...newChild, fullName: e.target.value})}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Username *</label>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">اسم المستخدم *</label>
                     <input
                       type="text"
                       required
                       value={newChild.username}
                       onChange={(e) => setNewChild({...newChild, username: e.target.value})}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all text-left"
+                      dir="ltr"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">الاسم الكامل *</label>
+                    <input
+                      type="text"
+                      required
+                      value={newChild.fullName}
+                      onChange={(e) => setNewChild({...newChild, fullName: e.target.value})}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all text-right"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Password *</label>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">الصف الدراسي</label>
+                    <input
+                      type="text"
+                      value={newChild.grade}
+                      onChange={(e) => setNewChild({...newChild, grade: e.target.value})}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all text-right"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">كلمة المرور *</label>
                     <input
                       type="password"
                       required
                       minLength={6}
                       value={newChild.password}
                       onChange={(e) => setNewChild({...newChild, password: e.target.value})}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Grade</label>
-                    <input
-                      type="text"
-                      value={newChild.grade}
-                      onChange={(e) => setNewChild({...newChild, grade: e.target.value})}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all text-left"
+                      dir="ltr"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Phone</label>
-                    <input
-                      type="tel"
-                      value={newChild.phone}
-                      onChange={(e) => setNewChild({...newChild, phone: e.target.value})}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">WhatsApp</label>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">واتساب</label>
                     <input
                       type="tel"
                       value={newChild.whatsapp}
                       onChange={(e) => setNewChild({...newChild, whatsapp: e.target.value})}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all text-left"
+                      dir="ltr"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">رقم الهاتف</label>
+                    <input
+                      type="tel"
+                      value={newChild.phone}
+                      onChange={(e) => setNewChild({...newChild, phone: e.target.value})}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all text-left"
+                      dir="ltr"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">City</label>
-                    <input
-                      type="text"
-                      value={newChild.city}
-                      onChange={(e) => setNewChild({...newChild, city: e.target.value})}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">School Name</label>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">اسم المدرسة</label>
                     <input
                       type="text"
                       value={newChild.schoolName}
                       onChange={(e) => setNewChild({...newChild, schoolName: e.target.value})}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all text-right"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">المدينة</label>
+                    <input
+                      type="text"
+                      value={newChild.city}
+                      onChange={(e) => setNewChild({...newChild, city: e.target.value})}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all text-right"
                     />
                   </div>
                 </div>
@@ -789,20 +797,20 @@ export const ParentDashboard: React.FC = () => {
                   </div>
                 )}
 
-                <div className="flex gap-3 pt-4">
+                <div className="flex gap-3 pt-4 flex-row-reverse">
                   <button
                     type="button"
                     onClick={() => setIsAddModalOpen(false)}
                     className="flex-1 py-2.5 border border-slate-200 text-slate-600 font-semibold rounded-xl hover:bg-slate-50 transition-all"
                   >
-                    Cancel
+                    إلغاء
                   </button>
                   <button
                     type="submit"
                     disabled={addingChild}
                     className="flex-1 py-2.5 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 transition-all flex items-center justify-center gap-2"
                   >
-                    {addingChild ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Create Account'}
+                    {addingChild ? <Loader2 className="w-5 h-5 animate-spin" /> : 'إنشاء الحساب'}
                   </button>
                 </div>
               </form>

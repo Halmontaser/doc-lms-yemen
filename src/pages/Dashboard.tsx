@@ -112,7 +112,8 @@ export const Dashboard: React.FC = () => {
         const { count: coursesCount } = await supabase
           .from('courses')
           .select('*', { count: 'exact', head: true })
-          .eq('tenant_id', activeTenant.id);
+          .eq('tenant_id', activeTenant.id)
+          .neq('status', 'inactive');
 
         // Fetch members count
         const { count: membersCount } = await supabase
@@ -382,7 +383,7 @@ export const Dashboard: React.FC = () => {
                       className="absolute left-0 mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl z-20 overflow-hidden"
                     >
                       <div className="p-3 border-b border-slate-100">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-3">Switch Institution</span>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-3">تبديل المدرسة</span>
                       </div>
                       <div className="p-2 space-y-1">
                         {memberships.map((membership) => (
@@ -448,16 +449,16 @@ export const Dashboard: React.FC = () => {
                 <div className="w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-500 mx-auto mb-6">
                   <Shield className="w-8 h-8" />
                 </div>
-                <h3 className="text-2xl font-black text-slate-900 uppercase tracking-tight mb-3">Activation Required</h3>
+                <h3 className="text-2xl font-black text-slate-900 uppercase tracking-tight mb-3">التفعيل مطلوب</h3>
                 <p className="text-slate-500 font-medium mb-6">
-                  This institution is currently in a "Draft" state. {isSuperAdmin ? 'Please share the invitation link with the school manager to activate this branch.' : 'The school administrator must accept their invitation before content becomes accessible.'}
+                  هذه المدرسة حالياً في حالة "مسودة". {isSuperAdmin ? 'يرجى مشاركة رابط الدعوة مع مدير المدرسة لتفعيل هذا الفرع.' : 'يجب على مدير المدرسة قبول الدعوة قبل أن يصبح المحتوى متاحاً.'}
                 </p>
                 {isSuperAdmin && (
                   <button 
                     onClick={() => handleTabChange('schools')}
                     className="px-6 py-3 bg-sky-600 text-white rounded-xl font-bold hover:bg-sky-700 transition-all shadow-lg shadow-sky-100"
                   >
-                    View Invitation Link
+                    عرض رابط الدعوة
                   </button>
                 )}
               </motion.div>

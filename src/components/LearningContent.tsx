@@ -413,23 +413,23 @@ export const LearningContent: React.FC<LearningContentProps> = ({
   return (
     <div className="space-y-6" dir="rtl">
       {/* Activity Type Toolbar */}
-      <div className="flex bg-white p-1 rounded-2xl border border-slate-200 overflow-x-auto no-scrollbar shadow-sm sticky top-0 z-10 gap-1">
+      <div className="flex bg-white/80 backdrop-blur-md p-1.5 rounded-2xl border border-slate-200/60 overflow-x-auto no-scrollbar shadow-sm sticky top-0 z-30 gap-1.5">
         {tabItems.map((tab) => (
           (categories[tab.id] > 0 || (tab.id === 'html' && (staticContent || staticUrl)) || tab.id === 'all') ? (
             <button
               key={tab.id}
               onClick={() => setActiveCategory(tab.id)}
               className={cn(
-                "flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap flex-1 justify-center sm:flex-none",
+                "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-black transition-all whitespace-nowrap flex-1 justify-center sm:flex-none",
                 activeCategory === tab.id 
-                  ? "bg-indigo-600 text-white shadow-lg shadow-indigo-100" 
-                  : "text-slate-500 hover:bg-slate-50"
+                  ? "bg-[var(--brand-ocean)] text-white shadow-lg shadow-sky-200/50" 
+                  : "text-slate-500 hover:bg-slate-50 hover:text-slate-700"
               )}
             >
-              <tab.icon className="w-4 h-4" />
+              <tab.icon className="w-4.5 h-4.5" />
               <span className="hidden xs:inline">{tab.label}</span>
               <span className={cn(
-                "text-[10px] px-1.5 py-0.5 rounded-full mr-auto sm:mr-0 sm:ml-1",
+                "text-[10px] px-2 py-0.5 rounded-full mr-auto sm:mr-0 sm:ml-1 font-bold",
                 activeCategory === tab.id ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"
               )}>
                 {categories[tab.id] + (tab.id === 'html' && (staticContent || staticUrl) ? 1 : 0)}
@@ -455,13 +455,13 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                   : "rounded-3xl border-slate-200 shadow-[0_20px_50px_rgba(0,0,0,0.1)] ring-8 ring-slate-100/30 overflow-hidden"
               )}
             >
-              <div className="bg-indigo-600 px-6 py-4 flex items-center justify-between font-bold text-white uppercase tracking-wider text-xs shadow-lg relative z-10">
+              <div className="bg-[var(--brand-navy-mid)] px-6 py-4 flex items-center justify-between font-black text-white uppercase tracking-wider text-xs shadow-lg relative z-10">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm">
-                    <BookOpen className="w-4 h-4" />
+                  <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center backdrop-blur-sm border border-white/10">
+                    <BookOpen className="w-4.5 h-4.5 text-sky-300" />
                   </div>
                   <div className="flex flex-col text-right">
-                    <span className="opacity-70 text-[10px]">محتوى تفاعلي</span>
+                    <span className="opacity-60 text-[9px] font-bold">محتوى تفاعلي</span>
                     <span className="text-sm sm:text-base font-black truncate max-w-[150px] sm:max-w-none">
                       {activeStudyModeId === 'static-lesson' ? 'تم تفعيل وضع الدراسة' : 'مستعرض الدرس التفاعلي'}
                     </span>
@@ -566,7 +566,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
               className="text-center py-20 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-200"
             >
               <Layers className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-              <p className="text-slate-500 font-medium">No {activeCategory} content in this lesson.</p>
+              <p className="text-slate-500 font-medium">لا يوجد محتوى من نوع {activeCategory === 'html' ? 'الدروس' : activeCategory === 'video' ? 'فيديو' : activeCategory === 'questions' ? 'اختبارات' : activeCategory === 'simulators' ? 'محاكيات' : activeCategory === 'resources' ? 'مصادر' : activeCategory} في هذا الدرس.</p>
             </motion.div>
           ) : (
             filteredActivities.map((activity, index) => {
@@ -615,7 +615,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                               "p-1.5 rounded-lg transition-all border",
                               isStudyModeActive ? "bg-white/5 border-white/10 text-slate-400" : "bg-white border-slate-200 text-slate-400"
                             )}
-                            title="Full Screen"
+                            title="ملء الشاشة"
                           >
                             <Maximize2 className="w-4 h-4" />
                           </button>
@@ -646,12 +646,12 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                         <>
                           {activity.time_estimate_minutes && (
                             <span className="text-xs font-medium text-slate-500 bg-white px-2 py-1 rounded-md border border-slate-200">
-                              {activity.time_estimate_minutes} min
+                              {activity.time_estimate_minutes} دقيقة
                             </span>
                           )}
                           {activity.is_required && (
                             <span className="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded-md border border-amber-200">
-                              Required
+                              إلزامي
                             </span>
                           )}
                         </>
@@ -680,9 +680,9 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                             <Play className="w-10 h-10 text-white fill-white" />
                           </div>
                         </div>
-                        <div className="absolute bottom-6 left-6 right-6 flex items-center justify-between text-white/80 text-sm font-medium">
-                          <span>Video Lesson</span>
-                          <span>{activity.time_estimate_minutes ? `${activity.time_estimate_minutes} min` : '12:45'}</span>
+                        <div className="absolute bottom-6 left-6 right-6 flex items-center justify-between text-white/80 text-sm font-medium flex-row-reverse">
+                          <span>درس فيديو</span>
+                          <span>{activity.time_estimate_minutes ? `${activity.time_estimate_minutes} دقيقة` : '12:45'}</span>
                         </div>
                       </div>
                     )}
@@ -737,7 +737,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                       <div className="w-full h-full flex items-center justify-center text-slate-400 p-10 text-center">
                         <div>
                           <FileText className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                          <p>No PDF URL provided</p>
+                          <p>لم يتم توفير رابط PDF</p>
                         </div>
                       </div>
                     )}
@@ -745,10 +745,10 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                 )}
 
                 {activity.activity_type === 'link' && (
-                  <div className="p-8 flex items-center justify-between">
-                    <div>
-                      <h3 className="text-xl font-bold text-slate-900">{activity.title || 'External Resource'}</h3>
-                      <p className="text-slate-500 mt-1">{activity.content.description || 'Click the link to view this resource.'}</p>
+                  <div className="p-8 flex items-center justify-between flex-row-reverse">
+                    <div className="text-right">
+                      <h3 className="text-xl font-bold text-slate-900">{activity.title || 'مورد خارجي'}</h3>
+                      <p className="text-slate-500 mt-1">{activity.content.description || 'اضغط على الرابط لعرض المورد.'}</p>
                     </div>
                     <a 
                       href={resolveUrl(activity.content.url)} 
@@ -756,7 +756,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                       rel="noopener noreferrer"
                       className="px-6 py-3 bg-slate-100 text-slate-700 font-bold rounded-xl hover:bg-slate-200 transition-all"
                     >
-                      Open Link
+                      فتح الرابط
                     </a>
                   </div>
                 )}
@@ -768,8 +768,8 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                         <HelpCircle className="w-6 h-6" />
                       </div>
                       <div>
-                        <h3 className="text-xl font-bold text-slate-900">{activity.title || 'Knowledge Check'}</h3>
-                        <p className="text-slate-500 text-sm">Test your understanding of this lesson.</p>
+                        <h3 className="text-xl font-bold text-slate-900">{activity.title || 'اختبار المعرفة'}</h3>
+                        <p className="text-slate-500 text-sm">اختبر فهمك لهذا الدرس.</p>
                       </div>
                     </div>
 
@@ -844,28 +844,27 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                 )}
                 {activity.activity_type === 'flashcards' && (
                   <div className="p-8 text-center bg-indigo-50">
-                    <h3 className="text-xl font-bold text-slate-900 mb-4">{activity.title || 'Flashcards'}</h3>
-                    <p className="text-slate-600 mb-6">Review key concepts with interactive flashcards.</p>
+                    <h3 className="text-xl font-bold text-slate-900 mb-4">{activity.title || 'بطاقات الذاكرة'}</h3>
+                    <p className="text-slate-600 mb-6">راجع المفاهيم الأساسية باستخدام البطاقات التفاعلية.</p>
                     <button className="px-8 py-3 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition-all">
-                      Start Flashcards
+                      بدء البطاقات
                     </button>
                   </div>
                 )}
 
-                {activity.activity_type === 'embed' && (
+                 {activity.activity_type === 'embed' && (
                   <div className={cn(
-                    "w-full bg-slate-100 overflow-hidden border-slate-200 shadow-inner",
-                    isStudyModeActive ? "h-full" : "h-[70vh] min-h-[600px] rounded-xl border"
+                    "embed-frame w-full transition-all duration-500",
+                    isStudyModeActive ? "h-full rounded-none" : "h-[75vh] min-h-[600px]"
                   )}>
                     {activity.content.url || activity.content.embed_url ? (
                       <iframe
                         src={resolveUrl(activity.content.url || activity.content.embed_url)}
-                        className="w-full h-full border-0"
                         allowFullScreen
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-slate-400">
-                        No embed URL provided
+                      <div className="w-full h-full flex items-center justify-center text-slate-400 font-bold bg-slate-50">
+                        لم يتم توفير رابط التضمين
                       </div>
                     )}
                   </div>
@@ -876,10 +875,10 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                     "w-full bg-slate-100 overflow-hidden border-slate-200 shadow-inner flex flex-col",
                     isStudyModeActive ? "h-full" : "h-[70vh] min-h-[600px] rounded-xl border"
                   )}>
-                    <div className="bg-slate-800 text-white p-3 flex justify-between items-center shrink-0">
-                      <div className="flex items-center gap-2">
+                    <div className="bg-slate-800 text-white p-3 flex justify-between items-center shrink-0 flex-row-reverse">
+                      <div className="flex items-center gap-2 flex-row-reverse">
                         <Layout className="w-5 h-5 text-indigo-400" />
-                        <span className="font-semibold">{activity.title || 'External Simulator'}</span>
+                        <span className="font-semibold">{activity.title || 'محاكي خارجي'}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         {activity.content.url && (
@@ -887,10 +886,10 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                             href={resolveUrl(activity.content.url)} 
                             target="_blank" 
                             rel="noreferrer"
-                            className="flex items-center gap-1 text-sm bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-lg font-medium transition-colors"
+                            className="flex items-center gap-1 text-sm bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-lg font-medium transition-colors flex-row-reverse"
                           >
                             <ExternalLink className="w-4 h-4" />
-                            Open in New Tab
+                            فتح في علامة تبويب جديدة
                           </a>
                         )}
                       </div>
@@ -915,7 +914,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                       <div className="w-full h-full flex items-center justify-center text-slate-400 p-10 text-center grow">
                         <div>
                           <Layout className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                          <p>No external simulator content provided</p>
+                          <p>لم يتم توفير محتوى للمحاكي الخارجي</p>
                         </div>
                       </div>
                     )}
@@ -927,10 +926,10 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                     "w-full bg-slate-100 overflow-hidden border-slate-200 shadow-inner flex flex-col",
                     isStudyModeActive ? "h-full" : "h-[70vh] min-h-[600px] rounded-xl border"
                   )}>
-                    <div className="bg-slate-800 text-white p-3 flex justify-between items-center shrink-0">
-                      <div className="flex items-center gap-2">
+                    <div className="bg-slate-800 text-white p-3 flex justify-between items-center shrink-0 flex-row-reverse">
+                      <div className="flex items-center gap-2 flex-row-reverse">
                         <Layers className="w-5 h-5 text-indigo-400" />
-                        <span className="font-semibold">{activity.title || 'Internal Simulator'}</span>
+                        <span className="font-semibold">{activity.title || 'محاكي داخلي'}</span>
                       </div>
                       <button 
                         onClick={() => {
@@ -946,10 +945,10 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                             w.document.close();
                           }
                         }}
-                        className="flex items-center gap-1 text-sm bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-lg font-medium transition-colors"
+                        className="flex items-center gap-1 text-sm bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-lg font-medium transition-colors flex-row-reverse"
                       >
                         <ExternalLink className="w-4 h-4" />
-                        Open in New Tab
+                        فتح في علامة تبويب جديدة
                       </button>
                     </div>
                     {activity.content.js_code ? (
@@ -1001,7 +1000,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                       <div className="w-full h-full flex items-center justify-center text-slate-400 p-10 text-center grow">
                         <div>
                           <Layers className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                          <p>No internal simulator JS provided</p>
+                          <p>لم يتم توفير كود JS للمحاكي الداخلي</p>
                         </div>
                       </div>
                     )}
@@ -1009,11 +1008,11 @@ export const LearningContent: React.FC<LearningContentProps> = ({
                 )}
 
                 {activity.activity_type === 'challenge' && (
-                  <div className="p-8 border-l-4 border-amber-500 bg-amber-50/50">
-                    <h3 className="text-xl font-bold text-slate-900 mb-2">Challenge: {activity.title}</h3>
+                  <div className="p-8 border-r-4 border-amber-500 bg-amber-50/50">
+                    <h3 className="text-xl font-bold text-slate-900 mb-2">تحدي: {activity.title}</h3>
                     <p className="text-slate-700 mb-6">{activity.content.description}</p>
                     <button className="px-6 py-3 bg-amber-500 text-white font-bold rounded-xl hover:bg-amber-600 transition-all">
-                      Start Challenge
+                      بدء التحدي
                     </button>
                   </div>
                 )}

@@ -1,14 +1,127 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Nexus Adaptive Learning</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#0a1628" />
+    <meta name="description" content="المنهج التفاعلي الذكي - Smart Interactive Curriculum - منصة تعليمية تفاعلية متكاملة" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>المنهج التفاعلي الذكي | Smart Interactive Curriculum</title>
+    
+    <!-- Favicon and App Icons using the transparent logo -->
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+      /* ─── Inline splash: renders before JS bundle loads ─── */
+      #splash-preloader {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(145deg, #0a1628 0%, #0c2340 30%, #0f3060 60%, #0a1628 100%);
+        transition: opacity 0.4s ease, transform 0.4s ease;
+      }
+      #splash-preloader.fade-out {
+        opacity: 0;
+        transform: scale(1.03);
+        pointer-events: none;
+      }
+      #splash-preloader .splash-logo {
+        width: 140px;
+        height: 140px;
+        object-fit: contain;
+        animation: splash-pulse 2.5s ease-in-out infinite;
+        filter: drop-shadow(0 8px 32px rgba(14,165,233,0.35));
+      }
+      #splash-preloader .splash-glow {
+        position: absolute;
+        width: 200px;
+        height: 200px;
+        border-radius: 50%;
+        border: 1px solid rgba(14,165,233,0.12);
+        animation: splash-glow-pulse 3s ease-in-out infinite;
+      }
+      #splash-preloader .splash-text {
+        margin-top: 24px;
+        text-align: center;
+      }
+      #splash-preloader .splash-text h1 {
+        font-family: 'Tajawal', 'Inter', system-ui, sans-serif;
+        font-size: 26px;
+        font-weight: 900;
+        color: white;
+        margin: 0;
+        letter-spacing: -0.02em;
+        text-shadow: 0 2px 20px rgba(14,165,233,0.3);
+      }
+      #splash-preloader .splash-text p {
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        color: rgba(14,165,233,0.7);
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        margin: 8px 0 0;
+      }
+      #splash-preloader .splash-bar-track {
+        position: absolute;
+        bottom: 80px;
+        width: 180px;
+        height: 3px;
+        border-radius: 4px;
+        background: rgba(255,255,255,0.06);
+        overflow: hidden;
+      }
+      #splash-preloader .splash-bar-fill {
+        width: 30%;
+        height: 100%;
+        border-radius: 4px;
+        background: linear-gradient(90deg, #0EA5E9, #06B6D4, #0EA5E9);
+        background-size: 200% 100%;
+        animation: splash-shimmer 1.5s linear infinite, splash-bar-grow 2s ease-out forwards;
+      }
+      @keyframes splash-pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.04); }
+      }
+      @keyframes splash-glow-pulse {
+        0%, 100% { box-shadow: 0 0 50px 15px rgba(14,165,233,0.08); }
+        50% { box-shadow: 0 0 70px 25px rgba(14,165,233,0.18); }
+      }
+      @keyframes splash-shimmer {
+        0% { background-position: -200% 0; }
+        100% { background-position: 200% 0; }
+      }
+      @keyframes splash-bar-grow {
+        0% { width: 5%; }
+        100% { width: 60%; }
+      }
+    </style>
   </head>
   <body>
+    <!-- Inline splash preloader: visible immediately, before React mounts -->
+    <div id="splash-preloader">
+      <div class="splash-glow"></div>
+      <img src="/logo.png" alt="Logo" class="splash-logo" />
+      <div class="splash-text">
+        <h1>المنهج التفاعلي الذكي</h1>
+        <p>Smart Interactive Curriculum</p>
+      </div>
+      <div class="splash-bar-track">
+        <div class="splash-bar-fill"></div>
+      </div>
+    </div>
+
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

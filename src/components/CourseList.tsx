@@ -114,6 +114,7 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
           .from('courses')
           .select('*')
           .eq('tenant_id', activeTenant?.id || null) // use explicit null instead of undefined
+          .neq('status', 'inactive')
           .order('created_at', { ascending: false });
         
         if (error) throw error;
@@ -500,14 +501,29 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                 })}
               </div>
             ) : (
-              <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-slate-300">
-                <Book className="w-16 h-16 text-slate-200 mx-auto mb-4" />
-                <h3 className="text-xl font-bold text-slate-900">
-                  {onlyEnrolled ? "You're not enrolled in any courses" : "No courses yet"}
+              <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-slate-300 shadow-sm">
+                <div className="w-24 h-24 bg-sky-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                  <Book className="w-12 h-12 text-sky-400" />
+                </div>
+                <h3 className="text-2xl font-bold text-slate-900 mb-2">
+                  {onlyEnrolled ? "لم تقم بالتسجيل في أي دورات بعد" : "لا توجد دورات متاحة"}
                 </h3>
-                <p className="text-slate-500 mt-2">
-                  {onlyEnrolled ? "Browse all courses to find something to learn." : "Get started by creating your first course."}
+                <p className="text-slate-500 max-w-md mx-auto mb-8">
+                  {onlyEnrolled ? "تصفح مكتبة الدورات لاكتشاف ما يناسبك وبدء رحلة التعلم." : "لم يتم إضافة دورات تدريبية حتى الآن."}
                 </p>
+                {onlyEnrolled ? (
+                  <button onClick={() => navigate('/courses')} className="inline-flex items-center gap-2 bg-sky-600 text-white font-bold py-3 px-8 rounded-xl hover:bg-sky-700 transition-all shadow-lg shadow-sky-200">
+                    <Sparkles className="w-5 h-5" />
+                    تصفح الدورات
+                  </button>
+                ) : (
+                  isAdminOrTeacher && (
+                    <button onClick={() => setIsModalOpen(true)} className="inline-flex items-center gap-2 bg-indigo-600 text-white font-bold py-3 px-8 rounded-xl hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200">
+                      <Plus className="w-5 h-5" />
+                      إضافة دورة جديدة
+                    </button>
+                  )
+                )}
               </div>
             )}
           </>
@@ -567,8 +583,8 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl p-8 border border-slate-200"
             >
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold text-slate-900">Create New Course</h3>
+              <div className="flex items-center justify-between mb-6 flex-row-reverse">
+                <h3 className="text-xl font-bold text-slate-900">إضافة دورة جديدة</h3>
                 <button 
                   onClick={() => setIsModalOpen(false)}
                   className="p-2 hover:bg-slate-100 rounded-lg transition-all"
@@ -577,9 +593,9 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                 </button>
               </div>
 
-              <form onSubmit={handleCreateCourse} className="space-y-4">
+              <form onSubmit={handleCreateCourse} className="space-y-4 text-right">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Course Title</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">عنوان الدورة</label>
                   <input
                     type="text"
                     required
@@ -589,69 +605,71 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                       const slug = title.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
                       setNewCourse({ ...newCourse, title, slug });
                     }}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
-                    placeholder="e.g. Introduction to Physics"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all text-right"
+                    placeholder="مثال: مقدمة في الفيزياء"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Course Slug</label>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">المعرف (Slug)</label>
                     <input
                       type="text"
                       required
                       value={newCourse.slug}
                       onChange={(e) => setNewCourse({ ...newCourse, slug: e.target.value })}
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all text-left"
                       placeholder="intro-to-physics"
+                      dir="ltr"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Image URL</label>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">رابط الصورة</label>
                     <input
                       type="url"
                       value={newCourse.img_url}
                       onChange={(e) => setNewCourse({ ...newCourse, img_url: e.target.value })}
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all text-left"
                       placeholder="https://images.com/course.jpg"
+                      dir="ltr"
                     />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Grade</label>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">الصف</label>
                     <select
                       value={newCourse.grade}
                       onChange={(e) => setNewCourse({ ...newCourse, grade: e.target.value })}
                       className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
                     >
-                      <option value="">Select Grade</option>
+                      <option value="">اختر الصف</option>
                       {GRADES.map(g => <option key={g} value={g}>{g}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Subject</label>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">المادة</label>
                     <select
                       value={newCourse.subject}
                       onChange={(e) => setNewCourse({ ...newCourse, subject: e.target.value })}
                       className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
                     >
-                      <option value="">Select Subject</option>
+                      <option value="">اختر المادة</option>
                       {SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">الوصف</label>
                   <textarea
                     rows={4}
                     value={newCourse.description}
                     onChange={(e) => setNewCourse({ ...newCourse, description: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
-                    placeholder="Describe what students will learn..."
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all text-right"
+                    placeholder="قم بوصف محتوى الدورة وماذا سيتعلم الطلاب..."
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Prerequisites (Optional)</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">المتطلبات السابقة (اختياري)</label>
                   <select
                     multiple
                     value={newCourse.prerequisites}
@@ -665,22 +683,22 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                       <option key={c.id} value={c.id}>{c.title}</option>
                     ))}
                   </select>
-                  <p className="text-xs text-slate-500 mt-1">Hold Ctrl/Cmd to select multiple courses.</p>
+                  <p className="text-xs text-slate-500 mt-1">اضغط باستمرار على Ctrl/Cmd لتحديد أكثر من دورة.</p>
                 </div>
-                <div className="flex gap-3 pt-4">
+                <div className="flex gap-3 pt-4 flex-row-reverse">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
                     className="flex-1 py-2.5 border border-slate-200 text-slate-600 font-semibold rounded-xl hover:bg-slate-50 transition-all"
                   >
-                    Cancel
+                    إلغاء
                   </button>
                   <button
                     type="submit"
                     disabled={creating}
                     className="flex-1 py-2.5 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 transition-all flex items-center justify-center gap-2"
                   >
-                    {creating ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Create Course'}
+                    {creating ? <Loader2 className="w-5 h-5 animate-spin" /> : 'إنشاء الدورة'}
                   </button>
                 </div>
               </form>

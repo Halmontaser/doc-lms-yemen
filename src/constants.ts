@@ -1,36 +1,13 @@
 export const GRADES = [
-  'Grade 1',
-  'Grade 2',
-  'Grade 3',
-  'Grade 4',
-  'Grade 5',
-  'Grade 6',
-  'Grade 7',
-  'Grade 8',
-  'Grade 9',
-  'Grade 10',
-  'Grade 11',
-  'Grade 12'
+  'الصف السابع أساسي',
+  'الصف الثامن أساسي',
+  'الصف التاسع أساسي',
+  'الصف الأول ثانوي',
+  'الصف الثاني ثانوي',
+  'الصف الثالث ثانوي'
 ];
 
 export const SUBJECTS = [
-  'Quran',
-  'Islamic Education',
-  'Arabic',
-  'English',
-  'Mathematics',
-  'Science',
-  'Physics',
-  'Chemistry',
-  'Biology',
-  'History',
-  'Geography',
-  'Philosophy',
-  'Social Studies',
-  'General Science',
-  'Computer Science',
-  'Art',
-  'Music',
   'القرآن الكريم',
   'التربية الإسلامية',
   'اللغة العربية',
@@ -43,5 +20,8 @@ export const SUBJECTS = [
   'التاريخ',
   'الجغرافيا',
   'الفلسفة',
-  'الإنجليزية'
+  'الإنجليزية',
+  'علم الحاسوب',
+  'الفنون',
+  'الموسيقى'
 ];

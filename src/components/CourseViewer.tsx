@@ -22,7 +22,10 @@ import {
   Maximize2,
   Minimize2,
   Sparkles,
-  Monitor
+  Monitor,
+  Circle,
+  CircleDot,
+  List
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
@@ -37,6 +40,8 @@ import { NoteSection } from './NoteSection';
 import { BookQuestionsViewer } from './BookQuestionsViewer';
 import { useLMSEvents } from '../hooks/useLMSEvents';
 import { adaptiveEngine } from '../services/adaptiveEngine';
+import { AILessonGenerator } from './AILessonGenerator';
+import { ModuleViewer } from './ModuleViewer';
 
 interface CourseViewerProps {
   onBack: () => void;
@@ -99,6 +104,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
   const [activeCurriculumTab, setActiveCurriculumTab] = useState<string | null>(null);
   const [isStudyMode, setIsStudyMode] = useState(false);
   const [isBrowserFullscreen, setIsBrowserFullscreen] = useState(false);
+  const [showAIGenerator, setShowAIGenerator] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -179,8 +185,8 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
 
     return (
       <div className={cn(
-        "rounded-[2.5rem] p-8 lg:p-14 relative overflow-hidden shadow-2xl mb-12 border min-h-[350px] flex flex-col justify-center transition-all duration-700",
-        isStudyMode ? "bg-slate-900 border-slate-800" : "bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 border-slate-800 text-white"
+        "rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-8 lg:p-14 relative overflow-hidden shadow-2xl mb-8 sm:mb-12 border min-h-[280px] sm:min-h-[350px] flex flex-col justify-center transition-all duration-700",
+        isStudyMode ? "bg-slate-900 border-slate-800" : "bg-gradient-to-br from-[var(--brand-navy-deep)] via-[var(--brand-navy-mid)] to-[var(--brand-navy-deep)] border-slate-800 text-white"
       )}>
         {imageUrl && (
           <div className="absolute inset-0 opacity-40 pointer-events-none">
@@ -209,7 +215,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
           <motion.h2 
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="text-3xl lg:text-5xl font-black leading-tight"
+            className="text-2xl sm:text-3xl lg:text-5xl font-black leading-tight"
           >
             {title}
           </motion.h2>
@@ -426,10 +432,10 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                       </div>
 
                       <button 
-                        onClick={onBack}
+                        onClick={handleSmartBack}
                         className="bg-indigo-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
                       >
-                        العودة للدورات
+                        العودة للدرس السابق
                       </button>
       </div>
     );
@@ -474,6 +480,22 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
 
   // Path helpers removed from here - moved up
 
+  const handleSmartBack = () => {
+    if (viewLevel === 'lesson') {
+      navigate(`${basePath}/${courseSlug}${subCourseSlug ? `/${subCourseSlug}` : ''}/${unitSlug}`);
+    } else if (viewLevel === 'unit') {
+      if (subCourseSlug) {
+        navigate(`${basePath}/${courseSlug}/${subCourseSlug}`);
+      } else {
+        navigate(`${basePath}/${courseSlug}`);
+      }
+    } else if (viewLevel === 'subcourse') {
+      navigate(`${basePath}/${courseSlug}`);
+    } else {
+      onBack();
+    }
+  };
+
   return (
     <div 
       ref={containerRef}
@@ -483,7 +505,8 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
       )} 
       dir="rtl"
     >
-      {/* Learning Header - Immersive & Persistent */}
+      {/* Learning Header - Immersive & Persistent (hidden in lesson/unit view — ModuleViewer has its own) */}
+      {!['lesson', 'unit'].includes(viewLevel) && (
       <header className={cn(
         "sticky top-0 z-40 transition-all duration-500 border-b",
         isStudyMode 
@@ -494,12 +517,12 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
         <div className="max-w-screen-2xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 overflow-hidden">
             <button 
-              onClick={onBack}
+              onClick={handleSmartBack}
               className={cn(
                 "p-2 rounded-xl transition-all shrink-0",
                 isStudyMode ? "hover:bg-white/10" : "hover:bg-slate-100"
               )}
-              title="Back to Dashboard"
+              title="العودة"
             >
               <ChevronLeft className={cn("w-5 h-5", isStudyMode ? "text-slate-400" : "text-slate-500")} />
             </button>
@@ -563,7 +586,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
               )}
             >
               <Menu className="w-4 h-4" />
-              <span className="hidden sm:inline">Outline</span>
+              <span className="hidden sm:inline">المحتوى</span>
               <span className="flex items-center justify-center bg-indigo-600 text-white text-[9px] w-4 h-4 rounded-full sm:hidden">
                 {allModules.length}
               </span>
@@ -571,19 +594,21 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
           </div>
         </div>
       </header>
+      )}
 
-      <div className="flex-1 flex overflow-hidden lg:max-w-screen-2xl lg:mx-auto lg:w-full">
-        {/* Desktop Sidebar - Static for large screens, Drawer for small */}
+      <div className={cn("flex-1 flex overflow-hidden lg:max-w-screen-2xl lg:mx-auto lg:w-full", ['lesson', 'unit'].includes(viewLevel) && 'flex-col')}>
+        {/* Desktop Sidebar - hidden in lesson/unit view */}
+        {!['lesson', 'unit'].includes(viewLevel) && (
         <aside className={cn(
-          "fixed lg:static inset-y-0 left-0 z-50 w-full sm:w-80 border-r transform transition-transform duration-300 lg:translate-x-0 flex flex-col shadow-2xl lg:shadow-none",
+          "fixed lg:static inset-y-0 right-0 z-50 w-full sm:w-80 border-l transform transition-transform duration-300 lg:translate-x-0 flex flex-col shadow-2xl lg:shadow-none",
           isStudyMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200",
-          isSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          isSidebarOpen ? "translate-x-0" : "translate-x-full lg:translate-x-0"
         )}>
           <div className={cn(
-            "p-4 lg:p-6 border-b flex items-center justify-between sticky top-0 z-10",
+            "p-4 lg:p-6 border-b flex items-center justify-between sticky top-0 z-10 flex-row-reverse",
             isStudyMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-100"
           )}>
-            <h2 className={cn("font-black text-xl", isStudyMode ? "text-white" : "text-slate-900")}>Course Outline</h2>
+            <h2 className={cn("font-black text-xl text-right", isStudyMode ? "text-white" : "text-slate-900")}>محتوى الدورة</h2>
             <button onClick={() => setIsSidebarOpen(false)} className="lg:hidden p-2 hover:bg-slate-50 rounded-xl">
               <X className="w-5 h-5 text-slate-400" />
             </button>
@@ -597,9 +622,9 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
             {subCourses.length > 0 && (
               <div className="px-2 space-y-2">
                 <span className={cn(
-                  "text-[10px] font-bold uppercase tracking-widest px-2",
+                  "text-[10px] font-bold uppercase tracking-widest px-2 text-right block",
                   isStudyMode ? "text-slate-500" : "text-slate-400"
-                )}>Knowledge Paths</span>
+                )}>مسارات التعلم</span>
                 <div className="flex flex-col gap-1">
                   {subCourses.map(sc => (
                     <Link
@@ -626,8 +651,8 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                           : isStudyMode ? "hover:bg-white/10 text-slate-400" : "hover:bg-slate-50 text-slate-600"
                       )}
                     >
-                      <Book className="w-4 h-4" />
-                      Main Modules
+                      <Book className="w-4 h-4 ml-2" />
+                      الوحدات الرئيسية
                     </Link>
                   )}
                 </div>
@@ -695,16 +720,45 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
             </div>
           </div>
         </aside>
+        )}
 
         {/* Main Content Area */}
         <main className={cn(
           "flex-1 overflow-y-auto transition-colors duration-500",
           isStudyMode ? "bg-slate-950" : "bg-white"
         )}>
-          <div className="max-w-4xl mx-auto px-4 py-6 md:px-8 md:py-12 space-y-8">
+          <div className={['lesson', 'unit'].includes(viewLevel) ? '' : 'max-w-4xl mx-auto px-4 py-6 md:px-8 md:py-12 space-y-8'}>
             {(selectedLesson || selectedModule || selectedSubCourse || viewLevel === 'course') ? (
               <>
-                {(viewLevel === 'course' || viewLevel === 'subcourse' || (viewLevel === 'unit' && !isStudyMode)) && (
+                {/* ── New Mobile-First Lesson View ── */}
+                {['lesson', 'unit'].includes(viewLevel) && (selectedLesson || selectedModule) && (
+                  <ModuleViewer
+                    lesson={selectedLesson}
+                    module={selectedModule}
+                    subCourse={selectedSubCourse}
+                    course={course}
+                    allLessons={
+                      viewLevel === 'unit' && selectedModule 
+                        ? selectedModule.lessons.map((l: any) => ({
+                            lesson: l,
+                            module: selectedModule,
+                            subCourse: selectedSubCourse
+                          }))
+                        : allLessons.map((l: any) => ({
+                            lesson: l,
+                            module: allModules.find(m => m.lessons.some((ll: any) => ll.id === l.id)),
+                            subCourse: subCourses.find(sc => sc.modules.some((m: any) => m.lessons.some((ll: any) => ll.id === l.id))) || null
+                          }))
+                    }
+                    onBack={handleSmartBack}
+                    onLessonSelect={(l, m, sc) => navigate(getLessonPath(sc, m, l))}
+                    isCompleted={selectedLesson ? !!progress[selectedLesson.id] : false}
+                    onComplete={selectedLesson ? (score) => toggleLessonCompletion(selectedLesson.id, score) : undefined}
+                    permissions={permissions}
+                    progress={progress}
+                  />
+                )}
+                {!['lesson', 'unit'].includes(viewLevel) && (viewLevel === 'course' || viewLevel === 'subcourse') && (
                   <HeroSection />
                 )}
 
@@ -830,45 +884,92 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                                         </div>
                                       )}
                                       
-                                      {activeSc.modules.map((module: any, mIdx: number) => (
-                                        <div 
-                                          key={module.id} 
-                                          className="bg-white rounded-[2rem] p-6 pr-8 border border-slate-200 hover:border-indigo-300 transition-all shadow-sm hover:shadow-xl group cursor-pointer" 
-                                          onClick={() => {
-                                            setActiveModuleId(module.id);
-                                            const firstLesson = module.lessons[0];
-                                            if (firstLesson) navigate(getLessonPath(activeSc, module, firstLesson));
-                                          }}
-                                        >
-                                          <div className="flex items-center justify-between gap-4 flex-row-reverse">
-                                            <div className="flex items-center gap-6 flex-row-reverse">
-                                              <div className="w-16 h-16 bg-gradient-to-br from-indigo-50 leading-none to-slate-50 rounded-2xl flex items-center justify-center text-indigo-600 font-black shadow-inner border border-indigo-100 group-hover:scale-110 transition-transform shrink-0 text-xl">
-                                                {Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100) === 100 ? (
-                                                   <CheckCircle className="w-8 h-8 text-emerald-500" />
-                                                ) : (
-                                                   String(mIdx + 1).padStart(2, '0')
-                                                )}
-                                              </div>
-                                              <div className="space-y-1.5 text-right">
-                                                <h4 className="font-extrabold text-lg text-slate-900 group-hover:text-indigo-600 transition-colors leading-tight line-clamp-2">{module.title}</h4>
-                                                <div className="flex items-center gap-3 flex-row-reverse">
-                                                  <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-md">{module.lessons.length} دروس</span>
-                                                  {Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100) > 0 && (
-                                                    <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-md">
-                                                       تم إكمال {Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100)}%
+                                      {activeSc.modules.map((module: any, mIdx: number) => {
+                                        const completionPercentage = Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100);
+                                        const isCompleted = completionPercentage === 100;
+                                        
+                                        return (
+                                          <div 
+                                            key={module.id} 
+                                            className={cn(
+                                              "relative overflow-hidden bg-white rounded-[2rem] p-6 pr-8 border transition-all duration-300 shadow-sm hover:shadow-xl group cursor-pointer flex flex-col gap-4",
+                                              isCompleted ? "border-emerald-200 hover:border-emerald-400" : "border-slate-200 hover:border-indigo-300"
+                                            )}
+                                            onClick={() => {
+                                              setActiveModuleId(module.id);
+                                              const firstLesson = module.lessons[0];
+                                              if (firstLesson) navigate(getLessonPath(activeSc, module, firstLesson));
+                                            }}
+                                          >
+                                            <div className="flex items-center justify-between gap-4 flex-row-reverse">
+                                              <div className="flex items-center gap-6 flex-row-reverse w-full">
+                                                <div className={cn(
+                                                  "w-16 h-16 rounded-2xl flex items-center justify-center font-black shadow-inner border group-hover:scale-110 transition-transform shrink-0 text-xl",
+                                                  isCompleted ? "bg-gradient-to-br from-emerald-50 to-emerald-100 text-emerald-600 border-emerald-200" : "bg-gradient-to-br from-indigo-50 to-slate-50 text-indigo-600 border-indigo-100"
+                                                )}>
+                                                  {isCompleted ? <CheckCircle className="w-8 h-8" /> : String(mIdx + 1).padStart(2, '0')}
+                                                </div>
+                                                <div className="space-y-2 text-right flex-1">
+                                                  <h4 className={cn(
+                                                    "font-extrabold text-lg transition-colors leading-tight line-clamp-2",
+                                                    isCompleted ? "text-emerald-950 group-hover:text-emerald-700" : "text-slate-900 group-hover:text-indigo-600"
+                                                  )}>{module.title}</h4>
+                                                  <div className="flex items-center gap-3 flex-row-reverse flex-wrap">
+                                                    <span className="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full flex items-center gap-1 flex-row-reverse">
+                                                      <List className="w-3 h-3" /> {module.lessons.length} دروس
                                                     </span>
-                                                  )}
+                                                    {completionPercentage > 0 && !isCompleted && (
+                                                      <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
+                                                        جاري التعلم {completionPercentage}%
+                                                      </span>
+                                                    )}
+                                                    {isCompleted && (
+                                                      <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full flex items-center gap-1 flex-row-reverse">
+                                                        <Sparkles className="w-3 h-3" /> مكتمل
+                                                      </span>
+                                                    )}
+                                                  </div>
                                                 </div>
                                               </div>
+                                              <div className={cn(
+                                                "p-3 rounded-xl shadow-sm transition-all shrink-0",
+                                                isCompleted ? "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-500 group-hover:text-white" : "bg-slate-50 text-slate-400 group-hover:bg-indigo-600 group-hover:text-white"
+                                              )}>
+                                                <ChevronRight className="w-6 h-6 rotate-180" />
+                                              </div>
                                             </div>
-                                            <div 
-                                              className="p-3 bg-slate-50 rounded-xl shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all text-slate-400 group-hover:shadow-md shrink-0"
-                                            >
-                                              <ChevronRight className="w-6 h-6 rotate-180" />
+                                            
+                                            {/* Progress Bar */}
+                                            {completionPercentage > 0 && (
+                                              <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1">
+                                                <div 
+                                                  className={cn("h-full transition-all duration-1000", isCompleted ? "bg-emerald-500" : "bg-indigo-600")}
+                                                  style={{ width: `${completionPercentage}%` }}
+                                                />
+                                              </div>
+                                            )}
+                                            
+                                            {/* Per-lesson progress icons */}
+                                            <div className="flex flex-wrap gap-1.5 mt-2 flex-row-reverse">
+                                              {module.lessons.map((l: any, lIdx: number) => {
+                                                const done = !!progress[l.id];
+                                                return (
+                                                  <div 
+                                                    key={l.id} 
+                                                    className={cn(
+                                                      "flex items-center justify-center transition-all",
+                                                      done ? "text-emerald-500" : "text-slate-300"
+                                                    )}
+                                                    title={`${l.title} ${done ? '✓' : ''}`}
+                                                  >
+                                                    {done ? <CheckCircle className="w-4 h-4" /> : <Circle className="w-3.5 h-3.5" />}
+                                                  </div>
+                                                );
+                                              })}
                                             </div>
                                           </div>
-                                        </div>
-                                      ))}
+                                        );
+                                      })}
                                     </>
                                   );
                                 })()}
@@ -884,41 +985,92 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                                 <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{directModules.length} وحدات</span>
                               </div>
                               <div className="grid gap-4">
-                                {directModules.map((module, mIdx) => (
-                                <div key={module.id} className="bg-white rounded-[2rem] p-6 pl-8 border border-slate-200 hover:border-indigo-300 transition-all shadow-sm hover:shadow-xl group cursor-pointer" onClick={() => {
-                                      setActiveModuleId(module.id);
-                                      const firstLesson = module.lessons[0];
-                                      if (firstLesson) navigate(getLessonPath(null, module, firstLesson));
-                                    }}>
-                                  <div className="flex items-center justify-between gap-4 flex-row-reverse">
-                                    <div className="flex items-center gap-6 flex-row-reverse">
-                                      <div className="w-16 h-16 bg-gradient-to-br from-indigo-50 leading-none to-slate-50 rounded-2xl flex items-center justify-center text-indigo-600 font-black shadow-inner border border-indigo-100 group-hover:scale-110 transition-transform shrink-0 text-xl">
-                                        {Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100) === 100 ? (
-                                           <CheckCircle className="w-8 h-8 text-emerald-500" />
-                                        ) : (
-                                           String(mIdx + 1).padStart(2, '0')
-                                        )}
-                                      </div>
-                                      <div className="space-y-1.5 text-right">
-                                        <h4 className="font-extrabold text-lg text-slate-900 group-hover:text-indigo-600 transition-colors leading-tight line-clamp-2">{module.title}</h4>
-                                        <div className="flex items-center gap-3 flex-row-reverse">
-                                          <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-md">{module.lessons.length} دروس</span>
-                                          {Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100) > 0 && (
-                                            <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-md">
-                                              منجز {Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100)}%
-                                            </span>
-                                          )}
+                                {directModules.map((module, mIdx) => {
+                                  const completionPercentage = Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100);
+                                  const isCompleted = completionPercentage === 100;
+
+                                  return (
+                                    <div 
+                                      key={module.id} 
+                                      className={cn(
+                                        "relative overflow-hidden bg-white rounded-[2rem] p-6 pr-8 border transition-all duration-300 shadow-sm hover:shadow-xl group cursor-pointer flex flex-col gap-4",
+                                        isCompleted ? "border-emerald-200 hover:border-emerald-400" : "border-slate-200 hover:border-indigo-300"
+                                      )}
+                                      onClick={() => {
+                                        setActiveModuleId(module.id);
+                                        const firstLesson = module.lessons[0];
+                                        if (firstLesson) navigate(getLessonPath(null, module, firstLesson));
+                                      }}
+                                    >
+                                      <div className="flex items-center justify-between gap-4 flex-row-reverse">
+                                        <div className="flex items-center gap-6 flex-row-reverse w-full">
+                                          <div className={cn(
+                                            "w-16 h-16 rounded-2xl flex items-center justify-center font-black shadow-inner border group-hover:scale-110 transition-transform shrink-0 text-xl",
+                                            isCompleted ? "bg-gradient-to-br from-emerald-50 to-emerald-100 text-emerald-600 border-emerald-200" : "bg-gradient-to-br from-indigo-50 to-slate-50 text-indigo-600 border-indigo-100"
+                                          )}>
+                                            {isCompleted ? <CheckCircle className="w-8 h-8" /> : String(mIdx + 1).padStart(2, '0')}
+                                          </div>
+                                          <div className="space-y-2 text-right flex-1">
+                                            <h4 className={cn(
+                                              "font-extrabold text-lg transition-colors leading-tight line-clamp-2",
+                                              isCompleted ? "text-emerald-950 group-hover:text-emerald-700" : "text-slate-900 group-hover:text-indigo-600"
+                                            )}>{module.title}</h4>
+                                            <div className="flex items-center gap-3 flex-row-reverse flex-wrap">
+                                              <span className="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full flex items-center gap-1 flex-row-reverse">
+                                                <List className="w-3 h-3" /> {module.lessons.length} دروس
+                                              </span>
+                                              {completionPercentage > 0 && !isCompleted && (
+                                                <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
+                                                  جاري التعلم {completionPercentage}%
+                                                </span>
+                                              )}
+                                              {isCompleted && (
+                                                <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full flex items-center gap-1 flex-row-reverse">
+                                                  <Sparkles className="w-3 h-3" /> مكتمل
+                                                </span>
+                                              )}
+                                            </div>
+                                          </div>
+                                        </div>
+                                        <div className={cn(
+                                          "p-3 rounded-xl shadow-sm transition-all shrink-0",
+                                          isCompleted ? "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-500 group-hover:text-white" : "bg-slate-50 text-slate-400 group-hover:bg-indigo-600 group-hover:text-white"
+                                        )}>
+                                          <ChevronRight className="w-6 h-6 rotate-180" />
                                         </div>
                                       </div>
+                                      
+                                      {/* Progress Bar */}
+                                      {completionPercentage > 0 && (
+                                        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1">
+                                          <div 
+                                            className={cn("h-full transition-all duration-1000", isCompleted ? "bg-emerald-500" : "bg-indigo-600")}
+                                            style={{ width: `${completionPercentage}%` }}
+                                          />
+                                        </div>
+                                      )}
+                                      
+                                      {/* Per-lesson progress icons */}
+                                      <div className="flex flex-wrap gap-1.5 mt-2 flex-row-reverse">
+                                        {module.lessons.map((l: any, lIdx: number) => {
+                                          const done = !!progress[l.id];
+                                          return (
+                                            <div 
+                                              key={l.id} 
+                                              className={cn(
+                                                "flex items-center justify-center transition-all",
+                                                done ? "text-emerald-500" : "text-slate-300"
+                                              )}
+                                              title={`${l.title} ${done ? '✓' : ''}`}
+                                            >
+                                              {done ? <CheckCircle className="w-4 h-4" /> : <Circle className="w-3.5 h-3.5" />}
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
                                     </div>
-                                    <div 
-                                      className="p-3 bg-slate-50 rounded-xl shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all text-slate-400 group-hover:shadow-md shrink-0"
-                                    >
-                                      <ChevronRight className="w-6 h-6 rotate-180" />
-                                    </div>
-                                  </div>
-                                </div>
-                                ))}
+                                  );
+                                })}
                               </div>
                             </section>
                           )}
@@ -937,7 +1089,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                   </div>
                 )}
 
-                {viewLevel !== 'course' && (
+                {!['course', 'lesson', 'unit'].includes(viewLevel) && (
                   <div className="space-y-6">
 
                     {viewLevel === 'lesson' && (
@@ -961,7 +1113,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                               )}
                             </div>
                             <h2 className={cn(
-                              "text-2xl lg:text-4xl font-black text-right",
+                              "text-xl sm:text-2xl lg:text-4xl font-black text-right leading-tight",
                               isStudyMode ? "text-white" : "text-slate-900"
                             )}>
                               {selectedLesson?.title || selectedModule?.title || selectedSubCourse?.title}
@@ -970,28 +1122,28 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                     )}
 
                     <div className={cn(
-                      "flex items-center gap-1 p-1 border rounded-2xl w-fit mb-8 transition-colors duration-500",
-                      isStudyMode ? "bg-slate-900 border-slate-800" : "bg-slate-50 border-slate-100"
+                      "tab-bar border mb-6 sm:mb-8 transition-colors duration-500 w-full sm:w-fit",
+                      isStudyMode ? "bg-slate-900 border-slate-800" : "bg-slate-50/80 border-slate-200/60"
                     )} dir="rtl">
                        {[
                         { id: 'content', label: 'المحتوى', icon: Book },
                         ...(['unit', 'lesson'].includes(viewLevel) ? [{ id: 'book-questions', label: 'أسئلة الكتاب', icon: HelpCircle }] : []),
                         ...(viewLevel === 'lesson' ? [{ id: 'quiz', label: 'تدريب', icon: HelpCircle }] : []),
                         ...(viewLevel === 'lesson' ? [{ id: 'notes', label: 'ملاحظات', icon: FileText }] : []),
-                        ...(isAdmin && viewLevel === 'lesson' ? [{ id: 'manage', label: 'إعدادات', icon: SettingsIcon }] : [])
+                        ...(isAdmin && ['unit', 'lesson'].includes(viewLevel) ? [{ id: 'manage', label: 'إعدادات', icon: SettingsIcon }] : [])
                       ].map((tab: any) => (
                         <button
                           key={tab.id}
                           onClick={() => setActiveTab(tab.id as any)}
                           className={cn(
-                            "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all",
+                            "tab-item",
                             activeTab === tab.id 
-                              ? (isStudyMode ? "bg-indigo-600 text-white shadow-lg shadow-indigo-900/40" : "bg-white text-indigo-600 shadow-sm ring-1 ring-slate-200") 
-                              : (isStudyMode ? "text-slate-500 hover:text-slate-300 hover:bg-white/5" : "text-slate-500 hover:text-slate-700 hover:bg-slate-100")
+                              ? (isStudyMode ? "bg-[var(--brand-ocean)] text-white shadow-lg shadow-sky-900/30" : "bg-[var(--brand-ocean)] text-white shadow-md shadow-sky-200/50") 
+                              : (isStudyMode ? "text-slate-500 hover:text-slate-300 hover:bg-white/5" : "text-slate-500 hover:text-slate-700 hover:bg-white/70")
                           )}
                         >
-                          <tab.icon className="w-3.5 h-3.5" />
-                          <span className="hidden sm:inline">{tab.label}</span>
+                          <tab.icon className="w-4 h-4" />
+                          <span>{tab.label}</span>
                         </button>
                       ))}
                     </div>
@@ -1092,16 +1244,54 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                         {viewLevel === 'lesson' && activeTab === 'book-questions' && selectedLesson && <BookQuestionsViewer targetId={selectedLesson.id} targetType="lesson" />}
                         {viewLevel === 'unit' && activeTab === 'book-questions' && selectedModule && <BookQuestionsViewer targetId={selectedModule.id} targetType="unit" />}
                         {viewLevel === 'lesson' && activeTab === 'notes' && selectedLesson && <NoteSection targetId={selectedLesson.id} targetType="lesson" />}
-                        {viewLevel === 'lesson' && activeTab === 'manage' && isAdmin && selectedLesson && (
-                          <div className="space-y-8">
-                            <div className="bg-slate-50 p-6 rounded-3xl border border-slate-200">
-                              <h3 className="text-lg font-bold text-slate-900 mb-4">Adaptive Engine Settings</h3>
-                              <LessonAdaptiveEditor lessonId={selectedLesson.id} tenantId={activeTenant?.id || ''} />
+                        {['unit', 'lesson'].includes(viewLevel) && activeTab === 'manage' && isAdmin && (selectedLesson || selectedModule) && (
+                          <div className="space-y-6 sm:space-y-8 animate-slide-up">
+                            {/* AI Content Generation Card */}
+                            <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[var(--brand-ocean)]/20 bg-gradient-to-br from-[var(--brand-navy-deep)] via-[var(--brand-navy-mid)] to-[var(--brand-ocean-deeper)] p-6 sm:p-8 text-white">
+                              <div className="absolute top-0 left-0 w-40 h-40 bg-[var(--brand-ocean)]/10 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
+                              <div className="absolute bottom-0 right-0 w-32 h-32 bg-[var(--brand-gold)]/8 rounded-full blur-2xl translate-x-1/4 translate-y-1/4" />
+                              <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6 flex-row-reverse text-right">
+                                <div className="flex items-start gap-4 flex-row-reverse">
+                                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/10 backdrop-blur-sm flex items-center justify-center shrink-0 border border-white/10">
+                                    <Sparkles className="w-6 h-6 sm:w-7 sm:h-7 text-[var(--brand-gold)]" />
+                                  </div>
+                                  <div>
+                                    <h3 className="text-lg sm:text-xl font-black mb-1">الذكاء الاصطناعي لتوليد المحتوى</h3>
+                                    <p className="text-sm text-sky-200/80 leading-relaxed">قم بتوليد اختبارات، شرائح، ألعاب، أو نصوص تفاعلية لهذا {viewLevel === 'lesson' ? 'الدرس' : 'الوحدة'}.</p>
+                                  </div>
+                                </div>
+                                <button 
+                                  onClick={() => setShowAIGenerator(true)}
+                                  className="bg-white hover:bg-sky-50 text-[var(--brand-navy-deep)] px-6 py-3 rounded-xl font-black shadow-lg shadow-black/20 transition-all flex items-center gap-2 shrink-0 text-sm"
+                                >
+                                  <Sparkles className="w-5 h-5 text-[var(--brand-ocean)]" />
+                                  توليد محتوى
+                                </button>
+                              </div>
                             </div>
-                            <div className="bg-slate-50 p-6 rounded-3xl border border-slate-200">
-                              <h3 className="text-lg font-bold text-slate-900 mb-4">Lesson Quiz Management</h3>
-                              <QuizManager targetId={selectedLesson.id} targetType="lesson" />
-                            </div>
+                            
+                            {viewLevel === 'lesson' && selectedLesson && (
+                              <>
+                                <div className="bg-white p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm">
+                                  <div className="flex items-center gap-3 mb-4 flex-row-reverse text-right">
+                                    <div className="w-10 h-10 rounded-xl bg-sky-50 flex items-center justify-center">
+                                      <SettingsIcon className="w-5 h-5 text-[var(--brand-ocean)]" />
+                                    </div>
+                                    <h3 className="text-lg font-black text-slate-900">إعدادات المحرك التكيفي</h3>
+                                  </div>
+                                  <LessonAdaptiveEditor lessonId={selectedLesson.id} tenantId={activeTenant?.id || ''} />
+                                </div>
+                                <div className="bg-white p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm">
+                                  <div className="flex items-center gap-3 mb-4 flex-row-reverse text-right">
+                                    <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
+                                      <HelpCircle className="w-5 h-5 text-amber-600" />
+                                    </div>
+                                    <h3 className="text-lg font-black text-slate-900">إدارة اختبارات الدرس</h3>
+                                  </div>
+                                  <QuizManager targetId={selectedLesson.id} targetType="lesson" />
+                                </div>
+                              </>
+                            )}
                           </div>
                         )}
                       </motion.div>
@@ -1181,6 +1371,19 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
         </main>
       </div>
       
+      <AnimatePresence>
+        {showAIGenerator && (selectedLesson || selectedModule) && (
+          <AILessonGenerator 
+            targetId={viewLevel === 'lesson' ? selectedLesson.id : selectedModule.id}
+            targetType={viewLevel as 'lesson' | 'unit'}
+            onSuccess={() => {
+              fetchCourseData();
+            }}
+            onClose={() => setShowAIGenerator(false)}
+          />
+        )}
+      </AnimatePresence>
+
       {/* Edit Modal remains identical but visually polished later if needed */}
       <AnimatePresence>
         {isEditModalOpen && editTarget && (

@@ -1,4 +1,4 @@
-﻿import express from 'express';
+import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
@@ -1127,9 +1127,10 @@ app.get('/api/my-courses', authenticateUser, async (req: any, res: any) => {
     // 1. Get enrollments and courses
     const { data: enrollments, error: enrollError } = await getSupabaseAdmin()
       .from('enrollments')
-      .select('course_id, courses(*)')
+      .select('course_id, courses!inner(*)')
       .eq('user_id', userId)
-      .eq('tenant_id', tenantId);
+      .eq('tenant_id', tenantId)
+      .neq('courses.status', 'inactive');
     
     if (enrollError) throw enrollError;
 

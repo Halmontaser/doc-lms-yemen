@@ -276,10 +276,10 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({ targetId, targetType, on
   
   if (!quiz) {
     return (
-      <div className="bg-white p-12 rounded-3xl border border-slate-200 shadow-sm text-center">
+      <div className="bg-white p-12 rounded-3xl border border-slate-200 shadow-sm text-center" dir="rtl">
         <HelpCircle className="w-16 h-16 text-slate-200 mx-auto mb-4" />
-        <h3 className="text-xl font-bold text-slate-900">No Quiz Available</h3>
-        <p className="text-slate-500 mt-2">There is no assessment for this lesson yet.</p>
+        <h3 className="text-xl font-bold text-slate-900">لا يوجد اختبار متاح</h3>
+        <p className="text-slate-500 mt-2">لا يوجد تقييم متاح لهذا الدرس حتى الآن.</p>
       </div>
     );
   }
@@ -291,6 +291,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({ targetId, targetType, on
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         className="bg-white p-8 rounded-3xl border-2 border-slate-100 shadow-xl text-center"
+        dir="rtl"
       >
         <div className={cn(
           "w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg",
@@ -299,15 +300,15 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({ targetId, targetType, on
           {passed ? <Trophy className="w-10 h-10" /> : <AlertCircle className="w-10 h-10" />}
         </div>
         <h3 className="text-3xl font-black text-slate-900 mb-2">
-          {passed ? 'Congratulations!' : 'Keep Practicing!'}
+          {passed ? 'تهانينا!' : 'استمر في التدريب!'}
         </h3>
         <p className="text-slate-500 font-medium mb-8">
-          You scored <span className="text-indigo-600 font-bold">{score}%</span> on the {quiz.quiz_title}.
-          {passed ? ' You have passed this assessment.' : ` You need ${quiz.passing_score}% to pass.`}
+          لقد حصلت على <span className="text-indigo-600 font-bold">{score}%</span> في اختبار {quiz.quiz_title}.
+          {passed ? ' لقد اجتزت هذا التقييم بنجاح.' : ` تحتاج إلى ${quiz.passing_score}% للنجاح.`}
         </p>
 
-        <div className="text-left mt-8 space-y-6">
-          <h4 className="text-xl font-bold text-slate-900 border-b border-slate-100 pb-2">Review Answers</h4>
+        <div className="text-right mt-8 space-y-6">
+          <h4 className="text-xl font-bold text-slate-900 border-b border-slate-100 pb-2">مراجعة الإجابات</h4>
           {questions.map((q, idx) => {
             let isCorrect = false;
             let userAnswerLabel = answers[q.question_id] || 'No answer';
@@ -369,11 +370,11 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({ targetId, targetType, on
                   <div>
                     <p className="font-bold text-slate-900">{idx + 1}. {q.question_text}</p>
                     <p className="text-sm mt-1 text-slate-600">
-                      <span className="font-semibold text-slate-800">Your Answer:</span> {userAnswerLabel}
+                      <span className="font-semibold text-slate-800">إجابتك:</span> {userAnswerLabel === 'No answer' ? 'بدون إجابة' : userAnswerLabel}
                     </p>
                     {!isCorrect && (
                       <p className="text-sm mt-1 text-slate-600">
-                        <span className="font-semibold text-slate-800">Correct Answer:</span> {
+                        <span className="font-semibold text-slate-800">الإجابة الصحيحة:</span> {
                           q.question_type === 'matching' 
                             ? q.options.map(opt => opt.replace('::', ' → ')).join(', ')
                             : (q.question_type === 'fill_in_the_blank' 
@@ -387,7 +388,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({ targetId, targetType, on
                     )}
                     {q.explanation && (
                       <div className="mt-3 p-3 bg-white/60 rounded-lg text-sm text-slate-700">
-                        <p className="font-bold mb-1 flex items-center gap-1"><HelpCircle className="w-4 h-4"/> Explanation</p>
+                        <p className="font-bold mb-1 flex items-center gap-1 flex-row-reverse"><HelpCircle className="w-4 h-4"/> الشرح</p>
                         {q.explanation}
                       </div>
                     )}
@@ -406,7 +407,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({ targetId, targetType, on
           }}
           className="mt-8 bg-indigo-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
         >
-          Try Again
+          حاول مرة أخرى
         </button>
       </motion.div>
     );
@@ -414,10 +415,10 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({ targetId, targetType, on
 
   if (questions.length === 0) {
     return (
-      <div className="bg-white p-12 rounded-3xl border border-slate-200 shadow-sm text-center">
+      <div className="bg-white p-12 rounded-3xl border border-slate-200 shadow-sm text-center" dir="rtl">
         <HelpCircle className="w-16 h-16 text-slate-200 mx-auto mb-4" />
-        <h3 className="text-xl font-bold text-slate-900">Quiz is Empty</h3>
-        <p className="text-slate-500 mt-2">This quiz has no questions yet.</p>
+        <h3 className="text-xl font-bold text-slate-900">الاختبار فارغ</h3>
+        <p className="text-slate-500 mt-2">لا يحتوي هذا الاختبار على أي أسئلة حتى الآن.</p>
       </div>
     );
   }
@@ -425,12 +426,12 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({ targetId, targetType, on
   const currentQuestion = questions[currentQuestionIndex];
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden" dir="rtl">
       <div className="p-6 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
         <div>
           <h3 className="font-bold text-slate-900">{quiz.quiz_title}</h3>
           <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">
-            Question {currentQuestionIndex + 1} of {questions.length}
+            السؤال {currentQuestionIndex + 1} من {questions.length}
           </p>
         </div>
         <div className="w-32 h-2 bg-slate-200 rounded-full overflow-hidden">
@@ -482,7 +483,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({ targetId, targetType, on
 
                   {currentQuestion.question_type === 'drag_text' && (
                      <div className="mt-8 p-4 bg-slate-50 border border-slate-200 rounded-xl">
-                       <p className="text-sm font-bold text-slate-500 mb-3 uppercase tracking-wider">Word Bank</p>
+                       <p className="text-sm font-bold text-slate-500 mb-3 uppercase tracking-wider">بنك الكلمات</p>
                        <div className="flex flex-wrap gap-2">
                          {currentQuestion.options.map((opt, oIdx) => (
                            <button
@@ -514,7 +515,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({ targetId, targetType, on
                          onClick={() => setAnswers(prev => ({ ...prev, [currentQuestion.question_id]: '[]' }))}
                          className="mt-4 px-3 py-1.5 text-xs font-bold text-slate-500 bg-slate-200 hover:bg-slate-300 rounded uppercase tracking-wider transition-colors"
                        >
-                         Clear Answers
+                         مسح الإجابات
                        </button>
                      </div>
                   )}
@@ -525,7 +526,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({ targetId, targetType, on
                 <div className="space-y-4 pt-4">
                   <input
                     type="text"
-                    placeholder="Type your answer here..."
+                    placeholder="اكتب إجابتك هنا..."
                     className="w-full p-4 rounded-xl border-2 border-slate-200 outline-none focus:border-indigo-500 font-bold text-lg text-slate-900 transition-colors"
                     value={answers[currentQuestion.question_id] || ''}
                     onChange={(e) => handleAnswer(currentQuestion.question_id, e.target.value)}
@@ -536,7 +537,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({ targetId, targetType, on
               {currentQuestion.question_type === 'long_answer' && (
                 <div className="space-y-4 pt-4">
                   <textarea
-                    placeholder="Type your detailed answer here..."
+                    placeholder="اكتب إجابتك التفصيلية هنا..."
                     className="w-full p-4 rounded-xl border-2 border-slate-200 outline-none focus:border-indigo-500 font-medium text-slate-900 min-h-[200px] resize-y transition-colors leading-relaxed"
                     value={answers[currentQuestion.question_id] || ''}
                     onChange={(e) => handleAnswer(currentQuestion.question_id, e.target.value)}
@@ -579,14 +580,14 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({ targetId, targetType, on
 
                     return (
                       <div key={idx} className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 border border-slate-200 rounded-xl bg-slate-50">
-                        <div className="flex-1 font-bold text-slate-800">{left}</div>
-                        <div className="shrink-0 font-bold text-slate-400 hidden sm:block">&rarr;</div>
+                        <div className="flex-1 font-bold text-slate-800 text-left" dir="ltr">{left}</div>
+                        <div className="shrink-0 font-bold text-slate-400 hidden sm:block">&larr;</div>
                         <select 
-                          className="flex-1 p-2 rounded-lg border outline-none focus:border-indigo-500 bg-white"
+                          className="flex-1 p-2 rounded-lg border outline-none focus:border-indigo-500 bg-white text-right"
                           value={userPairs[left] || ''}
                           onChange={(e) => handleMatchingAnswer(currentQuestion.question_id, left, e.target.value)}
                         >
-                          <option value="" disabled>Select match...</option>
+                          <option value="" disabled>اختر التوصيل...</option>
                           {allTargets.map(target => (
                             <option key={target} value={target}>{target}</option>
                           ))}
@@ -601,13 +602,13 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({ targetId, targetType, on
         </AnimatePresence>
       </div>
 
-      <div className="p-6 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+      <div className="p-6 bg-slate-50 border-t border-slate-200 flex items-center justify-between flex-row-reverse">
         <button
           disabled={currentQuestionIndex === 0}
           onClick={() => setCurrentQuestionIndex(prev => prev - 1)}
           className="text-slate-500 font-bold hover:text-slate-900 disabled:opacity-30 transition-colors"
         >
-          Previous
+          السابق
         </button>
         
         {currentQuestionIndex === questions.length - 1 ? (
@@ -616,16 +617,16 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({ targetId, targetType, on
             onClick={handleSubmit}
             className="bg-indigo-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100 disabled:opacity-50 flex items-center gap-2"
           >
-            {submitting ? <RefreshCw className="w-5 h-5 animate-spin" /> : 'Finish Quiz'}
+            {submitting ? <RefreshCw className="w-5 h-5 animate-spin" /> : 'إنهاء الاختبار'}
           </button>
         ) : (
           <button
             disabled={!isQuestionAnswered(currentQuestion)}
             onClick={() => setCurrentQuestionIndex(prev => prev + 1)}
-            className="bg-slate-900 text-white px-8 py-3 rounded-xl font-bold hover:bg-slate-800 transition-all flex items-center gap-2 disabled:opacity-50"
+            className="bg-slate-900 text-white px-8 py-3 rounded-xl font-bold hover:bg-slate-800 transition-all flex items-center gap-2 disabled:opacity-50 flex-row-reverse"
           >
-            Next Question
-            <ChevronRight className="w-5 h-5" />
+            السؤال التالي
+            <ChevronRight className="w-5 h-5 rotate-180" />
           </button>
         )}
       </div>

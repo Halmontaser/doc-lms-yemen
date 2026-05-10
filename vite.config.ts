@@ -15,6 +15,28 @@ export default defineConfig(({mode}) => {
         devOptions: {
           enabled: true
         },
+        manifest: {
+          name: 'المنهج التفاعلي الذكي | Smart Interactive Curriculum',
+          short_name: 'Nexus LMS',
+          description: 'منصة تعليمية تفاعلية متكاملة',
+          theme_color: '#0a1628',
+          background_color: '#F8FAFC',
+          display: 'standalone',
+          icons: [
+            {
+              src: '/logo.png',
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any maskable'
+            },
+            {
+              src: '/logo.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable'
+            }
+          ]
+        },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpeg,jpg,json}'],
           runtimeCaching: [
@@ -39,7 +61,7 @@ export default defineConfig(({mode}) => {
                 cacheName: 'images-cache',
                 expiration: {
                   maxEntries: 500,
-                  maxAgeSeconds: 60 * 60 * 24 * 30, // 30 Days
+                  maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
                 },
                 cacheableResponse: {
                   statuses: [0, 200],
@@ -64,9 +86,15 @@ export default defineConfig(({mode}) => {
       },
     },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
+      // Proxy API calls to the Express server so /api/* works in Vite dev mode
+      proxy: {
+        '/api': {
+          target: 'http://localhost:3000',
+          changeOrigin: true,
+          secure: false,
+        },
+      }
     },
   };
 });

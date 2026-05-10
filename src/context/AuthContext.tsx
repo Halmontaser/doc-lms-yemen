@@ -176,8 +176,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (profileRes.error) {
         console.error('Error fetching profile:', profileRes.error);
       }
-      if (profileRes.data) setProfile(profileRes.data);
-      
+      if (profileRes.data) {
+        setProfile(profileRes.data);
+      }
       let userMemberships = membershipRes.data || [];
 
       // Find General tenant membership

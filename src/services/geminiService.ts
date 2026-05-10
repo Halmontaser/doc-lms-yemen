@@ -1,6 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+const ai = new GoogleGenAI({ apiKey: import.meta.env.VITE_GEMINI_API_KEY || '' });
 
 export interface GeneratedCourse {
   title: string;
@@ -93,6 +93,66 @@ export const geminiService = {
             }
           },
           required: ['title', 'description', 'subCourses']
+        }
+      }
+    });
+
+    const text = response.text || '';
+    return JSON.parse(text);
+  },
+
+  async generateLessonContent(
+    type: 'quiz' | 'slides' | 'game' | 'infographic' | 'video' | 'podcast' | 'story',
+    topic: string,
+    context?: string
+  ): Promise<any> {
+    const prompt = `أنت خبير تعليمي ذكي ومبدع. قم بإنشاء محتوى تعليمي عالي الجودة من نوع "${type}" حول الموضوع التالي: "${topic}".
+    ${context ? `تعليمات وسياق إضافي: ${context}` : ''}
+    
+    يجب أن يكون المحتوى باللغة العربية الفصحى، وبأسلوب شيق ودقيق، ومناسب للطلاب، مع الالتزام التام بالسياق التعليمي.
+
+    الإرشادات الخاصة بكل نوع:
+    - 'quiz': قم بإنشاء اختبار اختيار من متعدد. أرجع كائن JSON يحتوي على مصفوفة 'questions'. كل سؤال يحتوي على 'question' (نص)، و 'options' (مصفوفة من 4 خيارات)، و 'correctAnswer' (رقم الفهرس الصحيح 0-3).
+    - 'slides': قم بإنشاء محتوى شرائح عرض. أرجع كائن JSON يحتوي على 'html' مهيأ بتنسيق HTML حديث وأنيق مع استخدام ألوان جذابة وتنسيق متجاوب (استخدم tailwind إن أردت داخل ستايل).
+    - 'game': قم بإنشاء لعبة تفاعلية بسيطة باستخدام JavaScript/HTML/CSS. أرجع كائن JSON يحتوي على نص 'js_code' (الكود المتكامل والستايل والعناصر، بدون وسوم html/body الخارجية).
+    - 'infographic': قم بإنشاء انفوجرافيك مرئي. أرجع كائن JSON يحتوي على 'html' بتنسيق Flexbox/Grid وتصميم بصري احترافي وجذاب.
+    - 'video': قم بكتابة سيناريو فيديو تعليمي مفصل ولقطات مقترحة. أرجع كائن JSON يحتوي على 'video_url' (رابط وهمي) و 'html' لسيناريو الفيديو.
+    - 'podcast': قم بكتابة نص حوار بودكاست تعليمي بين شخصين. أرجع كائن JSON يحتوي على 'html' منسق لعرض الحوار بشكل جميل.
+    - 'story': قم بكتابة قصة سردية تعليمية مشوقة. أرجع كائن JSON يحتوي على 'html' لعرض القصة.
+    
+    بالنسبة للمخرجات التي تحتوي على HTML، استخدم وسوم <style> متضمنة بتصميم احترافي (ألوان مثل Slate و Indigo)، مع التنسيق من اليمين لليسار (dir="rtl").
+
+    النتيجة يجب أن تكون كائن JSON صالح فقط بدون أي نصوص إضافية.`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3-flash-preview",
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            title: { type: Type.STRING },
+            html: { type: Type.STRING },
+            video_url: { type: Type.STRING },
+            js_code: { type: Type.STRING },
+            questions: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  question: { type: Type.STRING },
+                  options: {
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING }
+                  },
+                  correctAnswer: { type: Type.INTEGER }
+                },
+                required: ['question', 'options', 'correctAnswer']
+              }
+            }
+          },
+          required: ['title']
         }
       }
     });

@@ -1127,9 +1127,10 @@ async function startServer() {
       // 1. Get enrollments and courses
       const { data: enrollments, error: enrollError } = await supabaseAdmin
         .from('enrollments')
-        .select('course_id, courses(*)')
+        .select('course_id, courses!inner(*)')
         .eq('user_id', userId)
-        .eq('tenant_id', tenantId);
+        .eq('tenant_id', tenantId)
+        .neq('courses.status', 'inactive');
       
       if (enrollError) throw enrollError;
 

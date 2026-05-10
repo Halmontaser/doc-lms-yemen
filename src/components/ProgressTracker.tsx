@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
-import { BookOpen, CheckCircle, Clock, Trophy, Loader2 } from 'lucide-react';
+import { BookOpen, CheckCircle, Clock, Trophy, Loader2, ArrowLeft } from 'lucide-react';
 import { motion } from 'motion/react';
+import { useNavigate } from 'react-router-dom';
 
 interface CourseProgress {
   course_id: string;
@@ -14,6 +15,7 @@ interface CourseProgress {
 
 export const ProgressTracker: React.FC = () => {
   const { user, activeTenant } = useAuth();
+  const navigate = useNavigate();
   const [progressData, setProgressData] = useState<CourseProgress[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -119,16 +121,25 @@ export const ProgressTracker: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir="rtl">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-slate-900">My Learning Progress</h2>
+        <h2 className="text-2xl font-bold text-slate-900">مستوى تقدمي</h2>
       </div>
 
       {progressData.length === 0 ? (
-        <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center">
-          <BookOpen className="w-16 h-16 text-slate-200 mx-auto mb-4" />
-          <h3 className="text-xl font-bold text-slate-900">No courses yet</h3>
-          <p className="text-slate-500 mt-2">Enroll in a course to start tracking your progress.</p>
+        <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center shadow-sm">
+          <div className="w-24 h-24 bg-sky-50 rounded-full flex items-center justify-center mx-auto mb-6">
+            <Trophy className="w-12 h-12 text-sky-400" />
+          </div>
+          <h3 className="text-2xl font-bold text-slate-900 mb-2">لا توجد مسارات تعليمية نشطة</h3>
+          <p className="text-slate-500 mb-8 max-w-md mx-auto">لم تبدأ بأي دورات بعد. انطلق الآن واختر دورتك الأولى لتبدأ في تتبع تقدمك وجمع النقاط!</p>
+          <button 
+            onClick={() => navigate('/courses')}
+            className="inline-flex items-center gap-2 bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-lg shadow-sky-200"
+          >
+            تصفح الدورات المتاحة
+            <ArrowLeft className="w-5 h-5" />
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6">
@@ -148,26 +159,26 @@ export const ProgressTracker: React.FC = () => {
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
                   <div>
                     <h3 className="text-xl font-bold text-slate-900">{course.course_title}</h3>
-                    <div className="flex items-center gap-4 mt-2 text-sm text-slate-500">
-                      <span className="flex items-center gap-1">
-                        <BookOpen className="w-4 h-4" />
-                        {course.total_lessons} Lessons
+                    <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-slate-500 font-medium">
+                      <span className="flex items-center gap-1.5 bg-slate-50 px-3 py-1 rounded-lg">
+                        <BookOpen className="w-4 h-4 text-slate-400" />
+                        {course.total_lessons} دروس
                       </span>
-                      <span className="flex items-center gap-1">
+                      <span className="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1 rounded-lg">
                         <CheckCircle className="w-4 h-4 text-emerald-500" />
-                        {course.completed_lessons} Completed
+                        {course.completed_lessons} مكتملة
                       </span>
                       {course.average_score !== null && (
-                        <span className="flex items-center gap-1">
+                        <span className="flex items-center gap-1.5 bg-amber-50 text-amber-700 px-3 py-1 rounded-lg">
                           <Trophy className="w-4 h-4 text-amber-500" />
-                          Avg. Score: {Math.round(course.average_score)}%
+                          متوسط الدرجات: {Math.round(course.average_score)}%
                         </span>
                       )}
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-2xl font-black text-indigo-600">{percentage}%</div>
-                    <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Overall Progress</div>
+                  <div className="text-right bg-slate-50 p-4 rounded-xl border border-slate-100 min-w-[120px] flex flex-col items-center justify-center">
+                    <div className="text-3xl font-black text-sky-600">{percentage}%</div>
+                    <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mt-1">التقدم العام</div>
                   </div>
                 </div>
 
@@ -176,17 +187,21 @@ export const ProgressTracker: React.FC = () => {
                     initial={{ width: 0 }}
                     animate={{ width: `${percentage}%` }}
                     transition={{ duration: 1, ease: "easeOut" }}
-                    className="absolute top-0 left-0 h-full bg-indigo-600 rounded-full shadow-[0_0_12px_rgba(79,70,229,0.4)]"
+                    className="absolute top-0 right-0 h-full bg-sky-500 rounded-full shadow-[0_0_12px_rgba(14,165,233,0.4)]"
                   />
                 </div>
 
-                <div className="mt-6 flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
+                <div className="mt-6 flex items-center justify-between pt-4 border-t border-slate-100">
+                  <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
                     <Clock className="w-4 h-4" />
-                    <span>Last active: Just now</span>
+                    <span>آخر نشاط: قريباً</span>
                   </div>
-                  <button className="text-indigo-600 font-bold text-sm hover:underline">
-                    Continue Learning →
+                  <button 
+                    onClick={() => navigate(`/courses/${course.course_id}`)}
+                    className="flex items-center gap-2 text-sky-600 font-bold text-sm hover:text-sky-700 hover:bg-sky-50 px-4 py-2 rounded-lg transition-all"
+                  >
+                    مواصلة التعلم
+                    <ArrowLeft className="w-4 h-4" />
                   </button>
                 </div>
               </motion.div>
