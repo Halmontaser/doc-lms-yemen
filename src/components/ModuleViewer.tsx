@@ -7,7 +7,8 @@ import {
   BookOpen, Send, CheckCircle, XCircle, Loader2,
   RotateCcw, Maximize2, Minimize2, List,
   ZoomIn, ZoomOut, RefreshCw, Play, FileText, ExternalLink, Video,
-  Trophy, Award, CircleDot, Circle, Clock, Layers
+  Trophy, Award, CircleDot, Circle, Clock, Layers,
+  ChevronRight, Home, Filter, Eye, Star, LayoutGrid
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
@@ -112,6 +113,7 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
   const [fullscreen, setFullscreen] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
+  const [activityViewMode, setViewMode] = useState<'list' | 'grid'>('list');
 
   // AI Content Modal state
   const [selectedAiActivity, setSelectedAiActivity] = useState<any>(null);
@@ -140,6 +142,19 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
   // Static content URL
   const [staticUrl, setStaticUrl] = useState<string | null>(null);
   const [contentLoading, setContentLoading] = useState(true);
+
+  // Activity filter state
+  const [activityFilter, setActivityFilter] = useState<string>('all');
+  const [selectedActivityPreview, setSelectedActivityPreview] = useState<any>(null);
+  const [isActivityPreviewOpen, setIsActivityPreviewOpen] = useState(false);
+
+  // Progress celebration state
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [animatedProgress, setAnimatedProgress] = useState(0);
+
+  // Enhanced navigation state
+  const [showJumpMenu, setShowJumpMenu] = useState(false);
+  const jumpMenuRef = useRef<HTMLDivElement>(null);
 
   // Resolve static URL for lesson or module
   useEffect(() => {
@@ -249,6 +264,78 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
     activities.filter(a => !a.content?.variant?.startsWith('ai_') && a.activity_type === 'link'),
     [activities]
   );
+
+  // Filter activities based on selected filter
+  const filteredActivities = useMemo(() => {
+    if (activityFilter === 'all') return activities;
+    if (activityFilter === 'videos') return activities.filter(a => a.activity_type === 'video');
+    if (activityFilter === 'quizzes') return activities.filter(a => a.activity_type === 'quiz');
+    if (activityFilter === 'resources') return activities.filter(a => ['html', 'text', 'link'].includes(a.activity_type));
+    if (activityFilter === 'ai') return activities.filter(a => a.content?.variant?.startsWith('ai_'));
+    return activities;
+  }, [activities, activityFilter]);
+
+  // Calculate lesson progress
+  const lessonProgress = useMemo(() => {
+    if (!lesson || !allLessons.length) return 0;
+    const currentIdx = allLessons.findIndex(({ lesson: l }) => l.id === lesson.id);
+    return Math.round(((currentIdx + 1) / allLessons.length) * 100);
+  }, [lesson?.id, allLessons]);
+
+  // Animate progress bar
+  useEffect(() => {
+    let start = 0;
+    const end = lessonProgress;
+    const duration = 1000;
+    const increment = end / (duration / 16);
+
+    const timer = setInterval(() => {
+      start += increment;
+      if (start >= end) {
+        setAnimatedProgress(end);
+        clearInterval(timer);
+      } else {
+        setAnimatedProgress(start);
+      }
+    }, 16);
+
+    return () => clearInterval(timer);
+  }, [lessonProgress]);
+
+  // Trigger celebration on completion
+  useEffect(() => {
+    if (isCompleted && !showCelebration) {
+      setShowCelebration(true);
+      showToast('🎉 أحسنت! لقد أكملت هذا الدرس');
+      setTimeout(() => setShowCelebration(false), 3000);
+    }
+  }, [isCompleted]);
+
+  // Keyboard shortcuts for navigation
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') {
+        const idx = allLessons.findIndex(({ lesson: l }) => l.id === lesson?.id);
+        if (idx < allLessons.length - 1) {
+          const { lesson: nextLesson, module: nextModule, subCourse: nextSubCourse } = allLessons[idx + 1];
+          onLessonSelect(nextLesson, nextModule, nextSubCourse);
+          setActiveTab('content');
+        }
+      } else if (e.key === 'ArrowLeft') {
+        const idx = allLessons.findIndex(({ lesson: l }) => l.id === lesson?.id);
+        if (idx > 0) {
+          const { lesson: prevLesson, module: prevModule, subCourse: prevSubCourse } = allLessons[idx - 1];
+          onLessonSelect(prevLesson, prevModule, prevSubCourse);
+          setActiveTab('content');
+        }
+      } else if (e.key === 'Escape') {
+        setShowJumpMenu(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [lesson?.id, allLessons, onLessonSelect]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -411,6 +498,467 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
     }
   }, [tabs, activeTab]);
 
+  // Activity type configuration for enhanced cards
+  const activityTypeConfig: Record<string, { icon: string; label: string; color: string; bg: string }> = {
+    video: { icon: '🎬', label: 'فيديو', color: '#ef4444', bg: '#fef2f2' },
+    quiz: { icon: '❓', label: 'اختبار', color: '#6366f1', bg: '#eef2ff' },
+    html: { icon: '📄', label: 'محتوى', color: '#0ea5e9', bg: '#f0f9ff' },
+    text: { icon: '📄', label: 'نص', color: '#0ea5e9', bg: '#f0f9ff' },
+    link: { icon: '🔗', label: 'رابط', color: '#22c55e', bg: '#f0fdf4' },
+    embed: { icon: '🎮', label: 'محتوى مضمّن', color: '#f59e0b', bg: '#fffbeb' },
+    internal_simulator: { icon: '🎮', label: 'لعبة', color: '#f59e0b', bg: '#fffbeb' },
+  };
+
+  // Enhanced Activity Card Component
+  const ActivityCard = ({ activity, index }: { activity: any; index: number }) => {
+    const config = activityTypeConfig[activity.activity_type] || activityTypeConfig.html;
+    const isAI = activity.content?.variant?.startsWith('ai_');
+
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: index * 0.08, duration: 0.3 }}
+        className={cn(
+          "mv-activity-card-enhanced group",
+          isAI && "mv-activity-card--ai"
+        )}
+        style={{ borderColor: isAI ? 'transparent' : undefined }}
+      >
+        {/* Header with icon and info */}
+        <div className="mv-activity-card-header">
+          <div
+            className="mv-activity-icon"
+            style={{
+              background: isAI
+                ? 'linear-gradient(135deg, #6366f1, #38bdf8)'
+                : config.bg,
+              color: isAI ? '#fff' : config.color,
+            }}
+          >
+            {isAI ? '✨' : config.icon}
+          </div>
+          <div className="mv-activity-info">
+            <h3 className="mv-activity-title">{activity.title || config.label}</h3>
+            {isAI && (
+              <span className="mv-activity-badge-ai">محتوى ذكي</span>
+            )}
+          </div>
+          <button
+            className="mv-activity-preview-btn"
+            onClick={() => {
+              setSelectedActivityPreview(activity);
+              setIsActivityPreviewOpen(true);
+            }}
+            aria-label="معاينة"
+          >
+            <Eye size={16} />
+          </button>
+        </div>
+
+        {/* Preview thumbnail if available */}
+        {activity.content?.thumbnail && (
+          <div className="mv-activity-thumbnail">
+            <img src={resolveUrl(activity.content.thumbnail)} alt={activity.title} />
+          </div>
+        )}
+
+        {/* Activity content preview snippet */}
+        {activity.content?.text && (
+          <p className="mv-activity-snippet">
+            {activity.content.text.substring(0, 100)}...
+          </p>
+        )}
+
+        {/* Quick actions */}
+        <div className="mv-activity-actions">
+          <button className="mv-activity-action-btn mv-activity-action-btn--primary">
+            <Play size={14} />
+            <span>عرض</span>
+          </button>
+          {activity.content?.questions && (
+            <button className="mv-activity-action-btn mv-activity-action-btn--secondary">
+              <HelpCircle size={14} />
+              <span>تدريب</span>
+            </button>
+          )}
+        </div>
+      </motion.div>
+    );
+  };
+
+  // Activity Filter Bar Component
+  const ActivityFilterBar = () => {
+    const filters = [
+      { id: 'all', label: 'الكل', icon: <Layers size={14} /> },
+      { id: 'videos', label: 'الفيديوهات', icon: <Video size={14} /> },
+      { id: 'quizzes', label: 'الاختبارات', icon: <HelpCircle size={14} /> },
+      { id: 'resources', label: 'الموارد', icon: <FileText size={14} /> },
+      { id: 'ai', label: 'محتوى ذكي', icon: <Sparkles size={14} /> },
+    ];
+
+    const counts = {
+      all: activities.length,
+      videos: activities.filter(a => a.activity_type === 'video').length,
+      quizzes: activities.filter(a => a.activity_type === 'quiz').length,
+      resources: activities.filter(a => ['html', 'text', 'link'].includes(a.activity_type)).length,
+      ai: activities.filter(a => a.content?.variant?.startsWith('ai_')).length,
+    };
+
+    return (
+      <div className="mv-activity-filter-bar">
+        {filters.map(filter => {
+          const isActive = activityFilter === filter.id;
+          const count = counts[filter.id as keyof typeof counts] || 0;
+          return (
+            <button
+              key={filter.id}
+              onClick={() => setActivityFilter(filter.id)}
+              className={cn(
+                "mv-activity-filter-item",
+                isActive && "mv-activity-filter-item--active",
+                count === 0 && "mv-activity-filter-item--disabled"
+              )}
+              disabled={count === 0}
+            >
+              {filter.icon}
+              <span>{filter.label}</span>
+              {count > 0 && (
+                <span className={cn(
+                  "mv-activity-filter-count",
+                  isActive && "mv-activity-filter-count--active"
+                )}>
+                  {count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
+  // Activity Preview Modal Component
+  const ActivityPreviewModal = () => {
+    if (!selectedActivityPreview || !isActivityPreviewOpen) return null;
+
+    const config = activityTypeConfig[selectedActivityPreview.activity_type] || activityTypeConfig.html;
+    const isAI = selectedActivityPreview.content?.variant?.startsWith('ai_');
+
+    return (
+      <div className="mv-activity-preview-overlay" onClick={() => setIsActivityPreviewOpen(false)}>
+        <motion.div
+          className="mv-activity-preview-modal"
+          onClick={e => e.stopPropagation()}
+          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: 20 }}
+          transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+        >
+          <div className="mv-activity-preview-header">
+            <div className="mv-activity-preview-icon" style={{ background: config.bg, color: config.color }}>
+              {isAI ? '✨' : config.icon}
+            </div>
+            <div className="mv-activity-preview-info">
+              <h3 className="mv-activity-preview-title">
+                {selectedActivityPreview.title || config.label}
+              </h3>
+              {isAI && <span className="mv-activity-badge-ai">محتوى ذكي</span>}
+            </div>
+            <button
+              className="mv-activity-preview-close"
+              onClick={() => setIsActivityPreviewOpen(false)}
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <div className="mv-activity-preview-body">
+            {/* Thumbnail */}
+            {selectedActivityPreview.content?.thumbnail && (
+              <div className="mv-activity-preview-thumbnail">
+                <img src={resolveUrl(selectedActivityPreview.content.thumbnail)} alt={selectedActivityPreview.title} />
+              </div>
+            )}
+
+            {/* Description/Text */}
+            {selectedActivityPreview.content?.text && (
+              <div className="mv-activity-preview-content">
+                <p>{selectedActivityPreview.content.text}</p>
+              </div>
+            )}
+
+            {/* Questions preview for quizzes */}
+            {selectedActivityPreview.content?.questions && (
+              <div className="mv-activity-preview-questions">
+                <div className="mv-activity-preview-questions-header">
+                  <HelpCircle size={16} />
+                  <span>أسئلة ({selectedActivityPreview.content.questions.length})</span>
+                </div>
+                <div className="mv-activity-preview-questions-list">
+                  {selectedActivityPreview.content.questions.slice(0, 3).map((q: any, idx: number) => (
+                    <div key={idx} className="mv-activity-preview-question">
+                      <span>{idx + 1}.</span>
+                      <span>{q.question || q.text}</span>
+                    </div>
+                  ))}
+                  {selectedActivityPreview.content.questions.length > 3 && (
+                    <span className="mv-activity-preview-more">
+                      +{selectedActivityPreview.content.questions.length - 3} أسئلة أخرى
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Duration/Time estimate */}
+            {selectedActivityPreview.content?.duration && (
+              <div className="mv-activity-preview-meta">
+                <Clock size={14} />
+                <span>المدة المتوقعة: {selectedActivityPreview.content.duration} دقيقة</span>
+              </div>
+            )}
+          </div>
+
+          <div className="mv-activity-preview-footer">
+            <button className="mv-activity-preview-btn mv-activity-preview-btn--secondary" onClick={() => setIsActivityPreviewOpen(false)}>
+              <X size={14} />
+              <span>إغلاق</span>
+            </button>
+            <button className="mv-activity-preview-btn mv-activity-preview-btn--primary">
+              <Play size={14} />
+              <span>بدء الآن</span>
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  };
+
+  // Breadcrumb Navigation Component
+  const Breadcrumb = () => {
+    const items: { label: string; level: string; onClick?: () => void }[] = [];
+
+    // Add course
+    if (course?.title) {
+      items.push({ label: course.title, level: 'course', onClick: onBack });
+    }
+
+    // Add subcourse if exists
+    if (subCourse?.title) {
+      items.push({ label: subCourse.title, level: 'subcourse' });
+    }
+
+    // Add module if exists
+    if (module?.title) {
+      items.push({ label: module.title, level: 'module' });
+    }
+
+    // Add lesson if exists
+    if (lesson?.title) {
+      items.push({ label: lesson.title, level: 'lesson' });
+    }
+
+    if (items.length === 0) return null;
+
+    return (
+      <nav className="mv-breadcrumb">
+        <Home size={14} className="mv-breadcrumb-home" />
+        {items.map((item, idx) => (
+          <React.Fragment key={idx}>
+            <button
+              className={cn(
+                "mv-breadcrumb-item",
+                idx === items.length - 1 && "mv-breadcrumb-item--active"
+              )}
+              onClick={item.onClick}
+              disabled={idx === items.length - 1}
+            >
+              {item.label}
+            </button>
+            {idx < items.length - 1 && <span className="mv-breadcrumb-separator">/</span>}
+          </React.Fragment>
+        ))}
+      </nav>
+    );
+  };
+
+  // Progress Ring Component
+  const ProgressRing = ({ progress, size = 40, strokeWidth = 3 }: { progress: number; size?: number; strokeWidth?: number }) => {
+    const radius = (size - strokeWidth) / 2;
+    const circumference = radius * 2 * Math.PI;
+    const strokeDashoffset = circumference - (progress / 100) * circumference;
+
+    return (
+      <div className="mv-progress-ring" style={{ width: size, height: size }}>
+        <svg width={size} height={size}>
+          <circle
+            className="mv-progress-ring-bg"
+            stroke="#e2e8f0"
+            strokeWidth={strokeWidth}
+            fill="transparent"
+            r={radius}
+            cx={size / 2}
+            cy={size / 2}
+          />
+          <circle
+            className="mv-progress-ring-progress"
+            stroke={isCompleted ? '#10b981' : '#6366f1'}
+            strokeWidth={strokeWidth}
+            strokeDasharray={`${circumference} ${circumference}`}
+            style={{
+              strokeDashoffset,
+              transition: 'stroke-dashoffset 0.6s ease-out',
+            }}
+            strokeLinecap="round"
+            fill="transparent"
+            r={radius}
+            cx={size / 2}
+            cy={size / 2}
+          />
+        </svg>
+        <div className="mv-progress-ring-text">
+          <span className="mv-progress-ring-percentage">{Math.round(progress)}%</span>
+        </div>
+        {isCompleted && <CheckCircle size={size * 0.4} className="mv-progress-ring-check" />}
+      </div>
+    );
+  };
+
+  // Celebration Component
+  const CelebrationOverlay = () => {
+    if (!showCelebration) return null;
+
+    return (
+      <AnimatePresence>
+        {showCelebration && (
+          <motion.div
+            className="mv-celebration-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div
+              className="mv-celebration-content"
+              initial={{ scale: 0, rotate: -180 }}
+              animate={{ scale: 1, rotate: 0 }}
+              exit={{ scale: 0, rotate: 180 }}
+              transition={{ type: 'spring', damping: 20, stiffness: 200 }}
+            >
+              <span className="mv-celebration-emoji">🎉</span>
+              <div className="mv-celebration-text">
+                <div className="mv-celebration-title">أحسنت!</div>
+                <div className="mv-celebration-subtitle">أكملت هذا الدرس بنجاح</div>
+              </div>
+              <Trophy className="mv-celebration-trophy" size={48} />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    );
+  };
+
+  // Jump to Lesson Menu Component
+  const JumpMenu = () => {
+    if (!showJumpMenu) return null;
+
+    return (
+      <AnimatePresence>
+        {showJumpMenu && (
+          <>
+            <div
+              className="mv-jump-menu-backdrop"
+              onClick={() => setShowJumpMenu(false)}
+            />
+            <motion.div
+              ref={jumpMenuRef}
+              className="mv-jump-menu"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+            >
+              <div className="mv-jump-menu-header">
+                <span className="mv-jump-menu-title">انتقل إلى درس</span>
+                <button
+                  className="mv-jump-menu-close"
+                  onClick={() => setShowJumpMenu(false)}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              <div className="mv-jump-menu-list">
+                {allLessons.map(({ lesson: l, module: m, subCourse: sc }, idx) => {
+                  const isCurrent = lesson?.id === l.id;
+                  const isCompleted = progress[l.id];
+                  return (
+                    <button
+                      key={l.id}
+                      className={cn(
+                        "mv-jump-menu-item",
+                        isCurrent && "mv-jump-menu-item--current",
+                        isCompleted && "mv-jump-menu-item--completed"
+                      )}
+                      onClick={() => {
+                        onLessonSelect(l, m, sc);
+                        setShowJumpMenu(false);
+                        setActiveTab('content');
+                      }}
+                    >
+                      <div className="mv-jump-item-num">
+                        {isCompleted ? (
+                          <CheckCircle size={14} className="mv-jump-item-check" />
+                        ) : (
+                          <span>{idx + 1}</span>
+                        )}
+                      </div>
+                      <div className="mv-jump-item-info">
+                        <span className="mv-jump-item-title">{l.title}</span>
+                        <span className="mv-jump-item-module">{m?.title || ''}</span>
+                      </div>
+                      {isCurrent && <CircleDot size={12} className="mv-jump-item-current" />}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mv-jump-menu-footer">
+                <span className="mv-jump-menu-progress">
+                  {Object.values(progress).filter(Boolean).length} / {allLessons.length} مكتمل
+                </span>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    );
+  };
+
+  // View Mode Toggle Component
+  const ViewModeToggle = () => (
+    <div className="mv-view-toggle">
+      <button
+        className={cn(
+          "mv-view-toggle-btn",
+          activityViewMode === 'list' && "mv-view-toggle-btn--active"
+        )}
+        onClick={() => setViewMode('list')}
+        title="عرض القائمة"
+      >
+        <List size={16} />
+      </button>
+      <button
+        className={cn(
+          "mv-view-toggle-btn",
+          activityViewMode === 'grid' && "mv-view-toggle-btn--active"
+        )}
+        onClick={() => setViewMode('grid')}
+        title="عرض الشبكة"
+      >
+        <LayoutGrid size={16} />
+      </button>
+    </div>
+  );
+
   return (
     <div className="mv-root" dir="rtl">
       {/* ── Header ────────────────────────────────────────────── */}
@@ -422,6 +970,19 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
           <div className="mv-header-title">{lesson?.title || module?.title || 'الدرس'}</div>
           <div className="mv-header-meta">{subCourse?.title || course?.title || ''}</div>
         </div>
+
+        {/* Breadcrumb Navigation */}
+        {allLessons.length > 1 && (
+          <button
+            className="mv-jump-btn"
+            onClick={() => setShowJumpMenu(!showJumpMenu)}
+            aria-label="الانتقال السريع"
+            title="انتقال إلى درس"
+          >
+            <List size={18} />
+            <ChevronLeft size={14} className="mv-jump-chevron" />
+          </button>
+        )}
 
         {/* ── AI Generated Content Icons (centered strip) ── */}
         {aiActivities.length > 0 && (
@@ -578,6 +1139,23 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
 
               {/* ── Activities / Assets ───────────────────────── */}
               {activities.length > 0 && (
+                <>
+                {/* Activity Filter Bar */}
+                <ActivityFilterBar />
+
+                <div className={cn("mv-activities", activityViewMode === 'grid' && "mv-activities--grid")}>
+                  {filteredActivities.map((act: any, idx: number) => (
+                    <ActivityCard key={act.id} activity={act} index={idx} />
+                  ))}
+                </div>
+
+                {/* Activity Preview Modal */}
+                <ActivityPreviewModal />
+                </>
+              )}
+
+              {/* Legacy activities fallback (if needed) */}
+              {false && activities.length > 0 && (
                 <div className="mv-activities">
                   {activities.map((act: any) => (
                     <div key={act.id} className="mv-activity-card">
@@ -660,7 +1238,7 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
                   ))}
                 </div>
               )}
-              </>
+            </>
             )}
 
             {/* QUIZ TAB */}
@@ -967,6 +1545,45 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* ── Lesson Navigation Buttons ──────────────────────────────── */}
+        {lesson && allLessons.length > 1 && (
+          <div className="mv-nav-buttons">
+            <button
+              className="mv-nav-btn mv-nav-btn--secondary"
+              onClick={() => {
+                const idx = allLessons.findIndex(({ lesson: l }) => l.id === lesson.id);
+                if (idx > 0) {
+                  const { lesson: prevLesson, module: prevModule, subCourse: prevSubCourse } = allLessons[idx - 1];
+                  onLessonSelect(prevLesson, prevModule, prevSubCourse);
+                }
+              }}
+              disabled={allLessons.findIndex(({ lesson: l }) => l.id === lesson.id) === 0}
+            >
+              <ChevronRight size={16} />
+              <span>السابق</span>
+            </button>
+
+            <div className="mv-nav-progress">
+              <ProgressRing progress={animatedProgress} size={36} strokeWidth={3} />
+            </div>
+
+            <button
+              className="mv-nav-btn mv-nav-btn--primary"
+              onClick={() => {
+                const idx = allLessons.findIndex(({ lesson: l }) => l.id === lesson.id);
+                if (idx < allLessons.length - 1) {
+                  const { lesson: nextLesson, module: nextModule, subCourse: nextSubCourse } = allLessons[idx + 1];
+                  onLessonSelect(nextLesson, nextModule, nextSubCourse);
+                }
+              }}
+              disabled={allLessons.findIndex(({ lesson: l }) => l.id === lesson.id) === allLessons.length - 1}
+            >
+              <span>التالي</span>
+              <ChevronLeft size={16} />
+            </button>
+          </div>
+        )}
       </main>
 
       {/* ── AI Overlay + Panel ────────────────────────────────── */}
@@ -1164,6 +1781,9 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
           </div>
         )}
       </AnimatePresence>
+
+      {/* ── Celebration Overlay ───────────────────────────────────── */}
+      <CelebrationOverlay />
     </div>
   );
 };

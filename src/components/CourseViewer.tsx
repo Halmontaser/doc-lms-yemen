@@ -53,20 +53,23 @@ const SubcourseImage = ({ sc }: { sc: any }) => {
 
   if (error || (!sc.img_url && !defaultUrl)) {
     return (
-      <div className="w-16 h-16 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 group-hover:scale-110 transition-transform overflow-hidden shrink-0">
-        <Layers className="w-8 h-8" />
+      <div className="w-14 h-14 sm:w-20 sm:h-20 bg-gradient-to-br from-indigo-50 to-white rounded-2xl flex items-center justify-center text-indigo-600 group-hover:scale-105 transition-all duration-500 overflow-hidden shrink-0 border border-indigo-100/50 shadow-inner">
+        <Layers className="w-6 h-6 sm:w-10 sm:h-10" />
       </div>
     );
   }
 
   return (
-    <img 
-      src={resolveUrl(sc.img_url || defaultUrl)} 
-      alt={sc.title} 
-      className="w-16 h-16 rounded-2xl object-cover shrink-0 shadow-sm border border-slate-100 group-hover:scale-110 transition-transform"
-      onError={() => setError(true)}
-      referrerPolicy="no-referrer"
-    />
+    <div className="relative group/img">
+      <img 
+        src={resolveUrl(sc.img_url || defaultUrl)} 
+        alt={sc.title} 
+        className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl object-cover shrink-0 shadow-lg border border-white/80 group-hover:scale-105 transition-all duration-500"
+        onError={() => setError(true)}
+        referrerPolicy="no-referrer"
+      />
+      <div className="absolute inset-0 rounded-2xl bg-indigo-600/0 group-hover/img:bg-indigo-600/10 transition-colors" />
+    </div>
   );
 };
 
@@ -141,6 +144,10 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
   const allModules = [...directModules, ...subCourses.flatMap(sc => sc.modules)];
   const allLessons = allModules.flatMap(m => m.lessons);
 
+  const globalTotalLessons = allLessons.length;
+  const globalCompletedLessons = allLessons.filter(l => progress[l.id]).length;
+  const globalProgressPercent = globalTotalLessons > 0 ? Math.round((globalCompletedLessons / globalTotalLessons) * 100) : 0;
+
   const splat = params["*"] || "";
   const parts = splat.split('/').filter(Boolean);
   
@@ -152,13 +159,25 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
     matchedSubCourse = subCourses.find(sc => sc.slug === parts[0] || sc.id === parts[0]);
     if (matchedSubCourse) {
       if (parts.length > 1) {
-        matchedModule = matchedSubCourse.modules.find((m: any) => m.slug === parts[1] || m.id === parts[1]);
+        const uMatch = parts[1].match(/-u(\d+)$/);
+        if (uMatch) {
+          const uIdx = parseInt(uMatch[1]) - 1;
+          matchedModule = matchedSubCourse.modules[uIdx];
+        } else {
+          matchedModule = matchedSubCourse.modules.find((m: any) => m.slug === parts[1] || m.id === parts[1]);
+        }
       }
       if (matchedModule && parts.length > 2) {
         matchedLesson = matchedModule.lessons.find((l: any) => l.slug === parts[2] || l.id === parts[2]);
       }
     } else {
-      matchedModule = directModules.find(m => m.slug === parts[0] || m.id === parts[0]);
+      const uMatch = parts[0].match(/-u(\d+)$/);
+      if (uMatch) {
+        const uIdx = parseInt(uMatch[1]) - 1;
+        matchedModule = directModules[uIdx];
+      } else {
+        matchedModule = directModules.find(m => m.slug === parts[0] || m.id === parts[0]);
+      }
       if (matchedModule && parts.length > 1) {
         matchedLesson = matchedModule.lessons.find((l: any) => l.slug === parts[1] || l.id === parts[1]);
       }
@@ -179,60 +198,114 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
     const title = selectedLesson?.title || selectedModule?.title || selectedSubCourse?.title || course?.title;
     const description = selectedLesson?.metadata?.description || selectedModule?.metadata?.description || selectedSubCourse?.metadata?.description || selectedSubCourse?.description || course?.description;
     const imageUrl = selectedSubCourse?.img_url || course?.img_url;
-    
+
     // Don't show hero on lesson view if in study mode or if we want a more focused content view
     if (viewLevel === 'lesson' && isStudyMode) return null;
 
+    const completedLessons = viewLevel === 'subcourse'
+      ? selectedSubCourse?.modules?.reduce((acc: number, m: any) => acc + m.lessons.filter((l: any) => progress[l.id]).length, 0) || 0
+      : globalCompletedLessons;
+
+    const totalLessons = viewLevel === 'subcourse'
+      ? selectedSubCourse?.modules?.reduce((acc: number, m: any) => acc + m.lessons.length, 0) || 0
+      : globalTotalLessons;
+
+    const progressPercent = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+
     return (
       <div className={cn(
-        "rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-8 lg:p-14 relative overflow-hidden shadow-2xl mb-8 sm:mb-12 border min-h-[280px] sm:min-h-[350px] flex flex-col justify-center transition-all duration-700",
+        "rounded-3xl sm:rounded-[2.5rem] p-5 sm:p-8 lg:p-14 relative overflow-hidden shadow-2xl mb-6 sm:mb-12 border min-h-[240px] sm:min-h-[420px] flex flex-col justify-center transition-all duration-700",
         isStudyMode ? "bg-slate-900 border-slate-800" : "bg-gradient-to-br from-[var(--brand-navy-deep)] via-[var(--brand-navy-mid)] to-[var(--brand-navy-deep)] border-slate-800 text-white"
       )}>
         {imageUrl && (
-          <div className="absolute inset-0 opacity-40 pointer-events-none">
-            <img 
-              src={resolveUrl(imageUrl)} 
-              alt={title} 
-              className="w-full h-full object-cover" 
-              referrerPolicy="no-referrer" 
+          <div className="absolute inset-0 opacity-30 sm:opacity-40 pointer-events-none">
+            <img
+              src={resolveUrl(imageUrl)}
+              alt={title}
+              className="w-full h-full object-cover"
+              referrerPolicy="no-referrer"
             />
             <div className={cn(
               "absolute inset-0 bg-gradient-to-t via-transparent to-transparent",
               isStudyMode ? "from-slate-950/80" : "from-slate-900"
             )} />
-            <div className="absolute inset-0 bg-gradient-to-r from-slate-900/60 via-transparent to-slate-900/60" />
+            <div className="absolute inset-0 bg-gradient-to-r from-slate-900/70 via-transparent to-slate-900/70" />
           </div>
         )}
-        <div className="relative z-10 space-y-6 text-white text-right">
+        <div className="relative z-10 space-y-4 sm:space-y-6 text-white text-right">
+          {/* Badge - compact on mobile */}
           <div className="flex items-center gap-2 flex-row-reverse">
-            <Sparkles className="w-6 h-6 text-indigo-400" />
-            <span className="text-xs font-black uppercase tracking-widest text-indigo-400">
-              {viewLevel === 'course' ? 'الدورة الرئيسية' : 
-               viewLevel === 'subcourse' ? 'مسار التعلم' : 
+            <Sparkles className="w-4 h-4 sm:w-6 sm:h-6 text-indigo-400 flex-shrink-0" />
+            <span className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-indigo-400">
+              {viewLevel === 'course' ? 'الدورة الرئيسية' :
+               viewLevel === 'subcourse' ? 'مسار التعلم' :
                viewLevel === 'unit' ? 'الوحدة التعليمية' : 'الدرس'}
             </span>
           </div>
-          <motion.h2 
+
+          {/* Title - responsive */}
+          <motion.h2
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="text-2xl sm:text-3xl lg:text-5xl font-black leading-tight"
+            className="text-xl sm:text-2xl lg:text-5xl font-black leading-tight line-clamp-3 sm:line-clamp-none"
           >
             {title}
           </motion.h2>
-          {description && (
-            <motion.p 
+
+          {/* Description - hide on very small screens to save space */}
+          {description && (viewLevel === 'course' || viewLevel === 'subcourse') && (
+            <motion.p
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.1 }}
-              className="text-slate-300 max-w-2xl text-lg leading-relaxed"
+              className="text-slate-300 max-w-2xl text-sm sm:text-lg leading-relaxed hidden sm:block line-clamp-3 sm:line-clamp-none"
             >
               {description}
             </motion.p>
           )}
-          
-          <div className="flex flex-wrap items-center gap-4 pt-4 flex-row-reverse">
+
+          {/* Statistics Grid - Inspired by deepseek_html */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-6 mt-6 sm:mt-10 flex-row-reverse max-w-3xl">
+            {/* Progress Stat */}
+            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 sm:p-6 flex flex-col items-center gap-2 border border-white/10 shadow-lg group hover:bg-white/20 transition-all">
+              <div className="relative w-12 h-12 sm:w-16 sm:h-16 flex items-center justify-center">
+                <svg className="w-full h-full transform -rotate-90">
+                  <circle cx="50%" cy="50%" r="40%" stroke="rgba(255,255,255,0.2)" strokeWidth="4" fill="none" />
+                  <motion.circle 
+                    cx="50%" cy="50%" r="40%" 
+                    stroke="currentColor" 
+                    strokeWidth="4" 
+                    fill="none" 
+                    strokeDasharray="100" 
+                    initial={{ strokeDashoffset: 100 }}
+                    animate={{ strokeDashoffset: 100 - progressPercent }}
+                    strokeLinecap="round"
+                    className="text-white transition-all duration-1000"
+                  />
+                </svg>
+                <span className="absolute text-xs sm:text-sm font-black">{progressPercent}%</span>
+              </div>
+              <span className="text-[10px] sm:text-xs font-bold opacity-80 uppercase tracking-widest">المعدل العام</span>
+            </div>
+
+            {/* Units/Lessons Stat */}
+            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center gap-1 border border-white/10 shadow-lg group hover:bg-white/20 transition-all">
+              <div className="text-xl sm:text-3xl font-black">{completedLessons}/{totalLessons}</div>
+              <span className="text-[10px] sm:text-xs font-bold opacity-80 uppercase tracking-widest">درس منجز</span>
+            </div>
+
+            {/* Modules Count Stat - Hidden on mobile */}
+            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center gap-1 border border-white/10 shadow-lg group hover:bg-white/20 transition-all hidden sm:flex">
+              <div className="text-xl sm:text-3xl font-black">{viewLevel === 'subcourse' ? selectedSubCourse.modules.length : allModules.length}</div>
+              <span className="text-[10px] sm:text-xs font-bold opacity-80 uppercase tracking-widest">وحدة تعليمية</span>
+            </div>
+          </div>
+
+          {/* CTA - improved mobile layout */}
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-4 pt-6 sm:pt-10 flex-row-reverse">
+            {/* Action Button */}
             {viewLevel === 'course' && (
-              <button 
+              <button
                 onClick={() => {
                   const firstLesson = allLessons[0];
                   if (firstLesson) {
@@ -241,46 +314,59 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                     navigate(getLessonPath(sc, module, firstLesson));
                   }
                 }}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-2xl font-bold transition-all shadow-xl shadow-indigo-900/40 flex items-center gap-2 flex-row-reverse"
+                className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 sm:px-8 sm:py-4 rounded-2xl font-bold transition-all shadow-xl shadow-indigo-900/40 flex items-center gap-2 flex-row-reverse w-full sm:w-auto justify-center min-h-[48px]"
               >
-                <Play className="w-5 h-5 fill-current rotate-180" />
-                ابدأ التعلم
-              </button>
-            )}
-            
-            {viewLevel === 'subcourse' && (
-              <button 
-                onClick={() => {
-                  const firstLesson = selectedSubCourse.modules?.[0]?.lessons?.[0];
-                  if (firstLesson) {
-                    navigate(getLessonPath(selectedSubCourse, selectedSubCourse.modules[0], firstLesson));
-                  }
-                }}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-2xl font-bold transition-all shadow-xl shadow-indigo-900/40 flex items-center gap-2 flex-row-reverse"
-              >
-                <Play className="w-5 h-5 fill-current rotate-180" />
-                متابعة التعلم
+                <Play className="w-5 h-5 fill-current rotate-180 flex-shrink-0" />
+                <span>ابدأ التعلم</span>
               </button>
             )}
 
-            <div className="flex items-center gap-6 text-sm font-bold text-slate-400 px-4 flex-row-reverse">
-               <div className="flex flex-col items-center">
-                 <span className="text-white text-xl">
-                   {viewLevel === 'subcourse' 
-                     ? selectedSubCourse.modules.reduce((acc: number, m: any) => acc + m.lessons.length, 0)
-                     : allLessons.length}
-                 </span>
-                 <span>الدروس</span>
-               </div>
-               <div className="w-px h-8 bg-slate-800" />
-               <div className="flex flex-col items-center">
-                 <span className="text-white text-xl">
-                   {viewLevel === 'subcourse'
-                     ? Math.round((selectedSubCourse.modules.reduce((acc: number, m: any) => acc + m.lessons.filter((l: any) => progress[l.id]).length, 0) / (selectedSubCourse.modules.reduce((acc: number, m: any) => acc + m.lessons.length, 0) || 1)) * 100)
-                     : Math.round((Object.values(progress).filter(Boolean).length / (allLessons.length || 1)) * 100)}%
-                 </span>
-                 <span>التقدم</span>
-               </div>
+            {viewLevel === 'subcourse' && (
+              <button
+                onClick={() => {
+                  const firstModule = selectedSubCourse.modules?.[0];
+                  const firstLesson = firstModule?.lessons?.[0];
+                  if (firstModule && firstLesson) {
+                    navigate(getLessonPath(selectedSubCourse, firstModule, firstLesson));
+                  }
+                }}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 sm:px-8 sm:py-4 rounded-2xl font-bold transition-all shadow-xl shadow-indigo-900/40 flex items-center gap-2 flex-row-reverse w-full sm:w-auto justify-center min-h-[48px]"
+              >
+                <Play className="w-5 h-5 fill-current rotate-180 flex-shrink-0" />
+                <span>{completedLessons > 0 ? 'متابعة التعلم' : 'ابدأ التعلم'}</span>
+              </button>
+            )}
+
+            {isAdmin && (viewLevel === 'lesson' || viewLevel === 'unit') && (
+              <button
+                onClick={() => setShowAIGenerator(true)}
+                className="bg-slate-900 hover:bg-slate-800 text-white px-6 py-3 sm:px-8 sm:py-4 rounded-2xl font-bold transition-all shadow-xl flex items-center gap-2 flex-row-reverse w-full sm:w-auto justify-center min-h-[48px]"
+              >
+                <Sparkles className="w-5 h-5 text-indigo-400" />
+                <span>توليد محتوى ذكي</span>
+              </button>
+            )}
+
+            {/* Stats - Compact on mobile */}
+            <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm font-bold text-slate-400 px-2 sm:px-4 flex-row-reverse w-full sm:w-auto">
+              <div className="flex items-center gap-2 flex-row-reverse">
+                <span className="text-white text-base sm:text-xl font-black">{totalLessons}</span>
+                <span className="whitespace-nowrap">درس</span>
+              </div>
+              <div className="w-px h-6 sm:h-8 bg-slate-800/50 flex-shrink-0" />
+              <div className="flex items-center gap-2 flex-row-reverse flex-1 sm:flex-none">
+                <div className="flex flex-col items-end sm:items-center">
+                  <span className="text-white text-base sm:text-xl font-black">{progressPercent}%</span>
+                  <span className="text-[9px] sm:text-xs whitespace-nowrap">مكتمل</span>
+                </div>
+                {/* Mini progress bar on mobile */}
+                <div className="flex-1 sm:hidden h-2 bg-slate-800/50 rounded-full overflow-hidden max-w-[80px]">
+                  <div
+                    className="h-full bg-indigo-500 rounded-full transition-all duration-1000"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -762,7 +848,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                   <HeroSection />
                 )}
 
-                {viewLevel === 'course' && (
+                {(viewLevel === 'course' || viewLevel === 'subcourse') && (
                   <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
                     <div className="flex items-center gap-1 p-1 bg-slate-50 border border-slate-100 rounded-2xl w-fit flex-row-reverse">
                       {[
@@ -790,52 +876,27 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                           initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -10 }}
-                          className="space-y-12"
+                          className="space-y-8"
                         >
-                          {/* Sub-courses Collection - Grid view for many subcourses */}
-                          {subCourses.length > 5 && (
-                            <section className="space-y-6">
-                              <div className="flex items-center justify-between">
-                                <h3 className="text-2xl font-black text-slate-900">مسارات التعلم</h3>
-                                <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{subCourses.length} مسارات</span>
-                              </div>
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          {/* Sub-courses Tabs - Premium Design under Hero */}
+                          {subCourses.length > 1 && (
+                            <section className="sticky top-0 z-20 bg-white/80 backdrop-blur-md py-4 -mx-4 px-4 sm:mx-0 sm:px-0 border-b border-slate-100 sm:border-none mb-4">
+                              <div className="flex bg-slate-100 p-1.5 rounded-[1.5rem] border border-slate-200 gap-1 overflow-x-auto scrollbar-hide flex-row-reverse">
                                 {subCourses.map((sc) => {
-                                  const totalLessons = sc.modules.reduce((acc: number, m: any) => acc + m.lessons.length, 0);
-                                  const completedLessons = sc.modules.reduce((acc: number, m: any) => acc + m.lessons.filter((l: any) => progress[l.id]).length, 0);
-                                  const progressPercent = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
-                                  
+                                  const isActive = selectedSubCourse?.id === sc.id || activeCurriculumTab === sc.id;
                                   return (
-                                    <Link 
-                                      key={sc.id} 
+                                    <Link
+                                      key={sc.id}
                                       to={getSubCoursePath(sc)}
-                                      className="group bg-white p-8 rounded-[2rem] border border-slate-200 hover:border-indigo-200 transition-all shadow-sm hover:shadow-xl hover:shadow-indigo-100/50 flex flex-col gap-6"
+                                      className={cn(
+                                        "flex-1 min-w-max px-6 py-3 rounded-xl text-xs sm:text-sm font-black transition-all whitespace-nowrap text-center",
+                                        isActive
+                                          ? "bg-white text-indigo-600 shadow-md ring-1 ring-slate-200"
+                                          : "text-slate-500 hover:text-slate-700 hover:bg-slate-50"
+                                      )}
+                                      onClick={() => setActiveCurriculumTab(sc.id)}
                                     >
-                                      <div className="flex items-start justify-between">
-                                        <SubcourseImage sc={sc} />
-                                        <div className="flex flex-col items-end">
-                                          <span className="text-[10px] font-black text-indigo-600 uppercase tracking-widest bg-indigo-50 px-3 py-1 rounded-full">وحدة</span>
-                                        </div>
-                                      </div>
-                                      
-                                      <div className="flex flex-col flex-grow space-y-2">
-                                        <h4 className="text-xl font-bold text-slate-900 group-hover:text-indigo-600 transition-colors leading-tight text-right">{sc.title}</h4>
-                                        <p className="text-sm text-slate-500 line-clamp-2 leading-relaxed text-right">{sc.metadata?.description || `استكشف ${sc.title} واتقن المفاهيم الأساسية.`}</p>
-                                      </div>
-
-                                      <div className="mt-auto space-y-4">
-                                        <div className="flex justify-between items-center text-xs font-bold flex-row-reverse">
-                                          <span className="text-slate-400 uppercase tracking-widest">{totalLessons} دروس</span>
-                                          <span className="text-indigo-600">{progressPercent}%</span>
-                                        </div>
-                                        <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                                          <motion.div 
-                                            initial={{ width: 0 }}
-                                            animate={{ width: `${progressPercent}%` }}
-                                            className="h-full bg-indigo-600 rounded-full"
-                                          />
-                                        </div>
-                                      </div>
+                                      {sc.title}
                                     </Link>
                                   );
                                 })}
@@ -843,237 +904,110 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                             </section>
                           )}
 
-                          {/* Tabbed View for Sub-courses (up to 5 items, e.g. Parts, Semesters) */}
-                          {subCourses.length >= 2 && subCourses.length <= 5 && (
-                            <section className="space-y-8">
-                              <div className="flex bg-slate-100 p-2 rounded-2xl border border-slate-200 gap-2">
-                                {subCourses.map((sc) => (
-                                  <button
-                                    key={sc.id}
-                                    onClick={() => setActiveCurriculumTab(sc.id)}
-                                    className={cn(
-                                      "flex-1 py-4 rounded-xl text-sm font-black transition-all",
-                                      activeCurriculumTab === sc.id
-                                        ? "bg-white text-indigo-600 shadow-lg shadow-slate-200 ring-1 ring-slate-200"
-                                        : "text-slate-500 hover:text-slate-700 hover:bg-slate-50/50"
-                                    )}
-                                  >
-                                    {sc.title}
-                                  </button>
-                                ))}
-                              </div>
+                          {/* Unit List (Modules) - Clean and Direct */}
+                          <div className="space-y-6">
+                            {(() => {
+                              const activeSc = selectedSubCourse || subCourses.find(sc => sc.id === activeCurriculumTab) || subCourses[0] || null;
+                              const modulesToShow = activeSc ? activeSc.modules : directModules;
+                              
+                              if (modulesToShow.length === 0) {
+                                return (
+                                  <div className="py-20 text-center opacity-50 space-y-4">
+                                    <Layers className="w-12 h-12 mx-auto text-slate-300" />
+                                    <p className="text-slate-500 font-bold">لا يوجد محتوى في هذا المسار حالياً</p>
+                                  </div>
+                                );
+                              }
 
-                              <div className="space-y-6">
-                                {(() => {
-                                  const activeSc = subCourses.find(sc => sc.id === activeCurriculumTab);
-                                  if (!activeSc) return null;
-                                  
-                                  return (
-                                    <>
-                                      {activeSc.img_url && (
-                                        <div className="relative h-48 rounded-[2rem] overflow-hidden shadow-lg border border-slate-200 mb-8">
-                                          <img 
-                                            src={resolveUrl(activeSc.img_url)} 
-                                            alt={activeSc.title}
-                                            className="w-full h-full object-cover"
-                                            referrerPolicy="no-referrer"
-                                          />
-                                          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent flex items-bottom p-6 flex-col justify-end text-right">
-                                            <h4 className="text-xl font-black text-white">{activeSc.title}</h4>
-                                          </div>
-                                        </div>
-                                      )}
-                                      
-                                      {activeSc.modules.map((module: any, mIdx: number) => {
-                                        const completionPercentage = Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100);
-                                        const isCompleted = completionPercentage === 100;
-                                        
-                                        return (
-                                          <div 
-                                            key={module.id} 
-                                            className={cn(
-                                              "relative overflow-hidden bg-white rounded-[2rem] p-6 pr-8 border transition-all duration-300 shadow-sm hover:shadow-xl group cursor-pointer flex flex-col gap-4",
-                                              isCompleted ? "border-emerald-200 hover:border-emerald-400" : "border-slate-200 hover:border-indigo-300"
-                                            )}
-                                            onClick={() => {
-                                              setActiveModuleId(module.id);
-                                              const firstLesson = module.lessons[0];
-                                              if (firstLesson) navigate(getLessonPath(activeSc, module, firstLesson));
-                                            }}
-                                          >
-                                            <div className="flex items-center justify-between gap-4 flex-row-reverse">
-                                              <div className="flex items-center gap-6 flex-row-reverse w-full">
-                                                <div className={cn(
-                                                  "w-16 h-16 rounded-2xl flex items-center justify-center font-black shadow-inner border group-hover:scale-110 transition-transform shrink-0 text-xl",
-                                                  isCompleted ? "bg-gradient-to-br from-emerald-50 to-emerald-100 text-emerald-600 border-emerald-200" : "bg-gradient-to-br from-indigo-50 to-slate-50 text-indigo-600 border-indigo-100"
-                                                )}>
-                                                  {isCompleted ? <CheckCircle className="w-8 h-8" /> : String(mIdx + 1).padStart(2, '0')}
-                                                </div>
-                                                <div className="space-y-2 text-right flex-1">
-                                                  <h4 className={cn(
-                                                    "font-extrabold text-lg transition-colors leading-tight line-clamp-2",
-                                                    isCompleted ? "text-emerald-950 group-hover:text-emerald-700" : "text-slate-900 group-hover:text-indigo-600"
-                                                  )}>{module.title}</h4>
-                                                  <div className="flex items-center gap-3 flex-row-reverse flex-wrap">
-                                                    <span className="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full flex items-center gap-1 flex-row-reverse">
-                                                      <List className="w-3 h-3" /> {module.lessons.length} دروس
-                                                    </span>
-                                                    {completionPercentage > 0 && !isCompleted && (
-                                                      <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
-                                                        جاري التعلم {completionPercentage}%
-                                                      </span>
-                                                    )}
-                                                    {isCompleted && (
-                                                      <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full flex items-center gap-1 flex-row-reverse">
-                                                        <Sparkles className="w-3 h-3" /> مكتمل
-                                                      </span>
-                                                    )}
-                                                  </div>
-                                                </div>
-                                              </div>
-                                              <div className={cn(
-                                                "p-3 rounded-xl shadow-sm transition-all shrink-0",
-                                                isCompleted ? "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-500 group-hover:text-white" : "bg-slate-50 text-slate-400 group-hover:bg-indigo-600 group-hover:text-white"
-                                              )}>
-                                                <ChevronRight className="w-6 h-6 rotate-180" />
-                                              </div>
-                                            </div>
-                                            
-                                            {/* Progress Bar */}
-                                            {completionPercentage > 0 && (
-                                              <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1">
-                                                <div 
-                                                  className={cn("h-full transition-all duration-1000", isCompleted ? "bg-emerald-500" : "bg-indigo-600")}
-                                                  style={{ width: `${completionPercentage}%` }}
-                                                />
-                                              </div>
-                                            )}
-                                            
-                                            {/* Per-lesson progress icons */}
-                                            <div className="flex flex-wrap gap-1.5 mt-2 flex-row-reverse">
-                                              {module.lessons.map((l: any, lIdx: number) => {
-                                                const done = !!progress[l.id];
-                                                return (
-                                                  <div 
-                                                    key={l.id} 
-                                                    className={cn(
-                                                      "flex items-center justify-center transition-all",
-                                                      done ? "text-emerald-500" : "text-slate-300"
-                                                    )}
-                                                    title={`${l.title} ${done ? '✓' : ''}`}
-                                                  >
-                                                    {done ? <CheckCircle className="w-4 h-4" /> : <Circle className="w-3.5 h-3.5" />}
-                                                  </div>
-                                                );
-                                              })}
-                                            </div>
-                                          </div>
-                                        );
-                                      })}
-                                    </>
-                                  );
-                                })()}
-                              </div>
-                            </section>
-                          )}
+                              return (
+                                <>
+                                  <div className="flex items-center justify-between flex-row-reverse">
+                                    <h3 className="text-xl font-black text-slate-900">المحتوى التعليمي</h3>
+                                    <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{modulesToShow.length} وحدات</span>
+                                  </div>
 
-                          {/* Direct Modules (if any) */}
-                          {directModules.length > 0 && (
-                            <section className="space-y-6">
-                              <div className="flex items-center justify-between flex-row-reverse text-right">
-                                <h3 className="text-2xl font-black text-slate-900">الوحدات التعليمية</h3>
-                                <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{directModules.length} وحدات</span>
-                              </div>
-                              <div className="grid gap-4">
-                                {directModules.map((module, mIdx) => {
-                                  const completionPercentage = Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100);
-                                  const isCompleted = completionPercentage === 100;
+                                  <div className="grid gap-4">
+                                    {modulesToShow.map((module: any, mIdx: number) => {
+                                      const completionPercentage = Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100);
+                                      const isCompleted = completionPercentage === 100;
+                                      const unitId = `${courseSlug}-u${mIdx + 1}`;
+                                      const unitPath = activeSc 
+                                        ? `${basePath}/${courseSlug}/${activeSc.slug || activeSc.id}/${unitId}`
+                                        : `${basePath}/${courseSlug}/${unitId}`;
 
-                                  return (
-                                    <div 
-                                      key={module.id} 
-                                      className={cn(
-                                        "relative overflow-hidden bg-white rounded-[2rem] p-6 pr-8 border transition-all duration-300 shadow-sm hover:shadow-xl group cursor-pointer flex flex-col gap-4",
-                                        isCompleted ? "border-emerald-200 hover:border-emerald-400" : "border-slate-200 hover:border-indigo-300"
-                                      )}
-                                      onClick={() => {
-                                        setActiveModuleId(module.id);
-                                        const firstLesson = module.lessons[0];
-                                        if (firstLesson) navigate(getLessonPath(null, module, firstLesson));
-                                      }}
-                                    >
-                                      <div className="flex items-center justify-between gap-4 flex-row-reverse">
-                                        <div className="flex items-center gap-6 flex-row-reverse w-full">
+                                      return (
+                                        <Link
+                                          key={module.id}
+                                          to={unitPath}
+                                          className={cn(
+                                            "relative overflow-hidden bg-white rounded-[2rem] p-4 sm:p-6 border transition-all duration-300 shadow-sm hover:shadow-xl hover:-translate-y-1 group cursor-pointer flex flex-row-reverse items-center gap-4 sm:gap-6",
+                                            isCompleted ? "border-emerald-200 hover:border-emerald-400" : "border-slate-200 hover:border-indigo-300"
+                                          )}
+                                          onClick={() => setActiveModuleId(module.id)}
+                                        >
+                                          {/* Icon/Index */}
                                           <div className={cn(
-                                            "w-16 h-16 rounded-2xl flex items-center justify-center font-black shadow-inner border group-hover:scale-110 transition-transform shrink-0 text-xl",
+                                            "w-14 h-14 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center font-black shadow-inner border group-hover:scale-105 transition-transform shrink-0 text-lg sm:text-2xl relative",
                                             isCompleted ? "bg-gradient-to-br from-emerald-50 to-emerald-100 text-emerald-600 border-emerald-200" : "bg-gradient-to-br from-indigo-50 to-slate-50 text-indigo-600 border-indigo-100"
                                           )}>
-                                            {isCompleted ? <CheckCircle className="w-8 h-8" /> : String(mIdx + 1).padStart(2, '0')}
+                                            {isCompleted ? <CheckCircle className="w-8 h-8 sm:w-10 sm:h-10" /> : String(mIdx + 1).padStart(2, '0')}
+                                            <div className={cn(
+                                              "absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white",
+                                              isCompleted ? "bg-emerald-500" : completionPercentage > 0 ? "bg-indigo-500 animate-pulse" : "bg-slate-300"
+                                            )} />
                                           </div>
-                                          <div className="space-y-2 text-right flex-1">
-                                            <h4 className={cn(
-                                              "font-extrabold text-lg transition-colors leading-tight line-clamp-2",
-                                              isCompleted ? "text-emerald-950 group-hover:text-emerald-700" : "text-slate-900 group-hover:text-indigo-600"
-                                            )}>{module.title}</h4>
+
+                                          {/* Content */}
+                                          <div className="flex flex-col flex-grow text-right space-y-2 min-w-0">
+                                            <div className="flex flex-col gap-1">
+                                              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{unitId.toUpperCase()} • وحدة تعليمية</span>
+                                              <h4 className={cn(
+                                                "font-black text-base sm:text-xl transition-colors leading-tight line-clamp-2",
+                                                isCompleted ? "text-emerald-950 group-hover:text-emerald-700" : "text-slate-900 group-hover:text-indigo-600"
+                                              )}>{module.title}</h4>
+                                            </div>
+
                                             <div className="flex items-center gap-3 flex-row-reverse flex-wrap">
-                                              <span className="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full flex items-center gap-1 flex-row-reverse">
-                                                <List className="w-3 h-3" /> {module.lessons.length} دروس
+                                              <span className="text-xs font-bold text-slate-500 bg-slate-50 px-3 py-1 rounded-full flex items-center gap-1.5 flex-row-reverse border border-slate-100">
+                                                <List className="w-3.5 h-3.5" /> {module.lessons.length} دروس
                                               </span>
                                               {completionPercentage > 0 && !isCompleted && (
-                                                <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
-                                                  جاري التعلم {completionPercentage}%
+                                                <span className="text-xs font-black text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100">
+                                                  منجز {completionPercentage}%
                                                 </span>
                                               )}
                                               {isCompleted && (
-                                                <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full flex items-center gap-1 flex-row-reverse">
-                                                  <Sparkles className="w-3 h-3" /> مكتمل
+                                                <span className="text-xs font-black text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full flex items-center gap-1.5 flex-row-reverse border border-emerald-100">
+                                                  <Sparkles className="w-3.5 h-3.5" /> مكتمل
                                                 </span>
                                               )}
                                             </div>
-                                          </div>
-                                        </div>
-                                        <div className={cn(
-                                          "p-3 rounded-xl shadow-sm transition-all shrink-0",
-                                          isCompleted ? "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-500 group-hover:text-white" : "bg-slate-50 text-slate-400 group-hover:bg-indigo-600 group-hover:text-white"
-                                        )}>
-                                          <ChevronRight className="w-6 h-6 rotate-180" />
-                                        </div>
-                                      </div>
-                                      
-                                      {/* Progress Bar */}
-                                      {completionPercentage > 0 && (
-                                        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1">
-                                          <div 
-                                            className={cn("h-full transition-all duration-1000", isCompleted ? "bg-emerald-500" : "bg-indigo-600")}
-                                            style={{ width: `${completionPercentage}%` }}
-                                          />
-                                        </div>
-                                      )}
-                                      
-                                      {/* Per-lesson progress icons */}
-                                      <div className="flex flex-wrap gap-1.5 mt-2 flex-row-reverse">
-                                        {module.lessons.map((l: any, lIdx: number) => {
-                                          const done = !!progress[l.id];
-                                          return (
-                                            <div 
-                                              key={l.id} 
-                                              className={cn(
-                                                "flex items-center justify-center transition-all",
-                                                done ? "text-emerald-500" : "text-slate-300"
-                                              )}
-                                              title={`${l.title} ${done ? '✓' : ''}`}
-                                            >
-                                              {done ? <CheckCircle className="w-4 h-4" /> : <Circle className="w-3.5 h-3.5" />}
+
+                                            {/* Progress Bar */}
+                                            <div className="w-full h-1.5 sm:h-2 bg-slate-100 rounded-full overflow-hidden mt-1">
+                                              <motion.div 
+                                                initial={{ width: 0 }}
+                                                animate={{ width: `${completionPercentage}%` }}
+                                                className={cn("h-full transition-all duration-1000", isCompleted ? "bg-emerald-500" : "bg-indigo-600")}
+                                              />
                                             </div>
-                                          );
-                                        })}
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </section>
-                          )}
+                                          </div>
+
+                                          {/* Action Arrow */}
+                                          <div className={cn(
+                                            "p-2 sm:p-4 rounded-2xl shadow-sm transition-all shrink-0 border",
+                                            isCompleted ? "bg-emerald-50 text-emerald-600 border-emerald-100 group-hover:bg-emerald-500 group-hover:text-white" : "bg-slate-50 text-slate-400 border-slate-100 group-hover:bg-indigo-600 group-hover:text-white"
+                                          )}>
+                                            <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6 rotate-180" />
+                                          </div>
+                                        </Link>
+                                      );
+                                    })}
+                                  </div>
+                                </>
+                              );
+                            })()}
+                          </div>
                         </motion.div>
                       ) : (
                         <motion.div 
@@ -1089,271 +1023,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                   </div>
                 )}
 
-                {!['course', 'lesson', 'unit'].includes(viewLevel) && (
-                  <div className="space-y-6">
-
-                    {viewLevel === 'lesson' && (
-                      <div className="flex flex-col gap-4">
-                            <div className="flex items-center gap-2 flex-wrap flex-row-reverse">
-                              <span className={cn(
-                                "px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest",
-                                isStudyMode ? "bg-indigo-600/20 text-indigo-400" : "bg-indigo-50 text-indigo-600"
-                              )}>
-                                {{
-                                  course: 'الدورة',
-                                  subcourse: 'المسار',
-                                  unit: 'الوحدة',
-                                  lesson: 'الدرس'
-                                }[viewLevel] || viewLevel}
-                              </span>
-                              {selectedLesson && progress[selectedLesson.id] && (
-                                <span className="flex items-center gap-1 bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest">
-                                  <CheckCircle className="w-3 h-3" /> مكتمل
-                                </span>
-                              )}
-                            </div>
-                            <h2 className={cn(
-                              "text-xl sm:text-2xl lg:text-4xl font-black text-right leading-tight",
-                              isStudyMode ? "text-white" : "text-slate-900"
-                            )}>
-                              {selectedLesson?.title || selectedModule?.title || selectedSubCourse?.title}
-                            </h2>
-                      </div>
-                    )}
-
-                    <div className={cn(
-                      "tab-bar border mb-6 sm:mb-8 transition-colors duration-500 w-full sm:w-fit",
-                      isStudyMode ? "bg-slate-900 border-slate-800" : "bg-slate-50/80 border-slate-200/60"
-                    )} dir="rtl">
-                       {[
-                        { id: 'content', label: 'المحتوى', icon: Book },
-                        ...(['unit', 'lesson'].includes(viewLevel) ? [{ id: 'book-questions', label: 'أسئلة الكتاب', icon: HelpCircle }] : []),
-                        ...(viewLevel === 'lesson' ? [{ id: 'quiz', label: 'تدريب', icon: HelpCircle }] : []),
-                        ...(viewLevel === 'lesson' ? [{ id: 'notes', label: 'ملاحظات', icon: FileText }] : []),
-                        ...(isAdmin && ['unit', 'lesson'].includes(viewLevel) ? [{ id: 'manage', label: 'إعدادات', icon: SettingsIcon }] : [])
-                      ].map((tab: any) => (
-                        <button
-                          key={tab.id}
-                          onClick={() => setActiveTab(tab.id as any)}
-                          className={cn(
-                            "tab-item",
-                            activeTab === tab.id 
-                              ? (isStudyMode ? "bg-[var(--brand-ocean)] text-white shadow-lg shadow-sky-900/30" : "bg-[var(--brand-ocean)] text-white shadow-md shadow-sky-200/50") 
-                              : (isStudyMode ? "text-slate-500 hover:text-slate-300 hover:bg-white/5" : "text-slate-500 hover:text-slate-700 hover:bg-white/70")
-                          )}
-                        >
-                          <tab.icon className="w-4 h-4" />
-                          <span>{tab.label}</span>
-                        </button>
-                      ))}
-                    </div>
-
-                    <AnimatePresence mode="wait">
-                      <motion.div
-                        key={`${selectedLesson?.id || selectedModule?.id || selectedSubCourse?.id || course?.id}-${activeTab}`}
-                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}
-                        className="markdown-container"
-                      >
-                        {activeTab === 'content' && (
-                          <LearningContent 
-                            targetId={selectedLesson?.id || selectedModule?.id || selectedSubCourse?.id || course?.id || ''} 
-                            targetType={viewLevel}
-                            unitIndex={selectedModule ? allModules.indexOf(selectedModule) : undefined}
-                            lessonIndex={selectedLesson && selectedModule ? selectedModule.lessons.findIndex(l => l.id === selectedLesson.id) : undefined}
-                            isCompleted={selectedLesson ? !!progress[selectedLesson.id] : false}
-                            onComplete={(score) => selectedLesson && toggleLessonCompletion(selectedLesson.id, score)}
-                            permissions={permissions}
-                            courseId={course?.id}
-                            subCourseSlug={subCourseSlug}
-                            lessonSlug={lessonSlug}
-                            htmlPath={selectedLesson?.metadata?.html_path}
-                          />
-                        )}
-
-                        {viewLevel === 'subcourse' && activeTab === 'content' && selectedSubCourse?.modules?.length > 0 && (
-                          <div className="mt-12 space-y-6 pt-8 border-t-2 border-slate-100">
-                            <h3 className="text-2xl font-black text-slate-900 text-right">الوحدات في هذا المسار</h3>
-                            <div className="grid gap-4">
-                              {selectedSubCourse.modules.map((module: any, mIdx: number) => (
-                                <div key={module.id} className="bg-white rounded-3xl p-6 border border-slate-200 hover:border-indigo-300 transition-all shadow-sm hover:shadow-md group cursor-pointer" onClick={() => {
-                                      setActiveModuleId(module.id);
-                                      const firstLesson = module.lessons?.[0];
-                                      if (firstLesson) navigate(getLessonPath(selectedSubCourse, module, firstLesson));
-                                    }}>
-                                  <div className="flex items-start justify-between gap-4 flex-row-reverse">
-                                    <div className="flex gap-4 items-center flex-row-reverse">
-                                      <div className="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 font-black shadow-sm group-hover:scale-110 transition-transform">
-                                        {mIdx + 1}
-                                      </div>
-                                      <div className="space-y-1 text-right">
-                                        <h4 className="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">{module.title}</h4>
-                                        <div className="flex items-center gap-3 flex-row-reverse">
-                                          <span className="text-xs font-medium text-slate-500">{module.lessons?.length || 0} دروس</span>
-                                          {module.lessons?.length > 0 && (
-                                            <>
-                                              <div className="w-1 h-1 bg-slate-300 rounded-full" />
-                                              <span className="text-xs font-bold text-indigo-600">
-                                                منجز {Math.round((module.lessons.filter((l: any) => progress[l.id]).length / module.lessons.length) * 100)}%
-                                              </span>
-                                            </>
-                                          )}
-                                        </div>
-                                      </div>
-                                    </div>
-                                    <div className="p-3 bg-slate-50 rounded-xl shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all text-slate-400 group-hover:shadow-md shrink-0">
-                                      <ChevronRight className="w-5 h-5 rotate-180" />
-                                    </div>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {viewLevel === 'unit' && activeTab === 'content' && selectedModule?.lessons?.length > 0 && (
-                          <div className="mt-12 space-y-6 pt-8 border-t-2 border-slate-100">
-                            <h3 className="text-2xl font-black text-slate-900 text-right">دروس هذه الوحدة</h3>
-                            <div className="grid gap-4">
-                              {selectedModule.lessons.map((lesson: any, lIdx: number) => (
-                                <Link 
-                                  key={lesson.id}
-                                  to={getLessonPath(selectedSubCourse, selectedModule, lesson)}
-                                  className="bg-white rounded-3xl p-6 border border-slate-200 hover:border-indigo-300 transition-all shadow-sm hover:shadow-md group flex items-start justify-between gap-4 flex-row-reverse"
-                                >
-                                  <div className="flex gap-4 items-center flex-row-reverse">
-                                    <div className={cn(
-                                      "w-14 h-14 rounded-2xl flex items-center justify-center font-black shadow-sm transition-transform group-hover:scale-110",
-                                      progress[lesson.id] ? "bg-emerald-100 text-emerald-600" : "bg-indigo-50 text-indigo-600"
-                                    )}>
-                                      {progress[lesson.id] ? <CheckCircle className="w-6 h-6" /> : lIdx + 1}
-                                    </div>
-                                    <div className="space-y-1 text-right">
-                                      <h4 className="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">{lesson.title}</h4>
-                                    </div>
-                                  </div>
-                                  <div className="p-3 bg-slate-50 rounded-xl shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all text-slate-400 group-hover:shadow-md">
-                                    <ChevronRight className="w-5 h-5 rotate-180" />
-                                  </div>
-                                </Link>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {viewLevel === 'lesson' && activeTab === 'quiz' && selectedLesson && <QuizViewer targetId={selectedLesson.id} targetType="lesson" />}
-                        {viewLevel === 'lesson' && activeTab === 'book-questions' && selectedLesson && <BookQuestionsViewer targetId={selectedLesson.id} targetType="lesson" />}
-                        {viewLevel === 'unit' && activeTab === 'book-questions' && selectedModule && <BookQuestionsViewer targetId={selectedModule.id} targetType="unit" />}
-                        {viewLevel === 'lesson' && activeTab === 'notes' && selectedLesson && <NoteSection targetId={selectedLesson.id} targetType="lesson" />}
-                        {['unit', 'lesson'].includes(viewLevel) && activeTab === 'manage' && isAdmin && (selectedLesson || selectedModule) && (
-                          <div className="space-y-6 sm:space-y-8 animate-slide-up">
-                            {/* AI Content Generation Card */}
-                            <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[var(--brand-ocean)]/20 bg-gradient-to-br from-[var(--brand-navy-deep)] via-[var(--brand-navy-mid)] to-[var(--brand-ocean-deeper)] p-6 sm:p-8 text-white">
-                              <div className="absolute top-0 left-0 w-40 h-40 bg-[var(--brand-ocean)]/10 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
-                              <div className="absolute bottom-0 right-0 w-32 h-32 bg-[var(--brand-gold)]/8 rounded-full blur-2xl translate-x-1/4 translate-y-1/4" />
-                              <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6 flex-row-reverse text-right">
-                                <div className="flex items-start gap-4 flex-row-reverse">
-                                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/10 backdrop-blur-sm flex items-center justify-center shrink-0 border border-white/10">
-                                    <Sparkles className="w-6 h-6 sm:w-7 sm:h-7 text-[var(--brand-gold)]" />
-                                  </div>
-                                  <div>
-                                    <h3 className="text-lg sm:text-xl font-black mb-1">الذكاء الاصطناعي لتوليد المحتوى</h3>
-                                    <p className="text-sm text-sky-200/80 leading-relaxed">قم بتوليد اختبارات، شرائح، ألعاب، أو نصوص تفاعلية لهذا {viewLevel === 'lesson' ? 'الدرس' : 'الوحدة'}.</p>
-                                  </div>
-                                </div>
-                                <button 
-                                  onClick={() => setShowAIGenerator(true)}
-                                  className="bg-white hover:bg-sky-50 text-[var(--brand-navy-deep)] px-6 py-3 rounded-xl font-black shadow-lg shadow-black/20 transition-all flex items-center gap-2 shrink-0 text-sm"
-                                >
-                                  <Sparkles className="w-5 h-5 text-[var(--brand-ocean)]" />
-                                  توليد محتوى
-                                </button>
-                              </div>
-                            </div>
-                            
-                            {viewLevel === 'lesson' && selectedLesson && (
-                              <>
-                                <div className="bg-white p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm">
-                                  <div className="flex items-center gap-3 mb-4 flex-row-reverse text-right">
-                                    <div className="w-10 h-10 rounded-xl bg-sky-50 flex items-center justify-center">
-                                      <SettingsIcon className="w-5 h-5 text-[var(--brand-ocean)]" />
-                                    </div>
-                                    <h3 className="text-lg font-black text-slate-900">إعدادات المحرك التكيفي</h3>
-                                  </div>
-                                  <LessonAdaptiveEditor lessonId={selectedLesson.id} tenantId={activeTenant?.id || ''} />
-                                </div>
-                                <div className="bg-white p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm">
-                                  <div className="flex items-center gap-3 mb-4 flex-row-reverse text-right">
-                                    <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
-                                      <HelpCircle className="w-5 h-5 text-amber-600" />
-                                    </div>
-                                    <h3 className="text-lg font-black text-slate-900">إدارة اختبارات الدرس</h3>
-                                  </div>
-                                  <QuizManager targetId={selectedLesson.id} targetType="lesson" />
-                                </div>
-                              </>
-                            )}
-                          </div>
-                        )}
-                      </motion.div>
-                    </AnimatePresence>
-                  </div>
-                )}
-
-                {/* Sticky Mobile Nav Footer */}
-                {viewLevel === 'lesson' && (
-                  <div className={cn(
-                    "flex items-center justify-between py-6 md:py-12 border-t sticky bottom-0 z-10 transition-colors duration-500 flex-row-reverse",
-                    isStudyMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-100"
-                  )} dir="rtl">
-                    <button
-                      onClick={() => {
-                        const idx = allLessons.findIndex(l => l.id === selectedLesson.id);
-                        if (idx > 0) {
-                           const prevLesson = allLessons[idx - 1];
-                           const prevModule = allModules.find(m => m.lessons.some((l: any) => l.id === prevLesson.id));
-                           const prevSubCourse = subCourses.find(sc => sc.modules.some((m: any) => m.id === prevModule?.id));
-                           navigate(getLessonPath(prevSubCourse, prevModule, prevLesson));
-                        }
-                      }}
-                      disabled={allLessons.findIndex(l => l.id === selectedLesson?.id) === 0}
-                      className={cn(
-                        "flex items-center gap-2 disabled:opacity-20 font-bold transition-all p-4 -mr-4 flex-row-reverse",
-                        isStudyMode ? "text-slate-400 hover:text-white" : "text-slate-400 hover:text-slate-900"
-                      )}
-                    >
-                      <ChevronLeft className="w-6 h-6 rotate-180" />
-                      <span className="text-sm">السابق</span>
-                    </button>
-                    
-                    <button
-                      onClick={async () => {
-                        if (!user || !selectedLesson || !activeTenant) return;
-                        const nextId = await adaptiveEngine.getNextLesson(user.id, selectedLesson.id, activeTenant.id);
-                        if (nextId) {
-                           const nl = allLessons.find(l => l.id === nextId);
-                           const nm = allModules.find(m => m.lessons.some((l: any) => l.id === nextId));
-                           const nsc = subCourses.find(sc => sc.modules.some((m: any) => m.id === nm?.id));
-                           navigate(getLessonPath(nsc, nm, nl));
-                           setActiveTab('content');
-                        } else {
-                          const idx = allLessons.findIndex(l => l.id === selectedLesson.id);
-                          if (idx < allLessons.length - 1) {
-                             const nl = allLessons[idx + 1];
-                             const nm = allModules.find(m => m.lessons.some((l: any) => l.id === nl.id));
-                             const nsc = subCourses.find(sc => sc.modules.some((m: any) => m.id === nm?.id));
-                             navigate(getLessonPath(nsc, nm, nl));
-                             setActiveTab('content');
-                          }
-                        }
-                      }}
-                      disabled={allLessons.findIndex(l => l.id === selectedLesson?.id) === allLessons.length - 1}
-                      className="px-8 py-3 bg-indigo-600 text-white rounded-2xl font-bold hover:bg-slate-800 disabled:opacity-20 transition-all shadow-xl shadow-indigo-900/40 flex items-center gap-2 flex-row-reverse"
-                    >
-                      <span>التالي</span>
-                      <ChevronRight className="w-5 h-5 rotate-180" />
-                    </button>
-                  </div>
-                )}
+                {/* Legacy Content Rendering Removed - Handled by ModuleViewer or Syllabus Tab */}
               </>
             ) : (
                <div className="py-20 text-center space-y-6">
@@ -1369,6 +1039,36 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
             )}
           </div>
         </main>
+
+        {/* Resume FAB - Best UX Skill: Quick Resume */}
+        <AnimatePresence>
+          {globalProgressPercent > 0 && globalProgressPercent < 100 && viewLevel !== 'lesson' && (
+            <motion.button
+              initial={{ y: 100, opacity: 0, x: '-50%' }}
+              animate={{ y: 0, opacity: 1, x: '-50%' }}
+              exit={{ y: 100, opacity: 0, x: '-50%' }}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => {
+                const nextLesson = allLessons.find(l => !progress[l.id]);
+                if (nextLesson) {
+                  const module = allModules.find(m => m.lessons.some((l: any) => l.id === nextLesson.id));
+                  const sc = subCourses.find(sc => sc.modules.some((m: any) => m.id === module?.id));
+                  navigate(getLessonPath(sc, module, nextLesson));
+                }
+              }}
+              className="fixed bottom-6 sm:bottom-10 left-1/2 z-50 bg-indigo-600 text-white px-6 sm:px-10 py-3 sm:py-5 rounded-full font-black shadow-[0_20px_50px_rgba(79,70,229,0.4)] flex items-center gap-3 border border-indigo-400/30 backdrop-blur-sm group"
+            >
+              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-white/20 rounded-full flex items-center justify-center group-hover:bg-white/30 transition-colors">
+                <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current rotate-180" />
+              </div>
+              <div className="flex flex-col items-start leading-tight">
+                <span className="text-[10px] sm:text-xs opacity-80 font-bold uppercase tracking-widest">متابعة التعلم</span>
+                <span className="text-sm sm:text-lg">{globalProgressPercent}% منجز</span>
+              </div>
+            </motion.button>
+          )}
+        </AnimatePresence>
       </div>
       
       <AnimatePresence>
