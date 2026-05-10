@@ -481,8 +481,7 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
     if (mediaActivities.length > 0)
       t.push({ id: 'media', emoji: '🎬', label: 'الوسائط', count: mediaActivities.length });
 
-    // Comments: always visible
-    t.push({ id: 'comments', emoji: '💬', label: 'التعليقات', count: comments.length || undefined });
+    // Comments: removed from tabs as they are now at the bottom
     
     // Lessons: append at the end if content exists (only in unit context)
     if (hasContent && !lesson && allLessons.length > 1) {
@@ -1397,41 +1396,6 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
           )}
 
           {/* COMMENTS TAB */}
-            {activeTab === 'comments' && (
-              <div className="mv-comments-wrap">
-                {/* Input */}
-              <div className="mv-comment-input-row">
-                <div className="mv-comment-avatar mv-comment-avatar--me">
-                  {(user?.email?.[0] || 'أ').toUpperCase()}
-                </div>
-                <input
-                  className="mv-comment-input"
-                  placeholder="أضف تعليقاً أو اطرح سؤالاً..."
-                  value={commentInput}
-                  onChange={e => setCommentInput(e.target.value)}
-                  onKeyDown={e => e.key === 'Enter' && handleAddComment()}
-                />
-                <button className="mv-comment-send" onClick={handleAddComment} aria-label="إرسال">
-                  <Send size={16} />
-                </button>
-              </div>
-              {/* Comments list */}
-              <div className="mv-comments-list">
-                {comments.map(c => (
-                  <div key={c.id} className="mv-comment-card">
-                    <div className="mv-comment-avatar">{c.initials}</div>
-                    <div className="mv-comment-body">
-                      <div className="mv-comment-header">
-                        <span className="mv-comment-author">{c.author}</span>
-                        <span className="mv-comment-time">{c.time}</span>
-                      </div>
-                      <p className="mv-comment-text">{c.text}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              </div>
-            )}
 
             {/* LESSONS TAB */}
             {activeTab === 'lessons' && (
@@ -1584,6 +1548,50 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
             </button>
           </div>
         )}
+
+        {/* ── Comments Section (Persistent at bottom) ── */}
+        <section className="mv-comments-persistent-section">
+          <div className="mv-comments-persistent-header">
+            <MessageCircle size={20} />
+            <span className="mv-comments-persistent-title">مناقشة الدرس</span>
+            <span className="mv-comments-count-tag">{comments.length} تعليقات</span>
+          </div>
+
+          <div className="mv-comments-wrap">
+            {/* Input */}
+            <div className="mv-comment-input-row">
+              <div className="mv-comment-avatar mv-comment-avatar--me">
+                {(user?.email?.[0] || 'أ').toUpperCase()}
+              </div>
+              <input
+                className="mv-comment-input"
+                placeholder="أضف تعليقاً أو اطرح سؤالاً..."
+                value={commentInput}
+                onChange={e => setCommentInput(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && handleAddComment()}
+              />
+              <button className="mv-comment-send" onClick={handleAddComment} aria-label="إرسال">
+                <Send size={16} />
+              </button>
+            </div>
+
+            {/* Comments list */}
+            <div className="mv-comments-list">
+              {comments.map(c => (
+                <div key={c.id} className="mv-comment-card">
+                  <div className="mv-comment-avatar">{c.initials}</div>
+                  <div className="mv-comment-body">
+                    <div className="mv-comment-header">
+                      <span className="mv-comment-author">{c.author}</span>
+                      <span className="mv-comment-time">{c.time}</span>
+                    </div>
+                    <p className="mv-comment-text">{c.text}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* ── AI Overlay + Panel ────────────────────────────────── */}

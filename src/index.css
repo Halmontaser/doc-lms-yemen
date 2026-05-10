@@ -1811,6 +1811,54 @@ a, button, input, select, textarea {
 .mv-comment-time { font-size: 11px; color: #94a3b8; }
 .mv-comment-text { font-size: 13px; color: #475569; margin-top: 3px; line-height: 1.6; }
 
+/* ── Persistent Comments Section (at bottom) ── */
+.mv-comments-persistent-section {
+  margin-top: 40px;
+  padding-top: 32px;
+  border-top: 2px solid #e2e8f0;
+  background: #f8fafc;
+  border-radius: 32px 32px 0 0;
+}
+
+.mv-comments-persistent-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 24px 20px;
+  color: #1e293b;
+}
+
+.mv-comments-persistent-title {
+  font-size: 18px;
+  font-weight: 800;
+  flex: 1;
+}
+
+.mv-comments-count-tag {
+  font-size: 11px;
+  font-weight: 700;
+  background: #fff;
+  padding: 4px 12px;
+  border-radius: 20px;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+}
+
+.mv-comments-persistent-section .mv-comments-wrap {
+  padding: 0 20px 40px;
+}
+
+.mv-comments-persistent-section .mv-comment-input-row {
+  margin-bottom: 24px;
+  background: #fff;
+  border-color: #cbd5e1;
+}
+
+.mv-comments-persistent-section .mv-comment-card {
+  background: #fff;
+  border-color: #e2e8f0;
+}
+
 /* ── Lessons List ── */
 .mv-lessons-wrap { padding: 12px; }
 .mv-lessons-header {
