@@ -286,28 +286,28 @@ export const SocialHub: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-12">
+    <div className="max-w-4xl mx-auto space-y-6 pb-12 text-right" dir="rtl">
       {/* Header & Tabs */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 flex-row-reverse">
         <div>
-          <h2 className="text-2xl font-black text-slate-900">Community Hub</h2>
-          <p className="text-slate-500 font-medium text-sm">Connect, share resources, and stay updated.</p>
+          <h2 className="text-2xl font-black text-slate-900">منتدى المجتمع والطلاب</h2>
+          <p className="text-slate-500 font-medium text-sm">تواصل مع زملائك، شارك الموارد التعليمية المتميزة وكن على اطلاع دائم بآخر المستجدات.</p>
         </div>
         <button 
           onClick={() => setIsCreateModalOpen(true)}
           className="bg-indigo-600 text-white px-6 py-2.5 rounded-2xl font-bold flex items-center gap-2 hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
         >
           <Plus className="w-5 h-5" />
-          Share Something
+          مشاركة منشور جديد
         </button>
       </div>
 
       <div className="flex bg-white p-1 rounded-2xl border border-slate-200 w-fit overflow-x-auto">
         {[
-          { id: 'feed', icon: MessageSquare, label: 'Feed' },
-          { id: 'resources', icon: BookOpen, label: 'Resources' },
-          { id: 'news', icon: Newspaper, label: 'News' },
-          { id: 'friends', icon: Users, label: 'Friends' }
+          { id: 'feed', icon: MessageSquare, label: 'المنشورات العامة' },
+          { id: 'resources', icon: BookOpen, label: 'المصادر والروابط' },
+          { id: 'news', icon: Newspaper, label: 'أخبار وإعلانات' },
+          { id: 'friends', icon: Users, label: 'الأصدقاء والمتابعة' }
         ].map(tab => (
           <button
             key={tab.id}
@@ -329,11 +329,11 @@ export const SocialHub: React.FC = () => {
           <div className="space-y-4">
             {[1, 2, 3].map(i => (
               <div key={i} className="bg-white p-6 rounded-3xl border border-slate-100 animate-pulse space-y-4">
-                <div className="flex gap-4">
+                <div className="flex gap-4 flex-row-reverse">
                   <div className="w-12 h-12 bg-slate-100 rounded-full" />
-                  <div className="space-y-2 flex-1">
-                    <div className="h-4 bg-slate-100 rounded w-1/4" />
-                    <div className="h-3 bg-slate-50 rounded w-1/6" />
+                  <div className="space-y-2 flex-1 text-right">
+                    <div className="h-4 bg-slate-100 rounded w-1/4 mr-0 ml-auto" />
+                    <div className="h-3 bg-slate-50 rounded w-1/6 mr-0 ml-auto" />
                   </div>
                 </div>
                 <div className="h-20 bg-slate-50 rounded-2xl" />
@@ -343,42 +343,43 @@ export const SocialHub: React.FC = () => {
         ) : activeTab === 'friends' ? (
           <div className="space-y-6">
             <div className="bg-white p-6 rounded-3xl border border-slate-200">
-              <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
+              <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2 flex-row-reverse">
                 <Users className="w-5 h-5 text-indigo-600" />
-                Find New Connections
+                <span>البحث عن أصدقاء جدد</span>
               </h3>
               <div className="relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Search by name..."
+                  placeholder="ابحث باسم الطالب..."
                   value={userSearch}
                   onChange={(e) => {
                     setUserSearch(e.target.value);
                     searchUsers(e.target.value);
                   }}
-                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                  className="w-full pr-12 pl-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-right"
+                  dir="rtl"
                 />
               </div>
 
               {searchResults.length > 0 && (
                 <div className="mt-4 space-y-2 border-t border-slate-100 pt-4">
                   {searchResults.map(u => (
-                    <div key={u.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                      <div className="flex items-center gap-3">
+                    <div key={u.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-2xl border border-slate-100 flex-row-reverse">
+                      <div className="flex items-center gap-3 flex-row-reverse">
                         <div className="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold overflow-hidden">
                           {u.avatar_url ? <img src={u.avatar_url} className="w-full h-full object-cover" /> : u.full_name?.[0]}
                         </div>
-                        <div>
+                        <div className="text-right">
                           <p className="font-bold text-slate-900 text-sm">{u.full_name}</p>
-                          <p className="text-xs text-slate-500 uppercase font-black tracking-widest">{u.role}</p>
+                          <p className="text-xs text-slate-500 uppercase font-black tracking-widest">{u.role === 'student' ? 'طالب' : u.role === 'teacher' ? 'معلم' : 'ولي أمر'}</p>
                         </div>
                       </div>
                       <button 
                         onClick={() => sendFriendRequest(u.id)}
                         className="bg-indigo-600 text-white px-4 py-1.5 rounded-xl text-xs font-bold hover:bg-indigo-700 transition-all shadow-sm"
                       >
-                        Add Friend
+                        طلب صداقة
                       </button>
                     </div>
                   ))}
@@ -388,23 +389,23 @@ export const SocialHub: React.FC = () => {
 
             {requests.length > 0 && (
               <div className="bg-amber-50/30 p-6 rounded-3xl border border-amber-200/50">
-                <h3 className="font-bold text-amber-900 mb-4 flex items-center gap-2 text-sm italic">
-                  Friend Requests ({requests.length})
+                <h3 className="font-bold text-amber-900 mb-4 flex items-center gap-2 text-sm italic flex-row-reverse">
+                  <span>طلبات الصداقة الواردة ({requests.length})</span>
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {requests.map(r => (
-                    <div key={r.id} className="bg-white p-4 rounded-2xl border border-amber-200 flex items-center justify-between shadow-sm">
-                      <div className="flex items-center gap-3">
+                    <div key={r.id} className="bg-white p-4 rounded-2xl border border-amber-200 flex items-center justify-between shadow-sm flex-row-reverse">
+                      <div className="flex items-center gap-3 flex-row-reverse">
                         <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center text-amber-600 font-bold">
                           {r.profiles?.full_name?.[0]}
                         </div>
-                        <p className="font-bold text-slate-900 text-sm">{r.profiles?.full_name}</p>
+                        <p className="font-bold text-slate-900 text-sm text-right">{r.profiles?.full_name}</p>
                       </div>
                       <button 
                         onClick={() => acceptRequest(r.id)}
                         className="bg-emerald-600 text-white px-4 py-1.5 rounded-xl text-xs font-bold hover:bg-emerald-700 transition-all"
                       >
-                        Accept
+                        قبول الطلب
                       </button>
                     </div>
                   ))}
@@ -413,11 +414,11 @@ export const SocialHub: React.FC = () => {
             )}
 
             <div className="bg-white p-6 rounded-3xl border border-slate-200">
-              <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
-                My Connections ({friends.length})
+              <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2 flex-row-reverse">
+                <span>قائمة أصدقائي ({friends.length})</span>
               </h3>
               {friends.length === 0 ? (
-                <p className="text-center py-8 text-slate-400 text-sm italic">No connections yet. Start searching above!</p>
+                <p className="text-center py-8 text-slate-400 text-sm italic">لا يوجد أصدقاء مضافون بعد. ابدأ بالبحث في الأعلى وإضافتهم!</p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {friends.map(f => {
@@ -426,8 +427,8 @@ export const SocialHub: React.FC = () => {
                       <div key={f.id} className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex flex-col items-center text-center group hover:bg-white hover:shadow-md transition-all relative">
                         <button 
                           onClick={() => removeFriend(f.id)}
-                          className="absolute top-2 right-2 p-1.5 bg-red-50 text-red-600 rounded-lg opacity-0 group-hover:opacity-100 transition-all hover:bg-red-100"
-                          title="Remove Connection"
+                          className="absolute top-2 left-2 p-1.5 bg-red-50 text-red-600 rounded-lg opacity-0 group-hover:opacity-100 transition-all hover:bg-red-100"
+                          title="إلغاء الصداقة"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -439,7 +440,7 @@ export const SocialHub: React.FC = () => {
                           )}
                         </div>
                         <h4 className="font-bold text-slate-900 truncate w-full">{f.profiles?.full_name}</h4>
-                        <p className="text-[10px] text-slate-400 uppercase font-black tracking-widest mt-1">Connection</p>
+                        <p className="text-[10px] text-slate-400 uppercase font-black tracking-widest mt-1">صديق متصل</p>
                       </div>
                     );
                   })}
@@ -450,8 +451,8 @@ export const SocialHub: React.FC = () => {
         ) : posts.length === 0 ? (
           <div className="bg-white p-12 rounded-3xl border border-slate-200 text-center">
             <MessageSquare className="w-12 h-12 text-slate-200 mx-auto mb-4" />
-            <h3 className="text-xl font-bold text-slate-900">No posts yet</h3>
-            <p className="text-slate-500 mt-2">Beb the first to share something with the community!</p>
+            <h3 className="text-xl font-bold text-slate-900">لا توجد منشورات حتى الآن</h3>
+            <p className="text-slate-500 mt-2">كن أول من يشارك فكرة أو مصدراً تعليمياً مع مجتمع الطلاب!</p>
           </div>
         ) : (
           posts.map((post) => (
@@ -462,8 +463,8 @@ export const SocialHub: React.FC = () => {
               className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden"
             >
               {/* Post Header */}
-              <div className="p-6 flex items-start justify-between">
-                <div className="flex items-center gap-4">
+              <div className="p-6 flex items-start justify-between flex-row-reverse">
+                <div className="flex items-center gap-4 flex-row-reverse">
                   <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 font-bold overflow-hidden border border-slate-100">
                     {post.author_avatar ? (
                       <img src={post.author_avatar} alt={post.author_name} className="w-full h-full object-cover" />
@@ -471,17 +472,17 @@ export const SocialHub: React.FC = () => {
                       <UserCircle className="w-6 h-6" />
                     )}
                   </div>
-                  <div>
-                    <h4 className="font-bold text-slate-900 flex items-center gap-2">
-                      {post.author_name || 'Anonymous'}
+                  <div className="text-right">
+                    <h4 className="font-bold text-slate-900 flex items-center gap-2 flex-row-reverse">
+                      <span>{post.author_name || 'طالب مجهول'}</span>
                       {post.type === 'resource' && (
-                        <span className="px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-full text-[10px] uppercase font-black tracking-widest leading-none">Resource</span>
+                        <span className="px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-full text-[10px] uppercase font-black tracking-widest leading-none">مصدر تعليمي</span>
                       )}
                       {post.type === 'news' && (
-                        <span className="px-2 py-0.5 bg-amber-50 text-amber-600 rounded-full text-[10px] uppercase font-black tracking-widest leading-none">News</span>
+                        <span className="px-2 py-0.5 bg-amber-50 text-amber-600 rounded-full text-[10px] uppercase font-black tracking-widest leading-none">إعلان رسمي</span>
                       )}
                     </h4>
-                    <div className="flex items-center gap-2 text-xs text-slate-400 font-medium">
+                    <div className="flex items-center gap-2 text-xs text-slate-400 font-medium flex-row-reverse">
                       <span>{formatRelativeTime(post.created_at)}</span>
                       <span>•</span>
                       {post.is_public ? <Globe className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
@@ -494,25 +495,25 @@ export const SocialHub: React.FC = () => {
               </div>
 
               {/* Post Content */}
-              <div className="px-6 pb-6">
+              <div className="px-6 pb-6 text-right">
                 <p className="text-slate-800 whitespace-pre-wrap leading-relaxed">{post.content}</p>
                 {post.metadata?.link && (
                   <a 
                     href={post.metadata.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-4 flex items-center gap-4 p-4 bg-emerald-50/50 border border-emerald-100 rounded-2xl group hover:bg-emerald-50 transition-all shadow-sm"
+                    className="mt-4 flex items-center gap-4 p-4 bg-emerald-50/50 border border-emerald-100 rounded-2xl group hover:bg-emerald-50 transition-all shadow-sm flex-row-reverse"
                   >
                     <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-emerald-600 shadow-sm border border-emerald-100 group-hover:scale-105 transition-transform flex-shrink-0">
                       <LinkIcon className="w-5 h-5" />
                     </div>
-                    <div className="flex-1 min-w-0">
+                    <div className="flex-1 min-w-0 text-right">
                       <h5 className="text-sm font-bold text-slate-900 truncate group-hover:text-emerald-700 transition-colors">
                         {post.metadata.link_title || post.metadata.link}
                       </h5>
                       <p className="text-xs text-slate-500 truncate mt-0.5">{post.metadata.link}</p>
                     </div>
-                    <div className="p-2 bg-emerald-100 text-emerald-700 rounded-lg opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0">
+                    <div className="p-2 bg-emerald-100 text-emerald-700 rounded-lg opacity-0 group-hover:opacity-100 transition-all translate-x-2 group-hover:translate-x-0">
                        <Share2 className="w-4 h-4" />
                     </div>
                   </a>
@@ -520,24 +521,24 @@ export const SocialHub: React.FC = () => {
               </div>
 
               {/* Post Actions */}
-              <div className="px-6 py-4 border-t border-slate-50 flex items-center justify-between">
-                <div className="flex items-center gap-1">
+              <div className="px-6 py-4 border-t border-slate-50 flex items-center justify-between flex-row-reverse">
+                <div className="flex items-center gap-1 flex-row-reverse">
                   <button 
                     onClick={() => toggleLike(post.id, post.is_liked || false)}
                     className={cn(
-                      "flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all",
+                      "flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all flex-row-reverse",
                       post.is_liked ? "text-rose-600 bg-rose-50" : "text-slate-500 hover:bg-slate-50"
                     )}
                   >
                     <Heart className={cn("w-4 h-4", post.is_liked && "fill-current")} />
-                    {post.likes_count || 0}
+                    <span>{post.likes_count || 0}</span>
                   </button>
                   <button 
                     onClick={() => toggleComments(post.id)}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-slate-500 hover:bg-slate-50 transition-all"
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-slate-500 hover:bg-slate-50 transition-all flex-row-reverse"
                   >
                     <MessageSquare className="w-4 h-4" />
-                    {post.comments_count || 0}
+                    <span>{post.comments_count || 0}</span>
                   </button>
                 </div>
                 <button className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all">
@@ -560,10 +561,10 @@ export const SocialHub: React.FC = () => {
                           <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
                         </div>
                       ) : comments[post.id].length === 0 ? (
-                        <p className="text-center text-sm text-slate-500 italic py-2">No comments yet. Be the first!</p>
+                        <p className="text-center text-sm text-slate-500 italic py-2">لا توجد تعليقات بعد. كن أول من يعلق!</p>
                       ) : (
                         comments[post.id].map(comment => (
-                          <div key={comment.id} className="flex gap-3">
+                          <div key={comment.id} className="flex gap-3 flex-row-reverse">
                             <div className="w-8 h-8 rounded-full bg-slate-200 border border-slate-100 flex-shrink-0 overflow-hidden">
                               {comment.profiles?.avatar_url ? (
                                 <img src={comment.profiles.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
@@ -573,9 +574,9 @@ export const SocialHub: React.FC = () => {
                                 </div>
                               )}
                             </div>
-                            <div className="flex-1 bg-white p-3 rounded-2xl rounded-tl-none border border-slate-100 shadow-sm">
-                              <div className="flex items-center justify-between mb-1">
-                                <span className="font-bold text-slate-900 text-xs">{comment.profiles?.full_name || 'Anonymous'}</span>
+                            <div className="flex-1 bg-white p-3 rounded-2xl rounded-tr-none border border-slate-100 shadow-sm text-right">
+                              <div className="flex items-center justify-between mb-1 flex-row-reverse">
+                                <span className="font-bold text-slate-900 text-xs">{comment.profiles?.full_name || 'طالب مجهول'}</span>
                                 <span className="text-[10px] text-slate-400 font-medium">{formatRelativeTime(comment.created_at)}</span>
                               </div>
                               <p className="text-sm text-slate-700">{comment.content}</p>
@@ -589,7 +590,7 @@ export const SocialHub: React.FC = () => {
                     <div className="flex gap-3 items-end">
                       <div className="flex-1 relative">
                         <textarea
-                          placeholder="Write a comment..."
+                          placeholder="اكتب تعليقاً..."
                           value={newComment[post.id] || ''}
                           onChange={(e) => setNewComment(prev => ({ ...prev, [post.id]: e.target.value }))}
                           onKeyDown={(e) => {
@@ -598,8 +599,9 @@ export const SocialHub: React.FC = () => {
                               submitComment(post.id);
                             }
                           }}
-                          className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm resize-none"
+                          className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm resize-none text-right"
                           rows={1}
+                          dir="rtl"
                         />
                       </div>
                       <button 
@@ -634,10 +636,10 @@ export const SocialHub: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl p-8 border border-slate-200"
+              className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl p-8 border border-slate-200 text-right"
             >
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold text-slate-900">Create Post</h3>
+              <div className="flex items-center justify-between mb-6 flex-row-reverse">
+                <h3 className="text-xl font-bold text-slate-900">مشاركة منشور جديد</h3>
                 <button onClick={() => setIsCreateModalOpen(false)} className="p-2 hover:bg-slate-100 rounded-xl transition-all">
                   <Plus className="w-5 h-5 text-slate-400 rotate-45" />
                 </button>
@@ -646,12 +648,13 @@ export const SocialHub: React.FC = () => {
               <form onSubmit={handleCreatePost} className="space-y-6">
                 <div>
                   <textarea
-                    placeholder={newPost.type === 'resource' ? "Describe this resource..." : "What's on your mind?"}
+                    placeholder={newPost.type === 'resource' ? "اكتب وصفاً أو تعليقاً على هذا المصدر..." : "ماذا يخطر ببالك اليوم؟ شاركه مع زملائك..."}
                     value={newPost.content}
                     onChange={(e) => setNewPost({ ...newPost, content: e.target.value })}
                     rows={4}
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all resize-none text-slate-800"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all resize-none text-slate-800 text-right"
                     required
+                    dir="rtl"
                   />
                 </div>
 
@@ -662,29 +665,31 @@ export const SocialHub: React.FC = () => {
                     className="space-y-4 pt-2"
                   >
                     <div className="relative">
-                      <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                      <LinkIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                       <input
                         type="url"
-                        placeholder="Resource Link (URL) *"
+                        placeholder="رابط المصدر التعليمي (URL) *"
                         value={newPost.linkUrl}
                         onChange={(e) => setNewPost({ ...newPost, linkUrl: e.target.value })}
                         required={newPost.type === 'resource'}
-                        className="w-full pl-12 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all"
+                        className="w-full pr-12 pl-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all text-right"
+                        dir="rtl"
                       />
                     </div>
                     <input
                       type="text"
-                      placeholder="Resource Title *"
+                      placeholder="عنوان المصدر التعليمي *"
                       value={newPost.linkTitle}
                       onChange={(e) => setNewPost({ ...newPost, linkTitle: e.target.value })}
                       required={newPost.type === 'resource'}
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all"
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all text-right"
+                      dir="rtl"
                     />
                   </motion.div>
                 )}
 
-                <div className="flex flex-wrap items-center gap-4">
-                  <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-xl border border-slate-200">
+                <div className="flex flex-wrap items-center gap-4 flex-row-reverse">
+                  <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-xl border border-slate-200 flex-row-reverse">
                     <button
                       type="button"
                       onClick={() => setNewPost({ ...newPost, type: 'social' })}
@@ -693,7 +698,7 @@ export const SocialHub: React.FC = () => {
                         newPost.type === 'social' ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
                       )}
                     >
-                      Social
+                      منشور عام
                     </button>
                     <button
                       type="button"
@@ -703,7 +708,7 @@ export const SocialHub: React.FC = () => {
                         newPost.type === 'resource' ? "bg-white text-emerald-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
                       )}
                     >
-                      Resource
+                      مصدر تعليمي
                     </button>
                     {(user?.role === 'super_admin' || user?.role === 'school_admin') && (
                       <button
@@ -714,7 +719,7 @@ export const SocialHub: React.FC = () => {
                           newPost.type === 'news' ? "bg-white text-amber-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
                         )}
                       >
-                        News
+                        إعلان رسمي
                       </button>
                     )}
                   </div>
@@ -723,19 +728,19 @@ export const SocialHub: React.FC = () => {
                     type="button"
                     onClick={() => setNewPost({ ...newPost, isPublic: !newPost.isPublic })}
                     className={cn(
-                      "flex items-center gap-2 px-4 py-1.5 rounded-xl text-xs font-bold border transition-all",
+                      "flex items-center gap-2 px-4 py-1.5 rounded-xl text-xs font-bold border transition-all flex-row-reverse",
                       newPost.isPublic 
                         ? "bg-slate-900 text-white border-slate-900" 
                         : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                     )}
                   >
                     {newPost.isPublic ? <Globe className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-                    {newPost.isPublic ? 'Public' : 'Tenant Only'}
+                    <span>{newPost.isPublic ? 'عام (للجميع)' : 'خاص بمدرستي'}</span>
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between pt-4 border-t border-slate-100 flex-row-reverse">
+                  <div className="flex items-center gap-2 flex-row-reverse">
                     <button type="button" className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all">
                       <ImageIcon className="w-5 h-5" />
                     </button>
@@ -749,7 +754,7 @@ export const SocialHub: React.FC = () => {
                     className="bg-indigo-600 text-white px-8 py-2.5 rounded-2xl font-bold flex items-center gap-2 hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100 disabled:opacity-50"
                   >
                     {posting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
-                    Post
+                    نشر الآن
                   </button>
                 </div>
               </form>

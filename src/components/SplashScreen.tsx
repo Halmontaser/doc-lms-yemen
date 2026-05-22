@@ -18,18 +18,18 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinished, isLoadin
       setProgress(100);
       const timer = setTimeout(() => {
         setVisible(false);
-        setTimeout(() => onFinished?.(), 500); // Wait for exit animation
-      }, 600);
+        setTimeout(() => onFinished?.(), 200); // Wait for exit animation
+      }, 150);
       return () => clearTimeout(timer);
     }
 
     // Smooth progress simulation
     const interval = setInterval(() => {
       setProgress(prev => {
-        if (prev >= 85) return prev; // Cap at 85% until actually loaded
-        return prev + Math.random() * 8;
+        if (prev >= 90) return prev; // Cap at 90% until actually loaded
+        return prev + Math.random() * 15;
       });
-    }, 200);
+    }, 80);
     return () => clearInterval(interval);
   }, [isLoading, onFinished]);
 

@@ -364,7 +364,19 @@ export const Dashboard: React.FC = () => {
                       activeTab === 'my-courses' ? 'موادي الدراسية' :
                       activeTab === 'progress' ? 'مستوى التقدم' :
                       activeTab === 'simulators' ? 'معامل افتراضية' :
-                      activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}
+                      activeTab === 'social' ? 'المركز الاجتماعي للطلاب' :
+                      activeTab === 'study-party' ? 'جلسة المذاكرة والتحدي المشترك' :
+                      activeTab === 'members' ? 'أعضاء المدرسة' :
+                      activeTab === 'user-management' ? 'إدارة حسابات الطلاب' :
+                      activeTab === 'children' ? 'إدارة الأبناء' :
+                      activeTab === 'subscriptions' ? 'الاشتراكات والمدفوعات' :
+                      activeTab === 'integrations' ? 'تكاملات النظام المتقدمة' :
+                      activeTab === 'asset-sync' ? 'مزامنة السحابة الإلكترونية' :
+                      activeTab === 'system-users' ? 'إدارة حسابات النظام' :
+                      activeTab === 'settings' ? 'إعدادات الحساب الشخصي' :
+                      activeTab === 'schools' ? 'الفروع والمدارس التعليمية' :
+                      activeTab === 'school-settings' ? 'إعدادات الفرع التعليمي' :
+                      activeTab}
                   </h2>
                   <div className="flex items-center gap-2 text-slate-500 text-xs md:text-sm mt-1">
                     <School className="w-3 h-3 md:w-4 md:h-4 hidden sm:block" />
