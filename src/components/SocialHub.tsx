@@ -311,6 +311,24 @@ export const SocialHub: React.FC = () => {
     }
   };
 
+  const handleShare = async (post: Post) => {
+    const url = `${window.location.origin}/social?post=${post.id}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'المنهج التفاعلي الذكي - المركز الاجتماعي',
+          text: `شاهد هذا المنشور من ${post.author_name || 'بطل مجهول'}`,
+          url: url
+        });
+      } catch (err) {
+        console.error('Error sharing:', err);
+      }
+    } else {
+      navigator.clipboard.writeText(url);
+      alert('تم نسخ الرابط بنجاح! 🚀');
+    }
+  };
+
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12 text-right" dir="rtl">
       {/* Header & Tabs */}
@@ -579,7 +597,10 @@ export const SocialHub: React.FC = () => {
                     <span>{post.comments_count || 0}</span>
                   </button>
                 </div>
-                <button className="p-2 text-slate-400 hover:text-sky-500 hover:bg-sky-50 rounded-xl transition-all font-bold">
+                <button 
+                  onClick={() => handleShare(post)}
+                  className="p-2 text-slate-400 hover:text-sky-500 hover:bg-sky-50 rounded-xl transition-all font-bold"
+                >
                   <Share2 className="w-5 h-5" />
                 </button>
               </div>
