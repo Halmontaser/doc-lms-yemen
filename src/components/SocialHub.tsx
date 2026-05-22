@@ -290,34 +290,38 @@ export const SocialHub: React.FC = () => {
       {/* Header & Tabs */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 flex-row-reverse">
         <div>
-          <h2 className="text-2xl font-black text-slate-900">منتدى المجتمع والطلاب</h2>
-          <p className="text-slate-500 font-medium text-sm">تواصل مع زملائك، شارك الموارد التعليمية المتميزة وكن على اطلاع دائم بآخر المستجدات.</p>
+          <h2 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-violet-500 flex items-center gap-2 flex-row-reverse">
+            ✨ عالم الأصدقاء والمرح ✨
+          </h2>
+          <p className="text-slate-500 font-bold text-sm mt-1">تواصل مع أصدقائك، شارك إنجازاتك التعليمية، واكتشف أشياء مذهلة جديدة! 🚀</p>
         </div>
         <button 
           onClick={() => setIsCreateModalOpen(true)}
-          className="bg-indigo-600 text-white px-6 py-2.5 rounded-2xl font-bold flex items-center gap-2 hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
+          className="bg-gradient-to-r from-pink-500 to-violet-500 text-white px-6 py-3 rounded-2xl font-black flex items-center gap-2 hover:scale-105 transition-all shadow-xl shadow-pink-200"
         >
-          <Plus className="w-5 h-5" />
-          مشاركة منشور جديد
+          <Plus className="w-6 h-6 animate-pulse" />
+          مشاركة إنجاز جديد 🌟
         </button>
       </div>
 
       <div className="flex bg-white p-1 rounded-2xl border border-slate-200 w-fit overflow-x-auto">
         {[
-          { id: 'feed', icon: MessageSquare, label: 'المنشورات العامة' },
-          { id: 'resources', icon: BookOpen, label: 'المصادر والروابط' },
-          { id: 'news', icon: Newspaper, label: 'أخبار وإعلانات' },
-          { id: 'friends', icon: Users, label: 'الأصدقاء والمتابعة' }
+          { id: 'feed', icon: MessageSquare, label: 'مغامرات الأصدقاء 🎈' },
+          { id: 'resources', icon: BookOpen, label: 'كنوز المعرفة 📚' },
+          { id: 'news', icon: Newspaper, label: 'أخبار مشوقة 📣' },
+          { id: 'friends', icon: Users, label: 'فريق الأبطال 🦸‍♂️' }
         ].map(tab => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
             className={cn(
-              "px-6 py-2 rounded-xl font-bold text-sm transition-all flex items-center gap-2 whitespace-nowrap",
-              activeTab === tab.id ? "bg-indigo-600 text-white shadow-lg shadow-indigo-100" : "text-slate-500 hover:bg-slate-50"
+              "px-6 py-3 rounded-2xl font-bold text-sm transition-all flex items-center gap-2 whitespace-nowrap",
+              activeTab === tab.id 
+                ? "bg-gradient-to-r from-sky-400 to-indigo-500 text-white shadow-xl shadow-sky-200 scale-105" 
+                : "text-slate-500 hover:bg-slate-100 border-2 border-transparent hover:border-slate-200"
             )}
           >
-            <tab.icon className="w-4 h-4" />
+            <tab.icon className={cn("w-5 h-5", activeTab === tab.id && "animate-bounce")} />
             {tab.label}
           </button>
         ))}
@@ -449,10 +453,12 @@ export const SocialHub: React.FC = () => {
             </div>
           </div>
         ) : posts.length === 0 ? (
-          <div className="bg-white p-12 rounded-3xl border border-slate-200 text-center">
-            <MessageSquare className="w-12 h-12 text-slate-200 mx-auto mb-4" />
-            <h3 className="text-xl font-bold text-slate-900">لا توجد منشورات حتى الآن</h3>
-            <p className="text-slate-500 mt-2">كن أول من يشارك فكرة أو مصدراً تعليمياً مع مجتمع الطلاب!</p>
+          <div className="bg-gradient-to-b from-white to-sky-50 p-12 rounded-[2.5rem] border-2 border-sky-100 text-center shadow-lg">
+            <div className="w-24 h-24 bg-sky-100 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
+              <MessageSquare className="w-12 h-12 text-sky-400" />
+            </div>
+            <h3 className="text-2xl font-black text-slate-800">الساحة هادئة جداً! 🤫</h3>
+            <p className="text-slate-500 mt-3 font-medium text-lg">كن أنت البطل الأول وشارك فكرة ممتعة أو سؤالاً ذكياً مع الأصدقاء!</p>
           </div>
         ) : (
           posts.map((post) => (
@@ -460,7 +466,7 @@ export const SocialHub: React.FC = () => {
               key={post.id}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden"
+              className="bg-white rounded-[2rem] border-2 border-slate-100 shadow-lg hover:shadow-xl transition-all overflow-hidden"
             >
               {/* Post Header */}
               <div className="p-6 flex items-start justify-between flex-row-reverse">
@@ -638,8 +644,10 @@ export const SocialHub: React.FC = () => {
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl p-8 border border-slate-200 text-right"
             >
-              <div className="flex items-center justify-between mb-6 flex-row-reverse">
-                <h3 className="text-xl font-bold text-slate-900">مشاركة منشور جديد</h3>
+              <div className="flex items-center justify-between mb-6 flex-row-reverse border-b-2 border-slate-100 pb-4">
+                <h3 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-violet-500">
+                  شاركنا أفكارك وإبداعاتك! 🎨
+                </h3>
                 <button onClick={() => setIsCreateModalOpen(false)} className="p-2 hover:bg-slate-100 rounded-xl transition-all">
                   <Plus className="w-5 h-5 text-slate-400 rotate-45" />
                 </button>
@@ -648,7 +656,7 @@ export const SocialHub: React.FC = () => {
               <form onSubmit={handleCreatePost} className="space-y-6">
                 <div>
                   <textarea
-                    placeholder={newPost.type === 'resource' ? "اكتب وصفاً أو تعليقاً على هذا المصدر..." : "ماذا يخطر ببالك اليوم؟ شاركه مع زملائك..."}
+                    placeholder={newPost.type === 'resource' ? "اكتب وصفاً للكنز التعليمي الذي وجدته..." : "ما هو الإنجاز الرائع الذي حققته اليوم؟ أو هل لديك سؤال ذكي؟ 🤔"}
                     value={newPost.content}
                     onChange={(e) => setNewPost({ ...newPost, content: e.target.value })}
                     rows={4}
