@@ -26,11 +26,11 @@ export const StudentOnboarding: React.FC<{ onComplete: () => void }> = ({ onComp
       if (selectedRole === 'parent') {
         const { error: updateError } = await supabase
           .from('profiles')
-          .upsert({ 
-            id: profile.id,
+          .update({ 
             role: 'parent',
             updated_at: new Date().toISOString()
-          });
+          })
+          .eq('id', profile.id);
 
         if (updateError) throw updateError;
         
@@ -73,15 +73,15 @@ export const StudentOnboarding: React.FC<{ onComplete: () => void }> = ({ onComp
 
       const { error: updateError } = await supabase
         .from('profiles')
-        .upsert({
-          id: profile.id,
+        .update({
           role: 'student',
           grade,
           city,
           school_name: schoolName.trim() || null,
           parent_id: parentId.trim() || null,
           updated_at: new Date().toISOString()
-        });
+        })
+        .eq('id', profile.id);
 
       if (updateError) throw updateError;
 
