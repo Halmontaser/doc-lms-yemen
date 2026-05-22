@@ -53,7 +53,7 @@ export const SimulatorLab: React.FC = () => {
               <Zap className="w-7 h-7" />
             </div>
             <div>
-              <h2 className="text-xl font-black text-white">معمل المحاكيات الرقمي</h2>
+              <h2 className="text-xl font-black text-white">معامل افتراضية</h2>
               <p className="text-indigo-300 text-xs font-bold uppercase tracking-wider">
                 استكشف التجارب الافتراضية
               </p>

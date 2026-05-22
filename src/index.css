@@ -1624,6 +1624,50 @@ a, button, input, select, textarea {
 .mv-spinner { animation: spin 0.8s linear infinite; color: #6366f1; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+.mv-html-inline-wrap {
+  padding: 24px;
+  background: #fff;
+  line-height: 1.8;
+  color: #334155;
+  font-size: 16px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.mv-html-block {
+  margin-bottom: 32px;
+}
+
+.mv-html-block-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #1e293b;
+  margin-bottom: 12px;
+  border-right: 4px solid #6366f1;
+  padding-right: 12px;
+}
+
+.mv-switch-tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 8px 16px;
+  background: #eef2ff;
+  color: #6366f1;
+  border: 1.5px solid #c7d2fe;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mv-switch-tab-btn:hover {
+  background: #e0e7ff;
+  transform: translateY(-1px);
+}
+
 /* ── Quiz ── */
 .mv-quiz-wrap { padding: 12px; }
 .mv-loading-center {

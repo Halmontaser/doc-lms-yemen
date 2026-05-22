@@ -28,7 +28,7 @@ interface Comment {
 }
 
 interface QuizQuestion {
-  id: number;
+  id: string;
   text: string;
   type: 'mcq' | 'open';
   options: string[];
@@ -1074,7 +1074,7 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
               <div className={cn('mv-frame-wrap', fullscreen && 'mv-frame-wrap--full')}>
                 {/* Toolbar */}
                 <div className="mv-frame-toolbar">
-                  <span className="mv-frame-toolbar-title">📄 {lesson?.title || 'محتوى الدرس'}</span>
+                  <span className="mv-frame-toolbar-title">📄 {lesson?.title || module?.title || 'محتوى الدرس'}</span>
                   <div className="mv-frame-tools">
                     {/* Zoom controls */}
                     <button className="mv-tool-btn" onClick={zoomIn} title="تكبير">
@@ -1127,10 +1127,31 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
                         height: `${100 / zoom}%`,
                       }}
                     />
+                  ) : htmlActivities.length > 0 ? (
+                    <div className="mv-html-inline-wrap">
+                      {htmlActivities.map((act: any, idx: number) => (
+                        <div key={act.id} className="mv-html-block">
+                          {htmlActivities.length > 1 && <h4 className="mv-html-block-title">{act.title}</h4>}
+                          <div 
+                            className="mv-html-inline" 
+                            dangerouslySetInnerHTML={{ __html: act.content?.text || act.content?.html || '' }} 
+                          />
+                        </div>
+                      ))}
+                    </div>
                   ) : (
                     <div className="mv-no-content">
                       <BookOpen size={48} className="mv-no-content-icon" />
-                      <p>لا يوجد محتوى لهذا الدرس بعد.</p>
+                      <p>لا يوجد محتوى لهذه الوحدة بعد.</p>
+                      {allLessons.length > 0 && (
+                        <button 
+                          className="mv-switch-tab-btn"
+                          onClick={() => setActiveTab('lessons')}
+                        >
+                          <List size={14} />
+                          <span>عرض قائمة الدروس</span>
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>

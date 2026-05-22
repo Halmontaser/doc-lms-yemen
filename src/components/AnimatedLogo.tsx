@@ -29,7 +29,7 @@ export const AnimatedLogo: React.FC<AnimatedLogoProps> = ({
       }}
     >
       <img 
-        src="/logo.png" 
+        src="/logo.svg" 
         alt="المنهج التفاعلي الذكي - Smart Interactive Curriculum" 
         style={{ 
           width: '100%', 

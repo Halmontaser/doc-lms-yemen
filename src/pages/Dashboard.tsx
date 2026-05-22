@@ -32,7 +32,6 @@ import { CourseList } from '../components/CourseList';
 import { MemberList } from '../components/MemberList';
 import { ProgressTracker } from '../components/ProgressTracker';
 import { ParentDashboard } from '../components/ParentDashboard';
-import { PermissionsDebugger } from '../components/PermissionsDebugger';
 import { SchoolManagement } from '../components/SchoolManagement';
 import { SchoolSettings } from '../components/SchoolSettings';
 import { Settings } from '../components/Settings';
@@ -55,6 +54,7 @@ import { SocialHub } from '../components/SocialHub';
 import { LearningContentDemo } from '../components/LearningContentDemo';
 import { GDriveAssetSync } from '../components/GDriveAssetSync';
 import { SimulatorLab } from '../components/SimulatorLab';
+import { StudyParty } from '../components/StudyParty';
 
 
 export const Dashboard: React.FC = () => {
@@ -81,6 +81,7 @@ export const Dashboard: React.FC = () => {
     if (path.startsWith('/asset-sync')) return 'asset-sync';
     if (path.startsWith('/system-users')) return 'system-users';
     if (path.startsWith('/social')) return 'social';
+    if (path.startsWith('/study-party')) return 'study-party';
     if (path.startsWith('/demo')) return 'demo';
     if (path.startsWith('/simulators')) return 'simulators';
     return 'dashboard';
@@ -200,11 +201,11 @@ export const Dashboard: React.FC = () => {
   };
 
   const stats = activeRole === 'student' ? [
-    { label: 'دورات مسجلة', value: dashboardStats.enrolledCourses.toString(), icon: BookOpen, color: 'bg-blue-500' },
+    { label: 'مواد مسجلة', value: dashboardStats.enrolledCourses.toString(), icon: BookOpen, color: 'bg-blue-500' },
     { label: 'دروس مكتملة', value: dashboardStats.completedLessons.toString(), icon: CheckCircle, color: 'bg-sky-500' },
     { label: 'متوسط التقدم', value: `${dashboardStats.progress}%`, icon: GraduationCap, color: 'bg-emerald-500' },
   ] : [
-    { label: 'دورات نشطة', value: dashboardStats.courses.toString(), icon: BookOpen, color: 'bg-blue-500' },
+    { label: 'مواد نشطة', value: dashboardStats.courses.toString(), icon: BookOpen, color: 'bg-blue-500' },
     { label: 'إجمالي الأعضاء', value: dashboardStats.members.toString(), icon: Users, color: 'bg-sky-500' },
     { label: 'متوسط التقدم', value: `${dashboardStats.progress}%`, icon: GraduationCap, color: 'bg-emerald-500' },
   ];
@@ -223,18 +224,16 @@ export const Dashboard: React.FC = () => {
       {/* Sidebar */}
       {!isLearningMode && (
         <aside className={cn(
-          "fixed inset-y-0 right-0 z-50 w-64 bg-white border-l border-slate-200 flex flex-col transform transition-transform duration-300 ease-in-out md:relative md:translate-x-0",
+          "fixed inset-y-0 right-0 z-50 w-64 bg-slate-950 border-l border-slate-900 flex flex-col transform transition-transform duration-300 ease-in-out md:relative md:translate-x-0",
           isMobileMenuOpen ? "translate-x-0" : "translate-x-full"
         )}>
-        <div className="p-6 border-b border-slate-200 flex items-center justify-between">
+        <div className="p-6 border-b border-slate-900 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-sky-600 rounded-xl flex items-center justify-center text-white font-bold">
-              N
-            </div>
-            <span className="font-bold text-xl text-slate-900">منصة نكساس</span>
+            <img src="/logo.svg" alt="Logo" className="w-9 h-9 object-contain filter drop-shadow-[0_0_12px_rgba(14,165,233,0.35)]" />
+            <span className="font-black text-[13px] text-white leading-tight">المنهج التفاعلي الذكي</span>
           </div>
           <button 
-            className="md:hidden text-slate-500 hover:bg-slate-100 p-2 rounded-lg"
+            className="md:hidden text-slate-400 hover:bg-white/5 hover:text-white p-2 rounded-lg transition-colors"
             onClick={() => setIsMobileMenuOpen(false)}
           >
             <X className="w-5 h-5" />
@@ -254,6 +253,12 @@ export const Dashboard: React.FC = () => {
             active={activeTab === 'social'} 
             onClick={() => handleTabChange('social')}
           />
+          <SidebarItem 
+            icon={Users} 
+            label="جلسة المذاكرة والتحدي" 
+            active={activeTab === 'study-party'} 
+            onClick={() => handleTabChange('study-party')}
+          />
           {(activeRole === 'super_admin' || activeRole === 'school_admin') && (
             <SidebarItem 
               icon={Building2} 
@@ -266,19 +271,19 @@ export const Dashboard: React.FC = () => {
             <>
               <SidebarItem 
                 icon={BookOpen} 
-                label="جميع الدورات" 
+                label="المواد الدراسية" 
                 active={activeTab === 'courses'} 
                 onClick={() => handleTabChange('courses')}
               />
               <SidebarItem 
                 icon={GraduationCap} 
-                label="دوراتي" 
+                label="موادي الدراسية" 
                 active={activeTab === 'my-courses'} 
                 onClick={() => handleTabChange('my-courses')}
               />
               <SidebarItem 
                 icon={Zap} 
-                label="المحاكيات" 
+                label="معامل افتراضية" 
                 active={activeTab === 'simulators'} 
                 onClick={() => handleTabChange('simulators')}
               />
@@ -324,13 +329,13 @@ export const Dashboard: React.FC = () => {
           />
         </nav>
 
-        <div className="p-4 border-t border-slate-200">
+        <div className="p-4 border-t border-slate-900">
           <button 
             onClick={signOut}
-            className="flex items-center gap-3 w-full p-3 text-red-600 hover:bg-red-50 rounded-xl transition-all"
+            className="flex items-center gap-3 w-full p-3 text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-xl transition-all duration-200 font-bold"
           >
             <LogOut className="w-5 h-5" />
-            <span className="font-bold">تسجيل الخروج</span>
+            <span>تسجيل الخروج</span>
           </button>
         </div>
       </aside>
@@ -355,10 +360,10 @@ export const Dashboard: React.FC = () => {
                 <div>
                   <h2 className="text-xl md:text-2xl font-black text-slate-900 truncate max-w-[150px] sm:max-w-xs md:max-w-none tracking-tight">
                     {activeTab === 'dashboard' ? `مرحباً بك، ${profile?.full_name?.split(' ')[0] || 'المستخدم'}!` : 
-                      activeTab === 'courses' ? 'الدورات التدريبية' :
-                      activeTab === 'my-courses' ? 'دوراتي التعليمية' :
+                      activeTab === 'courses' ? 'المواد الدراسية' :
+                      activeTab === 'my-courses' ? 'موادي الدراسية' :
                       activeTab === 'progress' ? 'مستوى التقدم' :
-                      activeTab === 'simulators' ? 'معمل المحاكيات' :
+                      activeTab === 'simulators' ? 'معامل افتراضية' :
                       activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}
                   </h2>
                   <div className="flex items-center gap-2 text-slate-500 text-xs md:text-sm mt-1">
@@ -491,7 +496,7 @@ export const Dashboard: React.FC = () => {
                             onClick={() => handleTabChange('courses')}
                             className="bg-white text-sky-600 px-8 py-4 rounded-2xl font-bold hover:bg-slate-50 transition-all shadow-xl shadow-sky-900/20"
                           >
-                            تصفح الدورات
+                            تصفح المواد الدراسية
                           </button>
                         )}
                       </div>
@@ -519,48 +524,9 @@ export const Dashboard: React.FC = () => {
                     ))}
                   </div>
 
-                  {/* Permissions Debugger */}
-                  <PermissionsDebugger />
-
-                  {/* Recent Activity / Courses */}
+                  {/* Recent Activity */}
                   <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                     <div className={activeRole === 'student' ? "lg:col-span-2 space-y-8" : "lg:col-span-3 space-y-8"}>
-                      <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                        <div className="p-6 border-b border-slate-200 flex items-center justify-between flex-row-reverse">
-                          <h3 className="font-bold text-slate-900">أحدث الدورات</h3>
-                          <button onClick={() => handleTabChange('courses')} className="text-sky-600 text-sm font-semibold hover:underline">عرض الكل</button>
-                        </div>
-                        <div className="divide-y divide-slate-100">
-                          {isLoadingStats ? (
-                            <div className="p-8 flex justify-center">
-                              <Loader2 className="w-6 h-6 text-sky-600 animate-spin" />
-                            </div>
-                          ) : recentCourses.length > 0 ? (
-                            recentCourses.map((course) => (
-                              <div 
-                                key={course.id} 
-                                onClick={() => navigate(`/courses/${course.slug || course.id}`)}
-                                className="p-4 hover:bg-slate-50 transition-all flex items-center justify-between group cursor-pointer flex-row-reverse"
-                              >
-                                <div className="flex items-center gap-4 flex-row-reverse">
-                                  <div className="w-12 h-12 bg-slate-100 rounded-lg flex items-center justify-center">
-                                    <BookOpen className="w-6 h-6 text-slate-400" />
-                                  </div>
-                                  <div className="text-right">
-                                    <h4 className="font-semibold text-slate-900">{course.title}</h4>
-                                    <p className="text-sm text-slate-500 line-clamp-1">{course.description || 'لا يوجد وصف متاح'}</p>
-                                  </div>
-                                </div>
-                                <ChevronRight className="w-5 h-5 text-slate-300 group-hover:text-sky-500 transition-all rotate-180" />
-                              </div>
-                            ))
-                          ) : (
-                            <div className="p-8 text-center text-slate-500">
-                              لا توجد دورات متاحة لهذه المدرسة.
-                            </div>
-                          )}
-                        </div>
-                      </section>
 
                       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                         <div className="p-6 border-b border-slate-200 flex items-center justify-between flex-row-reverse">
@@ -618,6 +584,7 @@ export const Dashboard: React.FC = () => {
             <Route path="/asset-sync" element={<GDriveAssetSync />} />
             <Route path="/system-users" element={<GlobalUserManagement />} />
             <Route path="/social" element={<SocialHub />} />
+            <Route path="/study-party" element={<StudyParty />} />
             <Route path="/demo" element={<LearningContentDemo />} />
             <Route path="/settings" element={<Settings />} />
           </Routes>
@@ -626,7 +593,7 @@ export const Dashboard: React.FC = () => {
 
       {/* Mobile Bottom Navigation */}
       {!isLearningMode && (
-        <div className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 pb-safe z-50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
+        <div className="md:hidden fixed bottom-0 inset-x-0 bg-slate-950/95 backdrop-blur-lg border-t border-slate-900 pb-safe z-50 shadow-[0_-10px_40px_rgba(0,0,0,0.35)]">
           <div className="flex items-center justify-around p-2">
             <BottomNavItem 
               icon={LayoutDashboard} 
@@ -636,13 +603,13 @@ export const Dashboard: React.FC = () => {
             />
             <BottomNavItem 
               icon={BookOpen} 
-              label="الدورات" 
+              label="المواد الدراسية" 
               active={activeTab === 'courses'} 
               onClick={() => handleTabChange('courses')}
             />
             <BottomNavItem 
               icon={Zap} 
-              label="المحاكيات" 
+              label="معامل افتراضية" 
               active={activeTab === 'simulators'} 
               onClick={() => handleTabChange('simulators')}
             />
@@ -663,20 +630,25 @@ const BottomNavItem = ({ icon: Icon, label, active = false, onClick }: { icon: a
   <button 
     onClick={onClick}
     className={cn(
-      "flex flex-col items-center justify-center w-full py-2 gap-1 rounded-2xl transition-all relative overflow-hidden",
-      active ? "text-sky-600" : "text-slate-400 hover:text-slate-600 hover:bg-slate-50"
+      "flex flex-col items-center justify-center w-full py-2 gap-1 rounded-2xl transition-all relative",
+      active ? "text-sky-400" : "text-slate-500 hover:text-slate-300"
     )}
   >
-    {active && <div className="absolute top-0 inset-x-4 h-1 bg-sky-500 rounded-b-full" />}
+    {active && (
+      <motion.div 
+        layoutId="activeBottomTab"
+        className="absolute top-0 inset-x-6 h-1 bg-gradient-to-r from-sky-400 to-indigo-500 rounded-b-full shadow-[0_2px_10px_rgba(14,165,233,0.5)]" 
+      />
+    )}
     <div className={cn(
-      "p-1.5 rounded-xl transition-colors",
-      active ? "bg-sky-50 text-sky-600" : "bg-transparent"
+      "p-1.5 rounded-xl transition-all duration-200",
+      active ? "bg-sky-500/15 text-sky-400 scale-110" : "bg-transparent text-slate-500"
     )}>
       <Icon className="w-6 h-6" />
     </div>
     <span className={cn(
-      "text-[10px] font-bold transition-all",
-      active ? "opacity-100 translate-y-0" : "opacity-70 translate-y-0.5"
+      "text-[10px] font-black transition-all",
+      active ? "opacity-100 translate-y-0 text-sky-400" : "opacity-70 translate-y-0.5 text-slate-500"
     )}>{label}</span>
   </button>
 );
@@ -685,11 +657,13 @@ const SidebarItem = ({ icon: Icon, label, active = false, onClick }: { icon: any
   <button 
     onClick={onClick}
     className={cn(
-      "flex items-center gap-3 w-full p-3 rounded-xl font-medium transition-all",
-      active ? "bg-sky-50 text-sky-600" : "text-slate-600 hover:bg-slate-50"
+      "flex items-center gap-3 w-full p-3 rounded-xl font-bold transition-all duration-200 relative overflow-hidden",
+      active 
+        ? "bg-gradient-to-r from-sky-500/15 to-indigo-500/15 text-sky-400 border-r-4 border-sky-500 shadow-md shadow-sky-500/5" 
+        : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
     )}
   >
-    <Icon className="w-5 h-5" />
-    <span>{label}</span>
+    <Icon className={cn("w-5 h-5 transition-transform duration-200", active ? "scale-110 text-sky-400" : "text-slate-400")} />
+    <span className="text-sm">{label}</span>
   </button>
 );

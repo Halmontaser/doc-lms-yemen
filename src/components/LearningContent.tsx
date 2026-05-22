@@ -406,7 +406,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
     { id: 'video', label: 'فيديوهات', icon: Video },
     { id: 'html', label: 'الدروس', icon: BookOpen },
     { id: 'questions', label: 'اختبارات', icon: HelpCircle },
-    { id: 'simulators', label: 'المحاكيات', icon: Zap },
+    { id: 'simulators', label: 'معامل افتراضية', icon: Zap },
     { id: 'resources', label: 'مصادر', icon: LinkIcon },
   ];
 
@@ -566,7 +566,7 @@ export const LearningContent: React.FC<LearningContentProps> = ({
               className="text-center py-20 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-200"
             >
               <Layers className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-              <p className="text-slate-500 font-medium">لا يوجد محتوى من نوع {activeCategory === 'html' ? 'الدروس' : activeCategory === 'video' ? 'فيديو' : activeCategory === 'questions' ? 'اختبارات' : activeCategory === 'simulators' ? 'محاكيات' : activeCategory === 'resources' ? 'مصادر' : activeCategory} في هذا الدرس.</p>
+              <p className="text-slate-500 font-medium">لا يوجد محتوى من نوع {activeCategory === 'html' ? 'الدروس' : activeCategory === 'video' ? 'فيديو' : activeCategory === 'questions' ? 'اختبارات' : activeCategory === 'simulators' ? 'معامل افتراضية' : activeCategory === 'resources' ? 'مصادر' : activeCategory} في هذا الدرس.</p>
             </motion.div>
           ) : (
             filteredActivities.map((activity, index) => {

@@ -35,7 +35,17 @@
         transform: scale(1.03);
         pointer-events: none;
       }
+      #splash-preloader .splash-logo-wrapper {
+        position: relative;
+        width: 140px;
+        height: 140px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
       #splash-preloader .splash-logo {
+        position: relative;
+        z-index: 2;
         width: 140px;
         height: 140px;
         object-fit: contain;
@@ -44,6 +54,9 @@
       }
       #splash-preloader .splash-glow {
         position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
         width: 200px;
         height: 200px;
         border-radius: 50%;
@@ -75,6 +88,8 @@
       #splash-preloader .splash-bar-track {
         position: absolute;
         bottom: 80px;
+        left: 50%;
+        transform: translateX(-50%);
         width: 180px;
         height: 3px;
         border-radius: 4px;
@@ -110,8 +125,10 @@
   <body>
     <!-- Inline splash preloader: visible immediately, before React mounts -->
     <div id="splash-preloader">
-      <div class="splash-glow"></div>
-      <img src="/logo.png" alt="Logo" class="splash-logo" />
+      <div class="splash-logo-wrapper">
+        <div class="splash-glow"></div>
+        <img src="/logo.svg" alt="Logo" class="splash-logo" />
+      </div>
       <div class="splash-text">
         <h1>المنهج التفاعلي الذكي</h1>
         <p>Smart Interactive Curriculum</p>

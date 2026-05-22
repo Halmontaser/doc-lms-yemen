@@ -489,6 +489,22 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
     }
   };
 
+  const handleSmartBack = () => {
+    if (viewLevel === 'lesson') {
+      navigate(`${basePath}/${courseSlug}${subCourseSlug ? `/${subCourseSlug}` : ''}/${unitSlug}`);
+    } else if (viewLevel === 'unit') {
+      if (subCourseSlug) {
+        navigate(`${basePath}/${courseSlug}/${subCourseSlug}`);
+      } else {
+        navigate(`${basePath}/${courseSlug}`);
+      }
+    } else if (viewLevel === 'subcourse') {
+      navigate(`${basePath}/${courseSlug}`);
+    } else {
+      onBack();
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -566,21 +582,6 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
 
   // Path helpers removed from here - moved up
 
-  const handleSmartBack = () => {
-    if (viewLevel === 'lesson') {
-      navigate(`${basePath}/${courseSlug}${subCourseSlug ? `/${subCourseSlug}` : ''}/${unitSlug}`);
-    } else if (viewLevel === 'unit') {
-      if (subCourseSlug) {
-        navigate(`${basePath}/${courseSlug}/${subCourseSlug}`);
-      } else {
-        navigate(`${basePath}/${courseSlug}`);
-      }
-    } else if (viewLevel === 'subcourse') {
-      navigate(`${basePath}/${courseSlug}`);
-    } else {
-      onBack();
-    }
-  };
 
   return (
     <div 

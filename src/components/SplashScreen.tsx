@@ -157,68 +157,71 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinished, isLoadin
               gap: 0,
             }}
           >
-            {/* Glow ring behind logo */}
-            <motion.div
-              animate={{ 
-                boxShadow: [
-                  '0 0 60px 20px rgba(14,165,233,0.1)',
-                  '0 0 80px 30px rgba(14,165,233,0.2)',
-                  '0 0 60px 20px rgba(14,165,233,0.1)',
-                ],
-              }}
-              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-              style={{
-                position: 'absolute',
-                top: '50%',
-                left: '50%',
-                transform: 'translate(-50%, -55%)',
-                width: 180,
-                height: 180,
-                borderRadius: '50%',
-                border: '1px solid rgba(14,165,233,0.15)',
-              }}
-            />
-
-            {/* Outer spinning ring */}
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
-              style={{
-                position: 'absolute',
-                top: '50%',
-                left: '50%',
-                transform: 'translate(-50%, -55%)',
-                width: 220,
-                height: 220,
-                borderRadius: '50%',
-                border: '1px dashed rgba(14,165,233,0.12)',
-              }}
-            />
-
-            {/* Logo image with gentle pulse */}
-            <motion.div
-              animate={{
-                scale: [1, 1.03, 1],
-                filter: [
-                  'drop-shadow(0 0 20px rgba(14,165,233,0.3))',
-                  'drop-shadow(0 0 40px rgba(14,165,233,0.5))',
-                  'drop-shadow(0 0 20px rgba(14,165,233,0.3))',
-                ],
-              }}
-              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-              style={{ position: 'relative', zIndex: 2 }}
-            >
-              <img 
-                src="/logo.png" 
-                alt="المنهج التفاعلي الذكي" 
-                style={{ 
-                  width: 160, 
-                  height: 160, 
-                  objectFit: 'contain',
-                  filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.3))',
-                }} 
+            {/* Logo wrapper to center rings precisely relative to the logo image */}
+            <div style={{ position: 'relative', width: 160, height: 160, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {/* Glow ring behind logo */}
+              <motion.div
+                animate={{ 
+                  boxShadow: [
+                    '0 0 60px 20px rgba(14,165,233,0.1)',
+                    '0 0 80px 30px rgba(14,165,233,0.2)',
+                    '0 0 60px 20px rgba(14,165,233,0.1)',
+                  ],
+                }}
+                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+                style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  width: 180,
+                  height: 180,
+                  borderRadius: '50%',
+                  border: '1px solid rgba(14,165,233,0.15)',
+                }}
               />
-            </motion.div>
+
+              {/* Outer spinning ring */}
+              <motion.div
+                animate={{ rotate: 360 }}
+                transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
+                style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  width: 220,
+                  height: 220,
+                  borderRadius: '50%',
+                  border: '1px dashed rgba(14,165,233,0.12)',
+                }}
+              />
+
+              {/* Logo image with gentle pulse */}
+              <motion.div
+                animate={{
+                  scale: [1, 1.03, 1],
+                  filter: [
+                    'drop-shadow(0 0 20px rgba(14,165,233,0.3))',
+                    'drop-shadow(0 0 40px rgba(14,165,233,0.5))',
+                    'drop-shadow(0 0 20px rgba(14,165,233,0.3))',
+                  ],
+                }}
+                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+                style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <img 
+                  src="/logo.svg" 
+                  alt="المنهج التفاعلي الذكي" 
+                  style={{ 
+                    width: 160, 
+                    height: 160, 
+                    objectFit: 'contain',
+                    filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.3))',
+                  }} 
+                />
+              </motion.div>
+            </div>
 
             {/* Brand text */}
             <motion.div

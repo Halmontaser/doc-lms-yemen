@@ -1,4 +1,4 @@
-# Adaptive Learning Platform
+pp# Adaptive Learning Platform
 
 Welcome to the Adaptive Learning Platform repository. This is a multi-tenant React application built with an Express backend, using Supabase (PostgreSQL) and the Gemini API to deliver AI-generated courses, gamification mechanics, and adaptive learning experiences.
 
