@@ -22,6 +22,23 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn, formatRelativeTime } from '../lib/utils';
+import confetti from 'canvas-confetti';
+
+const getBadge = (name: string) => {
+  const badges = ['🚀 مستكشف', '⭐ نجم ساطع', '💡 عبقري', '🎨 فنان مبدع', '🦸‍♂️ بطل خارق', '🏆 متفوق'];
+  return badges[(name?.length || 0) % badges.length];
+};
+
+const getAvatarColor = (name: string) => {
+  const colors = [
+    'bg-gradient-to-br from-pink-400 to-rose-500 text-white',
+    'bg-gradient-to-br from-violet-400 to-purple-500 text-white',
+    'bg-gradient-to-br from-sky-400 to-blue-500 text-white',
+    'bg-gradient-to-br from-emerald-400 to-teal-500 text-white',
+    'bg-gradient-to-br from-amber-400 to-orange-500 text-white'
+  ];
+  return colors[(name?.length || 0) % colors.length];
+};
 
 export const SocialHub: React.FC = () => {
   const { user, activeTenant } = useAuth();
@@ -231,6 +248,15 @@ export const SocialHub: React.FC = () => {
         is_liked: !currentlyLiked, 
         likes_count: (p.likes_count || 0) + (currentlyLiked ? -1 : 1) 
       } : p));
+
+      if (!currentlyLiked) {
+        confetti({
+          particleCount: 30,
+          spread: 60,
+          origin: { y: 0.8 },
+          colors: ['#f43f5e', '#ec4899', '#8b5cf6']
+        });
+      }
     } catch (err) {
       console.error('Error toggling like:', err);
     }
@@ -436,15 +462,17 @@ export const SocialHub: React.FC = () => {
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
-                        <div className="w-16 h-16 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold text-xl mb-3 shadow-inner overflow-hidden border-2 border-white">
+                        <div className={cn("w-16 h-16 rounded-full flex items-center justify-center font-black text-2xl mb-3 shadow-lg border-4 border-white transform group-hover:rotate-12 transition-all", getAvatarColor(f.profiles?.full_name))}>
                           {f.profiles?.avatar_url ? (
-                            <img src={f.profiles.avatar_url} alt={f.profiles.full_name} className="w-full h-full object-cover" />
+                            <img src={f.profiles.avatar_url} alt={f.profiles.full_name} className="w-full h-full object-cover rounded-full" />
                           ) : (
-                            f.profiles?.full_name?.[0]
+                            f.profiles?.full_name?.[0] || '?'
                           )}
                         </div>
-                        <h4 className="font-bold text-slate-900 truncate w-full">{f.profiles?.full_name}</h4>
-                        <p className="text-[10px] text-slate-400 uppercase font-black tracking-widest mt-1">صديق متصل</p>
+                        <h4 className="font-black text-slate-800 truncate w-full">{f.profiles?.full_name}</h4>
+                        <p className="text-[10px] text-white bg-indigo-500 px-2 py-0.5 rounded-full font-black tracking-widest mt-1 shadow-sm">
+                          {getBadge(f.profiles?.full_name)}
+                        </p>
                       </div>
                     );
                   })}
@@ -471,21 +499,24 @@ export const SocialHub: React.FC = () => {
               {/* Post Header */}
               <div className="p-6 flex items-start justify-between flex-row-reverse">
                 <div className="flex items-center gap-4 flex-row-reverse">
-                  <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 font-bold overflow-hidden border border-slate-100">
+                  <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center font-black text-xl shadow-md border-2 border-white transform rotate-3 hover:rotate-0 transition-all", getAvatarColor(post.author_name))}>
                     {post.author_avatar ? (
-                      <img src={post.author_avatar} alt={post.author_name} className="w-full h-full object-cover" />
+                      <img src={post.author_avatar} alt={post.author_name} className="w-full h-full object-cover rounded-xl" />
                     ) : (
-                      <UserCircle className="w-6 h-6" />
+                      post.author_name?.[0] || '?'
                     )}
                   </div>
                   <div className="text-right">
-                    <h4 className="font-bold text-slate-900 flex items-center gap-2 flex-row-reverse">
-                      <span>{post.author_name || 'طالب مجهول'}</span>
+                    <h4 className="font-black text-slate-900 flex items-center gap-2 flex-row-reverse">
+                      <span className="text-lg">{post.author_name || 'بطل مجهول 🦸‍♂️'}</span>
+                      <span className="px-2 py-1 bg-amber-100 text-amber-700 rounded-lg text-[10px] font-black shadow-sm">
+                        {getBadge(post.author_name)}
+                      </span>
                       {post.type === 'resource' && (
-                        <span className="px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-full text-[10px] uppercase font-black tracking-widest leading-none">مصدر تعليمي</span>
+                        <span className="px-2 py-1 bg-emerald-100 text-emerald-700 rounded-lg text-[10px] uppercase font-black shadow-sm">كنز تعليمي 💎</span>
                       )}
                       {post.type === 'news' && (
-                        <span className="px-2 py-0.5 bg-amber-50 text-amber-600 rounded-full text-[10px] uppercase font-black tracking-widest leading-none">إعلان رسمي</span>
+                        <span className="px-2 py-1 bg-sky-100 text-sky-700 rounded-lg text-[10px] uppercase font-black shadow-sm">إعلان هام 📢</span>
                       )}
                     </h4>
                     <div className="flex items-center gap-2 text-xs text-slate-400 font-medium flex-row-reverse">
@@ -502,13 +533,13 @@ export const SocialHub: React.FC = () => {
 
               {/* Post Content */}
               <div className="px-6 pb-6 text-right">
-                <p className="text-slate-800 whitespace-pre-wrap leading-relaxed">{post.content}</p>
+                <p className="text-slate-800 whitespace-pre-wrap leading-relaxed text-lg font-medium">{post.content}</p>
                 {post.metadata?.link && (
                   <a 
                     href={post.metadata.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-4 flex items-center gap-4 p-4 bg-emerald-50/50 border border-emerald-100 rounded-2xl group hover:bg-emerald-50 transition-all shadow-sm flex-row-reverse"
+                    className="mt-6 flex items-center gap-4 p-4 bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-100 rounded-2xl group hover:shadow-md transition-all shadow-sm flex-row-reverse"
                   >
                     <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-emerald-600 shadow-sm border border-emerald-100 group-hover:scale-105 transition-transform flex-shrink-0">
                       <LinkIcon className="w-5 h-5" />
@@ -527,28 +558,29 @@ export const SocialHub: React.FC = () => {
               </div>
 
               {/* Post Actions */}
-              <div className="px-6 py-4 border-t border-slate-50 flex items-center justify-between flex-row-reverse">
-                <div className="flex items-center gap-1 flex-row-reverse">
-                  <button 
+              <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between flex-row-reverse">
+                <div className="flex items-center gap-2 flex-row-reverse">
+                  <motion.button 
+                    whileTap={{ scale: 0.8 }}
                     onClick={() => toggleLike(post.id, post.is_liked || false)}
                     className={cn(
-                      "flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all flex-row-reverse",
-                      post.is_liked ? "text-rose-600 bg-rose-50" : "text-slate-500 hover:bg-slate-50"
+                      "flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-black transition-all flex-row-reverse shadow-sm",
+                      post.is_liked ? "text-white bg-gradient-to-r from-rose-400 to-pink-500 border-none" : "text-slate-500 bg-white border-2 border-slate-200 hover:border-pink-300 hover:text-pink-500"
                     )}
                   >
-                    <Heart className={cn("w-4 h-4", post.is_liked && "fill-current")} />
+                    <Heart className={cn("w-5 h-5", post.is_liked && "fill-current animate-pulse")} />
                     <span>{post.likes_count || 0}</span>
-                  </button>
+                  </motion.button>
                   <button 
                     onClick={() => toggleComments(post.id)}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-slate-500 hover:bg-slate-50 transition-all flex-row-reverse"
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-black text-slate-500 bg-white border-2 border-slate-200 hover:border-indigo-300 hover:text-indigo-500 transition-all flex-row-reverse shadow-sm"
                   >
-                    <MessageSquare className="w-4 h-4" />
+                    <MessageSquare className="w-5 h-5" />
                     <span>{post.comments_count || 0}</span>
                   </button>
                 </div>
-                <button className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all">
-                  <Share2 className="w-4 h-4" />
+                <button className="p-2 text-slate-400 hover:text-sky-500 hover:bg-sky-50 rounded-xl transition-all font-bold">
+                  <Share2 className="w-5 h-5" />
                 </button>
               </div>
 
@@ -570,24 +602,29 @@ export const SocialHub: React.FC = () => {
                         <p className="text-center text-sm text-slate-500 italic py-2">لا توجد تعليقات بعد. كن أول من يعلق!</p>
                       ) : (
                         comments[post.id].map(comment => (
-                          <div key={comment.id} className="flex gap-3 flex-row-reverse">
-                            <div className="w-8 h-8 rounded-full bg-slate-200 border border-slate-100 flex-shrink-0 overflow-hidden">
+                          <motion.div 
+                            initial={{ opacity: 0, x: -10 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            key={comment.id} 
+                            className="flex gap-3 flex-row-reverse"
+                          >
+                            <div className={cn("w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center font-black text-lg shadow-sm border-2 border-white", getAvatarColor(comment.profiles?.full_name))}>
                               {comment.profiles?.avatar_url ? (
-                                <img src={comment.profiles.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
+                                <img src={comment.profiles.avatar_url} alt="Avatar" className="w-full h-full object-cover rounded-lg" />
                               ) : (
-                                <div className="w-full h-full flex items-center justify-center text-slate-500 text-xs font-bold">
-                                  {comment.profiles?.full_name?.[0] || 'U'}
-                                </div>
+                                comment.profiles?.full_name?.[0] || '?'
                               )}
                             </div>
-                            <div className="flex-1 bg-white p-3 rounded-2xl rounded-tr-none border border-slate-100 shadow-sm text-right">
-                              <div className="flex items-center justify-between mb-1 flex-row-reverse">
-                                <span className="font-bold text-slate-900 text-xs">{comment.profiles?.full_name || 'طالب مجهول'}</span>
-                                <span className="text-[10px] text-slate-400 font-medium">{formatRelativeTime(comment.created_at)}</span>
+                            <div className="flex-1 bg-white p-4 rounded-2xl rounded-tr-none border-2 border-slate-100 shadow-sm text-right">
+                              <div className="flex items-center justify-between mb-2 flex-row-reverse">
+                                <span className="font-black text-slate-900 text-sm flex items-center gap-1">
+                                  {comment.profiles?.full_name || 'بطل مجهول'}
+                                </span>
+                                <span className="text-[10px] text-slate-400 font-bold bg-slate-50 px-2 py-0.5 rounded-md">{formatRelativeTime(comment.created_at)}</span>
                               </div>
-                              <p className="text-sm text-slate-700">{comment.content}</p>
+                              <p className="text-sm text-slate-700 font-medium">{comment.content}</p>
                             </div>
-                          </div>
+                          </motion.div>
                         ))
                       )}
                     </div>
@@ -596,7 +633,7 @@ export const SocialHub: React.FC = () => {
                     <div className="flex gap-3 items-end">
                       <div className="flex-1 relative">
                         <textarea
-                          placeholder="اكتب تعليقاً..."
+                          placeholder="اكتب تعليقاً مشجعاً... 💬"
                           value={newComment[post.id] || ''}
                           onChange={(e) => setNewComment(prev => ({ ...prev, [post.id]: e.target.value }))}
                           onKeyDown={(e) => {
@@ -605,18 +642,20 @@ export const SocialHub: React.FC = () => {
                               submitComment(post.id);
                             }
                           }}
-                          className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm resize-none text-right"
+                          className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-2xl focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 outline-none text-sm resize-none text-right font-medium transition-all"
                           rows={1}
                           dir="rtl"
                         />
                       </div>
-                      <button 
+                      <motion.button 
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
                         onClick={() => submitComment(post.id)}
                         disabled={!newComment[post.id]?.trim() || submittingComment[post.id]}
-                        className="p-3 bg-indigo-600 text-white rounded-2xl hover:bg-indigo-700 transition-all shadow-md disabled:opacity-50 flex-shrink-0"
+                        className="p-3 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-2xl transition-all shadow-lg disabled:opacity-50 flex-shrink-0"
                       >
-                        {submittingComment[post.id] ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                      </button>
+                        {submittingComment[post.id] ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
+                      </motion.button>
                     </div>
                   </motion.div>
                 )}
