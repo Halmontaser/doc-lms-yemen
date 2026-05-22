@@ -344,10 +344,10 @@ export const Dashboard: React.FC = () => {
     {/* Main Content */}
       <main className="flex-1 overflow-y-auto w-full">
         {!isLearningMode && (
-          <header className="bg-gradient-to-r from-sky-600 via-indigo-600 to-violet-600 border-b border-indigo-500/50 p-4 md:p-6 flex items-center justify-between sticky top-0 z-30 shadow-lg shadow-indigo-500/20 text-white">
+          <header className="bg-white/80 backdrop-blur-xl border-b border-slate-200/80 p-4 md:p-6 flex items-center justify-between sticky top-0 z-30 shadow-sm transition-all duration-300">
           <div className="flex items-center gap-3">
             <button 
-              className="md:hidden p-2 text-white/80 hover:bg-white/20 hover:text-white rounded-lg transition-colors"
+              className="md:hidden p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
               onClick={() => setIsMobileMenuOpen(true)}
             >
               <Menu className="w-6 h-6" />
@@ -358,7 +358,7 @@ export const Dashboard: React.FC = () => {
                 className="flex items-center gap-2 text-right group"
               >
                 <div>
-                  <h2 className="text-xl md:text-2xl font-black text-white truncate max-w-[150px] sm:max-w-xs md:max-w-none tracking-tight drop-shadow-sm">
+                  <h2 className="text-xl md:text-2xl font-black text-slate-900 truncate max-w-[150px] sm:max-w-xs md:max-w-none tracking-tight">
                     {activeTab === 'dashboard' ? `مرحباً بك، ${profile?.full_name?.split(' ')[0] || 'المستخدم'}!` : 
                       activeTab === 'courses' ? 'المواد الدراسية' :
                       activeTab === 'my-courses' ? 'موادي الدراسية' :
@@ -378,10 +378,10 @@ export const Dashboard: React.FC = () => {
                       activeTab === 'school-settings' ? 'إعدادات الفرع التعليمي' :
                       activeTab}
                   </h2>
-                  <div className="flex items-center gap-2 text-indigo-100 text-xs md:text-sm mt-1 font-medium">
+                  <div className="flex items-center gap-2 text-slate-500 text-xs md:text-sm mt-1 font-medium">
                     <School className="w-3 h-3 md:w-4 md:h-4 hidden sm:block opacity-80" />
                     <span className="truncate max-w-[100px] sm:max-w-none">{activeTenant?.name || 'لم يتم اختيار مدرسة'}</span>
-                    <span className="px-2 py-0.5 bg-white/20 text-white rounded-full text-[10px] font-black uppercase tracking-wider hidden sm:block backdrop-blur-sm border border-white/10">
+                    <span className="px-2 py-0.5 bg-sky-50 text-sky-600 rounded-full text-[10px] font-black uppercase tracking-wider hidden sm:block border border-sky-100">
                       {activeRole || 'زائر'}
                     </span>
                     <ChevronDown className={cn("w-3 h-3 transition-transform opacity-80", isTenantMenuOpen && "rotate-180")} />
@@ -438,14 +438,14 @@ export const Dashboard: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 md:gap-4">
-            <div className="bg-white/10 rounded-full p-1 backdrop-blur-sm border border-white/10">
+            <div className="p-1">
               <NotificationSystem />
             </div>
-            <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-indigo-200 overflow-hidden border-2 border-white/80 shadow-md shrink-0 transition-transform hover:scale-105">
+            <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-slate-100 overflow-hidden border-2 border-white shadow-sm shrink-0 transition-transform hover:scale-105">
               {profile?.avatar_url ? (
                 <img src={resolveUrl(profile.avatar_url)} alt="Avatar" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-indigo-100 to-white text-indigo-600 font-black text-sm md:text-base">
+                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-sky-100 to-indigo-50 text-sky-600 font-black text-sm md:text-base">
                   {profile?.full_name?.[0] || 'U'}
                 </div>
               )}
