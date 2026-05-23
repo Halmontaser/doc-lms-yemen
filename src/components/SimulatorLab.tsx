@@ -45,32 +45,32 @@ export const SimulatorLab: React.FC = () => {
         )}
       >
         <div className={cn(
-          "p-6 flex justify-between items-center shrink-0 transition-colors duration-500",
+          "p-3 md:p-4 flex justify-between items-center shrink-0 transition-colors duration-500",
           isStudyMode ? "bg-slate-900 text-white" : "bg-slate-900 text-white"
         )}>
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-indigo-500/20 rounded-2xl flex items-center justify-center text-indigo-400">
-              <Zap className="w-7 h-7" />
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-indigo-500/20 rounded-xl flex items-center justify-center text-indigo-400">
+              <Zap className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-xl font-black text-white">معامل افتراضية</h2>
-              <p className="text-indigo-300 text-xs font-bold uppercase tracking-wider">
+              <h2 className="text-base font-bold text-white">معامل افتراضية</h2>
+              <p className="text-indigo-300 text-[10px] font-bold uppercase tracking-wider">
                 استكشف التجارب الافتراضية
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <button
               onClick={handleNativeFullscreen}
-              className="p-2 bg-white/10 hover:bg-white/20 rounded-xl transition-all border border-white/20 text-white"
+              className="p-1.5 bg-white/10 hover:bg-white/20 rounded-lg transition-all border border-white/20 text-white"
               title="Full Screen"
             >
-              <Maximize2 className="w-5 h-5" />
+              <Maximize2 className="w-4 h-4" />
             </button>
             <button
               onClick={toggleStudyMode}
               className={cn(
-                "flex items-center gap-2 px-4 py-3 rounded-xl transition-all border font-bold text-xs uppercase tracking-wider",
+                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all border font-bold text-[10px] uppercase tracking-wider",
                 isStudyMode 
                   ? "bg-red-500/20 border-red-500/30 text-red-400" 
                   : "bg-indigo-600 text-white border-indigo-500"
@@ -79,11 +79,11 @@ export const SimulatorLab: React.FC = () => {
               {isStudyMode ? (
                 <>
                   <span>إغلاق وضع الدراسة</span>
-                  <Minimize2 className="w-5 h-5" />
+                  <Minimize2 className="w-4 h-4" />
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-5 h-5" />
+                  <Sparkles className="w-4 h-4" />
                   <span>وضع الدراسة</span>
                 </>
               )}
