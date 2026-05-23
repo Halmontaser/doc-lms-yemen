@@ -45,10 +45,10 @@ export const SimulatorLab: React.FC = () => {
         )}
       >
         <div className={cn(
-          "p-3 md:p-4 flex justify-between items-center shrink-0 transition-colors duration-500",
+          "p-3 md:p-4 flex justify-end md:justify-between items-center shrink-0 transition-colors duration-500",
           isStudyMode ? "bg-slate-900 text-white" : "bg-slate-900 text-white"
         )}>
-          <div className="flex items-center gap-3">
+          <div className="hidden md:flex items-center gap-3">
             <div className="w-8 h-8 bg-indigo-500/20 rounded-xl flex items-center justify-center text-indigo-400">
               <Zap className="w-4 h-4" />
             </div>
