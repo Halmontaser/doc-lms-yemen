@@ -1,14 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate, Routes, Route, Link } from 'react-router-dom';
-import { Book, ChevronRight, Plus, Search, X, Loader2, GraduationCap, CheckCircle, Zap, Lock, Sparkles, AlertCircle, Play } from 'lucide-react';
+import { Book, ChevronRight, Plus, Search, X, Loader2, GraduationCap, CheckCircle, Zap, Lock, Sparkles, AlertCircle, Play, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { resolveUrl } from '../lib/r2';
 import { CourseViewer } from './CourseViewer';
 import { AICourseGenerator } from './AICourseGenerator';
-import { GRADES, SUBJECTS } from '../constants';
+
 
 export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled = false }) => {
   const { activeTenant, user, memberships, enrollments, setEnrollments } = useAuth();
@@ -28,7 +28,6 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterGrade, setFilterGrade] = useState('all');
   const [filterSubject, setFilterSubject] = useState('all');
-
   const myRole = memberships.find(m => m.tenant_id === activeTenant?.id)?.role;
   const isAdminOrTeacher = ['super_admin', 'school_admin', 'teacher'].includes(myRole || '');
 
@@ -259,6 +258,16 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
     return course.prerequisites.filter((id: string) => !completedCourses.includes(id));
   };
 
+  const availableGrades = useMemo(() => {
+    const grades = [...new Set(courses.map(c => c.grade).filter(Boolean))];
+    return grades.sort();
+  }, [courses]);
+
+  const availableSubjects = useMemo(() => {
+    const subjects = [...new Set(courses.map(c => c.subject).filter(Boolean))];
+    return subjects.sort();
+  }, [courses]);
+
   const filteredCourses = courses.filter(course => {
     const matchesSearch = course.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           course.description?.toLowerCase().includes(searchQuery.toLowerCase());
@@ -304,54 +313,71 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
               )}
             </div>
 
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-4 md:space-y-0 md:flex md:items-center md:gap-4">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            {/* ── Search & Filter Bar ── */}
+            <div className="space-y-3">
+              {/* Search Row */}
+              <div className="relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                 <input 
                   type="text" 
-                  placeholder="البحث عن الدورات بالاسم أو الوصف..." 
+                  placeholder="ابحث عن دورة..." 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all outline-none text-slate-900 text-right"
+                  className="w-full pl-12 pr-12 py-3.5 bg-white border-2 border-slate-200 rounded-2xl focus:border-indigo-400 focus:ring-4 focus:ring-indigo-50 outline-none text-slate-900 text-right text-base shadow-sm transition-all"
                 />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-all"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
               </div>
-              <div className="flex gap-2">
+
+              {/* Filter Dropdowns — Dynamic from data */}
+              <div className="flex items-center gap-3 flex-wrap">
+                {/* Grade Dropdown */}
                 <div className="relative">
                   <select
                     value={filterGrade}
                     onChange={(e) => setFilterGrade(e.target.value)}
-                    className="appearance-none pl-4 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all text-sm font-semibold text-slate-700 cursor-pointer text-right"
+                    className="appearance-none pl-10 pr-4 py-2.5 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-50 outline-none cursor-pointer transition-all text-right min-w-[140px]"
                   >
-                    <option value="all">جميع الصفوف</option>
-                    {GRADES.map(g => <option key={g} value={g}>{g}</option>)}
+                    <option value="all">📚 جميع الصفوف</option>
+                    {availableGrades.map(g => (
+                      <option key={g} value={g}>{g.replace('Grade ', 'الصف ')}</option>
+                    ))}
                   </select>
-                  <ChevronRight className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 rotate-90 pointer-events-none" />
+                  <ChevronDown className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                 </div>
+
+                {/* Subject Dropdown */}
                 <div className="relative">
                   <select
                     value={filterSubject}
                     onChange={(e) => setFilterSubject(e.target.value)}
-                    className="appearance-none pl-4 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all text-sm font-semibold text-slate-700 cursor-pointer text-right"
+                    className="appearance-none pl-10 pr-4 py-2.5 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-50 outline-none cursor-pointer transition-all text-right min-w-[160px]"
                   >
-                    <option value="all">جميع المواد</option>
-                    {SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
+                    <option value="all">📖 جميع المواد</option>
+                    {availableSubjects.map(s => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
                   </select>
-                  <ChevronRight className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 rotate-90 pointer-events-none" />
+                  <ChevronDown className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                 </div>
+
+                {/* Clear filters */}
+                {(filterGrade !== 'all' || filterSubject !== 'all' || searchQuery) && (
+                  <button
+                    onClick={() => { setFilterGrade('all'); setFilterSubject('all'); setSearchQuery(''); }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-red-500 hover:bg-red-50 rounded-xl transition-all border-2 border-transparent hover:border-red-200"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    مسح التصفية
+                  </button>
+                )}
               </div>
-              {(filterGrade !== 'all' || filterSubject !== 'all' || searchQuery) && (
-                <button 
-                  onClick={() => {
-                    setFilterGrade('all');
-                    setFilterSubject('all');
-                    setSearchQuery('');
-                  }}
-                  className="p-2.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-all"
-                  title="Clear filters"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              )}
             </div>
 
             {loading ? (
@@ -559,7 +585,9 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
               </button>
               <AICourseGenerator 
                 onSuccess={() => fetchCourses()} 
-                onClose={() => setIsAIGenModalOpen(false)} 
+                onClose={() => setIsAIGenModalOpen(false)}
+                availableGrades={availableGrades}
+                availableSubjects={availableSubjects}
               />
             </motion.div>
           </div>
@@ -643,7 +671,7 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                       className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
                     >
                       <option value="">اختر الصف</option>
-                      {GRADES.map(g => <option key={g} value={g}>{g}</option>)}
+                      {availableGrades.map(g => <option key={g} value={g}>{g}</option>)}
                     </select>
                   </div>
                   <div>
@@ -654,7 +682,7 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                       className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
                     >
                       <option value="">اختر المادة</option>
-                      {SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
+                      {availableSubjects.map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
                   </div>
                 </div>

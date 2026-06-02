@@ -4,14 +4,16 @@ import { motion, AnimatePresence } from 'motion/react';
 import { geminiService, GeneratedCourse } from '../services/geminiService';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
-import { GRADES, SUBJECTS } from '../constants';
+
 
 interface AICourseGeneratorProps {
   onSuccess: () => void;
   onClose: () => void;
+  availableGrades?: string[];
+  availableSubjects?: string[];
 }
 
-export const AICourseGenerator: React.FC<AICourseGeneratorProps> = ({ onSuccess, onClose }) => {
+export const AICourseGenerator: React.FC<AICourseGeneratorProps> = ({ onSuccess, onClose, availableGrades = [], availableSubjects = [] }) => {
   const { activeTenant } = useAuth();
   const [topic, setTopic] = useState('');
   const [selectedGrade, setSelectedGrade] = useState('');
@@ -201,7 +203,7 @@ export const AICourseGenerator: React.FC<AICourseGeneratorProps> = ({ onSuccess,
                 className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
               >
                 <option value="">Any Grade</option>
-                {GRADES.map(g => <option key={g} value={g}>{g}</option>)}
+                {availableGrades.map(g => <option key={g} value={g}>{g}</option>)}
               </select>
             </div>
             <div>
@@ -212,7 +214,7 @@ export const AICourseGenerator: React.FC<AICourseGeneratorProps> = ({ onSuccess,
                 className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
               >
                 <option value="">Any Subject</option>
-                {SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
+                {availableSubjects.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
             </div>
           </div>

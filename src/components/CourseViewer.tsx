@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -25,14 +25,20 @@ import {
   Monitor,
   Circle,
   CircleDot,
-  List
+  List,
+  ArrowLeft,
+  BookOpen,
+  GraduationCap,
+  Zap,
+  Star
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
+import { KID_COLORS, GRADE_EMOJI, SUBJECT_EMOJI, CELEBRATION_EMOJIS, bounceSpring, staggerDelay } from '../lib/kidTheme';
 import { LearningContent } from './LearningContent';
 import { resolveUrl } from '../lib/r2';
 import { CourseLeaderboard } from './CourseLeaderboard';
-import { GRADES, SUBJECTS } from '../constants';
+
 import { QuizViewer } from './QuizViewer';
 import { QuizManager } from './QuizManager';
 import { LessonAdaptiveEditor } from './LessonAdaptiveEditor';
@@ -143,6 +149,16 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
   // Derived state based on URL
   const allModules = [...directModules, ...subCourses.flatMap(sc => sc.modules)];
   const allLessons = allModules.flatMap(m => m.lessons);
+
+  const availableGrades = useMemo(() => {
+    const grades = [...new Set(subCourses.map(sc => sc.metadata?.grade).filter(Boolean))];
+    return grades.sort((a: number, b: number) => a - b).map(g => `Grade ${g}`);
+  }, [subCourses]);
+
+  const availableSubjects = useMemo(() => {
+    const subjects = [...new Set(subCourses.map(sc => sc.metadata?.subject).filter(Boolean))];
+    return subjects.sort();
+  }, [subCourses]);
 
   const globalTotalLessons = allLessons.length;
   const globalCompletedLessons = allLessons.filter(l => progress[l.id]).length;
@@ -683,9 +699,9 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
       </header>
       )}
 
-      <div className={cn("flex-1 flex overflow-hidden lg:max-w-screen-2xl lg:mx-auto lg:w-full", ['lesson', 'unit'].includes(viewLevel) && 'flex-col')}>
-        {/* Desktop Sidebar - hidden in lesson/unit view */}
-        {!['lesson', 'unit'].includes(viewLevel) && (
+      <div className={cn("flex-1 flex overflow-hidden lg:max-w-screen-2xl lg:mx-auto lg:w-full", ['lesson', 'unit', 'subcourse'].includes(viewLevel) && 'flex-col')}>
+        {/* Desktop Sidebar - hidden in lesson/unit/subcourse views — tabs handle navigation */}
+        {!['lesson', 'unit', 'subcourse'].includes(viewLevel) && (
         <aside className={cn(
           "fixed lg:static inset-y-0 right-0 z-50 w-full sm:w-80 border-l transform transition-transform duration-300 lg:translate-x-0 flex flex-col shadow-2xl lg:shadow-none",
           isStudyMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200",
@@ -705,7 +721,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
             "flex-1 overflow-y-auto custom-scrollbar p-2 space-y-4",
             isStudyMode ? "bg-slate-900" : "bg-white"
           )}>
-            {/* Subcourses horizontal scroll selector inside sidebar for context */}
+            {/* Subcourses selector inside sidebar */}
             {subCourses.length > 0 && (
               <div className="px-2 space-y-2">
                 <span className={cn(
@@ -713,97 +729,235 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                   isStudyMode ? "text-slate-500" : "text-slate-400"
                 )}>مسارات التعلم</span>
                 <div className="flex flex-col gap-1">
-                  {subCourses.map(sc => (
-                    <Link
-                      key={sc.id}
-                      to={getSubCoursePath(sc)}
-                      className={cn(
-                        "px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-3",
-                        activeSubCourseId === sc.id 
-                          ? "bg-indigo-600 text-white shadow-lg shadow-indigo-900/40" 
-                          : isStudyMode ? "hover:bg-white/10 text-slate-400" : "hover:bg-slate-50 text-slate-600"
-                      )}
-                    >
-                      <Layers className="w-4 h-4" />
-                      {sc.title}
-                    </Link>
-                  ))}
+                  {subCourses.map((sc, idx) => {
+                    const scCompleted = sc.modules?.every((m: any) => m.lessons?.every((l: any) => progress[l.id]));
+                    const scProgress = sc.modules?.length ? Math.round(
+                      (sc.modules.flatMap((m: any) => m.lessons || []).filter((l: any) => progress[l.id]).length /
+                      (sc.modules.flatMap((m: any) => m.lessons || []).length || 1)) * 100
+                    ) : 0;
+                    const isActive = activeSubCourseId === sc.id;
+                    
+                    return (
+                      <Link
+                        key={sc.id}
+                        to={getSubCoursePath(sc)}
+                        className={cn(
+                          "px-4 py-3 rounded-xl text-xs font-bold transition-all duration-300 flex items-center gap-3 relative overflow-hidden group",
+                          isActive 
+                            ? "bg-gradient-to-r from-indigo-600 to-indigo-500 text-white shadow-lg shadow-indigo-900/30" 
+                            : isStudyMode 
+                              ? "hover:bg-white/10 text-slate-400" 
+                              : "hover:bg-slate-50 text-slate-600 hover:shadow-sm"
+                        )}
+                      >
+                        {/* Progress bar on hover */}
+                        {!isActive && scProgress > 0 && (
+                          <motion.div 
+                            initial={{ width: 0 }}
+                            animate={{ width: `${scProgress}%` }}
+                            className={cn(
+                              "absolute inset-0 rounded-xl opacity-10 transition-opacity",
+                              isStudyMode ? "bg-emerald-400" : "bg-emerald-400"
+                            )}
+                          />
+                        )}
+                        <motion.div 
+                          className={cn(
+                            "w-8 h-8 rounded-xl flex items-center justify-center transition-all shrink-0",
+                            isActive 
+                              ? "bg-white/20" 
+                              : isStudyMode 
+                                ? "bg-slate-800 group-hover:bg-slate-700" 
+                                : "bg-indigo-50 group-hover:bg-indigo-100"
+                          )}
+                          whileTap={{ scale: 0.9 }}
+                        >
+                          {scCompleted ? (
+                            <CheckCircle className={cn("w-4 h-4", isActive ? "text-white" : "text-emerald-500")} />
+                          ) : (
+                            <GraduationCap className={cn("w-4 h-4", isActive ? "text-white" : "text-indigo-500")} />
+                          )}
+                        </motion.div>
+                        <div className="flex flex-col min-w-0 flex-1 text-right relative z-10">
+                          <span className="truncate">{sc.title}</span>
+                          {scProgress > 0 && !isActive && (
+                            <span className="text-[9px] font-bold text-emerald-500">{scProgress}%</span>
+                          )}
+                        </div>
+                        {isActive && (
+                          <motion.div
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                            className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center"
+                          >
+                            <ChevronLeft className="w-3 h-3 text-white" />
+                          </motion.div>
+                        )}
+                      </Link>
+                    );
+                  })}
                   {directModules.length > 0 && (
                      <Link
                       to={`${basePath}/${courseSlug}`}
                       className={cn(
-                        "px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-3",
+                        "px-4 py-3 rounded-xl text-xs font-bold transition-all duration-300 flex items-center gap-3",
                         !activeSubCourseId 
-                          ? "bg-indigo-600 text-white shadow-lg shadow-indigo-900/40" 
+                          ? "bg-gradient-to-r from-indigo-600 to-indigo-500 text-white shadow-lg shadow-indigo-900/30" 
                           : isStudyMode ? "hover:bg-white/10 text-slate-400" : "hover:bg-slate-50 text-slate-600"
                       )}
                     >
-                      <Book className="w-4 h-4 ml-2" />
-                      الوحدات الرئيسية
+                      <div className={cn(
+                        "w-8 h-8 rounded-xl flex items-center justify-center shrink-0",
+                        !activeSubCourseId ? "bg-white/20" : "bg-indigo-50"
+                      )}>
+                        <Book className="w-4 h-4" />
+                      </div>
+                      <span>الوحدات الرئيسية</span>
                     </Link>
                   )}
                 </div>
               </div>
             )}
 
-            <div className="space-y-1">
-              {(activeSubCourseId ? subCourses.find(sc => sc.id === activeSubCourseId)?.modules : directModules)?.map((module: any, mIdx: number) => (
-                <div key={module.id} className="group">
+            <div className="space-y-1.5">
+              {(activeSubCourseId ? subCourses.find(sc => sc.id === activeSubCourseId)?.modules : directModules)?.map((module: any, mIdx: number) => {
+                const moduleCompleted = module.lessons.every((l: any) => progress[l.id]);
+                const moduleProgress = Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100);
+                
+                return (
+                <div key={module.id} className="group/mod">
                   <button 
                     onClick={() => setActiveModuleId(activeModuleId === module.id ? null : module.id)}
                     className={cn(
-                      "w-full p-3 flex items-center justify-between text-left transition-all rounded-xl mx-2 w-[calc(100%-16px)]",
+                      "w-full p-3 flex items-center justify-between text-left transition-all duration-300 rounded-xl mx-2 w-[calc(100%-16px)] relative overflow-hidden",
                       activeModuleId === module.id 
-                        ? (isStudyMode ? "bg-indigo-600 text-white" : "bg-slate-900 text-white shadow-md") 
+                        ? (isStudyMode ? "bg-indigo-600 text-white shadow-lg shadow-indigo-900/30" : "bg-gradient-to-r from-slate-900 to-slate-800 text-white shadow-lg shadow-slate-900/20") 
                         : (isStudyMode ? "hover:bg-white/5 text-slate-300" : "hover:bg-slate-100 text-slate-900")
                     )}
                   >
-                    <div className="flex items-center gap-3 overflow-hidden">
+                    {/* Progress bar background */}
+                    {moduleProgress > 0 && activeModuleId !== module.id && (
                       <div className={cn(
-                        "w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-black shrink-0",
-                        activeModuleId === module.id ? "bg-white/20" : "bg-indigo-50 text-indigo-600"
+                        "absolute inset-0 rounded-xl transition-all",
+                        isStudyMode ? "bg-emerald-500/10" : "bg-emerald-50"
+                      )} style={{ width: `${moduleProgress}%` }} />
+                    )}
+                    <div className="flex items-center gap-3 overflow-hidden relative z-10">
+                      <div className={cn(
+                        "w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0 transition-all duration-300",
+                        activeModuleId === module.id 
+                          ? "bg-white/20 text-white" 
+                          : moduleCompleted 
+                            ? "bg-emerald-100 text-emerald-600" 
+                            : "bg-indigo-50 text-indigo-600 group-hover/mod:scale-105"
                       )}>
-                        {mIdx + 1}
+                        {moduleCompleted ? <CheckCircle className="w-4 h-4" /> : mIdx + 1}
                       </div>
                       <span className="text-sm font-bold truncate">{module.title}</span>
                     </div>
-                    <ChevronDown className={cn("w-4 h-4 transition-transform", activeModuleId === module.id ? "rotate-180" : "opacity-30")} />
+                    <div className="flex items-center gap-2 relative z-10">
+                      {moduleCompleted && activeModuleId !== module.id && (
+                        <Star className="w-3.5 h-3.5 text-emerald-400" />
+                      )}
+                      <span className={cn(
+                        "text-[10px] font-bold px-1.5 py-0.5 rounded-md transition-all",
+                        activeModuleId === module.id ? "bg-white/20" : isStudyMode ? "bg-slate-800 text-slate-400" : "bg-slate-100 text-slate-500"
+                      )}>
+                        {module.lessons.length}
+                      </span>
+                      <ChevronDown className={cn(
+                        "w-4 h-4 transition-transform duration-300",
+                        activeModuleId === module.id ? "rotate-180" : "opacity-40"
+                      )} />
+                    </div>
                   </button>
                   <AnimatePresence>
                     {activeModuleId === module.id && (
-                      <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden mt-1 px-4">
+                      <motion.div 
+                        initial={{ height: 0, opacity: 0 }} 
+                        animate={{ height: 'auto', opacity: 1 }} 
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.3, ease: "easeInOut" }}
+                        className="overflow-hidden mt-1 px-3"
+                      >
                         <div className={cn(
-                          "py-1 space-y-0.5 border-l-2 ml-5",
-                          isStudyMode ? "border-slate-800" : "border-slate-100"
+                          "py-2 space-y-1 border-l-2 ml-4",
+                          isStudyMode ? "border-slate-800" : "border-indigo-100"
                         )}>
-                          {module.lessons.map((lesson: any) => (
-                            <Link
-                              key={lesson.id}
-                              to={getLessonPath(activeSubCourseId ? subCourses.find(sc => sc.id === activeSubCourseId) : null, module, lesson)}
-                              onClick={() => setIsSidebarOpen(false)}
-                              className={cn(
-                                "w-full p-2.5 flex items-center gap-3 text-left transition-all rounded-r-xl group/item relative",
-                                lessonSlug === (lesson.slug || lesson.id) 
-                                  ? (isStudyMode ? "bg-indigo-600/20 text-indigo-400" : "bg-indigo-50 text-indigo-600") 
-                                  : (isStudyMode ? "text-slate-500 hover:bg-white/5 hover:text-slate-300" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900")
-                              )}
-                            >
-                              <div className={cn(
-                                "w-2 h-2 rounded-full flex-shrink-0 transition-all",
-                                progress[lesson.id] 
-                                  ? "bg-emerald-500" 
-                                  : lessonSlug === (lesson.slug || lesson.id) ? "bg-indigo-600 ring-4 ring-indigo-600/20" : "bg-slate-200 group-hover/item:bg-slate-400"
-                              )} />
-                              <span className="text-xs font-semibold truncate leading-tight">{lesson.title}</span>
-                              {progress[lesson.id] && <CheckCircle className="w-3 h-3 text-emerald-500 absolute right-2" />}
-                            </Link>
-                          ))}
+                          {module.lessons.map((lesson: any, lIdx: number) => {
+                            const isActive = lessonSlug === (lesson.slug || lesson.id);
+                            const isDone = !!progress[lesson.id];
+                            return (
+                              <motion.div
+                                key={lesson.id}
+                                initial={{ x: -20, opacity: 0 }}
+                                animate={{ x: 0, opacity: 1 }}
+                                transition={{ delay: lIdx * 0.04, duration: 0.25 }}
+                              >
+                                <Link
+                                  to={getLessonPath(activeSubCourseId ? subCourses.find(sc => sc.id === activeSubCourseId) : null, module, lesson)}
+                                  onClick={() => setIsSidebarOpen(false)}
+                                  className={cn(
+                                    "w-full p-2.5 flex items-center gap-3 text-left transition-all duration-200 rounded-r-xl group/item relative",
+                                    isActive 
+                                      ? (isStudyMode ? "bg-indigo-600/20 text-indigo-300 shadow-sm" : "bg-indigo-50 text-indigo-700 shadow-sm") 
+                                      : (isStudyMode ? "text-slate-500 hover:bg-white/5 hover:text-slate-300" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")
+                                  )}
+                                >
+                                  {/* Lesson icon/number badge */}
+                                  <div className={cn(
+                                    "w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-black shrink-0 transition-all duration-300",
+                                    isDone 
+                                      ? "bg-emerald-100 text-emerald-600" 
+                                      : isActive 
+                                        ? (isStudyMode ? "bg-indigo-600/50 text-indigo-200 ring-2 ring-indigo-500/30" : "bg-indigo-200 text-indigo-700 ring-2 ring-indigo-300/50")
+                                        : (isStudyMode ? "bg-slate-800 text-slate-500 group-hover/item:bg-slate-700" : "bg-slate-100 text-slate-500 group-hover/item:bg-slate-200")
+                                  )}>
+                                    {isDone ? <CheckCircle className="w-3.5 h-3.5" /> : lIdx + 1}
+                                  </div>
+                                  
+                                  {/* Lesson title */}
+                                  <div className="flex flex-col min-w-0 flex-1">
+                                    <span className={cn(
+                                      "text-xs font-semibold truncate leading-tight transition-colors",
+                                      isDone && !isActive && (isStudyMode ? "text-slate-500" : "text-slate-400")
+                                    )}>
+                                      {lesson.title}
+                                    </span>
+                                  </div>
+
+                                  {/* Status icons */}
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    {isDone && (
+                                      <motion.div
+                                        initial={{ scale: 0 }}
+                                        animate={{ scale: 1 }}
+                                        className="text-emerald-500"
+                                      >
+                                        <CheckCircle className="w-4 h-4" />
+                                      </motion.div>
+                                    )}
+                                    {isActive && !isDone && (
+                                      <motion.div
+                                        initial={{ scale: 0 }}
+                                        animate={{ scale: 1 }}
+                                        className={isStudyMode ? "text-indigo-400" : "text-indigo-500"}
+                                      >
+                                        <Play className="w-3.5 h-3.5" />
+                                      </motion.div>
+                                    )}
+                                  </div>
+                                </Link>
+                              </motion.div>
+                            );
+                          })}
                         </div>
                       </motion.div>
                     )}
                   </AnimatePresence>
                 </div>
-              ))}
+              );
+              })}
             </div>
           </div>
         </aside>
@@ -850,23 +1004,27 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                 )}
 
                 {(viewLevel === 'course' || viewLevel === 'subcourse') && (
-                  <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                    <div className="flex items-center gap-1 p-1 bg-slate-50 border border-slate-100 rounded-2xl w-fit flex-row-reverse">
+                  <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    {/* Kid-friendly tab switcher */}
+                    <div className="flex items-center gap-2 p-1.5 bg-gradient-to-r from-indigo-50 via-violet-50 to-purple-50 rounded-[2rem] w-fit flex-row-reverse border-2 border-indigo-100 shadow-inner">
                       {[
-                        { id: 'syllabus', label: 'الخطة الدراسية', icon: Book },
-                        { id: 'leaderboard', label: 'لوحة المتصدرين', icon: Trophy }
+                        { id: 'syllabus', label: '📚 المنهج', icon: Book },
+                        { id: 'leaderboard', label: '🏆 المتصدرين', icon: Trophy }
                       ].map((tab: any) => (
-                        <button
+                        <motion.button
                           key={tab.id}
                           onClick={() => setCourseActiveTab(tab.id as any)}
+                          whileTap={{ scale: 0.95 }}
                           className={cn(
-                            "flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
-                            courseActiveTab === tab.id ? "bg-white text-indigo-600 shadow-sm ring-1 ring-slate-200" : "text-slate-400 hover:text-slate-600"
+                            "flex items-center gap-2 px-5 sm:px-8 py-3 rounded-[1.5rem] text-sm font-black transition-all duration-300",
+                            courseActiveTab === tab.id 
+                              ? "bg-white text-indigo-600 shadow-lg shadow-indigo-200/50 ring-1 ring-indigo-200" 
+                              : "text-slate-400 hover:text-indigo-500"
                           )}
                         >
-                          <tab.icon className="w-3.5 h-3.5" />
-                          <span>{tab.label}</span>
-                        </button>
+                          <span className="text-base">{tab.id === 'syllabus' ? '📚' : '🏆'}</span>
+                          <span className="hidden sm:inline">{tab.label}</span>
+                        </motion.button>
                       ))}
                     </div>
 
@@ -879,129 +1037,268 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                           exit={{ opacity: 0, y: -10 }}
                           className="space-y-8"
                         >
-                          {/* Sub-courses Tabs - Premium Design under Hero */}
+                          {/* Kid-friendly Sub-course Tabs */}
                           {subCourses.length > 1 && (
-                            <section className="sticky top-0 z-20 bg-white/80 backdrop-blur-md py-4 -mx-4 px-4 sm:mx-0 sm:px-0 border-b border-slate-100 sm:border-none mb-4">
-                              <div className="flex bg-slate-100 p-1.5 rounded-[1.5rem] border border-slate-200 gap-1 overflow-x-auto scrollbar-hide flex-row-reverse">
-                                {subCourses.map((sc) => {
+                            <section className="sticky top-0 z-20 bg-white/90 backdrop-blur-xl py-4 -mx-4 px-4 sm:mx-0 sm:px-0 border-b-2 border-dashed border-indigo-100 sm:border-none mb-4">
+                              <div className="flex gap-2 overflow-x-auto scrollbar-hide flex-row-reverse pb-1">
+                                {subCourses.map((sc, idx) => {
                                   const isActive = selectedSubCourse?.id === sc.id || activeCurriculumTab === sc.id;
+                                  const emoji = SUBJECT_EMOJI[sc.title] || '📘';
+                                  const color = KID_COLORS.rainbow[idx % KID_COLORS.rainbow.length];
                                   return (
-                                    <Link
+                                    <motion.div
                                       key={sc.id}
-                                      to={getSubCoursePath(sc)}
-                                      className={cn(
-                                        "flex-1 min-w-max px-6 py-3 rounded-xl text-xs sm:text-sm font-black transition-all whitespace-nowrap text-center",
-                                        isActive
-                                          ? "bg-white text-indigo-600 shadow-md ring-1 ring-slate-200"
-                                          : "text-slate-500 hover:text-slate-700 hover:bg-slate-50"
-                                      )}
-                                      onClick={() => setActiveCurriculumTab(sc.id)}
+                                      whileHover={{ scale: 1.03 }}
+                                      whileTap={{ scale: 0.96 }}
                                     >
-                                      {sc.title}
-                                    </Link>
+                                      <Link
+                                        to={getSubCoursePath(sc)}
+                                        className={cn(
+                                          "flex items-center gap-2 px-5 py-3 rounded-[2rem] text-sm sm:text-base font-black transition-all duration-300 whitespace-nowrap border-2",
+                                          isActive
+                                            ? `${color.gradient} bg-gradient-to-r text-white ${color.border} shadow-xl shadow-${color.badge}/30 scale-105` 
+                                            : `bg-white text-slate-600 border-slate-200 hover:border-${color.border} hover:${color.text}`
+                                        )}
+                                        onClick={() => setActiveCurriculumTab(sc.id)}
+                                      >
+                                        <span className="text-lg">{emoji}</span>
+                                        <span>{sc.title}</span>
+                                        {isActive && (
+                                          <motion.span
+                                            initial={{ scale: 0 }}
+                                            animate={{ scale: 1 }}
+                                            transition={bounceSpring}
+                                            className="text-xs"
+                                          >✨</motion.span>
+                                        )}
+                                      </Link>
+                                    </motion.div>
                                   );
                                 })}
                               </div>
                             </section>
                           )}
 
-                          {/* Unit List (Modules) - Clean and Direct */}
-                          <div className="space-y-6">
+                          {/* 🌈 Kid-Friendly Unit Cards */}
+                          <div className="space-y-8">
                             {(() => {
                               const activeSc = selectedSubCourse || subCourses.find(sc => sc.id === activeCurriculumTab) || subCourses[0] || null;
                               const modulesToShow = activeSc ? activeSc.modules : directModules;
-                              
+
                               if (modulesToShow.length === 0) {
                                 return (
-                                  <div className="py-20 text-center opacity-50 space-y-4">
-                                    <Layers className="w-12 h-12 mx-auto text-slate-300" />
-                                    <p className="text-slate-500 font-bold">لا يوجد محتوى في هذا المسار حالياً</p>
-                                  </div>
+                                  <motion.div 
+                                    initial={{ opacity: 0, scale: 0.9 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    className="py-24 text-center space-y-6"
+                                  >
+                                    <motion.div 
+                                      animate={{ y: [0, -10, 0] }}
+                                      transition={{ repeat: Infinity, duration: 2 }}
+                                      className="text-7xl"
+                                    >📭</motion.div>
+                                    <div>
+                                      <h3 className="text-xl font-black text-slate-700">لا يوجد محتوى بعد</h3>
+                                      <p className="text-sm text-slate-400 mt-2">سيتم إضافة المحتوى التعليمي قريباً 🚀</p>
+                                    </div>
+                                  </motion.div>
                                 );
                               }
 
+                              const totalLessons = modulesToShow.flatMap((m: any) => m.lessons || []).length;
+                              const completedLessons = modulesToShow.flatMap((m: any) => m.lessons || []).filter((l: any) => progress[l.id]).length;
+                              const overallPercent = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+
                               return (
                                 <>
-                                  <div className="flex items-center justify-between flex-row-reverse">
-                                    <h3 className="text-xl font-black text-slate-900">المحتوى التعليمي</h3>
-                                    <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{modulesToShow.length} وحدات</span>
-                                  </div>
+                                  {/* Fun stats header */}
+                                  <motion.div 
+                                    initial={{ opacity: 0, y: -10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    className="bg-gradient-to-r from-indigo-50 via-violet-50 to-purple-50 rounded-[2.5rem] p-4 sm:p-6 border-2 border-indigo-100 flex flex-col sm:flex-row items-center justify-between gap-4 flex-row-reverse"
+                                  >
+                                    <div className="flex items-center gap-4 flex-row-reverse">
+                                      <motion.div
+                                        animate={{ rotate: [0, 10, -10, 0] }}
+                                        transition={{ repeat: Infinity, duration: 3, repeatDelay: 2 }}
+                                        className="text-4xl sm:text-5xl"
+                                      >
+                                        {overallPercent >= 100 ? '🏆' : overallPercent >= 50 ? '🌟' : '📚'}
+                                      </motion.div>
+                                      <div className="text-right">
+                                        <h3 className="text-xl sm:text-2xl font-black text-indigo-900">
+                                          {overallPercent >= 100 ? 'أحسنت! أكملت كل الدروس 👏' : 
+                                           overallPercent >= 50 ? 'واصل التقدم! أنت في منتصف الطريق 💪' : 
+                                           'لنبدأ رحلة التعلم! 🚀'}
+                                        </h3>
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center gap-3 flex-row-reverse flex-wrap justify-center">
+                                      <span className="px-4 py-2 bg-white rounded-2xl text-sm font-black text-indigo-600 shadow-sm border border-indigo-100 flex items-center gap-1.5">
+                                        📦 {modulesToShow.length} وحدات
+                                      </span>
+                                      <span className="px-4 py-2 bg-white rounded-2xl text-sm font-black text-violet-600 shadow-sm border border-violet-100 flex items-center gap-1.5">
+                                        📖 {totalLessons} درس
+                                      </span>
+                                      {completedLessons > 0 && (
+                                        <motion.span 
+                                          initial={{ scale: 0 }}
+                                          animate={{ scale: 1 }}
+                                          transition={bounceSpring}
+                                          className="px-4 py-2 bg-emerald-500 text-white rounded-2xl text-sm font-black shadow-md flex items-center gap-1.5"
+                                        >
+                                          ✅ {completedLessons}
+                                        </motion.span>
+                                      )}
+                                    </div>
+                                  </motion.div>
 
-                                  <div className="grid gap-4">
+                                  {/* Unit Cards — Candy-colored grid */}
+                                  <div className="grid gap-5 sm:gap-6">
                                     {modulesToShow.map((module: any, mIdx: number) => {
                                       const completionPercentage = Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100);
                                       const isCompleted = completionPercentage === 100;
-                                      const unitId = `${courseSlug}-u${mIdx + 1}`;
                                       const unitPath = activeSc 
-                                        ? `${basePath}/${courseSlug}/${activeSc.slug || activeSc.id}/${unitId}`
-                                        : `${basePath}/${courseSlug}/${unitId}`;
+                                        ? `${basePath}/${courseSlug}/${activeSc.slug || activeSc.id}/-u${mIdx + 1}`
+                                        : `${basePath}/${courseSlug}/-u${mIdx + 1}`;
+                                      const color = KID_COLORS.rainbow[mIdx % KID_COLORS.rainbow.length];
 
                                       return (
-                                        <Link
+                                        <motion.div
                                           key={module.id}
-                                          to={unitPath}
-                                          className={cn(
-                                            "relative overflow-hidden bg-white rounded-[2rem] p-4 sm:p-6 border transition-all duration-300 shadow-sm hover:shadow-xl hover:-translate-y-1 group cursor-pointer flex flex-row-reverse items-center gap-4 sm:gap-6",
-                                            isCompleted ? "border-emerald-200 hover:border-emerald-400" : "border-slate-200 hover:border-indigo-300"
-                                          )}
-                                          onClick={() => setActiveModuleId(module.id)}
+                                          initial={{ opacity: 0, y: 30, scale: 0.95 }}
+                                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                                          transition={{ delay: staggerDelay(mIdx, 0.08), ...bounceSpring }}
+                                          whileHover={{ y: -4 }}
                                         >
-                                          {/* Icon/Index */}
-                                          <div className={cn(
-                                            "w-14 h-14 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center font-black shadow-inner border group-hover:scale-105 transition-transform shrink-0 text-lg sm:text-2xl relative",
-                                            isCompleted ? "bg-gradient-to-br from-emerald-50 to-emerald-100 text-emerald-600 border-emerald-200" : "bg-gradient-to-br from-indigo-50 to-slate-50 text-indigo-600 border-indigo-100"
-                                          )}>
-                                            {isCompleted ? <CheckCircle className="w-8 h-8 sm:w-10 sm:h-10" /> : String(mIdx + 1).padStart(2, '0')}
+                                          <Link
+                                            to={unitPath}
+                                            className={cn(
+                                              "relative overflow-hidden bg-white rounded-[2.5rem] p-5 sm:p-7 border-[3px] transition-all duration-300 shadow-md hover:shadow-2xl group cursor-pointer flex flex-row-reverse items-center gap-5 sm:gap-7",
+                                              isCompleted 
+                                                ? "border-emerald-300 hover:border-emerald-400 hover:shadow-emerald-200/60" 
+                                                : `${color.border} hover:shadow-${color.badge}/20`
+                                            )}
+                                            onClick={() => setActiveModuleId(module.id)}
+                                          >
+                                            {/* Rainbow top stripe */}
                                             <div className={cn(
-                                              "absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white",
-                                              isCompleted ? "bg-emerald-500" : completionPercentage > 0 ? "bg-indigo-500 animate-pulse" : "bg-slate-300"
+                                              "absolute top-0 left-6 right-6 h-1.5 rounded-b-full bg-gradient-to-r transition-all duration-500",
+                                              isCompleted ? "from-emerald-400 to-teal-400 opacity-100" : `${color.gradient} opacity-60 group-hover:opacity-100`
                                             )} />
-                                          </div>
 
-                                          {/* Content */}
-                                          <div className="flex flex-col flex-grow text-right space-y-2 min-w-0">
-                                            <div className="flex flex-col gap-1">
-                                              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{unitId.toUpperCase()} • وحدة تعليمية</span>
-                                              <h4 className={cn(
-                                                "font-black text-base sm:text-xl transition-colors leading-tight line-clamp-2",
-                                                isCompleted ? "text-emerald-950 group-hover:text-emerald-700" : "text-slate-900 group-hover:text-indigo-600"
-                                              )}>{module.title}</h4>
-                                            </div>
-
-                                            <div className="flex items-center gap-3 flex-row-reverse flex-wrap">
-                                              <span className="text-xs font-bold text-slate-500 bg-slate-50 px-3 py-1 rounded-full flex items-center gap-1.5 flex-row-reverse border border-slate-100">
-                                                <List className="w-3.5 h-3.5" /> {module.lessons.length} دروس
-                                              </span>
-                                              {completionPercentage > 0 && !isCompleted && (
-                                                <span className="text-xs font-black text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100">
-                                                  منجز {completionPercentage}%
-                                                </span>
+                                            {/* Big playful number badge */}
+                                            <motion.div 
+                                              whileHover={{ scale: 1.1, rotate: -5 }}
+                                              className={cn(
+                                                "w-16 h-16 sm:w-24 sm:h-24 rounded-[2rem] flex items-center justify-center font-black shadow-inner border-[3px] shrink-0 text-xl sm:text-3xl relative",
+                                                isCompleted 
+                                                  ? "bg-gradient-to-br from-emerald-100 to-emerald-200 text-emerald-700 border-emerald-300" 
+                                                  : `bg-gradient-to-br from-white to-${color.bg.split('-')[1]}-50 ${color.text} ${color.border}`
                                               )}
+                                            >
+                                              {isCompleted ? (
+                                                <motion.div
+                                                  initial={{ scale: 0, rotate: -180 }}
+                                                  animate={{ scale: 1, rotate: 0 }}
+                                                  transition={{ type: "spring", stiffness: 150, damping: 10 }}
+                                                >
+                                                  <span className="text-2xl sm:text-4xl">⭐</span>
+                                                </motion.div>
+                                              ) : (
+                                                <span>{mIdx + 1}</span>
+                                              )}
+                                              {/* Completion sparkle */}
                                               {isCompleted && (
-                                                <span className="text-xs font-black text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full flex items-center gap-1.5 flex-row-reverse border border-emerald-100">
-                                                  <Sparkles className="w-3.5 h-3.5" /> مكتمل
-                                                </span>
+                                                <motion.span 
+                                                  className="absolute -top-2 -right-2 text-lg"
+                                                  animate={{ scale: [1, 1.3, 1], rotate: [0, 20, 0] }}
+                                                  transition={{ repeat: Infinity, duration: 1.5 }}
+                                                >✨</motion.span>
                                               )}
+                                            </motion.div>
+
+                                            {/* Content */}
+                                            <div className="flex flex-col flex-grow text-right space-y-3 min-w-0">
+                                              <div>
+                                                <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">
+                                                  🎯 الوحدة {mIdx + 1}
+                                                </span>
+                                                <h4 className={cn(
+                                                  "font-black text-lg sm:text-2xl transition-colors leading-snug line-clamp-2 mt-1",
+                                                  isCompleted ? "text-emerald-800" : "text-slate-900 group-hover:text-indigo-600"
+                                                )}>{module.title}</h4>
+                                              </div>
+
+                                              <div className="flex items-center gap-2 flex-row-reverse flex-wrap">
+                                                <span className={cn(
+                                                  "text-xs sm:text-sm font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 flex-row-reverse border-2 transition-colors",
+                                                  isCompleted ? "text-emerald-600 bg-emerald-50 border-emerald-200" : "text-slate-500 bg-slate-50 border-slate-200"
+                                                )}>
+                                                  📖 {module.lessons.length} درس
+                                                </span>
+                                                {completionPercentage > 0 && !isCompleted && (
+                                                  <motion.span 
+                                                    initial={{ scale: 0 }}
+                                                    animate={{ scale: 1 }}
+                                                    transition={bounceSpring}
+                                                    className={cn(
+                                                      "text-xs sm:text-sm font-black px-3 py-1.5 rounded-full border-2",
+                                                      color.text, color.light, color.border
+                                                    )}
+                                                  >
+                                                    {completionPercentage}% ✅
+                                                  </motion.span>
+                                                )}
+                                                {isCompleted && (
+                                                  <motion.span 
+                                                    initial={{ scale: 0 }}
+                                                    animate={{ scale: 1 }}
+                                                    transition={bounceSpring}
+                                                    className="text-xs sm:text-sm font-black text-white bg-emerald-500 px-3 py-1.5 rounded-full flex items-center gap-1.5 flex-row-reverse shadow-md"
+                                                  >
+                                                    🎉 مكتمل
+                                                  </motion.span>
+                                                )}
+                                              </div>
+
+                                              {/* Rainbow Progress Bar */}
+                                              <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden shadow-inner">
+                                                <motion.div 
+                                                  initial={{ width: 0 }}
+                                                  animate={{ width: `${completionPercentage}%` }}
+                                                  transition={{ duration: 1.2, ease: "easeOut" }}
+                                                  className={cn(
+                                                    "h-full rounded-full",
+                                                    isCompleted 
+                                                      ? "bg-gradient-to-r from-emerald-400 via-teal-400 to-emerald-500" 
+                                                      : `bg-gradient-to-r ${color.gradient}`
+                                                  )}
+                                                />
+                                              </div>
                                             </div>
 
-                                            {/* Progress Bar */}
-                                            <div className="w-full h-1.5 sm:h-2 bg-slate-100 rounded-full overflow-hidden mt-1">
-                                              <motion.div 
-                                                initial={{ width: 0 }}
-                                                animate={{ width: `${completionPercentage}%` }}
-                                                className={cn("h-full transition-all duration-1000", isCompleted ? "bg-emerald-500" : "bg-indigo-600")}
-                                              />
-                                            </div>
-                                          </div>
-
-                                          {/* Action Arrow */}
-                                          <div className={cn(
-                                            "p-2 sm:p-4 rounded-2xl shadow-sm transition-all shrink-0 border",
-                                            isCompleted ? "bg-emerald-50 text-emerald-600 border-emerald-100 group-hover:bg-emerald-500 group-hover:text-white" : "bg-slate-50 text-slate-400 border-slate-100 group-hover:bg-indigo-600 group-hover:text-white"
-                                          )}>
-                                            <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6 rotate-180" />
-                                          </div>
-                                        </Link>
+                                            {/* Bouncy action button */}
+                                            <motion.div 
+                                              whileHover={{ scale: 1.15, rotate: isCompleted ? 360 : -5 }}
+                                              whileTap={{ scale: 0.85 }}
+                                              className={cn(
+                                                "p-3 sm:p-5 rounded-[1.5rem] shadow-sm transition-all duration-300 shrink-0 border-[3px]",
+                                                isCompleted 
+                                                  ? "bg-emerald-100 text-emerald-600 border-emerald-200 group-hover:bg-emerald-500 group-hover:text-white group-hover:border-emerald-500" 
+                                                  : `bg-slate-50 text-slate-400 border-slate-100 group-hover:bg-indigo-500 group-hover:text-white group-hover:border-indigo-500`
+                                              )}
+                                            >
+                                              <motion.span
+                                                animate={isCompleted ? { x: [0, -4, 0] } : {}}
+                                                transition={{ repeat: Infinity, duration: 1.5 }}
+                                                className="text-xl sm:text-2xl"
+                                              >
+                                                {isCompleted ? '🎓' : '▶️'}
+                                              </motion.span>
+                                            </motion.div>
+                                          </Link>
+                                        </motion.div>
                                       );
                                     })}
                                   </div>
@@ -1119,7 +1416,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                               className="w-full p-2 border rounded border-slate-300"
                             >
                               <option value="">Select Grade</option>
-                              {GRADES.map(g => <option key={g} value={g}>{g}</option>)}
+                              {availableGrades.map(g => <option key={g} value={g}>{g}</option>)}
                             </select>
                           </div>
                           <div>
@@ -1130,7 +1427,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                               className="w-full p-2 border rounded border-slate-300"
                             >
                               <option value="">Select Subject</option>
-                              {SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
+                              {availableSubjects.map(s => <option key={s} value={s}>{s}</option>)}
                             </select>
                           </div>
                         </div>

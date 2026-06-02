@@ -15,7 +15,7 @@
   {
     "id": "b2250b0f-7613-4805-9259-667a0bc841a6",
     "course_id": "dd4f3d30-af94-482f-b864-6b0610446fd4",
-    "title": "لغتي العربية - الصف 8 - الترم 2",
+    "title": "لغتي العربية",
     "slug": "ara8p2",
     "img_url": null,
     "metadata": {
@@ -68,7 +68,7 @@
   {
     "id": "d5697b34-34f9-4d83-a240-76b97eed1239",
     "course_id": "9184e95d-b012-4018-bf9d-696b01d96882",
-    "title": "القراءة - الصف 10 - الترم 1",
+    "title": "القراءة",
     "slug": "read10p1",
     "img_url": null,
     "metadata": {
@@ -84,7 +84,7 @@
   {
     "id": "a60035f2-78a5-4aeb-bc80-f730663d20d9",
     "course_id": "c91f1b30-f62a-4fb0-bb78-864faa03986f",
-    "title": "arabic_part2_9th - الصف 9 - الترم 1",
+    "title": "اللغة العربية",
     "slug": "ar9p1",
     "img_url": null,
     "metadata": {
@@ -118,7 +118,7 @@
   {
     "id": "ee73e307-906a-4ef8-9678-ba398051dfe2",
     "course_id": "c65e8dd6-f038-42cc-a3a2-29277fa7b3e6",
-    "title": "علم الأحياء وعلم الأرض - الصف 10 - الترم 3",
+    "title": "علم الأحياء وعلم الأرض",
     "slug": "bioearth10",
     "img_url": null,
     "metadata": {
@@ -146,7 +146,7 @@
   {
     "id": "06d80f63-5b7c-4871-a1b5-94a49b006f23",
     "course_id": "59b56d4c-5925-4a31-9229-3db062ab5621",
-    "title": "القرآن الكريم - الصف 11 - الترم 1",
+    "title": "القرآن الكريم",
     "slug": "quran11p1",
     "img_url": null,
     "metadata": {
@@ -161,7 +161,7 @@
   {
     "id": "103c1b17-5b69-4dc1-94fd-624e7a95cfc0",
     "course_id": "7a4425d7-aeba-46d3-ab67-cfb17f9f8ef7",
-    "title": "التربية الوطنية - الصف 8 - الترم 1",
+    "title": "التربية الوطنية",
     "slug": "ne8p1",
     "img_url": null,
     "metadata": {
@@ -176,7 +176,7 @@
   {
     "id": "41a06e31-e36f-4d5d-912d-fd686bbfc75e",
     "course_id": "267265e4-671a-4a01-9831-c6acc26c0efe",
-    "title": "العلوم - الصف 7 - الترم 2",
+    "title": "العلوم",
     "slug": "sci7p2",
     "img_url": null,
     "metadata": {
@@ -191,7 +191,7 @@
   {
     "id": "47017e21-6b53-44cc-8ee4-e119d00c1758",
     "course_id": "36ea166b-dd25-477d-aac6-8c7af849c476",
-    "title": "النحو والصرف - الصف 11 - الترم 2",
+    "title": "النحو والصرف",
     "slug": "nahw11p2",
     "img_url": null,
     "metadata": {
@@ -206,7 +206,7 @@
   {
     "id": "530db31b-f93d-41c9-b039-7ffebed43152",
     "course_id": "d39001f6-7986-4cda-8792-8d541c0634ea",
-    "title": "الفيزياء - الصف 11 - الترم 3",
+    "title": "الفيزياء",
     "slug": "phy11",
     "img_url": null,
     "metadata": {
@@ -221,7 +221,7 @@
   {
     "id": "737a7a8e-fa5f-4492-81cd-c7d99f8c540e",
     "course_id": "24bccc4f-7c0f-4bb3-8ae9-f0b6fa1e78e0",
-    "title": "التاريخ - الصف 9 - الترم 2",
+    "title": "التاريخ",
     "slug": "hist9p2",
     "img_url": null,
     "metadata": {
@@ -236,7 +236,7 @@
   {
     "id": "a6068c30-e6e4-4f27-8a73-68487f494ad4",
     "course_id": "693a4f4c-aa59-434c-9b06-4a2309358064",
-    "title": "الرياضيات - الصف 10 - الترم 1",
+    "title": "الرياضيات",
     "slug": "math10p1",
     "img_url": null,
     "metadata": {
@@ -251,7 +251,7 @@
   {
     "id": "c908d060-55ba-445c-a776-874515267c91",
     "course_id": "7a4425d7-aeba-46d3-ab67-cfb17f9f8ef7",
-    "title": "تاريخ - الصف 8 - الترم 1",
+    "title": "تاريخ",
     "slug": "hist8p1",
     "img_url": null,
     "metadata": {
@@ -266,7 +266,7 @@
   {
     "id": "faabbc7f-a338-4acd-a560-cec24af6ebf9",
     "course_id": "916dd3dd-323b-4343-8f9e-320d70ddbcfc",
-    "title": "القرآن الكريم - الصف 8 - الترم 1",
+    "title": "القرآن الكريم",
     "slug": "quran8p1",
     "img_url": null,
     "metadata": {
@@ -281,7 +281,7 @@
   {
     "id": "ea3b08d1-b3ae-4d82-9993-ff1750f6baba",
     "course_id": "9184e95d-b012-4018-bf9d-696b01d96882",
-    "title": "النحو والصرف - الصف 10 - الترم 1",
+    "title": "النحو والصرف",
     "slug": "nahw10p1",
     "img_url": null,
     "metadata": {
@@ -297,7 +297,7 @@
   {
     "id": "f0702edf-d291-4a1c-a063-b66b3468490c",
     "course_id": "5dc31471-9637-4d4c-a89a-05d11d669225",
-    "title": "الرياضيات - الصف 8 - الترم 1",
+    "title": "الرياضيات",
     "slug": "math8p1",
     "img_url": null,
     "metadata": {
@@ -313,7 +313,7 @@
   {
     "id": "05fe26b8-73a0-4167-be19-afd3bda9d1cc",
     "course_id": "553f59b3-45e6-4b2e-8b7d-53f522576b8d",
-    "title": "الإيمان - الصف 12 - الترم 1",
+    "title": "الإيمان",
     "slug": "iman12p1",
     "img_url": null,
     "metadata": {
@@ -328,7 +328,7 @@
   {
     "id": "26d465c2-6850-4a83-adc7-baf07c4075f4",
     "course_id": "04e6def3-4f97-462c-9c97-8ec277901ff1",
-    "title": "الكيمياء - الصف 10 - الترم 3",
+    "title": "الكيمياء",
     "slug": "chem10",
     "img_url": null,
     "metadata": {
@@ -356,7 +356,7 @@
   {
     "id": "22c20573-369a-4514-9032-a14c8b101c5c",
     "course_id": "9184e95d-b012-4018-bf9d-696b01d96882",
-    "title": "النحو والصرف - الصف 10 - الترم 2",
+    "title": "النحو والصرف",
     "slug": "nahw10p2",
     "img_url": null,
     "metadata": {
@@ -371,7 +371,7 @@
   {
     "id": "3a7551fa-0975-4546-b9a6-761756219ce8",
     "course_id": "4b8ffc36-3071-40ab-b01f-fb6b0507d4c4",
-    "title": "النحو والصرف - الصف 12 - الترم 2",
+    "title": "النحو والصرف",
     "slug": "nahw12p2",
     "img_url": null,
     "metadata": {
@@ -386,7 +386,7 @@
   {
     "id": "45d11439-ea3c-479d-bd53-c7884fcbdb25",
     "course_id": "693a4f4c-aa59-434c-9b06-4a2309358064",
-    "title": "الرياضيات - الصف 10 - الترم 2",
+    "title": "الرياضيات",
     "slug": "math10p2",
     "img_url": null,
     "metadata": {
@@ -401,7 +401,7 @@
   {
     "id": "464a4188-3f27-4227-8164-aaa10c47d4d1",
     "course_id": "b0758f42-87d7-4028-92c3-3fc51f8d6443",
-    "title": "القرآن الكريم وعلومه - الصف 12 - الترم 1",
+    "title": "القرآن الكريم وعلومه",
     "slug": "quran12p1",
     "img_url": null,
     "metadata": {
@@ -416,7 +416,7 @@
   {
     "id": "5f5915c8-450a-4ed6-8c08-e55576822ef2",
     "course_id": "24bccc4f-7c0f-4bb3-8ae9-f0b6fa1e78e0",
-    "title": "national_education_9th - الصف 9 - الترم 1",
+    "title": "التربية الوطنية",
     "slug": "ne9p1",
     "img_url": null,
     "metadata": {
@@ -431,7 +431,7 @@
   {
     "id": "70a2cc11-950c-4859-b005-339991fcc6fc",
     "course_id": "5dc31471-9637-4d4c-a89a-05d11d669225",
-    "title": "الرياضيات - الصف 8 - الترم 2",
+    "title": "الرياضيات",
     "slug": "math8p2",
     "img_url": null,
     "metadata": {
@@ -446,7 +446,7 @@
   {
     "id": "6064f81c-8a30-4a2b-b031-e29ac046f428",
     "course_id": "10f8928f-4842-4941-b0a4-ae1a903a8c24",
-    "title": "الرياضيات - الصف 12 - الترم 3",
+    "title": "الرياضيات",
     "slug": "math12",
     "img_url": null,
     "metadata": {},
@@ -466,7 +466,7 @@
   {
     "id": "9154dfb8-37ea-4cb3-ba7c-86e0ee65299a",
     "course_id": "7a4425d7-aeba-46d3-ab67-cfb17f9f8ef7",
-    "title": "تاريخ - الصف 8 - الترم 2",
+    "title": "تاريخ",
     "slug": "hist8p2",
     "img_url": null,
     "metadata": {
@@ -481,7 +481,7 @@
   {
     "id": "92ae0d92-aaf6-44e0-9911-d90473f058e4",
     "course_id": "36ea166b-dd25-477d-aac6-8c7af849c476",
-    "title": "القراءة - الصف 11 - الترم 1",
+    "title": "القراءة",
     "slug": "read11p1",
     "img_url": null,
     "metadata": {
@@ -496,7 +496,7 @@
   {
     "id": "a722ba65-6e97-49c0-9cb0-64453ecfa635",
     "course_id": "a08a2276-7886-406b-bd78-7413beb353d3",
-    "title": "التربية الإسلامية - الصف 8 - الترم 2",
+    "title": "التربية الإسلامية",
     "slug": "islamic8p2",
     "img_url": null,
     "metadata": {
@@ -511,7 +511,7 @@
   {
     "id": "bd808008-35df-4ba0-96ad-8304625f64b4",
     "course_id": "821852f4-aed0-4f6c-856f-f05e104a74d7",
-    "title": "القرآن الكريم - الصف 9 - الترم 1",
+    "title": "القرآن الكريم",
     "slug": "quran9p1",
     "img_url": null,
     "metadata": {
@@ -526,7 +526,7 @@
   {
     "id": "c73a6c6c-0e9e-44a6-a9af-8a328cc48706",
     "course_id": "147c1b0b-e51d-41ef-903e-eb8beed461ad",
-    "title": "الإيمان - الصف 10 - الترم 1",
+    "title": "الإيمان",
     "slug": "iman10p1",
     "img_url": null,
     "metadata": {
@@ -541,7 +541,7 @@
   {
     "id": "31a22951-13cf-4abf-812f-2d124b7a6294",
     "course_id": "96f80916-ca86-4ece-92b4-05ac1bbb7810",
-    "title": "علم الأحياء وعلم الأرض - الصف 11 - الترم 3",
+    "title": "علم الأحياء وعلم الأرض",
     "slug": "bioearth11",
     "img_url": null,
     "metadata": {
@@ -617,7 +617,7 @@
   {
     "id": "589f913d-3958-4e31-b71b-30e85178e0b4",
     "course_id": "553f59b3-45e6-4b2e-8b7d-53f522576b8d",
-    "title": "السيرة النبوية - الصف 12 - الترم 1",
+    "title": "السيرة النبوية",
     "slug": "sira12p1",
     "img_url": null,
     "metadata": {
@@ -730,7 +730,7 @@
   {
     "id": "0ba2e94e-ba00-4f8c-9c77-4e1ccba3679d",
     "course_id": "eee61fba-e408-4c36-868a-ec5991306b04",
-    "title": "علم الأحياء وعلم الأرض - الصف 12 - الترم 3",
+    "title": "علم الأحياء وعلم الأرض",
     "slug": "bioearth12",
     "img_url": null,
     "metadata": {
@@ -780,7 +780,7 @@
   {
     "id": "31e64caa-6b41-4b7d-9164-8b4405c3e15a",
     "course_id": "7a4425d7-aeba-46d3-ab67-cfb17f9f8ef7",
-    "title": "جغرافية القارات - الصف 8 - الترم 3",
+    "title": "جغرافية القارات",
     "slug": "geo8",
     "img_url": null,
     "metadata": {
@@ -796,7 +796,7 @@
   {
     "id": "78bdfff2-3f6b-42c5-804a-157eec4a8c48",
     "course_id": "147c1b0b-e51d-41ef-903e-eb8beed461ad",
-    "title": "الحديث والتهذيب - الصف 10 - الترم 3",
+    "title": "الحديث والتهذيب",
     "slug": "hadith10",
     "img_url": null,
     "metadata": {
@@ -812,7 +812,7 @@
   {
     "id": "866b14b9-c625-4d4a-8a18-641f598a95a2",
     "course_id": "3024a393-b55c-4b50-a65b-deadc88f9e3f",
-    "title": "الكيمياء - الصف 11 - الترم 3",
+    "title": "الكيمياء",
     "slug": "chem11",
     "img_url": null,
     "metadata": {
@@ -841,7 +841,7 @@
   {
     "id": "2ef2254c-3c2f-4fd3-8c8d-9b75af292b0b",
     "course_id": "24bccc4f-7c0f-4bb3-8ae9-f0b6fa1e78e0",
-    "title": "geographic_9th - الصف 9 - الترم 1",
+    "title": "الجغرافيا",
     "slug": "geo9p1",
     "img_url": null,
     "metadata": {
@@ -856,7 +856,7 @@
   {
     "id": "380f523a-e7e2-4d11-aa29-9c4041e4669b",
     "course_id": "d325aef7-4b91-4b6d-993d-be6eaea075f2",
-    "title": "التربية الإسلامية - الصف 9 - الترم 1",
+    "title": "التربية الإسلامية",
     "slug": "islamic9p1",
     "img_url": null,
     "metadata": {
@@ -871,7 +871,7 @@
   {
     "id": "38d0d6b5-ca4d-48cd-b0d1-0b382e311679",
     "course_id": "2f2ccd21-df63-48d7-8e8c-598dcc6d848b",
-    "title": "تاريخ - الصف 7 - الترم 2",
+    "title": "تاريخ",
     "slug": "hist7p2",
     "img_url": null,
     "metadata": {
@@ -886,7 +886,7 @@
   {
     "id": "557fe6e1-00f4-4658-a985-9a11e3a758f3",
     "course_id": "0507a081-5a31-4d1d-b76f-d995d0ab3e83",
-    "title": "التربية الإسلامية - الصف 7 - الترم 2",
+    "title": "التربية الإسلامية",
     "slug": "islamic7p2",
     "img_url": null,
     "metadata": {
@@ -901,7 +901,7 @@
   {
     "id": "5c5a54ec-ef8b-4b90-8639-74fdbe3bb67c",
     "course_id": "3a6269b2-0d54-471f-b7a1-935fb7ac1144",
-    "title": "جغرافية الإنسان والبيئة - الصف 10 - الترم 3",
+    "title": "جغرافية الإنسان والبيئة",
     "slug": "geo10",
     "img_url": null,
     "metadata": {
@@ -916,7 +916,7 @@
   {
     "id": "5e81439b-23ae-4dbe-8854-2ada4f4381cb",
     "course_id": "2f2ccd21-df63-48d7-8e8c-598dcc6d848b",
-    "title": "تاريخ الحضارات العربية القديمة - الصف 7 - الترم 1",
+    "title": "تاريخ الحضارات العربية القديمة",
     "slug": "hist7p1",
     "img_url": null,
     "metadata": {
@@ -931,7 +931,7 @@
   {
     "id": "6852d4b6-0787-4577-acf7-98f8b1faa85e",
     "course_id": "553f59b3-45e6-4b2e-8b7d-53f522576b8d",
-    "title": "الفقه - الصف 12 - الترم 1",
+    "title": "الفقه",
     "slug": "fiqh12p1",
     "img_url": null,
     "metadata": {
@@ -996,7 +996,7 @@
   {
     "id": "acd89492-105b-4866-8241-46659a3653d0",
     "course_id": "147c1b0b-e51d-41ef-903e-eb8beed461ad",
-    "title": "الفقه - الصف 10 - الترم 3",
+    "title": "الفقه",
     "slug": "fiqh10",
     "img_url": null,
     "metadata": {
@@ -1012,7 +1012,7 @@
   {
     "id": "ae2c382e-cbfd-4533-a23d-b31c5ee2dcf6",
     "course_id": "147c1b0b-e51d-41ef-903e-eb8beed461ad",
-    "title": "السيرة النبوية - الصف 10 - الترم 3",
+    "title": "السيرة النبوية",
     "slug": "sira10",
     "img_url": null,
     "metadata": {
@@ -1028,7 +1028,7 @@
   {
     "id": "ae491ac5-600b-4644-973a-bef1b80588bd",
     "course_id": "d22a4811-2a8f-4d98-8ab2-13df0170d040",
-    "title": "القرآن الكريم - الصف 7 - الترم 1",
+    "title": "القرآن الكريم",
     "slug": "quran7p1",
     "img_url": null,
     "metadata": {
@@ -1044,7 +1044,7 @@
   {
     "id": "b8a66ac9-338f-43d2-9b66-3961907a3b65",
     "course_id": "617fcb72-e2d7-47ca-9461-a56c0a77316c",
-    "title": "الرياضيات - الصف 9 - الترم 1",
+    "title": "الرياضيات",
     "slug": "math9p1",
     "img_url": null,
     "metadata": {
@@ -1060,7 +1060,7 @@
   {
     "id": "cb2d5f15-c71c-4ad4-8b3e-0a8992c19e79",
     "course_id": "2f2ccd21-df63-48d7-8e8c-598dcc6d848b",
-    "title": "مبادئ الجغرافيا الطبيعية - الصف 7 - الترم 3",
+    "title": "مبادئ الجغرافيا الطبيعية",
     "slug": "geo7",
     "img_url": null,
     "metadata": {
@@ -1076,7 +1076,7 @@
   {
     "id": "d676356a-0ae0-42d9-b47d-419b1bdb1acc",
     "course_id": "7311e7e2-b49a-43dd-80ef-e2a1cae0d263",
-    "title": "الكيمياء - الصف 12 - الترم 3",
+    "title": "الكيمياء",
     "slug": "chem12",
     "img_url": null,
     "metadata": {
@@ -1092,7 +1092,7 @@
   {
     "id": "77095d05-d847-4da7-a715-14762b997670",
     "course_id": "9184e95d-b012-4018-bf9d-696b01d96882",
-    "title": "الأدب والنصوص والبلاغة - الصف 10 - الترم 3",
+    "title": "الأدب والنصوص والبلاغة",
     "slug": "adab10",
     "img_url": null,
     "metadata": {
@@ -1294,7 +1294,7 @@
   {
     "id": "8a5ef152-a20a-4985-a0d5-8ab31980c947",
     "course_id": "566f79cb-dd85-49d4-9a24-da6e0372547b",
-    "title": "لغتي العربية - الصف 7 - الترم 1",
+    "title": "لغتي العربية",
     "slug": "ara7p1",
     "img_url": null,
     "metadata": {
@@ -1324,7 +1324,7 @@
   {
     "id": "8cd562ba-a1b0-4a74-8270-4c81fbdb6e7a",
     "course_id": "2f2ccd21-df63-48d7-8e8c-598dcc6d848b",
-    "title": "التربية الوطنية - الصف 7",
+    "title": "التربية الوطنية",
     "slug": "ne7p0",
     "img_url": null,
     "metadata": {
@@ -1339,7 +1339,7 @@
   {
     "id": "90497bd0-2c46-4283-a4d0-dec99e24b68e",
     "course_id": "424c2de3-8314-4c7b-9912-204f3473bb26",
-    "title": "الإيمان - الصف 11 - الترم 3",
+    "title": "الإيمان",
     "slug": "iman11",
     "img_url": null,
     "metadata": {
@@ -1354,7 +1354,7 @@
   {
     "id": "d0bdbe09-45d2-4d2b-89b7-7caf2e7d9d4c",
     "course_id": "424c2de3-8314-4c7b-9912-204f3473bb26",
-    "title": "الحديث والتهذيب - الصف 11 - الترم 3",
+    "title": "الحديث والتهذيب",
     "slug": "hadith11",
     "img_url": null,
     "metadata": {
@@ -1369,7 +1369,7 @@
   {
     "id": "d7b75825-1428-4fb2-91ee-d75b28eb4482",
     "course_id": "553f59b3-45e6-4b2e-8b7d-53f522576b8d",
-    "title": "الحديث والتهذيب - الصف 12 - الترم 1",
+    "title": "الحديث والتهذيب",
     "slug": "hadith12p1",
     "img_url": null,
     "metadata": {
@@ -1384,7 +1384,7 @@
   {
     "id": "e8daa928-28e7-4346-8b92-d30f7285111b",
     "course_id": "36ea166b-dd25-477d-aac6-8c7af849c476",
-    "title": "النحو والصرف - الصف 11 - الترم 1",
+    "title": "النحو والصرف",
     "slug": "nahw11p1",
     "img_url": null,
     "metadata": {
@@ -1399,7 +1399,7 @@
   {
     "id": "efc85fd2-22e2-4306-b5fa-ca3f043916d9",
     "course_id": "d3595c63-de69-4243-b2d8-40b1aa382093",
-    "title": "الرياضيات - الصف 11 - الترم 1",
+    "title": "الرياضيات",
     "slug": "math11p1",
     "img_url": null,
     "metadata": {
@@ -1414,7 +1414,7 @@
   {
     "id": "fdfeaa0e-cc33-4b84-b1eb-66c33858b9aa",
     "course_id": "974ad7dd-eaa5-438d-824b-ad461a4ae07d",
-    "title": "العلوم - الصف 8 - الترم 2",
+    "title": "العلوم",
     "slug": "sci8p2",
     "img_url": null,
     "metadata": {
@@ -1429,7 +1429,7 @@
   {
     "id": "94176549-d8a7-4397-b2ea-27ae01444712",
     "course_id": "83dd3744-c8de-47b5-8a22-6578da162024",
-    "title": "الفيزياء - الصف 10 - الترم 3",
+    "title": "الفيزياء",
     "slug": "phy10",
     "img_url": null,
     "metadata": {
@@ -1445,7 +1445,7 @@
   {
     "id": "98e4c179-7a77-4c7d-b306-085302dea0c6",
     "course_id": "248704b6-36d3-4c48-8fd2-54780f5af68a",
-    "title": "تاريخ حضارات العالم القديم - الصف 10 - الترم 3",
+    "title": "تاريخ حضارات العالم القديم",
     "slug": "hist10",
     "img_url": null,
     "metadata": {
@@ -1461,7 +1461,7 @@
   {
     "id": "9b2f240a-067f-4694-a21c-c8ce01dbd283",
     "course_id": "7d6d44fd-d6bc-484a-a28c-ed4d8ca95659",
-    "title": "الرياضيات - الصف 7 - الترم 1",
+    "title": "الرياضيات",
     "slug": "math7p1",
     "img_url": null,
     "metadata": {
@@ -1477,7 +1477,7 @@
   {
     "id": "51a8f0c8-1d47-4f18-9d1a-2c3fdafd4e40",
     "course_id": "1aef331e-70a1-4d5f-a2d3-e288a31b5bd4",
-    "title": "science_part1_9th - الصف 9 - الترم 1",
+    "title": "العلوم",
     "slug": "sci9p1",
     "img_url": null,
     "metadata": {
@@ -1492,7 +1492,7 @@
   {
     "id": "6f1bf93b-1d80-441b-8b90-9822effc9ae9",
     "course_id": "9184e95d-b012-4018-bf9d-696b01d96882",
-    "title": "القراءة - الصف 10 - الترم 2",
+    "title": "القراءة",
     "slug": "read10p2",
     "img_url": null,
     "metadata": {
@@ -1507,7 +1507,7 @@
   {
     "id": "7a66b4bc-3b9f-4d4a-b7dd-15273e8b33bf",
     "course_id": "d3595c63-de69-4243-b2d8-40b1aa382093",
-    "title": "الرياضيات - الصف 11 - الترم 2",
+    "title": "الرياضيات",
     "slug": "math11p2",
     "img_url": null,
     "metadata": {
@@ -1522,7 +1522,7 @@
   {
     "id": "af0fca7b-192c-4af7-aae0-22cbc5c4482c",
     "course_id": "a08a2276-7886-406b-bd78-7413beb353d3",
-    "title": "التربية الإسلامية - الصف 8 - الترم 1",
+    "title": "التربية الإسلامية",
     "slug": "islamic8p1",
     "img_url": null,
     "metadata": {
@@ -1537,7 +1537,7 @@
   {
     "id": "9dcfd922-ad52-45b8-8379-3560d3073d3b",
     "course_id": "eef0c4ca-959f-42c2-a564-5291e0567cea",
-    "title": "الفيزياء - الصف 12 - الترم 3",
+    "title": "الفيزياء",
     "slug": "phy12",
     "img_url": null,
     "metadata": {
@@ -1552,7 +1552,7 @@
   {
     "id": "aabb0723-034d-4a65-b7c4-0bc18cf7ad07",
     "course_id": "0507a081-5a31-4d1d-b76f-d995d0ab3e83",
-    "title": "التربية الإسلامية - الصف 7 - الترم 1",
+    "title": "التربية الإسلامية",
     "slug": "islamic7p1",
     "img_url": null,
     "metadata": {
@@ -1567,7 +1567,7 @@
   {
     "id": "15893786-e712-4007-94e9-3681976e8653",
     "course_id": "974ad7dd-eaa5-438d-824b-ad461a4ae07d",
-    "title": "العلوم - الصف 8 - الترم 1",
+    "title": "العلوم",
     "slug": "sci8p1",
     "img_url": null,
     "metadata": {
@@ -1583,7 +1583,7 @@
   {
     "id": "f5dc4afe-f431-4e85-b880-1a971b0b6375",
     "course_id": "248704b6-36d3-4c48-8fd2-54780f5af68a",
-    "title": "المجتمع اليمني - الصف 10 - الترم 1",
+    "title": "المجتمع اليمني",
     "slug": "soc10p1",
     "img_url": null,
     "metadata": {
@@ -1758,7 +1758,7 @@
   {
     "id": "b7818244-a3c7-4caa-a3bd-2403648b4f89",
     "course_id": "424c2de3-8314-4c7b-9912-204f3473bb26",
-    "title": "السيرة النبوية - الصف 11 - الترم 3",
+    "title": "السيرة النبوية",
     "slug": "sira11",
     "img_url": null,
     "metadata": {
@@ -1882,7 +1882,7 @@
   {
     "id": "d19e1e41-1865-4148-b22a-2ab25632a522",
     "course_id": "36ea166b-dd25-477d-aac6-8c7af849c476",
-    "title": "القراءة - الصف 11 - الترم 2",
+    "title": "القراءة",
     "slug": "read11p2",
     "img_url": null,
     "metadata": {
@@ -1897,7 +1897,7 @@
   {
     "id": "dde5a22c-3257-4c83-85e8-a596c5715639",
     "course_id": "24bccc4f-7c0f-4bb3-8ae9-f0b6fa1e78e0",
-    "title": "history_part1_9th - الصف 9 - الترم 1",
+    "title": "التاريخ",
     "slug": "hist9p1",
     "img_url": null,
     "metadata": {
@@ -1912,7 +1912,7 @@
   {
     "id": "f70cb114-ff47-4671-b7ae-1912cab9fbc4",
     "course_id": "54f67684-89f9-4a7e-b9fd-0be7a6843f79",
-    "title": "القرآن الكريم - الصف 10 - الترم 1",
+    "title": "القرآن الكريم",
     "slug": "quran10p1",
     "img_url": null,
     "metadata": {
@@ -1927,7 +1927,7 @@
   {
     "id": "8ab6bc30-a972-48cc-a058-e9bfcc7b1222",
     "course_id": "dd4f3d30-af94-482f-b864-6b0610446fd4",
-    "title": "لغتي العربية - الصف 8 - الترم 1",
+    "title": "لغتي العربية",
     "slug": "ar8p1",
     "img_url": null,
     "metadata": {
@@ -1978,7 +1978,7 @@
   {
     "id": "1051c224-e194-43be-b3fa-67e0fcb227dd",
     "course_id": "36ea166b-dd25-477d-aac6-8c7af849c476",
-    "title": "الأدب والنصوص والبلاغة - الصف 11 - الترم 3",
+    "title": "الأدب والنصوص والبلاغة",
     "slug": "adab11",
     "img_url": null,
     "metadata": {
@@ -2138,7 +2138,7 @@
   {
     "id": "05ded2af-937a-4ff7-8aa8-ac089c2ccf9b",
     "course_id": "566f79cb-dd85-49d4-9a24-da6e0372547b",
-    "title": "لغتي العربية - الصف 7 - الترم 2",
+    "title": "لغتي العربية",
     "slug": "ar7p2",
     "img_url": null,
     "metadata": {
@@ -2190,7 +2190,7 @@
   {
     "id": "a9ea1039-9699-425c-89f6-20746890ebe8",
     "course_id": "4b8ffc36-3071-40ab-b01f-fb6b0507d4c4",
-    "title": "الأدب والنصوص والنقد - الصف 12 - الترم 1",
+    "title": "الأدب والنصوص والنقد",
     "slug": "adab12p1",
     "img_url": null,
     "metadata": {
@@ -2345,7 +2345,7 @@
   {
     "id": "6fc2d967-93ba-4371-b3f1-f05797941aae",
     "course_id": "424c2de3-8314-4c7b-9912-204f3473bb26",
-    "title": "السيرة النبوية - الصف 11 - الترم 2",
+    "title": "السيرة النبوية",
     "slug": "sira11p2",
     "img_url": null,
     "metadata": {

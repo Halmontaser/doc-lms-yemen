@@ -6548,7 +6548,7 @@
     "slug": "geo8"
   },
   "geo9p1": {
-    "subject": "geographic_9th",
+    "subject": "الجغرافيا",
     "subject_code": "geo9",
     "grade": 9,
     "term": 1,
@@ -7803,7 +7803,7 @@
     "slug": "hist8p2"
   },
   "hist9p1": {
-    "subject": "history_part1_9th",
+    "subject": "التاريخ",
     "subject_code": "hist9",
     "grade": 9,
     "term": 1,
@@ -13747,7 +13747,7 @@
     "slug": "ne8p1"
   },
   "ne9p1": {
-    "subject": "national_education_9th",
+    "subject": "التربية الوطنية",
     "subject_code": "ne9",
     "grade": 9,
     "term": 1,
@@ -18433,7 +18433,7 @@
     "slug": "sci8p2"
   },
   "sci9p1": {
-    "subject": "science_part1_9th",
+    "subject": "العلوم",
     "subject_code": "sci9",
     "grade": 9,
     "term": 1,

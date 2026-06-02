@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
+import { KID_COLORS, bounceSpring, staggerDelay, CELEBRATION_EMOJIS } from '../lib/kidTheme';
 import { resolveUrl, getStaticBaseUrl } from '../lib/r2';
 import { geminiService } from '../services/geminiService';
 import { GamificationWidget } from './GamificationWidget';
@@ -891,8 +892,11 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
                   const isCurrent = lesson?.id === l.id;
                   const isCompleted = progress[l.id];
                   return (
-                    <button
+                    <motion.button
                       key={l.id}
+                      initial={{ x: 40, opacity: 0 }}
+                      animate={{ x: 0, opacity: 1 }}
+                      transition={{ delay: idx * 0.03, duration: 0.25 }}
                       className={cn(
                         "mv-jump-menu-item",
                         isCurrent && "mv-jump-menu-item--current",
@@ -906,7 +910,13 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
                     >
                       <div className="mv-jump-item-num">
                         {isCompleted ? (
-                          <CheckCircle size={14} className="mv-jump-item-check" />
+                          <motion.div
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                            transition={{ type: "spring", stiffness: 300 }}
+                          >
+                            <CheckCircle size={14} className="mv-jump-item-check" />
+                          </motion.div>
                         ) : (
                           <span>{idx + 1}</span>
                         )}
@@ -915,8 +925,17 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
                         <span className="mv-jump-item-title">{l.title}</span>
                         <span className="mv-jump-item-module">{m?.title || ''}</span>
                       </div>
-                      {isCurrent && <CircleDot size={12} className="mv-jump-item-current" />}
-                    </button>
+                      <div className="flex items-center gap-1.5">
+                        {isCurrent && (
+                          <motion.div
+                            layoutId="jump-current"
+                            transition={{ type: "spring", stiffness: 300 }}
+                          >
+                            <CircleDot size={12} className="mv-jump-item-current" />
+                          </motion.div>
+                        )}
+                      </div>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -1418,94 +1437,167 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
 
           {/* COMMENTS TAB */}
 
-            {/* LESSONS TAB */}
+            {/* 🌈 Kid-Friendly Lessons Tab */}
             {activeTab === 'lessons' && (
-              <div className="mv-lessons-wrap" style={{ padding: '16px 12px', overflowY: 'auto' }}>
-                {/* Module type badge + header */}
-                <div className="mv-lessons-module-header">
-                  <div className="mv-lessons-module-type-badge">
-                    <Layers size={14} />
-                    <span>{module?.metadata?.type === 'practical' ? 'عملي' : module?.metadata?.type === 'theory' ? 'نظري' : 'عام'}</span>
-                  </div>
-                  <div className="mv-lessons-header-row">
-                    <List size={22} />
-                    <span className="mv-lessons-header-title">قائمة الدروس</span>
-                    <span className="mv-lessons-count-badge">{allLessons.length}</span>
-                  </div>
-                  {/* Progress summary */}
-                  <div className="mv-lessons-progress-summary">
-                    <div className="mv-lessons-progress-bar-bg">
-                      <div
-                        className="mv-lessons-progress-bar-fill"
-                        style={{ width: `${allLessons.length > 0 ? Math.round((allLessons.filter(({ lesson: l }) => progress[l.id]).length / allLessons.length) * 100) : 0}%` }}
-                      />
+              <motion.div 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="mv-lessons-wrap" 
+                style={{ padding: '16px 12px', overflowY: 'auto' }}
+              >
+                {/* Fun header with rainbow progress */}
+                <motion.div 
+                  initial={{ y: -20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={bounceSpring}
+                  className="bg-gradient-to-br from-indigo-50 via-violet-50 to-pink-50 rounded-[2rem] p-5 mb-5 border-2 border-indigo-100"
+                >
+                  <div className="flex items-center gap-3 mb-4 flex-row-reverse">
+                    <motion.span 
+                      animate={{ rotate: [0, 15, -15, 0] }}
+                      transition={{ repeat: Infinity, duration: 3, repeatDelay: 2 }}
+                      className="text-4xl"
+                    >📋</motion.span>
+                    <div className="text-right">
+                      <h3 className="text-lg font-black text-indigo-900">قائمة الدروس</h3>
+                      <p className="text-xs font-bold text-indigo-400">
+                        {allLessons.filter(({ lesson: l }) => progress[l.id]).length} من {allLessons.length} مكتمل 🌟
+                      </p>
                     </div>
-                    <span className="mv-lessons-progress-text">
-                      {allLessons.filter(({ lesson: l }) => progress[l.id]).length} / {allLessons.length} مكتمل
-                    </span>
                   </div>
-                </div>
+                  {/* Rainbow progress bar */}
+                  <div className="w-full h-4 bg-white/80 rounded-full overflow-hidden shadow-inner border border-indigo-100">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${allLessons.length > 0 ? Math.round((allLessons.filter(({ lesson: l }) => progress[l.id]).length / allLessons.length) * 100) : 0}%` }}
+                      transition={{ duration: 1, ease: "easeOut" }}
+                      className="h-full rounded-full bg-gradient-to-r from-rose-400 via-amber-400 via-lime-400 via-emerald-400 via-sky-400 via-indigo-400 to-purple-400"
+                    />
+                  </div>
+                </motion.div>
 
-                <div className="mv-lessons-list" style={{ display: 'grid', gap: '10px' }}>
-                {allLessons.map(({ lesson: l, module: m, subCourse: sc }, idx) => {
-                  const isActive = l.id === lesson?.id;
-                  const isDone = progress[l.id];
-                  return (
-                    <button
-                      key={l.id}
-                      className={cn(
-                        "mv-enhanced-lesson-card group",
-                        isActive && "mv-enhanced-lesson-card--active",
-                        isDone && !isActive && "mv-enhanced-lesson-card--done"
-                      )}
-                      onClick={() => { onLessonSelect(l, m, sc); setActiveTab('content'); }}
-                    >
-                      {/* Status icon */}
-                      <div className={cn(
-                        "mv-lesson-status-icon",
-                        isDone ? "mv-lesson-status-icon--done" : (isActive ? "mv-lesson-status-icon--active" : "")
-                      )}>
-                        {isDone ? <CheckCircle size={18} /> : (isActive ? <CircleDot size={18} /> : <Circle size={16} />)}
-                      </div>
-                      {/* Lesson info */}
-                      <div className="mv-lesson-card-info">
-                        <div className={cn(
-                          "mv-lesson-card-title",
-                          isActive && "mv-lesson-card-title--active"
-                        )}>{l.title}</div>
-                        <div className="mv-lesson-card-meta">
-                          {l.metadata?.duration && (
-                            <span className="mv-lesson-meta-tag">
-                              <Clock size={10} /> {l.metadata.duration} د
-                            </span>
+                {/* Lesson cards with module grouping */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {(() => {
+                    let lastModuleId: string | null = null;
+                    return allLessons.map(({ lesson: l, module: m, subCourse: sc }, idx) => {
+                      const isActive = l.id === lesson?.id;
+                      const isDone = progress[l.id];
+                      const showModuleHeader = m?.id !== lastModuleId && m?.title;
+                      lastModuleId = m?.id || null;
+                      const color = KID_COLORS.rainbow[idx % KID_COLORS.rainbow.length];
+
+                      return (
+                        <React.Fragment key={l.id}>
+                          {/* Module group header with emoji */}
+                          {showModuleHeader && m?.title && (
+                            <motion.div
+                              initial={{ opacity: 0, y: -10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              className="flex items-center gap-3 px-2 py-2 mt-4 first:mt-0 flex-row-reverse"
+                            >
+                              <span className="text-lg">📦</span>
+                              <span className="text-xs font-black text-indigo-400 uppercase tracking-widest truncate">
+                                {m.title}
+                              </span>
+                              <div className="flex-1 h-0.5 rounded-full bg-gradient-to-r from-indigo-200 to-transparent" />
+                            </motion.div>
                           )}
-                          {l.metadata?.has_video && (
-                            <span className="mv-lesson-meta-tag mv-lesson-meta-tag--video">
-                              <Video size={10} /> فيديو
-                            </span>
-                          )}
-                          {l.metadata?.has_quiz && (
-                            <span className="mv-lesson-meta-tag mv-lesson-meta-tag--quiz">
-                              <HelpCircle size={10} /> تدريب
-                            </span>
-                          )}
-                          {m?.title && (
-                            <span className="mv-lesson-meta-module">{m.title}</span>
-                          )}
-                        </div>
-                      </div>
-                      {/* Number badge */}
-                      <div className={cn(
-                        "mv-lesson-card-num",
-                        isDone ? "mv-lesson-card-num--done" : (isActive ? "mv-lesson-card-num--active" : "")
-                      )}>
-                        {isDone ? '✓' : String(idx + 1)}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-              </div>
+
+                          {/* Fun lesson card */}
+                          <motion.button
+                            initial={{ opacity: 0, x: -20, scale: 0.95 }}
+                            animate={{ opacity: 1, x: 0, scale: 1 }}
+                            transition={{ delay: staggerDelay(idx, 0.05), ...bounceSpring }}
+                            whileHover={{ scale: 1.02 }}
+                            whileTap={{ scale: 0.96 }}
+                            className={cn(
+                              "w-full p-4 flex items-center gap-4 text-right rounded-[1.5rem] border-2 transition-all duration-300 relative overflow-hidden",
+                              isActive 
+                                ? "bg-gradient-to-r from-indigo-500 to-violet-500 text-white border-indigo-400 shadow-xl shadow-indigo-200/50" 
+                                : isDone 
+                                  ? "bg-emerald-50 border-emerald-200 hover:border-emerald-300" 
+                                  : `bg-white ${color.border} hover:shadow-lg hover:border-${color.border.split('-')[1]}-300`
+                            )}
+                            onClick={() => { onLessonSelect(l, m, sc); setActiveTab('content'); }}
+                          >
+                            {/* Status emoji badge */}
+                            <div className={cn(
+                              "w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 text-xl transition-all duration-300 border-2",
+                              isDone 
+                                ? "bg-emerald-200 border-emerald-300" 
+                                : isActive 
+                                  ? "bg-white/20 border-white/30" 
+                                  : `${color.light} ${color.border}`
+                            )}>
+                              {isDone ? (
+                                <motion.span
+                                  initial={{ scale: 0, rotate: -180 }}
+                                  animate={{ scale: 1, rotate: 0 }}
+                                  transition={{ type: "spring", stiffness: 150 }}
+                                >⭐</motion.span>
+                              ) : isActive ? (
+                                <motion.span
+                                  animate={{ scale: [1, 1.2, 1] }}
+                                  transition={{ repeat: Infinity, duration: 1.5 }}
+                                >📖</motion.span>
+                              ) : (
+                                <span className="text-sm font-black">{idx + 1}</span>
+                              )}
+                            </div>
+
+                            {/* Lesson info */}
+                            <div className="flex-1 min-w-0">
+                              <div className={cn(
+                                "font-black text-sm leading-snug",
+                                isActive ? "text-white" : isDone ? "text-emerald-700" : "text-slate-800"
+                              )}>{l.title}</div>
+                              <div className="flex items-center gap-2 mt-1.5 flex-row-reverse flex-wrap">
+                                {l.metadata?.duration && (
+                                  <span className={cn(
+                                    "text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1",
+                                    isActive ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"
+                                  )}>
+                                    ⏱️ {l.metadata.duration}د
+                                  </span>
+                                )}
+                                {l.metadata?.has_video && (
+                                  <span className={cn(
+                                    "text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1",
+                                    isActive ? "bg-white/20 text-white" : "bg-rose-100 text-rose-500"
+                                  )}>
+                                    🎬 فيديو
+                                  </span>
+                                )}
+                                {l.metadata?.has_quiz && (
+                                  <span className={cn(
+                                    "text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1",
+                                    isActive ? "bg-white/20 text-white" : "bg-amber-100 text-amber-600"
+                                  )}>
+                                    ✏️ تدريب
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Action indicator */}
+                            <motion.div
+                              animate={isActive ? { x: [0, -4, 0] } : {}}
+                              transition={{ repeat: Infinity, duration: 1.5 }}
+                              className={cn(
+                                "text-lg shrink-0",
+                                isActive ? "text-white" : "text-slate-300"
+                              )}
+                            >
+                              {isDone ? '✅' : isActive ? '👈' : '▶️'}
+                            </motion.div>
+                          </motion.button>
+                        </React.Fragment>
+                      );
+                    });
+                  })()}
+                </div>
+              </motion.div>
             )}
           </motion.div>
         </AnimatePresence>
