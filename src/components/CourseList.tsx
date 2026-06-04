@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate, Routes, Route, Link } from 'react-router-dom';
-import { Book, ChevronRight, Plus, Search, X, Loader2, GraduationCap, CheckCircle, Zap, Lock, Sparkles, AlertCircle, Play, ChevronDown } from 'lucide-react';
+import { Book, ChevronRight, Plus, Search, X, Loader2, GraduationCap, CheckCircle, Zap, Lock, Sparkles, AlertCircle, Play, ChevronDown, Square, CheckSquare, BookOpen, PlusCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { resolveUrl } from '../lib/r2';
@@ -28,6 +28,14 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterGrade, setFilterGrade] = useState('all');
   const [filterSubject, setFilterSubject] = useState('all');
+
+  // Enroll dialog state
+  const [isEnrollDialogOpen, setIsEnrollDialogOpen] = useState(false);
+  const [enrollDialogGrade, setEnrollDialogGrade] = useState('');
+  const [allTenantCourses, setAllTenantCourses] = useState<any[]>([]);
+  const [dialogLoading, setDialogLoading] = useState(false);
+  const [selectedCourseIds, setSelectedCourseIds] = useState<Set<string>>(new Set());
+  const [bulkEnrolling, setBulkEnrolling] = useState(false);
   const myRole = memberships.find(m => m.tenant_id === activeTenant?.id)?.role;
   const isAdminOrTeacher = ['super_admin', 'school_admin', 'teacher'].includes(myRole || '');
 
@@ -38,6 +46,37 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
       fetchCourseTitles();
     }
   }, [activeTenant, user, onlyEnrolled, enrollments]);
+
+  const fetchAllTenantCourses = async () => {
+    if (!activeTenant) return;
+    setDialogLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('courses')
+        .select('*')
+        .eq('tenant_id', activeTenant.id)
+        .neq('status', 'inactive')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      if (data) {
+        setAllTenantCourses(data);
+        // Auto-select first grade that has unenrolled courses
+        const unenrolledGrades = [...new Set(
+          data
+            .filter((c: any) => c.grade && !enrollments[c.id])
+            .map((c: any) => c.grade)
+        )].sort();
+        if (unenrolledGrades.length > 0) {
+          setEnrollDialogGrade(unenrolledGrades[0]);
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching all courses:', err);
+    } finally {
+      setDialogLoading(false);
+    }
+  };
 
   const fetchCourseTitles = async () => {
     if (!activeTenant) return;
@@ -212,6 +251,59 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
     }
   };
 
+  const handleBulkEnroll = async () => {
+    if (!user || !activeTenant || selectedCourseIds.size === 0) return;
+    setBulkEnrolling(true);
+
+    const enrollRole = (myRole === 'teacher') ? 'teacher' : 'student';
+    const failedCourses: string[] = [];
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('No active session');
+
+      for (const courseId of selectedCourseIds) {
+        try {
+          const response = await fetch('/api/enroll', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${session.access_token}`
+            },
+            body: JSON.stringify({
+              courseId,
+              tenantId: activeTenant.id,
+              role: enrollRole
+            })
+          });
+
+          const data = await response.json();
+          if (!response.ok) {
+            const courseTitle = allTenantCourses.find(c => c.id === courseId)?.title || courseId;
+            failedCourses.push(courseTitle);
+          } else {
+            setEnrollments(prev => ({ ...prev, [courseId]: true }));
+          }
+        } catch {
+          const courseTitle = allTenantCourses.find(c => c.id === courseId)?.title || courseId;
+          failedCourses.push(courseTitle);
+        }
+      }
+
+      if (failedCourses.length > 0) {
+        alert(`تعذر التسجيل في: ${failedCourses.join('، ')}`);
+      }
+
+      setIsEnrollDialogOpen(false);
+      setSelectedCourseIds(new Set());
+      fetchCourses();
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setBulkEnrolling(false);
+    }
+  };
+
   const handleGenerateDemo = async () => {
     if (!activeTenant || !user) return;
     setGeneratingDemo(true);
@@ -268,6 +360,22 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
     return subjects.sort();
   }, [courses]);
 
+  const dialogAvailableGrades = useMemo(() => {
+    const grades = [...new Set(
+      allTenantCourses
+        .filter(c => c.grade && !enrollments[c.id])
+        .map(c => c.grade)
+    )];
+    return grades.sort();
+  }, [allTenantCourses, enrollments]);
+
+  const dialogCourses = useMemo(() => {
+    if (!enrollDialogGrade) return [];
+    return allTenantCourses.filter(c =>
+      c.grade === enrollDialogGrade && !enrollments[c.id]
+    );
+  }, [allTenantCourses, enrollDialogGrade, enrollments]);
+
   const filteredCourses = courses.filter(course => {
     const matchesSearch = course.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           course.description?.toLowerCase().includes(searchQuery.toLowerCase());
@@ -310,6 +418,15 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                     إضافة دورة
                   </button>
                 </div>
+              )}
+              {onlyEnrolled && (
+                <button 
+                  onClick={() => { setIsEnrollDialogOpen(true); fetchAllTenantCourses(); }}
+                  className="bg-emerald-600 text-white px-4 py-2 rounded-xl font-semibold flex items-center gap-2 hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-100 active:scale-95"
+                >
+                  <Plus className="w-5 h-5" />
+                  تسجيل في دورات
+                </button>
               )}
             </div>
 
@@ -730,6 +847,186 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
                   </button>
                 </div>
               </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Enroll Courses Dialog */}
+      <AnimatePresence>
+        {isEnrollDialogOpen && (
+          <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => { setIsEnrollDialogOpen(false); setSelectedCourseIds(new Set()); }}
+              className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ opacity: 0, y: 100 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 100 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              className="relative w-full md:max-w-lg bg-white rounded-t-3xl md:rounded-2xl shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] md:max-h-[85vh]"
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between p-6 border-b border-slate-100 flex-row-reverse shrink-0">
+                <h3 className="text-xl font-bold text-slate-900">تسجيل في دورات جديدة</h3>
+                <button 
+                  onClick={() => { setIsEnrollDialogOpen(false); setSelectedCourseIds(new Set()); }}
+                  className="p-2 hover:bg-slate-100 rounded-lg transition-all"
+                >
+                  <X className="w-5 h-5 text-slate-400" />
+                </button>
+              </div>
+
+              {/* Grade Selector */}
+              <div className="px-6 pt-5 shrink-0">
+                <label className="block text-sm font-bold text-slate-600 mb-2 text-right">اختر الصف</label>
+                <div className="relative">
+                  <select
+                    value={enrollDialogGrade}
+                    onChange={(e) => setEnrollDialogGrade(e.target.value)}
+                    className="appearance-none w-full pl-10 pr-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-50 outline-none cursor-pointer transition-all text-right"
+                  >
+                    {dialogAvailableGrades.length === 0 && (
+                      <option value="">لا توجد دورات متاحة للتسجيل</option>
+                    )}
+                    {dialogAvailableGrades.map(g => (
+                      <option key={g} value={g}>{g}</option>
+                    ))}
+                  </select>
+                  <ChevronDown className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                </div>
+              </div>
+
+              {/* Select All / Deselect All */}
+              {dialogCourses.length > 0 && (
+                <div className="px-6 pt-3 flex items-center justify-between flex-row-reverse shrink-0">
+                  <span className="text-xs text-slate-400">{dialogCourses.length} دورة متاحة</span>
+                  <button
+                    onClick={() => {
+                      if (selectedCourseIds.size === dialogCourses.length && dialogCourses.length > 0) {
+                        setSelectedCourseIds(new Set());
+                      } else {
+                        setSelectedCourseIds(new Set(dialogCourses.map(c => c.id)));
+                      }
+                    }}
+                    className="text-xs font-bold text-emerald-600 hover:text-emerald-700 transition-all"
+                  >
+                    {selectedCourseIds.size === dialogCourses.length && dialogCourses.length > 0
+                      ? 'إلغاء تحديد الكل'
+                      : 'تحديد الكل'}
+                  </button>
+                </div>
+              )}
+
+              {/* Course List */}
+              <div className="flex-1 overflow-y-auto px-6 py-3 space-y-2">
+                {dialogLoading ? (
+                  <div className="flex items-center justify-center py-20">
+                    <Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />
+                  </div>
+                ) : dialogCourses.length === 0 ? (
+                  <div className="text-center py-16">
+                    <GraduationCap className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                    <p className="text-slate-500 text-sm">
+                      {enrollDialogGrade 
+                        ? 'لا توجد دورات متاحة للتسجيل في هذا الصف'
+                        : 'اختر صفاً لعرض الدورات المتاحة'}
+                    </p>
+                  </div>
+                ) : (
+                  dialogCourses.map(course => {
+                    const isSelected = selectedCourseIds.has(course.id);
+                    const isLocked = !arePrerequisitesMet(course);
+                    return (
+                      <label
+                        key={course.id}
+                        className={cn(
+                          "flex items-center gap-3 p-4 rounded-xl border-2 transition-all cursor-pointer flex-row-reverse",
+                          isSelected 
+                            ? "border-emerald-400 bg-emerald-50/50" 
+                            : isLocked
+                              ? "border-slate-100 bg-slate-50/50 opacity-60 cursor-not-allowed"
+                              : "border-slate-100 bg-white hover:border-emerald-200 hover:bg-emerald-50/30"
+                        )}
+                      >
+                        <div className="flex-1 text-right min-w-0">
+                          <p className="font-bold text-slate-800 text-sm truncate">{course.title}</p>
+                          <div className="flex items-center gap-2 mt-1 flex-row-reverse">
+                            {course.subject && (
+                              <span className="text-[10px] font-bold text-indigo-500 bg-indigo-50 px-2 py-0.5 rounded-full uppercase">
+                                {course.subject}
+                              </span>
+                            )}
+                            {isLocked && (
+                              <span className="text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full flex items-center gap-1">
+                                <Lock className="w-3 h-3" />
+                                متطلبات
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className={cn(
+                          "w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-all",
+                          isSelected 
+                            ? "bg-emerald-500 border-emerald-500" 
+                            : isLocked
+                              ? "border-slate-200 bg-slate-100"
+                              : "border-slate-300 bg-white"
+                        )}>
+                          {isSelected && (
+                            <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                          )}
+                        </div>
+                        {!isLocked && (
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => {
+                              setSelectedCourseIds(prev => {
+                                const next = new Set(prev);
+                                if (isSelected) next.delete(course.id);
+                                else next.add(course.id);
+                                return next;
+                              });
+                            }}
+                            className="sr-only"
+                          />
+                        )}
+                      </label>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Footer */}
+              {dialogCourses.length > 0 && (
+                <div className="p-6 border-t border-slate-100 flex items-center gap-4 flex-row-reverse shrink-0">
+                  <button
+                    onClick={handleBulkEnroll}
+                    disabled={selectedCourseIds.size === 0 || bulkEnrolling}
+                    className="flex-1 py-3 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-emerald-100 flex items-center justify-center gap-2"
+                  >
+                    {bulkEnrolling ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <CheckCircle className="w-5 h-5" />
+                    )}
+                    {bulkEnrolling ? 'جاري التسجيل...' : `تسجيل (${selectedCourseIds.size})`}
+                  </button>
+                  <button
+                    onClick={() => { setIsEnrollDialogOpen(false); setSelectedCourseIds(new Set()); }}
+                    className="px-6 py-3 border-2 border-slate-200 text-slate-600 font-semibold rounded-xl hover:bg-slate-50 transition-all"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              )}
             </motion.div>
           </div>
         )}
