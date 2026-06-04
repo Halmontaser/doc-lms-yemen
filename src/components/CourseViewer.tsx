@@ -30,7 +30,15 @@ import {
   BookOpen,
   GraduationCap,
   Zap,
-  Star
+  Star,
+  Compass,
+  Puzzle,
+  Globe,
+  Atom,
+  Calculator,
+  Palette,
+  Brain,
+  Rocket
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
@@ -210,12 +218,15 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
 
   const viewLevel = lessonSlug ? 'lesson' : unitSlug ? 'unit' : subCourseSlug ? 'subcourse' : 'course';
 
+  // Dynamic unit icons — rotates through fun icon set per module index
+  const UNIT_ICONS = [Compass, Puzzle, Brain, Atom, Calculator, Globe, Palette, Rocket, Zap, Star, BookOpen, Sparkles];
+  const getUnitIcon = (idx: number) => UNIT_ICONS[idx % UNIT_ICONS.length];
+
   const HeroSection = () => {
     const title = selectedLesson?.title || selectedModule?.title || selectedSubCourse?.title || course?.title;
     const description = selectedLesson?.metadata?.description || selectedModule?.metadata?.description || selectedSubCourse?.metadata?.description || selectedSubCourse?.description || course?.description;
     const imageUrl = selectedSubCourse?.img_url || course?.img_url;
 
-    // Don't show hero on lesson view if in study mode or if we want a more focused content view
     if (viewLevel === 'lesson' && isStudyMode) return null;
 
     const completedLessons = viewLevel === 'subcourse'
@@ -227,164 +238,151 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
       : globalTotalLessons;
 
     const progressPercent = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+    const subjectEmoji = SUBJECT_EMOJI[title] || '📚';
+    const isSubcourse = viewLevel === 'subcourse';
 
     return (
       <div className={cn(
-        "rounded-3xl sm:rounded-[2.5rem] p-5 sm:p-8 lg:p-14 relative overflow-hidden shadow-2xl mb-6 sm:mb-12 border min-h-[240px] sm:min-h-[420px] flex flex-col justify-center transition-all duration-700",
-        isStudyMode ? "bg-slate-900 border-slate-800" : "bg-gradient-to-br from-[var(--brand-navy-deep)] via-[var(--brand-navy-mid)] to-[var(--brand-navy-deep)] border-slate-800 text-white"
+        "rounded-3xl sm:rounded-[3rem] p-5 sm:p-8 lg:p-12 relative overflow-hidden shadow-2xl mb-6 sm:mb-10 border transition-all duration-700",
+        isSubcourse ? "min-h-[200px] sm:min-h-[320px]" : "min-h-[240px] sm:min-h-[420px]",
+        isStudyMode 
+          ? "bg-slate-900 border-slate-800" 
+          : "bg-gradient-to-br from-indigo-950 via-violet-950 to-purple-950 border-indigo-800/50 text-white"
       )}>
+        {/* Animated floating shapes in background */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <motion.div
+            animate={{ y: [-20, 20, -20], rotate: [0, 10, 0] }}
+            transition={{ repeat: Infinity, duration: 8, ease: "easeInOut" }}
+            className="absolute -top-10 -left-10 w-40 h-40 rounded-full bg-indigo-500/10 blur-3xl"
+          />
+          <motion.div
+            animate={{ y: [20, -20, 20], rotate: [0, -10, 0] }}
+            transition={{ repeat: Infinity, duration: 10, ease: "easeInOut" }}
+            className="absolute -bottom-10 -right-10 w-48 h-48 rounded-full bg-violet-500/10 blur-3xl"
+          />
+          <motion.div
+            animate={{ scale: [1, 1.2, 1] }}
+            transition={{ repeat: Infinity, duration: 6, ease: "easeInOut" }}
+            className="absolute top-1/2 left-1/2 w-32 h-32 rounded-full bg-purple-500/5 blur-3xl"
+          />
+        </div>
+
         {imageUrl && (
-          <div className="absolute inset-0 opacity-30 sm:opacity-40 pointer-events-none">
-            <img
-              src={resolveUrl(imageUrl)}
-              alt={title}
-              className="w-full h-full object-cover"
-              referrerPolicy="no-referrer"
-            />
-            <div className={cn(
-              "absolute inset-0 bg-gradient-to-t via-transparent to-transparent",
-              isStudyMode ? "from-slate-950/80" : "from-slate-900"
-            )} />
-            <div className="absolute inset-0 bg-gradient-to-r from-slate-900/70 via-transparent to-slate-900/70" />
+          <div className="absolute inset-0 opacity-20 sm:opacity-30 pointer-events-none">
+            <img src={resolveUrl(imageUrl)} alt={title} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+            <div className="absolute inset-0 bg-gradient-to-b from-indigo-950/80 via-indigo-950/60 to-indigo-950/90" />
           </div>
         )}
-        <div className="relative z-10 space-y-4 sm:space-y-6 text-white text-right">
-          {/* Badge - compact on mobile */}
-          <div className="flex items-center gap-2 flex-row-reverse">
-            <Sparkles className="w-4 h-4 sm:w-6 sm:h-6 text-indigo-400 flex-shrink-0" />
-            <span className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-indigo-400">
-              {viewLevel === 'course' ? 'الدورة الرئيسية' :
-               viewLevel === 'subcourse' ? 'مسار التعلم' :
-               viewLevel === 'unit' ? 'الوحدة التعليمية' : 'الدرس'}
-            </span>
-          </div>
 
-          {/* Title - responsive */}
+        <div className="relative z-10 space-y-3 sm:space-y-5 text-white text-right">
+          {/* Badge row with emoji */}
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex items-center gap-2 flex-row-reverse flex-wrap"
+          >
+            <span className="text-2xl sm:text-3xl">{subjectEmoji}</span>
+            <span className="px-3 py-1.5 bg-white/10 backdrop-blur-md rounded-full text-[10px] sm:text-xs font-black text-indigo-300 border border-white/10">
+              {viewLevel === 'course' ? '📋 الدورة الرئيسية' :
+               viewLevel === 'subcourse' ? '🎯 مسار التعلم' :
+               viewLevel === 'unit' ? '📦 الوحدة التعليمية' : '📖 الدرس'}
+            </span>
+          </motion.div>
+
+          {/* Title */}
           <motion.h2
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="text-xl sm:text-2xl lg:text-5xl font-black leading-tight line-clamp-3 sm:line-clamp-none"
+            transition={{ delay: 0.1 }}
+            className={cn(
+              "font-black leading-tight",
+              isSubcourse ? "text-xl sm:text-3xl lg:text-4xl" : "text-xl sm:text-2xl lg:text-5xl"
+            )}
           >
             {title}
           </motion.h2>
 
-          {/* Description - hide on very small screens to save space */}
+          {/* Description */}
           {description && (viewLevel === 'course' || viewLevel === 'subcourse') && (
             <motion.p
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.1 }}
-              className="text-slate-300 max-w-2xl text-sm sm:text-lg leading-relaxed hidden sm:block line-clamp-3 sm:line-clamp-none"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.2 }}
+              className="text-indigo-200/70 max-w-2xl text-xs sm:text-base leading-relaxed line-clamp-2 sm:line-clamp-none"
             >
               {description}
             </motion.p>
           )}
 
-          {/* Statistics Grid - Inspired by deepseek_html */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-6 mt-6 sm:mt-10 flex-row-reverse max-w-3xl">
-            {/* Progress Stat */}
-            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 sm:p-6 flex flex-col items-center gap-2 border border-white/10 shadow-lg group hover:bg-white/20 transition-all">
-              <div className="relative w-12 h-12 sm:w-16 sm:h-16 flex items-center justify-center">
+          {/* Stats row — compact for subcourse, full for course */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className={cn(
+              "flex flex-wrap items-center gap-3 sm:gap-5 flex-row-reverse",
+              isSubcourse ? "mt-3 sm:mt-6" : "mt-5 sm:mt-8"
+            )}
+          >
+            {/* Progress ring */}
+            <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md rounded-2xl px-4 py-3 sm:px-5 sm:py-4 border border-white/10">
+              <div className="relative w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center">
                 <svg className="w-full h-full transform -rotate-90">
-                  <circle cx="50%" cy="50%" r="40%" stroke="rgba(255,255,255,0.2)" strokeWidth="4" fill="none" />
+                  <circle cx="50%" cy="50%" r="40%" stroke="rgba(255,255,255,0.15)" strokeWidth="3" fill="none" />
                   <motion.circle 
-                    cx="50%" cy="50%" r="40%" 
-                    stroke="currentColor" 
-                    strokeWidth="4" 
-                    fill="none" 
-                    strokeDasharray="100" 
-                    initial={{ strokeDashoffset: 100 }}
-                    animate={{ strokeDashoffset: 100 - progressPercent }}
+                    cx="50%" cy="50%" r="40%" stroke="#818cf8" strokeWidth="3" fill="none"
                     strokeLinecap="round"
-                    className="text-white transition-all duration-1000"
+                    initial={{ strokeDashoffset: 251 }}
+                    animate={{ strokeDashoffset: 251 - (251 * progressPercent / 100) }}
+                    transition={{ duration: 1.5, ease: "easeOut" }}
                   />
                 </svg>
-                <span className="absolute text-xs sm:text-sm font-black">{progressPercent}%</span>
+                <span className="absolute text-[10px] sm:text-xs font-black">{progressPercent}%</span>
               </div>
-              <span className="text-[10px] sm:text-xs font-bold opacity-80 uppercase tracking-widest">المعدل العام</span>
-            </div>
-
-            {/* Units/Lessons Stat */}
-            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center gap-1 border border-white/10 shadow-lg group hover:bg-white/20 transition-all">
-              <div className="text-xl sm:text-3xl font-black">{completedLessons}/{totalLessons}</div>
-              <span className="text-[10px] sm:text-xs font-bold opacity-80 uppercase tracking-widest">درس منجز</span>
-            </div>
-
-            {/* Modules Count Stat - Hidden on mobile */}
-            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center gap-1 border border-white/10 shadow-lg group hover:bg-white/20 transition-all hidden sm:flex">
-              <div className="text-xl sm:text-3xl font-black">{viewLevel === 'subcourse' ? selectedSubCourse.modules.length : allModules.length}</div>
-              <span className="text-[10px] sm:text-xs font-bold opacity-80 uppercase tracking-widest">وحدة تعليمية</span>
-            </div>
-          </div>
-
-          {/* CTA - improved mobile layout */}
-          <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-4 pt-6 sm:pt-10 flex-row-reverse">
-            {/* Action Button */}
-            {viewLevel === 'course' && (
-              <button
-                onClick={() => {
-                  const firstLesson = allLessons[0];
-                  if (firstLesson) {
-                    const module = allModules.find(m => m.lessons.some((l: any) => l.id === firstLesson.id));
-                    const sc = subCourses.find(sc => sc.modules.some((m: any) => m.id === module?.id));
-                    navigate(getLessonPath(sc, module, firstLesson));
-                  }
-                }}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 sm:px-8 sm:py-4 rounded-2xl font-bold transition-all shadow-xl shadow-indigo-900/40 flex items-center gap-2 flex-row-reverse w-full sm:w-auto justify-center min-h-[48px]"
-              >
-                <Play className="w-5 h-5 fill-current rotate-180 flex-shrink-0" />
-                <span>ابدأ التعلم</span>
-              </button>
-            )}
-
-            {viewLevel === 'subcourse' && (
-              <button
-                onClick={() => {
-                  const firstModule = selectedSubCourse.modules?.[0];
-                  const firstLesson = firstModule?.lessons?.[0];
-                  if (firstModule && firstLesson) {
-                    navigate(getLessonPath(selectedSubCourse, firstModule, firstLesson));
-                  }
-                }}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 sm:px-8 sm:py-4 rounded-2xl font-bold transition-all shadow-xl shadow-indigo-900/40 flex items-center gap-2 flex-row-reverse w-full sm:w-auto justify-center min-h-[48px]"
-              >
-                <Play className="w-5 h-5 fill-current rotate-180 flex-shrink-0" />
-                <span>{completedLessons > 0 ? 'متابعة التعلم' : 'ابدأ التعلم'}</span>
-              </button>
-            )}
-
-            {isAdmin && (viewLevel === 'lesson' || viewLevel === 'unit') && (
-              <button
-                onClick={() => setShowAIGenerator(true)}
-                className="bg-slate-900 hover:bg-slate-800 text-white px-6 py-3 sm:px-8 sm:py-4 rounded-2xl font-bold transition-all shadow-xl flex items-center gap-2 flex-row-reverse w-full sm:w-auto justify-center min-h-[48px]"
-              >
-                <Sparkles className="w-5 h-5 text-indigo-400" />
-                <span>توليد محتوى ذكي</span>
-              </button>
-            )}
-
-            {/* Stats - Compact on mobile */}
-            <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm font-bold text-slate-400 px-2 sm:px-4 flex-row-reverse w-full sm:w-auto">
-              <div className="flex items-center gap-2 flex-row-reverse">
-                <span className="text-white text-base sm:text-xl font-black">{totalLessons}</span>
-                <span className="whitespace-nowrap">درس</span>
+              <div className="flex flex-col items-end">
+                <span className="text-base sm:text-xl font-black">{completedLessons}/{totalLessons}</span>
+                <span className="text-[9px] sm:text-[10px] font-bold text-indigo-300">درس مكتمل</span>
               </div>
-              <div className="w-px h-6 sm:h-8 bg-slate-800/50 flex-shrink-0" />
-              <div className="flex items-center gap-2 flex-row-reverse flex-1 sm:flex-none">
-                <div className="flex flex-col items-end sm:items-center">
-                  <span className="text-white text-base sm:text-xl font-black">{progressPercent}%</span>
-                  <span className="text-[9px] sm:text-xs whitespace-nowrap">مكتمل</span>
-                </div>
-                {/* Mini progress bar on mobile */}
-                <div className="flex-1 sm:hidden h-2 bg-slate-800/50 rounded-full overflow-hidden max-w-[80px]">
-                  <div
-                    className="h-full bg-indigo-500 rounded-full transition-all duration-1000"
-                    style={{ width: `${progressPercent}%` }}
-                  />
+            </div>
+
+            {/* Modules count */}
+            {isSubcourse && selectedSubCourse?.modules && (
+              <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md rounded-2xl px-4 py-3 sm:px-5 sm:py-4 border border-white/10">
+                <Layers className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-400" />
+                <div className="flex flex-col items-end">
+                  <span className="text-base sm:text-xl font-black">{selectedSubCourse.modules.length}</span>
+                  <span className="text-[9px] sm:text-[10px] font-bold text-indigo-300">وحدة</span>
                 </div>
               </div>
-            </div>
-          </div>
+            )}
+
+            {/* CTA Button */}
+            {(viewLevel === 'course' || viewLevel === 'subcourse') && (
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  if (viewLevel === 'subcourse') {
+                    const fm = selectedSubCourse?.modules?.[0];
+                    const fl = fm?.lessons?.[0];
+                    if (fm && fl) navigate(getLessonPath(selectedSubCourse, fm, fl));
+                  } else {
+                    const fl = allLessons[0];
+                    if (fl) {
+                      const m = allModules.find(m2 => m2.lessons.some((l2: any) => l2.id === fl.id));
+                      const sc = subCourses.find(s2 => s2.modules.some((m2: any) => m2.id === m?.id));
+                      navigate(getLessonPath(sc, m, fl));
+                    }
+                  }
+                }}
+                className="bg-gradient-to-r from-indigo-500 to-violet-500 hover:from-indigo-400 hover:to-violet-400 text-white px-5 py-3 sm:px-7 sm:py-3.5 rounded-2xl font-bold transition-all shadow-xl shadow-indigo-900/40 flex items-center gap-2 flex-row-reverse min-h-[48px]"
+              >
+                <Rocket className="w-5 h-5" />
+                <span className="text-sm sm:text-base">ابدأ الآن 🚀</span>
+              </motion.button>
+            )}
+          </motion.div>
         </div>
       </div>
     );
@@ -1005,27 +1003,39 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
 
                 {(viewLevel === 'course' || viewLevel === 'subcourse') && (
                   <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                    {/* Kid-friendly tab switcher */}
-                    <div className="flex items-center gap-2 p-1.5 bg-gradient-to-r from-indigo-50 via-violet-50 to-purple-50 rounded-[2rem] w-fit flex-row-reverse border-2 border-indigo-100 shadow-inner">
-                      {[
-                        { id: 'syllabus', label: '📚 المنهج', icon: Book },
-                        { id: 'leaderboard', label: '🏆 المتصدرين', icon: Trophy }
-                      ].map((tab: any) => (
-                        <motion.button
-                          key={tab.id}
-                          onClick={() => setCourseActiveTab(tab.id as any)}
-                          whileTap={{ scale: 0.95 }}
-                          className={cn(
-                            "flex items-center gap-2 px-5 sm:px-8 py-3 rounded-[1.5rem] text-sm font-black transition-all duration-300",
-                            courseActiveTab === tab.id 
-                              ? "bg-white text-indigo-600 shadow-lg shadow-indigo-200/50 ring-1 ring-indigo-200" 
-                              : "text-slate-400 hover:text-indigo-500"
-                          )}
-                        >
-                          <span className="text-base">{tab.id === 'syllabus' ? '📚' : '🏆'}</span>
-                          <span className="hidden sm:inline">{tab.label}</span>
-                        </motion.button>
-                      ))}
+                    {/* 🎯 Sticky Tabs with animated indicator */}
+                    <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl -mx-4 px-4 sm:mx-0 sm:px-0 py-3 sm:py-0 border-b border-indigo-50 sm:border-none">
+                      <div className="flex items-center gap-1 p-1.5 bg-gradient-to-r from-indigo-50 via-violet-50 to-purple-50 rounded-[2.5rem] w-fit flex-row-reverse border-2 border-indigo-100 shadow-inner relative">
+                        {/* Animated pill background */}
+                        <motion.div
+                          layoutId="activeTab"
+                          className="absolute inset-1 bg-white rounded-[2rem] shadow-lg shadow-indigo-200/30 ring-1 ring-indigo-200"
+                          transition={{ type: "spring", stiffness: 300, damping: 25 }}
+                          style={{
+                            width: courseActiveTab === 'syllabus' ? 'calc(50% - 4px)' : 'calc(50% - 4px)',
+                            [courseActiveTab === 'syllabus' ? 'right' : 'left']: '4px',
+                          }}
+                        />
+                        {[
+                          { id: 'syllabus', label: 'المنهج', emoji: '📚', icon: BookOpen },
+                          { id: 'leaderboard', label: 'المتصدرين', emoji: '🏆', icon: Trophy }
+                        ].map((tab: any) => (
+                          <motion.button
+                            key={tab.id}
+                            onClick={() => setCourseActiveTab(tab.id as any)}
+                            whileTap={{ scale: 0.95 }}
+                            className={cn(
+                              "relative z-10 flex items-center gap-2 px-6 sm:px-10 py-3 rounded-[2rem] text-sm sm:text-base font-black transition-colors duration-300",
+                              courseActiveTab === tab.id 
+                                ? "text-indigo-600" 
+                                : "text-slate-400 hover:text-slate-600"
+                            )}
+                          >
+                            <span className="text-lg">{tab.emoji}</span>
+                            <span className="hidden sm:inline">{tab.label}</span>
+                          </motion.button>
+                        ))}
+                      </div>
                     </div>
 
                     <AnimatePresence mode="wait">
@@ -1187,13 +1197,13 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                                               isCompleted ? "from-emerald-400 to-teal-400 opacity-100" : `${color.gradient} opacity-60 group-hover:opacity-100`
                                             )} />
 
-                                            {/* Big playful number badge */}
+                                            {/* Dynamic unit icon badge */}
                                             <motion.div 
                                               whileHover={{ scale: 1.1, rotate: -5 }}
                                               className={cn(
-                                                "w-16 h-16 sm:w-24 sm:h-24 rounded-[2rem] flex items-center justify-center font-black shadow-inner border-[3px] shrink-0 text-xl sm:text-3xl relative",
+                                                "w-16 h-16 sm:w-24 sm:h-24 rounded-[2rem] flex items-center justify-center shadow-inner border-[3px] shrink-0 relative",
                                                 isCompleted 
-                                                  ? "bg-gradient-to-br from-emerald-100 to-emerald-200 text-emerald-700 border-emerald-300" 
+                                                  ? "bg-gradient-to-br from-emerald-100 to-emerald-200 text-emerald-600 border-emerald-300" 
                                                   : `bg-gradient-to-br from-white to-${color.bg.split('-')[1]}-50 ${color.text} ${color.border}`
                                               )}
                                             >
@@ -1203,10 +1213,13 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                                                   animate={{ scale: 1, rotate: 0 }}
                                                   transition={{ type: "spring", stiffness: 150, damping: 10 }}
                                                 >
-                                                  <span className="text-2xl sm:text-4xl">⭐</span>
+                                                  <Star className="w-8 h-8 sm:w-10 sm:h-10 fill-current" />
                                                 </motion.div>
                                               ) : (
-                                                <span>{mIdx + 1}</span>
+                                                (() => {
+                                                  const IconComp = getUnitIcon(mIdx);
+                                                  return <IconComp className="w-7 h-7 sm:w-10 sm:h-10" />;
+                                                })()
                                               )}
                                               {/* Completion sparkle */}
                                               {isCompleted && (
