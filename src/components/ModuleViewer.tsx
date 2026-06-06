@@ -16,6 +16,7 @@ import { KID_COLORS, bounceSpring, staggerDelay, CELEBRATION_EMOJIS } from '../l
 import { resolveUrl, getStaticBaseUrl } from '../lib/r2';
 import { geminiService } from '../services/geminiService';
 import { GamificationWidget } from './GamificationWidget';
+import { FullscreenLessonDialog } from './FullscreenLessonDialog';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type Tab = 'content' | 'quiz' | 'media' | 'comments' | 'lessons';
@@ -156,6 +157,11 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
   // Enhanced navigation state
   const [showJumpMenu, setShowJumpMenu] = useState(false);
   const jumpMenuRef = useRef<HTMLDivElement>(null);
+
+  // ── Fullscreen embed dialog state ──
+  const [fsDialogOpen, setFsDialogOpen] = useState(false);
+  const [fsDialogUrl, setFsDialogUrl] = useState('');
+  const [fsDialogTitle, setFsDialogTitle] = useState('');
 
   // Resolve static URL for lesson or module
   useEffect(() => {
@@ -1244,21 +1250,32 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
                         </div>
                       )}
 
-                      {/* Embed / iframe */}
+                      {/* Embed / iframe → opens fullscreen dialog */}
                       {act.activity_type === 'embed' && act.content?.url && (
-                        <div className="mv-activity-embed">
-                          <div className="mv-activity-header">
-                            <ExternalLink size={16} />
-                            <span>{act.title || 'محتوى مضمّن'}</span>
+                        <motion.button
+                          whileTap={{ scale: 0.97 }}
+                          onClick={() => {
+                            setFsDialogUrl(act.content.url);
+                            setFsDialogTitle(act.title || lesson?.title || 'محتوى تعليمي');
+                            setFsDialogOpen(true);
+                          }}
+                          className="w-full text-right p-5 rounded-2xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 to-violet-50 hover:from-indigo-100 hover:to-violet-100 transition-all group shadow-sm hover:shadow-md"
+                        >
+                          <div className="flex items-center gap-4 flex-row-reverse">
+                            <div className="w-14 h-14 rounded-2xl bg-indigo-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-lg shadow-indigo-200">
+                              <ExternalLink size={24} className="text-white" />
+                            </div>
+                            <div className="min-w-0 text-right">
+                              <p className="font-black text-slate-800 text-base group-hover:text-indigo-700 transition-colors">
+                                {act.title || 'محتوى مضمّن'}
+                              </p>
+                              <p className="text-xs text-slate-500 mt-1 flex items-center gap-1 flex-row-reverse">
+                                <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                                اضغط للعرض بملء الشاشة
+                              </p>
+                            </div>
                           </div>
-                          <div className="mv-embed-frame">
-                            <iframe
-                              src={resolveUrl(act.content.url)}
-                              className="mv-iframe"
-                              allowFullScreen
-                            />
-                          </div>
-                        </div>
+                        </motion.button>
                       )}
 
                       {/* Link */}
@@ -1398,19 +1415,30 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
                         </div>
                       )}
                       {act.activity_type === 'embed' && act.content?.url && (
-                        <div className="mv-activity-embed">
-                          <div className="mv-activity-header">
-                            <ExternalLink size={16} />
-                            <span>{act.title || 'محتوى مضمّن'}</span>
+                        <motion.button
+                          whileTap={{ scale: 0.97 }}
+                          onClick={() => {
+                            setFsDialogUrl(act.content.url);
+                            setFsDialogTitle(act.title || lesson?.title || 'محتوى تعليمي');
+                            setFsDialogOpen(true);
+                          }}
+                          className="w-full text-right p-5 rounded-2xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 to-violet-50 hover:from-indigo-100 hover:to-violet-100 transition-all group shadow-sm hover:shadow-md"
+                        >
+                          <div className="flex items-center gap-4 flex-row-reverse">
+                            <div className="w-14 h-14 rounded-2xl bg-indigo-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-lg shadow-indigo-200">
+                              <ExternalLink size={24} className="text-white" />
+                            </div>
+                            <div className="min-w-0 text-right">
+                              <p className="font-black text-slate-800 text-base group-hover:text-indigo-700 transition-colors">
+                                {act.title || 'محتوى مضمّن'}
+                              </p>
+                              <p className="text-xs text-slate-500 mt-1 flex items-center gap-1 flex-row-reverse">
+                                <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                                اضغط للعرض بملء الشاشة
+                              </p>
+                            </div>
                           </div>
-                          <div className="mv-embed-frame">
-                            <iframe
-                              src={resolveUrl(act.content.url)}
-                              className="mv-iframe"
-                              allowFullScreen
-                            />
-                          </div>
-                        </div>
+                        </motion.button>
                       )}
                       {act.activity_type === 'internal_simulator' && (
                         <div className="mv-activity-html">
@@ -1902,6 +1930,17 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
           </div>
         )}
       </AnimatePresence>
+
+      {/* ── Fullscreen Embed Dialog ──────────────────────────────── */}
+      <FullscreenLessonDialog
+        open={fsDialogOpen}
+        onClose={() => setFsDialogOpen(false)}
+        url={fsDialogUrl}
+        title={fsDialogTitle}
+        lessonTitle={lesson?.title || module?.title}
+        isCompleted={isCompleted}
+        onMarkComplete={onComplete ? async () => { await onComplete(); } : undefined}
+      />
 
       {/* ── Celebration Overlay ───────────────────────────────────── */}
       <CelebrationOverlay />
