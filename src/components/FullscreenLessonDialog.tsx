@@ -3,6 +3,7 @@ import { X, Maximize2, Minimize2, CheckCircle, Loader2, ExternalLink } from 'luc
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { resolveUrl } from '../lib/r2';
+import { OpenMAICClassroom } from './OpenMAICClassroom';
 
 interface FullscreenLessonDialogProps {
   open: boolean;
@@ -12,6 +13,7 @@ interface FullscreenLessonDialogProps {
   lessonTitle?: string;
   isCompleted?: boolean;
   onMarkComplete?: () => Promise<void>;
+  classroomUrl?: string;
 }
 
 export const FullscreenLessonDialog: React.FC<FullscreenLessonDialogProps> = ({
@@ -22,6 +24,7 @@ export const FullscreenLessonDialog: React.FC<FullscreenLessonDialogProps> = ({
   lessonTitle,
   isCompleted = false,
   onMarkComplete,
+  classroomUrl,
 }) => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [completing, setCompleting] = useState(false);
@@ -137,9 +140,16 @@ export const FullscreenLessonDialog: React.FC<FullscreenLessonDialogProps> = ({
               </div>
             </div>
 
-            {/* Iframe */}
-            <div className="flex-1 bg-white relative">
-              {url ? (
+            {/* Content: OpenMAIC Classroom or Iframe */}
+            <div className="flex-1 bg-white relative overflow-y-auto">
+              {classroomUrl ? (
+                <div className="p-4 md:p-6">
+                  <OpenMAICClassroom
+                    classroomUrl={classroomUrl}
+                    onComplete={onMarkComplete ? () => onMarkComplete().catch(() => {}) : undefined}
+                  />
+                </div>
+              ) : url ? (
                 <iframe
                   src={resolveUrl(url)}
                   className="w-full h-full border-0"

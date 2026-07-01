@@ -162,6 +162,7 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
   const [fsDialogOpen, setFsDialogOpen] = useState(false);
   const [fsDialogUrl, setFsDialogUrl] = useState('');
   const [fsDialogTitle, setFsDialogTitle] = useState('');
+  const [fsClassroomUrl, setFsClassroomUrl] = useState('');
 
   // Resolve static URL for lesson or module
   useEffect(() => {
@@ -1257,6 +1258,7 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
                           onClick={() => {
                             setFsDialogUrl(act.content.url);
                             setFsDialogTitle(act.title || lesson?.title || 'محتوى تعليمي');
+                            setFsClassroomUrl(lesson?.metadata?.classroom_url || '');
                             setFsDialogOpen(true);
                           }}
                           className="w-full text-right p-5 rounded-2xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 to-violet-50 hover:from-indigo-100 hover:to-violet-100 transition-all group shadow-sm hover:shadow-md"
@@ -1934,12 +1936,13 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
       {/* ── Fullscreen Embed Dialog ──────────────────────────────── */}
       <FullscreenLessonDialog
         open={fsDialogOpen}
-        onClose={() => setFsDialogOpen(false)}
+        onClose={() => { setFsDialogOpen(false); setFsClassroomUrl(''); }}
         url={fsDialogUrl}
         title={fsDialogTitle}
         lessonTitle={lesson?.title || module?.title}
         isCompleted={isCompleted}
         onMarkComplete={onComplete ? async () => { await onComplete(); } : undefined}
+        classroomUrl={fsClassroomUrl || undefined}
       />
 
       {/* ── Celebration Overlay ───────────────────────────────────── */}
