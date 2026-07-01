@@ -1,0 +1,2151 @@
+{
+  "id": "ADPE-xIVNx",
+  "url": "http://localhost:3000/classroom/ADPE-xIVNx",
+  "stage": {
+    "id": "ADPE-xIVNx",
+    "name": "Microorganisms: Friend and Foe",
+    "languageDirective": "Deliver the entire course in English. Use clear explanations appropriate for Grade 8 students. Keep vocabulary simple but accurate for the topic. Include diagrams where helpful.",
+    "videoManifest": {},
+    "style": "interactive",
+    "createdAt": 1782687982182,
+    "updatedAt": 1782687982182,
+    "agentIds": [
+      "default-1",
+      "default-2",
+      "default-3",
+      "default-4",
+      "default-5",
+      "default-6"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "scene_vxCSvP7UgC",
+      "stageId": "ADPE-xIVNx",
+      "type": "slide",
+      "title": "Introduction to Microorganisms",
+      "order": 1,
+      "content": {
+        "type": "slide",
+        "canvas": {
+          "id": "a5nWg-vt9LquRYjP9griL",
+          "viewportSize": 1000,
+          "viewportRatio": 0.5625,
+          "theme": {
+            "backgroundColor": "#ffffff",
+            "themeColors": [
+              "#5b9bd5",
+              "#ed7d31",
+              "#a5a5a5",
+              "#ffc000",
+              "#4472c4"
+            ],
+            "fontColor": "#333333",
+            "fontName": "Microsoft YaHei",
+            "outline": {
+              "color": "#d14424",
+              "width": 2,
+              "style": "solid"
+            },
+            "shadow": {
+              "h": 0,
+              "v": 0,
+              "blur": 10,
+              "color": "#000000"
+            }
+          },
+          "elements": [
+            {
+              "id": "text_PB0N8BIz",
+              "type": "text",
+              "left": 60,
+              "top": 60,
+              "width": 880,
+              "height": 70,
+              "content": "<p style=\"font-size:32px; font-weight:bold;\">Introduction to Microorganisms</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "shape_JB2KINg4",
+              "type": "shape",
+              "left": 70,
+              "top": 140,
+              "width": 860,
+              "height": 3,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#5b9bd5",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_0n_Kpgeh",
+              "type": "text",
+              "left": 60,
+              "top": 168,
+              "width": 880,
+              "height": 58,
+              "content": "<p style=\"font-size:24px;\">The Tiny World Around Us</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#666666",
+              "rotate": 0
+            },
+            {
+              "id": "text_-Fli6U0H",
+              "type": "text",
+              "left": 60,
+              "top": 256,
+              "width": 880,
+              "height": 130,
+              "content": "<p style=\"font-size:18px;\">• Invisible to naked eye</p><p style=\"font-size:18px;\">• Ubiquitous: air, water, soil, bodies</p><p style=\"font-size:18px;\">• Helpful vs. harmful roles</p><p style=\"font-size:18px;\">• Objectives: classification, roles, preservation</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            }
+          ],
+          "background": {
+            "type": "solid",
+            "color": "#ffffff"
+          }
+        }
+      },
+      "actions": [
+        {
+          "id": "action_f9R9rSim",
+          "type": "spotlight",
+          "elementId": "text_PB0N8BIz"
+        },
+        {
+          "id": "action_rML0Ae-k",
+          "type": "speech",
+          "text": "Good morning, everyone, and welcome! Today we’re beginning an exciting journey into the world of microorganisms. Look at the title on the screen — this whole lesson is about these tiny, fascinating living things that are all around us, even though we can’t see them."
+        },
+        {
+          "id": "action_q15VXmt2",
+          "type": "spotlight",
+          "elementId": "text_0n_Kpgeh"
+        },
+        {
+          "id": "action_Lv-taSyn",
+          "type": "speech",
+          "text": "See this subtitle? ‘The Tiny World Around Us’ — that’s exactly what we mean. Microorganisms are so small that you need a microscope to see them, but they are everywhere: in the air we breathe, the water we drink, the soil under our feet, and even inside our own bodies right now."
+        },
+        {
+          "id": "action_g8aA7X5K",
+          "type": "spotlight",
+          "elementId": "text_-Fli6U0H"
+        },
+        {
+          "id": "action__k1fL1D4",
+          "type": "speech",
+          "text": "Let’s look at these bullet points. First, microorganisms are invisible to the naked eye. Second, they’re ubiquitous — that’s a fancy word scientists use to mean ‘found practically everywhere’. And third, here’s the really interesting part: some microorganisms are our friends, helping us make bread or yogurt, but others can be foes — they can spoil our food or cause diseases. So today we’ll learn to tell them apart."
+        },
+        {
+          "id": "action_egb_d5SA",
+          "type": "speech",
+          "text": "By the end of this lesson, you’ll be able to classify microorganisms, explain their helpful and harmful roles, and even understand how food preservation works to stop the ‘foe’ microbes in their tracks. Let’s dive in!"
+        }
+      ],
+      "createdAt": 1782688028533,
+      "updatedAt": 1782688028533
+    },
+    {
+      "id": "scene_gKBY-XBXyL",
+      "stageId": "ADPE-xIVNx",
+      "type": "slide",
+      "title": "Types of Microorganisms",
+      "order": 2,
+      "content": {
+        "type": "slide",
+        "canvas": {
+          "id": "9-U0uhsuu5y8oyTPIl71I",
+          "viewportSize": 1000,
+          "viewportRatio": 0.5625,
+          "theme": {
+            "backgroundColor": "#ffffff",
+            "themeColors": [
+              "#5b9bd5",
+              "#ed7d31",
+              "#a5a5a5",
+              "#ffc000",
+              "#4472c4"
+            ],
+            "fontColor": "#333333",
+            "fontName": "Microsoft YaHei",
+            "outline": {
+              "color": "#d14424",
+              "width": 2,
+              "style": "solid"
+            },
+            "shadow": {
+              "h": 0,
+              "v": 0,
+              "blur": 10,
+              "color": "#000000"
+            }
+          },
+          "elements": [
+            {
+              "id": "text_t09ZoDJH",
+              "type": "text",
+              "left": 60,
+              "top": 50,
+              "width": 880,
+              "height": 70,
+              "content": "<p style=\"font-size:32px;\"><strong>Types of Microorganisms</strong></p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#1e3a8a",
+              "rotate": 0
+            },
+            {
+              "id": "shape_gdAaZGXl",
+              "type": "shape",
+              "left": 70,
+              "top": 128,
+              "width": 860,
+              "height": 4,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#3b82f6",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_Necwi9Jy",
+              "type": "text",
+              "left": 60,
+              "top": 145,
+              "width": 880,
+              "height": 70,
+              "content": "<p style=\"font-size:16px;\">Microorganisms are classified into five major groups: bacteria, viruses, fungi, protozoa, and algae. Below is a comparison of their size, shape, and examples.</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "shape_WhI9TyCk",
+              "type": "shape",
+              "left": 60,
+              "top": 230,
+              "width": 160,
+              "height": 200,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#DBEAFE",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "shape_w-r9MIVN",
+              "type": "shape",
+              "left": 240,
+              "top": 230,
+              "width": 160,
+              "height": 200,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#FEE2E2",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "shape_xvStIyio",
+              "type": "shape",
+              "left": 420,
+              "top": 230,
+              "width": 160,
+              "height": 200,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#DCFCE7",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "shape_V_oX-BM2",
+              "type": "shape",
+              "left": 600,
+              "top": 230,
+              "width": 160,
+              "height": 200,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#FFEDD5",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "shape_IGy5uYXn",
+              "type": "shape",
+              "left": 780,
+              "top": 230,
+              "width": 160,
+              "height": 200,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#F3E8FF",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_kbdHaphD",
+              "type": "text",
+              "left": 60,
+              "top": 265,
+              "width": 160,
+              "height": 130,
+              "content": "<p style=\"font-size:18px;\"><strong>Bacteria</strong></p><p style=\"font-size:16px;\">Size: 0.5–5 µm</p><p style=\"font-size:16px;\">Shape: Rod, spherical, spiral</p><p style=\"font-size:16px;\">Example: <em>Lactobacillus</em></p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#1e3a8a",
+              "rotate": 0
+            },
+            {
+              "id": "text_x4XOp82o",
+              "type": "text",
+              "left": 240,
+              "top": 265,
+              "width": 160,
+              "height": 130,
+              "content": "<p style=\"font-size:18px;\"><strong>Viruses</strong></p><p style=\"font-size:16px;\">Size: 20–300 nm</p><p style=\"font-size:16px;\">Shape: Various</p><p style=\"font-size:16px;\">Example: Influenza virus</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#991b1b",
+              "rotate": 0
+            },
+            {
+              "id": "text_GhxALGIs",
+              "type": "text",
+              "left": 420,
+              "top": 265,
+              "width": 160,
+              "height": 130,
+              "content": "<p style=\"font-size:18px;\"><strong>Fungi</strong></p><p style=\"font-size:16px;\">Size: µm to visible</p><p style=\"font-size:16px;\">Shape: Molds (multicellular), yeasts (unicellular)</p><p style=\"font-size:16px;\">Example: Yeast</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#065f46",
+              "rotate": 0
+            },
+            {
+              "id": "text_KITcI-pO",
+              "type": "text",
+              "left": 600,
+              "top": 265,
+              "width": 160,
+              "height": 130,
+              "content": "<p style=\"font-size:18px;\"><strong>Protozoa</strong></p><p style=\"font-size:16px;\">Size: 10–100 µm</p><p style=\"font-size:16px;\">Shape: Amorphous</p><p style=\"font-size:16px;\">Example: <em>Amoeba</em></p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#9a3412",
+              "rotate": 0
+            },
+            {
+              "id": "text_ZHhKY0ih",
+              "type": "text",
+              "left": 780,
+              "top": 265,
+              "width": 160,
+              "height": 130,
+              "content": "<p style=\"font-size:18px;\"><strong>Algae</strong></p><p style=\"font-size:16px;\">Size: 1–200 µm</p><p style=\"font-size:16px;\">Shape: Unicellular to multicellular</p><p style=\"font-size:16px;\">Example: <em>Chlamydomonas</em></p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#4c1d95",
+              "rotate": 0
+            },
+            {
+              "id": "line_0TWx-5-K",
+              "type": "line",
+              "left": 60,
+              "top": 450,
+              "width": 3,
+              "start": [
+                0,
+                0
+              ],
+              "end": [
+                800,
+                0
+              ],
+              "style": "solid",
+              "color": "#6b7280",
+              "points": [
+                "",
+                "arrow"
+              ],
+              "rotate": 0
+            },
+            {
+              "id": "text_9RSqkdYv",
+              "type": "text",
+              "left": 350,
+              "top": 460,
+              "width": 200,
+              "height": 43,
+              "content": "<p style=\"font-size:14px;\">Size (smallest → largest)</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#6b7280",
+              "rotate": 0
+            }
+          ],
+          "background": {
+            "type": "solid",
+            "color": "#ffffff"
+          }
+        }
+      },
+      "actions": [
+        {
+          "id": "action_0t5qdclX",
+          "type": "spotlight",
+          "elementId": "text_t09ZoDJH"
+        },
+        {
+          "id": "action_ALxhQ9Ga",
+          "type": "speech",
+          "text": "Now, let's explore the five major types of microorganisms. We've already learned that microorganisms are tiny living things, but they come in many forms."
+        },
+        {
+          "id": "action_Hwv-_oTA",
+          "type": "spotlight",
+          "elementId": "text_Necwi9Jy"
+        },
+        {
+          "id": "action_AIqw1GCp",
+          "type": "speech",
+          "text": "As we can see here, microorganisms are classified into five groups: bacteria, viruses, fungi, protozoa, and algae. Each group has distinct characteristics, sizes, and shapes."
+        },
+        {
+          "id": "action_tRQ8rzzB",
+          "type": "spotlight",
+          "elementId": "text_kbdHaphD"
+        },
+        {
+          "id": "action_bW4NT0Vb",
+          "type": "speech",
+          "text": "First, bacteria. These are single-celled organisms, typically 0.5 to 5 micrometers in size. They come in rod, spherical, or spiral shapes. For example, Lactobacillus is a beneficial bacterium found in yogurt."
+        },
+        {
+          "id": "action_agN6an2T",
+          "type": "spotlight",
+          "elementId": "text_x4XOp82o"
+        },
+        {
+          "id": "action_Dh51bVPD",
+          "type": "speech",
+          "text": "Next, viruses. They are much smaller, ranging from 20 to 300 nanometers. Viruses are not truly alive outside a host; they must invade a cell to multiply. A common example is the influenza virus."
+        },
+        {
+          "id": "action_EVU1oNe5",
+          "type": "spotlight",
+          "elementId": "text_GhxALGIs"
+        },
+        {
+          "id": "action_LQvrHoWJ",
+          "type": "speech",
+          "text": "Fungi can be multicellular like molds or unicellular like yeasts. They range from microscopic to visible. Yeast is used in baking and brewing."
+        },
+        {
+          "id": "action_gMBhWL50",
+          "type": "spotlight",
+          "elementId": "text_KITcI-pO"
+        },
+        {
+          "id": "action_gXDDZcvW",
+          "type": "speech",
+          "text": "Protozoa are larger, about 10 to 100 micrometers, and often have an amorphous shape. They move and capture food, like Amoeba, which changes shape to crawl."
+        },
+        {
+          "id": "action_2CrsYv8C",
+          "type": "spotlight",
+          "elementId": "text_ZHhKY0ih"
+        },
+        {
+          "id": "action_WkUN5o8q",
+          "type": "speech",
+          "text": "Finally, algae. These can be single-celled or form colonies, ranging from 1 to 200 micrometers. They perform photosynthesis and are found in water. Examples include Chlorella."
+        },
+        {
+          "id": "action_l2wVhefG",
+          "type": "laser",
+          "elementId": "text_9RSqkdYv"
+        },
+        {
+          "id": "action_DpekwShc",
+          "type": "speech",
+          "text": "Notice the size comparison chart here—it shows the progression from tiny viruses to relatively larger algae. This helps us visualize the scale differences."
+        },
+        {
+          "id": "action_lGK60rNf",
+          "type": "speech",
+          "text": "So, microorganisms are diverse. Remember, bacteria, viruses, fungi, protozoa, and algae each play different roles in our world, both beneficial and harmful. Great job understanding these categories!"
+        }
+      ],
+      "createdAt": 1782688116506,
+      "updatedAt": 1782688116506
+    },
+    {
+      "id": "scene_v-v066tHPB",
+      "stageId": "ADPE-xIVNx",
+      "type": "slide",
+      "title": "Friendly Microorganisms – Uses in Daily Life",
+      "order": 3,
+      "content": {
+        "type": "slide",
+        "canvas": {
+          "id": "O6-AsVCpT-bEfG_sWacfk",
+          "viewportSize": 1000,
+          "viewportRatio": 0.5625,
+          "theme": {
+            "backgroundColor": "#ffffff",
+            "themeColors": [
+              "#5b9bd5",
+              "#ed7d31",
+              "#a5a5a5",
+              "#ffc000",
+              "#4472c4"
+            ],
+            "fontColor": "#333333",
+            "fontName": "Microsoft YaHei",
+            "outline": {
+              "color": "#d14424",
+              "width": 2,
+              "style": "solid"
+            },
+            "shadow": {
+              "h": 0,
+              "v": 0,
+              "blur": 10,
+              "color": "#000000"
+            }
+          },
+          "elements": [
+            {
+              "id": "text_MrzPjh_v",
+              "type": "text",
+              "left": 60,
+              "top": 50,
+              "width": 880,
+              "height": 76,
+              "content": "<p style=\"font-size:32px;\"><strong>Friendly Microorganisms – Uses in Daily Life</strong></p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "shape_QPQ44bMI",
+              "type": "shape",
+              "left": 70,
+              "top": 136,
+              "width": 860,
+              "height": 3,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#5b9bd5",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_6cRRn4ry",
+              "type": "text",
+              "left": 60,
+              "top": 150,
+              "width": 880,
+              "height": 46,
+              "content": "<p style=\"font-size:16px;\">Explore how microorganisms help us in food production and industry.</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#555555",
+              "rotate": 0
+            },
+            {
+              "id": "text_sO_02hlU",
+              "type": "text",
+              "left": 60,
+              "top": 206,
+              "width": 420,
+              "height": 94,
+              "content": "<p style=\"font-size:16px;\">• Lactic acid bacteria (Lactobacillus): curd from milk, fermented pickles</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "text_HO-QR8km",
+              "type": "text",
+              "left": 60,
+              "top": 310,
+              "width": 420,
+              "height": 94,
+              "content": "<p style=\"font-size:16px;\">• Yeast (Saccharomyces): produces CO₂ for bread; alcohol in beverages</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "text_SV_5mU7V",
+              "type": "text",
+              "left": 60,
+              "top": 414,
+              "width": 420,
+              "height": 94,
+              "content": "<p style=\"font-size:16px;\">• Other beneficial bacteria: cheese, vinegar, soy sauce</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "table_AMxFYbd1",
+              "type": "table",
+              "left": 510,
+              "top": 206,
+              "width": 440,
+              "height": 250,
+              "colWidths": [
+                0.5,
+                0.5
+              ],
+              "data": [
+                [
+                  {
+                    "id": "t1c1",
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "text": "Product",
+                    "style": {
+                      "bold": true,
+                      "fontsize": 16,
+                      "backcolor": "#e0e0e0"
+                    }
+                  },
+                  {
+                    "id": "t1c2",
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "text": "Microorganism",
+                    "style": {
+                      "bold": true,
+                      "fontsize": 16,
+                      "backcolor": "#e0e0e0"
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "t2c1",
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "text": "Curd / Yogurt",
+                    "style": {
+                      "fontsize": 14
+                    }
+                  },
+                  {
+                    "id": "t2c2",
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "text": "Lactobacillus",
+                    "style": {
+                      "fontsize": 14
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "t3c1",
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "text": "Bread",
+                    "style": {
+                      "fontsize": 14
+                    }
+                  },
+                  {
+                    "id": "t3c2",
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "text": "Saccharomyces (Yeast)",
+                    "style": {
+                      "fontsize": 14
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "t4c1",
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "text": "Cheese",
+                    "style": {
+                      "fontsize": 14
+                    }
+                  },
+                  {
+                    "id": "t4c2",
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "text": "Lactococcus / Bacteria",
+                    "style": {
+                      "fontsize": 14
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "t5c1",
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "text": "Vinegar",
+                    "style": {
+                      "fontsize": 14
+                    }
+                  },
+                  {
+                    "id": "t5c2",
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "text": "Acetobacter",
+                    "style": {
+                      "fontsize": 14
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "t6c1",
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "text": "Soy sauce",
+                    "style": {
+                      "fontsize": 14
+                    }
+                  },
+                  {
+                    "id": "t6c2",
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "text": "Aspergillus (mold) + bacteria",
+                    "style": {
+                      "fontsize": 14
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "t7c1",
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "text": "Beer / Wine",
+                    "style": {
+                      "fontsize": 14
+                    }
+                  },
+                  {
+                    "id": "t7c2",
+                    "colspan": 1,
+                    "rowspan": 1,
+                    "text": "Saccharomyces",
+                    "style": {
+                      "fontsize": 14
+                    }
+                  }
+                ]
+              ],
+              "outline": {
+                "width": 1,
+                "style": "solid",
+                "color": "#cccccc"
+              },
+              "cellMinHeight": 30,
+              "rotate": 0
+            }
+          ],
+          "background": {
+            "type": "solid",
+            "color": "#ffffff"
+          }
+        }
+      },
+      "actions": [
+        {
+          "id": "action_CfNIQYr3",
+          "type": "spotlight",
+          "elementId": "text_MrzPjh_v"
+        },
+        {
+          "id": "action_Gk2yIqkm",
+          "type": "speech",
+          "text": "Building on what we just learned about friendly microorganisms, let's explore how we actually use them in our daily lives. You might be surprised at how many foods owe their existence to these tiny helpers!"
+        },
+        {
+          "id": "action_ulYsxRwL",
+          "type": "spotlight",
+          "elementId": "text_sO_02hlU"
+        },
+        {
+          "id": "action_Um5MQiza",
+          "type": "speech",
+          "text": "First, let's look at lactic acid bacteria, specifically Lactobacillus. When added to milk, these bacteria turn it into curd, a staple in many diets. But that's not all – they're also the secret behind tangy, fermented pickles you might have eaten."
+        },
+        {
+          "id": "action_Ew9pKKih",
+          "type": "spotlight",
+          "elementId": "text_HO-QR8km"
+        },
+        {
+          "id": "action_qZENDX4j",
+          "type": "speech",
+          "text": "Now, meet Saccharomyces, better known as yeast. Yeast is a fungal microorganism that feasts on sugars and produces carbon dioxide gas. That's what makes bread dough rise, giving it a soft, fluffy texture. The same fermentation process also produces alcohol in beverages like beer and wine."
+        },
+        {
+          "id": "action_v-UnRunV",
+          "type": "spotlight",
+          "elementId": "text_SV_5mU7V"
+        },
+        {
+          "id": "action_2WpT0DSa",
+          "type": "speech",
+          "text": "Several other beneficial bacteria play crucial roles too. They help turn milk into a vast variety of cheeses, ferment soybeans into soy sauce, and transform ethanol into vinegar. Each microbe adds its own unique flavor and texture."
+        },
+        {
+          "id": "action_b0daIVkn",
+          "type": "spotlight",
+          "elementId": "table_AMxFYbd1"
+        },
+        {
+          "id": "action_aDP12Rtf",
+          "type": "speech",
+          "text": "This table summarizes some common food products and the specific microorganisms responsible for their production. Take a moment to see how a different tiny creature is behind each of your favorite fermented foods. That's the power of friendly microorganisms right on your plate!"
+        }
+      ],
+      "createdAt": 1782688179971,
+      "updatedAt": 1782688179971
+    },
+    {
+      "id": "scene_sxx-TS5Coh",
+      "stageId": "ADPE-xIVNx",
+      "type": "slide",
+      "title": "Friendly Microorganisms – Medicine and Environment",
+      "order": 4,
+      "content": {
+        "type": "slide",
+        "canvas": {
+          "id": "kwwndMYtm7QG3a7jkF-Qw",
+          "viewportSize": 1000,
+          "viewportRatio": 0.5625,
+          "theme": {
+            "backgroundColor": "#ffffff",
+            "themeColors": [
+              "#5b9bd5",
+              "#ed7d31",
+              "#a5a5a5",
+              "#ffc000",
+              "#4472c4"
+            ],
+            "fontColor": "#333333",
+            "fontName": "Microsoft YaHei",
+            "outline": {
+              "color": "#d14424",
+              "width": 2,
+              "style": "solid"
+            },
+            "shadow": {
+              "h": 0,
+              "v": 0,
+              "blur": 10,
+              "color": "#000000"
+            }
+          },
+          "elements": [
+            {
+              "id": "text_mr4--ST8",
+              "type": "text",
+              "left": 60,
+              "top": 70,
+              "width": 880,
+              "height": 64,
+              "content": "<p style=\"font-size:28px; text-align:left; color:#333333;\"><strong>Microorganisms: Medicine &amp; Environment</strong></p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "shape_GoEpko5n",
+              "type": "shape",
+              "left": 60,
+              "top": 180,
+              "width": 420,
+              "height": 120,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#E3F2FD",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "shape_jRUKAtNR",
+              "type": "shape",
+              "left": 60,
+              "top": 180,
+              "width": 8,
+              "height": 120,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#1565C0",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_L6Za-Ahb",
+              "type": "text",
+              "left": 80,
+              "top": 199,
+              "width": 380,
+              "height": 82,
+              "content": "<p style=\"font-size:20px; color:#1565C0;\"><strong>Antibiotics</strong></p><p style=\"font-size:16px; color:#555555;\">Produced by Penicillium fungi</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "shape_Eq_9NovL",
+              "type": "shape",
+              "left": 520,
+              "top": 180,
+              "width": 420,
+              "height": 120,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#E8F5E9",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "shape_uXNCzETK",
+              "type": "shape",
+              "left": 520,
+              "top": 180,
+              "width": 8,
+              "height": 120,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#2E7D32",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_prEZ23kZ",
+              "type": "text",
+              "left": 540,
+              "top": 199,
+              "width": 380,
+              "height": 82,
+              "content": "<p style=\"font-size:20px; color:#2E7D32;\"><strong>Nitrogen Fixation</strong></p><p style=\"font-size:16px; color:#555555;\">Rhizobium bacteria in legume roots</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "shape_q6MpTFIe",
+              "type": "shape",
+              "left": 60,
+              "top": 330,
+              "width": 420,
+              "height": 120,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#FFF3E0",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "shape_B7TI8H-x",
+              "type": "shape",
+              "left": 60,
+              "top": 330,
+              "width": 8,
+              "height": 120,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#E65100",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_qLAtQxeU",
+              "type": "text",
+              "left": 80,
+              "top": 349,
+              "width": 380,
+              "height": 82,
+              "content": "<p style=\"font-size:20px; color:#E65100;\"><strong>Decomposition</strong></p><p style=\"font-size:16px; color:#555555;\">Recycle nutrients by breaking down waste</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "shape_g3Ge9CoJ",
+              "type": "shape",
+              "left": 520,
+              "top": 330,
+              "width": 420,
+              "height": 120,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#F3E5F5",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "shape_tE0M8PAr",
+              "type": "shape",
+              "left": 520,
+              "top": 330,
+              "width": 8,
+              "height": 120,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#6A1B9A",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_R_YPlL7j",
+              "type": "text",
+              "left": 540,
+              "top": 349,
+              "width": 380,
+              "height": 82,
+              "content": "<p style=\"font-size:20px; color:#6A1B9A;\"><strong>Vaccines</strong></p><p style=\"font-size:16px; color:#555555;\">Made from weakened/killed pathogens</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            }
+          ],
+          "background": {
+            "type": "solid",
+            "color": "#ffffff"
+          }
+        }
+      },
+      "actions": [
+        {
+          "id": "action_mJD464Jj",
+          "type": "speech",
+          "text": "Now, let's discover how microorganisms contribute positively to medicine and the environment."
+        },
+        {
+          "id": "action__XsLWltK",
+          "type": "spotlight",
+          "elementId": "text_L6Za-Ahb"
+        },
+        {
+          "id": "action_3R9Gnyxv",
+          "type": "speech",
+          "text": "First, antibiotics. Many antibiotics, like penicillin, are produced by fungi such as Penicillium. They help us fight bacterial infections."
+        },
+        {
+          "id": "action_3SCrBGTW",
+          "type": "spotlight",
+          "elementId": "text_prEZ23kZ"
+        },
+        {
+          "id": "action_Cu261Suc",
+          "type": "speech",
+          "text": "In the environment, certain bacteria like Rhizobium form symbiotic relationships with leguminous plants, fixing nitrogen from the air into the soil, which enriches soil fertility."
+        },
+        {
+          "id": "action_tjT6i7vV",
+          "type": "spotlight",
+          "elementId": "text_qLAtQxeU"
+        },
+        {
+          "id": "action_mFkzvgIA",
+          "type": "speech",
+          "text": "Microorganisms are also nature's recyclers — they decompose dead organic matter, breaking down waste and returning nutrients to the ecosystem."
+        },
+        {
+          "id": "action_s0AsUyON",
+          "type": "spotlight",
+          "elementId": "text_R_YPlL7j"
+        },
+        {
+          "id": "action_9q3CEq-h",
+          "type": "speech",
+          "text": "And for our health, we use weakened or killed pathogens in vaccines to safely train our immune system without causing disease."
+        },
+        {
+          "id": "action_8wuXvbpV",
+          "type": "speech",
+          "text": "So remember, not all microorganisms are harmful; many are our tiny allies working tirelessly for our health and the planet."
+        }
+      ],
+      "createdAt": 1782688242074,
+      "updatedAt": 1782688242074
+    },
+    {
+      "id": "scene_PFSV5ntgnY",
+      "stageId": "ADPE-xIVNx",
+      "type": "slide",
+      "title": "Harmful Microorganisms – Pathogens and Diseases",
+      "order": 5,
+      "content": {
+        "type": "slide",
+        "canvas": {
+          "id": "dy2YebnuHdJhzd8XFiZWA",
+          "viewportSize": 1000,
+          "viewportRatio": 0.5625,
+          "theme": {
+            "backgroundColor": "#ffffff",
+            "themeColors": [
+              "#5b9bd5",
+              "#ed7d31",
+              "#a5a5a5",
+              "#ffc000",
+              "#4472c4"
+            ],
+            "fontColor": "#333333",
+            "fontName": "Microsoft YaHei",
+            "outline": {
+              "color": "#d14424",
+              "width": 2,
+              "style": "solid"
+            },
+            "shadow": {
+              "h": 0,
+              "v": 0,
+              "blur": 10,
+              "color": "#000000"
+            }
+          },
+          "elements": [
+            {
+              "id": "text_KUibsM3c",
+              "type": "text",
+              "left": 60,
+              "top": 50,
+              "width": 880,
+              "height": 106,
+              "content": "<p style=\"font-size:28px; text-align:center;\">Harmful Microorganisms</p><p style=\"font-size:28px; text-align:center;\">Pathogens & Disease</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "text_bFKSVP-h",
+              "type": "text",
+              "left": 60,
+              "top": 180,
+              "width": 880,
+              "height": 58,
+              "content": "<p style=\"font-size:24px; text-align:center;\"><strong>Diseases Caused by Pathogens</strong></p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "shape_6Qsm-Rxl",
+              "type": "shape",
+              "left": 60,
+              "top": 260,
+              "width": 280,
+              "height": 180,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#E3F2FD",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "shape_fF-3Kee8",
+              "type": "shape",
+              "left": 360,
+              "top": 260,
+              "width": 280,
+              "height": 180,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#E8F5E9",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "shape_oirhNbE-",
+              "type": "shape",
+              "left": 660,
+              "top": 260,
+              "width": 280,
+              "height": 180,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#FFF3E0",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_osDOXoIu",
+              "type": "text",
+              "left": 80,
+              "top": 275,
+              "width": 240,
+              "height": 52,
+              "content": "<p style=\"font-size:20px; text-align:center;\"><strong>Human Diseases</strong></p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#1A237E",
+              "rotate": 0
+            },
+            {
+              "id": "text_oCtkDELw",
+              "type": "text",
+              "left": 380,
+              "top": 275,
+              "width": 240,
+              "height": 52,
+              "content": "<p style=\"font-size:20px; text-align:center;\"><strong>Animal Diseases</strong></p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#1B5E20",
+              "rotate": 0
+            },
+            {
+              "id": "text_03a5gVMY",
+              "type": "text",
+              "left": 680,
+              "top": 275,
+              "width": 240,
+              "height": 52,
+              "content": "<p style=\"font-size:20px; text-align:center;\"><strong>Plant Diseases</strong></p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#E65100",
+              "rotate": 0
+            },
+            {
+              "id": "text_-mvxifia",
+              "type": "text",
+              "left": 80,
+              "top": 334,
+              "width": 240,
+              "height": 106,
+              "content": "<p style=\"font-size:14px;\">• Typhoid (B)</p><p style=\"font-size:14px;\">• Cold (V)</p><p style=\"font-size:14px;\">• COVID (V)</p><p style=\"font-size:14px;\">• Ring. (F)</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#1A237E",
+              "rotate": 0
+            },
+            {
+              "id": "text_e61HRKE3",
+              "type": "text",
+              "left": 380,
+              "top": 334,
+              "width": 240,
+              "height": 64,
+              "content": "<p style=\"font-size:14px;\">• Anthrax (B)</p><p style=\"font-size:14px;\">• FMD (V)</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#1B5E20",
+              "rotate": 0
+            },
+            {
+              "id": "text_dIsazAd7",
+              "type": "text",
+              "left": 680,
+              "top": 334,
+              "width": 240,
+              "height": 64,
+              "content": "<p style=\"font-size:14px;\">• Canker (B)</p><p style=\"font-size:14px;\">• Rust (F)</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#E65100",
+              "rotate": 0
+            },
+            {
+              "id": "text_LZI6znW0",
+              "type": "text",
+              "left": 60,
+              "top": 460,
+              "width": 880,
+              "height": 43,
+              "content": "<p style=\"font-size:14px; text-align:center;\"><strong>Key:</strong> B = Bacteria, V = Virus, F = Fungus</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#555555",
+              "rotate": 0
+            }
+          ],
+          "background": {
+            "type": "solid",
+            "color": "#ffffff"
+          }
+        }
+      },
+      "actions": [
+        {
+          "id": "action_JIzo5g_K",
+          "type": "speech",
+          "text": "Alright, class! Now let's dive into harmful microorganisms—also known as pathogens. These tiny invaders can cause diseases in humans, animals, and plants alike. Let's go through the examples on this slide."
+        },
+        {
+          "id": "action_3KSNpfg6",
+          "type": "spotlight",
+          "elementId": "text_KUibsM3c"
+        },
+        {
+          "id": "action_2G0b-YS3",
+          "type": "speech",
+          "text": "Pathogens are microorganisms that enter the body, multiply, and either damage tissues directly or release toxins. They can be bacteria, viruses, or fungi. The slide groups diseases by their hosts: humans, animals, and plants."
+        },
+        {
+          "id": "action_DfCLjjbO",
+          "type": "spotlight",
+          "elementId": "text_-mvxifia"
+        },
+        {
+          "id": "action_Q6vbPOsX",
+          "type": "speech",
+          "text": "Looking at human diseases first: typhoid is caused by bacteria, the common cold and COVID-19 are viral infections, and ringworm is a fungal disease. Notice the abbreviations—we'll use them often."
+        },
+        {
+          "id": "action_Twlcaeq5",
+          "type": "spotlight",
+          "elementId": "text_e61HRKE3"
+        },
+        {
+          "id": "action_xSS5gSJV",
+          "type": "speech",
+          "text": "For animals, anthrax is a serious bacterial disease, while foot-and-mouth disease (FMD) is viral. These can spread quickly and affect agriculture."
+        },
+        {
+          "id": "action_3P-ar5zC",
+          "type": "spotlight",
+          "elementId": "text_dIsazAd7"
+        },
+        {
+          "id": "action_l1UglAoS",
+          "type": "speech",
+          "text": "In plants, citrus canker is caused by bacteria, and wheat rust is a fungal pathogen that damages crops. Farmers need to identify them early."
+        },
+        {
+          "id": "action_CFeL6I1g",
+          "type": "spotlight",
+          "elementId": "text_LZI6znW0"
+        },
+        {
+          "id": "action_OLLJfnLx",
+          "type": "speech",
+          "text": "So to wrap up: B stands for Bacteria, V for Virus, and F for Fungus. Understanding these abbreviations helps us quickly categorize diseases. Good job, everyone!"
+        }
+      ],
+      "createdAt": 1782688403152,
+      "updatedAt": 1782688403152
+    },
+    {
+      "id": "scene_nIaHFH9YaF",
+      "stageId": "ADPE-xIVNx",
+      "type": "slide",
+      "title": "Harmful Microorganisms – Food Spoilage",
+      "order": 6,
+      "content": {
+        "type": "slide",
+        "canvas": {
+          "id": "WRRdBO7ge0ov0EJEXQB_h",
+          "viewportSize": 1000,
+          "viewportRatio": 0.5625,
+          "theme": {
+            "backgroundColor": "#ffffff",
+            "themeColors": [
+              "#5b9bd5",
+              "#ed7d31",
+              "#a5a5a5",
+              "#ffc000",
+              "#4472c4"
+            ],
+            "fontColor": "#333333",
+            "fontName": "Microsoft YaHei",
+            "outline": {
+              "color": "#d14424",
+              "width": 2,
+              "style": "solid"
+            },
+            "shadow": {
+              "h": 0,
+              "v": 0,
+              "blur": 10,
+              "color": "#000000"
+            }
+          },
+          "elements": [
+            {
+              "id": "text_NOl5LYKG",
+              "type": "text",
+              "left": 60,
+              "top": 50,
+              "width": 880,
+              "height": 106,
+              "content": "<p style=\"font-size:28px;text-align:center;\"><strong>Harmful Microorganisms: Food Spoilage</strong></p><p style=\"font-size:28px;text-align:center;\"><strong>How Food Spoils</strong></p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#1e3a8a",
+              "rotate": 0
+            },
+            {
+              "id": "shape_a5daw8-V",
+              "type": "shape",
+              "left": 70,
+              "top": 166,
+              "width": 860,
+              "height": 3,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#5b9bd5",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_PZJCtt4s",
+              "type": "text",
+              "left": 60,
+              "top": 184,
+              "width": 880,
+              "height": 130,
+              "content": "<p style=\"font-size:18px;\">• <strong>Bacteria &amp; fungi</strong> grow in warm, moist conditions, decomposing nutrients.</p><p style=\"font-size:18px;\">• Spoiled food changes colour, texture, odour, taste — may produce <strong>toxins</strong>.</p><p style=\"font-size:18px;\">• <strong>Examples</strong>: <em>Rhizopus</em> mould on bread; <em>Lactobacillus</em> sours milk.</p><p style=\"font-size:18px;\">• Eating spoiled food can cause <strong>food poisoning</strong>.</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "shape_4WSsUHpP",
+              "type": "shape",
+              "left": 200,
+              "top": 329,
+              "width": 280,
+              "height": 80,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#fef9c3",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_rmUQu4pD",
+              "type": "text",
+              "left": 220,
+              "top": 331,
+              "width": 240,
+              "height": 76,
+              "content": "<p style=\"font-size:18px;text-align:center;\"><strong>Bread gets mouldy</strong></p><p style=\"font-size:14px;text-align:center;color:#6b7280;\">Rhizopus (fungus)</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "shape_DIPmfajt",
+              "type": "shape",
+              "left": 520,
+              "top": 329,
+              "width": 280,
+              "height": 80,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#dbeafe",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_Uoo875ik",
+              "type": "text",
+              "left": 540,
+              "top": 331,
+              "width": 240,
+              "height": 76,
+              "content": "<p style=\"font-size:18px;text-align:center;\"><strong>Milk turns sour</strong></p><p style=\"font-size:14px;text-align:center;color:#6b7280;\">Lactobacillus (bacteria)</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "shape_69ew1xsx",
+              "type": "shape",
+              "left": 60,
+              "top": 424,
+              "width": 880,
+              "height": 60,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#fee2e2",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_TMN23hpf",
+              "type": "text",
+              "left": 80,
+              "top": 430,
+              "width": 840,
+              "height": 49,
+              "content": "<p style=\"font-size:18px;text-align:center;color:#b91c1c;\"><strong>⚠ Warning:</strong> Eating spoiled food can cause food poisoning.</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#b91c1c",
+              "rotate": 0
+            }
+          ],
+          "background": {
+            "type": "solid",
+            "color": "#ffffff"
+          }
+        }
+      },
+      "actions": [
+        {
+          "id": "action_nF8Ur_dk",
+          "type": "spotlight",
+          "elementId": "text_NOl5LYKG"
+        },
+        {
+          "id": "action_V_NMnqtA",
+          "type": "speech",
+          "text": "Now, let's focus on how microorganisms don't just cause diseases but also spoil our food, making it inedible."
+        },
+        {
+          "id": "action_OwpOZkmN",
+          "type": "spotlight",
+          "elementId": "text_PZJCtt4s"
+        },
+        {
+          "id": "action_oIJjDM_n",
+          "type": "speech",
+          "text": "Under warm, moist conditions, bacteria and fungi thrive on food. They break down the nutrients, which leads to changes in the food's appearance, texture, smell, and taste."
+        },
+        {
+          "id": "action_BhDn-xLf",
+          "type": "spotlight",
+          "elementId": "text_rmUQu4pD"
+        },
+        {
+          "id": "action_fRZG2MoJ",
+          "type": "speech",
+          "text": "Look at bread, for example. A fungus called Rhizopus grows on it, forming that fuzzy mould. As it feeds, it produces toxic substances."
+        },
+        {
+          "id": "action_qMD40RAQ",
+          "type": "spotlight",
+          "elementId": "text_Uoo875ik"
+        },
+        {
+          "id": "action_kH6GVTW0",
+          "type": "speech",
+          "text": "Milk turns sour because of bacteria like Lactobacillus. They convert lactose into lactic acid, giving sour taste and curdled texture."
+        },
+        {
+          "id": "action_6xmz4X7Q",
+          "type": "spotlight",
+          "elementId": "text_TMN23hpf"
+        },
+        {
+          "id": "action_dJMcf-ka",
+          "type": "speech",
+          "text": "This is a serious warning: eating spoiled food can lead to food poisoning. Always be careful—if food looks or smells off, don't risk it."
+        }
+      ],
+      "createdAt": 1782688475755,
+      "updatedAt": 1782688475755
+    },
+    {
+      "id": "scene_z03R3bZ1K-",
+      "stageId": "ADPE-xIVNx",
+      "type": "slide",
+      "title": "Food Preservation Methods",
+      "order": 7,
+      "content": {
+        "type": "slide",
+        "canvas": {
+          "id": "xPfFiZRbcyqn0W6RX7DZd",
+          "viewportSize": 1000,
+          "viewportRatio": 0.5625,
+          "theme": {
+            "backgroundColor": "#ffffff",
+            "themeColors": [
+              "#5b9bd5",
+              "#ed7d31",
+              "#a5a5a5",
+              "#ffc000",
+              "#4472c4"
+            ],
+            "fontColor": "#333333",
+            "fontName": "Microsoft YaHei",
+            "outline": {
+              "color": "#d14424",
+              "width": 2,
+              "style": "solid"
+            },
+            "shadow": {
+              "h": 0,
+              "v": 0,
+              "blur": 10,
+              "color": "#000000"
+            }
+          },
+          "elements": [
+            {
+              "id": "text_rtEZZacb",
+              "type": "text",
+              "left": 60,
+              "top": 50,
+              "width": 880,
+              "height": 76,
+              "content": "<p style=\"font-size:32px;text-align:center;\"><strong>Food Preservation Methods</strong></p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "text_bGBPvFrE",
+              "type": "text",
+              "left": 60,
+              "top": 146,
+              "width": 880,
+              "height": 52,
+              "content": "<p style=\"font-size:20px;text-align:center;\">Preservation methods kill microbes or stop their growth.</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#555555",
+              "rotate": 0
+            },
+            {
+              "id": "text_MHwesYfF",
+              "type": "text",
+              "left": 60,
+              "top": 230,
+              "width": 500,
+              "height": 118,
+              "content": "<p style=\"font-size:16px;\"><strong>Physical Methods</strong></p><p style=\"font-size:16px;\">• Drying & Refrigeration</p><p style=\"font-size:16px;\">• Freezing & Pasteurisation</p><p style=\"font-size:16px;\">• Canning</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "text_JIZi7jf0",
+              "type": "text",
+              "left": 60,
+              "top": 368,
+              "width": 500,
+              "height": 94,
+              "content": "<p style=\"font-size:16px;\"><strong>Chemical Methods</strong></p><p style=\"font-size:16px;\">• Salt, Sugar, Vinegar</p><p style=\"font-size:16px;\">• Sodium benzoate</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "chart_gmWDnbHe",
+              "type": "chart",
+              "left": 580,
+              "top": 230,
+              "width": 360,
+              "height": 232,
+              "chartType": "bar",
+              "data": {
+                "labels": [
+                  "Fresh",
+                  "Drying",
+                  "Freezing",
+                  "Canning",
+                  "Salt"
+                ],
+                "legends": [
+                  "Shelf Life (days)"
+                ],
+                "series": [
+                  [
+                    3,
+                    30,
+                    180,
+                    365,
+                    180
+                  ]
+                ]
+              },
+              "themeColors": [
+                "#5b9bd5"
+              ],
+              "rotate": 0
+            }
+          ],
+          "background": {
+            "type": "solid",
+            "color": "#ffffff"
+          }
+        }
+      },
+      "actions": [
+        {
+          "id": "action_-GW7eqrA",
+          "type": "spotlight",
+          "elementId": "text_rtEZZacb"
+        },
+        {
+          "id": "action_cESHwuDy",
+          "type": "speech",
+          "text": "Now, let's explore the different ways we can preserve food—keeping it safe and delicious for longer!"
+        },
+        {
+          "id": "action_6FTkzLrq",
+          "type": "spotlight",
+          "elementId": "text_bGBPvFrE"
+        },
+        {
+          "id": "action_fiq7gVC0",
+          "type": "speech",
+          "text": "All preservation methods work on the same principle: they either kill microbes or prevent them from growing. This stops food from spoiling."
+        },
+        {
+          "id": "action_mmODM7YS",
+          "type": "spotlight",
+          "elementId": "text_MHwesYfF"
+        },
+        {
+          "id": "action_gqe2ZEpi",
+          "type": "speech",
+          "text": "Physical methods use temperature or moisture control. Think drying, refrigeration, freezing, pasteurisation, and canning. Each one changes the environment so microbes can’t thrive."
+        },
+        {
+          "id": "action_Rg_eOtNG",
+          "type": "spotlight",
+          "elementId": "text_JIZi7jf0"
+        },
+        {
+          "id": "action_j60Xfw23",
+          "type": "speech",
+          "text": "Chemical methods rely on additives. Common ones are salt, sugar, and vinegar—you see them in pickling. We also use preservatives like sodium benzoate to extend shelf life even more."
+        },
+        {
+          "id": "action_Gz1vYCY4",
+          "type": "spotlight",
+          "elementId": "chart_gmWDnbHe"
+        },
+        {
+          "id": "action_MXFOfOn1",
+          "type": "speech",
+          "text": "This bar chart compares how long food stays fresh under different conditions. You can clearly see which methods give us the longest shelf life—pasteurisation and canning often win!"
+        },
+        {
+          "id": "action_hMElvREw",
+          "type": "speech",
+          "text": "So, whether physical or chemical, each method is a powerful tool in our fight against food spoilage. Keep these in mind next time you’re in the kitchen!"
+        }
+      ],
+      "createdAt": 1782688600126,
+      "updatedAt": 1782688600126
+    },
+    {
+      "id": "scene_PKCs86ITtz",
+      "stageId": "ADPE-xIVNx",
+      "type": "slide",
+      "title": "Summary – Friend and Foe",
+      "order": 8,
+      "content": {
+        "type": "slide",
+        "canvas": {
+          "id": "8_VKXEH9XtzwcoOgUHWw2",
+          "viewportSize": 1000,
+          "viewportRatio": 0.5625,
+          "theme": {
+            "backgroundColor": "#ffffff",
+            "themeColors": [
+              "#5b9bd5",
+              "#ed7d31",
+              "#a5a5a5",
+              "#ffc000",
+              "#4472c4"
+            ],
+            "fontColor": "#333333",
+            "fontName": "Microsoft YaHei",
+            "outline": {
+              "color": "#d14424",
+              "width": 2,
+              "style": "solid"
+            },
+            "shadow": {
+              "h": 0,
+              "v": 0,
+              "blur": 10,
+              "color": "#000000"
+            }
+          },
+          "elements": [
+            {
+              "id": "text_BU_UmBE7",
+              "type": "text",
+              "left": 60,
+              "top": 50,
+              "width": 880,
+              "height": 70,
+              "content": "<p style=\"font-size:32px;\"><strong>Summary: Friend and Foe</strong></p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "shape_-68vAMyb",
+              "type": "shape",
+              "left": 70,
+              "top": 130,
+              "width": 860,
+              "height": 3,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#5b9bd5",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_ev0bqirq",
+              "type": "text",
+              "left": 60,
+              "top": 143,
+              "width": 880,
+              "height": 76,
+              "content": "<p style=\"font-size:18px;\"><span style=\"color:#2e7d32;font-weight:bold;\">• Essential for Life:</span> Aids digestion, food production, and nutrient cycling.</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "text_1E9LwEDx",
+              "type": "text",
+              "left": 60,
+              "top": 229,
+              "width": 880,
+              "height": 49,
+              "content": "<p style=\"font-size:18px;\"><span style=\"color:#c62828;font-weight:bold;\">• Harmful Minority:</span> Causes diseases and food spoilage.</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "text_kIs6DPcd",
+              "type": "text",
+              "left": 60,
+              "top": 288,
+              "width": 880,
+              "height": 76,
+              "content": "<p style=\"font-size:18px;\"><span style=\"color:#1565c0;font-weight:bold;\">• Understand to Balance:</span> Maximise benefits, minimise harm through knowledge and control.</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "shape_5DKoOAqR",
+              "type": "shape",
+              "left": 80,
+              "top": 374,
+              "width": 840,
+              "height": 96,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#e3f2fd",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_842iNXS0",
+              "type": "text",
+              "left": 100,
+              "top": 384,
+              "width": 800,
+              "height": 76,
+              "content": "<p style=\"font-size:18px; text-align:center;\"><strong>Big Question:</strong> How can we use microorganisms as friends while protecting ourselves from foes?</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#1a237e",
+              "rotate": 0
+            }
+          ],
+          "background": {
+            "type": "solid",
+            "color": "#ffffff"
+          }
+        }
+      },
+      "actions": [
+        {
+          "id": "action_zdqE8LGn",
+          "type": "spotlight",
+          "elementId": "text_BU_UmBE7"
+        },
+        {
+          "id": "action_ZZZMN0yy",
+          "type": "speech",
+          "text": "Let’s quickly recap what we’ve learned about microorganisms."
+        },
+        {
+          "id": "action_ZC1b_-tQ",
+          "type": "spotlight",
+          "elementId": "text_ev0bqirq"
+        },
+        {
+          "id": "action_cYlxWKJ0",
+          "type": "speech",
+          "text": "First, microorganisms are essential for life. They help with digestion, food production, and nutrient cycling."
+        },
+        {
+          "id": "action_xIUy87pz",
+          "type": "spotlight",
+          "elementId": "text_1E9LwEDx"
+        },
+        {
+          "id": "action_NiQ8jEsh",
+          "type": "speech",
+          "text": "But a small minority can be harmful, causing diseases and spoiling our food."
+        },
+        {
+          "id": "action_vXehRZm5",
+          "type": "spotlight",
+          "elementId": "text_kIs6DPcd"
+        },
+        {
+          "id": "action_9wjQCbh3",
+          "type": "speech",
+          "text": "The key is to understand their behaviour so we can maximise the benefits and minimise the harm."
+        },
+        {
+          "id": "action_NoVwZbex",
+          "type": "spotlight",
+          "elementId": "text_842iNXS0"
+        },
+        {
+          "id": "action_tg1tfH-u",
+          "type": "speech",
+          "text": "This brings us right back to our big question: How can we use microorganisms as friends while protecting ourselves from foes? Keep thinking about that as you explore the microbial world!"
+        }
+      ],
+      "createdAt": 1782688669355,
+      "updatedAt": 1782688669355
+    },
+    {
+      "id": "scene_HmlULlEh8B",
+      "stageId": "ADPE-xIVNx",
+      "type": "quiz",
+      "title": "Check Your Understanding",
+      "order": 9,
+      "content": {
+        "type": "quiz",
+        "questions": [
+          {
+            "id": "q1",
+            "type": "single",
+            "question": "Which of the following microorganisms is considered non-cellular?",
+            "options": [
+              {
+                "value": "A",
+                "label": "Bacteria"
+              },
+              {
+                "value": "B",
+                "label": "Fungi"
+              },
+              {
+                "value": "C",
+                "label": "Viruses"
+              },
+              {
+                "value": "D",
+                "label": "Protozoa"
+              }
+            ],
+            "answer": [
+              "C"
+            ],
+            "analysis": "Viruses are not composed of cells. They consist of genetic material (DNA or RNA) enclosed in a protein coat and can only reproduce inside a host cell. Bacteria, fungi, and protozoa are all cellular organisms.",
+            "points": 10,
+            "hasAnswer": true
+          },
+          {
+            "id": "q2",
+            "type": "multiple",
+            "question": "Which of the following are examples of beneficial microorganisms? (Select all that apply)",
+            "options": [
+              {
+                "value": "A",
+                "label": "Penicillium mold used to make antibiotics"
+              },
+              {
+                "value": "B",
+                "label": "Salmonella bacteria causing food poisoning"
+              },
+              {
+                "value": "C",
+                "label": "Rhizobium bacteria fixing nitrogen in soil"
+              },
+              {
+                "value": "D",
+                "label": "Yeast used in bread making"
+              }
+            ],
+            "answer": [
+              "A",
+              "C",
+              "D"
+            ],
+            "analysis": "Penicillium produces penicillin, an antibiotic. Rhizobium lives in root nodules of leguminous plants and fixes atmospheric nitrogen, enriching the soil. Yeast is used in fermentation to make bread. Salmonella is a harmful bacterium that causes food poisoning, so it is not beneficial.",
+            "points": 15,
+            "hasAnswer": true
+          },
+          {
+            "id": "q3",
+            "type": "single",
+            "question": "Which disease is correctly paired with its causative agent?",
+            "options": [
+              {
+                "value": "A",
+                "label": "Typhoid – Virus"
+              },
+              {
+                "value": "B",
+                "label": "Cholera – Bacterium"
+              },
+              {
+                "value": "C",
+                "label": "Malaria – Fungus"
+              },
+              {
+                "value": "D",
+                "label": "Common cold – Protozoan"
+              }
+            ],
+            "answer": [
+              "B"
+            ],
+            "analysis": "Cholera is caused by the bacterium Vibrio cholerae. Typhoid is also caused by a bacterium (Salmonella typhi), malaria is caused by a protozoan (Plasmodium), and the common cold is caused by viruses.",
+            "points": 10,
+            "hasAnswer": true
+          },
+          {
+            "id": "q4",
+            "type": "multiple",
+            "question": "Which of the following methods are used to preserve food by inhibiting the growth of microorganisms? (Select all that apply)",
+            "options": [
+              {
+                "value": "A",
+                "label": "Adding salt (salting)"
+              },
+              {
+                "value": "B",
+                "label": "Boiling for 5 minutes and then leaving it uncovered"
+              },
+              {
+                "value": "C",
+                "label": "Pasteurization (heating to kill microbes)"
+              },
+              {
+                "value": "D",
+                "label": "Adding vinegar (pickling)"
+              }
+            ],
+            "answer": [
+              "A",
+              "C",
+              "D"
+            ],
+            "analysis": "Salting draws out water from microbial cells through osmosis, inhibiting their growth. Pasteurization heats food to a temperature that kills most harmful microbes. Adding vinegar creates an acidic environment unfavourable for many spoilage microorganisms. Boiling kills microbes but leaving food uncovered allows recontamination, so it is not a reliable preservation method.",
+            "points": 15,
+            "hasAnswer": true
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "action_6eQL8hoo",
+          "type": "speech",
+          "text": "Alright, everyone! It's time for a quick quiz to check what you've learned about microorganisms. You'll see questions on the different types of microbes, some friendly and some harmful examples, and how we preserve our food. Take a deep breath and just think through each option carefully."
+        },
+        {
+          "id": "action_0cWovrJG",
+          "type": "speech",
+          "text": "Remember, some questions ask you to select all correct answers, so read each choice and see if it fits. Don't rush—accuracy is more important than speed. I believe in you!"
+        },
+        {
+          "id": "action_W5tCx_2W",
+          "type": "speech",
+          "text": "Now that you've given the quiz your best shot, let's quickly revisit a few key ideas. First, viruses are the only non-cellular microorganisms on that list—they don't have the typical cell structure we see in bacteria or fungi. If you got that, give yourself a pat on the back!"
+        },
+        {
+          "id": "action_zLJkpbZ4",
+          "type": "speech",
+          "text": "When it comes to beneficial microbes, Penicillium mold gives us life-saving antibiotics, Rhizobium helps plants by fixing nitrogen from the air, and yeast makes bread fluffy and delicious. On the other hand, Salmonella can make us very sick, so it's definitely not friendly. And for diseases, cholera is caused by a bacterium, not a virus or fungus. For food preservation, adding salt, pickling with vinegar, and pasteurisation are all great ways to stop microbes from spoiling our meals—just boiling something and leaving it out won't keep it safe for long!"
+        },
+        {
+          "id": "action_YHu4q78X",
+          "type": "discussion",
+          "topic": "What are some everyday ways beneficial microorganisms help us, beyond what we covered in the quiz?",
+          "prompt": "Think about food, medicine, or even the environment.",
+          "agentId": "default-4"
+        }
+      ],
+      "createdAt": 1782688708407,
+      "updatedAt": 1782688708407
+    }
+  ],
+  "scenesCount": 9,
+  "createdAt": "2026-06-28T23:18:28.407Z"
+}

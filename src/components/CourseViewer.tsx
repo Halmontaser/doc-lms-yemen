@@ -1169,8 +1169,8 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
                                       const completionPercentage = Math.round((module.lessons.filter((l: any) => progress[l.id]).length / (module.lessons.length || 1)) * 100);
                                       const isCompleted = completionPercentage === 100;
                                       const unitPath = activeSc 
-                                        ? `${basePath}/${courseSlug}/${activeSc.slug || activeSc.id}/-u${mIdx + 1}`
-                                        : `${basePath}/${courseSlug}/-u${mIdx + 1}`;
+                                        ? getUnitPath(activeSc, module)
+                                        : `${basePath}/${courseSlug}/${module.slug || module.id}`;
                                       const color = KID_COLORS.rainbow[mIdx % KID_COLORS.rainbow.length];
 
                                       return (

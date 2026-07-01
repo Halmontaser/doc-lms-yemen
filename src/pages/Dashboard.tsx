@@ -24,7 +24,8 @@ import {
   Zap,
   Layers,
   Info,
-  Play
+  Play,
+  ClipboardCheck
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation, Routes, Route, Navigate } from 'react-router-dom';
@@ -55,6 +56,18 @@ import { LearningContentDemo } from '../components/LearningContentDemo';
 import { GDriveAssetSync } from '../components/GDriveAssetSync';
 import { SimulatorLab } from '../components/SimulatorLab';
 import { StudyParty } from '../components/StudyParty';
+import { TeacherDashboard } from '../components/TeacherDashboard';
+import { OpenMAICClassroom } from '../components/OpenMAICClassroom';
+import { useParams } from 'react-router-dom';
+
+const ClassroomTest: React.FC = () => {
+  const { id } = useParams();
+  return (
+    <div className="p-4 md:p-8 max-w-4xl mx-auto">
+      <OpenMAICClassroom classroomUrl={`/classrooms/${id}/classroom.json`} />
+    </div>
+  );
+};
 
 
 export const Dashboard: React.FC = () => {
@@ -84,6 +97,7 @@ export const Dashboard: React.FC = () => {
     if (path.startsWith('/study-party')) return 'study-party';
     if (path.startsWith('/demo')) return 'demo';
     if (path.startsWith('/simulators')) return 'simulators';
+    if (path.startsWith('/teacher-dashboard')) return 'teacher-dashboard';
     return 'dashboard';
   };
 
@@ -289,6 +303,14 @@ export const Dashboard: React.FC = () => {
               />
             </>
           )}
+          {activeRole === 'teacher' && (
+            <SidebarItem 
+              icon={ClipboardCheck} 
+              label="لوحة المعلم" 
+              active={activeTab === 'teacher-dashboard'} 
+              onClick={() => handleTabChange('teacher-dashboard')}
+            />
+          )}
           {(activeRole === 'super_admin' || activeRole === 'school_admin' || activeRole === 'teacher') && (
             <>
               <SidebarItem 
@@ -376,6 +398,7 @@ export const Dashboard: React.FC = () => {
                       activeTab === 'settings' ? 'إعدادات الحساب الشخصي' :
                       activeTab === 'schools' ? 'الفروع والمدارس التعليمية' :
                       activeTab === 'school-settings' ? 'إعدادات الفرع التعليمي' :
+                      activeTab === 'teacher-dashboard' ? 'لوحة تحكم المعلم' :
                       activeTab}
                   </h2>
                   <div className="flex items-center gap-2 mt-2">
@@ -603,6 +626,8 @@ export const Dashboard: React.FC = () => {
             <Route path="/study-party" element={<StudyParty />} />
             <Route path="/demo" element={<LearningContentDemo />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/teacher-dashboard/*" element={<TeacherDashboard />} />
+            <Route path="/classroom/:id" element={<ClassroomTest />} />
           </Routes>
         </div>
       </main>

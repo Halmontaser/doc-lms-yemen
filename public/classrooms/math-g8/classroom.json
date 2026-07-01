@@ -1,0 +1,1471 @@
+{
+  "id": "-NtCAjwQyh",
+  "url": "http://localhost:3000/classroom/-NtCAjwQyh",
+  "stage": {
+    "id": "-NtCAjwQyh",
+    "name": "Rational Numbers",
+    "languageDirective": "Deliver the entire course in English. Use clear, age-appropriate vocabulary suitable for Grade 8 students. Explain mathematical terms with simple definitions.",
+    "videoManifest": {},
+    "style": "interactive",
+    "createdAt": 1782683282904,
+    "updatedAt": 1782683282904,
+    "agentIds": [
+      "default-1",
+      "default-2",
+      "default-3",
+      "default-4",
+      "default-5",
+      "default-6"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "scene_1jp8u2IM0x",
+      "stageId": "-NtCAjwQyh",
+      "type": "slide",
+      "title": "Introduction to Rational Numbers",
+      "order": 1,
+      "content": {
+        "type": "slide",
+        "canvas": {
+          "id": "tNkJV37uvBu-lP0fYYBFA",
+          "viewportSize": 1000,
+          "viewportRatio": 0.5625,
+          "theme": {
+            "backgroundColor": "#ffffff",
+            "themeColors": [
+              "#5b9bd5",
+              "#ed7d31",
+              "#a5a5a5",
+              "#ffc000",
+              "#4472c4"
+            ],
+            "fontColor": "#333333",
+            "fontName": "Microsoft YaHei",
+            "outline": {
+              "color": "#d14424",
+              "width": 2,
+              "style": "solid"
+            },
+            "shadow": {
+              "h": 0,
+              "v": 0,
+              "blur": 10,
+              "color": "#000000"
+            }
+          },
+          "elements": [
+            {
+              "id": "text_nCQhJe5K",
+              "type": "text",
+              "left": 60,
+              "top": 50,
+              "width": 880,
+              "height": 76,
+              "content": "<p style=\"font-size:36px;\"><strong>Rational Numbers</strong></p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "shape_2jAW67hs",
+              "type": "shape",
+              "left": 70,
+              "top": 134,
+              "width": 860,
+              "height": 3,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#5b9bd5",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "shape_F0YcF305",
+              "type": "shape",
+              "left": 60,
+              "top": 156,
+              "width": 880,
+              "height": 110,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#e8f4fd",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_CB0qTUAl",
+              "type": "text",
+              "left": 80,
+              "top": 170,
+              "width": 840,
+              "height": 82,
+              "content": "<p style=\"font-size:20px;\"><strong>Rational number:</strong> can be expressed as p/q, where p, q are integers, q ≠ 0.</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "shape_zGVxnsqa",
+              "type": "shape",
+              "left": 60,
+              "top": 290,
+              "width": 410,
+              "height": 200,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#e6f5e6",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_aO5W5pUp",
+              "type": "text",
+              "left": 80,
+              "top": 312,
+              "width": 370,
+              "height": 157,
+              "content": "<p style=\"font-size:18px;\"><strong>Examples:</strong></p><p style=\"font-size:16px;\">• 1/2, 3/4 (fractions)</p><p style=\"font-size:16px;\">• 5, -2 (integers)</p><p style=\"font-size:16px;\">• 0.75 (terminating decimal)</p><p style=\"font-size:16px;\">• 0.333... (repeating decimal)</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "shape_iW8cH-nC",
+              "type": "shape",
+              "left": 530,
+              "top": 290,
+              "width": 410,
+              "height": 200,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#fde8e8",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_1BEUC3bf",
+              "type": "text",
+              "left": 550,
+              "top": 312,
+              "width": 370,
+              "height": 157,
+              "content": "<p style=\"font-size:18px;\"><strong>Non‑Examples:</strong></p><p style=\"font-size:16px;\">• √2 (irrational)</p><p style=\"font-size:16px;\">• π (pi)</p><p style=\"font-size:16px;\">• e (Euler’s number)</p><p style=\"font-size:16px;\">• 0.1010010001... (non‑repeating)</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            }
+          ],
+          "background": {
+            "type": "solid",
+            "color": "#ffffff"
+          }
+        }
+      },
+      "actions": [
+        {
+          "id": "action_TylXq1v7",
+          "type": "spotlight",
+          "elementId": "text_nCQhJe5K"
+        },
+        {
+          "id": "action_vbt2bIeo",
+          "type": "speech",
+          "text": "Today we’re diving into a new topic: rational numbers. The word ‘rational’ comes from ‘ratio’ — and we’ll see why in just a moment."
+        },
+        {
+          "id": "action_a8FWj9bb",
+          "type": "spotlight",
+          "elementId": "text_CB0qTUAl"
+        },
+        {
+          "id": "action_NLKSsJDm",
+          "type": "speech",
+          "text": "A rational number is any number that can be expressed as a fraction p over q, where both p and q are integers, and q is not zero. In other words, it’s a number that can be written as a ratio of two whole numbers (with a non‑zero denominator)."
+        },
+        {
+          "id": "action_p2YddiYv",
+          "type": "laser",
+          "elementId": "text_aO5W5pUp"
+        },
+        {
+          "id": "action_b87VZnEG",
+          "type": "speech",
+          "text": "Let’s look at some examples. Common fractions like one‑half or three‑quarters clearly fit. Even a whole number like 5 can be written as 5 over 1, so it’s rational. Terminating decimals — 0.75 — and repeating decimals like 0.333… are rational too, because they convert to fractions."
+        },
+        {
+          "id": "action_FqneMFYT",
+          "type": "spotlight",
+          "elementId": "text_1BEUC3bf"
+        },
+        {
+          "id": "action_DYH7Bgs0",
+          "type": "speech",
+          "text": "But not everything is rational. Numbers like the square root of 2, pi, and Euler’s number e cannot be written as exact fractions of integers. They go on forever without repeating a pattern — we call them irrational numbers."
+        },
+        {
+          "id": "action_nZom6JYh",
+          "type": "speech",
+          "text": "So the key takeaway: if you can write it as a fraction with integers, it’s rational. Otherwise, it’s irrational. Keep this distinction in mind as we practice identifying them."
+        }
+      ],
+      "createdAt": 1782683346186,
+      "updatedAt": 1782683346186
+    },
+    {
+      "id": "scene_EHwAX8bozN",
+      "stageId": "-NtCAjwQyh",
+      "type": "slide",
+      "title": "Properties of Rational Numbers",
+      "order": 2,
+      "content": {
+        "type": "slide",
+        "canvas": {
+          "id": "mpwvr4oqoa-JeQl62tGW0",
+          "viewportSize": 1000,
+          "viewportRatio": 0.5625,
+          "theme": {
+            "backgroundColor": "#ffffff",
+            "themeColors": [
+              "#5b9bd5",
+              "#ed7d31",
+              "#a5a5a5",
+              "#ffc000",
+              "#4472c4"
+            ],
+            "fontColor": "#333333",
+            "fontName": "Microsoft YaHei",
+            "outline": {
+              "color": "#d14424",
+              "width": 2,
+              "style": "solid"
+            },
+            "shadow": {
+              "h": 0,
+              "v": 0,
+              "blur": 10,
+              "color": "#000000"
+            }
+          },
+          "elements": [
+            {
+              "id": "text_aXmwqXIS",
+              "type": "text",
+              "left": 60,
+              "top": 50,
+              "width": 880,
+              "height": 70,
+              "content": "<p style=\"font-size:32px; font-weight:bold; text-align:center;\">Properties of Rational Numbers</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "shape_1ujWdo3j",
+              "type": "shape",
+              "left": 70,
+              "top": 128,
+              "width": 860,
+              "height": 3,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#5b9bd5",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "shape_H2j0neTo",
+              "type": "shape",
+              "left": 60,
+              "top": 130,
+              "width": 410,
+              "height": 170,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#e3f2fd",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "shape_XoNsRAo_",
+              "type": "shape",
+              "left": 510,
+              "top": 130,
+              "width": 410,
+              "height": 170,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#f3e5f5",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "shape_9784dndr",
+              "type": "shape",
+              "left": 60,
+              "top": 320,
+              "width": 410,
+              "height": 170,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#e8f5e9",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "shape_N5kuJQMG",
+              "type": "shape",
+              "left": 510,
+              "top": 320,
+              "width": 410,
+              "height": 170,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#fff3e0",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_QFQQ9q8v",
+              "type": "text",
+              "left": 85,
+              "top": 150,
+              "width": 360,
+              "height": 49,
+              "content": "<p style=\"font-size:18px; font-weight:bold; text-align:center;\">Closure</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "text_7WX1qNKF",
+              "type": "text",
+              "left": 535,
+              "top": 150,
+              "width": 360,
+              "height": 49,
+              "content": "<p style=\"font-size:18px; font-weight:bold; text-align:center;\">Commutative</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "text_3TKDnYyO",
+              "type": "text",
+              "left": 85,
+              "top": 340,
+              "width": 360,
+              "height": 49,
+              "content": "<p style=\"font-size:18px; font-weight:bold; text-align:center;\">Associative</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "text_LHUnVkc8",
+              "type": "text",
+              "left": 535,
+              "top": 340,
+              "width": 360,
+              "height": 49,
+              "content": "<p style=\"font-size:18px; font-weight:bold; text-align:center;\">Distributive</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "latex_EmTptzu4",
+              "type": "latex",
+              "left": 85,
+              "top": 209,
+              "width": 360,
+              "height": 80,
+              "latex": "a, b \\in \\mathbb{Q} \\;\\Rightarrow\\; a+b, a-b, \\\\ a \\times b, a \\div b\\;(b\\neq0) \\in \\mathbb{Q}",
+              "color": "#333333",
+              "align": "center",
+              "html": "<span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.8889em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\">a</span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord mathnormal\">b</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">∈</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8556em;vertical-align:-0.1667em;\"></span><span class=\"mord mathbb\">Q</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">⇒</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6667em;vertical-align:-0.0833em;\"></span><span class=\"mord mathnormal\">a</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8889em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\">b</span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord mathnormal\">a</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">−</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8889em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\">b</span><span class=\"mpunct\">,</span></span><span class=\"mspace newline\"></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6667em;vertical-align:-0.0833em;\"></span><span class=\"mord mathnormal\">a</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8889em;vertical-align:-0.1944em;\"></span><span class=\"mord mathnormal\">b</span><span class=\"mpunct\">,</span><span class=\"mspace\" style=\"margin-right:0.1667em;\"></span><span class=\"mord mathnormal\">a</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">÷</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\">b</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\">b</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\"><span class=\"mrel\"><span class=\"mord vbox\"><span class=\"thinbox\"><span class=\"rlap\"><span class=\"strut\" style=\"height:0.8889em;vertical-align:-0.1944em;\"></span><span class=\"inner\"><span class=\"mord\"><span class=\"mrel\"></span></span></span><span class=\"fix\"></span></span></span></span></span><span class=\"mspace nobreak\"></span><span class=\"mrel\">=</span></span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord\">0</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">∈</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.8556em;vertical-align:-0.1667em;\"></span><span class=\"mord mathbb\">Q</span></span></span></span></span>",
+              "fixedRatio": true,
+              "rotate": 0
+            },
+            {
+              "id": "latex_ZzTVz4kr",
+              "type": "latex",
+              "left": 535,
+              "top": 209,
+              "width": 360,
+              "height": 80,
+              "latex": "a + b = b + a \\\\ a \\times b = b \\times a",
+              "color": "#333333",
+              "align": "center",
+              "html": "<span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6667em;vertical-align:-0.0833em;\"></span><span class=\"mord mathnormal\">a</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6944em;\"></span><span class=\"mord mathnormal\">b</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7778em;vertical-align:-0.0833em;\"></span><span class=\"mord mathnormal\">b</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.4306em;\"></span><span class=\"mord mathnormal\">a</span></span><span class=\"mspace newline\"></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6667em;vertical-align:-0.0833em;\"></span><span class=\"mord mathnormal\">a</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6944em;\"></span><span class=\"mord mathnormal\">b</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7778em;vertical-align:-0.0833em;\"></span><span class=\"mord mathnormal\">b</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.4306em;\"></span><span class=\"mord mathnormal\">a</span></span></span></span></span>",
+              "fixedRatio": true,
+              "rotate": 0
+            },
+            {
+              "id": "latex_Lcqr7Hkk",
+              "type": "latex",
+              "left": 85,
+              "top": 399,
+              "width": 360,
+              "height": 80,
+              "latex": "(a + b) + c = a + (b + c) \\\\ (a \\times b) \\times c = a \\times (b \\times c)",
+              "color": "#333333",
+              "align": "center",
+              "html": "<span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\">a</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\">b</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.4306em;\"></span><span class=\"mord mathnormal\">c</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6667em;vertical-align:-0.0833em;\"></span><span class=\"mord mathnormal\">a</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\">b</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\">c</span><span class=\"mclose\">)</span></span><span class=\"mspace newline\"></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\">a</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\">b</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.4306em;\"></span><span class=\"mord mathnormal\">c</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6667em;vertical-align:-0.0833em;\"></span><span class=\"mord mathnormal\">a</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\">b</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\">c</span><span class=\"mclose\">)</span></span></span></span></span>",
+              "fixedRatio": true,
+              "rotate": 0
+            },
+            {
+              "id": "latex_aw5W7iE7",
+              "type": "latex",
+              "left": 535,
+              "top": 399,
+              "width": 360,
+              "height": 80,
+              "latex": "a \\times (b + c) = a \\times b + a \\times c",
+              "color": "#333333",
+              "align": "center",
+              "html": "<span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:0.6667em;vertical-align:-0.0833em;\"></span><span class=\"mord mathnormal\">a</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mopen\">(</span><span class=\"mord mathnormal\">b</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:1em;vertical-align:-0.25em;\"></span><span class=\"mord mathnormal\">c</span><span class=\"mclose\">)</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6667em;vertical-align:-0.0833em;\"></span><span class=\"mord mathnormal\">a</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.7778em;vertical-align:-0.0833em;\"></span><span class=\"mord mathnormal\">b</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.6667em;vertical-align:-0.0833em;\"></span><span class=\"mord mathnormal\">a</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:0.4306em;\"></span><span class=\"mord mathnormal\">c</span></span></span></span></span>",
+              "fixedRatio": true,
+              "rotate": 0
+            }
+          ],
+          "background": {
+            "type": "solid",
+            "color": "#ffffff"
+          }
+        }
+      },
+      "actions": [
+        {
+          "id": "action_C86UQXej",
+          "type": "spotlight",
+          "elementId": "text_aXmwqXIS"
+        },
+        {
+          "id": "action_Nwduknwo",
+          "type": "speech",
+          "text": "Now let's delve into the properties that make rational numbers so useful. These properties are like rules that always hold true, no matter which rational numbers you choose."
+        },
+        {
+          "id": "action_e_1IjZTu",
+          "type": "spotlight",
+          "elementId": "text_QFQQ9q8v"
+        },
+        {
+          "id": "action_kfXksqGt",
+          "type": "speech",
+          "text": "The first property is closure. A set is closed under an operation if performing that operation on any two elements always stays within the set. For rational numbers, addition, subtraction, multiplication, and division (except by zero) all give another rational number. The formula shows this clearly."
+        },
+        {
+          "id": "action_1WnpGRCn",
+          "type": "spotlight",
+          "elementId": "text_7WX1qNKF"
+        },
+        {
+          "id": "action_jv7vUiVb",
+          "type": "speech",
+          "text": "Next, the commutative property. This means you can swap the order of numbers when adding or multiplying without changing the result. So a+b equals b+a, and a×b equals b×a."
+        },
+        {
+          "id": "action_Y-y_eGxp",
+          "type": "spotlight",
+          "elementId": "text_3TKDnYyO"
+        },
+        {
+          "id": "action_eCTYd4hm",
+          "type": "speech",
+          "text": "The associative property deals with grouping. When you add or multiply three numbers, it doesn't matter which pair you combine first. (a+b)+c is the same as a+(b+c). The same holds for multiplication."
+        },
+        {
+          "id": "action_Y7LCzALm",
+          "type": "spotlight",
+          "elementId": "text_LHUnVkc8"
+        },
+        {
+          "id": "action_bNVcks69",
+          "type": "speech",
+          "text": "Finally, the distributive property. This one connects addition and multiplication. It says that a times the sum b+c is equal to a×b plus a×c. This property is extremely handy when simplifying expressions."
+        }
+      ],
+      "createdAt": 1782683416984,
+      "updatedAt": 1782683416984
+    },
+    {
+      "id": "scene_2_tR8JjP0S",
+      "stageId": "-NtCAjwQyh",
+      "type": "interactive",
+      "title": "Rational Numbers on the Number Line",
+      "order": 3,
+      "content": {
+        "type": "interactive",
+        "url": "",
+        "html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Rational Numbers on the Number Line</title>\n    <style>\n        :root {\n            --bg: #f8fafc;\n            --surface: #ffffff;\n            --text: #1e293b;\n            --text-secondary: #64748b;\n            --accent: #6366f1;\n            --accent-light: #e0e7ff;\n            --success: #10b981;\n            --warning: #f59e0b;\n            --error: #ef4444;\n            --border: #e2e8f0;\n            --shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);\n            --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.1), 0 4px 10px rgba(0, 0, 0, 0.06);\n            --radius: 12px;\n            --radius-sm: 8px;\n            --font: 'Segoe UI', system-ui, -apple-system, sans-serif;\n            --font-mono: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;\n        }\n\n        * {\n            box-sizing: border-box;\n            margin: 0;\n            padding: 0;\n        }\n\n        body {\n            font-family: var(--font);\n            background: var(--bg);\n            color: var(--text);\n            height: 100vh;\n            overflow: hidden;\n            display: flex;\n            flex-direction: column;\n            user-select: none;\n            -webkit-user-select: none;\n            -webkit-tap-highlight-color: transparent;\n            touch-action: manipulation;\n        }\n\n        header {\n            background: var(--surface);\n            border-bottom: 1px solid var(--border);\n            padding: 12px 20px;\n            display: flex;\n            align-items: center;\n            justify-content: space-between;\n            flex-shrink: 0;\n            z-index: 10;\n            box-shadow: var(--shadow);\n        }\n        header h1 {\n            font-size: 1.2rem;\n            font-weight: 700;\n            color: var(--text);\n            letter-spacing: -0.01em;\n        }\n        header .badge {\n            font-size: 0.75rem;\n            background: var(--accent-light);\n            color: var(--accent);\n            padding: 4px 10px;\n            border-radius: 20px;\n            font-weight: 600;\n        }\n\n        .main-layout {\n            display: flex;\n            flex: 1;\n            min-height: 0;\n            position: relative;\n        }\n\n        .canvas-zone {\n            flex: 1;\n            display: flex;\n            flex-direction: column;\n            min-width: 0;\n            position: relative;\n            background: var(--surface);\n            border-right: 1px solid var(--border);\n        }\n        .canvas-wrap {\n            flex: 1;\n            position: relative;\n            min-height: 280px;\n            cursor: default;\n        }\n        .canvas-wrap.drag-over {\n            cursor: grabbing;\n        }\n        canvas {\n            display: block;\n            width: 100%;\n            height: 100%;\n            touch-action: none;\n        }\n        .canvas-hint {\n            position: absolute;\n            top: 16px;\n            left: 50%;\n            transform: translateX(-50%);\n            font-size: 0.8rem;\n            color: var(--text-secondary);\n            pointer-events: none;\n            transition: opacity 0.4s;\n            background: var(--surface);\n            padding: 6px 14px;\n            border-radius: 20px;\n            box-shadow: var(--shadow);\n            white-space: nowrap;\n            z-index: 5;\n        }\n        .canvas-hint.fading {\n            opacity: 0.3;\n        }\n\n        .card-tray {\n            flex-shrink: 0;\n            background: var(--bg);\n            border-top: 1px solid var(--border);\n            padding: 10px 14px;\n            display: flex;\n            gap: 10px;\n            flex-wrap: nowrap;\n            overflow-x: auto;\n            overflow-y: hidden;\n            -webkit-overflow-scrolling: touch;\n            scroll-behavior: smooth;\n            min-height: 68px;\n            align-items: center;\n            z-index: 8;\n        }\n        .card-tray::-webkit-scrollbar {\n            height: 4px;\n        }\n        .card-tray::-webkit-scrollbar-thumb {\n            background: #cbd5e1;\n            border-radius: 4px;\n        }\n\n        .card {\n            flex-shrink: 0;\n            min-width: 52px;\n            height: 48px;\n            border-radius: var(--radius-sm);\n            background: var(--surface);\n            border: 2px solid var(--border);\n            display: flex;\n            align-items: center;\n            justify-content: center;\n            font-weight: 700;\n            font-size: 0.95rem;\n            cursor: grab;\n            transition: all 0.2s;\n            box-shadow: var(--shadow);\n            position: relative;\n            touch-action: none;\n            white-space: nowrap;\n            padding: 0 10px;\n            color: var(--text);\n        }\n        .card:active {\n            cursor: grabbing;\n            box-shadow: var(--shadow-lg);\n            transform: scale(1.05);\n            border-color: var(--accent);\n            z-index: 20;\n        }\n        .card.placed {\n            border-color: var(--success);\n            background: #f0fdf4;\n            cursor: pointer;\n            opacity: 0.7;\n        }\n        .card.placed::after {\n            content: '✓';\n            position: absolute;\n            top: -6px;\n            right: -6px;\n            background: var(--success);\n            color: white;\n            font-size: 0.6rem;\n            width: 18px;\n            height: 18px;\n            border-radius: 50%;\n            display: flex;\n            align-items: center;\n            justify-content: center;\n            font-weight: bold;\n        }\n        .card.fraction {\n            border-style: solid;\n            border-color: #8b5cf6;\n            background: #f5f3ff;\n        }\n        .card.decimal {\n            border-style: dashed;\n            border-color: #06b6d4;\n            background: #ecfeff;\n        }\n        .card.integer {\n            border-style: solid;\n            border-color: #64748b;\n            background: #f1f5f9;\n        }\n\n        .drag-ghost {\n            position: fixed;\n            pointer-events: none;\n            z-index: 999;\n            min-width: 52px;\n            height: 48px;\n            border-radius: var(--radius-sm);\n            background: var(--accent-light);\n            border: 3px solid var(--accent);\n            display: flex;\n            align-items: center;\n            justify-content: center;\n            font-weight: 700;\n            font-size: 0.95rem;\n            opacity: 0.9;\n            box-shadow: var(--shadow-lg);\n            transform: translate(-50%, -50%);\n            white-space: nowrap;\n            padding: 0 10px;\n            color: var(--accent);\n            transition: none;\n        }\n\n        .side-panel {\n            width: 280px;\n            flex-shrink: 0;\n            background: var(--surface);\n            display: flex;\n            flex-direction: column;\n            overflow-y: auto;\n            border-left: 1px solid var(--border);\n            z-index: 9;\n            padding: 16px;\n            gap: 16px;\n        }\n        .side-panel h3 {\n            font-size: 0.85rem;\n            text-transform: uppercase;\n            letter-spacing: 0.05em;\n            color: var(--text-secondary);\n            margin-bottom: 4px;\n        }\n        .control-group {\n            display: flex;\n            flex-direction: column;\n            gap: 6px;\n        }\n        .control-group label {\n            font-size: 0.8rem;\n            font-weight: 600;\n            color: var(--text);\n        }\n        .control-group select,\n        .control-group input[type=\"range\"] {\n            width: 100%;\n            font-size: 0.9rem;\n            padding: 8px 10px;\n            border-radius: var(--radius-sm);\n            border: 1px solid var(--border);\n            background: var(--bg);\n            color: var(--text);\n            font-family: var(--font);\n            cursor: pointer;\n        }\n        .control-group input[type=\"range\"] {\n            padding: 0;\n            height: 36px;\n            -webkit-appearance: none;\n            appearance: none;\n            background: transparent;\n            border: none;\n        }\n        .control-group input[type=\"range\"]::-webkit-slider-runnable-track {\n            height: 6px;\n            border-radius: 3px;\n            background: #e2e8f0;\n        }\n        .control-group input[type=\"range\"]::-webkit-slider-thumb {\n            -webkit-appearance: none;\n            appearance: none;\n            width: 28px;\n            height: 28px;\n            border-radius: 50%;\n            background: var(--accent);\n            border: 3px solid white;\n            box-shadow: var(--shadow);\n            cursor: pointer;\n            margin-top: -11px;\n        }\n        .value-display {\n            font-family: var(--font-mono);\n            font-size: 1.5rem;\n            font-weight: 700;\n            color: var(--accent);\n            text-align: center;\n            padding: 4px;\n        }\n        .btn {\n            padding: 10px 16px;\n            border-radius: var(--radius-sm);\n            border: none;\n            font-weight: 600;\n            font-size: 0.85rem;\n            cursor: pointer;\n            transition: all 0.2s;\n            font-family: var(--font);\n            white-space: nowrap;\n            min-height: 44px;\n            display: flex;\n            align-items: center;\n            justify-content: center;\n            gap: 6px;\n        }\n        .btn-primary {\n            background: var(--accent);\n            color: white;\n        }\n        .btn-primary:hover {\n            background: #4f46e5;\n            box-shadow: var(--shadow-lg);\n        }\n        .btn-secondary {\n            background: var(--bg);\n            color: var(--text);\n            border: 1px solid var(--border);\n        }\n        .btn-secondary:hover {\n            background: #f1f5f9;\n        }\n        .btn-danger {\n            background: #fef2f2;\n            color: var(--error);\n            border: 1px solid #fecaca;\n        }\n        .btn-danger:hover {\n            background: #fee2e2;\n        }\n        .btn-preset {\n            background: #fefce8;\n            color: #a16207;\n            border: 1px solid #fde68a;\n            font-size: 0.78rem;\n            padding: 8px 12px;\n            min-height: 38px;\n        }\n        .btn-preset:hover {\n            background: #fef9c3;\n        }\n        .btn-row {\n            display: flex;\n            gap: 8px;\n            flex-wrap: wrap;\n        }\n\n        .stats-row {\n            display: flex;\n            gap: 8px;\n            flex-wrap: wrap;\n        }\n        .stat-chip {\n            background: var(--bg);\n            border: 1px solid var(--border);\n            border-radius: 20px;\n            padding: 6px 12px;\n            font-size: 0.75rem;\n            font-weight: 600;\n            display: flex;\n            align-items: center;\n            gap: 4px;\n        }\n        .stat-chip .dot {\n            width: 8px;\n            height: 8px;\n            border-radius: 50%;\n            display: inline-block;\n        }\n        .dot.green {\n            background: var(--success);\n        }\n        .dot.yellow {\n            background: var(--warning);\n        }\n        .dot.red {\n            background: var(--error);\n        }\n\n        @keyframes pulse-highlight {\n            0%,\n            100% {\n                outline-color: rgba(99, 102, 241, 0.8);\n            }\n            50% {\n                outline-color: rgba(99, 102, 241, 0.3);\n            }\n        }\n        @keyframes fadeIn {\n            from {\n                opacity: 0;\n                transform: translateY(10px);\n            }\n            to {\n                opacity: 1;\n                transform: translateY(0);\n            }\n        }\n        @keyframes popIn {\n            0% {\n                transform: scale(0.5);\n                opacity: 0;\n            }\n            70% {\n                transform: scale(1.15);\n                opacity: 1;\n            }\n            100% {\n                transform: scale(1);\n                opacity: 1;\n            }\n        }\n        .teacher-annotation {\n            pointer-events: none;\n            animation: fadeIn 0.3s;\n        }\n\n        @media (max-width: 768px) {\n            .main-layout {\n                flex-direction: column;\n            }\n            .canvas-zone {\n                border-right: none;\n                flex: 1 1 auto;\n                min-height: 320px;\n            }\n            .canvas-wrap {\n                min-height: 260px;\n            }\n            .side-panel {\n                width: 100%;\n                flex-shrink: 0;\n                max-height: 38vh;\n                border-left: none;\n                border-top: 1px solid var(--border);\n                flex-direction: row;\n                flex-wrap: wrap;\n                gap: 8px;\n                padding: 10px 12px;\n                overflow-y: auto;\n            }\n            .side-panel h3 {\n                display: none;\n            }\n            .side-panel .control-group {\n                flex: 1 1 120px;\n                min-width: 100px;\n                gap: 3px;\n            }\n            .side-panel .btn-row {\n                flex: 1 1 100%;\n            }\n            .card-tray {\n                padding: 8px 6px;\n                gap: 6px;\n                min-height: 56px;\n            }\n            .card {\n                min-width: 44px;\n                height: 40px;\n                font-size: 0.8rem;\n                padding: 0 8px;\n                border-radius: 6px;\n            }\n            .drag-ghost {\n                height: 40px;\n                font-size: 0.8rem;\n                min-width: 44px;\n                padding: 0 8px;\n            }\n            header h1 {\n                font-size: 1rem;\n            }\n            .canvas-hint {\n                font-size: 0.7rem;\n                padding: 4px 10px;\n                top: 8px;\n            }\n        }\n        @media (max-width: 400px) {\n            .canvas-wrap {\n                min-height: 220px;\n            }\n            .card {\n                min-width: 38px;\n                height: 36px;\n                font-size: 0.72rem;\n                padding: 0 6px;\n            }\n            .side-panel {\n                max-height: 34vh;\n                padding: 6px 8px;\n                gap: 4px;\n            }\n            .btn {\n                min-height: 36px;\n                font-size: 0.75rem;\n                padding: 6px 10px;\n            }\n        }\n    </style>\n\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css\">\n<script src=\"https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js\"></script>\n<script src=\"https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js\"></script>\n<script>\ndocument.addEventListener(\"DOMContentLoaded\", function() {\n    const katexOptions = {\n        delimiters: [\n            {left: '\\\\[', right: '\\\\]', display: true},\n            {left: '\\\\(', right: '\\\\)', display: false},\n            {left: '$$', right: '$$', display: true},\n            {left: '$', right: '$', display: false}\n        ],\n        throwOnError: false,\n        strict: false,\n        trust: true\n    };\n\n    let renderTimeout;\n    function safeRender() {\n        if (renderTimeout) clearTimeout(renderTimeout);\n        renderTimeout = setTimeout(() => {\n            renderMathInElement(document.body, katexOptions);\n        }, 100);\n    }\n\n    renderMathInElement(document.body, katexOptions);\n\n    const observer = new MutationObserver((mutations) => {\n        let shouldRender = false;\n        mutations.forEach((mutation) => {\n            if (mutation.target &&\n                mutation.target.className &&\n                typeof mutation.target.className === 'string' &&\n                mutation.target.className.includes('katex')) {\n                return;\n            }\n            shouldRender = true;\n        });\n\n        if (shouldRender) {\n            safeRender();\n        }\n    });\n\n    observer.observe(document.body, {\n        childList: true,\n        subtree: true,\n        characterData: true\n    });\n\n    setInterval(() => {\n        const text = document.body.innerText;\n        if (text.includes('\\\\(') || text.includes('$$')) {\n            safeRender();\n        }\n    }, 2000);\n});\n</script>\n</head>\n<body>\n\n    <header>\n        <h1>📍 Rational Numbers on the Number Line</h1>\n        <span class=\"badge\">Grade 8</span>\n    </header>\n\n    <div class=\"main-layout\">\n        <div class=\"canvas-zone\" id=\"canvasZone\">\n            <div class=\"canvas-wrap\" id=\"canvasWrap\">\n                <canvas id=\"numberLine\"></canvas>\n                <div class=\"canvas-hint\" id=\"canvasHint\">👆 Drag a card from the tray onto the number line</div>\n            </div>\n            <div class=\"card-tray\" id=\"cardTray\">\n            </div>\n        </div>\n\n        <aside class=\"side-panel\" id=\"sidePanel\">\n            <h3>🎮 Controls</h3>\n            <div class=\"control-group\">\n                <label for=\"numberSelect\">Selected Number</label>\n                <select id=\"numberSelect\" data-var=\"number\">\n                    <option value=\"0\">0 (integer)</option>\n                    <option value=\"0.25\">1/4 = 0.25</option>\n                    <option value=\"0.333\">1/3 ≈ 0.333</option>\n                    <option value=\"0.5\" selected>1/2 = 0.5</option>\n                    <option value=\"0.667\">2/3 ≈ 0.667</option>\n                    <option value=\"0.75\">3/4 = 0.75</option>\n                    <option value=\"1\">1 (integer)</option>\n                    <option value=\"1.5\">1.5</option>\n                    <option value=\"-0.5\">-0.5</option>\n                </select>\n            </div>\n            <div class=\"control-group\">\n                <label for=\"positionSlider\">Position on Line</label>\n                <input type=\"range\" id=\"positionSlider\" data-var=\"position\" min=\"-0.5\" max=\"2.5\" step=\"0.01\" value=\"0.5\">\n                <div class=\"value-display\" id=\"positionDisplay\">0.50</div>\n            </div>\n            <div class=\"btn-row\">\n                <button class=\"btn btn-primary\" id=\"placeBtn\" title=\"Place selected number at position\">📌 Place</button>\n                <button class=\"btn btn-secondary\" id=\"resetBtn\" title=\"Clear all placements\">🔄 Reset</button>\n            </div>\n            <div class=\"btn-row\">\n                <button class=\"btn btn-preset\" id=\"presetEquiv\" title=\"Show 1/2 and 0.5 at the same spot\">Preset: Equivalent Forms</button>\n                <button class=\"btn btn-preset\" id=\"presetOrder\" title=\"Place 1/4, 1/2, 3/4 in order\">Preset: Order Fractions</button>\n                <button class=\"btn btn-preset\" id=\"presetMixed\" title=\"Mix of fractions and decimals\">Preset: Mixed Challenge</button>\n            </div>\n            <div class=\"stats-row\" id=\"statsRow\">\n                <span class=\"stat-chip\"><span class=\"dot green\"></span> Accurate</span>\n                <span class=\"stat-chip\"><span class=\"dot yellow\"></span> Close</span>\n                <span class=\"stat-chip\"><span class=\"dot red\"></span> Off</span>\n            </div>\n        </aside>\n    </div>\n\n    <script type=\"application/json\" id=\"widget-config\">\n        {\n            \"type\": \"simulation\",\n            \"concept\": \"rational_numbers_number_line\",\n            \"description\": \"Drag rational numbers onto a number line to explore their positions and relative order. Observe that different representations like 1/2 and 0.5 occupy the same point.\",\n            \"variables\": [\n                { \"name\": \"number\",\n                    \"label\": \"Selected Number\",\n                    \"options\": [\"0\", \"0.25\", \"0.333\", \"0.5\", \"0.667\", \"0.75\", \"1\", \"1.5\", \"-0.5\"],\n                    \"default\": \"0.5\"\n                },\n                { \"name\": \"position\",\n                    \"label\": \"Position on Line\",\n                    \"min\": -0.5,\n                    \"max\": 2.5,\n                    \"default\": 0.5,\n                    \"unit\": \"\"\n                }\n            ],\n            \"presets\": [\n                { \"name\": \"Equivalent Forms\",\n                    \"variables\": { \"number\": \"0.5\", \"position\": 0.5 },\n                    \"description\": \"Shows 1/2 and 0.5 at the same position\"\n                },\n                { \"name\": \"Order Fractions\",\n                    \"variables\": { \"number\": \"0.75\", \"position\": 0.75 },\n                    \"description\": \"Compare 1/4, 1/2, and 3/4\"\n                },\n                { \"name\": \"Mixed Challenge\",\n                    \"variables\": { \"number\": \"0.333\", \"position\": 0.333 },\n                    \"description\": \"Mix of fractions and decimals\"\n                }\n            ]\n        }\n    </script>\n\n    <script>\n        (function() {\n            const canvas = document.getElementById('numberLine');\n            const ctx = canvas.getContext('2d');\n            const canvasWrap = document.getElementById('canvasWrap');\n            const cardTray = document.getElementById('cardTray');\n            const canvasHint = document.getElementById('canvasHint');\n            const numberSelect = document.getElementById('numberSelect');\n            const positionSlider = document.getElementById('positionSlider');\n            const positionDisplay = document.getElementById('positionDisplay');\n            const placeBtn = document.getElementById('placeBtn');\n            const resetBtn = document.getElementById('resetBtn');\n            const presetEquiv = document.getElementById('presetEquiv');\n            const presetOrder = document.getElementById('presetOrder');\n            const presetMixed = document.getElementById('presetMixed');\n\n            const NUMBER_LINE_MIN = -0.5;\n            const NUMBER_LINE_MAX = 2.5;\n            const NUMBER_LINE_RANGE = NUMBER_LINE_MAX - NUMBER_LINE_MIN;\n            const ACCURACY_THRESHOLD = 0.05;\n            const CLOSE_THRESHOLD = 0.2;\n\n            const allCards = [\n                { id: 'zero', label: '0', value: 0, type: 'integer', fractionLabel: null },\n                { id: 'quarter-frac', label: '1/4', value: 0.25, type: 'fraction', fractionLabel: '1/4' },\n                { id: 'quarter-dec', label: '0.25', value: 0.25, type: 'decimal', fractionLabel: null },\n                { id: 'third-frac', label: '1/3', value: 1 / 3, type: 'fraction', fractionLabel: '1/3' },\n                { id: 'half-frac', label: '1/2', value: 0.5, type: 'fraction', fractionLabel: '1/2' },\n                { id: 'half-dec', label: '0.5', value: 0.5, type: 'decimal', fractionLabel: null },\n                { id: 'twothird-frac', label: '2/3', value: 2 / 3, type: 'fraction', fractionLabel: '2/3' },\n                { id: 'threequarter-frac', label: '3/4', value: 0.75, type: 'fraction', fractionLabel: '3/4' },\n                { id: 'threequarter-dec', label: '0.75', value: 0.75, type: 'decimal', fractionLabel: null },\n                { id: 'one', label: '1', value: 1, type: 'integer', fractionLabel: null },\n                { id: 'onehalf-dec', label: '1.5', value: 1.5, type: 'decimal', fractionLabel: null },\n                { id: 'neg-half', label: '-0.5', value: -0.5, type: 'decimal', fractionLabel: null },\n            ];\n\n            let placements = [];\n            let dragState = null;\n            let ghostEl = null;\n            let canvasRect = null;\n            let dpr = 1;\n\n            function createCardElements() {\n                cardTray.innerHTML = '';\n                allCards.forEach(card => {\n                    const el = document.createElement('div');\n                    el.className = 'card ' + card.type;\n                    el.id = 'card-' + card.id;\n                    el.dataset.cardId = card.id;\n                    el.dataset.value = card.value;\n                    el.dataset.label = card.label;\n                    el.textContent = card.label;\n                    el.setAttribute('role', 'button');\n                    el.setAttribute('aria-label', 'Drag ' + card.label + ' onto the number line');\n                    el.setAttribute('tabindex', '0');\n                    el.addEventListener('pointerdown', onCardPointerDown);\n                    el.addEventListener('keydown', (e) => {\n                        if (e.key === 'Enter' || e.key === ' ') {\n                            e.preventDefault();\n                            highlightCardInTray(card);\n                            numberSelect.value = String(card.value);\n                            positionSlider.value = card.value;\n                            updatePositionDisplay();\n                        }\n                    });\n                    cardTray.appendChild(el);\n                });\n                updateCardPlacedStates();\n            }\n\n            function updateCardPlacedStates() {\n                const placedCardIds = new Set(placements.map(p => p.cardId));\n                allCards.forEach(card => {\n                    const el = document.getElementById('card-' + card.id);\n                    if (!el) return;\n                    if (placedCardIds.has(card.id)) {\n                        el.classList.add('placed');\n                    } else {\n                        el.classList.remove('placed');\n                    }\n                });\n            }\n\n            function highlightCardInTray(card) {\n                const el = document.getElementById('card-' + card.id);\n                if (el) {\n                    el.style.transform = 'scale(1.1)';\n                    el.style.borderColor = 'var(--accent)';\n                    el.style.boxShadow = 'var(--shadow-lg)';\n                    setTimeout(() => {\n                        el.style.transform = '';\n                        el.style.borderColor = '';\n                        el.style.boxShadow = '';\n                    }, 600);\n                }\n            }\n\n            function onCardPointerDown(e) {\n                e.preventDefault();\n                const cardEl = e.currentTarget;\n                const cardId = cardEl.dataset.cardId;\n                const card = allCards.find(c => c.id === cardId);\n                if (!card) return;\n\n                if (placements.some(p => p.cardId === cardId)) {\n                    removePlacement(cardId);\n                    updateCardPlacedStates();\n                    drawCanvas();\n                    return;\n                }\n\n                cardEl.setPointerCapture(e.pointerId);\n                dragState = {\n                    card: card,\n                    cardEl: cardEl,\n                    pointerId: e.pointerId,\n                    startX: e.clientX,\n                    startY: e.clientY,\n                    active: true,\n                };\n\n                ghostEl = document.createElement('div');\n                ghostEl.className = 'drag-ghost ' + card.type;\n                ghostEl.textContent = card.label;\n                ghostEl.style.left = e.clientX + 'px';\n                ghostEl.style.top = e.clientY + 'px';\n                document.body.appendChild(ghostEl);\n\n                canvasRect = canvas.getBoundingClientRect();\n                canvasWrap.classList.add('drag-over');\n                canvasHint.classList.add('fading');\n                updateCardPlacedStates();\n            }\n\n            function removePlacement(cardId) {\n                placements = placements.filter(p => p.cardId !== cardId);\n                updateCardPlacedStates();\n                drawCanvas();\n                if (placements.length === 0) {\n                    canvasHint.classList.remove('fading');\n                }\n            }\n\n            document.addEventListener('pointermove', function(e) {\n                if (!dragState || !dragState.active) return;\n                if (e.pointerId !== dragState.pointerId) return;\n\n                if (ghostEl) {\n                    ghostEl.style.left = e.clientX + 'px';\n                    ghostEl.style.top = e.clientY + 'px';\n                }\n                canvasRect = canvas.getBoundingClientRect();\n                const isOverCanvas = (\n                    e.clientX >= canvasRect.left &&\n                    e.clientX <= canvasRect.right &&\n                    e.clientY >= canvasRect.top &&\n                    e.clientY <= canvasRect.bottom\n                );\n                if (isOverCanvas) {\n                    canvasWrap.classList.add('drag-over');\n                } else {\n                    canvasWrap.classList.remove('drag-over');\n                }\n            });\n\n            document.addEventListener('pointerup', function(e) {\n                if (!dragState || !dragState.active) return;\n                if (e.pointerId !== dragState.pointerId) return;\n\n                dragState.active = false;\n                canvasWrap.classList.remove('drag-over');\n\n                if (ghostEl) {\n                    ghostEl.remove();\n                    ghostEl = null;\n                }\n\n                canvasRect = canvas.getBoundingClientRect();\n                const isOverCanvas = (\n                    e.clientX >= canvasRect.left &&\n                    e.clientX <= canvasRect.right &&\n                    e.clientY >= canvasRect.top &&\n                    e.clientY <= canvasRect.bottom\n                );\n\n                if (isOverCanvas && canvasRect) {\n                    const relX = e.clientX - canvasRect.left;\n                    const paddingLeft = 60 * dpr;\n                    const paddingRight = 40 * dpr;\n                    const usableWidth = (canvasRect.width * dpr) - paddingLeft - paddingRight;\n                    const clampedX = Math.max(paddingLeft, Math.min(paddingLeft + usableWidth, relX * dpr));\n                    const value = ((clampedX - paddingLeft) / usableWidth) * NUMBER_LINE_RANGE + NUMBER_LINE_MIN;\n                    const clampedValue = Math.max(NUMBER_LINE_MIN, Math.min(NUMBER_LINE_MAX, value));\n                    const snappedValue = Math.round(clampedValue * 100) / 100;\n                    const accuracy = Math.abs(snappedValue - dragState.card.value);\n\n                    const existingIdx = placements.findIndex(p => p.cardId === dragState.card.id);\n                    const placement = {\n                        cardId: dragState.card.id,\n                        cardLabel: dragState.card.label,\n                        cardValue: dragState.card.value,\n                        placedValue: snappedValue,\n                        accuracy: accuracy,\n                        timestamp: Date.now(),\n                    };\n                    if (existingIdx >= 0) {\n                        placements[existingIdx] = placement;\n                    } else {\n                        placements.push(placement);\n                    }\n\n                    if (accuracy < ACCURACY_THRESHOLD) {\n                        flashCanvasBorder('success');\n                    } else if (accuracy < CLOSE_THRESHOLD) {\n                        flashCanvasBorder('warning');\n                    } else {\n                        flashCanvasBorder('error');\n                    }\n                }\n\n                if (dragState.cardEl) {\n                    try { dragState.cardEl.releasePointerCapture(dragState.pointerId); } catch (ex) {}\n                }\n                dragState = null;\n                canvasRect = null;\n                updateCardPlacedStates();\n                drawCanvas();\n                if (placements.length === 0) {\n                    canvasHint.classList.remove('fading');\n                }\n            });\n\n            document.addEventListener('pointercancel', function(e) {\n                if (dragState && e.pointerId === dragState.pointerId) {\n                    dragState.active = false;\n                    canvasWrap.classList.remove('drag-over');\n                    if (ghostEl) { ghostEl.remove();\n                        ghostEl = null; }\n                    if (dragState.cardEl) {\n                        try { dragState.cardEl.releasePointerCapture(dragState.pointerId); } catch (ex) {}\n                    }\n                    dragState = null;\n                    canvasRect = null;\n                    updateCardPlacedStates();\n                    drawCanvas();\n                }\n            });\n\n            function flashCanvasBorder(type) {\n                const colors = {\n                    success: 'var(--success)',\n                    warning: 'var(--warning)',\n                    error: 'var(--error)',\n                };\n                const color = colors[type] || colors.success;\n                canvasWrap.style.boxShadow = 'inset 0 0 0 4px ' + color;\n                setTimeout(() => {\n                    canvasWrap.style.boxShadow = '';\n                }, 500);\n            }\n\n            function resizeCanvas() {\n                dpr = Math.min(window.devicePixelRatio || 1, 2);\n                const rect = canvasWrap.getBoundingClientRect();\n                canvas.width = rect.width * dpr;\n                canvas.height = rect.height * dpr;\n                canvas.style.width = rect.width + 'px';\n                canvas.style.height = rect.height + 'px';\n                canvasRect = canvas.getBoundingClientRect();\n                drawCanvas();\n            }\n\n            function valueToPixelX(value) {\n                const paddingLeft = 60 * dpr;\n                const paddingRight = 40 * dpr;\n                const usableWidth = canvas.width - paddingLeft - paddingRight;\n                const ratio = (value - NUMBER_LINE_MIN) / NUMBER_LINE_RANGE;\n                return paddingLeft + ratio * usableWidth;\n            }\n\n            function pixelXToValue(px) {\n                const paddingLeft = 60 * dpr;\n                const paddingRight = 40 * dpr;\n                const usableWidth = canvas.width - paddingLeft - paddingRight;\n                const ratio = (px - paddingLeft) / usableWidth;\n                return ratio * NUMBER_LINE_RANGE + NUMBER_LINE_MIN;\n            }\n\n            function drawCanvas() {\n                if (!canvas || !ctx) return;\n                const w = canvas.width;\n                const h = canvas.height;\n                ctx.clearRect(0, 0, w, h);\n\n                const lineY = h * 0.52;\n                const paddingLeft = 60 * dpr;\n                const paddingRight = 40 * dpr;\n                const lineStartX = paddingLeft;\n                const lineEndX = w - paddingRight;\n\n                ctx.fillStyle = '#f8fafc';\n                ctx.fillRect(0, 0, w, h);\n\n                ctx.strokeStyle = '#cbd5e1';\n                ctx.lineWidth = 1 * dpr;\n                for (let y = lineY - 80 * dpr; y < lineY + 100 * dpr; y += 25 * dpr) {\n                    if (Math.abs(y - lineY) < 2 * dpr) continue;\n                    ctx.beginPath();\n                    ctx.moveTo(lineStartX, y);\n                    ctx.lineTo(lineEndX, y);\n                    ctx.globalAlpha = 0.15;\n                    ctx.stroke();\n                    ctx.globalAlpha = 1;\n                }\n\n                ctx.strokeStyle = '#334155';\n                ctx.lineWidth = 3 * dpr;\n                ctx.beginPath();\n                ctx.moveTo(lineStartX - 12 * dpr, lineY);\n                ctx.lineTo(lineEndX + 12 * dpr, lineY);\n                ctx.stroke();\n\n                ctx.fillStyle = '#334155';\n                ctx.beginPath();\n                ctx.moveTo(lineEndX + 8 * dpr, lineY - 8 * dpr);\n                ctx.lineTo(lineEndX + 18 * dpr, lineY);\n                ctx.lineTo(lineEndX + 8 * dpr, lineY + 8 * dpr);\n                ctx.closePath();\n                ctx.fill();\n                ctx.beginPath();\n                ctx.moveTo(lineStartX - 8 * dpr, lineY - 8 * dpr);\n                ctx.lineTo(lineStartX - 18 * dpr, lineY);\n                ctx.lineTo(lineStartX - 8 * dpr, lineY + 8 * dpr);\n                ctx.closePath();\n                ctx.fill();\n\n                const majorTicks = [-0.5, 0, 0.5, 1, 1.5, 2, 2.5];\n                const mediumTicks = [0.25, 0.75, 1.25, 1.75, 2.25];\n                const minorTicks = [];\n                for (let v = NUMBER_LINE_MIN; v <= NUMBER_LINE_MAX; v += 0.1) {\n                    const rounded = Math.round(v * 100) / 100;\n                    if (!majorTicks.includes(rounded) && !mediumTicks.includes(rounded)) {\n                        minorTicks.push(rounded);\n                    }\n                }\n\n                majorTicks.forEach(val => {\n                    if (val < NUMBER_LINE_MIN - 0.01 || val > NUMBER_LINE_MAX + 0.01) return;\n                    const x = valueToPixelX(val);\n                    ctx.strokeStyle = '#1e293b';\n                    ctx.lineWidth = 2.5 * dpr;\n                    ctx.beginPath();\n                    ctx.moveTo(x, lineY - 22 * dpr);\n                    ctx.lineTo(x, lineY + 22 * dpr);\n                    ctx.stroke();\n\n                    ctx.fillStyle = '#1e293b';\n                    ctx.font = `bold ${13*dpr}px ${getComputedStyle(document.body).fontFamily}`;\n                    ctx.textAlign = 'center';\n                    ctx.fillText(formatTickLabel(val), x, lineY + 38 * dpr);\n                });\n\n                mediumTicks.forEach(val => {\n                    if (val < NUMBER_LINE_MIN - 0.01 || val > NUMBER_LINE_MAX + 0.01) return;\n                    const x = valueToPixelX(val);\n                    ctx.strokeStyle = '#64748b';\n                    ctx.lineWidth = 1.8 * dpr;\n                    ctx.beginPath();\n                    ctx.moveTo(x, lineY - 14 * dpr);\n                    ctx.lineTo(x, lineY + 14 * dpr);\n                    ctx.stroke();\n\n                    ctx.fillStyle = '#64748b';\n                    ctx.font = `${10*dpr}px ${getComputedStyle(document.body).fontFamily}`;\n                    ctx.textAlign = 'center';\n                    ctx.fillText(formatTickLabel(val), x, lineY + 28 * dpr);\n                });\n\n                minorTicks.forEach(val => {\n                    if (val < NUMBER_LINE_MIN - 0.01 || val > NUMBER_LINE_MAX + 0.01) return;\n                    const x = valueToPixelX(val);\n                    ctx.strokeStyle = '#94a3b8';\n                    ctx.lineWidth = 1 * dpr;\n                    ctx.beginPath();\n                    ctx.moveTo(x, lineY - 8 * dpr);\n                    ctx.lineTo(x, lineY + 8 * dpr);\n                    ctx.stroke();\n                });\n\n                const stackedGroups = {};\n                placements.forEach(p => {\n                    const key = Math.round(p.placedValue * 100) / 100;\n                    if (!stackedGroups[key]) stackedGroups[key] = [];\n                    stackedGroups[key].push(p);\n                });\n\n                Object.entries(stackedGroups).forEach(([key, group]) => {\n                    const baseX = valueToPixelX(parseFloat(key));\n                    group.forEach((p, idx) => {\n                        const offsetY = idx * 28 * dpr;\n                        const markerY = lineY - 40 * dpr - offsetY;\n                        const accuracy = p.accuracy;\n                        let color = '#10b981';\n                        let glowColor = 'rgba(16,185,129,0.4)';\n                        if (accuracy >= ACCURACY_THRESHOLD && accuracy < CLOSE_THRESHOLD) {\n                            color = '#f59e0b';\n                            glowColor = 'rgba(245,158,11,0.4)';\n                        } else if (accuracy >= CLOSE_THRESHOLD) {\n                            color = '#ef4444';\n                            glowColor = 'rgba(239,68,68,0.4)';\n                        }\n\n                        ctx.fillStyle = glowColor;\n                        ctx.beginPath();\n                        ctx.arc(baseX, markerY, 16 * dpr, 0, Math.PI * 2);\n                        ctx.fill();\n\n                        ctx.fillStyle = color;\n                        ctx.beginPath();\n                        ctx.arc(baseX, markerY, 9 * dpr, 0, Math.PI * 2);\n                        ctx.fill();\n                        ctx.strokeStyle = '#ffffff';\n                        ctx.lineWidth = 2.5 * dpr;\n                        ctx.stroke();\n\n                        ctx.strokeStyle = color;\n                        ctx.lineWidth = 1.5 * dpr;\n                        ctx.setLineDash([3 * dpr, 3 * dpr]);\n                        ctx.beginPath();\n                        ctx.moveTo(baseX, markerY + 10 * dpr);\n                        ctx.lineTo(baseX, lineY - 8 * dpr);\n                        ctx.stroke();\n                        ctx.setLineDash([]);\n\n                        ctx.fillStyle = '#1e293b';\n                        ctx.font = `bold ${11*dpr}px ${getComputedStyle(document.body).fontFamily}`;\n                        ctx.textAlign = 'center';\n                        const labelY = markerY - 16 * dpr;\n                        ctx.fillText(p.cardLabel, baseX, labelY);\n\n                        if (group.length > 1 && idx === 0) {\n                            const bracketY = markerY - 26 * dpr;\n                            const allXs = group.map(g => valueToPixelX(g.placedValue));\n                            const minX = Math.min(...allXs);\n                            const maxX = Math.max(...allXs);\n                            if (Math.abs(maxX - minX) < 2 * dpr) {\n                                ctx.fillStyle = '#6366f1';\n                                ctx.font = `bold ${10*dpr}px ${getComputedStyle(document.body).fontFamily}`;\n                                ctx.fillText('⟷ same point!', baseX, bracketY - 4 * dpr);\n                            }\n                        }\n                    });\n                });\n\n                if (placements.length === 0) {\n                    ctx.fillStyle = '#94a3b8';\n                    ctx.font = `${13*dpr}px ${getComputedStyle(document.body).fontFamily}`;\n                    ctx.textAlign = 'center';\n                    ctx.fillText('Drag number cards here', w / 2, lineY - 50 * dpr);\n                }\n\n                const selValue = parseFloat(numberSelect.value) || 0;\n                if (!isNaN(selValue) && placements.length === 0) {\n                    const selX = valueToPixelX(Math.max(NUMBER_LINE_MIN, Math.min(NUMBER_LINE_MAX, selValue)));\n                    ctx.fillStyle = 'rgba(99,102,241,0.25)';\n                    ctx.beginPath();\n                    ctx.arc(selX, lineY - 40 * dpr, 14 * dpr, 0, Math.PI * 2);\n                    ctx.fill();\n                    ctx.strokeStyle = 'rgba(99,102,241,0.6)';\n                    ctx.lineWidth = 2 * dpr;\n                    ctx.setLineDash([4 * dpr, 4 * dpr]);\n                    ctx.stroke();\n                    ctx.setLineDash([]);\n                    ctx.fillStyle = '#6366f1';\n                    ctx.font = `${10*dpr}px ${getComputedStyle(document.body).fontFamily}`;\n                    ctx.fillText('preview', selX, lineY - 60 * dpr);\n                }\n            }\n\n            function formatTickLabel(val) {\n                if (Number.isInteger(val)) return String(val);\n                if (val === 0.5) return '0.5';\n                if (val === -0.5) return '-0.5';\n                if (val === 1.5) return '1.5';\n                if (val === 2.5) return '2.5';\n                if (val === 0.25) return '0.25';\n                if (val === 0.75) return '0.75';\n                if (val === 1.25) return '1.25';\n                if (val === 1.75) return '1.75';\n                if (val === 2.25) return '2.25';\n                return val.toFixed(1);\n            }\n\n            function updatePositionDisplay() {\n                const val = parseFloat(positionSlider.value);\n                positionDisplay.textContent = val.toFixed(2);\n                numberSelect.value = String(findClosestCardValue(val));\n            }\n\n            function findClosestCardValue(val) {\n                let best = allCards[0];\n                let bestDist = Infinity;\n                allCards.forEach(c => {\n                    const dist = Math.abs(c.value - val);\n                    if (dist < bestDist) {\n                        bestDist = dist;\n                        best = c;\n                    }\n                });\n                return best.value;\n            }\n\n            function resetAll() {\n                placements = [];\n                updateCardPlacedStates();\n                drawCanvas();\n                canvasHint.classList.remove('fading');\n                positionSlider.value = 0.5;\n                numberSelect.value = '0.5';\n                updatePositionDisplay();\n                canvasWrap.style.boxShadow = '';\n            }\n\n            function placeFromControls() {\n                const selValue = parseFloat(numberSelect.value);\n                const posValue = parseFloat(positionSlider.value);\n                if (isNaN(selValue) || isNaN(posValue)) return;\n                const card = allCards.find(c => Math.abs(c.value - selValue) < 0.001);\n                if (!card) return;\n                const clampedPos = Math.max(NUMBER_LINE_MIN, Math.min(NUMBER_LINE_MAX, posValue));\n                const accuracy = Math.abs(clampedPos - card.value);\n                const existingIdx = placements.findIndex(p => p.cardId === card.id);\n                const placement = {\n                    cardId: card.id,\n                    cardLabel: card.label,\n                    cardValue: card.value,\n                    placedValue: clampedPos,\n                    accuracy: accuracy,\n                    timestamp: Date.now(),\n                };\n                if (existingIdx >= 0) {\n                    placements[existingIdx] = placement;\n                } else {\n                    placements.push(placement);\n                }\n                updateCardPlacedStates();\n                drawCanvas();\n                canvasHint.classList.add('fading');\n                if (accuracy < ACCURACY_THRESHOLD) flashCanvasBorder('success');\n                else if (accuracy < CLOSE_THRESHOLD) flashCanvasBorder('warning');\n                else flashCanvasBorder('error');\n                highlightCardInTray(card);\n            }\n\n            function applyPreset(presetCards) {\n                placements = [];\n                presetCards.forEach(pc => {\n                    const card = allCards.find(c => c.id === pc.cardId);\n                    if (!card) return;\n                    placements.push({\n                        cardId: card.id,\n                        cardLabel: card.label,\n                        cardValue: card.value,\n                        placedValue: pc.position,\n                        accuracy: Math.abs(pc.position - card.value),\n                        timestamp: Date.now(),\n                    });\n                });\n                updateCardPlacedStates();\n                drawCanvas();\n                canvasHint.classList.add('fading');\n                if (placements.length > 0) {\n                    const lastP = placements[placements.length - 1];\n                    positionSlider.value = lastP.placedValue;\n                    numberSelect.value = String(lastP.cardValue);\n                    updatePositionDisplay();\n                }\n            }\n\n            placeBtn.addEventListener('click', placeFromControls);\n            resetBtn.addEventListener('click', resetAll);\n\n            presetEquiv.addEventListener('click', () => {\n                applyPreset([\n                    { cardId: 'half-frac', position: 0.5 },\n                    { cardId: 'half-dec', position: 0.5 },\n                ]);\n            });\n            presetOrder.addEventListener('click', () => {\n                applyPreset([\n                    { cardId: 'quarter-frac', position: 0.25 },\n                    { cardId: 'half-frac', position: 0.5 },\n                    { cardId: 'threequarter-frac', position: 0.75 },\n                ]);\n            });\n            presetMixed.addEventListener('click', () => {\n                applyPreset([\n                    { cardId: 'zero', position: 0 },\n                    { cardId: 'quarter-dec', position: 0.25 },\n                    { cardId: 'third-frac', position: 1 / 3 },\n                    { cardId: 'half-frac', position: 0.5 },\n                    { cardId: 'twothird-frac', position: 2 / 3 },\n                    { cardId: 'threequarter-dec', position: 0.75 },\n                    { cardId: 'one', position: 1 },\n                    { cardId: 'onehalf-dec', position: 1.5 },\n                ]);\n            });\n\n            numberSelect.addEventListener('change', () => {\n                const val = parseFloat(numberSelect.value);\n                if (!isNaN(val)) {\n                    positionSlider.value = val;\n                    updatePositionDisplay();\n                    drawCanvas();\n                }\n            });\n            positionSlider.addEventListener('input', () => {\n                updatePositionDisplay();\n                drawCanvas();\n            });\n\n            document.addEventListener('keydown', function(e) {\n                if (e.key === 'r' || e.key === 'R') {\n                    if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT' && e.target.tagName !==\n                        'TEXTAREA') {\n                        e.preventDefault();\n                        resetAll();\n                    }\n                }\n                if (e.key === 'Enter' && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) {\n                    placeFromControls();\n                }\n            });\n\n            window.addEventListener('resize', () => {\n                resizeCanvas();\n            });\n\n            const resizeObserver = new ResizeObserver(() => {\n                resizeCanvas();\n            });\n            resizeObserver.observe(canvasWrap);\n\n            createCardElements();\n            resizeCanvas();\n            updatePositionDisplay();\n\n            window.addEventListener('message', function(event) {\n                const { type, target, state, content } = event.data;\n                switch (type) {\n                    case 'SET_WIDGET_STATE':\n                        if (state) {\n                            if (state.number !== undefined) {\n                                const nVal = parseFloat(state.number);\n                                if (!isNaN(nVal)) {\n                                    numberSelect.value = String(nVal);\n                                    positionSlider.value = nVal;\n                                    updatePositionDisplay();\n                                }\n                            }\n                            if (state.position !== undefined) {\n                                const pVal = parseFloat(state.position);\n                                if (!isNaN(pVal)) {\n                                    positionSlider.value = pVal;\n                                    updatePositionDisplay();\n                                }\n                            }\n                            drawCanvas();\n                        }\n                        break;\n                    case 'HIGHLIGHT_ELEMENT':\n                        const highlightEl = document.querySelector(target);\n                        if (highlightEl) {\n                            highlightEl.style.outline = '3px solid rgba(139,92,246,0.8)';\n                            highlightEl.style.outlineOffset = '4px';\n                            highlightEl.style.animation = 'pulse-highlight 2s infinite';\n                            setTimeout(() => {\n                                highlightEl.style.outline = '';\n                                highlightEl.style.animation = '';\n                            }, 3000);\n                        }\n                        break;\n                    case 'ANNOTATE_ELEMENT':\n                        const annotateEl = document.querySelector(target);\n                        if (annotateEl && content) {\n                            const rect = annotateEl.getBoundingClientRect();\n                            const tooltip = document.createElement('div');\n                            tooltip.className = 'teacher-annotation';\n                            tooltip.style.cssText =\n                                'position:fixed; top:' + (rect.top - 40) + 'px; left:' + rect.left +\n                                'px; background:rgba(139,92,246,0.95); color:white; padding:8px 12px; border-radius:8px; font-size:14px; z-index:1000; animation:fadeIn 0.3s; pointer-events:none;';\n                            tooltip.textContent = content;\n                            document.body.appendChild(tooltip);\n                            setTimeout(() => tooltip.remove(), 4000);\n                        }\n                        break;\n                    case 'REVEAL_ELEMENT':\n                        const revealEl = document.querySelector(target);\n                        if (revealEl) {\n                            revealEl.style.display = '';\n                            revealEl.style.opacity = '1';\n                        }\n                        break;\n                }\n            });\n\n            const animStyle = document.createElement('style');\n            animStyle.textContent =\n                '@keyframes pulse-highlight { 0%,100%{outline-color:rgba(139,92,246,0.8);} 50%{outline-color:rgba(139,92,246,0.4);} } @keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}';\n            document.head.appendChild(animStyle);\n\n            console.log('✅ Rational Numbers on the Number Line – Simulation Ready');\n            console.log('   Drag cards from the tray onto the number line');\n            console.log('   Use sliders and Place button for precise placement');\n            console.log('   Press R to reset | Presets demonstrate key concepts');\n        })();\n    </script>\n</body>\n</html>",
+        "widgetType": "simulation",
+        "widgetConfig": {
+          "type": "simulation",
+          "concept": "rational_numbers_number_line",
+          "description": "Drag rational numbers onto a number line to explore their positions and relative order. Observe that different representations like 1/2 and 0.5 occupy the same point.",
+          "variables": [
+            {
+              "name": "number",
+              "label": "Selected Number",
+              "options": [
+                "0",
+                "0.25",
+                "0.333",
+                "0.5",
+                "0.667",
+                "0.75",
+                "1",
+                "1.5",
+                "-0.5"
+              ],
+              "default": "0.5"
+            },
+            {
+              "name": "position",
+              "label": "Position on Line",
+              "min": -0.5,
+              "max": 2.5,
+              "default": 0.5,
+              "unit": ""
+            }
+          ],
+          "presets": [
+            {
+              "name": "Equivalent Forms",
+              "variables": {
+                "number": "0.5",
+                "position": 0.5
+              },
+              "description": "Shows 1/2 and 0.5 at the same position"
+            },
+            {
+              "name": "Order Fractions",
+              "variables": {
+                "number": "0.75",
+                "position": 0.75
+              },
+              "description": "Compare 1/4, 1/2, and 3/4"
+            },
+            {
+              "name": "Mixed Challenge",
+              "variables": {
+                "number": "0.333",
+                "position": 0.333
+              },
+              "description": "Mix of fractions and decimals"
+            }
+          ]
+        },
+        "teacherActions": [
+          {
+            "id": "intro",
+            "type": "speech",
+            "content": "Welcome! In this widget, you'll explore how fractions and decimals are placed on a number line. Drag the slider or choose a number to see where it belongs.",
+            "label": "Introduction"
+          },
+          {
+            "id": "highlight_number_selector",
+            "type": "highlight",
+            "target": "#number",
+            "content": "This dropdown lets you select a rational number, shown as a fraction or decimal.",
+            "label": "Number selector"
+          },
+          {
+            "id": "highlight_position_slider",
+            "type": "highlight",
+            "target": "#position-slider",
+            "content": "Use this slider to move the point along the number line. You can also drag the point directly.",
+            "label": "Position slider"
+          },
+          {
+            "id": "demo_equivalent_forms",
+            "type": "setState",
+            "state": {
+              "number": "0.5",
+              "position": 0.5
+            },
+            "content": "Let's set the number to 0.5. Notice the point is exactly halfway between 0 and 1. The label shows both 1/2 and 0.5 – they're the same value!",
+            "label": "Equivalent forms"
+          },
+          {
+            "id": "annotation_equivalent",
+            "type": "annotation",
+            "target": "#position-display",
+            "content": "1/2 and 0.5 share the same spot on the number line. That's because they represent the same quantity.",
+            "label": "Same point annotation"
+          },
+          {
+            "id": "demo_order_fractions",
+            "type": "setState",
+            "state": {
+              "number": "0.75",
+              "position": 0.75
+            },
+            "content": "Now let's try 0.75 (three-quarters). It sits to the right of 1/2, meaning it's larger. Numbers increase as you move right on the line.",
+            "label": "Order comparison"
+          },
+          {
+            "id": "explore_more",
+            "type": "speech",
+            "content": "Try other numbers from the dropdown or move the slider to different positions. What do you notice about negative numbers? How does 0.333 compare to 1/3?",
+            "label": "Encourage exploration"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "action_f3coSzoh",
+          "title": "Introduction",
+          "type": "speech",
+          "text": "Welcome! In this widget, you'll explore how fractions and decimals are placed on a number line. Drag the slider or choose a number to see where it belongs."
+        },
+        {
+          "id": "action_y6dNLlqo",
+          "title": "Number selector",
+          "type": "widget_highlight",
+          "target": "#number"
+        },
+        {
+          "id": "action_y6dNLlqo_speech",
+          "type": "speech",
+          "text": "This dropdown lets you select a rational number, shown as a fraction or decimal.",
+          "title": "Number selector"
+        },
+        {
+          "id": "action_o5K1hIrM",
+          "title": "Position slider",
+          "type": "widget_highlight",
+          "target": "#position-slider"
+        },
+        {
+          "id": "action_o5K1hIrM_speech",
+          "type": "speech",
+          "text": "Use this slider to move the point along the number line. You can also drag the point directly.",
+          "title": "Position slider"
+        },
+        {
+          "id": "action_m-1s-QZ7",
+          "title": "Equivalent forms",
+          "type": "widget_setState",
+          "state": {
+            "number": "0.5",
+            "position": 0.5
+          }
+        },
+        {
+          "id": "action_m-1s-QZ7_speech",
+          "type": "speech",
+          "text": "Let's set the number to 0.5. Notice the point is exactly halfway between 0 and 1. The label shows both 1/2 and 0.5 – they're the same value!",
+          "title": "Equivalent forms"
+        },
+        {
+          "id": "action_lp_48392",
+          "title": "Same point annotation",
+          "type": "widget_annotation",
+          "target": "#position-display"
+        },
+        {
+          "id": "action_lp_48392_speech",
+          "type": "speech",
+          "text": "1/2 and 0.5 share the same spot on the number line. That's because they represent the same quantity.",
+          "title": "Same point annotation"
+        },
+        {
+          "id": "action_IbgiAfiH",
+          "title": "Order comparison",
+          "type": "widget_setState",
+          "state": {
+            "number": "0.75",
+            "position": 0.75
+          }
+        },
+        {
+          "id": "action_IbgiAfiH_speech",
+          "type": "speech",
+          "text": "Now let's try 0.75 (three-quarters). It sits to the right of 1/2, meaning it's larger. Numbers increase as you move right on the line.",
+          "title": "Order comparison"
+        },
+        {
+          "id": "action_VKq7VveA",
+          "title": "Encourage exploration",
+          "type": "speech",
+          "text": "Try other numbers from the dropdown or move the slider to different positions. What do you notice about negative numbers? How does 0.333 compare to 1/3?"
+        }
+      ],
+      "createdAt": 1782683574932,
+      "updatedAt": 1782683574932
+    },
+    {
+      "id": "scene_OJGkYHCvOp",
+      "stageId": "-NtCAjwQyh",
+      "type": "slide",
+      "title": "Operations with Rational Numbers",
+      "order": 4,
+      "content": {
+        "type": "slide",
+        "canvas": {
+          "id": "NvkGWCV4T7icb2totwPOS",
+          "viewportSize": 1000,
+          "viewportRatio": 0.5625,
+          "theme": {
+            "backgroundColor": "#ffffff",
+            "themeColors": [
+              "#5b9bd5",
+              "#ed7d31",
+              "#a5a5a5",
+              "#ffc000",
+              "#4472c4"
+            ],
+            "fontColor": "#333333",
+            "fontName": "Microsoft YaHei",
+            "outline": {
+              "color": "#d14424",
+              "width": 2,
+              "style": "solid"
+            },
+            "shadow": {
+              "h": 0,
+              "v": 0,
+              "blur": 10,
+              "color": "#000000"
+            }
+          },
+          "elements": [
+            {
+              "id": "text__deEIH-L",
+              "type": "text",
+              "left": 60,
+              "top": 50,
+              "width": 880,
+              "height": 70,
+              "content": "<p style=\"font-size:32px; text-align:center; font-weight:bold;\">Operations with Rational Numbers</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "text_-x23utzP",
+              "type": "text",
+              "left": 60,
+              "top": 130,
+              "width": 880,
+              "height": 58,
+              "content": "<p style=\"font-size:24px; text-align:center;\">Rules &amp; Examples</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#555555",
+              "rotate": 0
+            },
+            {
+              "id": "shape_je25cz1c",
+              "type": "shape",
+              "left": 60,
+              "top": 200,
+              "width": 280,
+              "height": 286,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#deeaf6",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_2dix0GIp",
+              "type": "text",
+              "left": 80,
+              "top": 220,
+              "width": 240,
+              "height": 52,
+              "content": "<p style=\"font-size:20px; text-align:center; font-weight:bold;\">Addition &amp; Subtraction</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "text_LafKe8aq",
+              "type": "text",
+              "left": 80,
+              "top": 282,
+              "width": 240,
+              "height": 64,
+              "content": "<p style=\"font-size:14px; text-align:center;\">Find LCD, then combine numerators.</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "latex_JqkNh5fG",
+              "type": "latex",
+              "left": 80,
+              "top": 356,
+              "width": 240,
+              "height": 100,
+              "latex": "\\frac{1}{4} + \\frac{2}{3} \\\\ = \\frac{3}{12} + \\frac{8}{12} \\\\ = \\frac{11}{12}",
+              "color": "#000000",
+              "align": "center",
+              "html": "<span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:2.0074em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3214em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">4</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">1</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:2.0074em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3214em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">3</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">2</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span></span><span class=\"mspace newline\"></span><span class=\"base\"><span class=\"strut\" style=\"height:0.3669em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:2.0074em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3214em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">12</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">3</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">+</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:2.0074em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3214em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">12</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">8</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span></span><span class=\"mspace newline\"></span><span class=\"base\"><span class=\"strut\" style=\"height:0.3669em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:2.0074em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3214em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">12</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">11</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span></span></span></span></span>",
+              "fixedRatio": true,
+              "rotate": 0
+            },
+            {
+              "id": "shape_5yovuAsJ",
+              "type": "shape",
+              "left": 360,
+              "top": 200,
+              "width": 280,
+              "height": 286,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#e2f0d9",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_L4JKVkHs",
+              "type": "text",
+              "left": 380,
+              "top": 220,
+              "width": 240,
+              "height": 52,
+              "content": "<p style=\"font-size:20px; text-align:center; font-weight:bold;\">Multiplication</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "text_6MYcQPFT",
+              "type": "text",
+              "left": 380,
+              "top": 282,
+              "width": 240,
+              "height": 64,
+              "content": "<p style=\"font-size:14px; text-align:center;\">Multiply tops &amp; bottoms.</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "latex_F5MC83zS",
+              "type": "latex",
+              "left": 380,
+              "top": 356,
+              "width": 240,
+              "height": 100,
+              "latex": "\\frac{2}{5} \\times \\frac{3}{4} \\\\ = \\frac{6}{20} \\\\ = \\frac{3}{10}",
+              "color": "#000000",
+              "align": "center",
+              "html": "<span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:2.0074em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3214em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">5</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">2</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:2.0074em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3214em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">4</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">3</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span></span><span class=\"mspace newline\"></span><span class=\"base\"><span class=\"strut\" style=\"height:0.3669em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:2.0074em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3214em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">20</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">6</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span></span><span class=\"mspace newline\"></span><span class=\"base\"><span class=\"strut\" style=\"height:0.3669em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:2.0074em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3214em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">10</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">3</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span></span></span></span></span>",
+              "fixedRatio": true,
+              "rotate": 0
+            },
+            {
+              "id": "shape_o5M7Z9UQ",
+              "type": "shape",
+              "left": 660,
+              "top": 200,
+              "width": 280,
+              "height": 286,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#fde4d0",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "text_ucYiEkNm",
+              "type": "text",
+              "left": 680,
+              "top": 220,
+              "width": 240,
+              "height": 52,
+              "content": "<p style=\"font-size:20px; text-align:center; font-weight:bold;\">Division</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "text_NzCZqfLu",
+              "type": "text",
+              "left": 680,
+              "top": 282,
+              "width": 240,
+              "height": 64,
+              "content": "<p style=\"font-size:14px; text-align:center;\">Multiply by the reciprocal.</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "latex_YVjMZnwH",
+              "type": "latex",
+              "left": 680,
+              "top": 356,
+              "width": 240,
+              "height": 100,
+              "latex": "\\frac{3}{7} \\div \\frac{5}{9} \\\\ = \\frac{3}{7} \\times \\frac{9}{5} \\\\ = \\frac{27}{35}",
+              "color": "#000000",
+              "align": "center",
+              "html": "<span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"base\"><span class=\"strut\" style=\"height:2.0074em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3214em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">7</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">3</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">÷</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:2.0074em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3214em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">9</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">5</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span></span><span class=\"mspace newline\"></span><span class=\"base\"><span class=\"strut\" style=\"height:0.3669em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:2.0074em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3214em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">7</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">3</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span><span class=\"mbin\">×</span><span class=\"mspace\" style=\"margin-right:0.2222em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:2.0074em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3214em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">5</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">9</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span></span><span class=\"mspace newline\"></span><span class=\"base\"><span class=\"strut\" style=\"height:0.3669em;\"></span><span class=\"mrel\">=</span><span class=\"mspace\" style=\"margin-right:0.2778em;\"></span></span><span class=\"base\"><span class=\"strut\" style=\"height:2.0074em;vertical-align:-0.686em;\"></span><span class=\"mord\"><span class=\"mopen nulldelimiter\"></span><span class=\"mfrac\"><span class=\"vlist-t vlist-t2\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:1.3214em;\"><span style=\"top:-2.314em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">35</span></span></span><span style=\"top:-3.23em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"frac-line\" style=\"border-bottom-width:0.04em;\"></span></span><span style=\"top:-3.677em;\"><span class=\"pstrut\" style=\"height:3em;\"></span><span class=\"mord\"><span class=\"mord\">27</span></span></span></span><span class=\"vlist-s\">​</span></span><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.686em;\"><span></span></span></span></span></span><span class=\"mclose nulldelimiter\"></span></span></span></span></span></span>",
+              "fixedRatio": true,
+              "rotate": 0
+            }
+          ],
+          "background": {
+            "type": "solid",
+            "color": "#ffffff"
+          }
+        }
+      },
+      "actions": [
+        {
+          "id": "action_c4Wbl1oP",
+          "type": "spotlight",
+          "elementId": "text__deEIH-L"
+        },
+        {
+          "id": "action_t8jSXCI6",
+          "type": "speech",
+          "text": "Now, let's explore how to add, subtract, multiply, and divide rational numbers. We'll break each operation down with clear rules and examples."
+        },
+        {
+          "id": "action_I2hpSdjM",
+          "type": "spotlight",
+          "elementId": "text_2dix0GIp"
+        },
+        {
+          "id": "action_740K4IID",
+          "type": "speech",
+          "text": "For addition and subtraction, we need a common denominator. Find the least common denominator (LCD), then add or subtract the numerators while keeping the denominator. Example: one-fourth plus two-thirds. LCD of 4 and 3 is 12. So one-fourth becomes three-twelfths, two-thirds becomes eight-twelfths. Add to get eleven-twelfths."
+        },
+        {
+          "id": "action_L2Hs-mO1",
+          "type": "spotlight",
+          "elementId": "text_6MYcQPFT"
+        },
+        {
+          "id": "action_9Wdk4uj0",
+          "type": "speech",
+          "text": "Multiplication is simpler: just multiply the numerators together and the denominators together. For example, two-fifths times three-fourths equals two times three over five times four, which is six-twentieths, and we simplify to three-tenths."
+        },
+        {
+          "id": "action_Z9htLSbB",
+          "type": "spotlight",
+          "elementId": "text_NzCZqfLu"
+        },
+        {
+          "id": "action_BgFs7xQY",
+          "type": "speech",
+          "text": "Division: we multiply the first fraction by the reciprocal of the second. So three-sevenths divided by five-ninths becomes three-sevenths times nine-fifths. Multiply: three times nine is 27, seven times five is 35. So the answer is twenty-seven thirty-fifths."
+        },
+        {
+          "id": "action_9OA_OZqe",
+          "type": "speech",
+          "text": "To summarize: for addition and subtraction, find a common denominator; multiplication, multiply straight across; division, multiply by the reciprocal. Practice these steps, and you'll handle any rational number operation with confidence."
+        }
+      ],
+      "createdAt": 1782683664443,
+      "updatedAt": 1782683664443
+    },
+    {
+      "id": "scene_y4cuF5qPgE",
+      "stageId": "-NtCAjwQyh",
+      "type": "slide",
+      "title": "Word Problems",
+      "order": 5,
+      "content": {
+        "type": "slide",
+        "canvas": {
+          "id": "d64boGZLbHYsXFHZjyW3W",
+          "viewportSize": 1000,
+          "viewportRatio": 0.5625,
+          "theme": {
+            "backgroundColor": "#ffffff",
+            "themeColors": [
+              "#5b9bd5",
+              "#ed7d31",
+              "#a5a5a5",
+              "#ffc000",
+              "#4472c4"
+            ],
+            "fontColor": "#333333",
+            "fontName": "Microsoft YaHei",
+            "outline": {
+              "color": "#d14424",
+              "width": 2,
+              "style": "solid"
+            },
+            "shadow": {
+              "h": 0,
+              "v": 0,
+              "blur": 10,
+              "color": "#000000"
+            }
+          },
+          "elements": [
+            {
+              "id": "shape_M8ucVC9Z",
+              "type": "shape",
+              "left": 70,
+              "top": 166,
+              "width": 860,
+              "height": 3,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#5b9bd5",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "shape_9uyUze_C",
+              "type": "shape",
+              "left": 60,
+              "top": 230,
+              "width": 270,
+              "height": 116,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#DBEAFE",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "shape_2ut2xRkZ",
+              "type": "shape",
+              "left": 360,
+              "top": 230,
+              "width": 270,
+              "height": 116,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#DCFCE7",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "shape_5iGL-yKz",
+              "type": "shape",
+              "left": 660,
+              "top": 230,
+              "width": 270,
+              "height": 116,
+              "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+              "viewBox": [
+                1,
+                1
+              ],
+              "fill": "#FEF3C7",
+              "fixedRatio": false,
+              "rotate": 0
+            },
+            {
+              "id": "line_uPz9X6Jt",
+              "type": "line",
+              "left": 330,
+              "top": 288,
+              "width": 3,
+              "start": [
+                0,
+                0
+              ],
+              "end": [
+                25,
+                0
+              ],
+              "style": "solid",
+              "color": "#5b9bd5",
+              "points": [
+                "",
+                "arrow"
+              ],
+              "rotate": 0
+            },
+            {
+              "id": "line_jpUkLimO",
+              "type": "line",
+              "left": 630,
+              "top": 288,
+              "width": 3,
+              "start": [
+                0,
+                0
+              ],
+              "end": [
+                25,
+                0
+              ],
+              "style": "solid",
+              "color": "#5b9bd5",
+              "points": [
+                "",
+                ""
+              ],
+              "rotate": 0
+            },
+            {
+              "id": "text_nddhUAcZ",
+              "type": "text",
+              "left": 60,
+              "top": 80,
+              "width": 880,
+              "height": 76,
+              "content": "<p style=\"font-size:32px;text-align:center;\"><strong>Word Problems</strong></p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#333333",
+              "rotate": 0
+            },
+            {
+              "id": "text_pKvzbeR0",
+              "type": "text",
+              "left": 60,
+              "top": 176,
+              "width": 880,
+              "height": 49,
+              "content": "<p style=\"font-size:18px;text-align:center;\">Apply rational number operations to real-life problems</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#555555",
+              "rotate": 0
+            },
+            {
+              "id": "text_n-bvX5KV",
+              "type": "text",
+              "left": 80,
+              "top": 250,
+              "width": 230,
+              "height": 76,
+              "content": "<p style=\"font-size:18px;\"><strong>Step 1: Read & Identify</strong></p><p style=\"font-size:16px;\">Decide which operation(s) to use.</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#1e40af",
+              "rotate": 0
+            },
+            {
+              "id": "text_Xoo58IEd",
+              "type": "text",
+              "left": 380,
+              "top": 250,
+              "width": 230,
+              "height": 76,
+              "content": "<p style=\"font-size:18px;\"><strong>Step 2: Translate</strong></p><p style=\"font-size:16px;\">Write a math expression from the words.</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#166534",
+              "rotate": 0
+            },
+            {
+              "id": "text_nxHVDjsF",
+              "type": "text",
+              "left": 680,
+              "top": 250,
+              "width": 230,
+              "height": 76,
+              "content": "<p style=\"font-size:18px;\"><strong>Step 3: Solve & Interpret</strong></p><p style=\"font-size:16px;\">Solve and check the answer in context.</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#92400e",
+              "rotate": 0
+            },
+            {
+              "id": "text_B3Q-i38b",
+              "type": "text",
+              "left": 60,
+              "top": 390,
+              "width": 880,
+              "height": 43,
+              "content": "<p style=\"font-size:14px;text-align:center;\">Real-life contexts: cooking, sharing, budgeting</p>",
+              "defaultFontName": "Microsoft YaHei",
+              "defaultColor": "#777777",
+              "rotate": 0
+            }
+          ],
+          "background": {
+            "type": "solid",
+            "color": "#ffffff"
+          }
+        }
+      },
+      "actions": [
+        {
+          "id": "action_pwc5qht4",
+          "type": "spotlight",
+          "elementId": "text_nddhUAcZ"
+        },
+        {
+          "id": "action_PbYkNj1n",
+          "type": "speech",
+          "text": "Now let's apply what we've learned about rational numbers to word problems. These are real-life situations where we need to decide which operations to use."
+        },
+        {
+          "id": "action_ELoOq32r",
+          "type": "spotlight",
+          "elementId": "text_pKvzbeR0"
+        },
+        {
+          "id": "action_GIVNF2Tq",
+          "type": "speech",
+          "text": "We'll follow a three-step approach: read and identify, translate into math, and solve and interpret. This builds mathematical modelling skills."
+        },
+        {
+          "id": "action_5baml9uI",
+          "type": "spotlight",
+          "elementId": "text_n-bvX5KV"
+        },
+        {
+          "id": "action_RqKGhTif",
+          "type": "speech",
+          "text": "Step 1: Read the problem carefully and figure out which operations are needed—addition, subtraction, multiplication, or division—and with what numbers."
+        },
+        {
+          "id": "action_Uaxl1Npv",
+          "type": "spotlight",
+          "elementId": "text_Xoo58IEd"
+        },
+        {
+          "id": "action_EYw69wgp",
+          "type": "speech",
+          "text": "Step 2: Translate the words into a mathematical expression. For example, 'half a pizza per person' becomes division by 2."
+        },
+        {
+          "id": "action_ZFLGcIwF",
+          "type": "spotlight",
+          "elementId": "text_nxHVDjsF"
+        },
+        {
+          "id": "action_RVnFfNtE",
+          "type": "speech",
+          "text": "Step 3: Solve the expression and then interpret the result back in the context. Does the answer make sense in the real world?"
+        },
+        {
+          "id": "action_XowUFMNd",
+          "type": "laser",
+          "elementId": "text_B3Q-i38b"
+        },
+        {
+          "id": "action_b9rrvpvB",
+          "type": "speech",
+          "text": "Think about everyday situations like cooking, sharing, or budgeting—all of these use rational number operations. Keep these steps in mind as you tackle problems."
+        }
+      ],
+      "createdAt": 1782683708673,
+      "updatedAt": 1782683708673
+    },
+    {
+      "id": "scene_ZDOI1783pu",
+      "stageId": "-NtCAjwQyh",
+      "type": "quiz",
+      "title": "Check Your Understanding",
+      "order": 6,
+      "content": {
+        "type": "quiz",
+        "questions": [
+          {
+            "id": "q1",
+            "type": "single",
+            "question": "Which of the following numbers is a rational number?",
+            "options": [
+              {
+                "value": "A",
+                "label": "0.101001000... (a non-repeating, non-terminating decimal)"
+              },
+              {
+                "value": "B",
+                "label": "0.333... (a repeating decimal)"
+              },
+              {
+                "value": "C",
+                "label": "Square root of 2"
+              },
+              {
+                "value": "D",
+                "label": "Pi (π)"
+              }
+            ],
+            "answer": [
+              "B"
+            ],
+            "analysis": "A rational number can be expressed as a fraction of two integers. 0.333... equals 1/3, so it is rational. 0.101001000... does not repeat and is not rational. Square root of 2 and pi are well-known irrational numbers.",
+            "points": 10,
+            "hasAnswer": true
+          },
+          {
+            "id": "q2",
+            "type": "multiple",
+            "question": "Which of the following statements about rational numbers are true? (Select all that apply.)",
+            "options": [
+              {
+                "value": "A",
+                "label": "The product of any two rational numbers is always a rational number."
+              },
+              {
+                "value": "B",
+                "label": "The sum of any two rational numbers is always a rational number."
+              },
+              {
+                "value": "C",
+                "label": "The quotient of any two rational numbers is always a rational number."
+              },
+              {
+                "value": "D",
+                "label": "The difference of any two rational numbers is always a rational number."
+              }
+            ],
+            "answer": [
+              "A",
+              "B",
+              "D"
+            ],
+            "analysis": "Rational numbers are closed under addition, subtraction, and multiplication. Therefore A, B, and D are true. Statement C is false because division by zero is undefined, and zero is a rational number (0/1); thus 'any two' can include denominator zero, which does not produce a rational number.",
+            "points": 15,
+            "hasAnswer": true
+          },
+          {
+            "id": "q3",
+            "type": "single",
+            "question": "Calculate: negative two-thirds plus five-sixths.",
+            "options": [
+              {
+                "value": "A",
+                "label": "1/6"
+              },
+              {
+                "value": "B",
+                "label": "1/2"
+              },
+              {
+                "value": "C",
+                "label": "1/3"
+              },
+              {
+                "value": "D",
+                "label": "-1/6"
+              }
+            ],
+            "answer": [
+              "A"
+            ],
+            "analysis": "Write -2/3 as -4/6. Then (-4/6) + (5/6) = 1/6.",
+            "points": 10,
+            "hasAnswer": true
+          },
+          {
+            "id": "q4",
+            "type": "multiple",
+            "question": "Which of the following are equivalent to three-fourths? (Select all that apply.)",
+            "options": [
+              {
+                "value": "A",
+                "label": "6/8"
+              },
+              {
+                "value": "B",
+                "label": "9/12"
+              },
+              {
+                "value": "C",
+                "label": "15/20"
+              },
+              {
+                "value": "D",
+                "label": "0.75"
+              }
+            ],
+            "answer": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            "analysis": "All options represent the same rational number. 6/8, 9/12, and 15/20 simplify to 3/4, and 0.75 is the decimal form of 3/4.",
+            "points": 15,
+            "hasAnswer": true
+          },
+          {
+            "id": "q5",
+            "type": "short_answer",
+            "question": "A baker uses 2 and one-fourth cups of flour for one batch of bread. He wants to make 3 and one-third batches. How much flour does he need? Show your work and explain your steps.",
+            "commentPrompt": "Grading rubric:\n(1) Correctly convert mixed numbers (2 1/4 and 3 1/3) to improper fractions – 30%\n(2) Multiply the improper fractions correctly – 40%\n(3) Simplify the product and express it as a mixed number or decimal in simplest form – 30%",
+            "analysis": "Reference answer: 2 1/4 = 9/4, 3 1/3 = 10/3. Multiply: (9/4) × (10/3) = 90/12. Simplify 90/12 by dividing numerator and denominator by 6 to get 15/2, which equals 7 1/2 cups.",
+            "points": 20,
+            "hasAnswer": false
+          }
+        ]
+      },
+      "actions": [
+        {
+          "id": "action_HsQm1L8O",
+          "type": "speech",
+          "text": "Now that we've covered rational numbers, let's check your understanding with a short quiz."
+        },
+        {
+          "id": "action_Q_Y816HT",
+          "type": "speech",
+          "text": "As you work through the questions, remember: a rational number is any number that can be written as a fraction a/b where a and b are integers and b isn't zero. Repeating decimals like 0.333... are rational, but non-repeating, non-terminating decimals are not."
+        },
+        {
+          "id": "action_iQYlgoG1",
+          "type": "speech",
+          "text": "Take your time on the word problem. Break it down step by step—convert mixed numbers to improper fractions, multiply, and simplify."
+        },
+        {
+          "id": "action_CzUgcw31",
+          "type": "speech",
+          "text": "Well done! In the multiple-choice about properties, note that the quotient of two rational numbers is not always rational if the divisor is zero, so closure under division requires a non-zero divisor. For the baker problem, you multiply 9/4 by 10/3 to get 90/12, which simplifies to 7 1/2 cups."
+        },
+        {
+          "id": "action_6jKsmTZ4",
+          "type": "discussion",
+          "topic": "Where else in daily life do we use fractions and rational numbers? Can you think of a situation that requires multiplying or dividing fractions?",
+          "prompt": "Share a real-life example and describe how you'd solve it using rational number operations.",
+          "agentId": "default-4"
+        }
+      ],
+      "createdAt": 1782683747915,
+      "updatedAt": 1782683747915
+    }
+  ],
+  "scenesCount": 6,
+  "createdAt": "2026-06-28T21:55:47.915Z"
+}
