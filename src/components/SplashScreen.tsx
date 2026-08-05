@@ -3,34 +3,21 @@ import { motion, AnimatePresence } from 'motion/react';
 
 interface SplashScreenProps {
   onFinished?: () => void;
-  /** If true, splash stays visible (e.g. still loading auth). If false, begins exit animation. */
   isLoading?: boolean;
 }
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinished, isLoading = true }) => {
   const [visible, setVisible] = useState(true);
-  const [progress, setProgress] = useState(0);
 
-  // Simulate progress bar while loading
   useEffect(() => {
     if (!isLoading) {
-      // When loading finishes, quickly fill to 100% then exit
-      setProgress(100);
-      const timer = setTimeout(() => {
+      // Quick fade out
+      const t = setTimeout(() => {
         setVisible(false);
-        setTimeout(() => onFinished?.(), 200); // Wait for exit animation
-      }, 150);
-      return () => clearTimeout(timer);
+        setTimeout(() => onFinished?.(), 400);
+      }, 300);
+      return () => clearTimeout(t);
     }
-
-    // Smooth progress simulation
-    const interval = setInterval(() => {
-      setProgress(prev => {
-        if (prev >= 90) return prev; // Cap at 90% until actually loaded
-        return prev + Math.random() * 15;
-      });
-    }, 80);
-    return () => clearInterval(interval);
   }, [isLoading, onFinished]);
 
   return (

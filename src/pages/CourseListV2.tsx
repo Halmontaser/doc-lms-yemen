@@ -1,24 +1,22 @@
 import React from 'react';
-import { CourseListPage } from '@courseviewer/pages/CourseListPage';
-import { CourseViewerPage } from '@courseviewer/pages/CourseViewerPage';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Routes, Route, useNavigate } from 'react-router-dom';
+import { CourseList } from '../components/CourseList';
+import { CourseViewer } from '../components/CourseViewer';
 
+/**
+ * CourseListV2 — reuses the existing CourseList and CourseViewer.
+ * When the viewer detects activity_data on a lesson, it renders
+ * the LessonActivityViewer automatically.
+ */
 export const CourseListV2: React.FC = () => {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const courseUrl = searchParams.get('url');
 
-  // If ?url= param exists, show the course viewer
-  if (courseUrl) {
-    return <CourseViewerPage />;
-  }
-
-  // Otherwise show the course list
   return (
-    <CourseListPage 
-      onSelectCourse={(courseUrl) => {
-        navigate(`/courses-v2?url=${encodeURIComponent(courseUrl)}`);
-      }} 
-    />
+    <Routes>
+      <Route path="/" element={<CourseList />} />
+      <Route path="/:courseSlug/*" element={
+        <CourseViewer onBack={() => navigate('/courses-v2')} />
+      } />
+    </Routes>
   );
 };
