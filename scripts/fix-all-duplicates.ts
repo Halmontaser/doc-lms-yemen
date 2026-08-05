@@ -93,7 +93,7 @@ async function main() {
 
     // Final: re-index order_index to match unit number, set clean title
     const { data: final } = await supabase.from('modules')
-      .select('id,title,slug')
+      .select('id,title,slug,order_index')
       .eq('sub_course_id', sub.id)
       .order('order_index');
 

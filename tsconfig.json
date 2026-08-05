@@ -18,6 +18,9 @@
     "paths": {
       "@/*": [
         "./*"
+      ],
+      "@courseviewer/*": [
+        "D:/projects/courseviewer/src/*"
       ]
     },
     "allowImportingTsExtensions": true,

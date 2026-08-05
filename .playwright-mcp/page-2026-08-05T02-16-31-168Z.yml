@@ -1,0 +1,28 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e9] [cursor=pointer]:
+      - heading "مستعرض المناهج التفاعلي V2.0" [level=1] [ref=e10]:
+        - text: مستعرض المناهج التفاعلي
+        - generic [ref=e11]: V2.0
+      - paragraph [ref=e12]: المنصة التعليمية الشاملة المدمجة بالذكاء الاصطناعي
+    - generic [ref=e13]:
+      - button "الفصل الأول" [ref=e14]
+      - button "الفصل الثاني" [ref=e16]
+    - generic [ref=e18]:
+      - button "المناهج" [ref=e19]
+      - button "DeepTutor" [ref=e23]
+    - generic [ref=e33]:
+      - generic [ref=e34]:
+        - generic [ref=e35]: "0"
+        - generic [ref=e38]: •
+        - generic [ref=e39]: 0 XP
+      - generic [ref=e46]:
+        - button "طالب" [ref=e47]
+        - button "معلم" [ref=e52]
+  - main [ref=e58]:
+    - generic [ref=e59]:
+      - textbox "ابحث في المناهج..." [ref=e61]
+      - generic [ref=e62]:
+        - button "تصفية" [ref=e63]
+        - button "CSV" [ref=e67]
+    - paragraph [ref=e74]: جاري تحميل المناهج...

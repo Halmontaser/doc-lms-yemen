@@ -25,11 +25,14 @@ import {
   Layers,
   Info,
   Play,
-  ClipboardCheck
+  ClipboardCheck,
+  Sparkles
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation, Routes, Route, Navigate } from 'react-router-dom';
 import { CourseList } from '../components/CourseList';
+import { CourseListV2 } from './CourseListV2';
+import { DeepTutorPage } from './DeepTutorPage';
 import { MemberList } from '../components/MemberList';
 import { ProgressTracker } from '../components/ProgressTracker';
 import { ParentDashboard } from '../components/ParentDashboard';
@@ -78,6 +81,8 @@ export const Dashboard: React.FC = () => {
   // Determine active tab from URL
   const getActiveTab = () => {
     const path = location.pathname;
+    if (path.startsWith('/deeptutor')) return 'deeptutor';
+    if (path.startsWith('/courses-v2')) return 'courses-v2';
     if (path.startsWith('/courses')) return 'courses';
     if (path.startsWith('/my-courses')) return 'my-courses';
     if (path.startsWith('/members')) return 'members';
@@ -288,6 +293,18 @@ export const Dashboard: React.FC = () => {
                 label="المواد الدراسية" 
                 active={activeTab === 'courses'} 
                 onClick={() => handleTabChange('courses')}
+              />
+              <SidebarItem 
+                icon={Sparkles} 
+                label="المناهج V2 (الجديدة)" 
+                active={activeTab === 'courses-v2'} 
+                onClick={() => handleTabChange('courses-v2')}
+              />
+              <SidebarItem 
+                icon={Zap} 
+                label="المعلم الذكي DeepTutor" 
+                active={activeTab === 'deeptutor'} 
+                onClick={() => handleTabChange('deeptutor')}
               />
               <SidebarItem 
                 icon={GraduationCap} 
@@ -612,6 +629,8 @@ export const Dashboard: React.FC = () => {
             <Route path="/schools" element={<SchoolManagement />} />
             <Route path="/school-settings" element={<SchoolSettings />} />
             <Route path="/courses/*" element={<CourseList />} />
+            <Route path="/courses-v2/*" element={<CourseListV2 />} />
+            <Route path="/deeptutor/*" element={<DeepTutorPage />} />
             <Route path="/my-courses/*" element={<CourseList onlyEnrolled />} />
             <Route path="/simulators" element={<SimulatorLab />} />
             <Route path="/members" element={<MemberList />} />

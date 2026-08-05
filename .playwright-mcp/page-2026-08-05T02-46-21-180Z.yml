@@ -1,0 +1,11 @@
+- generic [active] [ref=f1e1]:
+  - generic [ref=f1e2]:
+    - img "Logo" [ref=f1e5]
+    - generic [ref=f1e6]:
+      - heading "المنهج التفاعلي الذكي" [level=1] [ref=f1e7]
+      - paragraph [ref=f1e8]: Smart Interactive Curriculum
+  - generic [ref=f1e13]:
+    - heading "Something went wrong" [level=2] [ref=f1e17]
+    - paragraph [ref=f1e18]: An unexpected error occurred. We've been notified and are looking into it.
+    - button "Reload Application" [ref=f1e19]
+    - paragraph [ref=f1e26]: "ReferenceError: CourseViewerPage is not defined"

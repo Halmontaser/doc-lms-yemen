@@ -174,8 +174,8 @@ export const SocialHub: React.FC = () => {
     setLoading(true);
     try {
       let query = supabase
-        .from('post_details')
-        .select('*')
+        .from('posts')
+        .select('*, profiles:user_id(full_name, avatar_url)')
         .order('created_at', { ascending: false });
 
       if (activeTab === 'resources') {
@@ -184,17 +184,26 @@ export const SocialHub: React.FC = () => {
         query = query.eq('type', 'news');
       }
 
-      // Filter by tenant if not Global
       if (activeTenant && activeTenant.slug !== 'general') {
         query = query.eq('tenant_id', activeTenant.id);
       }
 
-      const { data, error } = await query.limit(30);
+      let { data, error } = await query.limit(30);
 
-      if (error) throw error;
+      if (error) {
+        // Table or view doesn't exist in Supabase schema yet, handle gracefully
+        if (error.code === 'PGRST205' || error.message?.includes('posts') || error.message?.includes('post_details')) {
+          setPosts([]);
+          return;
+        }
+        console.warn('Posts query notice:', error.message);
+        setPosts([]);
+        return;
+      }
       setPosts(data || []);
     } catch (err) {
-      console.error('Error fetching posts:', err);
+      console.warn('Posts table or view not yet initialized:', err);
+      setPosts([]);
     } finally {
       setLoading(false);
     }

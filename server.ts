@@ -2775,7 +2775,7 @@ async function startServer() {
     } catch (_e) {}
   }, 100);
 
-  app.get('/api/courses', (req: any, res: any) => {
+  app.get('/api/courses2', (req: any, res: any) => {
     try {
       if (cachedCoursesData && cachedCoursesData.length > 0) {
         return res.json(cachedCoursesData);
@@ -2806,7 +2806,7 @@ async function startServer() {
       const files = fs.readdirSync(finalJsonDir);
       const finalFiles = files.filter(f => f.endsWith('_final.json'));
       
-      const coursesData = finalFiles.map(filename => {
+      const rawCoursesData = finalFiles.map(filename => {
         const filepath = path.join(finalJsonDir, filename);
         try {
           const data = JSON.parse(fs.readFileSync(filepath, 'utf8'));
@@ -2849,6 +2849,7 @@ async function startServer() {
             grade: data.grade,
             part: partVal || 1,
             subject_code: data.subject_code,
+            parent_subject_code: data.parent_subject_code || null,
             units_count: units.length,
             lessons_count,
             features: {
@@ -2865,9 +2866,63 @@ async function startServer() {
           return null;
         }
       }).filter(Boolean);
+      
+      const masterCoursesMap = new Map();
+      const standaloneCourses: any[] = [];
+      
+      rawCoursesData.forEach((course: any) => {
+        if (course.parent_subject_code && course.parent_subject_code !== "") {
+          if (!masterCoursesMap.has(course.parent_subject_code)) {
+            masterCoursesMap.set(course.parent_subject_code, {
+              id: course.parent_subject_code,
+              filename: course.filename, 
+              title: "التربية الإسلامية", 
+              subject: course.parent_subject_code,
+              grade: course.grade,
+              part: course.part,
+              subject_code: course.parent_subject_code,
+              is_master: true,
+              units_count: course.units_count,
+              lessons_count: course.lessons_count,
+              features: { ...course.features },
+              subcourses: [course]
+            });
+          } else {
+            const master = masterCoursesMap.get(course.parent_subject_code);
+            master.units_count += course.units_count;
+            master.lessons_count += course.lessons_count;
+            master.subcourses.push(course);
+            // OR features
+            for (const key in course.features) {
+              master.features[key] = master.features[key] || course.features[key];
+            }
+          }
+        } else {
+          standaloneCourses.push(course);
+        }
+      });
+      
+      const coursesData = [...standaloneCourses, ...Array.from(masterCoursesMap.values())];
 
       cachedCoursesData = coursesData;
       res.json(coursesData);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.get('/api/courses2/:filename', (req: any, res: any) => {
+    try {
+      const { filename } = req.params;
+      const finalJsonDir = "E:\\Books\\schoolpook\\OCR-Deployment\\input\\1th\\workflow\\output";
+      const filepath = path.join(finalJsonDir, filename);
+      
+      if (!fs.existsSync(filepath)) {
+        return res.status(404).json({ error: 'Course not found' });
+      }
+      
+      const data = JSON.parse(fs.readFileSync(filepath, 'utf8'));
+      res.json(data);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }

@@ -83,18 +83,17 @@ export default defineConfig(({mode}) => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
+        '@courseviewer': path.resolve('D:/projects/courseviewer/src'),
       },
     },
     server: {
       hmr: process.env.DISABLE_HMR !== 'true',
-      // Proxy API calls to the Express server so /api/* works in Vite dev mode
       proxy: {
-        '/api': {
-          target: 'http://localhost:3000',
+        '/api/courses2': {
+          target: 'http://localhost:5173',
           changeOrigin: true,
-          secure: false,
         },
-      }
+      },
     },
   };
 });
