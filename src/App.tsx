@@ -68,6 +68,7 @@ function AppContent() {
       <Route path="/demo" element={<DemoQuiz />} />
       <Route path="/auth" element={<AuthPage />} />
       <Route path="/accept-invite" element={<AcceptInvite />} />
+
       <Route 
         path="/*" 
         element={
