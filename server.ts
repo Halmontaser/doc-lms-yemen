@@ -2276,6 +2276,47 @@ async function startServer() {
     }
   });
 
+  // ── Course V2 API (with activity_data in lesson metadata) ──
+  app.get("/api/course-v2/:slug", authenticateUser, async (req, res) => {
+    const { slug } = req.params;
+    try {
+      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
+      let query = supabaseAdmin.from('courses').select('*');
+      if (isUUID) query = query.or(`slug.eq.${slug},id.eq.${slug}`);
+      else query = query.eq('slug', slug);
+      let { data: course } = await query.single();
+      if (!course) {
+        const scQuery = isUUID
+          ? supabaseAdmin.from('sub_courses').select('course_id').or(`slug.eq.${slug},id.eq.${slug}`)
+          : supabaseAdmin.from('sub_courses').select('course_id').eq('slug', slug);
+        const { data: sc } = await scQuery.maybeSingle();
+        if (sc) {
+          const { data: pc } = await supabaseAdmin.from('courses').select('*').eq('id', sc.course_id).single();
+          course = pc;
+        }
+      }
+      if (!course) return res.status(404).json({ error: "Course not found" });
+
+      const { data: subCourses } = await supabaseAdmin
+        .from('sub_courses')
+        .select('*, modules(*, lessons(*))')
+        .eq('course_id', course.id)
+        .order('order_index');
+
+      const enriched = subCourses?.map(sc => ({
+        ...sc,
+        modules: sc.modules.map((m: any) => ({
+          ...m,
+          lessons: m.lessons.sort((a: any, b: any) => a.order_index - b.order_index)
+        })).sort((a: any, b: any) => a.order_index - b.order_index)
+      })) || [];
+
+      res.json({ success: true, course, subCourses: enriched });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   // -- Course Permissions --
   app.post("/api/courses/:id/permissions", authenticateUser, async (req: any, res: any) => {
     const { id: courseId } = req.params;
@@ -2576,6 +2617,50 @@ async function startServer() {
     }
   });
 
+  // Get current user's enrollments and progress for active tenant
+  app.get('/api/my-enrollments', async (req: any, res: any) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader ? authHeader.split(' ')[1] : null;
+      let userId: string | null = null;
+
+      if (token) {
+        const { data: { user } } = await supabaseAdmin.auth.getUser(token).catch(() => ({ data: { user: null } }));
+        if (user) userId = user.id;
+      }
+
+      if (!userId) {
+        return res.json({
+          success: true,
+          enrollments: [],
+          progress: []
+        });
+      }
+
+      const { tenantId } = req.query;
+
+      let enrollQuery = supabaseAdmin.from('enrollments').select('course_id').eq('user_id', userId);
+      if (tenantId) {
+        enrollQuery = enrollQuery.eq('tenant_id', tenantId);
+      }
+      const { data: enrollData } = await enrollQuery;
+      const enrollments = enrollData ? enrollData.map((e: any) => e.course_id) : [];
+
+      const { data: progressData } = await supabaseAdmin
+        .from('user_progress')
+        .select('lesson_id, status')
+        .eq('user_id', userId);
+
+      res.json({
+        success: true,
+        enrollments,
+        progress: progressData || []
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   // Cloudflare R2 Endpoints
   app.post('/api/r2/upload-url', authenticateUser, async (req: any, res: any) => {
     try {
@@ -2614,6 +2699,176 @@ async function startServer() {
       res.json({ success: true, url });
     } catch (err: any) {
       console.error('R2 Download Error:', err);
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  let cachedCoursesData: any[] | null = null;
+
+  // Asynchronous pre-warm cache on server boot
+  setTimeout(() => {
+    try {
+      const finalJsonDir = "E:\\Books\\schoolpook\\OCR-Deployment\\input\\1th\\workflow\\output";
+      if (fs.existsSync(finalJsonDir)) {
+        const files = fs.readdirSync(finalJsonDir);
+        const finalFiles = files.filter(f => f.endsWith('_final.json'));
+        cachedCoursesData = finalFiles.map(filename => {
+          const filepath = path.join(finalJsonDir, filename);
+          try {
+            const data = JSON.parse(fs.readFileSync(filepath, 'utf8'));
+            const units = data.units || [];
+            let lessons_count = 0;
+            let has_content = false;
+            let has_html = false;
+            let has_printed = false;
+            let has_questions = false;
+            let has_flashcards = false;
+            let has_videos = false;
+            let has_classroom = false;
+
+            units.forEach((u: any) => {
+              if (u.lessons && Array.isArray(u.lessons)) {
+                lessons_count += u.lessons.length;
+                u.lessons.forEach((l: any) => {
+                  if (l.content_pages && l.content_pages.length > 0) has_content = true;
+                  if (l.lesson_html) has_html = true;
+                  if (l.start_page && l.end_page) has_printed = true;
+                  if (l.questions && l.questions.length > 0) has_questions = true;
+                  if (l.flashcards && l.flashcards.length > 0) has_flashcards = true;
+                  if (l.youtube_resources && l.youtube_resources.length > 0) has_videos = true;
+                  if (l.classroomsid && l.classroomsid.length > 0) has_classroom = true;
+                });
+              }
+            });
+
+            let partVal = data.term || data.part;
+            if (!partVal && data.subject_code) {
+              if (data.subject_code.endsWith('p1')) partVal = 1;
+              else if (data.subject_code.endsWith('p2')) partVal = 2;
+            }
+
+            return {
+              id: filename,
+              filename,
+              title: data.subject_name || data.subject || filename,
+              subject: data.subject_name || data.subject,
+              grade: data.grade,
+              part: partVal || 1,
+              subject_code: data.subject_code,
+              units_count: units.length,
+              lessons_count,
+              features: {
+                has_content,
+                has_html,
+                has_printed,
+                has_questions,
+                has_flashcards,
+                has_videos,
+                has_classroom
+              }
+            };
+          } catch (e) {
+            return null;
+          }
+        }).filter(Boolean);
+      }
+    } catch (_e) {}
+  }, 100);
+
+  app.get('/api/courses', (req: any, res: any) => {
+    try {
+      if (cachedCoursesData && cachedCoursesData.length > 0) {
+        return res.json(cachedCoursesData);
+      }
+      const finalJsonDir = "E:\\Books\\schoolpook\\OCR-Deployment\\input\\1th\\workflow\\output";
+      if (!fs.existsSync(finalJsonDir)) {
+        return res.json([
+          {
+            id: 'demo_math',
+            filename: 'demo_math_final.json',
+            title: 'الرياضيات - الصف السابع',
+            subject: 'رياضيات',
+            grade: 7,
+            part: 1,
+            subject_code: 'math7p1',
+            units_count: 5,
+            lessons_count: 24,
+            has_content: true,
+            has_html: true,
+            has_printed: true,
+            has_questions: true,
+            has_flashcards: true,
+            has_videos: true,
+            has_classroom: true
+          }
+        ]);
+      }
+      const files = fs.readdirSync(finalJsonDir);
+      const finalFiles = files.filter(f => f.endsWith('_final.json'));
+      
+      const coursesData = finalFiles.map(filename => {
+        const filepath = path.join(finalJsonDir, filename);
+        try {
+          const data = JSON.parse(fs.readFileSync(filepath, 'utf8'));
+          const units = data.units || [];
+          let lessons_count = 0;
+          let has_content = false;
+          let has_html = false;
+          let has_printed = false;
+          let has_questions = false;
+          let has_flashcards = false;
+          let has_videos = false;
+          let has_classroom = false;
+
+          units.forEach((u: any) => {
+            if (u.lessons && Array.isArray(u.lessons)) {
+              lessons_count += u.lessons.length;
+              u.lessons.forEach((l: any) => {
+                if (l.content_pages && l.content_pages.length > 0) has_content = true;
+                if (l.lesson_html) has_html = true;
+                if (l.start_page && l.end_page) has_printed = true;
+                if (l.questions && l.questions.length > 0) has_questions = true;
+                if (l.flashcards && l.flashcards.length > 0) has_flashcards = true;
+                if (l.youtube_resources && l.youtube_resources.length > 0) has_videos = true;
+                if (l.classroomsid && l.classroomsid.length > 0) has_classroom = true;
+              });
+            }
+          });
+
+          let partVal = data.term || data.part;
+          if (!partVal && data.subject_code) {
+            if (data.subject_code.endsWith('p1')) partVal = 1;
+            else if (data.subject_code.endsWith('p2')) partVal = 2;
+          }
+
+          return {
+            id: filename,
+            filename,
+            title: data.subject_name || data.subject || filename,
+            subject: data.subject_name || data.subject,
+            grade: data.grade,
+            part: partVal || 1,
+            subject_code: data.subject_code,
+            units_count: units.length,
+            lessons_count,
+            features: {
+              has_content,
+              has_html,
+              has_printed,
+              has_questions,
+              has_flashcards,
+              has_videos,
+              has_classroom
+            }
+          };
+        } catch (e) {
+          return null;
+        }
+      }).filter(Boolean);
+
+      cachedCoursesData = coursesData;
+      res.json(coursesData);
+    } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
   });
