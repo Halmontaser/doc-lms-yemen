@@ -1,0 +1,19 @@
+- generic [active]:
+  - generic [ref=e1]:
+    - img "Logo" [ref=e4]
+    - generic [ref=e5]:
+      - heading "المنهج التفاعلي الذكي" [level=1] [ref=e6]
+      - paragraph [ref=e7]: Smart Interactive Curriculum
+  - generic [ref=e12]:
+    - generic [ref=e13]: "[plugin:vite:import-analysis] Failed to resolve import \"../lib/subjectIcons\" from \"src/pages/CourseListV2.tsx\". Does the file exist?"
+    - generic [ref=e14]: E:/Books/lms_yemen/src/pages/CourseListV2.tsx:8:31
+    - generic [ref=e15]: "7 | import { Search, X, Loader2, BookOpen, Download, RotateCcw } from \"lucide-react\"; 8 | import { motion } from \"motion/react\"; 9 | import { getSubjectIcon } from \"../lib/subjectIcons\"; | ^ 10 | import { CourseViewer } from \"../components/CourseViewer\"; 11 | export const CourseListV2 = () => {"
+    - generic [ref=e16]: at TransformPluginContext._formatLog (E:\Books\lms_yemen\node_modules\vite\dist\node\chunks\dep-Dm0c1Wj2.js:42658:41) at TransformPluginContext.error (E:\Books\lms_yemen\node_modules\vite\dist\node\chunks\dep-Dm0c1Wj2.js:42655:16) at normalizeUrl (E:\Books\lms_yemen\node_modules\vite\dist\node\chunks\dep-Dm0c1Wj2.js:40634:23) at process.processTicksAndRejections (node:internal/process/task_queues:103:5) at async <anonymous> (E:\Books\lms_yemen\node_modules\vite\dist\node\chunks\dep-Dm0c1Wj2.js:40753:37) at async Promise.all (index 7) at async TransformPluginContext.transform (E:\Books\lms_yemen\node_modules\vite\dist\node\chunks\dep-Dm0c1Wj2.js:40680:7) at async EnvironmentPluginContainer.transform (E:\Books\lms_yemen\node_modules\vite\dist\node\chunks\dep-Dm0c1Wj2.js:42453:18) at async loadAndTransform (E:\Books\lms_yemen\node_modules\vite\dist\node\chunks\dep-Dm0c1Wj2.js:35845:27
+    - generic [ref=e17]:
+      - text: Click outside, press Esc key, or fix the code to dismiss.You can also disable this overlay by setting
+      - code [ref=e18]: server.hmr.overlay
+      - text: to
+      - code [ref=e19]: "false"
+      - text: in
+      - code [ref=e20]: vite.config.ts
+      - text: .
