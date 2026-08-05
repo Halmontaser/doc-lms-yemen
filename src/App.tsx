@@ -7,8 +7,7 @@ import { StudentOnboarding } from './components/StudentOnboarding';
 import { GamificationOverlay } from './components/GamificationOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DemoQuiz } from './components/DemoQuiz';
-import { SplashScreen } from './components/SplashScreen';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 
 /** Remove the inline HTML splash preloader once React has taken over */
 function dismissHtmlSplash() {
@@ -22,20 +21,20 @@ function dismissHtmlSplash() {
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, profile, loading } = useAuth();
   const [onboardingComplete, setOnboardingComplete] = useState(false);
-  const [splashDone, setSplashDone] = useState(false);
 
-  const handleSplashFinished = useCallback(() => {
-    setSplashDone(true);
-  }, []);
+  // Dismiss the HTML preloader
+  useEffect(() => { dismissHtmlSplash(); }, []);
 
-  // Dismiss the HTML preloader as soon as we show the React splash
-  useEffect(() => {
-    dismissHtmlSplash();
-  }, []);
-
-  // Show the React-powered splash while auth is loading
-  if (loading || !splashDone) {
-    return <SplashScreen isLoading={loading} onFinished={handleSplashFinished} />;
+  // Show simple loading while auth resolves
+  if (loading) {
+    return (
+      <div className="fixed inset-0 z-[99999] flex items-center justify-center" style={{ background: 'linear-gradient(145deg, #0a1628, #0c2340)' }}>
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-emerald-300 text-sm font-bold">جاري التحميل...</p>
+        </div>
+      </div>
+    );
   }
 
   if (!user) {
