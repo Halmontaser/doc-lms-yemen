@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import { Search, X, Loader2, RotateCcw, Download } from 'lucide-react';
 import { motion } from 'motion/react';
 import { CourseCard, type CourseData } from '../components/CourseCard';
-import { CourseViewer } from '../components/CourseViewer';
+import { CourseViewerV2 } from '../components/CourseViewerV2';
 
 export const CourseListV2: React.FC = () => {
   const { activeTenant } = useAuth();
@@ -127,7 +127,7 @@ export const CourseListV2: React.FC = () => {
           </main>
         </div>
       } />
-      <Route path="/:courseSlug/*" element={<CourseViewer onBack={() => navigate('/courses-v2')} />} />
+      <Route path="/:courseSlug/*" element={<CourseViewerV2 />} />
     </Routes>
   );
 };
