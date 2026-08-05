@@ -113,7 +113,7 @@ export const CourseListV2: React.FC = () => {
                 className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
                 {filtered.map(course => (
                   <motion.div key={course.filename} variants={{ hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0 } }}>
-                    <CourseCard course={course} userRole="teacher" onSelect={(url) => navigate(`/courses-v2/${url.split('/').pop()}`)} />
+                    <CourseCard course={course} userRole="teacher" onSelect={() => navigate(`/courses-v2/${course.filename}`)} />
                   </motion.div>
                 ))}
                 {filtered.length === 0 && (

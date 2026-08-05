@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { ChevronLeft, Layers, BookOpen, Lock, Star, Settings, Sparkles, Users, Monitor, FileText, CheckCircle2 } from 'lucide-react';
-import { generateImageUrl } from '../lib/utils';
-import { getSubjectMeta, formatGrade, formatTerm } from '../lib/icons';
+import { getSubjectMeta, formatGrade, formatTerm } from '../lib/subjectIcons';
+import { resolveUrl } from '../lib/r2';
+
+function generateImageUrl(path: string, _base: string, _ctx: any): string {
+  return resolveUrl(path);
+}
 
 // ─── Types ────────────────────────────────────────────────────────
 export interface CourseFeatures {
@@ -46,12 +50,12 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings }: Cours
   const gradeText = formatGrade(course.grade);
   const SubjectIcon = subjectMeta.icon;
 
-  const baseImageUrl = import.meta.env.VITE_R2_IMAGE_PAGES_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
+  const baseImageUrl = '';
 
   return (
     <motion.div
       whileTap={{ scale: 0.97 }}
-      onClick={() => onSelect(`/api/courses2/${course.filename}`)}
+      onClick={() => onSelect(`/courses-v2/${course.filename}`)}
       className="group cursor-pointer active:scale-[0.97] transition-transform"
     >
       <div className="glass-surface rounded-2xl sm:rounded-3xl overflow-hidden h-full flex flex-col relative hover:border-emerald-500/30 transition-all duration-300 shadow-lg hover:shadow-xl">
