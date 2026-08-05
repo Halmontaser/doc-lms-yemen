@@ -8,16 +8,22 @@ interface SplashScreenProps {
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinished, isLoading = true }) => {
   const [visible, setVisible] = useState(true);
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     if (!isLoading) {
-      // Quick fade out
+      setProgress(100);
       const t = setTimeout(() => {
         setVisible(false);
         setTimeout(() => onFinished?.(), 400);
       }, 300);
       return () => clearTimeout(t);
     }
+    // Simulate progress while loading
+    const interval = setInterval(() => {
+      setProgress(prev => prev >= 90 ? prev : prev + Math.random() * 10);
+    }, 100);
+    return () => clearInterval(interval);
   }, [isLoading, onFinished]);
 
   return (
