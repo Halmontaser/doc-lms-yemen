@@ -9,11 +9,19 @@ import { CourseViewerV2 } from '../components/CourseViewerV2';
 import { FilterBar } from '../components/FilterBar';
 import { getSubjectMeta, subjectCategories } from '../lib/subjectIcons';
 
+let cachedCourses: CourseData[] | null = null;
+let cachedTenantId: string | null = null;
+
 export const CourseListV2: React.FC = () => {
   const { activeTenant } = useAuth();
   const navigate = useNavigate();
-  const [courses, setCourses] = useState<CourseData[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Initialize with cached courses if available to prevent any initial flicker
+  const [courses, setCourses] = useState<CourseData[]>(() => {
+    return (cachedTenantId === activeTenant?.id && cachedCourses) ? cachedCourses : [];
+  });
+  const [loading, setLoading] = useState(() => {
+    return !(cachedTenantId === activeTenant?.id && cachedCourses);
+  });
   
   // Filtering state
   const [search, setSearch] = useState('');
@@ -25,7 +33,15 @@ export const CourseListV2: React.FC = () => {
 
   useEffect(() => {
     if (!activeTenant) return;
-    setLoading(true);
+    
+    // If we have cache, we don't set loading to true, but we still fetch in background to update
+    if (cachedCourses && cachedTenantId === activeTenant.id) {
+      setCourses(cachedCourses);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
     const fetchCourses = async () => {
       try {
         const { data, error } = await supabase.from('courses')
@@ -63,6 +79,10 @@ export const CourseListV2: React.FC = () => {
             parent_subject_code: c.metadata?.parent_subject_code || null,
           };
         });
+        
+        cachedCourses = mapped;
+        cachedTenantId = activeTenant.id;
+        
         setCourses(mapped);
         setLoading(false);
       } catch (err) {
@@ -225,7 +245,7 @@ export const CourseListV2: React.FC = () => {
                 className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
                 {filtered.map(course => (
                   <motion.div key={course.filename} variants={{ hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0 } }}>
-                    <CourseCard course={course} userRole="teacher" onSelect={() => navigate(`/courses-v2/${course.filename}`)} />
+                    <CourseCard course={course} userRole="teacher" onSelect={() => navigate(`/courses-v2/${course.subject_code || course.filename}`)} />
                   </motion.div>
                 ))}
                 {filtered.length === 0 && (

@@ -19,23 +19,8 @@ function dismissHtmlSplash() {
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, profile, loading } = useAuth();
+  const { user, profile } = useAuth();
   const [onboardingComplete, setOnboardingComplete] = useState(false);
-
-  // Dismiss the HTML preloader
-  useEffect(() => { dismissHtmlSplash(); }, []);
-
-  // Show simple loading while auth resolves
-  if (loading) {
-    return (
-      <div className="fixed inset-0 z-[99999] flex items-center justify-center" style={{ background: 'linear-gradient(145deg, #0a1628, #0c2340)' }}>
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-emerald-300 text-sm font-bold">جاري التحميل...</p>
-        </div>
-      </div>
-    );
-  }
 
   if (!user) {
     return <Navigate to="/auth" replace />;
@@ -57,10 +42,19 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 function AppContent() {
-  // Dismiss HTML splash for non-protected routes too
+  const { loading } = useAuth();
+
+  // Dismiss HTML splash only when auth loading is finished
   useEffect(() => {
-    dismissHtmlSplash();
-  }, []);
+    if (!loading) {
+      dismissHtmlSplash();
+    }
+  }, [loading]);
+
+  if (loading) {
+    // Return null to allow the HTML splash to remain visible without rendering a double-spinner
+    return null;
+  }
 
   return (
     <Routes>

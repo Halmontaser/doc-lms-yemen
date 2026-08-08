@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { BookOpen, Loader2, Menu, ChevronLeft } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
@@ -9,6 +9,7 @@ import { fetchCourseFromSupabase } from '../services/courseApi';
 
 export const CourseViewerV2: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { courseSlug } = useParams();
   const { userRole, getLessonMastery, userXp, userStreak } = useAppContext();
 
@@ -23,6 +24,14 @@ export const CourseViewerV2: React.FC = () => {
 
   // UI states
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
+  // Parse remaining URL path for deep-linked unit/lesson codes
+  // URL: /courses-v2/:courseSlug/:unitCode?/:lessonCode?
+  const urlPathParts = useMemo(() => {
+    const base = `/courses-v2/${courseSlug}`;
+    const rest = location.pathname.replace(base, '').replace(/^\/+|\/+$/g, '');
+    return rest ? rest.split('/') : [];
+  }, [location.pathname, courseSlug]);
 
   // Course settings from localStorage (buckets for printed pages, HTML, classrooms)
   const customBuckets = useMemo(() => {
@@ -64,36 +73,66 @@ export const CourseViewerV2: React.FC = () => {
       unit_name: m.title || m.unit_name,
       unit_code: (m.slug || m.unit_code || '').split('_').pop() || m.unit_code || '',
       icon: m.icon || m.metadata?.icon,
-      lessons: (m.lessons || []).sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0)).map((l: any) => ({
+      lessons: (m.lessons || []).sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0)).map((l: any) => {
+        const ad = l.metadata?.activity_data || {};
+        return {
         id: l.id,
-        lesson_name: l.title || l.lesson_name,
-        lesson_code: (l.slug || l.lesson_code || '').split('_').pop() || l.lesson_code || '',
-        start_page: l.start_page || l.metadata?.start_page || 1,
-        end_page: l.end_page || l.metadata?.end_page || 5,
-        youtube_resources: l.metadata?.youtube_resources || l.metadata?.videos || [],
-        html_file_enabled: l.metadata?.html_file_enabled || !!l.html_url,
-        html_view_enabled: l.metadata?.html_view_enabled || !!l.html_url,
-        lesson_html: l.html_url || l.metadata?.lesson_html || '',
-        htmlfolder: courseData?.metadata?.htmlfolder || courseData?.subject_code || '',
-        classrooms: l.classrooms || l.metadata?.activity_data?.classrooms || l.metadata?.classrooms || [],
-        classroomsid: l.metadata?.activity_data?.classroomsid || l.metadata?.classroomsid || l.classroomsid || [],
-        content_pages: l.metadata?.content_pages || [],
-        flashcards: l.metadata?.flashcards || [],
-        edu_games: l.metadata?.edu_games || [],
-        simulation: l.metadata?.simulation || null,
-        practices: l.metadata?.practices || [],
-        questions: l.metadata?.questions || [],
-        test: l.metadata?.test || null,
-        generated_video: l.metadata?.generated_video || null,
-        slides: l.metadata?.slides || [],
-        challenges: l.metadata?.challenges || [],
+        lesson_name: l.title || l.lesson_name || ad.lesson_name,
+        lesson_code: (l.slug || l.lesson_code || '').split('_').pop() || l.lesson_code || ad.lesson_code || '',
+        start_page: l.start_page || l.metadata?.start_page || ad.start_page || 1,
+        end_page: l.end_page || l.metadata?.end_page || ad.end_page || 5,
+        youtube_resources: ad.youtube_resources || l.metadata?.youtube_resources || l.metadata?.videos || [],
+        html_file_enabled: l.metadata?.html_file_enabled || ad.html_file_enabled || !!l.html_url,
+        html_view_enabled: l.metadata?.html_view_enabled || ad.html_view_enabled || !!l.html_url,
+        lesson_html: l.html_url || l.metadata?.lesson_html || ad.lesson_html || '',
+        htmlfolder: courseData?.metadata?.htmlfolder || '',
+        classrooms: l.classrooms || ad.classrooms || l.metadata?.classrooms || [],
+        classroomsid: ad.classroomsid || l.metadata?.classroomsid || l.classroomsid || [],
+        content_pages: ad.content_pages || l.metadata?.content_pages || [],
+        flashcards: ad.flashcards || l.metadata?.flashcards || [],
+        edu_games: ad.edu_games || l.metadata?.edu_games || [],
+        simulation: ad.simulation || l.metadata?.simulation || null,
+        practices: ad.practices || l.metadata?.practices || [],
+        questions: ad.questions || l.metadata?.questions || [],
+        test: ad.test || l.metadata?.test || null,
+        generated_video: ad.generated_video || l.metadata?.generated_video || null,
+        slides: ad.slides || l.metadata?.slides || [],
+        challenges: ad.challenges || l.metadata?.challenges || [],
         ...l.metadata
-      }))
+      };
+      })
     }));
   }, [courseData, activeSubcourseSlug]);
 
   const currentUnit = units[selectedUnitIdx];
   const currentLesson: LessonActivityData | null = currentUnit?.lessons?.[selectedLessonIdx] || null;
+
+  // Sync URL path → unit/lesson selection (deep linking)
+  useEffect(() => {
+    if (units.length === 0) return;
+    const [urlUnitCode, urlLessonCode] = urlPathParts;
+    if (!urlUnitCode) return;
+    const uIdx = units.findIndex(u => u.unit_code === urlUnitCode);
+    if (uIdx === -1) return;
+    setSelectedUnitIdx(uIdx);
+    if (urlLessonCode) {
+      const lIdx = units[uIdx]?.lessons?.findIndex((l: any) => l.lesson_code === urlLessonCode) ?? -1;
+      if (lIdx !== -1) setSelectedLessonIdx(lIdx);
+    }
+  }, [units, urlPathParts]);
+
+  // Sync unit/lesson selection → URL path
+  const handleSelectLesson = useCallback((uIdx: number, lIdx: number) => {
+    setSelectedUnitIdx(uIdx);
+    setSelectedLessonIdx(lIdx);
+    const unitCode = units[uIdx]?.unit_code;
+    const lessonCode = units[uIdx]?.lessons?.[lIdx]?.lesson_code;
+    if (unitCode && lessonCode) {
+      navigate(`/courses-v2/${courseSlug}/${unitCode}/${lessonCode}`, { replace: true });
+    } else if (unitCode) {
+      navigate(`/courses-v2/${courseSlug}/${unitCode}`, { replace: true });
+    }
+  }, [navigate, courseSlug, units]);
 
   const handleNavigateHome = useCallback(() => navigate('/courses-v2'), [navigate]);
 
@@ -142,7 +181,7 @@ export const CourseViewerV2: React.FC = () => {
             units={units}
             selectedUnitIdx={selectedUnitIdx}
             selectedLessonIdx={selectedLessonIdx}
-            onSelectLesson={(uIdx, lIdx) => { setSelectedUnitIdx(uIdx); setSelectedLessonIdx(lIdx); }}
+            onSelectLesson={handleSelectLesson}
             onClose={() => setIsSidebarOpen(false)}
             onNavigateHome={handleNavigateHome}
             subcourses={courseData.sub_courses || []}

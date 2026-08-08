@@ -249,8 +249,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const preferredTenant = userMemberships.find(m => m.tenants?.slug === 'general')?.tenants || userMemberships[0]?.tenants;
       if (preferredTenant) {
         setActiveTenant(preferredTenant);
-        // Fetch enrollments for the preferred tenant
-        await fetchEnrollments(userId, preferredTenant.id);
+        // Fetch enrollments in the background without blocking the initial UI load
+        fetchEnrollments(userId, preferredTenant.id);
       }
     } catch (error) {
       console.error('Unexpected error in fetchUserData:', error);
