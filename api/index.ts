@@ -14,6 +14,31 @@ dotenv.config();
 export const app = express();
 app.use(express.json());
 
+// ── Proxy endpoint for R2/external URLs (avoids CORS) ──
+app.get('/api/proxy', async (req: any, res: any) => {
+  try {
+    const targetUrl = req.query.url as string;
+    if (!targetUrl) return res.status(400).json({ error: 'Missing url param' });
+
+    // Only allow R2 and trusted origins
+    const allowed = ['r2.dev', 'cloudflarestorage.com', 'supabase.co'];
+    const parsed = new URL(targetUrl);
+    if (!allowed.some(h => parsed.hostname.endsWith(h))) {
+      return res.status(403).json({ error: 'Untrusted origin' });
+    }
+
+    const response = await fetch(targetUrl);
+    const contentType = response.headers.get('content-type') || '';
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    
+    const buffer = await response.arrayBuffer();
+    res.send(Buffer.from(buffer));
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // Startup verification
 console.log('Environment Verification:');
 console.log('- Supabase URL:', process.env.VITE_SUPABASE_URL ? 'Loaded' : 'Missing');
