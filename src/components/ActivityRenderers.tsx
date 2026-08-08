@@ -460,6 +460,74 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
   );
 }
 
+// ─── Virtual Lab Viewer ──────────────────────────────────────────
+
+/** Static simulator → lesson lookup from simulators.csv */
+const SIMULATOR_MAP: Record<string, string> = {
+  // Physics (الفيزياء)
+  'الكميات القياسية والكميات المتجهة': 'جمع المتجهات',
+  'المجال الكهربائي': 'قانون كولوم',
+  'قاعدة أرشميدس وقانون الطفو': 'الطفو',
+  'تركيب النواة': 'بناء النواة',
+  'مركز ثقل جسم صلب': 'توازن القوى',
+  'الحركة الاهتزازية': 'مختبر البندول',
+  // General Science / Chemistry (العلوم / الكيمياء)
+  'موازنة المعادلات الكيميائية': 'موازنة المعادلات الكيميائية',
+  'تعريفات الحمض والقاعدة': 'محاليل الأحماض والقواعد',
+  'للشحنات الكهربائية قوة مؤثرة': 'البالونات والكهرباء الساكنة',
+  'القوة والطاقة': 'أشكال الطاقة وتغيراتها',
+  'العدسات تغير مسار الأشعة الضوئية': 'البصريات الهندسية',
+  'كيف ترى العين الأشياء ؟': 'الرؤية اللونية',
+  'كيف تتعرف على المواد من حولك': 'حالات المادة',
+  'الكواكب والتوابع تدور': 'الجاذبية والمدارات',
+  'خطوات بناء البروتين': 'أساسيات التعبير الجيني',
+  // Math (الرياضيات)
+  'تمثيل الأعداد النسبية على خط الأعداد': 'بناء كسر',
+  'المقدار الجبري': 'نموذج المساحة - مقدمة',
+  'ضرب الحدود الجبرية': 'نموذج المساحة - الضرب',
+  'المضلعات': 'بناء المساحات',
+  'ضرب المقادير الجبرية': 'نموذج المساحة - الجبر',
+  'جمع الأعداد الصحيحة': 'الحساب',
+};
+
+function findSimulator(lessonName: string): string | null {
+  // Direct match
+  if (SIMULATOR_MAP[lessonName]) return SIMULATOR_MAP[lessonName];
+  // Substring match
+  for (const [key, sim] of Object.entries(SIMULATOR_MAP)) {
+    if (lessonName.includes(key) || key.includes(lessonName)) return sim;
+  }
+  return null;
+}
+
+export function VirtualLabViewer({ data }: { data: any }) {
+  const simulator = findSimulator(data.lesson_name || '');
+  const simulatorsUrl = (window as any).__R2_PUBLIC_URL__
+    ? `${(window as any).__R2_PUBLIC_URL__}/simulators/index.html`
+    : '/simulators/index.html';
+
+  if (!simulator) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[450px] text-slate-400 space-y-4">
+        <Beaker size={52} className="text-slate-500" />
+        <p className="text-lg font-bold">لا توجد محاكاة مرتبطة بهذا الدرس</p>
+        <p className="text-xs text-slate-500">سيتم إضافة محاكيات تفاعلية قريباً</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full h-full min-h-[calc(100vh-120px)] relative bg-slate-950 border-0 overflow-hidden">
+      <iframe
+        src={simulatorsUrl}
+        className="w-full h-full border-0"
+        title={`Virtual Lab: ${simulator}`}
+        allowFullScreen
+      />
+    </div>
+  );
+}
+
 // ─── Whiteboard Canvas ────────────────────────────────────────────
 export function WhiteboardCanvas({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
