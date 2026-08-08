@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate, Routes, Route } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
-import { Search, X, Loader2, RotateCcw, Download, Filter } from 'lucide-react';
+import { Search, X, Loader2, RotateCcw, Download, Filter, ChevronDown, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CourseCard, type CourseData } from '../components/CourseCard';
 import { CourseViewerV2 } from '../components/CourseViewerV2';
@@ -11,6 +11,13 @@ import { getSubjectMeta, subjectCategories } from '../lib/subjectIcons';
 
 let cachedCourses: CourseData[] | null = null;
 let cachedTenantId: string | null = null;
+
+// Persist filter state across navigations
+let cachedSearch = '';
+let cachedSelectedTerm = '1';
+let cachedSelectedStage = 'all';
+let cachedSelectedGrade = '1';
+let cachedSelectedSubject = 'all';
 
 export const CourseListV2: React.FC = () => {
   const { activeTenant } = useAuth();
@@ -24,12 +31,13 @@ export const CourseListV2: React.FC = () => {
   });
   
   // Filtering state
-  const [search, setSearch] = useState('');
-  const [selectedTerm, setSelectedTerm] = useState('all');
-  const [selectedStage, setSelectedStage] = useState('all');
-  const [selectedGrade, setSelectedGrade] = useState('all');
-  const [selectedSubject, setSelectedSubject] = useState('all');
+  const [search, setSearch] = useState(cachedSearch);
+  const [selectedTerm, setSelectedTerm] = useState(cachedSelectedTerm || '1');
+  const [selectedStage, setSelectedStage] = useState(cachedSelectedStage);
+  const [selectedGrade, setSelectedGrade] = useState(cachedSelectedGrade);
+  const [selectedSubject, setSelectedSubject] = useState(cachedSelectedSubject);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [gradeDropdownOpen, setGradeDropdownOpen] = useState(false);
 
   useEffect(() => {
     if (!activeTenant) return;
@@ -67,7 +75,7 @@ export const CourseListV2: React.FC = () => {
           return {
             filename: c.slug || c.id,
             title: c.title,
-            cover_image_url: c.img_url || null,
+            cover_image_url: c.metadata?.cover_image || c.img_url || null,
             subject_code: c.metadata?.subject_code || c.subject?.toLowerCase(),
             subject: c.subject,
             grade: gradeNum,
@@ -92,6 +100,13 @@ export const CourseListV2: React.FC = () => {
     
     fetchCourses();
   }, [activeTenant]);
+
+  // Persist filter state across navigations
+  useEffect(() => { cachedSearch = search; }, [search]);
+  useEffect(() => { cachedSelectedTerm = selectedTerm; }, [selectedTerm]);
+  useEffect(() => { cachedSelectedStage = selectedStage; }, [selectedStage]);
+  useEffect(() => { cachedSelectedGrade = selectedGrade; }, [selectedGrade]);
+  useEffect(() => { cachedSelectedSubject = selectedSubject; }, [selectedSubject]);
 
   const availableGradesMap = useMemo(() => {
     const counts = new Map<number, number>();
@@ -149,11 +164,11 @@ export const CourseListV2: React.FC = () => {
 
   const resetFilters = () => {
     setSearch(''); setSelectedStage('all');
-    setSelectedGrade('all'); setSelectedSubject('all');
-    setSelectedTerm('all');
+    setSelectedGrade('1'); setSelectedSubject('all');
+    setSelectedTerm('1');
   };
 
-  const hasActiveFilters = selectedStage !== 'all' || selectedGrade !== 'all' || selectedSubject !== 'all' || selectedTerm !== 'all' || search.trim() !== '';
+  const hasActiveFilters = selectedStage !== 'all' || selectedSubject !== 'all' || search.trim() !== '';
 
   const exportCSV = () => {
     const bom = '\uFEFF';
@@ -169,68 +184,155 @@ export const CourseListV2: React.FC = () => {
           <div className="ambient-glow-1" /><div className="ambient-glow-2" />
 
           <main className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-8 relative z-10 space-y-4 sm:space-y-6">
-            {/* Search + Filter Bar */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
-              {/* Search */}
-              <div className="relative flex-1">
-                <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" size={18} />
-                <input type="text" value={search} onChange={e => setSearch(e.target.value)}
-                  placeholder="ابحث في المناهج..."
-                  className="w-full h-11 bg-slate-900/60 border border-white/10 rounded-2xl pr-9 pl-3 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500/50 backdrop-blur-md transition-all" />
-                {search && <button onClick={() => setSearch('')} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"><X size={16} /></button>}
-              </div>
+            {/* ═══ App Bar: Search · Grade · Terms · Actions ═══ */}
+            <div className="flex flex-col gap-3">
+              {/* Single unified row: Search → Grade (middle) → Terms → Actions */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5">
+                {/* Search */}
+                <div className="relative flex-1 sm:max-w-[220px] lg:max-w-[280px]">
+                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                  <input type="text" value={search} onChange={e => setSearch(e.target.value)}
+                    placeholder="ابحث..."
+                    className="w-full h-11 bg-slate-900/60 border border-white/10 rounded-2xl pr-9 pl-3 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500/50 backdrop-blur-md transition-all" />
+                  {search && <button onClick={() => setSearch('')} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"><X size={16} /></button>}
+                </div>
 
-              {/* Actions row */}
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setIsFilterModalOpen(true)}
-                  className="min-h-[44px] px-4 py-2.5 rounded-2xl glass-surface hover:bg-slate-800/70 text-slate-200 text-xs font-bold flex items-center gap-2 active:scale-95 transition-all"
-                >
-                  <Filter className="w-4 h-4 text-emerald-400" />
-                  <span>تصفية</span>
-                  {hasActiveFilters && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />}
-                </button>
-
-                {hasActiveFilters && (
+                {/* Grade selector — in the middle, always shows a grade */}
+                <div className="relative">
                   <button
-                    onClick={resetFilters}
-                    className="min-h-[44px] px-3 py-2.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 text-xs font-bold flex items-center gap-1 active:scale-95 transition-all"
+                    onClick={() => setGradeDropdownOpen(!gradeDropdownOpen)}
+                    className="min-h-[44px] px-4 py-2 rounded-2xl text-sm font-black transition-all flex items-center gap-2 border backdrop-blur-md bg-sky-500/15 border-sky-400/40 text-sky-300 shadow-[0_0_12px_rgba(14,165,233,0.15)] hover:bg-sky-500/20"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">إعادة</span>
+                    <span className="text-base">📋</span>
+                    <span>الصف {selectedGrade}</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-400/20 text-sky-300 font-black">{availableGradesMap.get(parseInt(selectedGrade, 10)) || 0}</span>
+                    <ChevronDown className={`w-3.5 h-3.5 text-sky-400 transition-transform ${gradeDropdownOpen ? 'rotate-180' : ''}`} />
                   </button>
-                )}
 
-                <button
-                  onClick={exportCSV}
-                  className="min-h-[44px] px-3 py-2.5 rounded-2xl glass-surface hover:bg-slate-800/70 text-slate-300 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all"
-                  title="تصدير CSV"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">CSV</span>
-                </button>
+                  {/* Grade popover */}
+                  <AnimatePresence>
+                    {gradeDropdownOpen && (
+                      <>
+                        <div className="fixed inset-0 z-40" onClick={() => setGradeDropdownOpen(false)} />
+                        <motion.div
+                          initial={{ opacity: 0, y: -8, scale: 0.96 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: -8, scale: 0.96 }}
+                          transition={{ duration: 0.15 }}
+                          className="absolute top-full mt-2 right-0 z-50 w-72 bg-slate-900 border border-white/10 rounded-2xl shadow-2xl shadow-black/50 backdrop-blur-xl p-3 overflow-hidden"
+                        >
+                          <div className="mb-2 px-1">
+                            <span className="text-[11px] font-bold text-slate-400">اختر الصف</span>
+                          </div>
+                          <div className="grid grid-cols-4 gap-1.5">
+                            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(gNum => {
+                              const count = availableGradesMap.get(gNum) || 0;
+                              const isActive = selectedGrade === gNum.toString();
+                              return (
+                                <button
+                                  key={gNum}
+                                  disabled={count === 0}
+                                  onClick={() => {
+                                    setSelectedGrade(gNum.toString());
+                                    setGradeDropdownOpen(false);
+                                  }}
+                                  className={`min-h-[38px] rounded-xl text-xs font-bold transition-all flex flex-col items-center justify-center gap-0.5 border ${
+                                    isActive
+                                      ? 'bg-sky-500/25 border-sky-400/50 text-sky-300 shadow-[0_0_10px_rgba(14,165,233,0.2)]'
+                                      : count === 0
+                                      ? 'bg-slate-950/30 border-white/5 text-slate-600 cursor-not-allowed opacity-30'
+                                      : 'bg-slate-950/50 border-white/5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 hover:border-white/10'
+                                  }`}
+                                >
+                                  <span className="text-sm font-black">{gNum}</span>
+                                  {count > 0 && (
+                                    <span className={`text-[9px] font-bold ${isActive ? 'text-sky-400' : 'text-slate-500'}`}>
+                                      {count}
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </motion.div>
+                      </>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                {/* Term toggles — unified emerald segmented control */}
+                <div className="flex items-center rounded-2xl bg-slate-900/60 border border-white/10 p-1 backdrop-blur-md">
+                  <button
+                    onClick={() => setSelectedTerm('1')}
+                    className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      selectedTerm === '1'
+                        ? 'bg-emerald-500/25 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.25)]'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                    }`}
+                  >
+                    الفصل الأول
+                  </button>
+                  <button
+                    onClick={() => setSelectedTerm('2')}
+                    className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      selectedTerm === '2'
+                        ? 'bg-emerald-500/25 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.25)]'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                    }`}
+                  >
+                    الفصل الثاني
+                  </button>
+                </div>
+
+                {/* Action buttons */}
+                <div className="flex items-center gap-1.5 mr-auto">
+                  <button
+                    onClick={() => setIsFilterModalOpen(true)}
+                    className="min-h-[44px] px-3 py-2.5 rounded-2xl bg-slate-800/60 border border-white/10 hover:bg-slate-700/70 text-slate-200 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all backdrop-blur-md"
+                  >
+                    <Filter className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="hidden sm:inline">تصفية</span>
+                    {hasActiveFilters && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />}
+                  </button>
+
+                  {hasActiveFilters && (
+                    <button
+                      onClick={resetFilters}
+                      className="min-h-[44px] px-3 py-2.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 text-xs font-bold flex items-center gap-1 active:scale-95 transition-all"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">إعادة</span>
+                    </button>
+                  )}
+
+                  <button
+                    onClick={exportCSV}
+                    className="min-h-[44px] px-3 py-2.5 rounded-2xl bg-slate-800/60 border border-white/10 hover:bg-slate-700/70 text-slate-300 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all backdrop-blur-md"
+                    title="تصدير CSV"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">CSV</span>
+                  </button>
+                </div>
               </div>
+
+              {/* Results count row */}
+              {(selectedSubject !== 'all' || search.trim() !== '') && (
+                <div className="flex items-center gap-2 text-[10px] sm:text-xs">
+                  <span className="text-slate-400 font-bold">
+                    {filtered.length} <span className="text-slate-500">من</span> {courses.length} <span className="text-slate-500">منهج</span>
+                  </span>
+                </div>
+              )}
             </div>
 
-            {/* Active filter summary */}
-            {hasActiveFilters && (
+            {/* Active subject filter chip (term & grade now inline in app bar) */}
+            {selectedSubject !== 'all' && (
               <div className="flex flex-wrap items-center gap-2 text-[10px] sm:text-xs">
-                <span className="text-slate-400 font-bold">{filtered.length} منهج</span>
-                {selectedTerm !== 'all' && (
-                  <span className="px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">
-                    الترم {selectedTerm}
-                  </span>
-                )}
-                {selectedGrade !== 'all' && (
-                  <span className="px-2 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-bold">
-                    الصف {selectedGrade}
-                  </span>
-                )}
-                {selectedSubject !== 'all' && (
-                  <span className="px-2 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">
-                    {subjectCategories.find(c => c.id === selectedSubject)?.name}
-                  </span>
-                )}
+                <span className="px-2 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold flex items-center gap-1">
+                  <span>{subjectCategories.find(c => c.id === selectedSubject)?.name}</span>
+                  <button onClick={() => setSelectedSubject('all')} className="hover:text-white"><X size={12} /></button>
+                </span>
               </div>
             )}
 
