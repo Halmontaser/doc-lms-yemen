@@ -289,12 +289,6 @@ export const Dashboard: React.FC = () => {
           {(activeRole === 'super_admin' || activeRole === 'school_admin' || activeRole === 'teacher' || activeRole === 'student') && (
             <>
               <SidebarItem 
-                icon={BookOpen} 
-                label="المواد الدراسية" 
-                active={activeTab === 'courses'} 
-                onClick={() => handleTabChange('courses')}
-              />
-              <SidebarItem 
                 icon={Sparkles} 
                 label="المناهج V2 (الجديدة)" 
                 active={activeTab === 'courses-v2'} 
@@ -306,18 +300,7 @@ export const Dashboard: React.FC = () => {
                 active={activeTab === 'deeptutor'} 
                 onClick={() => handleTabChange('deeptutor')}
               />
-              <SidebarItem 
-                icon={GraduationCap} 
-                label="موادي الدراسية" 
-                active={activeTab === 'my-courses'} 
-                onClick={() => handleTabChange('my-courses')}
-              />
-              <SidebarItem 
-                icon={Zap} 
-                label="معامل افتراضية" 
-                active={activeTab === 'simulators'} 
-                onClick={() => handleTabChange('simulators')}
-              />
+{/* Simulators hidden from nav — accessible only from within lessons */}
             </>
           )}
           {activeRole === 'teacher' && (
@@ -671,12 +654,6 @@ export const Dashboard: React.FC = () => {
               label="المواد الدراسية" 
               active={activeTab === 'courses'} 
               onClick={() => handleTabChange('courses')}
-            />
-            <BottomNavItem 
-              icon={Zap} 
-              label="معامل افتراضية" 
-              active={activeTab === 'simulators'} 
-              onClick={() => handleTabChange('simulators')}
             />
             <BottomNavItem 
               icon={Share2} 
