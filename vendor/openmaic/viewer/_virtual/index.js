@@ -1,5 +1,7 @@
 import { getDefaultExportFromCjs } from './_commonjsHelpers.js';
-import { __require as requireLib } from '../node_modules/.pnpm/jszip@3.10.1/node_modules/jszip/lib/index.js';
+import lib from 'jszip';
+
+function requireLib() { return lib; }
 
 function _mergeNamespaces(n, m) {
 	m.forEach(function (e) {
