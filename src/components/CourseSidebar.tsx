@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, X, Lock, Layers } from 'lucide-react';
-import { resolveUnitIcon, resolveLessonIcon } from '../lib/icons';
+import { resolveUnitIcon, resolveLessonIcon } from '../lib/subjectIcons';
 import { supabase } from '../lib/supabase';
 
 interface CourseSidebarProps {
@@ -27,20 +27,20 @@ export function CourseSidebar({
   // Load icon mappings
   useEffect(() => {
     if (!filename) return;
-    (async () => {
-      try {
-        const { data: mappingsData } = await supabase
-          .from('icon_mappings').select('id, icon_name').like('id', `${filename}_%`);
-        if (mappingsData) {
-          const mapped: Record<string, string> = {};
-          mappingsData.forEach((row: any) => {
-            const itemId = row.id.substring(filename.length + 1);
-            mapped[itemId] = row.icon_name;
-          });
-          setIconMappings(mapped);
-        }
-      } catch (err) { console.warn("Could not fetch icon mappings:", err); }
-    })();
+    // (async () => {
+    //   try {
+    //     const { data: mappingsData } = await supabase
+    //       .from('icon_mappings').select('id, icon_name').like('id', `${filename}_%`);
+    //     if (mappingsData) {
+    //       const mapped: Record<string, string> = {};
+    //       mappingsData.forEach((row: any) => {
+    //         const itemId = row.id.substring(filename.length + 1);
+    //         mapped[itemId] = row.icon_name;
+    //       });
+    //       setIconMappings(mapped);
+    //     }
+    //   } catch (err) { console.warn("Could not fetch icon mappings:", err); }
+    // })();
   }, [filename]);
 
   // Course settings for locking

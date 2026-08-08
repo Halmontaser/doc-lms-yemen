@@ -45,10 +45,11 @@ interface ClassroomData {
 
 interface Props {
   classroomUrl: string;
+  classroomId?: string;
   onComplete?: () => void;
 }
 
-export const OpenMAICClassroom: React.FC<Props> = ({ classroomUrl, onComplete }) => {
+export const OpenMAICClassroom: React.FC<Props> = ({ classroomUrl, classroomId, onComplete }) => {
   const [data, setData] = useState<ClassroomData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +62,26 @@ export const OpenMAICClassroom: React.FC<Props> = ({ classroomUrl, onComplete })
 
   useEffect(() => {
     setLoading(true);
+    setError(null);
+
+    // Handle ZIP URLs (from R2) — extract classroom.json using jszip
+    if (classroomUrl.endsWith('.zip') || classroomUrl.endsWith('.maic.zip')) {
+      import('jszip').then(({ default: JSZip }) =>
+        fetch(classroomUrl)
+          .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.blob(); })
+          .then(blob => JSZip.loadAsync(blob))
+          .then(async zip => {
+            const jf = zip.file(/(classroom|manifest)\.json$/i)[0];
+            if (!jf) throw new Error('No classroom.json in ZIP');
+            const d = JSON.parse(await jf.async('string')) as ClassroomData;
+            setData(d);
+            setLoading(false);
+          })
+      ).catch(e => { setError(e.message); setLoading(false); });
+      return;
+    }
+
+    // JSON URL
     fetch(classroomUrl)
       .then(r => { if (!r.ok) throw new Error('Failed to load'); return r.json(); })
       .then(d => { setData(d); setLoading(false); })

@@ -70,19 +70,28 @@ async function main() {
           subject_name: data.subject,
           unit_name: unit.unit_name,
           subject_code: data.subject_code,
-          unit_code: `${subSlug}-u${ui + 1}`,
+          unit_code: les.unit_code || unit.unit_code || `${subSlug}-u${ui + 1}`,
           lesson_code: les.lesson_code,
           start_page: les.start_page,
           end_page: les.end_page,
-          lesson_html: les.html_path || null,
-          html_view_enabled: !!les.html_path,
-          content_pages: [
+          lesson_html: les.html_path || les.lesson_html || null,
+          html_file_enabled: !!les.html_path || !!les.lesson_html,
+          html_view_enabled: !!les.html_path || !!les.lesson_html,
+          classroomsid: les.classroomsid || null,
+          classrooms: les.classrooms || [],
+          content_pages: les.content_pages || [
             { page_number: les.start_page || 1, text: les.lesson_name, images: [] }
           ],
-          classrooms: [{
-            classroom_id: `class_${subSlug}_u${ui + 1}l${li + 1}`,
-            url: `/classrooms/class_${subSlug}_u${ui + 1}l${li + 1}.json`
-          }],
+          youtube_resources: les.youtube_resources || [],
+          flashcards: les.flashcards || [],
+          edu_games: les.edu_games || [],
+          simulation: les.simulation || null,
+          practices: les.practices || [],
+          questions: les.questions || [],
+          challenges: les.challenges || [],
+          test: les.test || null,
+          generated_video: les.generated_video || null,
+          slides: les.slides || [],
         };
 
         const metadata = { ...(target.metadata || {}), activity_data: activityData };

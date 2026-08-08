@@ -1,145 +1,237 @@
-import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { supabase } from '../lib/supabase';
-import { Loader2, ChevronLeft, Menu, X } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { resolveUnitIcon, resolveLessonIcon } from '../lib/subjectIcons';
-import { LessonActivityViewer } from '../components/LessonActivityViewer';
+import { BookOpen, Loader2, Menu, ChevronLeft } from 'lucide-react';
+import { useAppContext } from '../context/AppContext';
+import { CourseSidebar } from '../components/CourseSidebar';
+import { LessonActivityViewer, type LessonActivityData } from '../components/LessonActivityViewer';
+import { fetchCourseFromSupabase } from '../services/courseApi';
 
 export const CourseViewerV2: React.FC = () => {
-  const { courseSlug, subSlug, unitSlug, lessonSlug } = useParams();
   const navigate = useNavigate();
-  const [course, setCourse] = useState<any>(null);
-  const [subcourses, setSubcourses] = useState<any[]>([]);
+  const { courseSlug } = useParams();
+  const { userRole, getLessonMastery, userXp, userStreak } = useAppContext();
+
+  // Course data
+  const [courseData, setCourseData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [selectedLesson, setSelectedLesson] = useState<any>(null);
+  
+  // Selection state
+  const [selectedUnitIdx, setSelectedUnitIdx] = useState(0);
+  const [selectedLessonIdx, setSelectedLessonIdx] = useState(0);
+  const [activeSubcourseSlug, setActiveSubcourseSlug] = useState<string | null>(null);
+
+  // UI states
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
+  // Course settings from localStorage (buckets for printed pages, HTML, classrooms)
+  const customBuckets = useMemo(() => {
+    if (!courseSlug) return {};
+    try {
+      const saved = localStorage.getItem(`course_settings_${courseSlug}`);
+      return saved ? (JSON.parse(saved)?.buckets || {}) : {};
+    } catch { return {}; }
+  }, [courseSlug]);
 
   useEffect(() => {
     if (!courseSlug) return;
     setLoading(true);
-    supabase.from('courses').select('*').eq('slug', courseSlug).single()
-      .then(({ data: c }) => {
-        setCourse(c);
-        if (c) {
-          supabase.from('sub_courses').select('*, modules(*, lessons(*))').eq('course_id', c.id).order('order_index')
-            .then(({ data: scs }) => {
-              const enriched = (scs || []).map(sc => ({
-                ...sc,
-                modules: (sc.modules || []).sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0)).map((m: any) => ({
-                  ...m,
-                  lessons: (m.lessons || []).sort((a: any, b: any) => (a.order_index ?? 0) - (a.order_index ?? 0))
-                }))
-              }));
-              setSubcourses(enriched);
-
-              // Select lesson from URL params
-              if (subSlug && unitSlug && lessonSlug) {
-                const sc = enriched.find((s: any) => s.slug === subSlug);
-                const mod = sc?.modules?.find((m: any) => m.slug === unitSlug);
-                const les = mod?.lessons?.find((l: any) => l.slug === lessonSlug);
-                if (les) setSelectedLesson(les);
-              }
-            });
-        }
+    
+    fetchCourseFromSupabase(courseSlug)
+      .then(data => {
+        setCourseData(data);
+        setActiveSubcourseSlug(data.sub_courses[0]?.filename || null);
+        setSelectedUnitIdx(0);
+        setSelectedLessonIdx(0);
+        setLoading(false);
+      })
+      .catch(err => {
+        console.error("Failed to load course:", err);
+        setCourseData(null);
         setLoading(false);
       });
   }, [courseSlug]);
 
-  if (loading) return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: '#030712' }}>
-      <Loader2 className="w-10 h-10 text-emerald-400 animate-spin" />
-    </div>
-  );
+  // Derive current units based on selected subcourse
+  const units = useMemo(() => {
+    if (!courseData || !activeSubcourseSlug) return [];
+    const activeSub = courseData.raw_subcourses?.find((sc: any) => (sc.slug || sc.id) === activeSubcourseSlug);
+    if (!activeSub) return courseData.units || [];
+    
+    // Map units for the active subcourse
+    return (activeSub.modules || []).sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0)).map((m: any) => ({
+      id: m.id,
+      unit_name: m.title || m.unit_name,
+      unit_code: (m.slug || m.unit_code || '').split('_').pop() || m.unit_code || '',
+      icon: m.icon || m.metadata?.icon,
+      lessons: (m.lessons || []).sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0)).map((l: any) => ({
+        id: l.id,
+        lesson_name: l.title || l.lesson_name,
+        lesson_code: (l.slug || l.lesson_code || '').split('_').pop() || l.lesson_code || '',
+        start_page: l.start_page || l.metadata?.start_page || 1,
+        end_page: l.end_page || l.metadata?.end_page || 5,
+        youtube_resources: l.metadata?.youtube_resources || l.metadata?.videos || [],
+        html_file_enabled: l.metadata?.html_file_enabled || !!l.html_url,
+        html_view_enabled: l.metadata?.html_view_enabled || !!l.html_url,
+        lesson_html: l.html_url || l.metadata?.lesson_html || '',
+        htmlfolder: courseData?.metadata?.htmlfolder || courseData?.subject_code || '',
+        classrooms: l.classrooms || l.metadata?.activity_data?.classrooms || l.metadata?.classrooms || [],
+        classroomsid: l.metadata?.activity_data?.classroomsid || l.metadata?.classroomsid || l.classroomsid || [],
+        content_pages: l.metadata?.content_pages || [],
+        flashcards: l.metadata?.flashcards || [],
+        edu_games: l.metadata?.edu_games || [],
+        simulation: l.metadata?.simulation || null,
+        practices: l.metadata?.practices || [],
+        questions: l.metadata?.questions || [],
+        test: l.metadata?.test || null,
+        generated_video: l.metadata?.generated_video || null,
+        slides: l.metadata?.slides || [],
+        challenges: l.metadata?.challenges || [],
+        ...l.metadata
+      }))
+    }));
+  }, [courseData, activeSubcourseSlug]);
 
-  if (!course) return (
-    <div className="min-h-screen flex items-center justify-center text-slate-400" style={{ background: '#030712' }} dir="rtl">
-      لم يتم العثور على المقرر
-    </div>
-  );
+  const currentUnit = units[selectedUnitIdx];
+  const currentLesson: LessonActivityData | null = currentUnit?.lessons?.[selectedLessonIdx] || null;
 
-  // Find first lesson if none selected
-  const allLessons = subcourses.flatMap((sc: any) => sc.modules.flatMap((m: any) => m.lessons.map((l: any) => ({ ...l, module: m, subCourse: sc }))));
-  const currentLesson = selectedLesson || allLessons[0];
-  const activityData = currentLesson?.metadata?.activity_data;
+  const handleNavigateHome = useCallback(() => navigate('/courses-v2'), [navigate]);
+
+  const handleSwitchSubcourse = useCallback((filename: string) => {
+    setActiveSubcourseSlug(filename);
+    setSelectedUnitIdx(0);
+    setSelectedLessonIdx(0);
+  }, []);
+
+  const lessonMastery = currentLesson?.lesson_code ? getLessonMastery(currentLesson.lesson_code) : 0;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#030712] text-slate-100">
+        <div className="text-center">
+          <Loader2 className="w-10 h-10 text-emerald-400 animate-spin mx-auto mb-4" />
+          <p className="text-sm text-slate-400 font-bold animate-pulse">جاري تحميل المنهج...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!courseData) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4 bg-[#030712] text-slate-100" dir="rtl">
+        <div className="text-center glass-surface p-8 rounded-3xl max-w-md bg-slate-900/50 border border-white/10">
+          <BookOpen className="w-12 h-12 text-slate-500 mx-auto mb-4" />
+          <h2 className="text-lg font-bold text-white mb-2">لا يمكن تحميل المنهج</h2>
+          <button onClick={handleNavigateHome} className="min-h-[44px] mt-4 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl text-sm font-bold active:scale-95 transition-transform">
+            العودة للقائمة
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex h-screen overflow-hidden" dir="rtl" style={{ background: '#030712' }}>
-      {/* Sidebar */}
+    <div className="w-full h-screen flex flex-col lg:flex-row relative bg-[#030712] text-slate-100" dir="rtl">
+      
+      {/* ═══ Sidebar (drawer on mobile, panel on desktop) ═══ */}
       <AnimatePresence>
-        {sidebarOpen && (
-          <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
-            className="w-72 lg:w-80 h-full bg-slate-900/95 backdrop-blur-2xl border-l border-white/10 flex flex-col shrink-0">
-            <div className="p-4 border-b border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <button onClick={() => navigate('/courses-v2')} className="p-1.5 rounded-lg hover:bg-white/10">
-                  <ChevronLeft size={18} className="text-slate-300" />
-                </button>
-                <h2 className="font-bold text-white text-sm truncate">{course.title}</h2>
-              </div>
-              <button onClick={() => setSidebarOpen(false)} className="p-1.5 rounded-lg hover:bg-white/10 lg:hidden">
-                <X size={18} className="text-slate-400" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-3 space-y-4">
-              {subcourses.map((sc: any, si: number) => (
-                <div key={sc.id} className="space-y-2">
-                  {subcourses.length > 1 && (
-                    <h3 className="text-xs font-bold text-emerald-400 px-2">{sc.title}</h3>
-                  )}
-                  {sc.modules.map((mod: any, mi: number) => {
-                    const UnitIcon = resolveUnitIcon(mod, undefined, course.subject);
-                    return (
-                      <div key={mod.id} className="space-y-1">
-                        <div className="flex items-center gap-2 px-2 py-1 text-xs font-bold text-slate-300">
-                          <UnitIcon size={14} />
-                          <span>{mod.title}</span>
-                        </div>
-                        <div className="pr-4 border-r border-white/5 space-y-0.5">
-                          {mod.lessons.map((les: any, li: number) => {
-                            const LessonIcon = resolveLessonIcon(les, undefined, li);
-                            const isActive = currentLesson?.id === les.id;
-                            return (
-                              <button key={les.id}
-                                onClick={() => {
-                                  setSelectedLesson(les);
-                                  navigate(`/courses-v2/${courseSlug}/${sc.slug}/${mod.slug}/${les.slug}`);
-                                }}
-                                className={`w-full text-right p-2 rounded-lg text-xs transition-all flex items-center gap-2 ${isActive ? 'bg-emerald-500/20 text-white border border-emerald-500/30' : 'text-slate-400 hover:bg-white/5'}`}>
-                                <LessonIcon size={14} />
-                                <span className="truncate">{les.title}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          </motion.div>
+        {isSidebarOpen && (
+          <CourseSidebar
+            data={courseData}
+            filename={activeSubcourseSlug || courseData.slug}
+            units={units}
+            selectedUnitIdx={selectedUnitIdx}
+            selectedLessonIdx={selectedLessonIdx}
+            onSelectLesson={(uIdx, lIdx) => { setSelectedUnitIdx(uIdx); setSelectedLessonIdx(lIdx); }}
+            onClose={() => setIsSidebarOpen(false)}
+            onNavigateHome={handleNavigateHome}
+            subcourses={courseData.sub_courses || []}
+            onSwitchSubcourse={handleSwitchSubcourse}
+            userRole={userRole || 'student'}
+          />
         )}
       </AnimatePresence>
 
-      {/* Main */}
-      <div className="flex-1 overflow-y-auto">
-        {!sidebarOpen && (
-          <button onClick={() => setSidebarOpen(true)}
-            className="absolute top-4 right-4 z-40 w-10 h-10 rounded-full bg-slate-800/80 backdrop-blur-md border border-white/10 flex items-center justify-center">
-            <Menu size={18} className="text-slate-300" />
-          </button>
-        )}
-        {activityData ? (
-          <LessonActivityViewer data={activityData} settings={{ enable_videos: true, enable_games: true, enable_html_view: true, enable_classrooms: true, enable_comments: true }} />
-        ) : (
-          <div className="flex-1 flex items-center justify-center text-slate-500">
-            <div className="text-center">
-              <p className="text-lg mb-2">اختر درساً من القائمة الجانبية</p>
-              <p className="text-sm text-slate-600">أو انتظر تحميل بيانات النشاط</p>
+      {/* Desktop: always-visible sidebar toggle area */}
+      {!isSidebarOpen && (
+        <button
+          onClick={() => setIsSidebarOpen(true)}
+          className="hidden lg:flex w-10 h-full shrink-0 bg-slate-900/40 border-l border-white/5 items-center justify-center hover:bg-slate-800/60 transition-colors z-10"
+          title="فتح القائمة"
+        >
+          <Menu className="w-4 h-4 text-slate-400" />
+        </button>
+      )}
+
+      {/* ═══ Main Workspace ═══ */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-0">
+        
+        {/* Lesson Header Bar */}
+        <div className="shrink-0 px-3 sm:px-4 py-2 sm:py-3 bg-slate-900/50 backdrop-blur-md border-b border-white/5 flex items-center justify-between gap-2 z-10">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              onClick={handleNavigateHome}
+              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-white/10 flex items-center gap-1 text-xs font-bold transition-all shadow-md shrink-0"
+              title="العودة لقائمة المناهج"
+            >
+              <ChevronLeft className="w-4 h-4 rotate-180 text-emerald-400" />
+              <span className="hidden sm:inline">العودة</span>
+            </button>
+            <button
+              onClick={() => setIsSidebarOpen(true)}
+              className="lg:hidden w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl bg-white/5 flex items-center justify-center text-slate-400 active:bg-white/10"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <div className="min-w-0">
+              <p className="text-[10px] text-slate-400 font-bold flex items-center gap-1 truncate">
+                <span className="text-cyan-400">{courseData.title || 'المنهج'}</span>
+                <span>/</span>
+                <span>{currentUnit?.unit_name || 'الوحدة'}</span>
+              </p>
+              <h2 className="text-xs sm:text-sm font-black text-white truncate">
+                {currentLesson?.lesson_name || 'اختر درساً'}
+              </h2>
             </div>
           </div>
-        )}
+          
+          {userRole === 'student' && currentLesson && (
+            <div className="relative w-9 h-9 flex items-center justify-center shrink-0">
+              <svg className="w-9 h-9 -rotate-90" viewBox="0 0 44 44">
+                <circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" strokeWidth="3" className="text-slate-800" />
+                <circle cx="22" cy="22" r="18" fill="none" stroke="#10b981" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={113} strokeDashoffset={113 * (1 - lessonMastery / 100)} className="transition-all duration-700" />
+              </svg>
+              <span className="absolute inset-0 flex items-center justify-center text-[9px] font-black text-white">{lessonMastery}%</span>
+            </div>
+          )}
+        </div>
+
+        {/* Main Content Area */}
+        <div className="flex-1 flex min-h-0 relative">
+          <div className="flex-1 min-w-0 overflow-y-auto custom-scrollbar">
+            {currentLesson ? (
+              <LessonActivityViewer
+                data={{
+                  subject_code: courseData.subject_code,
+                  subject_name: courseData.subject || courseData.subject_name,
+                  unit_code: currentUnit?.unit_code,
+                  unit_name: currentUnit?.unit_name,
+                  ...currentLesson
+                }}
+                customBuckets={customBuckets}
+              />
+            ) : (
+              <div className="flex-1 flex items-center justify-center h-full text-slate-500">
+                <div className="text-center">
+                  <BookOpen className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+                  <p className="text-lg mb-2 text-white">اختر درساً من القائمة الجانبية</p>
+                  <p className="text-sm text-slate-600">أو انتظر تحميل بيانات النشاط</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
       </div>
     </div>
   );

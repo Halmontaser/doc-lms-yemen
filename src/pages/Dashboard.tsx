@@ -113,7 +113,7 @@ export const Dashboard: React.FC = () => {
 
   // Immersive mode for courses
   const pathParts = location.pathname.split('/').filter(Boolean);
-  const isLearningMode = (activeTab === 'courses' || activeTab === 'my-courses') && pathParts.length > 1;
+  const isLearningMode = ((activeTab === 'courses' || activeTab === 'my-courses' || activeTab === 'courses-v2') && pathParts.length > 1) || activeTab === 'deeptutor';
 
   const [dashboardStats, setDashboardStats] = useState({ courses: 0, members: 0, progress: 0, enrolledCourses: 0, completedLessons: 0 });
   const [recentCourses, setRecentCourses] = useState<any[]>([]);

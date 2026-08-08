@@ -12,7 +12,7 @@ async function main() {
   console.log('🔌 Fetching courses from courseviewer localhost...');
 
   // Fetch from courseviewer API
-  const res = await fetch('http://localhost:5173/api/courses2');
+  const res = await fetch('http://localhost:3000/api/courses2');
   if (!res.ok) {
     console.error('❌ Failed to fetch courses API. Is courseviewer running?');
     console.error('   Start: cd D:/projects/courseviewer && npm run dev');
@@ -57,6 +57,7 @@ async function main() {
         lessons_count: course.lessons_count,
         features: course.features,
         cover_image_context: course.cover_image_context,
+        htmlfolder: course.htmlfolder || course.subject_code || null,
       },
     };
 

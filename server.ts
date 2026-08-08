@@ -2775,6 +2775,223 @@ async function startServer() {
     } catch (_e) {}
   }, 100);
 
+  // ── Worker-style printed pages (7th Worker approach) ──
+  // Generates an HTML page with stacked images from R2 bucket
+  app.get('/api/printed-pages', (req: any, res: any) => {
+    const { subject, unit, lesson, start, end, bucket } = req.query;
+    const startPage = parseInt(start || '0');
+    const endPage = parseInt(end || '0');
+
+    if (!subject || !unit || !lesson || !startPage || !endPage) {
+      return res.status(400).json({ error: 'Missing required parameters' });
+    }
+
+    // Printed page images are in the IMAGE bucket, not the HTML bucket
+    const imageBase = bucket || process.env.VITE_R2_IMAGE_PAGES_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
+    const widths = [600, 900, 1200];
+    const pages: number[] = [];
+    for (let p = startPage; p <= endPage; p++) pages.push(p);
+
+    const pagesHTML = pages.map((p: number) => {
+      const src = `${imageBase}/${subject}/${unit}/${lesson}/page-${p}-w${widths[1]}.webp`;
+      const srcset = widths.map((w: number) =>
+        `${imageBase}/${subject}/${unit}/${lesson}/page-${p}-w${w}.webp ${w}w`
+      ).join(', ');
+      return `<div class="page"><img src="${src}" srcset="${srcset}" sizes="(max-width:768px) 100vw,960px" loading="lazy" alt="Page ${p}" decoding="async" /><div class="page-num">${p}</div></div>`;
+    }).join('');
+
+    const html = `<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+      body{font-family:system-ui,sans-serif;margin:0;padding:20px;background:#f8fafc;color:#1e293b;}
+      .page{margin-bottom:24px;padding:16px;background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.08);}
+      .page img{width:100%;height:auto;border-radius:8px;display:block;}
+      .page-num{text-align:center;font-size:.85rem;color:#94a3b8;margin-top:8px;}
+      @media(prefers-color-scheme:dark){body{background:#0f172a;color:#e2e8f0;}.page{background:#1e293b;}}
+    </style></head><body>${pagesHTML}</body></html>`;
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.end(html);
+  });
+
+  // ── Local HTML file server ──
+  // Serves pre-generated HTML files from the subcourses directory
+  // URL pattern: /api/html/<relative-path>
+  app.use('/api/html', (req: any, res: any) => {
+    const subPath = decodeURIComponent(req.url.replace(/^\//, ''));
+    const baseDir = "C:\\Users\\har\\Desktop\\dataof\\subcourses";
+    const filepath = path.join(baseDir, subPath);
+
+    if (!filepath.startsWith(baseDir)) {
+      return res.status(403).json({ error: "Forbidden" });
+    }
+
+    try {
+      if (fs.existsSync(filepath) && fs.statSync(filepath).isFile()) {
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        return res.send(fs.readFileSync(filepath, 'utf8'));
+      }
+      // Fallback: redirect to R2
+      const htmlBucket = process.env.VITE_R2_HTML_BUCKET_URL || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev';
+      return res.redirect(`${htmlBucket}/${subPath}`);
+    } catch (e: any) {
+      return res.status(500).json({ error: e.message });
+    }
+  });
+
+  // ── Worker-style: serve HTML by subject/unit/lesson ID ──
+  // URL: /api/html-by-id?subject=X&unit=X&lesson=X
+  app.get('/api/html-by-id', (req: any, res: any) => {
+    const { subject, unit, lesson } = req.query;
+    if (!subject || !unit || !lesson) {
+      return res.status(400).json({ error: "Missing params" });
+    }
+    // Try local file first, then fallback to R2
+    const htmlBucket = process.env.VITE_R2_HTML_BUCKET_URL || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev';
+    const htmlFile = `${subject}_${unit}${lesson}.html`;
+    const localDir = "C:\\Users\\har\\Desktop\\dataof\\subcourses";
+    const localPath = path.join(localDir, subject, htmlFile);
+    try {
+      if (fs.existsSync(localPath)) {
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        return res.send(fs.readFileSync(localPath, 'utf8'));
+      }
+    } catch (_e) {}
+    return res.redirect(`${htmlBucket}/${subject}/${htmlFile}`);
+  });
+
+  // ── Worker-style: generate HTML from content_pages ──
+  // URL: /api/content-html?subject=X&unit=X&lesson=X
+  app.get('/api/content-html', (req: any, res: any) => {
+    const { subject, unit, lesson } = req.query;
+    if (!subject || !unit || !lesson) {
+      return res.status(400).json({ error: "Missing params" });
+    }
+    // Redirect to printed-pages as fallback (most lessons use printed pages)
+    const imageBucket = process.env.VITE_R2_IMAGE_PAGES_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
+    const html = `<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+      body{font-family:system-ui,sans-serif;margin:0;padding:20px;background:#f8fafc;color:#1e293b;text-align:center;padding-top:80px;}
+      @media(prefers-color-scheme:dark){body{background:#0f172a;color:#e2e8f0;}}
+    </style></head><body><p>المحتوى غير متوفر حالياً</p></body></html>`;
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.end(html);
+  });
+
+  // Local classrooms server endpoint
+  app.use('/api/classrooms', (req: any, res: any) => {
+    const urlPath = req.url; // Express app.use keeps the remaining path in req.url
+    const classroomsDir = "D:\\projects\\openMAIC\\data\\classrooms";
+    const exportsDir = "E:\\Books\\schoolpook\\OCR-Deployment\\input\\1th\\workflow\\output\\exports";
+
+    if (urlPath === '/' || urlPath === '') {
+      try {
+        if (!fs.existsSync(classroomsDir)) {
+          return res.json([]);
+        }
+        const jsonFiles = fs.readdirSync(classroomsDir).filter((f: string) => f.endsWith('.json'));
+        const list = jsonFiles.map((filename: string) => {
+          const filepath = path.join(classroomsDir, filename);
+          try {
+            const data = JSON.parse(fs.readFileSync(filepath, 'utf8'));
+            return {
+              id: data.id || filename.replace('.json', ''),
+              name: data.stage?.name || '',
+              scenes: data.scenes?.length || 0,
+            };
+          } catch (_err) {
+            return { id: filename.replace('.json', ''), name: '', scenes: 0 };
+          }
+        });
+        return res.json(list);
+      } catch (e: any) {
+        return res.status(500).json({ error: e.message });
+      }
+    }
+
+    const match = urlPath.match(/^\/([^/]+)(.*)$/);
+    if (!match) {
+      return res.status(400).json({ error: "Invalid classroom path" });
+    }
+
+    const classroomId = match[1];
+    const remainingPath = match[2];
+
+    if (remainingPath === '/classroom.zip') {
+      const filepath = path.join(exportsDir, `${classroomId}.maic.zip`);
+      try {
+        if (fs.existsSync(filepath)) {
+          res.setHeader('Content-Type', 'application/zip');
+          return res.send(fs.readFileSync(filepath));
+        } else {
+          return res.status(404).json({ error: "Classroom ZIP not found" });
+        }
+      } catch (e: any) {
+        return res.status(500).json({ error: e.message });
+      }
+    } else if (remainingPath === '/classroom.json') {
+      const filepath = path.join(classroomsDir, `${classroomId}.json`);
+      const assetsDir = path.join(classroomsDir, classroomId);
+      let hasAssets = false;
+      try {
+        if (fs.existsSync(assetsDir)) {
+          hasAssets = fs.readdirSync(assetsDir).length > 0;
+        }
+      } catch (_e) {}
+
+      try {
+        if (fs.existsSync(filepath)) {
+          res.setHeader('Content-Type', 'application/json');
+          res.setHeader('X-Has-Assets', hasAssets ? 'true' : 'false');
+          return res.send(fs.readFileSync(filepath, 'utf8'));
+        } else {
+          return res.status(404).json({ error: "Classroom not found" });
+        }
+      } catch (e: any) {
+        return res.status(500).json({ error: e.message });
+      }
+    } else {
+      const filepath = path.join(classroomsDir, classroomId, remainingPath);
+      try {
+        if (fs.existsSync(filepath) && fs.statSync(filepath).isFile()) {
+          const ext = path.extname(filepath).toLowerCase();
+          let contentType = 'application/octet-stream';
+          if (ext === '.mp3') contentType = 'audio/mpeg';
+          else if (ext === '.wav') contentType = 'audio/wav';
+          else if (ext === '.png') contentType = 'image/png';
+          else if (ext === '.jpg' || ext === '.jpeg') contentType = 'image/jpeg';
+          else if (ext === '.svg') contentType = 'image/svg+xml';
+          else if (ext === '.json') contentType = 'application/json';
+          
+          res.setHeader('Content-Type', contentType);
+          return res.send(fs.readFileSync(filepath));
+        } else {
+          return res.status(404).json({ error: "Asset not found" });
+        }
+      } catch (e: any) {
+        return res.status(500).json({ error: e.message });
+      }
+    }
+  });
+
+  // ── Generic Proxy to bypass CORS ──
+  app.get('/api/proxy', async (req: any, res: any) => {
+    const targetUrl = req.query.url;
+    if (!targetUrl) {
+      return res.status(400).json({ error: "Missing url parameter" });
+    }
+    try {
+      const fetchRes = await fetch(targetUrl);
+      if (!fetchRes.ok) {
+        return res.status(fetchRes.status).json({ error: `Proxy fetch failed: ${fetchRes.statusText}` });
+      }
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      const contentType = fetchRes.headers.get('content-type');
+      if (contentType) res.setHeader('Content-Type', contentType);
+      const buf = Buffer.from(await fetchRes.arrayBuffer());
+      return res.send(buf);
+    } catch (e: any) {
+      return res.status(500).json({ error: e.message });
+    }
+  });
+
   app.get('/api/courses2', (req: any, res: any) => {
     try {
       if (cachedCoursesData && cachedCoursesData.length > 0) {
@@ -2850,6 +3067,7 @@ async function startServer() {
             part: partVal || 1,
             subject_code: data.subject_code,
             parent_subject_code: data.parent_subject_code || null,
+            htmlfolder: data.htmlfolder || data.subject_code || null,
             units_count: units.length,
             lessons_count,
             features: {

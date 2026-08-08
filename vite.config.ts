@@ -93,6 +93,14 @@ export default defineConfig(({mode}) => {
           target: 'http://localhost:5173',
           changeOrigin: true,
         },
+        '/api/printed-pages': {
+          target: 'http://localhost:3000',
+          changeOrigin: true,
+        },
+        '/api/classrooms': {
+          target: 'http://localhost:3000',
+          changeOrigin: true,
+        },
       },
     },
   };

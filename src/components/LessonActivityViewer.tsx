@@ -73,7 +73,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
   };
 
   // Activity availability
-  const hasPrinted = !!(data?.start_page && data?.end_page) || !!(data?.subject_code && data?.unit_code && data?.lesson_code);
+  const hasPrinted = !!((data?.start_page && data?.end_page) || (data?.subject_code && data?.unit_code && data?.lesson_code));
   const hasHtmlFile = !!(data?.html_file_enabled || data?.lesson_html || data?.htmlfolder || (data?.subject_code && data?.unit_code && data?.lesson_code));
   const hasHtmlView = !!(data?.html_view_enabled || data?.lesson_html || data?.htmlfolder || (data?.subject_code && data?.unit_code && data?.lesson_code));
   const hasContent = !!(data?.content_pages && data.content_pages.length > 0);
@@ -87,7 +87,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
   const hasQuestions = !!(data?.questions && data.questions.length > 0);
   const hasChallenges = !!(data?.challenges && data.challenges.length > 0);
   const hasTest = !!data?.test;
-  const hasClassrooms = !!(data?.classrooms && data.classrooms.length > 0);
+  const hasClassrooms = !!((data?.classrooms && data.classrooms.length > 0) || (data?.classroomsid && data.classroomsid.length > 0) || (data?.subject_code && data?.unit_code && data?.lesson_code) || data?.lesson_name);
 
   const phases = [
     {

@@ -96,8 +96,10 @@ export const AuthPage: React.FC = () => {
     } catch (err: any) {
       console.error('Auth error:', err);
       setError(err.message);
-    } finally {
       setLoading(false);
+      setShowSplash(false);
+    } finally {
+      if (!error) setLoading(false);
     }
   };
 
@@ -121,10 +123,12 @@ export const AuthPage: React.FC = () => {
       if (error) {
         setError(error.message);
         setLoading(false);
+        setShowSplash(false);
       }
     } catch (err: any) {
       setError(err.message);
       setLoading(false);
+      setShowSplash(false);
     }
   };
 

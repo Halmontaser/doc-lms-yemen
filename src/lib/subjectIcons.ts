@@ -29,6 +29,17 @@ export function resolveUnitIcon(unit: any, mappedIconName?: string, subjectName:
   return UnitPalette[idx] || Layers;
 }
 
+export function resolveLessonIcon(lesson: any, mappedIconName?: string, index: number = 0) {
+  if (mappedIconName && IconMap[mappedIconName]) return IconMap[mappedIconName];
+  if (lesson?.icon && IconMap[lesson.icon]) return IconMap[lesson.icon];
+  const text = (lesson?.lesson_name || lesson?.title || '').toLowerCase();
+  if (text.includes('اختبار') || text.includes('تقويم') || text.includes('امتحان')) return CheckCircle2;
+  if (text.includes('فيديو') || text.includes('شرح')) return Video;
+  if (text.includes('نشاط') || text.includes('تفاعلي')) return Sparkles;
+  if (text.includes('تمرين') || text.includes('مسألة')) return Lightbulb;
+  return LessonPalette[index % LessonPalette.length] || BookOpen;
+}
+
 export interface SubjectMeta { id: string; name: string; icon: any; gradient: string; textColor: string; badgeBg: string; }
 
 export function getSubjectMeta(subjectName: string = '', title: string = ''): SubjectMeta {

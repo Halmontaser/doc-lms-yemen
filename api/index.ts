@@ -2576,6 +2576,9 @@ app.get('/api/search/activity-types', authenticateUser, async (req: any, res: an
   }
 });
 
+import { addLegacyEndpoints } from './legacy_endpoints';
+addLegacyEndpoints(app);
+
 // Cloudflare R2 Endpoints
 app.post('/api/r2/upload-url', authenticateUser, async (req: any, res: any) => {
   try {
