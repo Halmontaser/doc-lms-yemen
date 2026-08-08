@@ -1,0 +1,13 @@
+export { DeepTutorPlugin } from './DeepTutorPlugin';
+export { DeepTutorChat } from './DeepTutorChat';
+export { DeepTutorMindMap } from './DeepTutorMindMap';
+export { DeepTutorPractice } from './DeepTutorPractice';
+export { DeepTutorNotes } from './DeepTutorNotes';
+export { DeepTutorAnalytics } from './DeepTutorAnalytics';
+export { DeepTutorPartners, PARTNER_AGENTS } from './DeepTutorPartners';
+export { DeepTutorMasteryPath } from './DeepTutorMasteryPath';
+export { DeepTutorClient } from './deeptutor-api-client';
+export { DeepTutorMemoryManager, type LearnerProfile, type AgentMemoryItem } from './deeptutor-memory';
+export { DeepTutor } from './DeepTutorEmbed';
+export * from './deeptutor-types';
+export * from './deeptutor-ai';

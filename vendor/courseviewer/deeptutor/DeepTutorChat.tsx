@@ -1,0 +1,508 @@
+import { useState, useRef, useEffect } from 'react';
+import { 
+  Send, Bot, User, Volume2, VolumeX, Sparkles, Copy, Check, 
+  Lightbulb, Zap, Award, Brain, Mic, MicOff, Code2, RotateCcw, Sliders
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import type { ChatMessage, CourseLessonContext, TutorPersona, SelectedUnitContext } from './deeptutor-types';
+import { DeepTutorClient } from './deeptutor-api-client';
+import { DeepTutorMemoryManager } from './deeptutor-memory';
+
+interface DeepTutorChatProps {
+  courseData?: CourseLessonContext;
+  selectedContexts?: SelectedUnitContext[];
+  messages: ChatMessage[];
+  setMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>>;
+  persona: TutorPersona;
+  setPersona: (p: TutorPersona) => void;
+  onXPEarned?: (amount: number) => void;
+}
+
+export function DeepTutorChat({ 
+  courseData,
+  selectedContexts,
+  messages, 
+  setMessages, 
+  persona, 
+  setPersona,
+  onXPEarned 
+}: DeepTutorChatProps) {
+  const [inputText, setInputText] = useState('');
+  const [isTyping, setIsTyping] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [showSim, setShowSim] = useState(false);
+  
+  // Interactive Physics Simulator Sandbox State (F = m * a)
+  const [mass, setMass] = useState(5); // kg
+  const [force, setForce] = useState(20); // N
+  const acceleration = (force / mass).toFixed(2);
+
+  const chatEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<any>(null);
+
+  const lessonCode = courseData?.lesson_code || 'general';
+
+  // Auto-load MathJax v3 Script
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    if (!(window as any).MathJax) {
+      (window as any).MathJax = {
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']],
+          displayMath: [['$$', '$$'], ['\\[', '\\]']]
+        },
+        svg: { fontCache: 'global' }
+      };
+
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js';
+      script.async = true;
+      document.head.appendChild(script);
+    }
+  }, []);
+
+  // Typeset MathJax equations on message stream updates
+  useEffect(() => {
+    if (typeof window !== 'undefined' && (window as any).MathJax && (window as any).MathJax.typesetPromise) {
+      (window as any).MathJax.typesetPromise([messagesContainerRef.current]).catch((err: any) => {
+        console.warn("MathJax typeset error:", err);
+      });
+    }
+  }, [messages, isTyping, showSim]);
+
+  // Load persistent chat history from browser memory on mount
+  useEffect(() => {
+    if (messages.length === 0) {
+      const savedMessages = DeepTutorMemoryManager.loadSessionChat(lessonCode);
+      if (savedMessages && savedMessages.length > 0) {
+        setMessages(savedMessages);
+      }
+    }
+  }, [lessonCode]);
+
+  // Persist chat history to browser memory on message updates
+  useEffect(() => {
+    if (messages.length > 0) {
+      DeepTutorMemoryManager.saveSessionChat(lessonCode, messages);
+    }
+  }, [messages, lessonCode]);
+
+  const scrollToBottom = () => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, isTyping]);
+
+  const handleClearChat = () => {
+    if (confirm("هل تريد إفراغ محادثة الجلسة الحالية وإعادة البدء؟")) {
+      setMessages([]);
+      DeepTutorMemoryManager.saveSessionChat(lessonCode, []);
+    }
+  };
+
+  // Speech-to-Text Microphone Handler
+  const toggleSpeechRecognition = () => {
+    if (isListening) {
+      if (recognitionRef.current) recognitionRef.current.stop();
+      setIsListening(false);
+      return;
+    }
+
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert("خاصية التعرف على الصوت غير مدعومة في متصفحك الحالي.");
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'ar-SA';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onstart = () => setIsListening(true);
+    recognition.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      setInputText(prev => (prev ? `${prev} ${transcript}` : transcript));
+      setIsListening(false);
+    };
+    recognition.onerror = () => setIsListening(false);
+    recognition.onend = () => setIsListening(false);
+
+    recognitionRef.current = recognition;
+    recognition.start();
+  };
+
+  const handleSend = async (textToSend?: string) => {
+    const text = textToSend || inputText;
+    if (!text.trim()) return;
+
+    const userMsg: ChatMessage = {
+      id: `user-${Date.now()}`,
+      sender: 'user',
+      text: text.trim(),
+      timestamp: Date.now()
+    };
+
+    setMessages(prev => [...prev, userMsg]);
+    if (!textToSend) setInputText('');
+    setIsTyping(true);
+
+    if (onXPEarned) onXPEarned(5);
+
+    try {
+      const responseData = await DeepTutorClient.queryTutor(text, courseData, persona, undefined, selectedContexts);
+      const aiMsg: ChatMessage = {
+        id: `tutor-${Date.now()}`,
+        sender: 'tutor',
+        text: responseData.text || 'شرح غير متوفر حالياً.',
+        suggestions: responseData.suggestions || [],
+        concepts: responseData.concepts || [],
+        timestamp: Date.now()
+      };
+
+      // Record concept to browser agent memory
+      if (responseData.concepts && responseData.concepts.length > 0) {
+        DeepTutorMemoryManager.addMemory('tutor', responseData.concepts.join(', '), 'concept', lessonCode);
+      }
+
+      setMessages(prev => [...prev, aiMsg]);
+    } catch (e) {
+      console.error("Failed to query DeepTutor:", e);
+    } finally {
+      setIsTyping(false);
+    }
+  };
+
+  const handleSpeech = (msgId: string, text: string) => {
+    if (speakingId === msgId) {
+      window.speechSynthesis?.cancel();
+      setSpeakingId(null);
+      return;
+    }
+
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+
+    const cleanText = text.replace(/[*#_`$]/g, '');
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.lang = 'ar-SA';
+    utterance.rate = 0.95;
+
+    utterance.onend = () => setSpeakingId(null);
+    utterance.onerror = () => setSpeakingId(null);
+
+    setSpeakingId(msgId);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const handleCopy = (msgId: string, text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(msgId);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  /**
+   * Render Message Content with MathJax Support & Code Blocks
+   */
+  const renderMessageContent = (text: string) => {
+    return (
+      <div className="whitespace-pre-wrap leading-relaxed font-sans text-xs">
+        {text.split('\n').map((line, idx) => {
+          if (line.startsWith('```')) {
+            return (
+              <div key={idx} className="my-2 p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 font-mono text-[11px] overflow-x-auto">
+                <Code2 className="w-3.5 h-3.5 text-purple-400 mb-1" />
+                {line.replace(/```[a-z]*/g, '')}
+              </div>
+            );
+          }
+          return <p key={idx} className="mb-1">{line}</p>;
+        })}
+      </div>
+    );
+  };
+
+  const personasList: { id: TutorPersona; name: string; icon: any; color: string }[] = [
+    { id: 'socratic', name: 'سقراط', icon: Brain, color: 'text-amber-400' },
+    { id: 'explainer', name: 'الشارح', icon: Bot, color: 'text-cyan-400' },
+    { id: 'quizmaster', name: 'التحدي', icon: Zap, color: 'text-rose-400' },
+    { id: 'simplified', name: 'المبسط', icon: Lightbulb, color: 'text-emerald-400' },
+    { id: 'coach', name: 'المدرب', icon: Award, color: 'text-purple-400' }
+  ];
+
+  return (
+    <div className="flex flex-col h-full bg-slate-950/90 rounded-2xl overflow-hidden border border-slate-800/80 p-3 font-sans dir-rtl">
+      {/* Top Header Controls: Persona Selector + Simulator Button + Clear Chat */}
+      <div className="flex items-center justify-between pb-3 border-b border-slate-800/80 mb-2 overflow-x-auto scrollbar-none gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="text-[11px] font-extrabold text-slate-400 ml-1">نمط المعلم:</span>
+          {personasList.map((p) => {
+            const Icon = p.icon;
+            const isSelected = persona === p.id;
+            return (
+              <button
+                key={p.id}
+                onClick={() => {
+                  setPersona(p.id);
+                  DeepTutorMemoryManager.saveProfile({ favoritePersona: p.id });
+                }}
+                className={`px-3 py-1 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 border ${
+                  isSelected
+                    ? 'bg-slate-800 border-cyan-500/60 text-white shadow-md'
+                    : 'bg-slate-900/50 border-slate-800 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 ${isSelected ? p.color : 'text-slate-500'}`} />
+                <span>{p.name}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Action Widgets Controls */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            onClick={() => setShowSim(!showSim)}
+            className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all border flex items-center gap-1 ${
+              showSim ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50' : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+            }`}
+            title="محاكي الفيزياء التفاعلي"
+          >
+            <Sliders className="w-3.5 h-3.5 text-cyan-400" />
+            <span className="hidden sm:inline">المحاكي</span>
+          </button>
+          <button
+            onClick={handleClearChat}
+            className="p-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 hover:text-rose-400 transition-colors"
+            title="تفريغ المحادثة"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Physics Interactive Simulation Box Drawer */}
+      <AnimatePresence>
+        {showSim && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="mb-3 p-3 bg-slate-900/90 border border-cyan-500/30 rounded-2xl space-y-2 text-xs"
+          >
+            <div className="flex items-center justify-between font-bold text-cyan-300">
+              <span className="flex items-center gap-1.5">
+                ⚡ محاكي قانون نيوتن الثاني التفاعلي ($F = m \cdot a$)
+              </span>
+              <span className="text-[10px] px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                GeoGebra Sandbox
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <div>
+                <label className="text-[10px] text-slate-400 block mb-1">الكتلة ($m$ = {mass} kg):</label>
+                <input
+                  type="range"
+                  min="1"
+                  max="20"
+                  value={mass}
+                  onChange={(e) => setMass(Number(e.target.value))}
+                  className="w-full accent-cyan-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] text-slate-400 block mb-1">القوة ($F$ = {force} N):</label>
+                <input
+                  type="range"
+                  min="5"
+                  max="100"
+                  value={force}
+                  onChange={(e) => setForce(Number(e.target.value))}
+                  className="w-full accent-indigo-500"
+                />
+              </div>
+
+              <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex flex-col justify-center items-center text-center">
+                <span className="text-[10px] text-slate-400">التسارع المحسوب ($a$):</span>
+                <span className="text-sm font-extrabold text-emerald-400">{acceleration} $m/s^2$</span>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Messages Stream with MathJax Ref Container */}
+      <div ref={messagesContainerRef} className="flex-1 overflow-y-auto space-y-4 px-1 py-2 min-h-0">
+        {messages.length === 0 && (
+          <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500/20 to-purple-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+              <Sparkles className="w-6 h-6 animate-pulse" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-200">مرحباً بك في المساحة التعليمية الذكية!</h3>
+              <p className="text-xs text-slate-400 mt-1 max-w-xs">
+                {selectedContexts && selectedContexts.length > 0 ? (
+                  <>
+                    تم اختيار{' '}
+                    <span className="text-cyan-300 font-semibold">{selectedContexts.length} وحدات</span>
+                    {' '}من{' '}
+                    <span className="text-cyan-300 font-semibold">
+                      {[...new Set(selectedContexts.map(c => c.subject_name))].join('، ')}
+                    </span>
+                    . اسأل عن أي نقطة وسيساعدك المعلم الذكي.
+                  </>
+                ) : (
+                  <>
+                    اسأل عن أي نقطة غامضة في درس{' '}
+                    <span className="text-cyan-300 font-semibold">{courseData?.lesson_name || 'الحالي'}</span>
+                    {' '}وسيساعدك المعلم الذكي.
+                  </>
+                )}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {messages.map((msg) => {
+          const isUser = msg.sender === 'user';
+          const isSystem = msg.sender === 'system';
+
+          if (isSystem) {
+            return (
+              <div key={msg.id} className="text-center my-2">
+                <span className="text-[11px] px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-cyan-300 font-medium">
+                  {msg.text}
+                </span>
+              </div>
+            );
+          }
+
+          return (
+            <motion.div
+              key={msg.id}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className={`flex items-start gap-2.5 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
+            >
+              <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-md ${
+                isUser 
+                  ? 'bg-gradient-to-tr from-indigo-500 to-purple-600 text-white' 
+                  : 'bg-gradient-to-tr from-cyan-500 to-blue-600 text-white'
+              }`}>
+                {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+              </div>
+
+              <div className={`max-w-[85%] rounded-2xl p-3.5 text-xs leading-relaxed space-y-2 border ${
+                isUser
+                  ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white border-indigo-400/30 rounded-tr-none'
+                  : 'bg-slate-900/90 text-slate-100 border-slate-800 rounded-tl-none'
+              }`}>
+                {renderMessageContent(msg.text)}
+
+                {/* Concepts badges */}
+                {msg.concepts && msg.concepts.length > 0 && (
+                  <div className="flex flex-wrap gap-1 pt-1 border-t border-slate-800/60">
+                    {msg.concepts.map((c, i) => (
+                      <span key={i} className="px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 text-[10px] font-semibold">
+                        #{c}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Follow-up suggestions */}
+                {msg.suggestions && msg.suggestions.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-2">
+                    {msg.suggestions.map((sug, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => handleSend(sug)}
+                        className="px-2.5 py-1 rounded-xl bg-slate-950/80 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/20 text-[11px] font-bold transition-all text-right"
+                      >
+                        💡 {sug}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Speech & Copy Action Bar */}
+                {!isUser && (
+                  <div className="flex items-center justify-end gap-2 pt-1 text-slate-400 opacity-80 hover:opacity-100">
+                    <button
+                      onClick={() => handleSpeech(msg.id, msg.text)}
+                      className="p-1 hover:text-cyan-300 transition-colors"
+                      title="قراءة صوتية"
+                    >
+                      {speakingId === msg.id ? <VolumeX className="w-3.5 h-3.5 text-rose-400" /> : <Volume2 className="w-3.5 h-3.5" />}
+                    </button>
+                    <button
+                      onClick={() => handleCopy(msg.id, msg.text)}
+                      className="p-1 hover:text-cyan-300 transition-colors"
+                      title="نسخ"
+                    >
+                      {copiedId === msg.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          );
+        })}
+
+        {isTyping && (
+          <div className="flex items-center gap-2 text-slate-400 text-xs">
+            <div className="w-8 h-8 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-cyan-400">
+              <Bot className="w-4 h-4 animate-bounce" />
+            </div>
+            <div className="px-3 py-2 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></span>
+              <span>DeepTutor يفكر ويعد الإجابة...</span>
+            </div>
+          </div>
+        )}
+
+        <div ref={chatEndRef} />
+      </div>
+
+      {/* Input Box with Voice Mic Button */}
+      <div className="pt-2 border-t border-slate-800/80 flex items-center gap-2">
+        <button
+          onClick={toggleSpeechRecognition}
+          className={`p-2.5 rounded-xl border transition-all ${
+            isListening
+              ? 'bg-rose-500/20 border-rose-500 text-rose-300 animate-pulse'
+              : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+          }`}
+          title="الإدخال الصوتي (Microphone)"
+        >
+          {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+        </button>
+
+        <input
+          type="text"
+          value={inputText}
+          onChange={(e) => setInputText(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+          placeholder={isListening ? 'جاري الاستماع لصوتك...' : 'اسأل DeepTutor عن أي شيء في الدرس...'}
+          className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-slate-100 text-xs focus:outline-none focus:border-cyan-500/60 transition-all placeholder:text-slate-500"
+        />
+
+        <button
+          onClick={() => handleSend()}
+          disabled={!inputText.trim() || isTyping}
+          className="p-2.5 rounded-xl bg-gradient-to-tr from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 disabled:opacity-50 text-white transition-all shadow-md shadow-cyan-500/20 cursor-pointer"
+        >
+          <Send className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+}

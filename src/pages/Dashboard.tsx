@@ -266,12 +266,13 @@ export const Dashboard: React.FC = () => {
             active={activeTab === 'dashboard'} 
             onClick={() => handleTabChange('dashboard')}
           />
-          <SidebarItem 
+{/* Social hidden per user request */}
+          {/* <SidebarItem 
             icon={Share2} 
             label="المركز الاجتماعي" 
             active={activeTab === 'social'} 
             onClick={() => handleTabChange('social')}
-          />
+          /> */}
           <SidebarItem 
             icon={Users} 
             label="جلسة المذاكرة والتحدي" 
@@ -655,12 +656,13 @@ export const Dashboard: React.FC = () => {
               active={activeTab === 'courses'} 
               onClick={() => handleTabChange('courses')}
             />
-            <BottomNavItem 
+{/* Social hidden per user request */}
+            {/* <BottomNavItem 
               icon={Share2} 
               label="الاجتماعي" 
               active={activeTab === 'social'} 
               onClick={() => handleTabChange('social')}
-            />
+            /> */}
           </div>
         </div>
       )}

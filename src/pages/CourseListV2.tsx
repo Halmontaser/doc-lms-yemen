@@ -8,6 +8,7 @@ import { CourseCard, type CourseData } from '../components/CourseCard';
 import { CourseViewerV2 } from '../components/CourseViewerV2';
 import { FilterBar } from '../components/FilterBar';
 import { getSubjectMeta, subjectCategories } from '../lib/subjectIcons';
+import { loadCsvCache, getCsvCacheSync } from '../data/courses-cache';
 
 let cachedCourses: CourseData[] | null = null;
 let cachedTenantId: string | null = null;
@@ -41,12 +42,26 @@ export const CourseListV2: React.FC = () => {
 
   useEffect(() => {
     if (!activeTenant) return;
-    
-    // If we have cache, we don't set loading to true, but we still fetch in background to update
+
+    // 1. Load CSV cache immediately for instant first render
+    const csvCourses = getCsvCacheSync();
+    if (csvCourses.length > 0) {
+      setCourses(csvCourses);
+      setLoading(false);
+    } else {
+      loadCsvCache().then(csv => {
+        if (csv.length > 0 && courses.length === 0) {
+          setCourses(csv);
+          setLoading(false);
+        }
+      });
+    }
+
+    // 2. If we have Supabase cache, use it
     if (cachedCourses && cachedTenantId === activeTenant.id) {
       setCourses(cachedCourses);
       setLoading(false);
-    } else {
+    } else if (csvCourses.length === 0) {
       setLoading(true);
     }
 

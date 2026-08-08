@@ -5,7 +5,6 @@ import { motion } from 'motion/react';
 import { cn } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { AnimatedLogo } from '../components/AnimatedLogo';
-import { SplashScreen } from '../components/SplashScreen';
 
 export const AuthPage: React.FC = () => {
   const { user, loading: authLoading } = useAuth();
@@ -16,7 +15,6 @@ export const AuthPage: React.FC = () => {
   const [isLogin, setIsLogin] = useState(initialMode !== 'signup');
   const [isStudentLogin, setIsStudentLogin] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [showSplash, setShowSplash] = useState(false);
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -33,7 +31,6 @@ export const AuthPage: React.FC = () => {
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setShowSplash(true);
     setError(null);
 
     try {
@@ -105,7 +102,6 @@ export const AuthPage: React.FC = () => {
 
   const handleGoogleLogin = async () => {
     setLoading(true);
-    setShowSplash(true);
     setError(null);
     try {
       const origin = window.location.origin;
@@ -123,24 +119,15 @@ export const AuthPage: React.FC = () => {
       if (error) {
         setError(error.message);
         setLoading(false);
-        setShowSplash(false);
       }
     } catch (err: any) {
       setError(err.message);
       setLoading(false);
-      setShowSplash(false);
     }
   };
 
   return (
-    <>
-      {showSplash && (
-        <SplashScreen 
-          isLoading={loading} 
-          onFinished={() => setShowSplash(false)} 
-        />
-      )}
-      <div className="min-h-screen flex items-center justify-center bg-blue-900 p-4 relative overflow-hidden">
+    <div className="min-h-screen flex items-center justify-center bg-blue-900 p-4 relative overflow-hidden">
         {/* Background decoration */}
       <div className="absolute top-[-10%] left-[-10%] w-96 h-96 bg-sky-500/20 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-cyan-500/20 rounded-full blur-3xl pointer-events-none" />
@@ -318,6 +305,5 @@ export const AuthPage: React.FC = () => {
         </div>
       </motion.div>
     </div>
-    </>
   );
 };

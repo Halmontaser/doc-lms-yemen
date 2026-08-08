@@ -38,6 +38,7 @@ export default defineConfig(({mode}) => {
           ]
         },
         workbox: {
+          maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10 MB
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpeg,jpg,json}'],
           runtimeCaching: [
             {
@@ -83,7 +84,10 @@ export default defineConfig(({mode}) => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
-        '@courseviewer': path.resolve('D:/projects/courseviewer/src'),
+        '@courseviewer': path.resolve(__dirname, 'vendor/courseviewer'),
+        '@openmaic/viewer': path.resolve(__dirname, 'vendor/openmaic/viewer/index.js'),
+        '@openmaic/dsl': path.resolve(__dirname, 'vendor/openmaic/dsl/index.js'),
+        '@openmaic/renderer': path.resolve(__dirname, 'vendor/openmaic/renderer/index.js'),
       },
     },
     server: {
