@@ -2646,6 +2646,43 @@ app.get('/api/r2/download-url', authenticateUser, async (req: any, res: any) => 
   }
 });
 
+// ── Printed Pages viewer (R2-backed) ──
+app.get('/api/printed-pages', async (req: any, res: any) => {
+  try {
+    const { subject, unit, lesson, start, end, bucket } = req.query;
+    if (!subject || !unit || !lesson) {
+      return res.status(400).json({ error: 'Missing params: subject, unit, lesson' });
+    }
+
+    const startPage = parseInt(start) || 1;
+    const endPage = parseInt(end) || startPage;
+
+    const bucketBase = bucket
+      ? decodeURIComponent(bucket)
+      : (process.env.VITE_R2_IMAGE_PAGES_BUCKET_URL || process.env.VITE_R2_PUBLIC_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev');
+
+    const widths = [600, 900, 1200];
+    const pagesHtml = [];
+    for (let p = startPage; p <= endPage; p++) {
+      const src = `${bucketBase}/${subject}/${unit}/${lesson}/page-${p}-w${widths[0]}.webp`;
+      const srcset = widths.map(w => `${bucketBase}/${subject}/${unit}/${lesson}/page-${p}-w${w}.webp ${w}w`).join(', ');
+      pagesHtml.push(`<div class="page"><img src="${src}" srcset="${srcset}" sizes="(max-width:768px) 100vw,960px" loading="lazy" alt="Page ${p}" decoding="async" /></div>`);
+    }
+
+    const html = `<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+      body{font-family:system-ui,sans-serif;margin:0;padding:24px;background:#f8fafc;color:#1e293b;line-height:2;font-size:18px;}
+      .page{margin-bottom:32px;padding:8px;background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.08);}
+      .page img{max-width:100%;height:auto;border-radius:8px;display:block;margin:0 auto;}
+      @media(prefers-color-scheme:dark){body{background:#0f172a;color:#e2e8f0;}.page{background:#1e293b;}}
+    </style></head><body>${pagesHtml.join('')}</body></html>`;
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(html);
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
   const PORT = process.env.PORT || 3000;
   app.listen(PORT, () => {
