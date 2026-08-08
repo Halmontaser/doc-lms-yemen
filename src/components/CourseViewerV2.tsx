@@ -6,6 +6,7 @@ import { useAppContext } from '../context/AppContext';
 import { CourseSidebar } from '../components/CourseSidebar';
 import { LessonActivityViewer, type LessonActivityData } from '../components/LessonActivityViewer';
 import { fetchCourseFromSupabase } from '../services/courseApi';
+import { DeepTutorDock } from '@courseviewer/components/DeepTutorDock';
 
 export const CourseViewerV2: React.FC = () => {
   const navigate = useNavigate();
@@ -269,6 +270,15 @@ export const CourseViewerV2: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* DeepTutor AI Dock */}
+          <DeepTutorDock courseData={currentLesson ? {
+            subject_name: courseData.subject || courseData.subject_name,
+            subject_code: courseData.subject_code,
+            unit_name: currentUnit?.unit_name,
+            unit_code: currentUnit?.unit_code,
+            ...currentLesson
+          } : undefined} />
         </div>
 
       </div>

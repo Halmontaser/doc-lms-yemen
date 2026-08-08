@@ -81,7 +81,7 @@ export async function fetchCourseFromSupabase(courseSlug: string) {
       html_file_enabled: l.metadata?.html_file_enabled || ad.html_file_enabled || !!l.html_url,
       html_view_enabled: l.metadata?.html_view_enabled || ad.html_view_enabled || !!l.html_url,
       lesson_html: l.html_url || l.metadata?.lesson_html || ad.lesson_html || '',
-      htmlfolder: c.metadata?.htmlfolder || '',
+      htmlfolder: c.metadata?.htmlfolder || legacySubjectCode,
       classrooms: l.classrooms || ad.classrooms || l.metadata?.classrooms || [],
       classroomsid: ad.classroomsid || l.metadata?.classroomsid || l.classroomsid || [],
       content_pages: ad.content_pages || l.metadata?.content_pages || [],
@@ -105,6 +105,7 @@ export async function fetchCourseFromSupabase(courseSlug: string) {
     subject: c.subject,
     subject_code: legacySubjectCode,
     slug: c.slug,
+    metadata: c.metadata,
     sub_courses: formattedSubcourses,
     units: units,
     raw_subcourses: scs // Keep the raw data for subcourse switching if needed

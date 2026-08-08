@@ -92,7 +92,7 @@ export function generateHtmlUrl(data: any, _baseHtmlUrl: string): string {
     return `/api/html/${data.lesson_html}`;
   }
 
-  // 2. htmlfolder-based paths
+  // 2. htmlfolder-based paths — try lesson-level, fallback to unit-level on server
   if (data.htmlfolder && data.lesson_code) {
     return `/api/html/${data.htmlfolder}/${data.htmlfolder}_${data.lesson_code}.html`;
   }

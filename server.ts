@@ -9,6 +9,30 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+// Course folder mapping — subject_code → actual folder name (from reference project)
+const COURSE_FOLDERS: Record<string, string> = {
+  adb10p1:"adab10",adb11p1:"adab11",adb12p1:"adab12p1",ar7p1:"ara7p1",ar7p2:"ar7p2",
+  ar8p1:"ar8p1",ar8p2:"ara8p2",ar9p1:"ar9p1",ar9p2:"ar9p2",bio10p1:"bioearth10",bio11p1:"bioearth11",
+  bio12p1:"bioearth12",chm10p1:"chem10",chm11p1:"chem11",chm12p1:"chem12",fkh10p1:"fiqh10",
+  fkh12p1:"fiqh12p1",geo10p1:"geo10",geo7p1:"geo7",geo8p1:"geo8",geo9p1:"geo9p1",
+  hdth10p1:"hadith10",hdth11p1:"hadith11",hdth12p1:"hadith12p1",hst7p1:"hist7p1",
+  hst7p2:"hist7p2",hst8p1:"hist8p1",hst8p2:"hist8p2",hst9p1:"hist9p1",hst9p2:"hist9p2",
+  iman10p1:"iman10p1",iman11p1:"iman11",iman12p1:"iman12p1",islm7p2:"islamic7p2",
+  islm8p1:"islamic8p1",islm8p2:"islamic8p2",islm9p1:"islamic9p1",math10p1:"math10p1",
+  math10p2:"math10p2",math11p1:"math11p1",math11p2:"math11p2",math12p1:"math12",
+  math8p1:"math8p1",math8p2:"math8p2",math9p1:"math9p1",ne8p1:"ne8p1",ne9p1:"ne9p1",
+  nhw10p1:"nahw10p1",nhw10p2:"nahw10p2",nhw11p1:"nahw11p1",nhw11p2:"nahw11p2",
+  phy10p1:"phy10",phy11p1:"phy11",phy12p1:"phy12",qrn10p1:"quran10p1",qrn11p1:"quran11p1",
+  qrn12p1:"quran12p1",qrn8p1:"quran8p1",qrn9p1:"quran9p1",rd10p1:"read10p1",
+  rd10p2:"read10p2",rd11p1:"read11p1",rd11p2:"read11p2",sci7p2:"sci7p2",sci8p1:"sci8p1",
+  sci8p2:"sci8p2",sci9p1:"sci9p1",sci9p2:"sci9p2",sra10p1:"sira10",sra11p1:"sira11",
+  sra11p2:"sira11p2",sra12p1:"sira12p1",ysoc10p1:"soc10p1",
+};
+
+function resolveHtmlFolder(data: any): string {
+  return data.htmlfolder || COURSE_FOLDERS[data.subject_code] || data.subject_code || '';
+}
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -2755,6 +2779,7 @@ async function startServer() {
               grade: data.grade,
               part: partVal || 1,
               subject_code: data.subject_code,
+              htmlfolder: resolveHtmlFolder(data),
               units_count: units.length,
               lessons_count,
               features: {
@@ -2829,7 +2854,17 @@ async function startServer() {
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         return res.send(fs.readFileSync(filepath, 'utf8'));
       }
-      // Fallback: redirect to R2
+      // Fallback 1: try unit-level file (strip lesson suffix l\d+)
+      const unitMatch = subPath.match(/^(.+\/.+_)([a-z]+\d+)l\d+\.html$/i);
+      if (unitMatch) {
+        const unitPath = `${unitMatch[1]}${unitMatch[2]}.html`;
+        const unitFilepath = path.join(baseDir, unitPath);
+        if (fs.existsSync(unitFilepath) && fs.statSync(unitFilepath).isFile()) {
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          return res.send(fs.readFileSync(unitFilepath, 'utf8'));
+        }
+      }
+      // Fallback 2: redirect to R2
       const htmlBucket = process.env.VITE_R2_HTML_BUCKET_URL || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev';
       return res.redirect(`${htmlBucket}/${subPath}`);
     } catch (e: any) {
@@ -3067,7 +3102,7 @@ async function startServer() {
             part: partVal || 1,
             subject_code: data.subject_code,
             parent_subject_code: data.parent_subject_code || null,
-            htmlfolder: data.htmlfolder || data.subject_code || null,
+            htmlfolder: resolveHtmlFolder(data),
             units_count: units.length,
             lessons_count,
             features: {
