@@ -6,7 +6,9 @@ import {
   Eye, EyeOff, ChevronDown, ChevronUp, GraduationCap, Globe, CheckCircle2
 } from 'lucide-react';
 import { generateHtmlUrl, generateClassroomUrl } from '../lib/utils';
-import { OpenMAICClassroom } from './OpenMAICClassroom';
+import { ClassroomViewer as OpenMAICViewer } from '@openmaic/viewer';
+import type { ClassroomData } from '@openmaic/viewer';
+import { loadClassroomFromZip, revokeClassroomUrls } from '../lib/manifest-loader';
 
 // ─── Shared Empty / Placeholder States ────────────────────────────
 export function EmptyState({ icon: Icon, message, color }: { icon: any; message: string; color: string }) {
@@ -353,8 +355,14 @@ export function QuestionBank({ questions, userRole, isTest = false }: { question
 export function ClassroomViewer({ data, customBuckets = {} }: { data: any; customBuckets?: Record<string, string> }) {
   const [mid, setMid] = useState<string | undefined>();
   const [selectedVersionIdx, setSelectedVersionIdx] = useState(0);
-  const [loading, setLoading] = useState(!(data.classrooms || data.classroomsid || []).length && !!data.lesson_name);
+  const [initialLoading, setInitialLoading] = useState(!(data.classrooms || data.classroomsid || []).length && !!data.lesson_name);
+  const [classroomData, setClassroomData] = useState<ClassroomData | null>(null);
+  const [zipLoading, setZipLoading] = useState(false);
+  const [zipError, setZipError] = useState<string | null>(null);
 
+  const prevDataRef = useRef<ClassroomData | null>(null);
+
+  // Match classroom by lesson name if no explicit list
   useEffect(() => {
     if (!(data.classrooms || data.classroomsid || []).length && data.lesson_name) {
       fetch('/api/classrooms')
@@ -362,13 +370,11 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
         .then(l => {
           const m = l.find((c: any) => c.name && data.lesson_name && (c.name.includes(data.lesson_name!) || data.lesson_name!.includes(c.name)));
           if (m) setMid(m.id);
-          setLoading(false);
+          setInitialLoading(false);
         })
-        .catch(() => setLoading(false));
+        .catch(() => setInitialLoading(false));
     }
   }, [data.lesson_name]);
-
-  if (loading) return <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 text-indigo-500 animate-spin" /></div>;
 
   const list = data.classrooms || data.classroomsid || [];
   const activeItem = list[selectedVersionIdx] || list[0];
@@ -381,6 +387,33 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
     url = `/api/proxy?url=${encodeURIComponent(url)}`;
   }
 
+  // Load classroom ZIP — supports both classroom.json and manifest.json formats
+  useEffect(() => {
+    if (!url) return;
+    setZipLoading(true);
+    setZipError(null);
+
+    fetch(url)
+      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.blob(); })
+      .then(blob => loadClassroomFromZip(blob, id))
+      .then(d => {
+        // Revoke previous blob URLs to avoid leaks
+        if (prevDataRef.current) revokeClassroomUrls(prevDataRef.current);
+        prevDataRef.current = d;
+        setClassroomData(d);
+        setZipLoading(false);
+      })
+      .catch(err => { setZipError(err.message); setZipLoading(false); });
+  }, [url, id]);
+
+  // Cleanup blob URLs on unmount
+  useEffect(() => {
+    return () => {
+      if (prevDataRef.current) revokeClassroomUrls(prevDataRef.current);
+    };
+  }, []);
+
+  if (initialLoading) return <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 text-indigo-500 animate-spin" /></div>;
   if (!url) return <EmptyState icon={Users} message="لا توجد أنشطة فصل تفاعلية لهذا الدرس" color="text-slate-400" />;
 
   return (
@@ -404,7 +437,25 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
           </div>
         )}
       </div>
-      <OpenMAICClassroom key={id || url} classroomUrl={url} classroomId={id} />
+
+      {zipLoading && (
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/80 backdrop-blur-sm space-y-3">
+          <Loader2 className="w-8 h-8 text-emerald-400 animate-spin" />
+          <p className="text-xs font-bold text-slate-400">جاري تحميل الفصل التفاعلي...</p>
+        </div>
+      )}
+
+      {zipError && (
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/80 backdrop-blur-sm space-y-3 p-8 text-center">
+          <span className="text-3xl">⚠</span>
+          <p className="text-sm font-bold text-red-400">فشل التحميل</p>
+          <p className="text-xs text-slate-400">{zipError}</p>
+        </div>
+      )}
+
+      {classroomData && (
+        <OpenMAICViewer key={id || url} data={classroomData} darkMode embed />
+      )}
     </div>
   );
 }
