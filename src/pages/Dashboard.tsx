@@ -391,43 +391,44 @@ export const Dashboard: React.FC = () => {
             >
               <Menu className="w-6 h-6" />
             </button>
+            {/* Title — right side */}
+            <h2 className="text-lg md:text-2xl font-black text-[#000080] truncate max-w-[150px] sm:max-w-xs md:max-w-none tracking-tight">
+              {activeTab === 'dashboard' ? `مرحباً بك، ${profile?.full_name?.split(' ')[0] || 'المستخدم'}!` : 
+                activeTab === 'courses' ? 'المواد الدراسية' :
+                activeTab === 'my-courses' ? 'موادي الدراسية' :
+                activeTab === 'progress' ? 'مستوى التقدم' :
+                activeTab === 'simulators' ? 'معامل افتراضية' :
+                activeTab === 'social' ? 'المركز الاجتماعي للطلاب' :
+                activeTab === 'study-party' ? 'جلسة المذاكرة والتحدي المشترك' :
+                activeTab === 'members' ? 'أعضاء المدرسة' :
+                activeTab === 'user-management' ? 'إدارة حسابات الطلاب' :
+                activeTab === 'children' ? 'إدارة الأبناء' :
+                activeTab === 'subscriptions' ? 'الاشتراكات والمدفوعات' :
+                activeTab === 'integrations' ? 'تكاملات النظام المتقدمة' :
+                activeTab === 'asset-sync' ? 'مزامنة السحابة الإلكترونية' :
+                activeTab === 'system-users' ? 'إدارة حسابات النظام' :
+                activeTab === 'settings' ? 'إعدادات الحساب الشخصي' :
+                activeTab === 'schools' ? 'الفروع والمدارس التعليمية' :
+                activeTab === 'school-settings' ? 'إعدادات الفرع التعليمي' :
+                activeTab === 'teacher-dashboard' ? 'لوحة تحكم المعلم' :
+                activeTab}
+            </h2>
+
+            {/* School + Role — left side */}
             <div className="relative">
               <button 
                 onClick={() => setIsTenantMenuOpen(!isTenantMenuOpen)}
                 className="flex items-center gap-2 text-right group"
               >
-                <div>
-                  <h2 className="text-xl md:text-2xl font-black text-[#000080] truncate max-w-[150px] sm:max-w-xs md:max-w-none tracking-tight">
-                    {activeTab === 'dashboard' ? `مرحباً بك، ${profile?.full_name?.split(' ')[0] || 'المستخدم'}!` : 
-                      activeTab === 'courses' ? 'المواد الدراسية' :
-                      activeTab === 'my-courses' ? 'موادي الدراسية' :
-                      activeTab === 'progress' ? 'مستوى التقدم' :
-                      activeTab === 'simulators' ? 'معامل افتراضية' :
-                      activeTab === 'social' ? 'المركز الاجتماعي للطلاب' :
-                      activeTab === 'study-party' ? 'جلسة المذاكرة والتحدي المشترك' :
-                      activeTab === 'members' ? 'أعضاء المدرسة' :
-                      activeTab === 'user-management' ? 'إدارة حسابات الطلاب' :
-                      activeTab === 'children' ? 'إدارة الأبناء' :
-                      activeTab === 'subscriptions' ? 'الاشتراكات والمدفوعات' :
-                      activeTab === 'integrations' ? 'تكاملات النظام المتقدمة' :
-                      activeTab === 'asset-sync' ? 'مزامنة السحابة الإلكترونية' :
-                      activeTab === 'system-users' ? 'إدارة حسابات النظام' :
-                      activeTab === 'settings' ? 'إعدادات الحساب الشخصي' :
-                      activeTab === 'schools' ? 'الفروع والمدارس التعليمية' :
-                      activeTab === 'school-settings' ? 'إعدادات الفرع التعليمي' :
-                      activeTab === 'teacher-dashboard' ? 'لوحة تحكم المعلم' :
-                      activeTab}
-                  </h2>
-                  <div className="flex items-center gap-2 mt-2">
-                    <div className="flex items-center gap-2 bg-white/30 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/20 shadow-sm text-[#000080] text-xs md:text-sm font-bold">
-                      <School className="w-4 h-4" />
-                      <span className="truncate max-w-[120px] sm:max-w-none">{activeTenant?.name || 'لم يتم اختيار مدرسة'}</span>
-                    </div>
-                    <span className="hidden sm:inline-flex items-center justify-center px-3 py-1.5 bg-[#000080] text-white rounded-xl text-[10px] md:text-xs font-black uppercase tracking-wider shadow-md shadow-[#000080]/20 border border-[#000080]/50">
-                      {activeRole === 'super_admin' ? 'مدير عام' : activeRole === 'school_admin' ? 'مدير مدرسة' : activeRole === 'teacher' ? 'معلم' : activeRole === 'student' ? 'طالب' : activeRole === 'parent' ? 'ولي أمر' : 'زائر'}
-                    </span>
-                    <ChevronDown className={cn("w-4 h-4 text-[#000080] transition-transform", isTenantMenuOpen && "rotate-180")} />
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 bg-white/30 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/20 shadow-sm text-[#000080] text-xs md:text-sm font-bold">
+                    <School className="w-4 h-4" />
+                    <span className="truncate max-w-[120px] sm:max-w-none">{activeTenant?.name || 'لم يتم اختيار مدرسة'}</span>
                   </div>
+                  <span className="hidden sm:inline-flex items-center justify-center px-3 py-1.5 bg-[#000080] text-white rounded-xl text-[10px] md:text-xs font-black uppercase tracking-wider shadow-md shadow-[#000080]/20 border border-[#000080]/50">
+                    {activeRole === 'super_admin' ? 'مدير عام' : activeRole === 'school_admin' ? 'مدير مدرسة' : activeRole === 'teacher' ? 'معلم' : activeRole === 'student' ? 'طالب' : activeRole === 'parent' ? 'ولي أمر' : 'زائر'}
+                  </span>
+                  <ChevronDown className={cn("w-4 h-4 text-[#000080] transition-transform", isTenantMenuOpen && "rotate-180")} />
                 </div>
               </button>
 
