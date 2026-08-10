@@ -9,6 +9,7 @@ import { CourseViewerV2 } from '../components/CourseViewerV2';
 import { FilterBar } from '../components/FilterBar';
 import { getSubjectMeta, subjectCategories } from '../lib/subjectIcons';
 import { loadCsvCache, getCsvCacheSync } from '../data/courses-cache';
+import { useAppContext } from '../context/AppContext';
 
 let cachedCourses: CourseData[] | null = null;
 let cachedTenantId: string | null = null;
