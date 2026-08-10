@@ -390,25 +390,38 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
     setZipLoading(true);
     setZipError(null);
 
-    fetch(url)
-      .then(r => { 
-        if (!r.ok) throw new Error(`HTTP ${r.status}`); 
-        return r.blob(); 
-      })
-      .catch(err => {
-        // Fallback to proxy if direct R2 fetch encounters a CORS or network error
-        if (url.startsWith('http://') || url.startsWith('https://')) {
-          const proxyUrl = `/api/proxy?url=${encodeURIComponent(url)}`;
-          return fetch(proxyUrl).then(r => {
-            if (!r.ok) throw new Error(`HTTP ${r.status}`);
-            return r.blob();
-          });
+    // Build fallback candidate URLs (e.g., u3l2.maic.zip -> u3l2.zip -> classroom.zip)
+    const urlCandidates: string[] = [url];
+    if (url.includes('.maic.zip')) {
+      urlCandidates.push(url.replace('.maic.zip', '.zip'));
+    }
+    if (data?.subject_code && data?.unit_code && data?.lesson_code) {
+      const cleanUnit = String(data.unit_code).split('_').pop() || data.unit_code;
+      const cleanLesson = String(data.lesson_code).split('_').pop() || data.lesson_code;
+      urlCandidates.push(`${baseUrl}/${data.subject_code}/${cleanUnit}/${cleanLesson}/classroom.zip`);
+    }
+
+    const tryFetchCandidates = async (): Promise<Blob> => {
+      let lastErr: Error | null = null;
+      for (const candidate of urlCandidates) {
+        try {
+          const res = await fetch(candidate);
+          if (res.ok) return await res.blob();
+          
+          // Try proxy fallback for candidate
+          const proxyUrl = `/api/proxy?url=${encodeURIComponent(candidate)}`;
+          const proxyRes = await fetch(proxyUrl);
+          if (proxyRes.ok) return await proxyRes.blob();
+        } catch (err: any) {
+          lastErr = err;
         }
-        throw err;
-      })
+      }
+      throw lastErr || new Error('Classroom ZIP file not found on R2 server');
+    };
+
+    tryFetchCandidates()
       .then(blob => loadClassroomFromZip(blob, id))
       .then(d => {
-        // Revoke previous blob URLs to avoid leaks
         if (prevDataRef.current) revokeClassroomUrls(prevDataRef.current);
         prevDataRef.current = d;
         setClassroomData(d);
