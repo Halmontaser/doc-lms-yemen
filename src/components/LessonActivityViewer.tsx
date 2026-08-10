@@ -59,6 +59,20 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
   const [isLoaded, setIsLoaded] = useState(false);
   const [isAdaptiveMode, setIsAdaptiveMode] = useState(true);
 
+  // Auto-select HTML activity if available when data loads
+  useEffect(() => {
+    if (!data) return;
+    if (data.html_file_enabled || data.lesson_html) {
+      setActiveActivity('html_file');
+    } else if (data.html_view_enabled) {
+      setActiveActivity('html_view');
+    } else if (data.start_page && data.end_page) {
+      setActiveActivity('printed');
+    } else if (data.classrooms && data.classrooms.length > 0) {
+      setActiveActivity('classrooms');
+    }
+  }, [data?.lesson_code, data?.lesson_html]);
+
   useEffect(() => {
     setIsLoaded(true);
   }, []);

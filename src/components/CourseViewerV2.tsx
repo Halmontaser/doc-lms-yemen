@@ -113,11 +113,13 @@ export const CourseViewerV2: React.FC = () => {
     if (units.length === 0) return;
     const [urlUnitCode, urlLessonCode] = urlPathParts;
     if (!urlUnitCode) return;
-    const uIdx = units.findIndex(u => u.unit_code === urlUnitCode);
+    const targetUnitLower = urlUnitCode.toLowerCase();
+    const uIdx = units.findIndex(u => u.unit_code?.toLowerCase() === targetUnitLower || (u.id && String(u.id).toLowerCase() === targetUnitLower));
     if (uIdx === -1) return;
     setSelectedUnitIdx(uIdx);
     if (urlLessonCode) {
-      const lIdx = units[uIdx]?.lessons?.findIndex((l: any) => l.lesson_code === urlLessonCode) ?? -1;
+      const targetLessonLower = urlLessonCode.toLowerCase();
+      const lIdx = units[uIdx]?.lessons?.findIndex((l: any) => l.lesson_code?.toLowerCase() === targetLessonLower || (l.id && String(l.id).toLowerCase() === targetLessonLower)) ?? -1;
       if (lIdx !== -1) setSelectedLessonIdx(lIdx);
     }
   }, [units, urlPathParts]);
