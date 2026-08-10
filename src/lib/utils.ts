@@ -43,7 +43,8 @@ export function generateImageUrl(img: any, baseImageUrl: string, data: any): str
     url = parts[parts.length - 1];
   }
 
-  const baseUrl = baseImageUrl.endsWith('/') ? baseImageUrl.slice(0, -1) : baseImageUrl;
+  const effectiveBase = baseImageUrl || (typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env.VITE_R2_IMAGE_BUCKET_URL : null) || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
+  const baseUrl = effectiveBase.endsWith('/') ? effectiveBase.slice(0, -1) : effectiveBase;
   
   // From 7th worker bucket structure: hierarchical uses id format (subjectCode_unitCode)
   if (data.subject_code) {
@@ -64,7 +65,8 @@ export function generateImageUrl(img: any, baseImageUrl: string, data: any): str
 
 // Generate URL for raw page images from PDF (from 7th worker)
 export function generatePageImageUrl(data: any, pageNum: number, width: number, baseImageUrl: string): string {
-  const baseUrl = baseImageUrl.endsWith('/') ? baseImageUrl.slice(0, -1) : baseImageUrl;
+  const effectiveBase = baseImageUrl || (typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env.VITE_R2_IMAGE_BUCKET_URL : null) || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
+  const baseUrl = effectiveBase.endsWith('/') ? effectiveBase.slice(0, -1) : effectiveBase;
   const subjectCode = data.subject_code || 'subject';
   
   const unitId = data.unit_id || (data.unit_code ? `${subjectCode}_${data.unit_code}` : 'u1');
