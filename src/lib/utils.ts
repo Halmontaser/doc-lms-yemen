@@ -78,10 +78,10 @@ export function generateHtmlUrl(data: any, _baseHtmlUrl: string): string {
   const r2BaseUrl = (typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env.VITE_R2_PUBLIC_URL : null) || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev';
   const r2Bucket = r2BaseUrl.endsWith('/') ? r2BaseUrl.slice(0, -1) : r2BaseUrl;
 
-  // 1. Explicit lesson_html path or URL
-  if (data.lesson_html) {
-    let cleanPath = data.lesson_html.replace(/\\/g, '/').trim();
-    // Clean local desktop paths like C:/Users/har/Desktop/dataof/subcourses/
+  // 1. Explicit html_url or lesson_html path/URL in lesson metadata
+  const explicitUrl = data.html_url || data.lesson_html;
+  if (explicitUrl) {
+    let cleanPath = explicitUrl.replace(/\\/g, '/').trim();
     cleanPath = cleanPath.replace(/^.*?[\\\/]Desktop[\\\/]dataof[\\\/]subcourses[\\\/]/i, '');
     cleanPath = cleanPath.replace(/^.*?[\\\/]dataof[\\\/]subcourses[\\\/]/i, '');
     cleanPath = cleanPath.replace(/^\/?dataof\/subcourses\//i, '');
@@ -94,17 +94,33 @@ export function generateHtmlUrl(data: any, _baseHtmlUrl: string): string {
     return `${r2Bucket}/${cleanPath}`;
   }
 
-  // 2. htmlfolder-based paths
-  if (data.htmlfolder && data.lesson_code) {
-    return `${r2Bucket}/${data.htmlfolder}/${data.htmlfolder}_${data.lesson_code}.html`;
+  // 2. htmlfolder metadata from course level or lesson level
+  const folder = data.htmlfolder || data.metadata?.htmlfolder;
+  const lessonCode = data.lesson_code || data.slug || data.id;
+
+  if (folder && lessonCode) {
+    const cleanFolder = folder.replace(/^\/+|\/+$/g, '');
+    const cleanLessonCode = String(lessonCode).replace(/^\/+|\/+$/g, '');
+    
+    // Check if cleanLessonCode already includes folder prefix
+    if (cleanLessonCode.startsWith(cleanFolder)) {
+      return `${r2Bucket}/${cleanFolder}/${cleanLessonCode}.html`;
+    }
+    return `${r2Bucket}/${cleanFolder}/${cleanFolder}_${cleanLessonCode}.html`;
   }
 
-  // 3. Worker-style: use subject/unit/lesson identifiers
+  // 3. Module & Unit hierarchy pattern (e.g. {subject_code}/{unit_code}/{lesson_code}.html)
   if (data.subject_code && data.unit_code && data.lesson_code) {
-    return `${r2Bucket}/${data.subject_code}/${data.subject_code}-${data.unit_code}-${data.lesson_code}.html`;
+    return `${r2Bucket}/${data.subject_code}/${data.unit_code}/${data.lesson_code}.html`;
   }
 
-  // 4. Universal fallback for any lesson: construct URL from subject_code or course slug + lesson_code
+  // 4. Subject + Lesson hyphenated pattern ({subject_code}/{subject_code}-{unit_code}-{lesson_code}.html)
+  if (data.subject_code && data.lesson_code) {
+    const unitPart = data.unit_code ? `-${data.unit_code}` : '';
+    return `${r2Bucket}/${data.subject_code}/${data.subject_code}${unitPart}-${data.lesson_code}.html`;
+  }
+
+  // 5. Universal fallback: construct URL from course slug / subject + lesson
   const subject = data.subject_code || data.course_slug || data.subject || 'course';
   const lesson = data.lesson_code || data.id || 'lesson';
   return `${r2Bucket}/${subject}/${subject}-${lesson}.html`;
