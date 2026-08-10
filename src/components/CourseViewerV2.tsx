@@ -271,6 +271,8 @@ export const CourseViewerV2: React.FC = () => {
                 data={{
                   subject_code: courseData.subject_code,
                   subject_name: courseData.subject || courseData.subject_name,
+                  course_slug: courseData.slug || courseSlug,
+                  htmlfolder: courseData?.metadata?.htmlfolder || currentLesson?.htmlfolder || '',
                   unit_code: currentUnit?.unit_code,
                   unit_name: currentUnit?.unit_name,
                   ...currentLesson

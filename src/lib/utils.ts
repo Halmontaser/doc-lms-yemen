@@ -111,13 +111,16 @@ export function generateHtmlUrl(data: any, _baseHtmlUrl: string): string {
 
   // 3. Module & Unit hierarchy pattern (e.g. {subject_code}/{unit_code}/{lesson_code}.html)
   if (data.subject_code && data.unit_code && data.lesson_code) {
-    return `${r2Bucket}/${data.subject_code}/${data.unit_code}/${data.lesson_code}.html`;
+    const cleanUnit = String(data.unit_code).split('_').pop() || data.unit_code;
+    const cleanLesson = String(data.lesson_code).split('_').pop() || data.lesson_code;
+    return `${r2Bucket}/${data.subject_code}/${cleanUnit}/${cleanLesson}.html`;
   }
 
   // 4. Subject + Lesson hyphenated pattern ({subject_code}/{subject_code}-{unit_code}-{lesson_code}.html)
   if (data.subject_code && data.lesson_code) {
-    const unitPart = data.unit_code ? `-${data.unit_code}` : '';
-    return `${r2Bucket}/${data.subject_code}/${data.subject_code}${unitPart}-${data.lesson_code}.html`;
+    const cleanUnit = data.unit_code ? `-${String(data.unit_code).split('_').pop()}` : '';
+    const cleanLesson = String(data.lesson_code).split('_').pop() || data.lesson_code;
+    return `${r2Bucket}/${data.subject_code}/${data.subject_code}${cleanUnit}-${cleanLesson}.html`;
   }
 
   // 5. Universal fallback: construct URL from course slug / subject + lesson
