@@ -1,0 +1,311 @@
+- generic [ref=f31e3]:
+  - complementary [ref=f31e1027]:
+    - generic [ref=f31e1029]:
+      - img "Logo" [ref=f31e1030]
+      - generic [ref=f31e1031]: المنهج التفاعلي الذكي
+    - navigation [ref=f31e1032]:
+      - button "لوحة التحكم" [ref=f31e1033]
+      - button "المركز الاجتماعي" [ref=f31e1040]
+      - button "جلسة المذاكرة والتحدي" [ref=f31e1048]
+      - button "المواد الدراسية" [ref=f31e1055]
+      - button "المناهج V2 (الجديدة)" [ref=f31e1059]
+      - button "المعلم الذكي DeepTutor" [ref=f31e1064]
+      - button "موادي الدراسية" [ref=f31e1068]
+      - button "معامل افتراضية" [ref=f31e1073]
+      - button "تقدمي الدراسي" [ref=f31e1077]
+      - button "الاشتراك" [ref=f31e1085]
+      - button "الإعدادات" [ref=f31e1089]
+    - button "تسجيل الخروج" [ref=f31e1095]
+  - main [ref=f31e77]:
+    - generic [ref=f31e1100]:
+      - button "courses-v2 General طالب" [ref=f31e1103]:
+        - generic [ref=f31e1104]:
+          - heading "courses-v2" [level=2] [ref=f31e1105]
+          - generic [ref=f31e1106]:
+            - generic [ref=f31e1107]: General
+            - generic [ref=f31e1114]: طالب
+      - generic [ref=f31e1117]:
+        - button [ref=f31e1120]
+        - generic [ref=f31e1124]: h
+    - main [ref=f31e1127]:
+      - generic [ref=f31e1129]:
+        - textbox "ابحث..." [ref=f31e1131]
+        - button "📋 الصف 1 22" [ref=f31e1133]:
+          - generic [ref=f31e1134]: 📋
+          - generic [ref=f31e1135]: الصف 1
+          - generic [ref=f31e1136]: "22"
+        - generic [ref=f31e1139]:
+          - button "الفصل الأول" [ref=f31e1140]
+          - button "الفصل الثاني" [ref=f31e1141]
+        - generic [ref=f31e1142]:
+          - button "تصفية" [ref=f31e1143]
+          - button "CSV" [ref=f31e1147]
+      - generic [ref=f31e1152]:
+        - generic [ref=f31e1161] [cursor=pointer]:
+          - generic [ref=f31e1163]:
+            - generic [ref=f31e1164]: العلوم العامة
+            - generic [ref=f31e1167]: الصف 1 الابتدائي
+          - heading "العلوم" [level=3] [ref=f31e1168]
+          - generic [ref=f31e1169]:
+            - generic [ref=f31e1170]: 0 وحدات
+            - generic [ref=f31e1175]: •
+            - generic [ref=f31e1176]: 0 درساً
+          - generic [ref=f31e1179]: مطبوع
+          - generic [ref=f31e1184]: استعراض المنهج
+        - generic [ref=f31e1198] [cursor=pointer]:
+          - generic [ref=f31e1200]:
+            - generic [ref=f31e1201]: العلوم العامة
+            - generic [ref=f31e1204]: الصف 1 الابتدائي
+          - heading "العلوم" [level=3] [ref=f31e1205]
+          - generic [ref=f31e1206]:
+            - generic [ref=f31e1207]: 0 وحدات
+            - generic [ref=f31e1212]: •
+            - generic [ref=f31e1213]: 0 درساً
+          - generic [ref=f31e1216]: مطبوع
+          - generic [ref=f31e1221]: استعراض المنهج
+        - generic [ref=f31e1235] [cursor=pointer]:
+          - generic [ref=f31e1237]:
+            - generic [ref=f31e1238]: اللغة العربية
+            - generic [ref=f31e1241]: الصف 1 الابتدائي
+          - heading "لغتي العربية" [level=3] [ref=f31e1242]
+          - generic [ref=f31e1243]:
+            - generic [ref=f31e1244]: 0 وحدات
+            - generic [ref=f31e1249]: •
+            - generic [ref=f31e1250]: 0 درساً
+          - generic [ref=f31e1253]:
+            - generic [ref=f31e1254]: افتراضي
+            - generic [ref=f31e1260]: مطبوع
+          - generic [ref=f31e1264]: استعراض المنهج
+        - generic [ref=f31e1278] [cursor=pointer]:
+          - generic [ref=f31e1280]:
+            - generic [ref=f31e1281]: مواد متنوعة
+            - generic [ref=f31e1284]: الصف 1 الابتدائي
+          - heading "لُغَتِي العَرَبِيَّةِ" [level=3] [ref=f31e1285]
+          - generic [ref=f31e1286]:
+            - generic [ref=f31e1287]: 0 وحدات
+            - generic [ref=f31e1292]: •
+            - generic [ref=f31e1293]: 0 درساً
+          - generic [ref=f31e1296]:
+            - generic [ref=f31e1297]: افتراضي
+            - generic [ref=f31e1303]: مطبوع
+          - generic [ref=f31e1307]: استعراض المنهج
+        - generic [ref=f31e1321] [cursor=pointer]:
+          - generic [ref=f31e1323]:
+            - generic [ref=f31e1324]: مواد متنوعة
+            - generic [ref=f31e1327]: الصف 1 الابتدائي
+          - heading "QRN4P1" [level=3] [ref=f31e1328]
+          - generic [ref=f31e1329]:
+            - generic [ref=f31e1330]: 0 وحدات
+            - generic [ref=f31e1335]: •
+            - generic [ref=f31e1336]: 0 درساً
+          - generic [ref=f31e1339]: استعراض المنهج
+        - generic [ref=f31e1353] [cursor=pointer]:
+          - generic [ref=f31e1355]:
+            - generic [ref=f31e1356]: الرياضيات
+            - generic [ref=f31e1359]: الصف 1 الابتدائي
+          - heading "MATH4P1" [level=3] [ref=f31e1360]
+          - generic [ref=f31e1361]:
+            - generic [ref=f31e1362]: 0 وحدات
+            - generic [ref=f31e1367]: •
+            - generic [ref=f31e1368]: 0 درساً
+          - generic [ref=f31e1371]: استعراض المنهج
+        - generic [ref=f31e1385] [cursor=pointer]:
+          - generic [ref=f31e1387]:
+            - generic [ref=f31e1388]: الرياضيات
+            - generic [ref=f31e1391]: الصف 1 الابتدائي
+          - heading "الرياضيات" [level=3] [ref=f31e1392]
+          - generic [ref=f31e1393]:
+            - generic [ref=f31e1394]: 0 وحدات
+            - generic [ref=f31e1399]: •
+            - generic [ref=f31e1400]: 0 درساً
+          - generic [ref=f31e1403]:
+            - generic [ref=f31e1404]: افتراضي
+            - generic [ref=f31e1410]: مطبوع
+          - generic [ref=f31e1414]: استعراض المنهج
+        - generic [ref=f31e1428] [cursor=pointer]:
+          - generic [ref=f31e1430]:
+            - generic [ref=f31e1431]: الرياضيات
+            - generic [ref=f31e1434]: الصف 1 الابتدائي
+          - heading "الرياضيات" [level=3] [ref=f31e1435]
+          - generic [ref=f31e1436]:
+            - generic [ref=f31e1437]: 0 وحدات
+            - generic [ref=f31e1442]: •
+            - generic [ref=f31e1443]: 0 درساً
+          - generic [ref=f31e1446]:
+            - generic [ref=f31e1447]: افتراضي
+            - generic [ref=f31e1453]: مطبوع
+          - generic [ref=f31e1457]: استعراض المنهج
+        - generic [ref=f31e1471] [cursor=pointer]:
+          - generic [ref=f31e1473]:
+            - generic [ref=f31e1474]: الرياضيات
+            - generic [ref=f31e1477]: الصف 1 الابتدائي
+          - heading "الرياضيات" [level=3] [ref=f31e1478]
+          - generic [ref=f31e1479]:
+            - generic [ref=f31e1480]: 0 وحدات
+            - generic [ref=f31e1485]: •
+            - generic [ref=f31e1486]: 0 درساً
+          - generic [ref=f31e1489]:
+            - generic [ref=f31e1490]: افتراضي
+            - generic [ref=f31e1496]: مطبوع
+          - generic [ref=f31e1500]: استعراض المنهج
+        - generic [ref=f31e1514] [cursor=pointer]:
+          - generic [ref=f31e1516]:
+            - generic [ref=f31e1517]: الرياضيات
+            - generic [ref=f31e1520]: الصف 1 الابتدائي
+          - heading "الرياضيات" [level=3] [ref=f31e1521]
+          - generic [ref=f31e1522]:
+            - generic [ref=f31e1523]: 0 وحدات
+            - generic [ref=f31e1528]: •
+            - generic [ref=f31e1529]: 0 درساً
+          - generic [ref=f31e1532]:
+            - generic [ref=f31e1533]: افتراضي
+            - generic [ref=f31e1539]: مطبوع
+          - generic [ref=f31e1543]: استعراض المنهج
+        - generic [ref=f31e1557] [cursor=pointer]:
+          - generic [ref=f31e1559]:
+            - generic [ref=f31e1560]: الرياضيات
+            - generic [ref=f31e1563]: الصف 1 الابتدائي
+          - heading "الرياضيات" [level=3] [ref=f31e1564]
+          - generic [ref=f31e1565]:
+            - generic [ref=f31e1566]: 0 وحدات
+            - generic [ref=f31e1571]: •
+            - generic [ref=f31e1572]: 0 درساً
+          - generic [ref=f31e1575]:
+            - generic [ref=f31e1576]: افتراضي
+            - generic [ref=f31e1582]: مطبوع
+            - generic [ref=f31e1586]: تمارين
+          - generic [ref=f31e1590]: استعراض المنهج
+        - generic [ref=f31e1604] [cursor=pointer]:
+          - generic [ref=f31e1606]:
+            - generic [ref=f31e1607]: مواد متنوعة
+            - generic [ref=f31e1610]: الصف 1 الابتدائي
+          - heading "ISLM4P1" [level=3] [ref=f31e1611]
+          - generic [ref=f31e1612]:
+            - generic [ref=f31e1613]: 0 وحدات
+            - generic [ref=f31e1618]: •
+            - generic [ref=f31e1619]: 0 درساً
+          - generic [ref=f31e1622]: استعراض المنهج
+        - generic [ref=f31e1637] [cursor=pointer]:
+          - generic [ref=f31e1639]:
+            - generic [ref=f31e1640]: الدراسات الإسلامية
+            - generic [ref=f31e1644]: الصف 1 الابتدائي
+          - heading "التربية الإسلامية" [level=3] [ref=f31e1645]
+          - generic [ref=f31e1646]:
+            - generic [ref=f31e1647]: 0 وحدات
+            - generic [ref=f31e1652]: •
+            - generic [ref=f31e1653]: 0 درساً
+          - generic [ref=f31e1656]: مطبوع
+          - generic [ref=f31e1661]: استعراض المنهج
+        - generic [ref=f31e1676] [cursor=pointer]:
+          - generic [ref=f31e1678]:
+            - generic [ref=f31e1679]: الدراسات الإسلامية
+            - generic [ref=f31e1683]: الصف 1 الابتدائي
+          - heading "التربية الإسلامية" [level=3] [ref=f31e1684]
+          - generic [ref=f31e1685]:
+            - generic [ref=f31e1686]: 0 وحدات
+            - generic [ref=f31e1691]: •
+            - generic [ref=f31e1692]: 0 درساً
+          - generic [ref=f31e1695]: مطبوع
+          - generic [ref=f31e1700]: استعراض المنهج
+        - generic [ref=f31e1714] [cursor=pointer]:
+          - generic [ref=f31e1716]:
+            - generic [ref=f31e1717]: مواد متنوعة
+            - generic [ref=f31e1720]: الصف 1 الابتدائي
+          - heading "HST11P2" [level=3] [ref=f31e1721]
+          - generic [ref=f31e1722]:
+            - generic [ref=f31e1723]: 0 وحدات
+            - generic [ref=f31e1728]: •
+            - generic [ref=f31e1729]: 0 درساً
+          - generic [ref=f31e1732]: استعراض المنهج
+        - generic [ref=f31e1746] [cursor=pointer]:
+          - generic [ref=f31e1748]:
+            - generic [ref=f31e1749]: مواد متنوعة
+            - generic [ref=f31e1752]: الصف 1 الابتدائي
+          - heading "EN9P1" [level=3] [ref=f31e1753]
+          - generic [ref=f31e1754]:
+            - generic [ref=f31e1755]: 0 وحدات
+            - generic [ref=f31e1760]: •
+            - generic [ref=f31e1761]: 0 درساً
+          - generic [ref=f31e1764]:
+            - generic [ref=f31e1765]: افتراضي
+            - generic [ref=f31e1771]: تمارين
+          - generic [ref=f31e1775]: استعراض المنهج
+        - generic [ref=f31e1789] [cursor=pointer]:
+          - generic [ref=f31e1791]:
+            - generic [ref=f31e1792]: مواد متنوعة
+            - generic [ref=f31e1795]: الصف 1 الابتدائي
+          - heading "EN8P1" [level=3] [ref=f31e1796]
+          - generic [ref=f31e1797]:
+            - generic [ref=f31e1798]: 0 وحدات
+            - generic [ref=f31e1803]: •
+            - generic [ref=f31e1804]: 0 درساً
+          - generic [ref=f31e1807]:
+            - generic [ref=f31e1808]: افتراضي
+            - generic [ref=f31e1814]: تمارين
+          - generic [ref=f31e1818]: استعراض المنهج
+        - generic [ref=f31e1832] [cursor=pointer]:
+          - generic [ref=f31e1834]:
+            - generic [ref=f31e1835]: مواد متنوعة
+            - generic [ref=f31e1838]: الصف 1 الابتدائي
+          - heading "EN7P1" [level=3] [ref=f31e1839]
+          - generic [ref=f31e1840]:
+            - generic [ref=f31e1841]: 0 وحدات
+            - generic [ref=f31e1846]: •
+            - generic [ref=f31e1847]: 0 درساً
+          - generic [ref=f31e1850]:
+            - generic [ref=f31e1851]: افتراضي
+            - generic [ref=f31e1857]: تمارين
+          - generic [ref=f31e1861]: استعراض المنهج
+        - generic [ref=f31e1875] [cursor=pointer]:
+          - generic [ref=f31e1877]:
+            - generic [ref=f31e1878]: مواد متنوعة
+            - generic [ref=f31e1881]: الصف 1 الابتدائي
+          - heading "EN12P1" [level=3] [ref=f31e1882]
+          - generic [ref=f31e1883]:
+            - generic [ref=f31e1884]: 0 وحدات
+            - generic [ref=f31e1889]: •
+            - generic [ref=f31e1890]: 0 درساً
+          - generic [ref=f31e1893]:
+            - generic [ref=f31e1894]: افتراضي
+            - generic [ref=f31e1900]: تمارين
+          - generic [ref=f31e1904]: استعراض المنهج
+        - generic [ref=f31e1918] [cursor=pointer]:
+          - generic [ref=f31e1920]:
+            - generic [ref=f31e1921]: مواد متنوعة
+            - generic [ref=f31e1924]: الصف 1 الابتدائي
+          - heading "EN11P1" [level=3] [ref=f31e1925]
+          - generic [ref=f31e1926]:
+            - generic [ref=f31e1927]: 0 وحدات
+            - generic [ref=f31e1932]: •
+            - generic [ref=f31e1933]: 0 درساً
+          - generic [ref=f31e1936]:
+            - generic [ref=f31e1937]: افتراضي
+            - generic [ref=f31e1943]: تمارين
+          - generic [ref=f31e1947]: استعراض المنهج
+        - generic [ref=f31e1961] [cursor=pointer]:
+          - generic [ref=f31e1963]:
+            - generic [ref=f31e1964]: مواد متنوعة
+            - generic [ref=f31e1967]: الصف 1 الابتدائي
+          - heading "EN10P1" [level=3] [ref=f31e1968]
+          - generic [ref=f31e1969]:
+            - generic [ref=f31e1970]: 0 وحدات
+            - generic [ref=f31e1975]: •
+            - generic [ref=f31e1976]: 0 درساً
+          - generic [ref=f31e1979]:
+            - generic [ref=f31e1980]: افتراضي
+            - generic [ref=f31e1986]: تمارين
+          - generic [ref=f31e1990]: استعراض المنهج
+        - generic [ref=f31e2004] [cursor=pointer]:
+          - generic [ref=f31e2006]:
+            - generic [ref=f31e2007]: مواد متنوعة
+            - generic [ref=f31e2010]: الصف 1 الابتدائي
+          - heading "لُغَتِي العَرَبِيَّة" [level=3] [ref=f31e2011]
+          - generic [ref=f31e2012]:
+            - generic [ref=f31e2013]: 0 وحدات
+            - generic [ref=f31e2018]: •
+            - generic [ref=f31e2019]: 0 درساً
+          - generic [ref=f31e2022]:
+            - generic [ref=f31e2023]: افتراضي
+            - generic [ref=f31e2029]: مطبوع
+            - generic [ref=f31e2033]: تمارين
+          - generic [ref=f31e2037]: استعراض المنهج

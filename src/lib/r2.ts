@@ -107,6 +107,12 @@ export const resolveUrl = (url: string | undefined): string => {
   // Normalize slashes
   let normalized = url.replace(/\\/g, '/').trim();
   
+  // Clean local desktop paths like C:/Users/har/Desktop/dataof/subcourses/
+  normalized = normalized.replace(/^([a-zA-Z]:)?\/?[^\/]*\/Desktop\/dataof\/subcourses\//i, '');
+  normalized = normalized.replace(/^([a-zA-Z]:)?\/?[^\/]*\/dataof\/subcourses\//i, '');
+  normalized = normalized.replace(/^\/?dataof\/subcourses\//i, '');
+  normalized = normalized.replace(/^\/?subcourses\//i, '');
+
   // If it's an absolute external URL, return as is
   if (normalized.startsWith('http://') || normalized.startsWith('https://')) {
     return normalized;
@@ -153,3 +159,40 @@ export const resolveUrl = (url: string | undefined): string => {
     return `/static-courses${pathWithLeadingSlash}`;
   }
 };
+
+/**
+ * Wraps a URL (or resolves it first) with the backend proxy /api/proxy?url=...
+ * if it targets Cloudflare R2 or external origins to prevent CORS issues.
+ */
+export const proxyR2Url = (url: string | undefined): string => {
+  if (!url) return '';
+  const resolved = resolveUrl(url);
+  if (!resolved) return '';
+  if (resolved.startsWith('http://') || resolved.startsWith('https://')) {
+    if (resolved.includes('r2.dev') || resolved.includes('cloudflarestorage.com')) {
+      return `/api/proxy?url=${encodeURIComponent(resolved)}`;
+    }
+  }
+  return resolved;
+};
+
+/**
+ * Resolves a Supabase path or key directly against the Cloudflare R2 bucket
+ * without using local /static-courses directory.
+ */
+export const resolveR2DirectUrl = (pathOrUrl: string | undefined): string => {
+  if (!pathOrUrl) return '';
+  let clean = pathOrUrl.replace(/\\/g, '/').trim();
+
+  // If already absolute HTTP(S) URL, return directly
+  if (clean.startsWith('http://') || clean.startsWith('https://')) {
+    return clean;
+  }
+
+  // Strip leading static-courses/ or / if present
+  clean = clean.replace(/^\/?(static-courses\/)?/, '');
+
+  const baseUrl = getStaticBaseUrl() || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev';
+  return `${baseUrl}/${clean}`;
+};
+

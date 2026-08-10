@@ -64,10 +64,14 @@ export const OpenMAICClassroom: React.FC<Props> = ({ classroomUrl, classroomId, 
     setLoading(true);
     setError(null);
 
+    const targetFetchUrl = (classroomUrl.startsWith('http://') || classroomUrl.startsWith('https://'))
+      ? `/api/proxy?url=${encodeURIComponent(classroomUrl)}`
+      : classroomUrl;
+
     // Handle ZIP URLs (from R2) — extract classroom.json using jszip
     if (classroomUrl.endsWith('.zip') || classroomUrl.endsWith('.maic.zip')) {
       import('jszip').then(({ default: JSZip }) =>
-        fetch(classroomUrl)
+        fetch(targetFetchUrl)
           .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.blob(); })
           .then(blob => JSZip.loadAsync(blob))
           .then(async zip => {
@@ -82,7 +86,7 @@ export const OpenMAICClassroom: React.FC<Props> = ({ classroomUrl, classroomId, 
     }
 
     // JSON URL
-    fetch(classroomUrl)
+    fetch(targetFetchUrl)
       .then(r => { if (!r.ok) throw new Error('Failed to load'); return r.json(); })
       .then(d => { setData(d); setLoading(false); })
       .catch(e => { setError(e.message); setLoading(false); });

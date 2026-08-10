@@ -52,7 +52,7 @@ export const generateUploadPresignedUrl = async (key: string, contentType: strin
  * Otherwise, generates a presigned download URL.
  */
 export const getFileUrl = async (key: string, expiresIn: number = 3600) => {
-    const publicUrl = process.env.R2_PUBLIC_URL;
+    const publicUrl = process.env.R2_PUBLIC_URL || process.env.VITE_R2_PUBLIC_URL;
     
     // If a public domain/subdomain is mapped to the R2 bucket
     if (publicUrl) {

@@ -1,0 +1,301 @@
+$ git add -A && git diff --cached --stat 2>&1
+[exit 0]
+warning: in the working copy of 'dev-dist/sw.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'dev-dist/workbox-ca84f546.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T04-13-30-069Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T04-14-22-126Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T04-15-27-835Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T12-07-10-681Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T12-07-29-139Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T12-17-45-416Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T12-23-13-123Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T12-25-50-385Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T13-42-13-265Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T13-42-58-956Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T14-26-31-170Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T14-34-33-354Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T14-36-09-231Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T14-37-34-452Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T14-37-58-554Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T14-38-16-611Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T14-38-57-452Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T14-44-05-879Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T14-44-50-682Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T14-45-15-608Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T14-46-13-334Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T14-46-22-226Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T14-47-30-731Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T14-48-13-379Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T14-56-40-038Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T15-03-05-235Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.playwright-mcp/page-2026-08-08T15-05-03-419Z.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.reasonix/courses-snapshot.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.reasonix/phy10p1-lessons.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.reasonix/truncated-results/1786190895897-d199f6fa-playwright_browser_network_requests.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.reasonix/truncated-results/1786191478161-3deacda6-playwright_browser_snapshot.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.reasonix/truncated-results/1786196546239-26adcc82-playwright_browser_snapshot.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.reasonix/truncated-results/1786199196282-ab037a12-playwright_browser_snapshot.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.reasonix/truncated-results/1786199382445-936fd268-playwright_browser_network_requests.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.reasonix/truncated-results/1786199661881-25ab09b1-playwright_browser_snapshot.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.reasonix/truncated-results/1786199861996-d40aefcc-playwright_browser_snapshot.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.reasonix/truncated-results/1786199903785-6e2059f3-playwright_browser_snapshot.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.reasonix/truncated-results/1786213537490-3bfbe003-run_command.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'public/courses_data.csv', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/data/courses-cache.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/courseviewer/components/DeepTutor.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/courseviewer/components/DeepTutorDock.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/courseviewer/deeptutor/DeepTutorAnalytics.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/courseviewer/deeptutor/DeepTutorChat.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/courseviewer/deeptutor/DeepTutorEmbed.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/courseviewer/deeptutor/DeepTutorMasteryPath.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/courseviewer/deeptutor/DeepTutorMindMap.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/courseviewer/deeptutor/DeepTutorNotes.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/courseviewer/deeptutor/DeepTutorPartners.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/courseviewer/deeptutor/DeepTutorPlugin.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/courseviewer/deeptutor/DeepTutorPractice.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/courseviewer/deeptutor/deeptutor-ai.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/courseviewer/deeptutor/deeptutor-api-client.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/courseviewer/deeptutor/deeptutor-memory.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/courseviewer/deeptutor/deeptutor-types.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/courseviewer/deeptutor/index.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/courseviewer/pages/DeepTutorPage.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/dsl/guards.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/dsl/guards.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/dsl/index.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/dsl/index.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/dsl/slides.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/dsl/slides.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/dsl/stage.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/dsl/stage.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/dsl/version.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/dsl/version.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/SlideCanvas.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/SlideElement.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/chunks/BaseCodeElement-CFRbqmLF.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/chunks/SlideCanvas-rR7UBSnn.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/context.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/effects/HighlightOverlay.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/effects/LaserOverlay.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/effects/SpotlightOverlay.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/effects/ZoomWrapper.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/effects/index.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/chart/BaseChartElement.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/chart/Chart.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/chart/chartOption.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/code/BaseCodeElement.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/image/BaseImageElement.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/image/ImageOutline.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/image/clipPaths.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/image/useClipImage.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/image/useFilter.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/index.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/index.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/latex/BaseLatexElement.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/line/BaseLineElement.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/line/LinePointMarker.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/shape/BaseShapeElement.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/shape/GradientDefs.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/shape/PatternDefs.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/shared/ElementOutline.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/shared/useElementFill.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/shared/useElementFlip.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/shared/useElementOutline.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/shared/useElementShadow.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/table/BaseTableElement.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/table/StaticTable.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/table/tableUtils.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/text/BaseTextElement.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/elements/video/BaseVideoElement.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/hooks/useSlideBackgroundStyle.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/hooks/useViewportSize.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/index.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/index.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/snapshot/index.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/snapshot/index.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/styles.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/types/effects.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/types/index.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/types/index.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/utils/cn.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/utils/element.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/renderer/utils/geometry.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/ClassroomViewer.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/ClassroomViewer.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/InteractiveScene.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/InteractiveScene.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/NavSidebar.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/NavSidebar.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/PlaybackBar.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/PlaybackBar.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/QuizScene.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/QuizScene.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/SceneRenderer.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/SceneRenderer.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/SlideScene.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/SlideScene.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/SpeechBubble.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/StyleInjector.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/StyleInjector.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/BufferList.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/_commonjsHelpers.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/base64.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/common.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/compressions.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/defaults.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/deflate.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/deflate2.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/flate.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/index.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/index2.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/index3.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/index4.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/inflate.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/inflate2.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/inherits.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/inherits_browser.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/readable.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/setImmediate.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/signature.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/string_decoder.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/strings.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/support.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/trees.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/utf8.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/util.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/_virtual/utils.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/action-types.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/index.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/index.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/theme.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/theme.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/types.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/utils.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/utils.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/zip-loader.d.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/openmaic/viewer/zip-loader.js', LF will be replaced by CRLF the next time Git touches it
+ .playwright-mcp/page-2026-08-08T04-13-30-069Z.yml  |     5 +
+ .playwright-mcp/page-2026-08-08T04-14-22-126Z.yml  |    90 +
+ .playwright-mcp/page-2026-08-08T04-15-27-835Z.yml  |   134 +
+ .playwright-mcp/page-2026-08-08T12-07-10-681Z.yml  |     5 +
+ .playwright-mcp/page-2026-08-08T12-07-29-139Z.yml  |     5 +
+ .playwright-mcp/page-2026-08-08T12-17-45-416Z.yml  |     5 +
+ .playwright-mcp/page-2026-08-08T12-23-13-123Z.yml  |     5 +
+ .playwright-mcp/page-2026-08-08T12-25-50-385Z.yml  |     5 +
+ .playwright-mcp/page-2026-08-08T13-42-13-265Z.yml  |     5 +
+ .playwright-mcp/page-2026-08-08T13-42-58-956Z.yml  |     5 +
+ .playwright-mcp/page-2026-08-08T14-26-31-170Z.yml  |     5 +
+ .playwright-mcp/page-2026-08-08T14-34-33-354Z.yml  |     2 +
+ .playwright-mcp/page-2026-08-08T14-36-09-231Z.yml  |     5 +
+ .playwright-mcp/page-2026-08-08T14-37-34-452Z.yml  |     5 +
+ .playwright-mcp/page-2026-08-08T14-37-58-554Z.yml  |  3304 ++
+ .playwright-mcp/page-2026-08-08T14-38-16-611Z.yml  |  3344 ++
+ .playwright-mcp/page-2026-08-08T14-38-57-452Z.yml  |     5 +
+ .playwright-mcp/page-2026-08-08T14-44-05-879Z.yml  |     5 +
+ .playwright-mcp/page-2026-08-08T14-44-50-682Z.yml  |     5 +
+ .playwright-mcp/page-2026-08-08T14-45-15-608Z.yml  |   311 +
+ .playwright-mcp/page-2026-08-08T14-46-13-334Z.yml  |     2 +
+ .playwright-mcp/page-2026-08-08T14-46-22-226Z.yml  |   311 +
+ .playwright-mcp/page-2026-08-08T14-47-30-731Z.yml  |     5 +
+ .playwright-mcp/page-2026-08-08T14-48-13-379Z.yml  |    80 +
+ .playwright-mcp/page-2026-08-08T14-56-40-038Z.yml  |     5 +
+ .playwright-mcp/page-2026-08-08T15-03-05-235Z.yml  |    19 +
+ .playwright-mcp/page-2026-08-08T15-05-03-419Z.yml  |     5 +
+ .reasonix/courses-snapshot.txt                     |     2 +
+ .reasonix/phy10p1-lessons.txt                      |   126 +
+ ...199f6fa-playwright_browser_network_requests.txt |   365 +
+ ...478161-3deacda6-playwright_browser_snapshot.txt |   705 +
+ ...546239-26adcc82-playwright_browser_snapshot.txt |   638 +
+ ...196282-ab037a12-playwright_browser_snapshot.txt |   705 +
+ ...36fd268-playwright_browser_network_requests.txt |   354 +
+ ...661881-25ab09b1-playwright_browser_snapshot.txt |   705 +
+ ...861996-d40aefcc-playwright_browser_snapshot.txt |   706 +
+ ...903785-6e2059f3-playwright_browser_snapshot.txt |   699 +
+ .../1786204198143-1c70f362-wait_for_job.txt        |     1 +
+ .../1786213537490-3bfbe003-run_command.txt         |   145 +
+ .../1786214906218-373d5fe5-wait_for_job.txt        |     1 +
+ .../1786216810359-4cc44e6f-wait_for_job.txt        |     1 +
+ classroom-render.png                               |   Bin 0 -> 93245 bytes
+ classroom-test.png                                 |   Bin 0 -> 102149 bytes
+ classroom_test.zip                                 |   Bin 0 -> 1304780 bytes
+ course-list-v2-final.png                           |   Bin 0 -> 154752 bytes
+ course-list-v2-screenshot.png                      |   Bin 0 -> 265105 bytes
+ course-list-v2-term2.png                           |   Bin 0 -> 284734 bytes
+ course-list-v2-toolbar.png                         |   Bin 0 -> 272904 bytes
+ dev-dist/sw.js                                     |     2 +-
+ header-improved.png                                |   Bin 0 -> 251361 bytes
+ header-one-line.png                                |   Bin 0 -> 250364 bytes
+ nul;                                               |     2 +
+ package-lock.json                                  |    57 +-
+ package.json                                       |     5 +-
+ public/courses_data.csv                            |   142 +
+ src/data/courses-cache.ts                          |   112 +
+ src/pages/AuthPage.tsx                             |    16 +-
+ src/pages/CourseListV2.tsx                         |    21 +-
+ src/pages/Dashboard.tsx                            |    10 +-
+ vendor/courseviewer/components/DeepTutor.tsx       |     3 +
+ vendor/courseviewer/components/DeepTutorDock.tsx   |   262 +
+ .../courseviewer/deeptutor/DeepTutorAnalytics.tsx  |   138 +
+ vendor/courseviewer/deeptutor/DeepTutorChat.tsx    |   508 +
+ vendor/courseviewer/deeptutor/DeepTutorEmbed.ts    |    67 +
+ .../deeptutor/DeepTutorMasteryPath.tsx             |   261 +
+ vendor/courseviewer/deeptutor/DeepTutorMindMap.tsx |   191 +
+ vendor/courseviewer/deeptutor/DeepTutorNotes.tsx   |   203 +
+ .../courseviewer/deeptutor/DeepTutorPartners.tsx   |   169 +
+ vendor/courseviewer/deeptutor/DeepTutorPlugin.tsx  |   460 +
+ .../courseviewer/deeptutor/DeepTutorPractice.tsx   |   236 +
+ vendor/courseviewer/deeptutor/deeptutor-ai.ts      |    95 +
+ .../courseviewer/deeptutor/deeptutor-api-client.ts |   131 +
+ vendor/courseviewer/deeptutor/deeptutor-memory.ts  |   194 +
+ vendor/courseviewer/deeptutor/deeptutor-types.ts   |    88 +
+ vendor/courseviewer/deeptutor/index.ts             |    13 +
+ vendor/courseviewer/pages/DeepTutorPage.tsx        |   151 +
+ vendor/openmaic/dsl/guards.d.ts                    |    23 +
+ vendor/openmaic/dsl/guards.d.ts.map                |     1 +
+ vendor/openmaic/dsl/guards.js                      |    47 +
+ vendor/openmaic/dsl/guards.js.map                  |     1 +
+ vendor/openmaic/dsl/index.d.ts                     |    24 +
+ vendor/openmaic/dsl/index.d.ts.map                 |     1 +
+ vendor/openmaic/dsl/index.js                       |    24 +
+ vendor/openmaic/dsl/index.js.map                   |     1 +
+ vendor/openmaic/dsl/slides.d.ts                    |   874 +
+ vendor/openmaic/dsl/slides.d.ts.map                |     1 +
+ vendor/openmaic/dsl/slides.js                      |    61 +
+ vendor/openmaic/dsl/slides.js.map                  |     1 +
+ vendor/openmaic/dsl/stage.d.ts                     |   189 +
+ vendor/openmaic/dsl/stage.d.ts.map                 |     1 +
+ vendor/openmaic/dsl/stage.js                       |    22 +
+ vendor/openmaic/dsl/stage.js.map                   |     1 +
+ vendor/openmaic/dsl/version.d.ts                   |    32 +
+ vendor/openmaic/dsl/version.d.ts.map               |     1 +
+ vendor/openmaic/dsl/version.js                     |    19 +
+ vendor/openmaic/dsl/version.js.map                 |     1 +
+ vendor/openmaic/renderer/SlideCanvas.d.ts          |    40 +
+ vendor/openmaic/renderer/SlideElement.d.ts         |    14 +
+ .../renderer/chunks/BaseCodeElement-CFRbqmLF.js    | 36096 +++++++++++++++++++
+ .../chunks/BaseCodeElement-CFRbqmLF.js.map         |     1 +
+ .../renderer/chunks/SlideCanvas-rR7UBSnn.js        |   480 +
+ .../renderer/chunks/SlideCanvas-rR7UBSnn.js.map    |     1 +
+ vendor/openmaic/renderer/context.d.ts              |    25 +
+ .../renderer/effects/HighlightOverlay.d.ts         |     7 +
+ vendor/openmaic/renderer/effects/LaserOverlay.d.ts |     7 +
+ .../renderer/effects/SpotlightOverlay.d.ts         |     7 +
+ vendor/openmaic/renderer/effects/ZoomWrapper.d.ts  |     9 +
+ vendor/openmaic/renderer/effects/index.d.ts        |     4 +
+ .../renderer/elements/chart/BaseChartElement.d.ts  |     6 +
+ vendor/openmaic/renderer/elements/chart/Chart.d.ts |    13 +
+ .../renderer/elements/chart/chartOption.d.ts       |    15 +
+ .../renderer/elements/code/BaseCodeElement.d.ts    |     6 +
+ .../renderer/elements/image/BaseImageElement.d.ts  |    13 +
+ .../renderer/elements/image/ImageOutline.d.ts      |     5 +
+ .../renderer/elements/image/clipPaths.d.ts         |    13 +
+ .../renderer/elements/image/useClipImage.d.ts      |    10 +
+ .../renderer/elements/image/useFilter.d.ts         |     4 +
+ vendor/openmaic/renderer/elements/index.d.ts       |    14 +
+ vendor/openmaic/renderer/elements/index.js         |    10 +
+ vendor/openmaic/renderer/elements/index.js.map     |     1 +
+ .../renderer/elements/latex/BaseLatexElement.d.ts  |    10 +
+ .../renderer/elements/line/BaseLineElement.d.ts    |     6 +
+ .../renderer/elements/line/LinePointMarker.d.ts    |    11 +
+ .../renderer/elements/shape/BaseShapeElement.d.
+
+[… truncated 5218 chars …]

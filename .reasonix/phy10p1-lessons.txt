@@ -1,0 +1,126 @@
+- main [ref=f3e13]:
+  - generic [ref=f3e15]:
+    - generic [ref=f3e16]:
+      - generic [ref=f3e18]:
+        - button "العودة للقائمة" [ref=f3e19]
+        - heading "الفيزياء" [level=2] [ref=f3e22]
+      - generic [ref=f3e23]:
+        - generic [ref=f3e24]:
+          - 'heading "الوحدة الأولى : علم الفيزياء والقياسات الفيزيائية" [level=3] [ref=f3e25]'
+          - generic [ref=f3e31]:
+            - button "علم الفيزياء" [ref=f3e32]
+            - button "أهمية علم الفيزياء وعلاقته بالعلوم الأخرى" [ref=f3e36]
+            - button "القياس وأنظمته" [ref=f3e41]
+            - button "أدوات القياس" [ref=f3e45]
+            - button "الكميات الفيزيائية" [ref=f3e50]
+            - button "الكميات القياسية والكميات المتجهة" [ref=f3e55]
+        - generic [ref=f3e61]:
+          - 'heading "الوحدة الثانية : الحركة على خط مستقيم" [level=3] [ref=f3e62]'
+          - generic [ref=f3e68]:
+            - button "الإزاحة" [ref=f3e69]
+            - button "السرعة" [ref=f3e73]
+            - button "معادلات الحركة على خط مستقيم بعجلة منتظمة (ثابتة)" [ref=f3e78]
+            - button "السقوط الحر" [ref=f3e82]
+            - button "قوانين نيوتن للحركة" [ref=f3e87]
+        - generic [ref=f3e92]:
+          - 'heading "الوحدة الثالثة : خواص المواد الصلبة والموائع" [level=3] [ref=f3e93]'
+          - generic [ref=f3e99]:
+            - button "النظرية الحركية الجزيئية" [ref=f3e100]
+            - button "المرونة في الأجسام الصلبة" [ref=f3e104]
+            - button "خواص الموائع الساكنة" [ref=f3e109]
+            - button "الضغط في السوائل" [ref=f3e113]
+            - button "الضغط الجوي" [ref=f3e118]
+            - button "قاعدة أرشميدس وقانون الطفو" [ref=f3e123]
+        - generic [ref=f3e129]:
+          - 'heading "الوحدة الرابعة : الشغل والقدرة والطاقة" [level=3] [ref=f3e130]'
+          - generic [ref=f3e136]:
+            - button "الشغل" [ref=f3e137]
+            - button "القدرة" [ref=f3e141]
+            - button "الشغل والطاقة" [ref=f3e146]
+            - button "مبدأ حفظ الطاقة" [ref=f3e150]
+            - button "الدفع وكمية التحرك والتصادم" [ref=f3e155]
+        - generic [ref=f3e160]:
+          - 'heading "الوحدة الخامسة : الكهرباء الساكنة" [level=3] [ref=f3e161]'
+          - generic [ref=f3e167]:
+            - button "المجال الكهربائي" [ref=f3e168]
+            - button "الجهد الكهربائي" [ref=f3e172]
+            - button "السعة الكهربائية والمكثفات" [ref=f3e177]
+            - button "المكثف الكهربائي" [ref=f3e181]
+            - button "طرق توصيل المكثفات في الدوائر الكهربائية" [ref=f3e186]
+        - generic [ref=f3e191]:
+          - 'heading "الوحدة السادسة : التيار الكهربائي" [level=3] [ref=f3e192]'
+          - generic [ref=f3e198]:
+            - button "التيار الكهربائي" [ref=f3e199]
+            - button "المقاومة الكهربائية" [ref=f3e203]
+            - button "الأعمدة الكهربائية" [ref=f3e208]
+        - generic [ref=f3e212]:
+          - 'heading "الوحدة السابعة : القياسات الحرارية" [level=3] [ref=f3e213]'
+          - generic [ref=f3e219]:
+            - button "الحرارة" [ref=f3e220]
+            - button "الحرارة النوعية للمادة" [ref=f3e224]
+            - button "السعة الحرارية للجسم وعلاقتها بالحرارة النوعية لمادة الجسم" [ref=f3e229]
+            - button "تفسير انتقال الحرارة في الأوساط المختلفة" [ref=f3e233]
+        - generic [ref=f3e238]:
+          - 'heading "الوحدة الثامنة : أثر الحرارة على الأجسام" [level=3] [ref=f3e239]'
+          - generic [ref=f3e245]:
+            - button "الأجسام تتمدد بالحرارة وتنكمش بالبرودة" [ref=f3e246]
+            - button "التمدد الطولي للأجسام الصلبة" [ref=f3e250]
+            - button "التمدد الحجمي للأجسام" [ref=f3e255]
+            - button "العلاقة بين معاملي التمدد الطولي والحجمي للجسم" [ref=f3e259]
+            - button "تمدد السوائل" [ref=f3e264]
+            - button "تمدد الغازات" [ref=f3e269]
+    - generic [ref=f3e275]:
+      - generic [ref=f3e276]:
+        - generic [ref=f3e277]:
+          - button "العودة" [ref=f3e278]
+          - generic [ref=f3e282]:
+            - paragraph [ref=f3e283]:
+              - generic [ref=f3e284]: الفيزياء
+              - generic [ref=f3e285]: /
+              - generic [ref=f3e286]: "الوحدة الأولى : علم الفيزياء والقياسات الفيزيائية"
+            - heading "علم الفيزياء" [level=2] [ref=f3e287]
+        - generic [ref=f3e288]: 0%
+      - generic [ref=f3e293]:
+        - generic [ref=f3e296]:
+          - generic [ref=f3e297]:
+            - generic [ref=f3e298]: علم الفيزياء
+            - generic [ref=f3e308]:
+              - generic [ref=f3e309]: 0%
+              - generic [ref=f3e314]:
+                - generic [ref=f3e315]: مستوى إتقان البطل
+                - generic [ref=f3e316]: 🌱 البداية المشوقة
+            - generic [ref=f3e317]:
+              - generic [ref=f3e318]:
+                - button "طالب" [ref=f3e319]
+                - button "معلم" [ref=f3e324]
+              - generic [ref=f3e328] [cursor=pointer]: التوجيه الذكي
+          - generic [ref=f3e334]:
+            - button "1. مرحلة التعلم والاستكشاف" [ref=f3e335]
+            - button "2. مرحلة التدريب والتفاعل" [ref=f3e341]
+            - button "3. مرحلة التطبيق والتقييم" [ref=f3e346]
+          - generic [ref=f3e354]:
+            - generic [ref=f3e355] [cursor=pointer]:
+              - heading "صفحات الكتاب" [level=4] [ref=f3e359]
+              - generic [ref=f3e360]: 1 مشاهدة
+              - generic [ref=f3e365]:
+                - generic [ref=f3e366]: موصى به
+                - generic [ref=f3e372]: ✨ جديد
+            - generic [ref=f3e373] [cursor=pointer]:
+              - heading "كتاب تفاعلي HTML" [level=4] [ref=f3e378]
+              - generic [ref=f3e379]: 1 مشاهدة
+              - generic [ref=f3e384]: ✨ جديد
+            - generic [ref=f3e386] [cursor=pointer]:
+              - heading "عرض تفاعلي شامل" [level=4] [ref=f3e391]
+              - generic [ref=f3e392]: 1 مشاهدة
+              - generic [ref=f3e397]: ✨ جديد
+            - generic [ref=f3e399] [cursor=pointer]:
+              - heading "فيديوهات شروحات" [level=4] [ref=f3e404]
+              - generic [ref=f3e405]: 1 مشاهدة
+              - generic [ref=f3e410]: ✨ جديد
+            - generic [ref=f3e412] [cursor=pointer]:
+              - heading "الفصول الذكية OpenMAIC" [level=4] [ref=f3e419]
+              - generic [ref=f3e420]: 1 مشاهدة
+              - generic [ref=f3e425]: ✨ جديد
+        - generic [ref=f3e429]:
+          - button "فتح معلم DeepTutor الذكي" [ref=f3e430]
+          - button "إخفاء" [ref=f3e439]

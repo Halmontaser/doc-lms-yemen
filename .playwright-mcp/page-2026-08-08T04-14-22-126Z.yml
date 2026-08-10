@@ -1,0 +1,90 @@
+- main [ref=f3e13]:
+  - generic [ref=f3e15]:
+    - generic [ref=f3e16]:
+      - generic [ref=f3e18]:
+        - button "العودة للقائمة" [ref=f3e19]
+        - heading "العلوم" [level=2] [ref=f3e22]
+      - generic [ref=f3e23]:
+        - generic [ref=f3e24]:
+          - 'heading "الوحدة الأولى : المحاليل وطرق تحضيرها" [level=3] [ref=f3e25]'
+          - generic [ref=f3e29]:
+            - button "المحلول ومكوناته" [ref=f3e30]
+            - button "أهم أنواع المحاليل وطرق تحضيرها" [ref=f3e34]
+        - generic [ref=f3e39]:
+          - 'heading "الوحدة الثانية : الحموض والقواعد" [level=3] [ref=f3e40]'
+          - generic [ref=f3e44]:
+            - button "أهمية وصفات الحموض والقواعد" [ref=f3e45]
+            - button "تدرج الحموض والقواعد في قوتها" [ref=f3e49]
+        - generic [ref=f3e54]:
+          - 'heading "الوحدة الثالثة : دور التفاعلات الكيميائية للحموض والقواعد في حياتنا" [level=3] [ref=f3e55]'
+          - generic [ref=f3e59]:
+            - button "تفاعل الحموض والقواعد" [ref=f3e60]
+            - button "أثر الحموض في أملاح الفلزات" [ref=f3e64]
+            - button "المطر الحمضي" [ref=f3e69]
+        - generic [ref=f3e73]:
+          - 'heading "الوحدة الرابعة : الإنسان والفضاء الكوني" [level=3] [ref=f3e74]'
+          - generic [ref=f3e78]:
+            - button "الكون" [ref=f3e79]
+            - button "إرتياد الفضاء" [ref=f3e83]
+        - generic [ref=f3e88]:
+          - 'heading "الوحدة الخامسة : المغناطيسية والحث الكهرومغناطيسي" [level=3] [ref=f3e89]'
+          - generic [ref=f3e93]:
+            - button "المغناطيس وطرق التمغنط" [ref=f3e94]
+            - button "أهمية المغناطيس الكهربائي في حياتنا" [ref=f3e98]
+            - button "الحث الكهرومغناطيسي وتطبيقاته في الحياة" [ref=f3e103]
+            - button "الموجات الكهرومغناطيسية" [ref=f3e107]
+        - generic [ref=f3e112]:
+          - 'heading "الوحدة السادسة : الإخراج في الكائنات الحية" [level=3] [ref=f3e113]'
+          - generic [ref=f3e117]:
+            - button "الإخراج في الطلائعيات ( الأميبا )" [ref=f3e118]
+            - button "الإخراج في النبات" [ref=f3e122]
+            - button "الإخراج في الإنسان" [ref=f3e127]
+            - button "الإخراج عن طريق الجلد" [ref=f3e131]
+        - generic [ref=f3e136]:
+          - 'heading "الوحدة السابعة : التكاثر في الكائنات الحية" [level=3] [ref=f3e137]'
+          - generic [ref=f3e141]:
+            - button "التكاثر في النباتات الزهرية" [ref=f3e142]
+            - button "التكاثر في الحيوان والإنسان" [ref=f3e146]
+        - generic [ref=f3e151]:
+          - 'heading "الوحدة الثامنة : أمراض الجهازين البولي والتناسلي" [level=3] [ref=f3e152]'
+          - generic [ref=f3e156]:
+            - button "أمراض تصيب الجهاز البولي" [ref=f3e157]
+            - button "أمراض تصيب الجهاز التناسلي" [ref=f3e161]
+            - button "صحة وسلامة الجهازين البولي والتناسلي" [ref=f3e166]
+    - generic [ref=f3e170]:
+      - generic [ref=f3e171]:
+        - generic [ref=f3e172]:
+          - button "العودة" [ref=f3e173]
+          - generic [ref=f3e177]:
+            - paragraph [ref=f3e178]:
+              - generic [ref=f3e179]: العلوم
+              - generic [ref=f3e180]: /
+              - generic [ref=f3e181]: "الوحدة الأولى : المحاليل وطرق تحضيرها"
+            - heading "المحلول ومكوناته" [level=2] [ref=f3e182]
+        - generic [ref=f3e183]: 0%
+      - generic [ref=f3e188]:
+        - generic [ref=f3e191]:
+          - generic [ref=f3e192]:
+            - generic [ref=f3e193]: المحلول ومكوناته
+            - generic [ref=f3e203]:
+              - generic [ref=f3e204]: 0%
+              - generic [ref=f3e209]:
+                - generic [ref=f3e210]: مستوى إتقان البطل
+                - generic [ref=f3e211]: 🌱 البداية المشوقة
+            - generic [ref=f3e212]:
+              - generic [ref=f3e213]:
+                - button "طالب" [ref=f3e214]
+                - button "معلم" [ref=f3e219]
+              - generic [ref=f3e223] [cursor=pointer]: التوجيه الذكي
+          - generic [ref=f3e229]:
+            - button "1. مرحلة التعلم والاستكشاف" [ref=f3e230]
+            - button "3. مرحلة التطبيق والتقييم" [active] [ref=f3e236]
+          - generic [ref=f3e316] [cursor=pointer]:
+            - heading "الفصول الذكية OpenMAIC" [level=4] [ref=f3e323]
+            - generic [ref=f3e324]: 1 مشاهدة
+            - generic [ref=f3e329]:
+              - generic [ref=f3e330]: موصى به
+              - generic [ref=f3e334]: ✨ جديد
+        - generic [ref=f3e304]:
+          - button "فتح معلم DeepTutor الذكي" [ref=f3e305]
+          - button "إخفاء" [ref=f3e314]

@@ -73,75 +73,71 @@ export function generatePageImageUrl(data: any, pageNum: number, width: number, 
   return `${baseUrl}/${subjectCode}/${unitId}/${lessonId}/page-${pageNum}-w${width}.webp`;
 }
 
-// Generate URL for HTML (Worker-compatible)
+// Generate URL for HTML (Cloudflare R2 Bucket exclusive)
 export function generateHtmlUrl(data: any, _baseHtmlUrl: string): string {
-  // 1. Explicit lesson_html path (local file)
+  const r2BaseUrl = (typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env.VITE_R2_PUBLIC_URL : null) || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev';
+  const r2Bucket = r2BaseUrl.endsWith('/') ? r2BaseUrl.slice(0, -1) : r2BaseUrl;
+
+  // 1. Explicit lesson_html path or URL
   if (data.lesson_html) {
-    if (data.lesson_html.startsWith('http://') || data.lesson_html.startsWith('https://')) {
-      return data.lesson_html;
+    let cleanPath = data.lesson_html.replace(/\\/g, '/').trim();
+    // Clean local desktop paths like C:/Users/har/Desktop/dataof/subcourses/
+    cleanPath = cleanPath.replace(/^([a-zA-Z]:)?\/?[^\/]*\/Desktop\/dataof\/subcourses\//i, '');
+    cleanPath = cleanPath.replace(/^([a-zA-Z]:)?\/?[^\/]*\/dataof\/subcourses\//i, '');
+    cleanPath = cleanPath.replace(/^\/?dataof\/subcourses\//i, '');
+    cleanPath = cleanPath.replace(/^\/?subcourses\//i, '');
+
+    if (cleanPath.startsWith('http://') || cleanPath.startsWith('https://')) {
+      return cleanPath;
     }
-    // Local path like C:\Users\har\Desktop\dataof\subcourses\adab10\adab10_u1l1.html
-    const segments = data.lesson_html.split(/[/\\]/).filter(Boolean);
-    const subIdx = segments.indexOf('subcourses');
-    if (subIdx !== -1 && subIdx + 1 < segments.length) {
-      return `/api/html/${segments.slice(subIdx + 1).join('/')}`;
-    }
-    if (segments.length >= 2) {
-      return `/api/html/${segments.slice(-2).join('/')}`;
-    }
-    return `/api/html/${data.lesson_html}`;
+    cleanPath = cleanPath.replace(/^\/?(static-courses\/)?/, '');
+    return `${r2Bucket}/${cleanPath}`;
   }
 
-  // 2. htmlfolder-based paths — try lesson-level, fallback to unit-level on server
+  // 2. htmlfolder-based paths
   if (data.htmlfolder && data.lesson_code) {
-    return `/api/html/${data.htmlfolder}/${data.htmlfolder}_${data.lesson_code}.html`;
+    return `${r2Bucket}/${data.htmlfolder}/${data.htmlfolder}_${data.lesson_code}.html`;
   }
 
   // 3. Worker-style: use subject/unit/lesson identifiers
   if (data.subject_code && data.unit_code && data.lesson_code) {
-    return `/api/html-by-id?subject=${encodeURIComponent(data.subject_code)}&unit=${encodeURIComponent(data.unit_code)}&lesson=${encodeURIComponent(data.lesson_code)}`;
+    return `${r2Bucket}/${data.subject_code}/${data.subject_code}-${data.unit_code}-${data.lesson_code}.html`;
   }
 
   return "";
 }
 
-// Comprehensive multi-scenario URL generator for Virtual Classrooms
+// Comprehensive URL generator for Virtual Classrooms (Cloudflare R2 Bucket exclusive)
 export function generateClassroomUrl(classroomItem: any, data: any, _baseClassroomUrl: string): string {
-  // Scenario 1: Object contains an explicit `zip_url` field (e.g., https://pub-cbd581fe2d9b4424a5d3855a7a5d13a2.r2.dev/classrooms/bio/grade12/u1l1.maic.zip)
+  const r2BucketBase = (typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env.VITE_R2_CLASSROOM_BUCKET_URL : null) || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
+  const cleanBase = r2BucketBase.endsWith('/') ? r2BucketBase.slice(0, -1) : r2BucketBase;
+
+  // Scenario 1: Object contains an explicit `zip_url` field
   if (classroomItem && typeof classroomItem === 'object' && classroomItem.zip_url) {
     return classroomItem.zip_url;
   }
 
   const rawUrl = typeof classroomItem === 'string' ? classroomItem : classroomItem?.url;
 
-  // Scenario 2: Direct HTTP/HTTPS link (ending with .zip, .maic.zip or containing query parameters)
+  // Scenario 2: Direct HTTP/HTTPS link
   if (rawUrl && (rawUrl.startsWith('http://') || rawUrl.startsWith('https://'))) {
     if (rawUrl.includes('.zip') || rawUrl.includes('.maic.zip')) {
       return rawUrl;
     }
   }
 
-  // Scenario 3: `open.maic.chat/classroom/{id}` format → convert to classroom ID endpoint
-  if (rawUrl && (rawUrl.includes('open.maic.chat/classroom/') || rawUrl.includes('/classroom/'))) {
-    const classIdFromUrl = rawUrl.split('/classroom/').pop()?.split('?')[0]?.split('#')[0];
-    if (classIdFromUrl) {
-      return `/api/classrooms/${classIdFromUrl}/classroom.zip`;
-    }
-  }
-
-  // Scenario 4: Explicit `classroom_id` string or ID inside classroomItem object
+  // Scenario 3: Explicit classroom_id or ID string
   const classId = typeof classroomItem === 'string'
     ? classroomItem
     : (classroomItem?.classroom_id || classroomItem?.id);
 
   if (classId && !classId.startsWith('http')) {
-    return `/api/classrooms/${classId}/classroom.zip`;
+    return `${cleanBase}/${classId}/classroom.zip`;
   }
 
-  // Scenario 5: Construct default Cloudflare R2 Bucket URL from lesson coordinates
-  const r2BucketBase = import.meta.env.VITE_R2_CLASSROOM_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
+  // Scenario 4: Construct Cloudflare R2 Bucket URL from lesson coordinates
   if (data?.subject_code && data?.unit_code && data?.lesson_code) {
-    return `${r2BucketBase}/${data.subject_code}/${data.unit_code}/${data.lesson_code}/classroom.zip`;
+    return `${cleanBase}/${data.subject_code}/${data.unit_code}/${data.lesson_code}/classroom.zip`;
   }
 
   return rawUrl || "";

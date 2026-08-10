@@ -1,0 +1,705 @@
+### Page
+- Page URL: http://localhost:3000/courses-v2
+- Page Title: المنهج التفاعلي الذكي | Smart Interactive Curriculum
+### Snapshot
+```yaml
+- generic [ref=f20e12]:
+  - complementary [ref=f20e13]:
+    - generic [ref=f20e15]:
+      - img "Logo" [ref=f20e16]
+      - generic [ref=f20e17]: المنهج التفاعلي الذكي
+    - navigation [ref=f20e18]:
+      - button "لوحة التحكم" [ref=f20e19]
+      - button "المركز الاجتماعي" [ref=f20e26]
+      - button "جلسة المذاكرة والتحدي" [ref=f20e34]
+      - button "المواد الدراسية" [ref=f20e41]
+      - button "المناهج V2 (الجديدة)" [ref=f20e45]
+      - button "المعلم الذكي DeepTutor" [ref=f20e50]
+      - button "موادي الدراسية" [ref=f20e54]
+      - button "معامل افتراضية" [ref=f20e59]
+      - button "تقدمي الدراسي" [ref=f20e63]
+      - button "الاشتراك" [ref=f20e71]
+      - button "الإعدادات" [ref=f20e75]
+    - button "تسجيل الخروج" [ref=f20e81]
+  - main [ref=f20e86]:
+    - generic [ref=f20e87]:
+      - button "courses-v2 General طالب" [ref=f20e90]:
+        - generic [ref=f20e91]:
+          - heading "courses-v2" [level=2] [ref=f20e92]
+          - generic [ref=f20e93]:
+            - generic [ref=f20e94]: General
+            - generic [ref=f20e101]: طالب
+      - generic [ref=f20e104]:
+        - button [ref=f20e107]
+        - generic [ref=f20e111]: h
+    - main [ref=f20e115]:
+      - generic [ref=f20e116]:
+        - textbox "ابحث في المناهج..." [ref=f20e118]
+        - generic [ref=f20e119]:
+          - button "تصفية" [ref=f20e120]
+          - button "CSV" [ref=f20e124]
+      - generic [ref=f20e129]:
+        - generic [ref=f20e138] [cursor=pointer]:
+          - generic [ref=f20e140]:
+            - generic [ref=f20e141]: مواد متنوعة
+            - generic [ref=f20e144]: الصف 10 (الأول ثانوي)
+          - heading "المجتمع اليمني" [level=3] [ref=f20e145]
+          - generic [ref=f20e146]:
+            - generic [ref=f20e147]: 0 وحدات
+            - generic [ref=f20e152]: •
+            - generic [ref=f20e153]: 0 درساً
+          - generic [ref=f20e156]: مطبوع
+          - generic [ref=f20e161]: استعراض المنهج
+        - generic [ref=f20e176] [cursor=pointer]:
+          - generic [ref=f20e178]:
+            - generic [ref=f20e179]: السيرة النبوية
+            - generic [ref=f20e183]: الصف 12 (الثالث ثانوي)
+          - heading "السيرة النبوية" [level=3] [ref=f20e184]
+          - generic [ref=f20e185]:
+            - generic [ref=f20e186]: 0 وحدات
+            - generic [ref=f20e191]: •
+            - generic [ref=f20e192]: 0 درساً
+          - generic [ref=f20e195]: مطبوع
+          - generic [ref=f20e200]: استعراض المنهج
+        - generic [ref=f20e215] [cursor=pointer]:
+          - generic [ref=f20e217]:
+            - generic [ref=f20e218]: السيرة النبوية
+            - generic [ref=f20e222]: الصف 11 (الثاني ثانوي)
+          - heading "السيرة النبوية" [level=3] [ref=f20e223]
+          - generic [ref=f20e224]:
+            - generic [ref=f20e225]: 0 وحدات
+            - generic [ref=f20e230]: •
+            - generic [ref=f20e231]: 0 درساً
+          - generic [ref=f20e234]: مطبوع
+          - generic [ref=f20e239]: استعراض المنهج
+        - generic [ref=f20e254] [cursor=pointer]:
+          - generic [ref=f20e256]:
+            - generic [ref=f20e257]: السيرة النبوية
+            - generic [ref=f20e261]: الصف 11 (الثاني ثانوي)
+          - heading "السيرة النبوية" [level=3] [ref=f20e262]
+          - generic [ref=f20e263]:
+            - generic [ref=f20e264]: 0 وحدات
+            - generic [ref=f20e269]: •
+            - generic [ref=f20e270]: 0 درساً
+          - generic [ref=f20e273]: مطبوع
+          - generic [ref=f20e278]: استعراض المنهج
+        - generic [ref=f20e293] [cursor=pointer]:
+          - generic [ref=f20e295]:
+            - generic [ref=f20e296]: السيرة النبوية
+            - generic [ref=f20e300]: الصف 10 (الأول ثانوي)
+          - heading "السيرة النبوية" [level=3] [ref=f20e301]
+          - generic [ref=f20e302]:
+            - generic [ref=f20e303]: 0 وحدات
+            - generic [ref=f20e308]: •
+            - generic [ref=f20e309]: 0 درساً
+          - generic [ref=f20e312]: مطبوع
+          - generic [ref=f20e317]: استعراض المنهج
+        - generic [ref=f20e332] [cursor=pointer]:
+          - generic [ref=f20e334]:
+            - generic [ref=f20e335]: الدراسات الاجتماعية
+            - generic [ref=f20e339]: الصف 4 الابتدائي
+          - heading "التربية الاجتماعية" [level=3] [ref=f20e340]
+          - generic [ref=f20e341]:
+            - generic [ref=f20e342]: 0 وحدات
+            - generic [ref=f20e347]: •
+            - generic [ref=f20e348]: 0 درساً
+          - generic [ref=f20e351]: مطبوع
+          - generic [ref=f20e356]: استعراض المنهج
+        - generic [ref=f20e371] [cursor=pointer]:
+          - generic [ref=f20e373]:
+            - generic [ref=f20e374]: الدراسات الاجتماعية
+            - generic [ref=f20e378]: الصف 3 الابتدائي
+          - heading "التربية الاجتماعية" [level=3] [ref=f20e379]
+          - generic [ref=f20e380]:
+            - generic [ref=f20e381]: 0 وحدات
+            - generic [ref=f20e386]: •
+            - generic [ref=f20e387]: 0 درساً
+          - generic [ref=f20e390]: مطبوع
+          - generic [ref=f20e395]: استعراض المنهج
+        - generic [ref=f20e410] [cursor=pointer]:
+          - generic [ref=f20e412]:
+            - generic [ref=f20e413]: الدراسات الاجتماعية
+            - generic [ref=f20e417]: الصف 11 (الثاني ثانوي)
+          - heading "علم الاجتماع" [level=3] [ref=f20e418]
+          - generic [ref=f20e419]:
+            - generic [ref=f20e420]: 0 وحدات
+            - generic [ref=f20e425]: •
+            - generic [ref=f20e426]: 0 درساً
+          - generic [ref=f20e429]: مطبوع
+          - generic [ref=f20e434]: استعراض المنهج
+        - generic [ref=f20e448] [cursor=pointer]:
+          - generic [ref=f20e450]:
+            - generic [ref=f20e451]: العلوم العامة
+            - generic [ref=f20e454]: الصف 9 (الثالث متوسط)
+          - heading "العلوم" [level=3] [ref=f20e455]
+          - generic [ref=f20e456]:
+            - generic [ref=f20e457]: 0 وحدات
+            - generic [ref=f20e462]: •
+            - generic [ref=f20e463]: 0 درساً
+          - generic [ref=f20e466]:
+            - generic [ref=f20e467]: افتراضي
+            - generic [ref=f20e473]: مطبوع
+          - generic [ref=f20e477]: استعراض المنهج
+        - generic [ref=f20e491] [cursor=pointer]:
+          - generic [ref=f20e493]:
+            - generic [ref=f20e494]: العلوم العامة
+            - generic [ref=f20e497]: الصف 9 (الثالث متوسط)
+          - heading "العلوم" [level=3] [ref=f20e498]
+          - generic [ref=f20e499]:
+            - generic [ref=f20e500]: 0 وحدات
+            - generic [ref=f20e505]: •
+            - generic [ref=f20e506]: 0 درساً
+          - generic [ref=f20e509]:
+            - generic [ref=f20e510]: افتراضي
+            - generic [ref=f20e516]: مطبوع
+          - generic [ref=f20e520]: استعراض المنهج
+        - generic [ref=f20e534] [cursor=pointer]:
+          - generic [ref=f20e536]:
+            - generic [ref=f20e537]: العلوم العامة
+            - generic [ref=f20e540]: الصف 8 (الثاني متوسط)
+          - heading "العلوم" [level=3] [ref=f20e541]
+          - generic [ref=f20e542]:
+            - generic [ref=f20e543]: 0 وحدات
+            - generic [ref=f20e548]: •
+            - generic [ref=f20e549]: 0 درساً
+          - generic [ref=f20e552]:
+            - generic [ref=f20e553]: HTML
+            - generic [ref=f20e556]: افتراضي
+            - generic [ref=f20e562]: مطبوع
+          - generic [ref=f20e566]: استعراض المنهج
+        - generic [ref=f20e580] [cursor=pointer]:
+          - generic [ref=f20e582]:
+            - generic [ref=f20e583]: العلوم العامة
+            - generic [ref=f20e586]: الصف 8 (الثاني متوسط)
+          - heading "العلوم" [level=3] [ref=f20e587]
+          - generic [ref=f20e588]:
+            - generic [ref=f20e589]: 0 وحدات
+            - generic [ref=f20e594]: •
+            - generic [ref=f20e595]: 0 درساً
+          - generic [ref=f20e598]:
+            - generic [ref=f20e599]: HTML
+            - generic [ref=f20e602]: افتراضي
+            - generic [ref=f20e608]: مطبوع
+          - generic [ref=f20e612]: استعراض المنهج
+        - generic [ref=f20e626] [cursor=pointer]:
+          - generic [ref=f20e628]:
+            - generic [ref=f20e629]: العلوم العامة
+            - generic [ref=f20e632]: الصف 7 (الأول متوسط)
+          - heading "العلوم" [level=3] [ref=f20e633]
+          - generic [ref=f20e634]:
+            - generic [ref=f20e635]: 0 وحدات
+            - generic [ref=f20e640]: •
+            - generic [ref=f20e641]: 0 درساً
+          - generic [ref=f20e644]:
+            - generic [ref=f20e645]: HTML
+            - generic [ref=f20e648]: افتراضي
+            - generic [ref=f20e654]: مطبوع
+          - generic [ref=f20e658]: استعراض المنهج
+        - generic [ref=f20e672] [cursor=pointer]:
+          - generic [ref=f20e674]:
+            - generic [ref=f20e675]: العلوم العامة
+            - generic [ref=f20e678]: عام
+          - heading "SCI7P1" [level=3] [ref=f20e679]
+          - generic [ref=f20e680]:
+            - generic [ref=f20e681]: 0 وحدات
+            - generic [ref=f20e686]: •
+            - generic [ref=f20e687]: 0 درساً
+          - generic [ref=f20e690]: استعراض المنهج
+        - generic [ref=f20e704] [cursor=pointer]:
+          - generic [ref=f20e706]:
+            - generic [ref=f20e707]: العلوم العامة
+            - generic [ref=f20e710]: عام
+          - heading "SCI6P2" [level=3] [ref=f20e711]
+          - generic [ref=f20e712]:
+            - generic [ref=f20e713]: 0 وحدات
+            - generic [ref=f20e718]: •
+            - generic [ref=f20e719]: 0 درساً
+          - generic [ref=f20e722]: مطبوع
+          - generic [ref=f20e727]: استعراض المنهج
+        - generic [ref=f20e741] [cursor=pointer]:
+          - generic [ref=f20e743]:
+            - generic [ref=f20e744]: العلوم العامة
+            - generic [ref=f20e747]: عام
+          - heading "SCI6P1" [level=3] [ref=f20e748]
+          - generic [ref=f20e749]:
+            - generic [ref=f20e750]: 0 وحدات
+            - generic [ref=f20e755]: •
+            - generic [ref=f20e756]: 0 درساً
+          - generic [ref=f20e759]: مطبوع
+          - generic [ref=f20e764]: استعراض المنهج
+        - generic [ref=f20e778] [cursor=pointer]:
+          - generic [ref=f20e780]:
+            - generic [ref=f20e781]: العلوم العامة
+            - generic [ref=f20e784]: الصف 5 الابتدائي
+          - heading "العلوم" [level=3] [ref=f20e785]
+          - generic [ref=f20e786]:
+            - generic [ref=f20e787]: 0 وحدات
+            - generic [ref=f20e792]: •
+            - generic [ref=f20e793]: 0 درساً
+          - generic [ref=f20e796]: مطبوع
+          - generic [ref=f20e801]: استعراض المنهج
+        - generic [ref=f20e815] [cursor=pointer]:
+          - generic [ref=f20e817]:
+            - generic [ref=f20e818]: العلوم العامة
+            - generic [ref=f20e821]: الصف 5 الابتدائي
+          - heading "العلوم" [level=3] [ref=f20e822]
+          - generic [ref=f20e823]:
+            - generic [ref=f20e824]: 0 وحدات
+            - generic [ref=f20e829]: •
+            - generic [ref=f20e830]: 0 درساً
+          - generic [ref=f20e833]: مطبوع
+          - generic [ref=f20e838]: استعراض المنهج
+        - generic [ref=f20e852] [cursor=pointer]:
+          - generic [ref=f20e854]:
+            - generic [ref=f20e855]: العلوم العامة
+            - generic [ref=f20e858]: الصف 4 الابتدائي
+          - heading "علوم" [level=3] [ref=f20e859]
+          - generic [ref=f20e860]:
+            - generic [ref=f20e861]: 0 وحدات
+            - generic [ref=f20e866]: •
+            - generic [ref=f20e867]: 0 درساً
+          - generic [ref=f20e870]: مطبوع
+          - generic [ref=f20e875]: استعراض المنهج
+        - generic [ref=f20e889] [cursor=pointer]:
+          - generic [ref=f20e891]:
+            - generic [ref=f20e892]: العلوم العامة
+            - generic [ref=f20e895]: الصف 4 الابتدائي
+          - heading "علوم" [level=3] [ref=f20e896]
+          - generic [ref=f20e897]:
+            - generic [ref=f20e898]: 0 وحدات
+            - generic [ref=f20e903]: •
+            - generic [ref=f20e904]: 0 درساً
+          - generic [ref=f20e907]: مطبوع
+          - generic [ref=f20e912]: استعراض المنهج
+        - generic [ref=f20e926] [cursor=pointer]:
+          - generic [ref=f20e928]:
+            - generic [ref=f20e929]: العلوم العامة
+            - generic [ref=f20e932]: الصف 3 الابتدائي
+          - heading "العلوم" [level=3] [ref=f20e933]
+          - generic [ref=f20e934]:
+            - generic [ref=f20e935]: 0 وحدات
+            - generic [ref=f20e940]: •
+            - generic [ref=f20e941]: 0 درساً
+          - generic [ref=f20e944]: مطبوع
+          - generic [ref=f20e949]: استعراض المنهج
+        - generic [ref=f20e963] [cursor=pointer]:
+          - generic [ref=f20e965]:
+            - generic [ref=f20e966]: العلوم العامة
+            - generic [ref=f20e969]: الصف 3 الابتدائي
+          - heading "العلوم" [level=3] [ref=f20e970]
+          - generic [ref=f20e971]:
+            - generic [ref=f20e972]: 0 وحدات
+            - generic [ref=f20e977]: •
+            - generic [ref=f20e978]: 0 درساً
+          - generic [ref=f20e981]: مطبوع
+          - generic [ref=f20e986]: استعراض المنهج
+        - generic [ref=f20e1000] [cursor=pointer]:
+          - generic [ref=f20e1002]:
+            - generic [ref=f20e1003]: العلوم العامة
+            - generic [ref=f20e1006]: الصف 2 الابتدائي
+          - heading "العلوم" [level=3] [ref=f20e1007]
+          - generic [ref=f20e1008]:
+            - generic [ref=f20e1009]: 0 وحدات
+            - generic [ref=f20e1014]: •
+            - generic [ref=f20e1015]: 0 درساً
+          - generic [ref=f20e1018]: مطبوع
+          - generic [ref=f20e1023]: استعراض المنهج
+        - generic [ref=f20e1037] [cursor=pointer]:
+          - generic [ref=f20e1039]:
+            - generic [ref=f20e1040]: العلوم العامة
+            - generic [ref=f20e1043]: الصف 2 الابتدائي
+          - heading "علوم" [level=3] [ref=f20e1044]
+          - generic [ref=f20e1045]:
+            - generic [ref=f20e1046]: 0 وحدات
+            - generic [ref=f20e1051]: •
+            - generic [ref=f20e1052]: 0 درساً
+          - generic [ref=f20e1055]: مطبوع
+          - generic [ref=f20e1060]: استعراض المنهج
+        - generic [ref=f20e1074] [cursor=pointer]:
+          - generic [ref=f20e1076]:
+            - generic [ref=f20e1077]: العلوم العامة
+            - generic [ref=f20e1080]: الصف 1 الابتدائي
+          - heading "العلوم" [level=3] [ref=f20e1081]
+          - generic [ref=f20e1082]:
+            - generic [ref=f20e1083]: 0 وحدات
+            - generic [ref=f20e1088]: •
+            - generic [ref=f20e1089]: 0 درساً
+          - generic [ref=f20e1092]: مطبوع
+          - generic [ref=f20e1097]: استعراض المنهج
+        - generic [ref=f20e1111] [cursor=pointer]:
+          - generic [ref=f20e1113]:
+            - generic [ref=f20e1114]: العلوم العامة
+            - generic [ref=f20e1117]: الصف 1 الابتدائي
+          - heading "العلوم" [level=3] [ref=f20e1118]
+          - generic [ref=f20e1119]:
+            - generic [ref=f20e1120]: 0 وحدات
+            - generic [ref=f20e1125]: •
+            - generic [ref=f20e1126]: 0 درساً
+          - generic [ref=f20e1129]: مطبوع
+          - generic [ref=f20e1134]: استعراض المنهج
+        - generic [ref=f20e1148] [cursor=pointer]:
+          - generic [ref=f20e1150]:
+            - generic [ref=f20e1151]: اللغة العربية
+            - generic [ref=f20e1154]: الصف 3 الابتدائي
+          - heading "لغتي العربية" [level=3] [ref=f20e1155]
+          - generic [ref=f20e1156]:
+            - generic [ref=f20e1157]: 0 وحدات
+            - generic [ref=f20e1162]: •
+            - generic [ref=f20e1163]: 0 درساً
+          - generic [ref=f20e1166]:
+            - generic [ref=f20e1167]: افتراضي
+            - generic [ref=f20e1173]: مطبوع
+          - generic [ref=f20e1177]: استعراض المنهج
+        - generic [ref=f20e1191] [cursor=pointer]:
+          - generic [ref=f20e1193]:
+            - generic [ref=f20e1194]: مواد متنوعة
+            - generic [ref=f20e1197]: الصف 3 الابتدائي
+          - heading "لغَتِي الْعَرَبِيَّةِ" [level=3] [ref=f20e1198]
+          - generic [ref=f20e1199]:
+            - generic [ref=f20e1200]: 0 وحدات
+            - generic [ref=f20e1205]: •
+            - generic [ref=f20e1206]: 0 درساً
+          - generic [ref=f20e1209]:
+            - generic [ref=f20e1210]: افتراضي
+            - generic [ref=f20e1216]: مطبوع
+          - generic [ref=f20e1220]: استعراض المنهج
+        - generic [ref=f20e1234] [cursor=pointer]:
+          - generic [ref=f20e1236]:
+            - generic [ref=f20e1237]: اللغة العربية
+            - generic [ref=f20e1240]: الصف 2 الابتدائي
+          - heading "اللغة العربية" [level=3] [ref=f20e1241]
+          - generic [ref=f20e1242]:
+            - generic [ref=f20e1243]: 0 وحدات
+            - generic [ref=f20e1248]: •
+            - generic [ref=f20e1249]: 0 درساً
+          - generic [ref=f20e1252]:
+            - generic [ref=f20e1253]: افتراضي
+            - generic [ref=f20e1259]: مطبوع
+          - generic [ref=f20e1263]: استعراض المنهج
+        - generic [ref=f20e1277] [cursor=pointer]:
+          - generic [ref=f20e1279]:
+            - generic [ref=f20e1280]: اللغة العربية
+            - generic [ref=f20e1283]: الصف 2 الابتدائي
+          - heading "لغتي العربية" [level=3] [ref=f20e1284]
+          - generic [ref=f20e1285]:
+            - generic [ref=f20e1286]: 0 وحدات
+            - generic [ref=f20e1291]: •
+            - generic [ref=f20e1292]: 0 درساً
+          - generic [ref=f20e1295]:
+            - generic [ref=f20e1296]: افتراضي
+            - generic [ref=f20e1302]: مطبوع
+          - generic [ref=f20e1306]: استعراض المنهج
+        - generic [ref=f20e1320] [cursor=pointer]:
+          - generic [ref=f20e1322]:
+            - generic [ref=f20e1323]: اللغة العربية
+            - generic [ref=f20e1326]: الصف 1 الابتدائي
+          - heading "لغتي العربية" [level=3] [ref=f20e1327]
+          - generic [ref=f20e1328]:
+            - generic [ref=f20e1329]: 0 وحدات
+            - generic [ref=f20e1334]: •
+            - generic [ref=f20e1335]: 0 درساً
+          - generic [ref=f20e1338]:
+            - generic [ref=f20e1339]: افتراضي
+            - generic [ref=f20e1345]: مطبوع
+          - generic [ref=f20e1349]: استعراض المنهج
+        - generic [ref=f20e1363] [cursor=pointer]:
+          - generic [ref=f20e1365]:
+            - generic [ref=f20e1366]: مواد متنوعة
+            - generic [ref=f20e1369]: الصف 1 الابتدائي
+          - heading "لُغَتِي العَرَبِيَّةِ" [level=3] [ref=f20e1370]
+          - generic [ref=f20e1371]:
+            - generic [ref=f20e1372]: 0 وحدات
+            - generic [ref=f20e1377]: •
+            - generic [ref=f20e1378]: 0 درساً
+          - generic [ref=f20e1381]:
+            - generic [ref=f20e1382]: افتراضي
+            - generic [ref=f20e1388]: مطبوع
+          - generic [ref=f20e1392]: استعراض المنهج
+        - generic [ref=f20e1406] [cursor=pointer]:
+          - generic [ref=f20e1408]:
+            - generic [ref=f20e1409]: اللغة العربية
+            - generic [ref=f20e1412]: الصف 12 (الثالث ثانوي)
+          - heading "القراءة" [level=3] [ref=f20e1413]
+          - generic [ref=f20e1414]:
+            - generic [ref=f20e1415]: 0 وحدات
+            - generic [ref=f20e1420]: •
+            - generic [ref=f20e1421]: 0 درساً
+          - generic [ref=f20e1424]: مطبوع
+          - generic [ref=f20e1429]: استعراض المنهج
+        - generic [ref=f20e1443] [cursor=pointer]:
+          - generic [ref=f20e1445]:
+            - generic [ref=f20e1446]: اللغة العربية
+            - generic [ref=f20e1449]: الصف 11 (الثاني ثانوي)
+          - heading "القراءة" [level=3] [ref=f20e1450]
+          - generic [ref=f20e1451]:
+            - generic [ref=f20e1452]: 0 وحدات
+            - generic [ref=f20e1457]: •
+            - generic [ref=f20e1458]: 0 درساً
+          - generic [ref=f20e1461]: مطبوع
+          - generic [ref=f20e1466]: استعراض المنهج
+        - generic [ref=f20e1480] [cursor=pointer]:
+          - generic [ref=f20e1482]:
+            - generic [ref=f20e1483]: اللغة العربية
+            - generic [ref=f20e1486]: الصف 11 (الثاني ثانوي)
+          - heading "القراءة" [level=3] [ref=f20e1487]
+          - generic [ref=f20e1488]:
+            - generic [ref=f20e1489]: 0 وحدات
+            - generic [ref=f20e1494]: •
+            - generic [ref=f20e1495]: 0 درساً
+          - generic [ref=f20e1498]: مطبوع
+          - generic [ref=f20e1503]: استعراض المنهج
+        - generic [ref=f20e1517] [cursor=pointer]:
+          - generic [ref=f20e1519]:
+            - generic [ref=f20e1520]: اللغة العربية
+            - generic [ref=f20e1523]: الصف 10 (الأول ثانوي)
+          - heading "القراءة" [level=3] [ref=f20e1524]
+          - generic [ref=f20e1525]:
+            - generic [ref=f20e1526]: 0 وحدات
+            - generic [ref=f20e1531]: •
+            - generic [ref=f20e1532]: 0 درساً
+          - generic [ref=f20e1535]: مطبوع
+          - generic [ref=f20e1540]: استعراض المنهج
+        - generic [ref=f20e1554] [cursor=pointer]:
+          - generic [ref=f20e1556]:
+            - generic [ref=f20e1557]: اللغة العربية
+            - generic [ref=f20e1560]: الصف 10 (الأول ثانوي)
+          - heading "القراءة" [level=3] [ref=f20e1561]
+          - generic [ref=f20e1562]:
+            - generic [ref=f20e1563]: 0 وحدات
+            - generic [ref=f20e1568]: •
+            - generic [ref=f20e1569]: 0 درساً
+          - generic [ref=f20e1572]: مطبوع
+          - generic [ref=f20e1577]: استعراض المنهج
+        - generic [ref=f20e1592] [cursor=pointer]:
+          - generic [ref=f20e1594]:
+            - generic [ref=f20e1595]: القرآن الكريم
+            - generic [ref=f20e1599]: الصف 9 (الثالث متوسط)
+          - heading "القرآن الكريم وعلومه" [level=3] [ref=f20e1600]
+          - generic [ref=f20e1601]:
+            - generic [ref=f20e1602]: 0 وحدات
+            - generic [ref=f20e1607]: •
+            - generic [ref=f20e1608]: 0 درساً
+          - generic [ref=f20e1611]: مطبوع
+          - generic [ref=f20e1616]: استعراض المنهج
+        - generic [ref=f20e1631] [cursor=pointer]:
+          - generic [ref=f20e1633]:
+            - generic [ref=f20e1634]: القرآن الكريم
+            - generic [ref=f20e1638]: الصف 8 (الثاني متوسط)
+          - heading "القرآن الكريم وعلومه" [level=3] [ref=f20e1639]
+          - generic [ref=f20e1640]:
+            - generic [ref=f20e1641]: 0 وحدات
+            - generic [ref=f20e1646]: •
+            - generic [ref=f20e1647]: 0 درساً
+          - generic [ref=f20e1650]:
+            - generic [ref=f20e1651]: HTML
+            - generic [ref=f20e1654]: مطبوع
+          - generic [ref=f20e1658]: استعراض المنهج
+        - generic [ref=f20e1673] [cursor=pointer]:
+          - generic [ref=f20e1675]:
+            - generic [ref=f20e1676]: القرآن الكريم
+            - generic [ref=f20e1680]: الصف 7 (الأول متوسط)
+          - heading "القرآن الكريم وعلومه" [level=3] [ref=f20e1681]
+          - generic [ref=f20e1682]:
+            - generic [ref=f20e1683]: 0 وحدات
+            - generic [ref=f20e1688]: •
+            - generic [ref=f20e1689]: 0 درساً
+          - generic [ref=f20e1692]: مطبوع
+          - generic [ref=f20e1697]: استعراض المنهج
+        - generic [ref=f20e1712] [cursor=pointer]:
+          - generic [ref=f20e1714]:
+            - generic [ref=f20e1715]: القرآن الكريم
+            - generic [ref=f20e1719]: الصف 6 الابتدائي
+          - heading "القرآن الكريم" [level=3] [ref=f20e1720]
+          - generic [ref=f20e1721]:
+            - generic [ref=f20e1722]: 0 وحدات
+            - generic [ref=f20e1727]: •
+            - generic [ref=f20e1728]: 0 درساً
+          - generic [ref=f20e1731]: مطبوع
+          - generic [ref=f20e1736]: استعراض المنهج
+        - generic [ref=f20e1751] [cursor=pointer]:
+          - generic [ref=f20e1753]:
+            - generic [ref=f20e1754]: القرآن الكريم
+            - generic [ref=f20e1758]: الصف 5 الابتدائي
+          - heading "القرآن الكريم" [level=3] [ref=f20e1759]
+          - generic [ref=f20e1760]:
+            - generic [ref=f20e1761]: 0 وحدات
+            - generic [ref=f20e1766]: •
+            - generic [ref=f20e1767]: 0 درساً
+          - generic [ref=f20e1770]: مطبوع
+          - generic [ref=f20e1775]: استعراض المنهج
+        - generic [ref=f20e1789] [cursor=pointer]:
+          - generic [ref=f20e1791]:
+            - generic [ref=f20e1792]: مواد متنوعة
+            - generic [ref=f20e1795]: الصف 1 الابتدائي
+          - heading "QRN4P1" [level=3] [ref=f20e1796]
+          - generic [ref=f20e1797]:
+            - generic [ref=f20e1798]: 0 وحدات
+            - generic [ref=f20e1803]: •
+            - generic [ref=f20e1804]: 0 درساً
+          - generic [ref=f20e1807]: استعراض المنهج
+        - generic [ref=f20e1821] [cursor=pointer]:
+          - generic [ref=f20e1823]:
+            - generic [ref=f20e1824]: مواد متنوعة
+            - generic [ref=f20e1827]: عام
+          - heading "QRN3P1" [level=3] [ref=f20e1828]
+          - generic [ref=f20e1829]:
+            - generic [ref=f20e1830]: 0 وحدات
+            - generic [ref=f20e1835]: •
+            - generic [ref=f20e1836]: 0 درساً
+          - generic [ref=f20e1839]: مطبوع
+          - generic [ref=f20e1844]: استعراض المنهج
+        - generic [ref=f20e1858] [cursor=pointer]:
+          - generic [ref=f20e1860]:
+            - generic [ref=f20e1861]: مواد متنوعة
+            - generic [ref=f20e1864]: الصف 2 الابتدائي
+          - heading "القُرْآنُ الكَرِيمُ وعُلُومُه" [level=3] [ref=f20e1865]
+          - generic [ref=f20e1866]:
+            - generic [ref=f20e1867]: 0 وحدات
+            - generic [ref=f20e1872]: •
+            - generic [ref=f20e1873]: 0 درساً
+          - generic [ref=f20e1876]: مطبوع
+          - generic [ref=f20e1881]: استعراض المنهج
+        - generic [ref=f20e1895] [cursor=pointer]:
+          - generic [ref=f20e1897]:
+            - generic [ref=f20e1898]: مواد متنوعة
+            - generic [ref=f20e1901]: عام
+          - heading "QRN1P1" [level=3] [ref=f20e1902]
+          - generic [ref=f20e1903]:
+            - generic [ref=f20e1904]: 0 وحدات
+            - generic [ref=f20e1909]: •
+            - generic [ref=f20e1910]: 0 درساً
+          - generic [ref=f20e1913]: مطبوع
+          - generic [ref=f20e1918]: استعراض المنهج
+        - generic [ref=f20e1933] [cursor=pointer]:
+          - generic [ref=f20e1935]:
+            - generic [ref=f20e1936]: القرآن الكريم
+            - generic [ref=f20e1940]: الصف 12 (الثالث ثانوي)
+          - heading "القرآن الكريم وعلومه" [level=3] [ref=f20e1941]
+          - generic [ref=f20e1942]:
+            - generic [ref=f20e1943]: 0 وحدات
+            - generic [ref=f20e1948]: •
+            - generic [ref=f20e1949]: 0 درساً
+          - generic [ref=f20e1952]: مطبوع
+          - generic [ref=f20e1957]: استعراض المنهج
+        - generic [ref=f20e1972] [cursor=pointer]:
+          - generic [ref=f20e1974]:
+            - generic [ref=f20e1975]: القرآن الكريم
+            - generic [ref=f20e1979]: الصف 11 (الثاني ثانوي)
+          - heading "القرآن الكريم وعلومه" [level=3] [ref=f20e1980]
+          - generic [ref=f20e1981]:
+            - generic [ref=f20e1982]: 0 وحدات
+            - generic [ref=f20e1987]: •
+            - generic [ref=f20e1988]: 0 درساً
+          - generic [ref=f20e1991]: مطبوع
+          - generic [ref=f20e1996]: استعراض المنهج
+        - generic [ref=f20e2011] [cursor=pointer]:
+          - generic [ref=f20e2013]:
+            - generic [ref=f20e2014]: القرآن الكريم
+            - generic [ref=f20e2018]: الصف 10 (الأول ثانوي)
+          - heading "القرآن الكريم وعلومه" [level=3] [ref=f20e2019]
+          - generic [ref=f20e2020]:
+            - generic [ref=f20e2021]: 0 وحدات
+            - generic [ref=f20e2026]: •
+            - generic [ref=f20e2027]: 0 درساً
+          - generic [ref=f20e2030]: مطبوع
+          - generic [ref=f20e2035]: استعراض المنهج
+        - generic [ref=f20e2049] [cursor=pointer]:
+          - generic [ref=f20e2051]:
+            - generic [ref=f20e2052]: مواد متنوعة
+            - generic [ref=f20e2055]: الصف 12 (الثالث ثانوي)
+          - heading "علم النفس" [level=3] [ref=f20e2056]
+          - generic [ref=f20e2057]:
+            - generic [ref=f20e2058]: 0 وحدات
+            - generic [ref=f20e2063]: •
+            - generic [ref=f20e2064]: 0 درساً
+          - generic [ref=f20e2067]: مطبوع
+          - generic [ref=f20e2072]: استعراض المنهج
+        - generic [ref=f20e2088] [cursor=pointer]:
+          - generic [ref=f20e2090]:
+            - generic [ref=f20e2091]: الفيزياء
+            - generic [ref=f20e2096]: الصف 12 (الثالث ثانوي)
+          - heading "الفيزياء" [level=3] [ref=f20e2097]
+          - generic [ref=f20e2098]:
+            - generic [ref=f20e2099]: 0 وحدات
+            - generic [ref=f20e2104]: •
+            - generic [ref=f20e2105]: 0 درساً
+          - generic [ref=f20e2108]:
+            - generic [ref=f20e2109]: افتراضي
+            - generic [ref=f20e2115]: مطبوع
+            - generic [ref=f20e2119]: تمارين
+          - generic [ref=f20e2123]: استعراض المنهج
+        - generic [ref=f20e2139] [cursor=pointer]:
+          - generic [ref=f20e2141]:
+            - generic [ref=f20e2142]: الفيزياء
+            - generic [ref=f20e2147]: الصف 11 (الثاني ثانوي)
+          - heading "الفيزياء" [level=3] [ref=f20e2148]
+          - generic [ref=f20e2149]:
+            - generic [ref=f20e2150]: 0 وحدات
+            - generic [ref=f20e2155]: •
+            - generic [ref=f20e2156]: 0 درساً
+          - generic [ref=f20e2159]:
+            - generic [ref=f20e2160]: افتراضي
+            - generic [ref=f20e2166]: مطبوع
+            - generic [ref=f20e2170]: تمارين
+          - generic [ref=f20e2174]: استعراض المنهج
+        - generic [ref=f20e2190] [cursor=pointer]:
+          - generic [ref=f20e2192]:
+            - generic [ref=f20e2193]: الفيزياء
+            - generic [ref=f20e2198]: الصف 10 (الأول ثانوي)
+          - heading "الفيزياء" [level=3] [ref=f20e2199]
+          - generic [ref=f20e2200]:
+            - generic [ref=f20e2201]: 0 وحدات
+            - generic [ref=f20e2206]: •
+            - generic [ref=f20e2207]: 0 درساً
+          - generic [ref=f20e2210]:
+            - generic [ref=f20e2211]: افتراضي
+            - generic [ref=f20e2217]: مطبوع
+            - generic [ref=f20e2221]: تمارين
+          - generic [ref=f20e2225]: استعراض المنهج
+        - generic [ref=f20e2239] [cursor=pointer]:
+          - generic [ref=f20e2241]:
+            - generic [ref=f20e2242]: مواد متنوعة
+            - generic [ref=f20e2245]: الصف 12 (الثالث ثانوي)
+          - heading "الفلسفة" [level=3] [ref=f20e2246]
+          - generic [ref=f20e2247]:
+            - generic [ref=f20e2248]: 0 وحدات
+            - generic [ref=f20e2253]: •
+            - generic [ref=f20e2254]: 0 درساً
+          - generic [ref=f20e2257]: مطبوع
+          - generic [ref=f20e2262]: استعراض المنهج
+        - generic [ref=f20e2277] [cursor=pointer]:
+          - generic [ref=f20e2279]:
+            - generic [ref=f20e2280]: النحو والصرف
+            - generic [ref=f20e2284]: الصف 12 (الثالث ثانوي)
+          - heading "النحو والصرف" [level=3] [ref=f20e2285]
+          - generic [ref=f20e2286]:
+            - generic [ref=f20e2287]: 0 وحدات
+            - generic [ref=f20e2292]: •
+            - generic [ref=f20e2293]: 0 درساً
+    
+
+[…truncated 136801 chars — raise BridgeOptions.maxResultChars, or call the tool with a narrower scope (filter, head, pagination)…]
+
+eric [ref=f20e12134]: عام
+            - generic [ref=f20e12135]: فرع
+          - heading "الأدب والنصوص والبلاغة" [level=3] [ref=f20e12140]
+          - generic [ref=f20e12141]:
+            - generic [ref=f20e12142]: 0 وحدات
+            - generic [ref=f20e12147]: •
+            - generic [ref=f20e12148]: 0 درساً
+          - generic [ref=f20e12151]: استعراض المنهج
+        - generic [ref=f20e12166] [cursor=pointer]:
+          - generic [ref=f20e12167]:
+            - generic [ref=f20e12168]:
+              - generic [ref=f20e12169]: الأدب والبلاغة
+              - generic [ref=f20e12173]: عام
+            - generic [ref=f20e12174]: فرع
+          - heading "الأدب والنصوص والبلاغة" [level=3] [ref=f20e12179]
+          - generic [ref=f20e12180]:
+            - generic [ref=f20e12181]: 0 وحدات
+            - generic [ref=f20e12186]: •
+            - generic [ref=f20e12187]: 0 درساً
+          - generic [ref=f20e12190]: استعراض المنهج
+```
+### Events
+- New console entries: .playwright-mcp\console-2026-08-08T14-26-25-133Z.log#L4

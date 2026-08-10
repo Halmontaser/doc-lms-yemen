@@ -1,0 +1,5 @@
+- generic [ref=e1]:
+  - img "Logo" [ref=e4]
+  - generic [ref=e5]:
+    - heading "المنهج التفاعلي الذكي" [level=1] [ref=e6]
+    - paragraph [ref=e7]: Smart Interactive Curriculum

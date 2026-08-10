@@ -379,7 +379,8 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
   const list = data.classrooms || data.classroomsid || [];
   const activeItem = list[selectedVersionIdx] || list[0];
   const id = activeItem ? (typeof activeItem === 'string' ? activeItem : activeItem?.classroom_id) : mid;
-  const baseUrl = customBuckets.classroom || '/api/classrooms';
+  const r2ClassroomBucket = (typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env.VITE_R2_CLASSROOM_BUCKET_URL : null) || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
+  const baseUrl = customBuckets.classroom || r2ClassroomBucket;
   let url = generateClassroomUrl(activeItem || id, data, baseUrl) || (id ? `${baseUrl}/${id}/classroom.zip` : '');
 
   // Proxy external URLs through server to avoid CORS

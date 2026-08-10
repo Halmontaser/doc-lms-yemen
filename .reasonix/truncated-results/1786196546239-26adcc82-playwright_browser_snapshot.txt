@@ -1,0 +1,638 @@
+### Page
+- Page URL: http://localhost:3000/simulators
+- Page Title: المنهج التفاعلي الذكي | Smart Interactive Curriculum
+### Snapshot
+```yaml
+- generic [ref=e12]:
+  - complementary [ref=e13]:
+    - generic [ref=e15]:
+      - img "Logo" [ref=e16]
+      - generic [ref=e17]: المنهج التفاعلي الذكي
+    - navigation [ref=e18]:
+      - button "لوحة التحكم" [ref=e19]
+      - button "المركز الاجتماعي" [ref=e26]
+      - button "جلسة المذاكرة والتحدي" [ref=e34]
+      - button "المواد الدراسية" [ref=e41]
+      - button "المناهج V2 (الجديدة)" [ref=e45]
+      - button "المعلم الذكي DeepTutor" [ref=e50]
+      - button "موادي الدراسية" [ref=e54]
+      - button "معامل افتراضية" [ref=e59]
+      - button "تقدمي الدراسي" [ref=e63]
+      - button "الاشتراك" [ref=e71]
+      - button "الإعدادات" [ref=e75]
+    - button "تسجيل الخروج" [ref=e81]
+  - main [ref=e86]:
+    - generic [ref=e87]:
+      - button "معامل افتراضية General طالب" [ref=e90]:
+        - generic [ref=e91]:
+          - heading "معامل افتراضية" [level=2] [ref=e92]
+          - generic [ref=e93]:
+            - generic [ref=e94]: General
+            - generic [ref=e101]: طالب
+      - generic [ref=e104]:
+        - button [ref=e107]
+        - generic [ref=e111]: h
+    - generic [ref=e115]:
+      - generic [ref=e116]:
+        - generic [ref=e121]:
+          - heading "معامل افتراضية" [level=2] [ref=e122]
+          - paragraph [ref=e123]: استكشف التجارب الافتراضية
+        - generic [ref=e124]:
+          - button "Full Screen" [ref=e125]
+          - button "وضع الدراسة" [ref=e131]
+      - iframe [ref=e136]:
+        - generic [ref=f1e2]:
+          - banner [ref=f1e3]:
+            - heading "مكتبة محاكيات PhET" [level=1] [ref=f1e4]
+            - paragraph [ref=f1e5]: استكشف عالم المحاكاة العلمية والتعليمية
+            - textbox "ابحث عن محاكاة..." [ref=f1e7]
+            - generic [ref=f1e8]:
+              - generic [ref=f1e9]:
+                - generic [ref=f1e10]: "93"
+                - text: إجمالي المحاكيات
+              - generic [ref=f1e11]:
+                - generic [ref=f1e12]: "93"
+                - text: معروضة حالياً
+          - generic [ref=f1e13]:
+            - button "الكل" [ref=f1e14] [cursor=pointer]
+            - button "الفيزياء" [ref=f1e15] [cursor=pointer]
+            - button "الكيمياء" [ref=f1e16] [cursor=pointer]
+            - button "الرياضيات" [ref=f1e17] [cursor=pointer]
+            - button "الأحياء" [ref=f1e18] [cursor=pointer]
+          - generic [ref=f1e19]:
+            - generic [ref=f1e20] [cursor=pointer]:
+              - generic [ref=f1e21]: 🧪
+              - generic [ref=f1e22]: محاليل الأحماض والقواعد
+              - generic [ref=f1e23]: استكشف كيف تؤثر الأحماض والقواعد على المحاليل
+              - generic [ref=f1e24]: الكيمياء
+              - generic [ref=f1e25]: 🌐 العربية
+            - generic [ref=f1e27] [cursor=pointer]:
+              - generic [ref=f1e28]: 📐
+              - generic [ref=f1e29]: بناء المساحات
+              - generic [ref=f1e30]: تعلم كيفية حساب مساحة الأشكال الهندسية
+              - generic [ref=f1e31]: الرياضيات
+              - generic [ref=f1e32]: 🌐 العربية
+            - generic [ref=f1e34] [cursor=pointer]:
+              - generic [ref=f1e35]: 📐
+              - generic [ref=f1e36]: نموذج المساحة - الجبر
+              - generic [ref=f1e37]: استخدم نماذج المساحة لفهم الجبر والضرب
+              - generic [ref=f1e38]: الرياضيات
+              - generic [ref=f1e39]: 🌐 العربية
+            - generic [ref=f1e41] [cursor=pointer]:
+              - generic [ref=f1e42]: 📐
+              - generic [ref=f1e43]: نموذج المساحة - الكسور العشرية
+              - generic [ref=f1e44]: تعلّم الكسور العشرية باستخدام نماذج المساحة
+              - generic [ref=f1e45]: الرياضيات
+              - generic [ref=f1e46]: 🌐 العربية
+            - generic [ref=f1e48] [cursor=pointer]:
+              - generic [ref=f1e49]: 📐
+              - generic [ref=f1e50]: نموذج المساحة - مقدمة
+              - generic [ref=f1e51]: مقدمة في نماذج المساحة للرياضيات
+              - generic [ref=f1e52]: الرياضيات
+              - generic [ref=f1e53]: 🌐 العربية
+            - generic [ref=f1e55] [cursor=pointer]:
+              - generic [ref=f1e56]: 📐
+              - generic [ref=f1e57]: نموذج المساحة - الضرب
+              - generic [ref=f1e58]: تعلم الضرب باستخدام نماذج المساحة
+              - generic [ref=f1e59]: الرياضيات
+              - generic [ref=f1e60]: 🌐 العربية
+            - generic [ref=f1e62] [cursor=pointer]:
+              - generic [ref=f1e63]: 🔢
+              - generic [ref=f1e64]: الحساب
+              - generic [ref=f1e65]: تمارين الحساب الأساسية
+              - generic [ref=f1e66]: الرياضيات
+              - generic [ref=f1e67]: 🌐 العربية
+            - generic [ref=f1e69] [cursor=pointer]:
+              - generic [ref=f1e70]: ⚛️
+              - generic [ref=f1e71]: التفاعلات الذرية
+              - generic [ref=f1e72]: استكشف القوى بين الذرات
+              - generic [ref=f1e73]: الكيمياء
+              - generic [ref=f1e74]: 🌐 العربية
+            - generic [ref=f1e76] [cursor=pointer]:
+              - generic [ref=f1e77]: ⚖️
+              - generic [ref=f1e78]: توازن القوى
+              - generic [ref=f1e79]: تعلم مبادئ توازن القوى
+              - generic [ref=f1e80]: الفيزياء
+              - generic [ref=f1e81]: 🌐 العربية
+            - generic [ref=f1e83] [cursor=pointer]:
+              - generic [ref=f1e84]: 🧪
+              - generic [ref=f1e85]: موازنة المعادلات الكيميائية
+              - generic [ref=f1e86]: تدرب على موازنة المعادلات الكيميائية
+              - generic [ref=f1e87]: الكيمياء
+              - generic [ref=f1e88]: 🌐 العربية
+            - generic [ref=f1e90] [cursor=pointer]:
+              - generic [ref=f1e91]: 🎈
+              - generic [ref=f1e92]: البالونات والكهرباء الساكنة
+              - generic [ref=f1e93]: اكتشف الكهرباء الساكنة والشحنات
+              - generic [ref=f1e94]: الفيزياء
+              - generic [ref=f1e95]:
+                - generic [ref=f1e96]: 🌐 العربية
+                - link "📄 دليل" [ref=f1e97]:
+                  - /url: balloons-and-static-electricity-html-guide_ar.pdf
+            - generic [ref=f1e98] [cursor=pointer]:
+              - generic [ref=f1e99]: 🧪
+              - generic [ref=f1e100]: قانون بير
+              - generic [ref=f1e101]: دراسة قانون بير في المحاليل
+              - generic [ref=f1e102]: الكيمياء
+              - generic [ref=f1e103]: 🌐 العربية
+            - generic [ref=f1e105] [cursor=pointer]:
+              - generic [ref=f1e106]: 🌡️
+              - generic [ref=f1e107]: طيف الجسم الأسود
+              - generic [ref=f1e108]: استكشف طيف الإشعاع للجسم الأسود
+              - generic [ref=f1e109]: الفيزياء
+              - generic [ref=f1e110]: 🌐 العربية
+            - generic [ref=f1e112] [cursor=pointer]:
+              - generic [ref=f1e113]: 🔢
+              - generic [ref=f1e114]: بناء كسر
+              - generic [ref=f1e115]: تعلم كيفية بناء الكسور
+              - generic [ref=f1e116]: الرياضيات
+              - generic [ref=f1e117]: 🌐 العربية
+            - generic [ref=f1e119] [cursor=pointer]:
+              - generic [ref=f1e120]: 🧬
+              - generic [ref=f1e121]: بناء جزيء
+              - generic [ref=f1e122]: قم ببناء الجزيئات ومعرفة تركيبها
+              - generic [ref=f1e123]: الكيمياء
+              - generic [ref=f1e124]: 🌐 العربية
+            - generic [ref=f1e126] [cursor=pointer]:
+              - generic [ref=f1e127]: ⚛️
+              - generic [ref=f1e128]: بناء النواة
+              - generic [ref=f1e129]: اكتشف تركيب نواة الذرة
+              - generic [ref=f1e130]: الفيزياء
+              - generic [ref=f1e131]: 🌐 العربية
+            - generic [ref=f1e133] [cursor=pointer]:
+              - generic [ref=f1e134]: 🚢
+              - generic [ref=f1e135]: الطفو
+              - generic [ref=f1e136]: دراسة قوة الطفو وكيف تعمل
+              - generic [ref=f1e137]: الفيزياء
+              - generic [ref=f1e138]: 🌐 العربية
+            - generic [ref=f1e140] [cursor=pointer]:
+              - generic [ref=f1e141]: 📈
+              - generic [ref=f1e142]: مخطط التفاضل
+              - generic [ref=f1e143]: استكشف رسوم التفاضل والتكامل
+              - generic [ref=f1e144]: الرياضيات
+              - generic [ref=f1e145]: 🌐 العربية
+            - generic [ref=f1e147] [cursor=pointer]:
+              - generic [ref=f1e148]: 📊
+              - generic [ref=f1e149]: المركز والتشتت
+              - generic [ref=f1e150]: تعلم إحصائيات المركز والتشتت
+              - generic [ref=f1e151]: الرياضيات
+              - generic [ref=f1e152]: 🌐 العربية
+            - generic [ref=f1e154] [cursor=pointer]:
+              - generic [ref=f1e155]: ⚡
+              - generic [ref=f1e156]: مجموعة الدوائر الكهربائية - تيار مستمر
+              - generic [ref=f1e157]: بناء دوائر كهربائية بتيار مستمر
+              - generic [ref=f1e158]: الفيزياء
+              - generic [ref=f1e159]: 🌐 العربية
+            - generic [ref=f1e161] [cursor=pointer]:
+              - generic [ref=f1e162]: 👁️
+              - generic [ref=f1e163]: الرؤية اللونية
+              - generic [ref=f1e164]: اكتشف كيفية رؤية الألوان
+              - generic [ref=f1e165]: الأحياء
+              - generic [ref=f1e166]:
+                - generic [ref=f1e167]: 🌐 العربية
+                - link "📄 دليل" [ref=f1e168]:
+                  - /url: color-vision-html-guide_ar.pdf
+            - generic [ref=f1e169] [cursor=pointer]:
+              - generic [ref=f1e170]: 🧪
+              - generic [ref=f1e171]: التركيز
+              - generic [ref=f1e172]: فهم تركيز المحاليل
+              - generic [ref=f1e173]: الكيمياء
+              - generic [ref=f1e174]:
+                - generic [ref=f1e175]: 🌐 العربية
+                - link "📄 دليل" [ref=f1e176]:
+                  - /url: concentration-html-guide_ar.pdf
+            - generic [ref=f1e177] [cursor=pointer]:
+              - generic [ref=f1e178]: ⚡
+              - generic [ref=f1e179]: قانون كولوم
+              - generic [ref=f1e180]: دراسة القوى الكهربائية وقانون كولوم
+              - generic [ref=f1e181]: الفيزياء
+              - generic [ref=f1e182]: 🌐 العربية
+            - generic [ref=f1e184] [cursor=pointer]:
+              - generic [ref=f1e185]: 📈
+              - generic [ref=f1e186]: ملاءمة المنحنى
+              - generic [ref=f1e187]: تعلم ملاءمة المنحنيات للبيانات
+              - generic [ref=f1e188]: الرياضيات
+              - generic [ref=f1e189]: 🌐 العربية
+            - generic [ref=f1e191] [cursor=pointer]:
+              - generic [ref=f1e192]: ⚖️
+              - generic [ref=f1e193]: الكثافة
+              - generic [ref=f1e194]: استكشف مفهوم الكثافة
+              - generic [ref=f1e195]: الفيزياء
+              - generic [ref=f1e196]:
+                - generic [ref=f1e197]: 🌐 العربية
+                - link "📄 دليل" [ref=f1e198]:
+                  - /url: density-html-guide_ar.pdf
+            - generic [ref=f1e199] [cursor=pointer]:
+              - generic [ref=f1e200]: 🌊
+              - generic [ref=f1e201]: الانتشار
+              - generic [ref=f1e202]: دراسة ظاهرة الانتشار
+              - generic [ref=f1e203]: الكيمياء
+              - generic [ref=f1e204]: 🌐 العربية
+            - generic [ref=f1e206] [cursor=pointer]:
+              - generic [ref=f1e207]: ⚡
+              - generic [ref=f1e208]: أشكال الطاقة وتغيراتها
+              - generic [ref=f1e209]: تعلم أشكال الطاقة وتحولاتها
+              - generic [ref=f1e210]: الفيزياء
+              - generic [ref=f1e211]: 🌐 العربية
+            - generic [ref=f1e213] [cursor=pointer]:
+              - generic [ref=f1e214]: 🔢
+              - generic [ref=f1e215]: مستكشف المساواة
+              - generic [ref=f1e216]: استكشف مفهوم المساواة في الرياضيات
+              - generic [ref=f1e217]: الرياضيات
+              - generic [ref=f1e218]: 🌐 العربية
+            - generic [ref=f1e220] [cursor=pointer]:
+              - generic [ref=f1e221]: 🔢
+              - generic [ref=f1e222]: مستكشف المساواة - الأساسيات
+              - generic [ref=f1e223]: أساسيات المساواة في الرياضيات
+              - generic [ref=f1e224]: الرياضيات
+              - generic [ref=f1e225]: 🌐 العربية
+            - generic [ref=f1e227] [cursor=pointer]:
+              - generic [ref=f1e228]: 🔢
+              - generic [ref=f1e229]: تبادل التعبيرات
+              - generic [ref=f1e230]: تعلم تبادل التعبيرات الرياضية
+              - generic [ref=f1e231]: الرياضيات
+              - generic [ref=f1e232]: 🌐 العربية
+            - generic [ref=f1e234] [cursor=pointer]:
+              - generic [ref=f1e235]: 🚀
+              - generic [ref=f1e236]: القوى والحركة - الأساسيات
+              - generic [ref=f1e237]: أساسيات القوى والحركة
+              - generic [ref=f1e238]: الفيزياء
+              - generic [ref=f1e239]: 🌐 العربية
+            - generic [ref=f1e241] [cursor=pointer]:
+              - generic [ref=f1e242]: 🌊
+              - generic [ref=f1e243]: فوريي وصناعة الأمواج
+              - generic [ref=f1e244]: استكشف سلسلة فوريي والأمواج
+              - generic [ref=f1e245]: الفيزياء
+              - generic [ref=f1e246]: 🌐 العربية
+            - generic [ref=f1e248] [cursor=pointer]:
+              - generic [ref=f1e249]: 🔢
+              - generic [ref=f1e250]: مطابقة الكسور
+              - generic [ref=f1e251]: تدرب على مطابقة الكسور المتكافئة
+              - generic [ref=f1e252]: الرياضيات
+              - generic [ref=f1e253]: 🌐 العربية
+            - generic [ref=f1e255] [cursor=pointer]:
+              - generic [ref=f1e256]: 🔢
+              - generic [ref=f1e257]: مساواة الكسور
+              - generic [ref=f1e258]: تعلم مساواة الكسور
+              - generic [ref=f1e259]: الرياضيات
+              - generic [ref=f1e260]:
+                - generic [ref=f1e261]: 🌐 العربية
+                - link "📄 دليل" [ref=f1e262]:
+                  - /url: fractions-equality-html-guide_ar.pdf
+            - generic [ref=f1e263] [cursor=pointer]:
+              - generic [ref=f1e264]: 🔢
+              - generic [ref=f1e265]: مقدمة الكسور
+              - generic [ref=f1e266]: مقدمة في الكسور وأساسياتها
+              - generic [ref=f1e267]: الرياضيات
+              - generic [ref=f1e268]: 🌐 العربية
+            - generic [ref=f1e270] [cursor=pointer]:
+              - generic [ref=f1e271]: 🔢
+              - generic [ref=f1e272]: الكسور المختلطة
+              - generic [ref=f1e273]: تعلم الكسور المختلطة
+              - generic [ref=f1e274]: الرياضيات
+              - generic [ref=f1e275]: 🌐 العربية
+            - generic [ref=f1e277] [cursor=pointer]:
+              - generic [ref=f1e278]: 🚀
+              - generic [ref=f1e279]: الاحتكاك
+              - generic [ref=f1e280]: دراسة قوة الاحتكاك
+              - generic [ref=f1e281]: الفيزياء
+              - generic [ref=f1e282]: 🌐 العربية
+            - generic [ref=f1e284] [cursor=pointer]:
+              - generic [ref=f1e285]: 📈
+              - generic [ref=f1e286]: باني الدوال
+              - generic [ref=f1e287]: بناء وتكوين الدوال الرياضية
+              - generic [ref=f1e288]: الرياضيات
+              - generic [ref=f1e289]: 🌐 العربية
+            - generic [ref=f1e291] [cursor=pointer]:
+              - generic [ref=f1e292]: 💨
+              - generic [ref=f1e293]: مقدمة الغازات
+              - generic [ref=f1e294]: مقدمة في خواص الغازات
+              - generic [ref=f1e295]: الكيمياء
+              - generic [ref=f1e296]: 🌐 العربية
+            - generic [ref=f1e298] [cursor=pointer]:
+              - generic [ref=f1e299]: 💨
+              - generic [ref=f1e300]: خواص الغاز
+              - generic [ref=f1e301]: استكشف خواص الغازات المختلفة
+              - generic [ref=f1e302]: الكيمياء
+              - generic [ref=f1e303]: 🌐 العربية
+            - generic [ref=f1e305] [cursor=pointer]:
+              - generic [ref=f1e306]: 🧬
+              - generic [ref=f1e307]: أساسيات التعبير الجيني
+              - generic [ref=f1e308]: تعلم أساسيات التعبير الجيني
+              - generic [ref=f1e309]: الأحياء
+              - generic [ref=f1e310]:
+                - generic [ref=f1e311]: 🌐 العربية
+                - link "📄 دليل" [ref=f1e312]:
+                  - /url: gene-expression-essentials-html-guide_ar.pdf
+            - generic [ref=f1e313] [cursor=pointer]:
+              - generic [ref=f1e314]: ⚡
+              - generic [ref=f1e315]: المولد الكهربائي
+              - generic [ref=f1e316]: فهم كيفية عمل المولد الكهربائي
+              - generic [ref=f1e317]: الفيزياء
+              - generic [ref=f1e318]: 🌐 العربية
+            - generic [ref=f1e320] [cursor=pointer]:
+              - generic [ref=f1e321]: 🔍
+              - generic [ref=f1e322]: البصريات الهندسية
+              - generic [ref=f1e323]: استكشف البصريات الهندسية والمرايا
+              - generic [ref=f1e324]: الفيزياء
+              - generic [ref=f1e325]:
+                - generic [ref=f1e326]: 🌐 العربية
+                - link "📄 دليل" [ref=f1e327]:
+                  - /url: geometric-optics-html-guide_ar.pdf
+            - generic [ref=f1e328] [cursor=pointer]:
+              - generic [ref=f1e329]: 🔍
+              - generic [ref=f1e330]: البصريات الهندسية - الأساسيات
+              - generic [ref=f1e331]: أساسيات البصريات الهندسية
+              - generic [ref=f1e332]: الفيزياء
+              - generic [ref=f1e333]: 🌐 العربية
+            - generic [ref=f1e335] [cursor=pointer]:
+              - generic [ref=f1e336]: 📈
+              - generic [ref=f1e337]: رسم الخطوط
+              - generic [ref=f1e338]: تعلم كيفية رسم الخطوط البيانية
+              - generic [ref=f1e339]: الرياضيات
+              - generic [ref=f1e340]: 🌐 العربية
+            - generic [ref=f1e342] [cursor=pointer]:
+              - generic [ref=f1e343]: 📈
+              - generic [ref=f1e344]: رسم التوافقات التربيعية
+              - generic [ref=f1e345]: رسم المعادلات التربيعية
+              - generic [ref=f1e346]: الرياضيات
+              - generic [ref=f1e347]: 🌐 العربية
+            - generic [ref=f1e349] [cursor=pointer]:
+              - generic [ref=f1e350]: 📈
+              - generic [ref=f1e351]: رسم الميل والتقاطع
+              - generic [ref=f1e352]: رسم المعادلات بصيغة الميل والتقاطع
+              - generic [ref=f1e353]: الرياضيات
+              - generic [ref=f1e354]: 🌐 العربية
+            - generic [ref=f1e356] [cursor=pointer]:
+              - generic [ref=f1e357]: 🌍
+              - generic [ref=f1e358]: الجاذبية والمدارات
+              - generic [ref=f1e359]: استكشف الجاذبية والمدارات الكوكبية
+              - generic [ref=f1e360]: الفيزياء
+              - generic [ref=f1e361]: 🌐 العربية
+            - generic [ref=f1e363] [cursor=pointer]:
+              - generic [ref=f1e364]: 🌍
+              - generic [ref=f1e365]: مختبر قوة الجاذبية
+              - generic [ref=f1e366]: مختبر قياس قوة الجاذبية
+              - generic [ref=f1e367]: الفيزياء
+              - generic [ref=f1e368]: 🌐 العربية
+            - generic [ref=f1e370] [cursor=pointer]:
+              - generic [ref=f1e371]: 🌍
+              - generic [ref=f1e372]: مختبر قوة الجاذبية - الأساسيات
+              - generic [ref=f1e373]: أساسيات قوة الجاذبية
+              - generic [ref=f1e374]: الفيزياء
+              - generic [ref=f1e375]: 🌐 العربية
+            - generic [ref=f1e377] [cursor=pointer]:
+              - generic [ref=f1e378]: 🌡️
+              - generic [ref=f1e379]: أثر الدفيئة
+              - generic [ref=f1e380]: فهم أثر الدفيئة وتغير المناخ
+              - generic [ref=f1e381]: الفيزياء
+              - generic [ref=f1e382]: 🌐 العربية
+            - generic [ref=f1e384] [cursor=pointer]:
+              - generic [ref=f1e385]: 🔩
+              - generic [ref=f1e386]: قانون هوك
+              - generic [ref=f1e387]: دراسة قانون هوك والنوابض
+              - generic [ref=f1e388]: الفيزياء
+              - generic [ref=f1e389]: 🌐 العربية
+            - generic [ref=f1e391] [cursor=pointer]:
+              - generic [ref=f1e392]: ⚛️
+              - generic [ref=f1e393]: النظائر والكتلة الذرية
+              - generic [ref=f1e394]: تعلم النظائر والكتلة الذرية
+              - generic [ref=f1e395]: الكيمياء
+              - generic [ref=f1e396]: 🌐 العربية
+            - generic [ref=f1e398] [cursor=pointer]:
+              - generic [ref=f1e399]: 🌍
+              - generic [ref=f1e400]: قوانين كبلر
+              - generic [ref=f1e401]: استكشف قوانين كبلر للحركة الكوكبية
+              - generic [ref=f1e402]: الفيزياء
+              - generic [ref=f1e403]: 🌐 العربية
+            - generic [ref=f1e405] [cursor=pointer]:
+              - generic [ref=f1e406]: 📈
+              - generic [ref=f1e407]: انحدار المربعات الصغرى
+              - generic [ref=f1e408]: تعلم انحدار المربعات الصغرى
+              - generic [ref=f1e409]: الرياضيات
+              - generic [ref=f1e410]: 🌐 العربية
+            - generic [ref=f1e412] [cursor=pointer]:
+              - generic [ref=f1e413]: 🧲
+              - generic [ref=f1e414]: المغناطيس والبوصلة
+              - generic [ref=f1e415]: استكشف المغناطيس والبوصلة
+              - generic [ref=f1e416]: الفيزياء
+              - generic [ref=f1e417]: 🌐 العربية
+            - generic [ref=f1e419] [cursor=pointer]:
+              - generic [ref=f1e420]: 🧲
+              - generic [ref=f1e421]: المغناطيسات والكهرومغناطيسات
+              - generic [ref=f1e422]: تعلم المغناطيسات والكهرومغناطيسات
+              - generic [ref=f1e423]: الفيزياء
+              - generic [ref=f1e424]: 🌐 العربية
+            - generic [ref=f1e426] [cursor=pointer]:
+              - generic [ref=f1e427]: 🔩
+              - generic [ref=f1e428]: الكتل والنوابض
+              - generic [ref=f1e429]: دراسة النظام الكتلي والنوابض
+              - generic [ref=f1e430]: الفيزياء
+              - generic [ref=f1e431]: 🌐 العربية
+            - generic [ref=f1e433] [cursor=pointer]:
+              - generic [ref=f1e434]: 📊
+              - generic [ref=f1e435]: المتوسط والمشاركة والتوازن
+              - generic [ref=f1e436]: تعلم المتوسط والمشاركة والتوازن
+              - generic [ref=f1e437]: الرياضيات
+              - generic [ref=f1e438]: 🌐 العربية
+            - generic [ref=f1e440] [cursor=pointer]:
+              - generic [ref=f1e441]: ⚛️
+              - generic [ref=f1e442]: نماذج ذرة الهيدروجين
+              - generic [ref=f1e443]: استكشف نماذج ذرة الهيدروجين
+              - generic [ref=f1e444]: الفيزياء
+              - generic [ref=f1e445]: 🌐 العربية
+            - generic [ref=f1e447] [cursor=pointer]:
+              - generic [ref=f1e448]: 🧬
+              - generic [ref=f1e449]: قطبية الجزيء
+              - generic [ref=f1e450]: تعلم قطبية الجزيئات
+              - generic [ref=f1e451]: الكيمياء
+              - generic [ref=f1e452]: 🌐 العربية
+            - generic [ref=f1e454] [cursor=pointer]:
+              - generic [ref=f1e455]: 💡
+              - generic [ref=f1e456]: الجزيئات والضوء
+              - generic [ref=f1e457]: استكشف تفاعل الجزيئات مع الضوء
+              - generic [ref=f1e458]: الكيمياء
+              - generic [ref=f1e459]: 🌐 العربية
+            - generic [ref=f1e461] [cursor=pointer]:
+              - generic [ref=f1e462]: 🧬
+              - generic [ref=f1e463]: أشكال الجزيء
+              - generic [ref=f1e464]: اكتشف الأشكال المختلفة للجزيئات
+              - generic [ref=f1e465]: الكيمياء
+              - generic [ref=f1e466]: 🌐 العربية
+            - generic [ref=f1e468] [cursor=pointer]:
+              - generic [ref=f1e469]: 🧬
+              - generic [ref=f1e470]: أشكال الجزيء - الأساسيات
+              - generic [ref=f1e471]: أساسيات أشكال الجزيئات
+              - generic [ref=f1e472]: الكيمياء
+              - generic [ref=f1e473]: 🌐 العربية
+            - generic [ref=f1e475] [cursor=pointer]:
+              - generic [ref=f1e476]: 🌍
+              - generic [ref=f1e477]: نظامي الشمسي
+              - generic [ref=f1e478]: قم ببناء نظامك الشمسي الخاص
+              - generic [ref=f1e479]: الفيزياء
+              - generic [ref=f1e480]: 🌐 العربية
+            - generic [ref=f1e482] [cursor=pointer]:
+              - generic [ref=f1e483]: 🧬
+              - generic [ref=f1e484]: الانتقاء الطبيعي
+              - generic [ref=f1e485]: فهم مبادئ الانتقاء الطبيعي
+              - generic [ref=f1e486]: الأحياء
+              - generic [ref=f1e487]:
+                - generic [ref=f1e488]: 🌐 العربية
+                - link "📄 دليل" [ref=f1e489]:
+                  - /url: natural-selection-html-guide_ar.pdf
+            - generic [ref=f1e490] [cursor=pointer]:
+              - generic [ref=f1e491]: 🧠
+              - generic [ref=f1e492]: الخلايا العصبية
+              - generic [ref=f1e493]: استكشف عمل الخلايا العصبية
+              - generic [ref=f1e494]: الأحياء
+              - generic [ref=f1e495]: 🌐 العربية
+            - generic [ref=f1e497] [cursor=pointer]:
+              - generic [ref=f1e498]: 🔢
+              - generic [ref=f1e499]: مقارنة الأرقام
+              - generic [ref=f1e500]: تدرب على مقارنة الأرقام
+              - generic [ref=f1e501]: الرياضيات
+              - generic [ref=f1e502]:
+                - generic [ref=f1e503]: 🌐 العربية
+                - link "📄 دليل" [ref=f1e504]:
+                  - /url: number-compare-html-guide_ar.pdf
+            - generic [ref=f1e505] [cursor=pointer]:
+              - generic [ref=f1e506]: 📏
+              - generic [ref=f1e507]: خط الأرقام - المسافة
+              - generic [ref=f1e508]: تعلم المسافة على خط الأرقام
+              - generic [ref=f1e509]: الرياضيات
+              - generic [ref=f1e510]: 🌐 العربية
+            - generic [ref=f1e512] [cursor=pointer]:
+              - generic [ref=f1e513]: 🔢
+              - generic [ref=f1e514]: خط الأرقام - الأعداد الصحيحة
+              - generic [ref=f1e515]: استكشف الأعداد الصحيحة على خط الأرقام
+              - generic [ref=f1e516]: الرياضيات
+              - generic [ref=f1e517]: 🌐 العربية
+            - generic [ref=f1e519] [cursor=pointer]:
+              - generic [ref=f1e520]: 🔢
+              - generic [ref=f1e521]: عمليات خط الأرقام
+              - generic [ref=f1e522]: تعلم العمليات الحسابية على خط الأرقام
+              - generic [ref=f1e523]: الرياضيات
+              - generic [ref=f1e524]: 🌐 العربية
+            - generic [ref=f1e526] [cursor=pointer]:
+              - generic [ref=f1e527]: 🔢
+              - generic [ref=f1e528]: أزواج الأرقام
+              - generic [ref=f1e529]: تدرب على أزواج الأرقام
+              - generic [ref=f1e530]: الرياضيات
+              - generic [ref=f1e531]: 🌐 العربية
+            - generic [ref=f1e533] [cursor=pointer]:
+              - generic [ref=f1e534]: 🔢
+              - generic [ref=f1e535]: لعب الأرقام
+              - generic [ref=f1e536]: لعب تعليمي بالأرقام
+              - generic [ref=f1e537]: الرياضيات
+              - generic [ref=f1e538]:
+                - generic [ref=f1e539]: 🌐 العربية
+                - link "📄 دليل" [ref=f1e540]:
+                  - /url: number-play-html-guide_ar.pdf
+            - generic [ref=f1e541] [cursor=pointer]:
+              - generic [ref=f1e542]: ⚡
+              - generic [ref=f1e543]: قانون أوم
+              - generic [ref=f1e544]: استكشف قانون أوم في الدوائر الكهربائية
+              - generic [ref=f1e545]: الفيزياء
+              - generic [ref=f1e546]: 🌐 العربية
+            - generic [ref=f1e548] [cursor=pointer]:
+              - generic [ref=f1e549]: 🔔
+              - generic [ref=f1e550]: مختبر البندول
+              - generic [ref=f1e551]: مختبر لدراسة حركة البندول
+              - generic [ref=f1e552]: الفيزياء
+              - generic [ref=f1e553]: 🌐 العربية
+            - generic [ref=f1e555] [cursor=pointer]:
+              - generic [ref=f1e556]: 🧪
+              - generic [ref=f1e557]: مقياس الحموضة
+              - generic [ref=f1e558]: استكشف مقياس الحموضة pH
+              - generic [ref=f1e559]: الكيمياء
+              - generic [ref=f1e560]: 🌐 العربية
+            - generic [ref=f1e562] [cursor=pointer]:
+              - generic [ref=f1e563]: 🧪
+              - generic [ref=f1e564]: مقياس الحموضة - الأساسيات
+              - generic [ref=f1e565]: أساسيات مقياس الحموضة
+              - generic [ref=f1e566]: الكيمياء
+              - generic [ref=f1e567]: 🌐 العربية
+            - generic [ref=f1e569] [cursor=pointer]:
+              - generic [ref=f1e570]: 🎯
+              - generic [ref=f1e571]: احتمالية Plinko
+              - generic [ref=f1e572]: تعلم الاحتمالات من خلال لعبة Plinko
+              - generic [ref=f1e573]: الرياضيات
+              - generic [ref=f1e574]: 🌐 العربية
+            - generic [ref=f1e576] [cursor=pointer]:
+              - generic [ref=f1e577]: 🚀
+              - generic [ref=f1e578]: مختبر بيانات المقذوفات
+              - generic [ref=f1e579]: مختبر بيانات حركة المقذوفات
+              - generic [ref=f1e580]: الفيزياء
+              - generic [ref=f1e581]: 🌐 العربية
+            - generic [ref=f1e583] [cursor=pointer]:
+              - generic [ref=f1e584]: 🚀
+              - generic [ref=f1e585]: حركة المقذوفات
+              - generic [ref=f1e586]: استكشف حركة المقذوفات
+              - generic [ref=f1e587]: الفيزياء
+              - generic [ref=f1e588]: 🌐 العربية
+            - generic [ref=f1e590] [cursor=pointer]:
+              - generic [ref=f1e591]: 📊
+              - generic [ref=f1e592]: توزيعات أخذ العينات للمقذوفات
+              - generic [ref=f1e593]: دراسة توزيعات أخذ العينات
+              - generic [ref=f1e594]: الرياضيات
+              - generic [ref=f1e595]: 🌐 العربية
+            - generic [ref=f1e597] [cursor=pointer]:
+              - generic [ref=f1e598]: 📐
+              - generic [ref=f1e599]: الرباعي
+              - generic [ref=f1e600]: تعلّم الأشكال الرباعية
+              - generic [ref=f1e601]: الرياضيات
+              - generic [ref=f1e602]: 🌐 العربية
+            - generic [ref=f1e604] [cursor=pointer]:
+              - generic [ref=f1e605]: 🪙
+              - generic [ref=f1e606]: القرعة الكمومية
+              - generic [ref=f1e607]: استكشف ميكانيكا الكم
+              - generic [ref=f1e608]: الفيزياء
+              - generic [ref=f1e609]: 🌐 العربية
+            - generic [ref=f1e611] [cursor=pointer]:
+              - generic [ref=f1e612]: 📊
+              - generic [ref=f1e613]: النسبة والتناسب
+              - generic [ref=f1e614]: تعلم النسب والتناسب
+              - generic [ref=f1e615]: الرياضيات
+              - generic [ref=f1e616]: 🌐 العربية
+            - generic [ref=f1e618] [cursor=pointer]:
+              - generic [ref=f1e619]: 🧪
+              - generic [ref=f1e620]: المتفاعلات والنواتج والبقايا
+              - generic [ref=f1e621]: فهم التفاعلات الكيميائية والنواتج
+              - generic [ref=f1e622]: الكيمياء
+              - generic [ref=f1e623]: 🌐 العربية
+            - generic [ref=f1e625] [cursor=pointer]:
+              - generic [ref=f1e626]: ⚛️
+              - generic [ref=f1e627]: تشتت رذرفورد
+              - generic [ref=f1e628]: اكتشف تجربة رذرفورد
+              - generic [ref=f1e629]: الفيزياء
+              - generic [ref=f1e630]: 🌐 العربية
+            - generic [ref=f1e632] [cursor=pointer]:
+              - generic [ref=f1e633]: ❄️
+              - generic [ref=f1e634]: حالات المادة
+              - generic [ref=f1e635]: استكشف حالات المادة الثلاث
+              - generic [ref=f1e636]: ال
+
+[…truncated 851 chars — raise BridgeOptions.maxResultChars, or call the tool with a narrower scope (filter, head, pagination)…]
+
+e656]: فهم ضغط السوائل
+              - generic [ref=f1e657]: الفيزياء
+              - generic [ref=f1e658]: 🌐 العربية
+            - generic [ref=f1e660] [cursor=pointer]:
+              - generic [ref=f1e661]: ➡️
+              - generic [ref=f1e662]: جمع المتجهات
+              - generic [ref=f1e663]: تعلم كيفية جمع المتجهات
+              - generic [ref=f1e664]: الفيزياء
+              - generic [ref=f1e665]: 🌐 العربية
+            - generic [ref=f1e667] [cursor=pointer]:
+              - generic [ref=f1e668]: 🌊
+              - generic [ref=f1e669]: موجة على خيط
+              - generic [ref=f1e670]: استكشف موجات الخيط
+              - generic [ref=f1e671]: الفيزياء
+              - generic [ref=f1e672]: 🌐 العربية
+            - generic [ref=f1e674] [cursor=pointer]:
+              - generic [ref=f1e675]: 🌊
+              - generic [ref=f1e676]: مقدمة الأمواج
+              - generic [ref=f1e677]: مقدمة في علم الأمواج
+              - generic [ref=f1e678]: الفيزياء
+              - generic [ref=f1e679]: 🌐 العربية
+```

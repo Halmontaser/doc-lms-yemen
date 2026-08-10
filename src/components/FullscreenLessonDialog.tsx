@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { X, Maximize2, Minimize2, CheckCircle, Loader2, ExternalLink } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
-import { resolveUrl } from '../lib/r2';
+import { resolveUrl, proxyR2Url } from '../lib/r2';
 import { OpenMAICClassroom } from './OpenMAICClassroom';
 
 interface FullscreenLessonDialogProps {
@@ -151,7 +151,7 @@ export const FullscreenLessonDialog: React.FC<FullscreenLessonDialogProps> = ({
                 </div>
               ) : url ? (
                 <iframe
-                  src={resolveUrl(url)}
+                  src={proxyR2Url(url)}
                   className="w-full h-full border-0"
                   allowFullScreen
                   sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
