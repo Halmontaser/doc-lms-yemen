@@ -138,10 +138,15 @@ export function generateClassroomUrl(classroomItem: any, data: any, _baseClassro
 
   // Scenario 1: Object contains an explicit `zip_url` field
   if (classroomItem && typeof classroomItem === 'object' && classroomItem.zip_url) {
-    return classroomItem.zip_url;
+    let zipUrl = classroomItem.zip_url;
+    zipUrl = zipUrl.replace('pub-cbd581fe2d9b4424a5d3855a7a5d13a2.r2.dev', 'pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev');
+    return zipUrl;
   }
 
-  const rawUrl = typeof classroomItem === 'string' ? classroomItem : classroomItem?.url;
+  let rawUrl = typeof classroomItem === 'string' ? classroomItem : classroomItem?.url;
+  if (rawUrl) {
+    rawUrl = rawUrl.replace('pub-cbd581fe2d9b4424a5d3855a7a5d13a2.r2.dev', 'pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev');
+  }
 
   // Scenario 2: Direct HTTP/HTTPS link
   if (rawUrl && (rawUrl.startsWith('http://') || rawUrl.startsWith('https://'))) {
