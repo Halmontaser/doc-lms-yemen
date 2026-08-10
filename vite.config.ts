@@ -93,6 +93,16 @@ export default defineConfig(({mode}) => {
         '@openmaic/renderer': path.resolve(__dirname, 'vendor/openmaic/renderer/index.js'),
       },
     },
+    build: {
+      sourcemap: false,
+      chunkSizeWarningLimit: 1500,
+      rollupOptions: {
+        onwarn(warning, defaultHandler) {
+          if (warning.code === 'SOURCEMAP_ERROR') return;
+          defaultHandler(warning);
+        }
+      }
+    },
     server: {
       hmr: process.env.DISABLE_HMR !== 'true',
       proxy: {
