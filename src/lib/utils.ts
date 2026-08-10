@@ -104,7 +104,10 @@ export function generateHtmlUrl(data: any, _baseHtmlUrl: string): string {
     return `${r2Bucket}/${data.subject_code}/${data.subject_code}-${data.unit_code}-${data.lesson_code}.html`;
   }
 
-  return "";
+  // 4. Universal fallback for any lesson: construct URL from subject_code or course slug + lesson_code
+  const subject = data.subject_code || data.course_slug || data.subject || 'course';
+  const lesson = data.lesson_code || data.id || 'lesson';
+  return `${r2Bucket}/${subject}/${subject}-${lesson}.html`;
 }
 
 // Comprehensive URL generator for Virtual Classrooms (Cloudflare R2 Bucket exclusive)
