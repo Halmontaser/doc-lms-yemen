@@ -82,8 +82,8 @@ export function generateHtmlUrl(data: any, _baseHtmlUrl: string): string {
   if (data.lesson_html) {
     let cleanPath = data.lesson_html.replace(/\\/g, '/').trim();
     // Clean local desktop paths like C:/Users/har/Desktop/dataof/subcourses/
-    cleanPath = cleanPath.replace(/^([a-zA-Z]:)?\/?[^\/]*\/Desktop\/dataof\/subcourses\//i, '');
-    cleanPath = cleanPath.replace(/^([a-zA-Z]:)?\/?[^\/]*\/dataof\/subcourses\//i, '');
+    cleanPath = cleanPath.replace(/^.*?[\\\/]Desktop[\\\/]dataof[\\\/]subcourses[\\\/]/i, '');
+    cleanPath = cleanPath.replace(/^.*?[\\\/]dataof[\\\/]subcourses[\\\/]/i, '');
     cleanPath = cleanPath.replace(/^\/?dataof\/subcourses\//i, '');
     cleanPath = cleanPath.replace(/^\/?subcourses\//i, '');
 

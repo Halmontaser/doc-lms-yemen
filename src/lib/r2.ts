@@ -108,8 +108,8 @@ export const resolveUrl = (url: string | undefined): string => {
   let normalized = url.replace(/\\/g, '/').trim();
   
   // Clean local desktop paths like C:/Users/har/Desktop/dataof/subcourses/
-  normalized = normalized.replace(/^([a-zA-Z]:)?\/?[^\/]*\/Desktop\/dataof\/subcourses\//i, '');
-  normalized = normalized.replace(/^([a-zA-Z]:)?\/?[^\/]*\/dataof\/subcourses\//i, '');
+  normalized = normalized.replace(/^.*?[\\\/]Desktop[\\\/]dataof[\\\/]subcourses[\\\/]/i, '');
+  normalized = normalized.replace(/^.*?[\\\/]dataof[\\\/]subcourses[\\\/]/i, '');
   normalized = normalized.replace(/^\/?dataof\/subcourses\//i, '');
   normalized = normalized.replace(/^\/?subcourses\//i, '');
 
@@ -189,8 +189,10 @@ export const resolveR2DirectUrl = (pathOrUrl: string | undefined): string => {
     return clean;
   }
 
-  // Strip leading static-courses/ or / if present
-  clean = clean.replace(/^\/?(static-courses\/)?/, '');
+  // Strip leading local desktop paths, static-courses/, dataof/subcourses/ or / if present
+  clean = clean.replace(/^.*?[\\\/]Desktop[\\\/]dataof[\\\/]subcourses[\\\/]/i, '');
+  clean = clean.replace(/^.*?[\\\/]dataof[\\\/]subcourses[\\\/]/i, '');
+  clean = clean.replace(/^\/?(static-courses\/|dataof\/subcourses\/|subcourses\/)?/, '');
 
   const baseUrl = getStaticBaseUrl() || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev';
   return `${baseUrl}/${clean}`;
