@@ -133,15 +133,20 @@ export function generateHtmlUrl(data: any, _baseHtmlUrl: string): string {
 
 // Comprehensive URL generator for Virtual Classrooms (Cloudflare R2 Bucket exclusive)
 export function generateClassroomUrl(classroomItem: any, data: any, _baseClassroomUrl: string): string {
-  const r2BucketBase = (typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env.VITE_R2_CLASSROOM_BUCKET_URL : null) || 'https://pub-cbd581fe2d9b4424a5d3855a7a5d13a2.r2.dev';
+  const r2BucketBase = (typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env.VITE_R2_CLASSROOM_BUCKET_URL : null) || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
   const cleanBase = r2BucketBase.endsWith('/') ? r2BucketBase.slice(0, -1) : r2BucketBase;
 
   // Scenario 1: Object contains an explicit `zip_url` field
   if (classroomItem && typeof classroomItem === 'object' && classroomItem.zip_url) {
-    return classroomItem.zip_url;
+    let zipUrl = classroomItem.zip_url;
+    zipUrl = zipUrl.replace('pub-cbd581fe2d9b4424a5d3855a7a5d13a2.r2.dev', 'pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev');
+    return zipUrl;
   }
 
   let rawUrl = typeof classroomItem === 'string' ? classroomItem : classroomItem?.url;
+  if (rawUrl) {
+    rawUrl = rawUrl.replace('pub-cbd581fe2d9b4424a5d3855a7a5d13a2.r2.dev', 'pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev');
+  }
 
   // Scenario 2: Direct HTTP/HTTPS link
   if (rawUrl && (rawUrl.startsWith('http://') || rawUrl.startsWith('https://'))) {
