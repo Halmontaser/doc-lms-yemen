@@ -404,14 +404,21 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
     const tryFetchCandidates = async (): Promise<Blob> => {
       let lastErr: Error | null = null;
       for (const candidate of urlCandidates) {
+        // First try via /api/proxy if candidate is an external HTTP/HTTPS URL to avoid browser CORS errors
+        if (candidate.startsWith('http://') || candidate.startsWith('https://')) {
+          try {
+            const proxyUrl = `/api/proxy?url=${encodeURIComponent(candidate)}`;
+            const proxyRes = await fetch(proxyUrl);
+            if (proxyRes.ok) return await proxyRes.blob();
+          } catch (err: any) {
+            lastErr = err;
+          }
+        }
+
+        // Direct fetch attempt
         try {
           const res = await fetch(candidate);
           if (res.ok) return await res.blob();
-          
-          // Try proxy fallback for candidate
-          const proxyUrl = `/api/proxy?url=${encodeURIComponent(candidate)}`;
-          const proxyRes = await fetch(proxyUrl);
-          if (proxyRes.ok) return await proxyRes.blob();
         } catch (err: any) {
           lastErr = err;
         }
