@@ -113,13 +113,40 @@ export const CourseViewerV2: React.FC = () => {
     if (units.length === 0) return;
     const [urlUnitCode, urlLessonCode] = urlPathParts;
     if (!urlUnitCode) return;
-    const targetUnitLower = urlUnitCode.toLowerCase();
-    const uIdx = units.findIndex(u => u.unit_code?.toLowerCase() === targetUnitLower || (u.id && String(u.id).toLowerCase() === targetUnitLower));
+    const targetUnitLower = urlUnitCode.toLowerCase().trim();
+    
+    // Flexible unit matching (e.g. "U1" matches "u1", "qrn7p1_u1", "unit1", or index 0)
+    const uIdx = units.findIndex((u, idx) => {
+      const uCode = (u.unit_code || '').toLowerCase();
+      const uId = String(u.id || '').toLowerCase();
+      return uCode === targetUnitLower ||
+             uCode.endsWith(`_${targetUnitLower}`) ||
+             uCode.endsWith(targetUnitLower) ||
+             uId === targetUnitLower ||
+             targetUnitLower === `u${idx + 1}` ||
+             targetUnitLower === `unit${idx + 1}`;
+    });
+
     if (uIdx === -1) return;
     setSelectedUnitIdx(uIdx);
+
     if (urlLessonCode) {
-      const targetLessonLower = urlLessonCode.toLowerCase();
-      const lIdx = units[uIdx]?.lessons?.findIndex((l: any) => l.lesson_code?.toLowerCase() === targetLessonLower || (l.id && String(l.id).toLowerCase() === targetLessonLower)) ?? -1;
+      const targetLessonLower = urlLessonCode.toLowerCase().trim();
+      // Extract numeric index or clean suffix (e.g., "u1l2" -> "l2" or "2")
+      const cleanNum = targetLessonLower.replace(/^[a-z_]+/i, '');
+
+      const lIdx = units[uIdx]?.lessons?.findIndex((l: any, lIndex: number) => {
+        const lCode = (l.lesson_code || '').toLowerCase();
+        const lId = String(l.id || '').toLowerCase();
+        return lCode === targetLessonLower ||
+               lCode.endsWith(`_${targetLessonLower}`) ||
+               lCode.endsWith(targetLessonLower) ||
+               lId === targetLessonLower ||
+               (cleanNum && (lCode.endsWith(`l${cleanNum}`) || lCode.endsWith(`_${cleanNum}`))) ||
+               targetLessonLower === `l${lIndex + 1}` ||
+               targetLessonLower === `lesson${lIndex + 1}`;
+      }) ?? -1;
+
       if (lIdx !== -1) setSelectedLessonIdx(lIdx);
     }
   }, [units, urlPathParts]);
