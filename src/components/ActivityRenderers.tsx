@@ -381,12 +381,8 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
   const id = activeItem ? (typeof activeItem === 'string' ? activeItem : activeItem?.classroom_id) : mid;
   const r2ClassroomBucket = (typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env.VITE_R2_CLASSROOM_BUCKET_URL : null) || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
   const baseUrl = customBuckets.classroom || r2ClassroomBucket;
-  let url = generateClassroomUrl(activeItem || id, data, baseUrl) || (id ? `${baseUrl}/${id}/classroom.zip` : '');
-
-  // Proxy external URLs through server to avoid CORS
-  if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
-    url = `/api/proxy?url=${encodeURIComponent(url)}`;
-  }
+  // Direct public CDN URL for Cloudflare R2 bucket (Zero serverless overhead)
+  const url = generateClassroomUrl(activeItem || id, data, baseUrl) || (id ? `${baseUrl}/${id}/classroom.zip` : '');
 
   // Load classroom ZIP — supports both classroom.json and manifest.json formats
   useEffect(() => {

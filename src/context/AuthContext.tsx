@@ -43,6 +43,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const fetchEnrollments = async (userId: string, tenantId: string) => {
     try {
+      // 1. Try Supabase Client directly (Zero Serverless Overhead)
+      const [enrollRes, progressRes] = await Promise.all([
+        supabase
+          .from('enrollments')
+          .select('course_id')
+          .eq('user_id', userId)
+          .eq('tenant_id', tenantId),
+        supabase
+          .from('user_progress')
+          .select('lesson_id, status')
+          .eq('user_id', userId)
+      ]);
+
+      if (!enrollRes.error && !progressRes.error) {
+        const enrollMap: Record<string, boolean> = {};
+        (enrollRes.data || []).forEach((e: any) => enrollMap[e.course_id] = true);
+        setEnrollments(enrollMap);
+
+        const progressMap: Record<string, boolean> = {};
+        (progressRes.data || []).forEach((p: any) => progressMap[p.lesson_id] = p.status === 'completed');
+        setProgress(progressMap);
+        return;
+      }
+
+      // 2. Fallback to API if Supabase client returned an error
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
 
@@ -51,6 +76,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           'Authorization': `Bearer ${session.access_token}`
         }
       });
+
+      if (!response.ok) return;
 
       const data = await response.json();
       if (data.success) {
@@ -63,7 +90,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setProgress(progressMap);
       }
     } catch (err) {
-      console.error('Error fetching enrollments via API:', err);
+      console.error('Error fetching enrollments:', err);
     }
   };
 

@@ -64,9 +64,7 @@ export const OpenMAICClassroom: React.FC<Props> = ({ classroomUrl, classroomId, 
     setLoading(true);
     setError(null);
 
-    const targetFetchUrl = (classroomUrl.startsWith('http://') || classroomUrl.startsWith('https://'))
-      ? `/api/proxy?url=${encodeURIComponent(classroomUrl)}`
-      : classroomUrl;
+    const targetFetchUrl = classroomUrl;
 
     // Handle ZIP URLs (from R2) — extract classroom.json using jszip
     if (classroomUrl.endsWith('.zip') || classroomUrl.endsWith('.maic.zip')) {
