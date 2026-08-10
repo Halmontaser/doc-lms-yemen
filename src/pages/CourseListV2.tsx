@@ -31,12 +31,19 @@ export const CourseListV2: React.FC = () => {
     return !(cachedTenantId === activeTenant?.id && cachedCourses);
   });
   
-  // Filtering state
+  // Filtering state from global AppContext
+  const {
+    activeTerm: selectedTerm,
+    setActiveTerm: setSelectedTerm,
+    selectedGrade,
+    setSelectedGrade,
+    selectedStage,
+    setSelectedStage,
+    selectedSubject,
+    setSelectedSubject
+  } = useAppContext();
+
   const [search, setSearch] = useState(cachedSearch);
-  const [selectedTerm, setSelectedTerm] = useState(cachedSelectedTerm || '1');
-  const [selectedStage, setSelectedStage] = useState(cachedSelectedStage);
-  const [selectedGrade, setSelectedGrade] = useState(cachedSelectedGrade);
-  const [selectedSubject, setSelectedSubject] = useState(cachedSelectedSubject);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [gradeDropdownOpen, setGradeDropdownOpen] = useState(false);
 

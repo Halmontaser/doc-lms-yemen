@@ -8,6 +8,12 @@ interface AppState {
   setUserRole: (role: 'student' | 'teacher') => void;
   activeTerm: '1' | '2' | 'all';
   setActiveTerm: (term: '1' | '2' | 'all') => void;
+  selectedGrade: string;
+  setSelectedGrade: (grade: string) => void;
+  selectedStage: string;
+  setSelectedStage: (stage: string) => void;
+  selectedSubject: string;
+  setSelectedSubject: (subject: string) => void;
   userXp: number;
   userStreak: number;
   visitedActivities: Record<string, boolean>;
@@ -23,7 +29,7 @@ const VISITED_KEY = 'visited_activities';
 const AppContext = createContext<AppState | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
 
   // Role
   const [userRole, setUserRoleState] = useState<'student' | 'teacher'>(() => {
@@ -39,12 +45,56 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Term Toggle state ('1' | '2' | 'all')
   const [activeTerm, setActiveTermState] = useState<'1' | '2' | 'all'>(() => {
     const saved = localStorage.getItem('activeTerm');
-    return (saved === '1' || saved === '2') ? saved : '1';
+    return (saved === '1' || saved === '2' || saved === 'all') ? saved : 'all';
   });
 
   const setActiveTerm = useCallback((term: '1' | '2' | 'all') => {
     setActiveTermState(term);
     localStorage.setItem('activeTerm', term);
+  }, []);
+
+  // Global Filter States (Grade, Stage, Subject)
+  const [selectedGrade, setSelectedGradeState] = useState<string>(() => {
+    return localStorage.getItem('selectedGrade') || 'all';
+  });
+
+  const [selectedStage, setSelectedStageState] = useState<string>(() => {
+    return localStorage.getItem('selectedStage') || 'all';
+  });
+
+  const [selectedSubject, setSelectedSubjectState] = useState<string>(() => {
+    return localStorage.getItem('selectedSubject') || 'all';
+  });
+
+  // Sync user profile grade to filter state automatically
+  useEffect(() => {
+    if (profile?.grade) {
+      const userGradeStr = String(profile.grade);
+      setSelectedGradeState(userGradeStr);
+      localStorage.setItem('selectedGrade', userGradeStr);
+    }
+  }, [profile?.grade]);
+
+  const setSelectedGrade = useCallback((grade: string) => {
+    setSelectedGradeState(grade);
+    localStorage.setItem('selectedGrade', grade);
+    if (user?.id) {
+      // Save grade to profile in Supabase if valid number
+      const num = parseInt(grade, 10);
+      if (!isNaN(num)) {
+        supabase.from('profiles').update({ grade: num }).eq('id', user.id).then();
+      }
+    }
+  }, [user?.id]);
+
+  const setSelectedStage = useCallback((stage: string) => {
+    setSelectedStageState(stage);
+    localStorage.setItem('selectedStage', stage);
+  }, []);
+
+  const setSelectedSubject = useCallback((subject: string) => {
+    setSelectedSubjectState(subject);
+    localStorage.setItem('selectedSubject', subject);
   }, []);
 
   // XP & Streak
@@ -108,6 +158,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const value: AppState = {
     userRole, setUserRole,
     activeTerm, setActiveTerm,
+    selectedGrade, setSelectedGrade,
+    selectedStage, setSelectedStage,
+    selectedSubject, setSelectedSubject,
     userXp, userStreak,
     visitedActivities, markActivityVisited, getActivityVisited, getLessonMastery, getViewCount
   };
@@ -120,6 +173,12 @@ const defaultAppState: AppState = {
   setUserRole: () => {},
   activeTerm: 'all',
   setActiveTerm: () => {},
+  selectedGrade: 'all',
+  setSelectedGrade: () => {},
+  selectedStage: 'all',
+  setSelectedStage: () => {},
+  selectedSubject: 'all',
+  setSelectedSubject: () => {},
   userXp: 0,
   userStreak: 0,
   visitedActivities: {},
