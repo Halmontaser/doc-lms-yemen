@@ -391,7 +391,21 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
     setZipError(null);
 
     fetch(url)
-      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.blob(); })
+      .then(r => { 
+        if (!r.ok) throw new Error(`HTTP ${r.status}`); 
+        return r.blob(); 
+      })
+      .catch(err => {
+        // Fallback to proxy if direct R2 fetch encounters a CORS or network error
+        if (url.startsWith('http://') || url.startsWith('https://')) {
+          const proxyUrl = `/api/proxy?url=${encodeURIComponent(url)}`;
+          return fetch(proxyUrl).then(r => {
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return r.blob();
+          });
+        }
+        throw err;
+      })
       .then(blob => loadClassroomFromZip(blob, id))
       .then(d => {
         // Revoke previous blob URLs to avoid leaks
