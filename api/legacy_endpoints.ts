@@ -104,23 +104,12 @@ export const addLegacyEndpoints = (app: any) => {
 
   app.get('/api/html/*', (req: any, res: any) => {
     const subPath = decodeURIComponent(req.path.replace(/^\/api\/html\//, ''));
-    const baseDir = "C:\\Users\\har\\Desktop\\dataof\\subcourses";
-    const filepath = path.join(baseDir, subPath);
-
-    if (!filepath.startsWith(baseDir)) {
-      return res.status(403).json({ error: "Forbidden" });
-    }
-
-    try {
-      if (fs.existsSync(filepath) && fs.statSync(filepath).isFile()) {
-        res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.send(fs.readFileSync(filepath, 'utf8'));
-      } else {
-        res.status(404).json({ error: "HTML file not found" });
-      }
-    } catch (e: any) {
-      res.status(500).json({ error: e.message });
-    }
+    const r2PublicUrl = process.env.VITE_R2_PUBLIC_URL || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev';
+    const cleanR2Url = r2PublicUrl.endsWith('/') ? r2PublicUrl.slice(0, -1) : r2PublicUrl;
+    
+    // Redirect to public Cloudflare R2 CDN URL (Zero serverless bandwidth)
+    const targetUrl = `${cleanR2Url}/${subPath.replace(/^\/?(subcourses\/|dataof\/subcourses\/)?/, '')}`;
+    return res.redirect(301, targetUrl);
   });
 
   app.use('/api/classrooms', (req: any, res: any) => {
