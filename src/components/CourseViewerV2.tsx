@@ -113,38 +113,26 @@ export const CourseViewerV2: React.FC = () => {
     if (units.length === 0) return;
     const [urlUnitCode, urlLessonCode] = urlPathParts;
     if (!urlUnitCode) return;
-    const targetUnitLower = urlUnitCode.toLowerCase().trim();
+    const targetUnit = urlUnitCode.toLowerCase().trim();
     
-    // Flexible unit matching (e.g. "U1" matches "u1", "qrn7p1_u1", "unit1", or index 0)
+    // Find matching unit
     const uIdx = units.findIndex((u, idx) => {
-      const uCode = (u.unit_code || '').toLowerCase();
-      const uId = String(u.id || '').toLowerCase();
-      return uCode === targetUnitLower ||
-             uCode.endsWith(`_${targetUnitLower}`) ||
-             uCode.endsWith(targetUnitLower) ||
-             uId === targetUnitLower ||
-             targetUnitLower === `u${idx + 1}` ||
-             targetUnitLower === `unit${idx + 1}`;
+      const c = (u.unit_code || '').toLowerCase();
+      const id = String(u.id || '').toLowerCase();
+      return c === targetUnit || c.endsWith(`_${targetUnit}`) || c.endsWith(targetUnit) || id === targetUnit || targetUnit === `u${idx + 1}`;
     });
 
-    if (uIdx === -1) return;
-    setSelectedUnitIdx(uIdx);
+    const activeUIdx = uIdx !== -1 ? uIdx : 0;
+    setSelectedUnitIdx(activeUIdx);
 
     if (urlLessonCode) {
-      const targetLessonLower = urlLessonCode.toLowerCase().trim();
-      // Extract numeric index or clean suffix (e.g., "u1l2" -> "l2" or "2")
-      const cleanNum = targetLessonLower.replace(/^[a-z_]+/i, '');
+      const targetLesson = urlLessonCode.toLowerCase().trim();
+      const num = targetLesson.replace(/^[a-z_]+/i, '');
 
-      const lIdx = units[uIdx]?.lessons?.findIndex((l: any, lIndex: number) => {
-        const lCode = (l.lesson_code || '').toLowerCase();
-        const lId = String(l.id || '').toLowerCase();
-        return lCode === targetLessonLower ||
-               lCode.endsWith(`_${targetLessonLower}`) ||
-               lCode.endsWith(targetLessonLower) ||
-               lId === targetLessonLower ||
-               (cleanNum && (lCode.endsWith(`l${cleanNum}`) || lCode.endsWith(`_${cleanNum}`))) ||
-               targetLessonLower === `l${lIndex + 1}` ||
-               targetLessonLower === `lesson${lIndex + 1}`;
+      const lIdx = units[activeUIdx]?.lessons?.findIndex((l: any, lIdx: number) => {
+        const c = (l.lesson_code || '').toLowerCase();
+        const id = String(l.id || '').toLowerCase();
+        return c === targetLesson || c.endsWith(`_${targetLesson}`) || c.endsWith(targetLesson) || id === targetLesson || (num && (c.endsWith(`l${num}`) || c.endsWith(`_${num}`))) || targetLesson === `l${lIdx + 1}`;
       }) ?? -1;
 
       if (lIdx !== -1) setSelectedLessonIdx(lIdx);
