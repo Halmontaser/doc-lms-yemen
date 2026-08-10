@@ -216,11 +216,25 @@ export const CourseList: React.FC<{ onlyEnrolled?: boolean }> = ({ onlyEnrolled 
     if (!user || !activeTenant) return;
     setEnrolling(courseId);
 
-    // Determine the role to enroll as. 
-    // The database only accepts 'student' or 'teacher' in the enrollments table currently.
     const enrollRole = (myRole === 'teacher') ? 'teacher' : 'student';
 
     try {
+      // 1. Try Supabase Client insert directly
+      const { error: directError } = await supabase
+        .from('enrollments')
+        .insert([{
+          user_id: user.id,
+          course_id: courseId,
+          tenant_id: activeTenant.id,
+          role: enrollRole
+        }]);
+
+      if (!directError) {
+        setEnrollments(prev => ({ ...prev, [courseId]: true }));
+        return;
+      }
+
+      // 2. Fallback to API if direct Supabase client fails (e.g., RLS restriction)
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error('No active session');
 
