@@ -404,26 +404,32 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
     const tryFetchCandidates = async (): Promise<Blob> => {
       let lastErr: Error | null = null;
       for (const candidate of urlCandidates) {
+        // 1. Direct CDN Fetch
         try {
-          // 1. Try direct public CDN fetch (zero Vercel serverless load)
-          const res = await fetch(candidate);
+          const res = await fetch(candidate, { method: 'GET' });
           if (res.ok) return await res.blob();
         } catch {
-          // Direct fetch failed (e.g. CORS/network error)
+          // Silent catch for CORS / Network errors on direct CDN
         }
 
-        // 2. Fallback to /api/proxy if candidate is an external URL
+        // 2. Proxy Fallback (Serverless execution with safe JSON handling)
         if (candidate.startsWith('http://') || candidate.startsWith('https://')) {
           try {
             const proxyUrl = `/api/proxy?url=${encodeURIComponent(candidate)}`;
             const proxyRes = await fetch(proxyUrl);
-            if (proxyRes.ok) return await proxyRes.blob();
+            if (proxyRes.ok) {
+              const contentType = proxyRes.headers.get('content-type') || '';
+              // Verify server didn't return an HTML error page
+              if (!contentType.includes('text/html')) {
+                return await proxyRes.blob();
+              }
+            }
           } catch (err: any) {
             lastErr = err;
           }
         }
       }
-      throw lastErr || new Error('Classroom ZIP file not found on R2 server');
+      throw lastErr || new Error('تعذر تحميل ملف الفصل التفاعلي من سيرفر CDN');
     };
 
     tryFetchCandidates()
