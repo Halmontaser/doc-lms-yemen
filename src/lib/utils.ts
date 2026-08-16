@@ -12,14 +12,35 @@ export function formatRelativeTime(dateString: string) {
   const minutes = Math.round(seconds / 60);
   const hours = Math.round(minutes / 60);
   const days = Math.round(hours / 24);
-  if (seconds < 60) return 'Just now';
-  if (minutes < 60) return `${minutes}m ago`;
-  if (hours < 24) return `${hours}h ago`;
-  if (days < 7) return `${days}d ago`;
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined });
+  if (seconds < 60) return 'الآن';
+  if (minutes < 60) return `منذ ${minutes} د`;
+  if (hours < 24) return `منذ ${hours} س`;
+  if (days < 7) return `منذ ${days} ي`;
+  return date.toLocaleDateString('ar-YE', { month: 'short', day: 'numeric' });
 }
 
-// Generate URL for images
+// Public R2 Buckets
+const R2_COURSES_BASE = import.meta.env.VITE_R2_HTML_BUCKET_URL || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev';
+const R2_IMAGES_BASE = import.meta.env.VITE_R2_IMAGE_PAGES_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
+const WORKER_BASE = import.meta.env.VITE_WORKER_URL || '';
+
+/**
+ * Clean unit and lesson codes to standard short form (e.g. u1, l1).
+ * Normalizes 'bio10_u1' -> 'u1', 'c1' -> 'u1', 'bio10_u1l1' -> 'l1', 'c1l1' -> 'l1'
+ */
+export function cleanUnitCode(unitCode?: string): string {
+  if (!unitCode) return 'u1';
+  const match = unitCode.match(/[cu](\d+)/i);
+  return match ? `u${match[1]}` : unitCode.replace(/.*_/, '');
+}
+
+export function cleanLessonCode(lessonCode?: string): string {
+  if (!lessonCode) return 'l1';
+  const match = lessonCode.match(/[cl](\d+)$/i);
+  return match ? `l${match[1]}` : lessonCode.replace(/.*_/, '');
+}
+
+// Generate URL for images — uses clean short structure: {subject}/{unit}/{lesson}/{filename}
 export function generateImageUrl(img: any, baseImageUrl: string, data: any): string {
   if (!img) return '/placeholder-image.jpg';
   
@@ -32,29 +53,25 @@ export function generateImageUrl(img: any, baseImageUrl: string, data: any): str
     return url;
   }
   
-  // Clean any leading/trailing slashes on base and path
   if (url.startsWith('/')) {
     url = url.substring(1);
   }
   
-  // Extract just the filename if it contains a path
   if (url.includes('/') || url.includes('\\')) {
     const parts = url.split(/[/\\]/);
     url = parts[parts.length - 1];
   }
 
-  const effectiveBase = baseImageUrl || (typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env.VITE_R2_IMAGE_BUCKET_URL : null) || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
-  const baseUrl = effectiveBase.endsWith('/') ? effectiveBase.slice(0, -1) : effectiveBase;
+  const baseUrl = (baseImageUrl || R2_IMAGES_BASE).replace(/\/$/, '');
   
-  // From 7th worker bucket structure: hierarchical uses id format (subjectCode_unitCode)
-  if (data.subject_code) {
-    const unitId = data.unit_id || (data.unit_code ? `${data.subject_code}_${data.unit_code}` : '');
-    const lessonId = data.lesson_id || (data.lesson_code ? `${data.subject_code}_${data.lesson_code}` : '');
+  if (data?.subject_code) {
+    const unit = cleanUnitCode(data.unit_code || data.unit_id);
+    const lesson = cleanLessonCode(data.lesson_code || data.lesson_id);
 
-    if (unitId && lessonId) {
-      return `${baseUrl}/${data.subject_code}/${unitId}/${lessonId}/${url}`;
-    } else if (unitId) {
-      return `${baseUrl}/${data.subject_code}/${unitId}/${url}`;
+    if (unit && lesson) {
+      return `${baseUrl}/${data.subject_code}/${unit}/${lesson}/${url}`;
+    } else if (unit) {
+      return `${baseUrl}/${data.subject_code}/${unit}/${url}`;
     } else {
       return `${baseUrl}/${data.subject_code}/${url}`;
     }
@@ -63,111 +80,84 @@ export function generateImageUrl(img: any, baseImageUrl: string, data: any): str
   return `${baseUrl}/${url}`;
 }
 
-// Generate URL for raw page images from PDF (from 7th worker)
+// Generate URL for raw page images from PDF (Clean structure: {subject}/{unit}/{lesson}/page-{N}-w{width}.webp)
 export function generatePageImageUrl(data: any, pageNum: number, width: number, baseImageUrl: string): string {
-  const effectiveBase = baseImageUrl || (typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env.VITE_R2_IMAGE_BUCKET_URL : null) || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
-  const baseUrl = effectiveBase.endsWith('/') ? effectiveBase.slice(0, -1) : effectiveBase;
+  const baseUrl = (baseImageUrl || R2_IMAGES_BASE).replace(/\/$/, '');
   const subjectCode = data.subject_code || 'subject';
   
-  const unitId = data.unit_id || (data.unit_code ? `${subjectCode}_${data.unit_code}` : 'u1');
-  const lessonId = data.lesson_id || (data.lesson_code ? `${subjectCode}_${data.lesson_code}` : 'l1');
+  const unit = cleanUnitCode(data.unit_code || data.unit_id);
+  const lesson = cleanLessonCode(data.lesson_code || data.lesson_id);
   
-  return `${baseUrl}/${subjectCode}/${unitId}/${lessonId}/page-${pageNum}-w${width}.webp`;
+  return `${baseUrl}/${subjectCode}/${unit}/${lesson}/page-${pageNum}-w${width}.webp`;
 }
 
-// Generate URL for HTML (Cloudflare R2 Bucket exclusive)
-export function generateHtmlUrl(data: any, _baseHtmlUrl: string): string {
-  const r2BaseUrl = (typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env.VITE_R2_PUBLIC_URL : null) || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev';
-  const r2Bucket = r2BaseUrl.endsWith('/') ? r2BaseUrl.slice(0, -1) : r2BaseUrl;
+// Generate URL for Printed Pages Web Viewer (Worker / API)
+export function generatePrintedPagesUrl(data: any, customWorkerUrl?: string): string {
+  if (!data?.subject_code) return '';
 
-  // 1. Explicit html_url or lesson_html path/URL in lesson metadata
-  const explicitUrl = data.html_url || data.lesson_html;
-  if (explicitUrl) {
-    let cleanPath = explicitUrl.replace(/\\/g, '/').trim();
-    cleanPath = cleanPath.replace(/^.*?[\\\/]Desktop[\\\/]dataof[\\\/]subcourses[\\\/]/i, '');
-    cleanPath = cleanPath.replace(/^.*?[\\\/]dataof[\\\/]subcourses[\\\/]/i, '');
-    cleanPath = cleanPath.replace(/^\/?dataof\/subcourses\//i, '');
-    cleanPath = cleanPath.replace(/^\/?subcourses\//i, '');
+  const total = data.total_pages || (data.start_page && data.end_page ? (data.end_page - data.start_page + 1) : 10);
+  const start = data.start_page || 1;
+  const end = data.end_page || total;
 
-    if (cleanPath.startsWith('http://') || cleanPath.startsWith('https://')) {
-      return cleanPath;
-    }
-    cleanPath = cleanPath.replace(/^\/?(static-courses\/)?/, '');
-    return `${r2Bucket}/${cleanPath}`;
+  const unit = cleanUnitCode(data.unit_code || data.unit_id);
+  const lesson = cleanLessonCode(data.lesson_code || data.lesson_id);
+
+  const base = (customWorkerUrl || WORKER_BASE || '').replace(/\/$/, '');
+  if (base) {
+    return `${base}/printed-pages?subject=${encodeURIComponent(data.subject_code)}&unit=${encodeURIComponent(unit)}&lesson=${encodeURIComponent(lesson)}&start=${start}&end=${end}&total=${total}`;
   }
-
-  // 2. htmlfolder metadata from course level or lesson level
-  const folder = data.htmlfolder || data.metadata?.htmlfolder;
-  const lessonCode = data.lesson_code || data.slug || data.id;
-
-  if (folder && lessonCode) {
-    const cleanFolder = folder.replace(/^\/+|\/+$/g, '');
-    const cleanLessonCode = String(lessonCode).replace(/^\/+|\/+$/g, '');
-    
-    // Check if cleanLessonCode already includes folder prefix
-    if (cleanLessonCode.startsWith(cleanFolder)) {
-      return `${r2Bucket}/${cleanFolder}/${cleanLessonCode}.html`;
-    }
-    return `${r2Bucket}/${cleanFolder}/${cleanFolder}_${cleanLessonCode}.html`;
-  }
-
-  // 3. Module & Unit hierarchy pattern (e.g. {subject_code}/{unit_code}/{lesson_code}.html)
-  if (data.subject_code && data.unit_code && data.lesson_code) {
-    const cleanUnit = String(data.unit_code).split('_').pop() || data.unit_code;
-    const cleanLesson = String(data.lesson_code).split('_').pop() || data.lesson_code;
-    return `${r2Bucket}/${data.subject_code}/${cleanUnit}/${cleanLesson}.html`;
-  }
-
-  // 4. Subject + Lesson hyphenated pattern ({subject_code}/{subject_code}-{unit_code}-{lesson_code}.html)
-  if (data.subject_code && data.lesson_code) {
-    const cleanUnit = data.unit_code ? `-${String(data.unit_code).split('_').pop()}` : '';
-    const cleanLesson = String(data.lesson_code).split('_').pop() || data.lesson_code;
-    return `${r2Bucket}/${data.subject_code}/${data.subject_code}${cleanUnit}-${cleanLesson}.html`;
-  }
-
-  // 5. Universal fallback: construct URL from course slug / subject + lesson
-  const subject = data.subject_code || data.course_slug || data.subject || 'course';
-  const lesson = data.lesson_code || data.id || 'lesson';
-  return `${r2Bucket}/${subject}/${subject}-${lesson}.html`;
+  return `/api/printed-pages?subject=${encodeURIComponent(data.subject_code)}&unit=${encodeURIComponent(unit)}&lesson=${encodeURIComponent(lesson)}&start=${start}&end=${end}&total=${total}`;
 }
 
-// Comprehensive URL generator for Virtual Classrooms (Cloudflare R2 Bucket exclusive)
+// Generate URL for HTML Lessons
+export function generateHtmlUrl(data: any, customBaseUrl?: string): string {
+  const base = (customBaseUrl || R2_COURSES_BASE).replace(/\/$/, '');
+
+  // 1. Explicit DB field (e.g. "bioearth10_u1l1.html", "subcourses/bio10/bio10_u1l1.html", or full https:// URL)
+  const explicit = data?.lesson_html || data?.html_url;
+  if (explicit) {
+    if (explicit.startsWith('http://') || explicit.startsWith('https://')) {
+      return explicit;
+    }
+    const cleanPath = explicit.replace(/\\/g, '/').replace(/^\/?(dataof\/subcourses\/|subcourses\/)/i, '').replace(/^\/+/, '');
+    return `${base}/${cleanPath}`;
+  }
+
+  // 2. htmlfolder metadata + lesson_code
+  if (data?.htmlfolder && data?.lesson_code) {
+    const cleanFolder = data.htmlfolder.replace(/^\/+|\/+$/g, '');
+    const cleanLesson = String(data.lesson_code).replace(/^\/+|\/+$/g, '');
+    if (cleanLesson.startsWith(cleanFolder)) {
+      return `${base}/${cleanFolder}/${cleanLesson}.html`;
+    }
+    return `${base}/${cleanFolder}/${cleanFolder}_${cleanLesson}.html`;
+  }
+
+  // 3. Dynamic clean coordinates fallback
+  if (data?.subject_code) {
+    const u = cleanUnitCode(data.unit_code || data.unit_id);
+    const l = cleanLessonCode(data.lesson_code || data.lesson_id);
+    return `${base}/${data.subject_code}/${data.subject_code}_${u}${l}.html`;
+  }
+
+  return "";
+}
+
+// Generate URL for Classroom Data (Clean structure: classrooms/{subject}/{unit}/{lesson}/{classId}/classdata.json)
 export function generateClassroomUrl(classroomItem: any, data: any, _baseClassroomUrl: string): string {
-  const r2BucketBase = (typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env.VITE_R2_CLASSROOM_BUCKET_URL : null) || 'https://pub-cbd581fe2d9b4424a5d3855a7a5d13a2.r2.dev';
-  const cleanBase = r2BucketBase.endsWith('/') ? r2BucketBase.slice(0, -1) : r2BucketBase;
-
-  // Scenario 1: Object contains an explicit `zip_url` field
-  if (classroomItem && typeof classroomItem === 'object' && classroomItem.zip_url) {
-    let zipUrl = classroomItem.zip_url;
-    zipUrl = zipUrl.replace('pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev', 'pub-cbd581fe2d9b4424a5d3855a7a5d13a2.r2.dev');
-    return zipUrl;
-  }
-
-  let rawUrl = typeof classroomItem === 'string' ? classroomItem : classroomItem?.url;
-  if (rawUrl) {
-    rawUrl = rawUrl.replace('pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev', 'pub-cbd581fe2d9b4424a5d3855a7a5d13a2.r2.dev');
-  }
-
-  // Scenario 2: Direct HTTP/HTTPS link
-  if (rawUrl && (rawUrl.startsWith('http://') || rawUrl.startsWith('https://'))) {
-    if (rawUrl.includes('.zip') || rawUrl.includes('.maic.zip')) {
-      return rawUrl;
-    }
-  }
-
-  // Scenario 3: Explicit classroom_id or ID string
   const classId = typeof classroomItem === 'string'
     ? classroomItem
     : (classroomItem?.classroom_id || classroomItem?.id);
 
-  if (classId && !classId.startsWith('http')) {
-    return `${cleanBase}/${classId}/classroom.zip`;
+  if (classId && data?.subject_code) {
+    const unit = cleanUnitCode(data.unit_code || data.unit_id);
+    const lesson = cleanLessonCode(data.lesson_code || data.lesson_id);
+    return `${R2_COURSES_BASE}/classrooms/${data.subject_code}/${unit}/${lesson}/${classId}/classdata.json`;
   }
 
-  // Scenario 4: Construct Cloudflare R2 Bucket URL from lesson coordinates
-  if (data?.subject_code && data?.unit_code && data?.lesson_code) {
-    return `${cleanBase}/${data.subject_code}/${data.unit_code}/${data.lesson_code}/classroom.zip`;
+  if (classId) {
+    return `${R2_COURSES_BASE}/classrooms/${classId}/classdata.json`;
   }
 
-  return rawUrl || "";
+  return "";
 }

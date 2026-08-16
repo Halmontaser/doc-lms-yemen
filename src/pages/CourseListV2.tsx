@@ -170,7 +170,7 @@ export const CourseListV2: React.FC = () => {
     return courses.filter(course => {
       if (search.trim()) {
         const q = search.trim().toLowerCase();
-        if (!course.title.toLowerCase().includes(q) && !(course.subject || '').toLowerCase().includes(q)) return false;
+        if (!course.title.toLowerCase().includes(q) && !(course.subject || '').toLowerCase().includes(q) && !(course.subject_code || '').toLowerCase().includes(q)) return false;
       }
       if (selectedTerm !== 'all' && !course.is_master && course.part && course.part !== parseInt(selectedTerm, 10)) return false;
       if (selectedStage === 'primary' && course.grade && (course.grade < 1 || course.grade > 6)) return false;
@@ -187,11 +187,11 @@ export const CourseListV2: React.FC = () => {
 
   const resetFilters = () => {
     setSearch(''); setSelectedStage('all');
-    setSelectedGrade('1'); setSelectedSubject('all');
-    setSelectedTerm('1');
+    setSelectedGrade('all'); setSelectedSubject('all');
+    setSelectedTerm('all');
   };
 
-  const hasActiveFilters = selectedStage !== 'all' || selectedSubject !== 'all' || search.trim() !== '';
+  const hasActiveFilters = selectedStage !== 'all' || selectedGrade !== 'all' || selectedSubject !== 'all' || selectedTerm !== 'all' || search.trim() !== '';
 
   const exportCSV = () => {
     const bom = '\uFEFF';
@@ -227,8 +227,10 @@ export const CourseListV2: React.FC = () => {
                     className="min-h-[44px] px-4 py-2 rounded-2xl text-sm font-black transition-all flex items-center gap-2 border backdrop-blur-md bg-sky-500/15 border-sky-400/40 text-sky-300 shadow-[0_0_12px_rgba(14,165,233,0.15)] hover:bg-sky-500/20"
                   >
                     <span className="text-base">📋</span>
-                    <span>الصف {selectedGrade}</span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-400/20 text-sky-300 font-black">{availableGradesMap.get(parseInt(selectedGrade, 10)) || 0}</span>
+                    <span>{selectedGrade === 'all' ? 'كافة الصفوف' : `الصف ${selectedGrade}`}</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-400/20 text-sky-300 font-black">
+                      {selectedGrade === 'all' ? courses.length : (availableGradesMap.get(parseInt(selectedGrade, 10)) || 0)}
+                    </span>
                     <ChevronDown className={`w-3.5 h-3.5 text-sky-400 transition-transform ${gradeDropdownOpen ? 'rotate-180' : ''}`} />
                   </button>
 
@@ -283,8 +285,18 @@ export const CourseListV2: React.FC = () => {
                   </AnimatePresence>
                 </div>
 
-                {/* Term toggles — unified emerald segmented control */}
+                {/* Term toggles — unified emerald segmented control with 'all' support */}
                 <div className="flex items-center rounded-2xl bg-slate-900/60 border border-white/10 p-1 backdrop-blur-md">
+                  <button
+                    onClick={() => setSelectedTerm('all')}
+                    className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      selectedTerm === 'all'
+                        ? 'bg-emerald-500/25 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.25)]'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                    }`}
+                  >
+                    الكل 🌐
+                  </button>
                   <button
                     onClick={() => setSelectedTerm('1')}
                     className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
@@ -293,7 +305,7 @@ export const CourseListV2: React.FC = () => {
                         : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
                     }`}
                   >
-                    الفصل الأول
+                    الفصل الأول 🟢
                   </button>
                   <button
                     onClick={() => setSelectedTerm('2')}
@@ -303,7 +315,7 @@ export const CourseListV2: React.FC = () => {
                         : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
                     }`}
                   >
-                    الفصل الثاني
+                    الفصل الثاني 🟡
                   </button>
                 </div>
 

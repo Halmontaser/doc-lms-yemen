@@ -10,7 +10,7 @@ import { useAppContext } from '../context/AppContext';
 import {
   PrintedPagesViewer, HtmlViewer, ContentReader, VideoPlayer,
   FlashcardDeck, QuestionBank, ClassroomViewer, WhiteboardCanvas,
-  VirtualLabViewer, EmptyState, PlaceholderSection
+  EmptyState, PlaceholderSection
 } from './ActivityRenderers';
 
 export interface LessonActivityData {
@@ -42,7 +42,7 @@ export interface LessonActivityData {
 }
 
 type Phase = 'learn' | 'practice' | 'apply';
-type ActivityType = 'printed' | 'html_file' | 'html_view' | 'content' | 'videos' | 'generated_video' | 'slides' | 'flashcards' | 'edu_games' | 'simulations' | 'practices' | 'questions' | 'challenges' | 'test' | 'question_bank' | 'classrooms';
+type ActivityType = 'printed' | 'html_file' | 'html_view' | 'content' | 'videos' | 'generated_video' | 'slides' | 'flashcards' | 'edu_games' | 'simulations' | 'practices' | 'questions' | 'challenges' | 'test' | 'classrooms';
 
 export function LessonActivityViewer({ data, customBuckets = {} }: { data: LessonActivityData; customBuckets?: Record<string, string> }) {
   const appContext = useAppContext();
@@ -59,20 +59,6 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
   const [isLoaded, setIsLoaded] = useState(false);
   const [isAdaptiveMode, setIsAdaptiveMode] = useState(true);
 
-  // Auto-select HTML activity if available when data loads
-  useEffect(() => {
-    if (!data) return;
-    if (data.html_file_enabled || data.lesson_html) {
-      setActiveActivity('html_file');
-    } else if (data.html_view_enabled) {
-      setActiveActivity('html_view');
-    } else if (data.start_page && data.end_page) {
-      setActiveActivity('printed');
-    } else if (data.classrooms && data.classrooms.length > 0) {
-      setActiveActivity('classrooms');
-    }
-  }, [data?.lesson_code, data?.lesson_html]);
-
   useEffect(() => {
     setIsLoaded(true);
   }, []);
@@ -88,8 +74,8 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
 
   // Activity availability
   const hasPrinted = !!((data?.start_page && data?.end_page) || (data?.subject_code && data?.unit_code && data?.lesson_code));
-  const hasHtmlFile = true;
-  const hasHtmlView = true;
+  const hasHtmlFile = !!(data?.html_file_enabled || data?.lesson_html || data?.htmlfolder || (data?.subject_code && data?.unit_code && data?.lesson_code));
+  const hasHtmlView = !!(data?.html_view_enabled || data?.lesson_html || data?.htmlfolder || (data?.subject_code && data?.unit_code && data?.lesson_code));
   const hasContent = !!(data?.content_pages && data.content_pages.length > 0);
   const hasVideos = !!(data?.youtube_resources && data.youtube_resources.length > 0);
   const hasGeneratedVideo = !!data?.generated_video;
@@ -120,7 +106,6 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
         { id: 'videos', label: 'فيديوهات شروحات', icon: Video, color: 'rose', available: hasVideos },
         { id: 'generated_video', label: 'فيديو توليدي AI', icon: Sparkles, color: 'purple', available: hasGeneratedVideo },
         { id: 'slides', label: 'الشرائح والعروض', icon: Presentation, color: 'indigo', available: hasSlides },
-        { id: 'classrooms', label: 'الفصول الذكية OpenMAIC', icon: Users, color: 'emerald', available: hasClassrooms },
       ].filter(a => a.available),
     },
     {
@@ -136,7 +121,6 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
         { id: 'edu_games', label: 'الألعاب التعليمية', icon: Dices, color: 'purple', available: hasGames },
         { id: 'simulations', label: 'المحاكاة والتجارب', icon: Cpu, color: 'cyan', available: hasSimulations },
         { id: 'practices', label: 'التمارين والأنشطة', icon: PenTool, color: 'emerald', available: hasPractices },
-        { id: 'questions', label: 'إجابات أسئلة الكتاب', icon: MessageSquareQuote, color: 'sky', available: hasQuestions },
       ].filter(a => a.available),
     },
     {
@@ -148,18 +132,16 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
       borderColor: 'border-rose-400/40',
       textColor: 'text-rose-400',
       activities: [
+        { id: 'questions', label: 'بنك الأسئلة', icon: MessageSquareQuote, color: 'sky', available: hasQuestions },
         { id: 'challenges', label: 'تحديات تنافسية', icon: Award, color: 'amber', available: hasChallenges },
-        { id: 'question_bank', label: 'بنك الأسئلة', icon: MessageSquareQuote, color: 'sky', available: true },
         { id: 'test', label: 'الاختبار التقييمي', icon: Star, color: 'rose', available: hasTest },
+        { id: 'classrooms', label: 'الفصول الذكية OpenMAIC', icon: Users, color: 'emerald', available: hasClassrooms },
       ].filter(a => a.available),
     },
   ].filter(p => p.activities.length > 0);
 
   const currentPhase = phases.find(p => p.id === activePhase) || phases[0];
   const recommendedActivityId = isAdaptiveMode ? (currentPhase?.activities[0]?.id || null) : null;
-
-  // Full-screen activities: no modal chrome, fill the entire viewport
-  const isFullScreenActivity = activeActivity === 'classrooms' || activeActivity === 'html_file' || activeActivity === 'html_view' || activeActivity === 'printed' || activeActivity === 'simulations';
 
   const renderActivityContent = () => {
     if (!data) return <EmptyState icon={BookOpen} message="لا توجد بيانات للدرس" color="text-slate-400" />;
@@ -173,12 +155,11 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
       case 'slides': return <PlaceholderSection icon={Presentation} title="الشرائح التعليمية" message="عرض ملخص المفاهيم والشرائح" color="text-purple-400" />;
       case 'flashcards': return <FlashcardDeck flashcards={data.flashcards || []} />;
       case 'edu_games': return <PlaceholderSection icon={Dices} title="الألعاب التعليمية" message="ألعاب تفاعلية لترسيخ المعلومات" color="text-purple-400" />;
-      case 'simulations': return <VirtualLabViewer data={data} />;
+      case 'simulations': return <PlaceholderSection icon={Cpu} title="المحاكاة العلمية" message="مختبر افتراضي تفاعلي" color="text-amber-400" />;
       case 'practices': return <PlaceholderSection icon={PenTool} title="التمارين" message="تدريبات عملية مخصصة للدرس" color="text-emerald-400" />;
       case 'questions': return <QuestionBank questions={data.questions || []} userRole={userRole} />;
       case 'challenges': return <PlaceholderSection icon={Award} title="تحديات الدرس" message="أسئلة وتحديات تنافسية" color="text-amber-400" />;
       case 'test': return <QuestionBank questions={data.test?.questions || data.questions || []} userRole={userRole} isTest={true} />;
-      case 'question_bank': return <PlaceholderSection icon={MessageSquareQuote} title="بنك الأسئلة" message="قريباً - بنك أسئلة واختبارات تفاعلية" color="text-sky-400" />;
       case 'classrooms': return <ClassroomViewer data={data} customBuckets={customBuckets} />;
       default: return <EmptyState icon={BookOpen} message="اختر نشاطاً لبدء العرض" color="text-slate-400" />;
     }
@@ -327,16 +308,16 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
       {/* Full-screen Dialogue / Modal for Activity viewing */}
       <AnimatePresence>
         {isActivityModalOpen && (
-          <div className={`fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md ${isFullScreenActivity ? '' : 'p-2 sm:p-4'}`} dir="rtl">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4" dir="rtl">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
               transition={{ duration: 0.2 }}
-              className={`w-full h-full bg-slate-900 border border-white/10 shadow-2xl flex flex-col overflow-hidden relative ${isFullScreenActivity ? 'max-w-none max-h-none rounded-none' : 'max-w-7xl max-h-[96vh] rounded-3xl'}`}
+              className="w-full h-full max-w-7xl max-h-[96vh] bg-slate-900 border border-white/10 rounded-3xl shadow-2xl flex flex-col overflow-hidden relative"
             >
               {/* Modal Topbar */}
-              <div className={`h-14 bg-slate-950/80 px-4 sm:px-6 border-b border-white/10 flex items-center justify-between shrink-0 ${isFullScreenActivity ? 'absolute top-0 left-0 right-0 z-30 bg-slate-950/90 backdrop-blur-md' : ''}`}>
+              <div className="h-14 bg-slate-950/80 px-4 sm:px-6 border-b border-white/10 flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-3">
                   <span className="text-xs font-bold text-[var(--color-ksa-green-light)] bg-[var(--color-ksa-green)]/20 px-3 py-1 rounded-full">
                     {data.lesson_name || 'الدرس'}
@@ -355,7 +336,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
               </div>
 
               {/* Modal Body */}
-              <div className={`flex-1 overflow-y-auto custom-scrollbar bg-slate-950/40 ${isFullScreenActivity ? '' : 'p-2 sm:p-4'}`}>
+              <div className="flex-1 overflow-y-auto custom-scrollbar p-2 sm:p-4 bg-slate-950/40">
                 {renderActivityContent()}
               </div>
             </motion.div>

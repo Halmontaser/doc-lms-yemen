@@ -1,12 +1,8 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { ChevronLeft, Layers, BookOpen, Lock, Star, Settings, Sparkles, Users, Monitor, FileText, CheckCircle2 } from 'lucide-react';
+import { generateImageUrl } from '../lib/utils';
 import { getSubjectMeta, formatGrade, formatTerm } from '../lib/subjectIcons';
-import { resolveUrl } from '../lib/r2';
-
-function generateImageUrl(path: string, _base: string, _ctx: any): string {
-  return resolveUrl(path);
-}
 
 // ─── Types ────────────────────────────────────────────────────────
 export interface CourseFeatures {
@@ -50,27 +46,38 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings }: Cours
   const gradeText = formatGrade(course.grade);
   const SubjectIcon = subjectMeta.icon;
 
-  const baseImageUrl = '';
+  const baseImageUrl = import.meta.env.VITE_R2_IMAGE_PAGES_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
 
   return (
     <motion.div
       whileTap={{ scale: 0.97 }}
-      onClick={() => onSelect(`/courses-v2/${course.filename}`)}
+      onClick={() => onSelect(`/api/courses/${course.filename}`)}
       className="group cursor-pointer active:scale-[0.97] transition-transform"
     >
       <div className="glass-surface rounded-2xl sm:rounded-3xl overflow-hidden h-full flex flex-col relative hover:border-emerald-500/30 transition-all duration-300 shadow-lg hover:shadow-xl">
 
         {/* Cover — compact on mobile, taller on desktop */}
         <div className="h-32 sm:h-40 lg:h-44 bg-slate-900 relative overflow-hidden flex items-center justify-center border-b border-white/5">
-          {course.cover_image_url && !imgError ? (
-            <img
-              src={generateImageUrl(course.cover_image_url || 'cover.jpg', baseImageUrl, { ...course, ...(course.cover_image_context || {}) })}
-              alt={course.title}
-              onError={() => setImgError(true)}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80 group-hover:opacity-100"
-              loading="lazy"
-            />
-          ) : null}
+          <img
+            src={course.cover_image_url ? generateImageUrl(course.cover_image_url, baseImageUrl, { ...course, ...(course.cover_image_context || {}) }) : `/thumbnails/${course.subject_code}.webp`}
+            alt={course.title}
+            onError={(e: any) => {
+              if (!e.target.dataset.stage && course.subject_code) {
+                // Stage 1: Try R2 public bucket thumbnails directory
+                e.target.dataset.stage = '1';
+                e.target.src = `${baseImageUrl}/thumbnails/${course.subject_code}.webp`;
+              } else if (e.target.dataset.stage === '1' && course.subject_code) {
+                // Stage 2: Try local /api/thumbnails endpoint
+                e.target.dataset.stage = '2';
+                e.target.src = `/api/thumbnails/${course.subject_code}`;
+              } else {
+                setImgError(true);
+              }
+            }}
+            style={{ display: imgError ? 'none' : 'block' }}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80 group-hover:opacity-100"
+            loading="lazy"
+          />
 
           {/* Fallback gradient + icon */}
           <div

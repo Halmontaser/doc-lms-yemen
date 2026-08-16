@@ -1,323 +1,204 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { ChevronRight, ChevronLeft, Play, MessageCircle, Loader2, FileText, HelpCircle, Gamepad2, Check, X } from 'lucide-react';
-import { cn } from '../lib/utils';
-
-interface TeacherAction {
-  type: string;
-  text: string;
-  id: string;
-}
-
-interface Scene {
-  id: string;
-  title: string;
-  type: 'slide' | 'quiz' | 'interactive';
-  order: number;
-  teacherActions: TeacherAction[];
-  content?: {
-    type: string;
-    canvas?: {
-      elements?: Array<{
-        type: string;
-        content: string;
-        left: number;
-        top: number;
-        width: number;
-        height: number;
-      }>;
-    };
-    questions?: Array<{
-      id: string;
-      text: string;
-      options: string[];
-      correct: number;
-    }>;
-    url?: string;
-  };
-}
-
-interface ClassroomData {
-  id: string;
-  stage: { languageDirective?: string; style?: string };
-  scenes: Scene[];
-}
+import React, { useState, useEffect } from 'react';
+import { ClassroomViewer } from '@openmaic/viewer';
+import { Loader2, AlertCircle } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { cleanUnitCode, cleanLessonCode } from '../lib/utils';
 
 interface Props {
+  /** 
+   * URL to the classroom. Can be:
+   * 1. A ZIP file URL (e.g. ".../classroom.zip" or ".../chm11p1.zip")
+   * 2. A direct JSON URL (e.g. ".../classdata.json" or ".../export.json")
+   * 3. A folder URL (e.g. ".../classrooms/adb10p1/u1/l1/1v_nRmh_wh/")
+   */
   classroomUrl: string;
+  /** Explicit classroom ID or object */
   classroomId?: string;
+  dataContext?: any;
   onComplete?: () => void;
 }
 
-export const OpenMAICClassroom: React.FC<Props> = ({ classroomUrl, classroomId, onComplete }) => {
-  const [data, setData] = useState<ClassroomData | null>(null);
+function extractClassroomId(url: string): string | null {
+  try {
+    const cleanUrl = url.split('?')[0];
+    const parts = cleanUrl.split('/').filter(Boolean);
+    const idx = parts.findIndex(p => p === 'classdata.json' || p === 'export.json' || p === 'classroom.json' || p === 'classroom.zip' || p.endsWith('.zip'));
+    if (idx > 0) return parts[idx - 1];
+    const last = parts[parts.length - 1];
+    const dotIdx = last.lastIndexOf('.');
+    return dotIdx > 0 ? last.slice(0, dotIdx) : last;
+  } catch {
+    return null;
+  }
+}
+
+export const OpenMAICClassroom: React.FC<Props> = ({ classroomUrl, onComplete, classroomId: explicitId, dataContext }) => {
+  const [classroomData, setClassroomData] = useState<any>(null);
+  const [zipBlobUrl, setZipBlobUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [currentScene, setCurrentScene] = useState(0);
-  const [showSpeech, setShowSpeech] = useState(true);
-  const [speechIdx, setSpeechIdx] = useState(0);
-  const [selectedQuiz, setSelectedQuiz] = useState<Record<string, number>>({});
-  const [quizRevealed, setQuizRevealed] = useState<Record<string, boolean>>({});
-  const [completed, setCompleted] = useState(false);
+
+  const resolvedId = explicitId || extractClassroomId(classroomUrl);
 
   useEffect(() => {
-    setLoading(true);
-    setError(null);
+    let isMounted = true;
 
-    const targetFetchUrl = (classroomUrl.startsWith('http://') || classroomUrl.startsWith('https://'))
-      ? `/api/proxy?url=${encodeURIComponent(classroomUrl)}`
-      : classroomUrl;
+    const resolveAndLoad = async () => {
+      setLoading(true);
+      setError(null);
 
-    // Handle ZIP URLs (from R2) — extract classroom.json using jszip
-    if (classroomUrl.endsWith('.zip') || classroomUrl.endsWith('.maic.zip')) {
-      import('jszip').then(({ default: JSZip }) =>
-        fetch(targetFetchUrl)
-          .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.blob(); })
-          .then(blob => JSZip.loadAsync(blob))
-          .then(async zip => {
-            const jf = zip.file(/(classroom|manifest)\.json$/i)[0];
-            if (!jf) throw new Error('No classroom.json in ZIP');
-            const d = JSON.parse(await jf.async('string')) as ClassroomData;
-            setData(d);
+      // Build fallback URL candidate list across JSON, ZIP, and Folder
+      const urlCandidates: string[] = [];
+
+      if (classroomUrl) urlCandidates.push(classroomUrl);
+
+      // Extract subject/unit/lesson context
+      const s = dataContext?.subject_code;
+      const u = dataContext?.unit_code ? cleanUnitCode(dataContext.unit_code) : '';
+      const l = dataContext?.lesson_code ? cleanLessonCode(dataContext.lesson_code) : '';
+      const baseR2 = import.meta.env.VITE_R2_HTML_BUCKET_URL || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev';
+
+      if (s && u && l && resolvedId) {
+        // Candidates in R2
+        urlCandidates.push(`${baseR2}/classrooms/${s}/${u}/${l}/${resolvedId}/speechtext.json`);
+        urlCandidates.push(`${baseR2}/classrooms/${s}/${u}/${l}/${resolvedId}/classdata.json`);
+        urlCandidates.push(`${baseR2}/classrooms/${s}/${u}/${l}/${resolvedId}/export.json`);
+        urlCandidates.push(`${baseR2}/classrooms/${s}/${u}/${l}/${resolvedId}/${s}_${u}_${l}_${resolvedId}.json`);
+        urlCandidates.push(`${baseR2}/classrooms/${s}/${u}/${l}/${resolvedId}/${s}_${u}_${l}_${resolvedId}.zip`);
+        urlCandidates.push(`${baseR2}/classrooms/${s}/${u}/${l}/${resolvedId}/classroom.zip`);
+      }
+
+      // ── Step 1: Check Supabase DB ──
+      if (resolvedId) {
+        try {
+          const { data: row } = await supabase
+            .from('classrooms')
+            .select('data')
+            .eq('id', resolvedId)
+            .maybeSingle();
+
+          if (row?.data && isMounted) {
+            setClassroomData(row.data);
             setLoading(false);
-          })
-      ).catch(e => { setError(e.message); setLoading(false); });
-      return;
-    }
+            return;
+          }
+        } catch (_err) {
+          // Fall through to file fetch
+        }
+      }
 
-    // JSON URL
-    fetch(targetFetchUrl)
-      .then(r => { if (!r.ok) throw new Error('Failed to load'); return r.json(); })
-      .then(d => { setData(d); setLoading(false); })
-      .catch(e => { setError(e.message); setLoading(false); });
-  }, [classroomUrl]);
+      // ── Step 2: Try JSON candidates first (classdata.json, export.json) ──
+      for (const candidate of urlCandidates) {
+        if (!isMounted) return;
+        if (candidate.endsWith('.json')) {
+          try {
+            const res = await fetch(candidate);
+            if (res.ok) {
+              const json = await res.json();
+              if (json && (json.slides || json.elements || json.dialogue || json.title || json.canvas || json.scenes || Array.isArray(json))) {
+                if (isMounted) {
+                  setClassroomData(json);
+                  setLoading(false);
+                  return;
+                }
+              }
+            }
+          } catch (_e) {
+            // continue trying next candidate
+          }
+        }
+      }
 
-  const scenes = data?.scenes || [];
-  const scene = scenes[currentScene];
-  const teacherActions = scene?.teacherActions || [];
-  const totalScenes = scenes.length;
-  const progressPct = totalScenes > 0 ? Math.round(((currentScene + 1) / totalScenes) * 100) : 0;
+      // ── Step 3: Try ZIP candidates (classroom.zip, *.maic.zip) ──
+      for (const candidate of urlCandidates) {
+        if (!isMounted) return;
+        if (candidate.endsWith('.zip') || candidate.endsWith('.maic.zip')) {
+          try {
+            const proxyUrl = candidate.startsWith('http') ? `/api/proxy?url=${encodeURIComponent(candidate)}` : candidate;
+            const res = await fetch(proxyUrl);
+            if (res.ok) {
+              const blob = await res.blob();
+              if (isMounted) {
+                const blobUrl = URL.createObjectURL(blob);
+                setZipBlobUrl(blobUrl);
+                setLoading(false);
+                return;
+              }
+            }
+          } catch (_e) {
+            // continue
+          }
+        }
+      }
 
-  const goNext = () => {
-    if (currentScene < totalScenes - 1) {
-      setCurrentScene(c => c + 1);
-      setShowSpeech(true);
-      setSpeechIdx(0);
-      setSelectedQuiz({});
-      setQuizRevealed({});
-    } else if (!completed) {
-      setCompleted(true);
-      onComplete?.();
-    }
-  };
-  const goPrev = () => {
-    if (currentScene > 0) {
-      setCurrentScene(c => c - 1);
-      setShowSpeech(true);
-      setSpeechIdx(0);
-    }
-  };
+      // ── Step 4: Try Folder URL auto-fetch (ClassroomViewer built-in) ──
+      if (isMounted) {
+        setLoading(false);
+      }
+    };
 
-  // Get teacher avatar
-  const teacherAvatar = data?.stage?.style === 'interactive'
-    ? '/avatars/teacher.png'
-    : undefined;
+    resolveAndLoad();
 
-  // Render slide canvas elements
-  const renderSlide = (content: Scene['content']) => {
-    const elements = content?.canvas?.elements || [];
-    if (elements.length === 0) return null;
-    // Sort by top position
-    const sorted = [...elements].sort((a, b) => a.top - b.top);
+    return () => {
+      isMounted = false;
+      if (zipBlobUrl) URL.revokeObjectURL(zipBlobUrl);
+    };
+  }, [classroomUrl, resolvedId]);
+
+  if (loading) {
     return (
-      <div className="relative w-full bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm" style={{ aspectRatio: '16/9', maxHeight: '60vh' }}>
-        {sorted.map((el, i) => (
-          <div
-            key={i}
-            className="absolute px-2"
-            style={{
-              left: `${(el.left / 1000) * 100}%`,
-              top: `${(el.top / 1000) * 100}%`,
-              width: `${(el.width / 1000) * 100}%`,
-            }}
-            dangerouslySetInnerHTML={{ __html: el.content }}
-          />
-        ))}
+      <div className="flex flex-col items-center justify-center min-h-[450px] space-y-3 bg-slate-950">
+        <Loader2 className="w-9 h-9 text-emerald-400 animate-spin" />
+        <p className="text-xs font-bold text-slate-400">جاري تحميل الغرفة الصفية (JSON / ZIP / مجلد)...</p>
       </div>
     );
-  };
+  }
 
-  // Render quiz
-  const renderQuiz = (content: Scene['content']) => {
-    const questions = content?.questions || [];
+  // 1. Render directly from parsed JSON / Folder data
+  if (classroomData) {
+    const mediaBase = classroomUrl.endsWith('.json')
+      ? classroomUrl.replace(/\/[^/]+\.json$/, '/')
+      : undefined;
+
     return (
-      <div className="space-y-4">
-        {questions.map((q, qi) => {
-          const selected = selectedQuiz[q.id];
-          const revealed = quizRevealed[q.id];
-          const isCorrect = selected === q.correct;
-          return (
-            <div key={q.id} className="bg-white rounded-2xl p-5 border-2 border-slate-200 text-right">
-              <p className="font-bold text-slate-800 mb-3">{q.text}</p>
-              <div className="space-y-2">
-                {q.options.map((opt, oi) => {
-                  let btnClass = "w-full text-right p-3 rounded-xl border-2 transition-all font-medium ";
-                  if (!revealed) {
-                    btnClass += selected === oi ? "border-indigo-400 bg-indigo-50 text-indigo-700" : "border-slate-200 hover:border-indigo-200";
-                  } else {
-                    if (oi === q.correct) btnClass += "border-emerald-400 bg-emerald-50 text-emerald-700";
-                    else if (selected === oi) btnClass += "border-red-400 bg-red-50 text-red-700";
-                    else btnClass += "border-slate-100 text-slate-400";
-                  }
-                  return (
-                    <button
-                      key={oi}
-                      disabled={revealed}
-                      onClick={() => setSelectedQuiz(prev => ({ ...prev, [q.id]: oi }))}
-                      className={btnClass}
-                    >
-                      {opt}
-                      {revealed && oi === q.correct && <Check size={16} className="inline mr-2 text-emerald-500" />}
-                      {revealed && selected === oi && oi !== q.correct && <X size={16} className="inline mr-2 text-red-500" />}
-                    </button>
-                  );
-                })}
-              </div>
-              {selected !== undefined && !revealed && (
-                <button onClick={() => setQuizRevealed(prev => ({ ...prev, [q.id]: true }))} className="mt-3 px-5 py-2 bg-indigo-600 text-white rounded-xl font-bold text-sm">
-                  تحقق من الإجابة
-                </button>
-              )}
-            </div>
-          );
-        })}
+      <div className="w-full h-full min-h-[calc(100vh-140px)]">
+        <ClassroomViewer
+          data={classroomData}
+          mediaBaseUrl={mediaBase}
+          darkMode
+          embed
+          autoPlay
+          onComplete={onComplete}
+        />
       </div>
     );
-  };
+  }
 
-  if (loading) return (
-    <div className="flex items-center justify-center py-20">
-      <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
-    </div>
-  );
+  // 2. Render from ZIP file (unzipped in browser by ClassroomViewer)
+  if (zipBlobUrl) {
+    return (
+      <div className="w-full h-full min-h-[calc(100vh-140px)]">
+        <ClassroomViewer
+          zipUrl={zipBlobUrl}
+          darkMode
+          embed
+          autoPlay
+          onComplete={onComplete}
+        />
+      </div>
+    );
+  }
 
-  if (error) return (
-    <div className="text-center py-16 text-red-500">فشل تحميل المحتوى: {error}</div>
-  );
-
+  // 3. Fallback to direct classroomUrl (handles unzipped folder URL)
   return (
-    <div className="max-w-3xl mx-auto space-y-6" dir="rtl">
-      {/* ── Header: Title + Progress ── */}
-      <div className="text-center space-y-2">
-        <h2 className="text-xl font-black text-slate-800">{scene?.title || 'الدرس التفاعلي'}</h2>
-        <div className="flex items-center justify-center gap-2 text-sm text-slate-500">
-          <span>المشهد {currentScene + 1} من {totalScenes}</span>
-          <div className="w-32 h-2 bg-slate-200 rounded-full overflow-hidden">
-            <motion.div className="h-full bg-indigo-500 rounded-full" animate={{ width: `${progressPct}%` }} />
-          </div>
-          <span>{progressPct}%</span>
-        </div>
-      </div>
-
-      {/* ── Teacher Speech Bubble ── */}
-      <AnimatePresence mode="wait">
-        {showSpeech && teacherActions.length > 0 && (
-          <motion.div
-            key={`${currentScene}-${speechIdx}`}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="flex items-start gap-4 flex-row-reverse"
-          >
-            {/* Teacher Avatar */}
-            <div className="w-14 h-14 rounded-2xl bg-indigo-100 flex items-center justify-center shrink-0 shadow-sm border-2 border-indigo-200">
-              <span className="text-2xl">👩‍🏫</span>
-            </div>
-            {/* Speech Bubble */}
-            <div className="flex-1 bg-indigo-50 rounded-2xl rounded-tr-none p-5 border-2 border-indigo-100 relative">
-              <div className="absolute top-0 right-0 w-0 h-0 border-l-[12px] border-l-transparent border-b-[12px] border-b-indigo-100 -translate-y-full" />
-              <p className="text-slate-700 text-base leading-relaxed font-medium">
-                {teacherActions[Math.min(speechIdx, teacherActions.length - 1)]?.text}
-              </p>
-              {speechIdx < teacherActions.length - 1 && (
-                <button
-                  onClick={() => setSpeechIdx(i => i + 1)}
-                  className="mt-3 px-4 py-1.5 bg-indigo-600 text-white text-sm font-bold rounded-xl flex items-center gap-1"
-                >
-                  <MessageCircle size={14} />
-                  متابعة
-                </button>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── Scene Content ── */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={currentScene}
-          initial={{ opacity: 0, x: 40 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -40 }}
-        >
-          {/* Slide */}
-          {scene?.type === 'slide' && renderSlide(scene.content)}
-
-          {/* Quiz */}
-          {scene?.type === 'quiz' && renderQuiz(scene.content)}
-
-          {/* Interactive — iframe */}
-          {scene?.type === 'interactive' && scene.content?.url && (
-            <div className="bg-white rounded-2xl overflow-hidden border-2 border-slate-200 shadow-sm">
-              <iframe src={scene.content.url} className="w-full h-[60vh] border-0" allowFullScreen />
-            </div>
-          )}
-        </motion.div>
-      </AnimatePresence>
-
-      {/* ── Completed State ── */}
-      {completed && (
-        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="text-center py-8">
-          <div className="text-6xl mb-4">🎉</div>
-          <h3 className="text-2xl font-black text-emerald-600">أحسنت! أكملت الدرس</h3>
-        </motion.div>
-      )}
-
-      {/* ── Navigation ── */}
-      {!completed && (
-        <div className="flex items-center justify-between pt-4 flex-row-reverse">
-          <button
-            onClick={goPrev}
-            disabled={currentScene === 0}
-            className="px-6 py-3 bg-white border-2 border-slate-200 text-slate-600 rounded-2xl font-bold disabled:opacity-30 flex items-center gap-2"
-          >
-            <ChevronRight size={20} />
-            السابق
-          </button>
-
-          <div className="flex gap-2">
-            {scenes.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => { setCurrentScene(i); setShowSpeech(true); setSpeechIdx(0); }}
-                className={cn(
-                  "w-3 h-3 rounded-full transition-all",
-                  i === currentScene ? "bg-indigo-600 scale-125" : "bg-slate-300 hover:bg-slate-400"
-                )}
-              />
-            ))}
-          </div>
-
-          <button
-            onClick={goNext}
-            className="px-6 py-3 bg-indigo-600 text-white rounded-2xl font-bold flex items-center gap-2 shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all"
-          >
-            {currentScene === totalScenes - 1 ? 'إنهاء' : 'التالي'}
-            <ChevronLeft size={20} />
-          </button>
-        </div>
-      )}
+    <div className="w-full h-full min-h-[calc(100vh-140px)]">
+      <ClassroomViewer
+        classroomUrl={classroomUrl}
+        darkMode
+        embed
+        autoPlay
+        onComplete={onComplete}
+      />
     </div>
   );
 };
