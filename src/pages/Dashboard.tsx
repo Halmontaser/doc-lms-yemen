@@ -230,7 +230,7 @@ export const Dashboard: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 flex" dir="rtl">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex selection:bg-emerald-500/30 selection:text-emerald-200" dir="rtl">
       <GamificationOverlay />
       {/* Mobile Menu Overlay */}
       {isMobileMenuOpen && (
