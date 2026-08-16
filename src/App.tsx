@@ -14,8 +14,14 @@ function dismissHtmlSplash() {
   const el = document.getElementById('splash-preloader');
   if (el) {
     el.classList.add('fade-out');
-    setTimeout(() => el.remove(), 500);
+    setTimeout(() => el.remove(), 400);
   }
+}
+
+// Global safety fallback: force remove splash after 1.5s max even if auth is delayed
+if (typeof window !== 'undefined') {
+  setTimeout(() => dismissHtmlSplash(), 1200);
+  window.addEventListener('load', () => setTimeout(dismissHtmlSplash, 500));
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {

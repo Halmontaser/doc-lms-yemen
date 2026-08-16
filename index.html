@@ -139,6 +139,16 @@
     </div>
 
     <div id="root"></div>
+    <script>
+      // Fallback: auto dismiss splash preloader within 1.5s max
+      setTimeout(function() {
+        var el = document.getElementById('splash-preloader');
+        if (el) {
+          el.classList.add('fade-out');
+          setTimeout(function() { if (el && el.parentNode) el.parentNode.removeChild(el); }, 400);
+        }
+      }, 1500);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
