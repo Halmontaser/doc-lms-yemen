@@ -203,7 +203,7 @@ export const CourseListV2: React.FC = () => {
   return (
     <Routes>
       <Route path="/" element={
-        <div className="w-full min-h-[80vh] relative rounded-3xl overflow-hidden shadow-2xl" dir="rtl" style={{ background: 'radial-gradient(ellipse at 80% 0%, rgba(0,143,69,0.12), transparent 50%), radial-gradient(ellipse at 20% 100%, rgba(212,175,55,0.08), transparent 50%), #030712' }}>
+        <div className="w-full min-h-[80vh] relative rounded-3xl overflow-hidden shadow-2xl transition-colors duration-300" dir="rtl" style={{ background: 'var(--surface-primary)' }}>
           <div className="ambient-glow-1" /><div className="ambient-glow-2" />
 
           <main className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-8 relative z-10 space-y-4 sm:space-y-6">
