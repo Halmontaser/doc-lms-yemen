@@ -364,38 +364,30 @@ export const Dashboard: React.FC = () => {
       </aside>
     )}
 
-    {/* Main Content */}
+      {/* Main Content */}
       <main className="flex-1 overflow-y-auto w-full">
         {!isLearningMode && (
-          <header className="bg-[#1E90FF] p-4 md:p-6 flex items-center justify-between sticky top-0 z-30 shadow-md transition-all duration-300">
+          <header className="bg-slate-900/90 backdrop-blur-xl border-b border-white/10 p-4 md:p-5 flex items-center justify-between sticky top-0 z-30 shadow-2xl transition-all duration-300">
           <div className="flex items-center gap-3">
             <button 
-              className="md:hidden p-2 text-[#000080] hover:bg-white/20 rounded-xl transition-colors"
+              className="md:hidden p-2 text-slate-300 hover:text-white hover:bg-white/10 rounded-xl transition-colors"
               onClick={() => setIsMobileMenuOpen(true)}
             >
               <Menu className="w-6 h-6" />
             </button>
             {/* Title — right side */}
-            <h2 className="text-lg md:text-2xl font-black text-[#000080] truncate max-w-[150px] sm:max-w-xs md:max-w-none tracking-tight">
+            <h2 className="text-lg md:text-2xl font-black text-white truncate max-w-[150px] sm:max-w-xs md:max-w-none tracking-tight flex items-center gap-2">
               {activeTab === 'dashboard' ? `مرحباً بك، ${profile?.full_name?.split(' ')[0] || 'المستخدم'}!` : 
-                activeTab === 'courses' ? 'المواد الدراسية' :
-                activeTab === 'my-courses' ? 'موادي الدراسية' :
-                activeTab === 'progress' ? 'مستوى التقدم' :
-                activeTab === 'simulators' ? 'معامل افتراضية' :
-                activeTab === 'social' ? 'المركز الاجتماعي للطلاب' :
-                activeTab === 'study-party' ? 'جلسة المذاكرة والتحدي المشترك' :
-                activeTab === 'members' ? 'أعضاء المدرسة' :
-                activeTab === 'user-management' ? 'إدارة حسابات الطلاب' :
-                activeTab === 'children' ? 'إدارة الأبناء' :
-                activeTab === 'subscriptions' ? 'الاشتراكات والمدفوعات' :
-                activeTab === 'integrations' ? 'تكاملات النظام المتقدمة' :
-                activeTab === 'asset-sync' ? 'مزامنة السحابة الإلكترونية' :
-                activeTab === 'system-users' ? 'إدارة حسابات النظام' :
-                activeTab === 'settings' ? 'إعدادات الحساب الشخصي' :
-                activeTab === 'schools' ? 'الفروع والمدارس التعليمية' :
-                activeTab === 'school-settings' ? 'إعدادات الفرع التعليمي' :
-                activeTab === 'teacher-dashboard' ? 'لوحة تحكم المعلم' :
-                activeTab}
+               activeTab === 'courses-v2' ? 'المدرسة الرقمية الذكية' :
+               activeTab === 'courses' ? 'المناهج الدراسية' :
+               activeTab === 'deeptutor' ? 'المعلم الذكي DeepTutor' :
+               activeTab === 'members' ? 'أعضاء المدرسة' :
+               activeTab === 'progress' ? 'التقدم الدراسي' :
+               activeTab === 'study-party' ? 'جلسة المذاكرة والتحدي المشترك' :
+               activeTab === 'schools' ? 'إدارة المدارس' : 'لوحة التحكم'}
+              <span className="hidden sm:inline-block text-[9px] font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-mono">
+                SMART LMS
+              </span>
             </h2>
           </div>
 

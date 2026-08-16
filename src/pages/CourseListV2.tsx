@@ -207,6 +207,38 @@ export const CourseListV2: React.FC = () => {
           <div className="ambient-glow-1" /><div className="ambient-glow-2" />
 
           <main className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-8 relative z-10 space-y-4 sm:space-y-6">
+            {/* ═══ Smart Digital School Hero Showcase ═══ */}
+            <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-slate-900/90 via-slate-900/70 to-slate-950/90 border border-white/10 p-5 sm:p-7 shadow-2xl backdrop-blur-2xl">
+              <div className="absolute -top-24 -right-24 w-72 h-72 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
+              <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
+
+              <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div className="space-y-1.5">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold font-mono">
+                    <Sparkles size={13} className="text-emerald-300 animate-spin" />
+                    <span>المنصة الوطنية للتعليم التفاعلي الذكي</span>
+                  </div>
+                  <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-white leading-tight">
+                    المدرسة الرقمية الذكية <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400">Smart Digital School</span>
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
+                    استكشف المناهج الدراسية اليمنية المطورة المدمجة بالكتب التفاعلية، الفصول الافتراضية، ودروس المساعد الذكي DeepTutor.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3 self-stretch md:self-auto shrink-0">
+                  <div className="flex-1 md:flex-none p-3.5 bg-slate-950/60 rounded-2xl border border-white/10 text-center min-w-[100px]">
+                    <span className="block text-lg sm:text-2xl font-black text-emerald-400">{courses.length || 60}+</span>
+                    <span className="text-[10px] text-slate-400 font-bold">منهج دراسي</span>
+                  </div>
+                  <div className="flex-1 md:flex-none p-3.5 bg-slate-950/60 rounded-2xl border border-white/10 text-center min-w-[100px]">
+                    <span className="block text-lg sm:text-2xl font-black text-cyan-400">100%</span>
+                    <span className="text-[10px] text-slate-400 font-bold">تفاعلي بالذكاء الاصطناعي</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* ═══ App Bar: Search · Grade · Terms · Actions ═══ */}
             <div className="flex flex-col gap-3">
               {/* Single unified row: Search → Grade (middle) → Terms → Actions */}
