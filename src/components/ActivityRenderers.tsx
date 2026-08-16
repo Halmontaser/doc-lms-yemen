@@ -11,6 +11,7 @@ import {
   generateImageUrl, generatePageImageUrl, cleanUnitCode, cleanLessonCode
 } from '../lib/utils';
 import { OpenMAICClassroom } from './OpenMAICClassroom';
+import { supabase } from '../lib/supabase';
 
 export function EmptyState({ icon: Icon, message, color = "text-slate-400" }: { icon: any; message: string; color?: string }) {
   return (
@@ -700,24 +701,75 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (data?.lesson_name && (!data?.classrooms || data.classrooms.length === 0)) {
-      setLoading(true);
-      fetch('/classrooms.json')
-        .then(r => r.json())
-        .then(l => {
-          const m = l.find((c: any) => c.name && data.lesson_name && (c.name.includes(data.lesson_name!) || data.lesson_name!.includes(c.name)));
-          if (m) setMid(m.id);
-          setLoading(false);
-        })
-        .catch(() => setLoading(false));
+    let isMounted = true;
+
+    async function matchClassroom() {
+      // 1. Direct classroom ID from lesson data
+      if (data?.classroom_id || data?.classroom) {
+        if (isMounted) setMid(data.classroom_id || data.classroom);
+        return;
+      }
+
+      // 2. Query Supabase database for matching classroom by lesson_id or lesson_code
+      if (data?.lesson_id || data?.lesson_code || data?.lesson_name) {
+        try {
+          // Check by lesson_id
+          if (data.lesson_id) {
+            const { data: byLessonId } = await supabase
+              .from('classrooms')
+              .select('id, name, data')
+              .eq('lesson_id', data.lesson_id)
+              .maybeSingle();
+
+            if (byLessonId?.id && isMounted) {
+              setMid(byLessonId.id);
+              setLoading(false);
+              return;
+            }
+          }
+
+          // Check by lesson_code
+          if (data.lesson_code) {
+            const { data: byCode } = await supabase
+              .from('classrooms')
+              .select('id, name, data')
+              .eq('lesson_code', data.lesson_code)
+              .maybeSingle();
+
+            if (byCode?.id && isMounted) {
+              setMid(byCode.id);
+              setLoading(false);
+              return;
+            }
+          }
+        } catch (_err) {
+          // Fall through to classrooms.json index
+        }
+      }
+
+      // 3. Fallback to local /classrooms.json manifest
+      if (data?.lesson_name && (!data?.classrooms || data.classrooms.length === 0)) {
+        setLoading(true);
+        fetch('/classrooms.json')
+          .then(r => r.json())
+          .then(l => {
+            const m = l.find((c: any) => c.name && data.lesson_name && (c.name.includes(data.lesson_name!) || data.lesson_name!.includes(c.name)));
+            if (m && isMounted) setMid(m.id);
+            if (isMounted) setLoading(false);
+          })
+          .catch(() => { if (isMounted) setLoading(false); });
+      }
     }
-  }, [data.lesson_name]);
+
+    matchClassroom();
+    return () => { isMounted = false; };
+  }, [data?.lesson_id, data?.lesson_code, data?.lesson_name, data?.classroom_id]);
 
   if (loading) return <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 text-indigo-500 animate-spin" /></div>;
 
-  const list = data.classrooms || data.classroomsid || [];
+  const list = data.classrooms || data.classroomsid || (data.classroom_id ? [data.classroom_id] : []);
   const activeItem = list[selectedVersionIdx] || list[0];
-  const id = activeItem ? (typeof activeItem === 'string' ? activeItem : activeItem?.classroom_id) : mid;
+  const id = activeItem ? (typeof activeItem === 'string' ? activeItem : (activeItem?.classroom_id || activeItem?.id)) : mid;
   const baseUrl = customBuckets.classroom || '/api/classrooms';
   const url = generateClassroomUrl(activeItem || id, data, baseUrl) || (id ? `${baseUrl}/${id}/classroom.zip` : '');
 

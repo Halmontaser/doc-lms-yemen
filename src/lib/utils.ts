@@ -144,7 +144,8 @@ export function generateHtmlUrl(data: any, customBaseUrl?: string): string {
 }
 
 // Generate URL for Classroom Data (Clean structure: classrooms/{subject}/{unit}/{lesson}/{classId}/classdata.json)
-export function generateClassroomUrl(classroomItem: any, data: any, _baseClassroomUrl: string): string {
+export function generateClassroomUrl(classroomItem: any, data: any, customBaseUrl?: string): string {
+  const base = (customBaseUrl || R2_COURSES_BASE).replace(/\/$/, '');
   const classId = typeof classroomItem === 'string'
     ? classroomItem
     : (classroomItem?.classroom_id || classroomItem?.id);
@@ -152,11 +153,11 @@ export function generateClassroomUrl(classroomItem: any, data: any, _baseClassro
   if (classId && data?.subject_code) {
     const unit = cleanUnitCode(data.unit_code || data.unit_id);
     const lesson = cleanLessonCode(data.lesson_code || data.lesson_id);
-    return `${R2_COURSES_BASE}/classrooms/${data.subject_code}/${unit}/${lesson}/${classId}/classdata.json`;
+    return `${base}/classrooms/${data.subject_code}/${unit}/${lesson}/${classId}/classdata.json`;
   }
 
   if (classId) {
-    return `${R2_COURSES_BASE}/classrooms/${classId}/classdata.json`;
+    return `${base}/classrooms/${classId}/classdata.json`;
   }
 
   return "";

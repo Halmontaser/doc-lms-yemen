@@ -56,10 +56,18 @@ export const OpenMAICClassroom: React.FC<Props> = ({ classroomUrl, onComplete, c
       const s = dataContext?.subject_code;
       const u = dataContext?.unit_code ? cleanUnitCode(dataContext.unit_code) : '';
       const l = dataContext?.lesson_code ? cleanLessonCode(dataContext.lesson_code) : '';
-      const baseR2 = import.meta.env.VITE_R2_HTML_BUCKET_URL || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev';
+      const baseR2 = (import.meta.env.VITE_R2_HTML_BUCKET_URL || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev').replace(/\/$/, '');
+      const workerUrl = (import.meta.env.VITE_WORKER_URL || '').replace(/\/$/, '');
 
       if (s && u && l && resolvedId) {
-        // Candidates in R2
+        // Candidates in R2 & Worker
+        if (workerUrl) {
+          urlCandidates.push(`${workerUrl}/classroom/${s}/${u}/${l}/${resolvedId}/speechtext.json`);
+          urlCandidates.push(`${workerUrl}/classroom/${s}/${u}/${l}/${resolvedId}/classdata.json`);
+          urlCandidates.push(`${workerUrl}/classroom/${s}/${u}/${l}/${resolvedId}/classroom.zip`);
+        }
+        urlCandidates.push(`/classroom/${s}/${u}/${l}/${resolvedId}/speechtext.json`);
+        urlCandidates.push(`/classroom/${s}/${u}/${l}/${resolvedId}/classdata.json`);
         urlCandidates.push(`${baseR2}/classrooms/${s}/${u}/${l}/${resolvedId}/speechtext.json`);
         urlCandidates.push(`${baseR2}/classrooms/${s}/${u}/${l}/${resolvedId}/classdata.json`);
         urlCandidates.push(`${baseR2}/classrooms/${s}/${u}/${l}/${resolvedId}/export.json`);
