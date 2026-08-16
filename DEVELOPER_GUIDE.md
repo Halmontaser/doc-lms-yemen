@@ -123,3 +123,27 @@ if (nextLessonId) {
   goToNextChronologicalLesson();
 }
 ```
+
+---
+
+## Cloudflare Worker & R2 Bucket API Reference
+
+For full API and rendering details, consult [`LMS_RENDER_API_MANUAL.md`](./LMS_RENDER_API_MANUAL.md).
+
+### Cloudflare Worker Details
+- **Worker Project:** `lesson-viewer`
+- **Cloudflare Account ID:** `656055b2b0eea86b43dd2fd4853c100f` (`abduh-merzah`)
+- **Primary Endpoint:** `https://lesson-viewer.abduh-merzah.workers.dev`
+
+### R2 Storage Hierarchy
+| Bucket | Content | Key Standard |
+|---|---|---|
+| `coursesimages` | Textbook Scans & Covers | `{subject}/u{N}/l{M}/page-{P}-w{width}.webp` and `thumbnails/{subject}.webp` |
+| `courses` | HTML Lessons & Classrooms | `{subject}/u{N}l{M}.html` and `classrooms/{subject}/u{N}/l{M}/{id}/classdata.json` |
+| `courses` | TTS Audio & Transcripts | `classrooms/{subject}/u{N}/l{M}/{id}/speechtext.json` and `.../tts/*.mp3` |
+
+### Core Endpoints
+1. **Printed Pages Viewer:** `GET /printed-pages?subject={code}&unit={u}&lesson={l}&start={start}&end={end}`
+2. **Thumbnails API:** `GET /api/thumbnails` or `GET /thumbnails/{subject}.webp`
+3. **Classroom Bundle:** `GET /classroom/{subject}/{u}/{l}/{id}/classroom.zip` or `.../speechtext.json`
+4. **HTML Content:** `GET /html/{subject}/{lesson}.html` or via direct `srcDoc` in [`HtmlViewer`](./src/components/ActivityRenderers.tsx).
