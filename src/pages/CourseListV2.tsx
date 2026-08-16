@@ -290,7 +290,7 @@ export const CourseListV2: React.FC = () => {
                                   key={gNum}
                                   disabled={count === 0}
                                   onClick={() => {
-                                    setSelectedGrade(isActive ? 'all' : gNum.toString());
+                                    setSelectedGrade(gNum.toString());
                                     setGradeDropdownOpen(false);
                                   }}
                                   className={`min-h-[38px] rounded-xl text-xs font-bold transition-all flex flex-col items-center justify-center gap-0.5 border ${

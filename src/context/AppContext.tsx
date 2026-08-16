@@ -58,9 +58,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('activeTerm', term);
   }, []);
 
-  // Grade filter state
+  // Grade filter state (Default to single grade '10' rather than mixing all grades)
   const [selectedGrade, setSelectedGradeState] = useState<string>(() => {
-    return localStorage.getItem('selectedGrade') || 'all';
+    const saved = localStorage.getItem('selectedGrade');
+    return (saved && saved !== 'all') ? saved : '10';
   });
   const setSelectedGrade = useCallback((g: string) => {
     setSelectedGradeState(g);
