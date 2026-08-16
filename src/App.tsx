@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { AppProvider } from './context/AppContext';
 import { AuthPage } from './pages/AuthPage';
 import { Dashboard } from './pages/Dashboard';
 import { AcceptInvite } from './pages/AcceptInvite';
@@ -85,8 +86,10 @@ export default function App() {
     <ErrorBoundary>
       <BrowserRouter>
         <AuthProvider>
-          <AppContent />
-          <GamificationOverlay />
+          <AppProvider>
+            <AppContent />
+            <GamificationOverlay />
+          </AppProvider>
         </AuthProvider>
       </BrowserRouter>
     </ErrorBoundary>
