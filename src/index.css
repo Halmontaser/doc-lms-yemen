@@ -182,11 +182,54 @@ html.light .bg-white\/20 {
 /* Modal and popover light styling */
 html.light [role="dialog"],
 html.light .modal-container,
-html.light .fixed.inset-0 + div.bg-slate-900 {
+html.light .fixed.inset-0 + div.bg-slate-900,
+html.light div[class*="bg-slate-900/95"],
+html.light div[class*="bg-slate-900/90"] {
   background-color: #ffffff !important;
   color: #0f172a !important;
   border-color: #e2e8f0 !important;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15) !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.12) !important;
+}
+
+/* CourseViewer and Lesson Activity Viewer light mode polish */
+html.light .bg-\[\#030712\],
+html.light div[class*="bg-[#030712]"] {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+html.light div[class*="bg-slate-950/60"],
+html.light div[class*="bg-slate-900/50"],
+html.light div[class*="bg-slate-900/80"],
+html.light div[class*="bg-slate-900/40"],
+html.light div[class*="bg-slate-800/60"] {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+}
+
+html.light .text-cyan-300,
+html.light .text-cyan-400 {
+  color: #0284c7 !important;
+}
+
+html.light .text-emerald-300,
+html.light .text-emerald-400 {
+  color: #059669 !important;
+}
+
+html.light .bg-cyan-950\/60,
+html.light .bg-cyan-950\/80 {
+  background-color: #e0f2fe !important;
+  border-color: #bae6fd !important;
+  color: #0369a1 !important;
+}
+
+html.light .bg-emerald-950\/60,
+html.light .bg-emerald-950\/80 {
+  background-color: #d1fae5 !important;
+  border-color: #a7f3d0 !important;
+  color: #065f46 !important;
 }
 
 /* ─── Global Typography ─── */
