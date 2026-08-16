@@ -47,10 +47,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('userRole', role);
   }, []);
 
-  // Term Toggle state ('1' | '2' | 'all')
+  // Term Toggle state ('1' | '2')
   const [activeTerm, setActiveTermState] = useState<'1' | '2' | 'all'>(() => {
     const saved = localStorage.getItem('activeTerm');
-    return (saved === '1' || saved === '2' || saved === 'all') ? (saved as '1' | '2' | 'all') : 'all';
+    return (saved === '1' || saved === '2') ? (saved as '1' | '2') : '1';
   });
 
   const setActiveTerm = useCallback((term: '1' | '2' | 'all') => {

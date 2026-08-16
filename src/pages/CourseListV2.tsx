@@ -317,23 +317,13 @@ export const CourseListV2: React.FC = () => {
                   </AnimatePresence>
                 </div>
 
-                {/* Term toggles — unified emerald segmented control with 'all' support */}
+                {/* Term toggles — binary selection between Term 1 and Term 2 */}
                 <div className="flex items-center rounded-2xl bg-slate-900/60 border border-white/10 p-1 backdrop-blur-md">
-                  <button
-                    onClick={() => setSelectedTerm('all')}
-                    className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                      selectedTerm === 'all'
-                        ? 'bg-emerald-500/25 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.25)]'
-                        : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
-                    }`}
-                  >
-                    الكل 🌐
-                  </button>
                   <button
                     onClick={() => setSelectedTerm('1')}
                     className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
                       selectedTerm === '1'
-                        ? 'bg-emerald-500/25 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.25)]'
+                        ? 'bg-emerald-500/25 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.25)] border border-emerald-400/30'
                         : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
                     }`}
                   >
@@ -343,7 +333,7 @@ export const CourseListV2: React.FC = () => {
                     onClick={() => setSelectedTerm('2')}
                     className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
                       selectedTerm === '2'
-                        ? 'bg-emerald-500/25 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.25)]'
+                        ? 'bg-emerald-500/25 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.25)] border border-emerald-400/30'
                         : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
                     }`}
                   >
