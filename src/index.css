@@ -94,7 +94,8 @@ html.light, [data-theme="light"] {
 /* Light mode dynamic surface mappings */
 html.light body,
 html.light #root,
-html.light .min-h-screen.bg-slate-950 {
+html.light .min-h-screen.bg-slate-950,
+html.light [data-theme="light"] {
   background-color: #f8fafc !important;
   color: #0f172a !important;
 }
@@ -103,12 +104,14 @@ html.light aside.bg-slate-950,
 html.light aside {
   background-color: #ffffff !important;
   border-color: #e2e8f0 !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03) !important;
 }
 
 html.light header.bg-slate-900\/90,
 html.light header {
-  background-color: rgba(255, 255, 255, 0.92) !important;
+  background-color: rgba(255, 255, 255, 0.95) !important;
   border-color: #e2e8f0 !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04) !important;
 }
 
 html.light header h2,
@@ -121,10 +124,33 @@ html.light .bg-slate-950,
 html.light .bg-slate-900\/90,
 html.light .bg-slate-900\/60,
 html.light .bg-slate-950\/60,
-html.light .bg-slate-950\/50 {
+html.light .bg-slate-950\/50,
+html.light .glass-surface {
   background-color: #ffffff !important;
   border-color: #e2e8f0 !important;
   color: #0f172a !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Light mode cards and hero showcase */
+html.light .bg-gradient-to-b.from-slate-900\/40,
+html.light .bg-gradient-to-r.from-slate-900\/90 {
+  background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%) !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06) !important;
+}
+
+html.light input[type="text"],
+html.light input[type="search"],
+html.light select,
+html.light textarea {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.light input::placeholder {
+  color: #94a3b8 !important;
 }
 
 html.light .text-white,
@@ -139,8 +165,28 @@ html.light .text-slate-400 {
 }
 
 html.light .border-white\/10,
+html.light .border-white\/20,
 html.light .border-white\/5 {
   border-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+html.light .bg-white\/10,
+html.light .bg-white\/5 {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+}
+
+html.light .bg-white\/20 {
+  background-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Modal and popover light styling */
+html.light [role="dialog"],
+html.light .modal-container,
+html.light .fixed.inset-0 + div.bg-slate-900 {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15) !important;
 }
 
 /* ─── Global Typography ─── */
