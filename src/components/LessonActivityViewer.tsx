@@ -39,6 +39,8 @@ export interface LessonActivityData {
   challenges?: any[];
   test?: any;
   classrooms?: any[];
+  classroom?: any;
+  classroom_id?: string;
 }
 
 type Phase = 'learn' | 'practice' | 'apply';
@@ -74,8 +76,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
 
   // Activity availability
   const hasPrinted = !!((data?.start_page && data?.end_page) || (data?.subject_code && data?.unit_code && data?.lesson_code));
-  const hasHtmlFile = !!(data?.html_file_enabled || data?.lesson_html || data?.htmlfolder || (data?.subject_code && data?.unit_code && data?.lesson_code));
-  const hasHtmlView = !!(data?.html_view_enabled || data?.lesson_html || data?.htmlfolder || (data?.subject_code && data?.unit_code && data?.lesson_code));
+  const hasHtml = !!(data?.lesson_html || data?.htmlfolder || data?.html_file_enabled || data?.html_view_enabled || (data?.subject_code && data?.unit_code && data?.lesson_code));
   const hasContent = !!(data?.content_pages && data.content_pages.length > 0);
   const hasVideos = !!(data?.youtube_resources && data.youtube_resources.length > 0);
   const hasGeneratedVideo = !!data?.generated_video;
@@ -87,7 +88,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
   const hasQuestions = !!(data?.questions && data.questions.length > 0);
   const hasChallenges = !!(data?.challenges && data.challenges.length > 0);
   const hasTest = !!data?.test;
-  const hasClassrooms = !!((data?.classrooms && data.classrooms.length > 0) || (data?.classroomsid && data.classroomsid.length > 0) || (data?.subject_code && data?.unit_code && data?.lesson_code) || data?.lesson_name);
+  const hasClassrooms = !!((data?.classrooms && data.classrooms.length > 0) || (data?.classroomsid && data.classroomsid.length > 0) || data?.classroom_id || data?.classroom);
 
   const phases = [
     {
@@ -99,14 +100,13 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
       borderColor: 'border-emerald-400/40',
       textColor: 'text-emerald-400',
       activities: [
-        { id: 'printed', label: 'صفحات الكتاب', icon: BookOpen, color: 'emerald', available: hasPrinted },
-        { id: 'html_file', label: 'كتاب تفاعلي HTML', icon: MonitorPlay, color: 'sky', available: hasHtmlFile },
-        { id: 'html_view', label: 'عرض تفاعلي شامل', icon: Wand2, color: 'cyan', available: hasHtmlView },
+        { id: 'printed', label: 'صفحات الكتاب المطبوع', icon: BookOpen, color: 'emerald', available: hasPrinted },
+        { id: 'html_file', label: 'الدرس التفاعلي HTML', icon: MonitorPlay, color: 'sky', available: hasHtml },
         { id: 'content', label: 'المستندات والمعارض', icon: FileText, color: 'emerald', available: hasContent },
         { id: 'videos', label: 'فيديوهات شروحات', icon: Video, color: 'rose', available: hasVideos },
         { id: 'generated_video', label: 'فيديو توليدي AI', icon: Sparkles, color: 'purple', available: hasGeneratedVideo },
         { id: 'slides', label: 'الشرائح والعروض', icon: Presentation, color: 'indigo', available: hasSlides },
-      ].filter(a => a.available),
+      ],
     },
     {
       id: 'practice' as Phase,
@@ -121,7 +121,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
         { id: 'edu_games', label: 'الألعاب التعليمية', icon: Dices, color: 'purple', available: hasGames },
         { id: 'simulations', label: 'المحاكاة والتجارب', icon: Cpu, color: 'cyan', available: hasSimulations },
         { id: 'practices', label: 'التمارين والأنشطة', icon: PenTool, color: 'emerald', available: hasPractices },
-      ].filter(a => a.available),
+      ],
     },
     {
       id: 'apply' as Phase,
@@ -136,9 +136,9 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
         { id: 'challenges', label: 'تحديات تنافسية', icon: Award, color: 'amber', available: hasChallenges },
         { id: 'test', label: 'الاختبار التقييمي', icon: Star, color: 'rose', available: hasTest },
         { id: 'classrooms', label: 'الفصول الذكية OpenMAIC', icon: Users, color: 'emerald', available: hasClassrooms },
-      ].filter(a => a.available),
+      ],
     },
-  ].filter(p => p.activities.length > 0);
+  ];
 
   const currentPhase = phases.find(p => p.id === activePhase) || phases[0];
   const recommendedActivityId = isAdaptiveMode ? (currentPhase?.activities[0]?.id || null) : null;
@@ -247,9 +247,10 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 pb-10" dir="rtl">
           {currentPhase?.activities.map((act) => {
             const ActIcon = act.icon;
+            const isAvailable = act.available;
             const iv = !!visitedActivities[`${data.lesson_code}_${act.id}`];
             const vv = getViewCount(act.id);
-            const isRec = isAdaptiveMode && recommendedActivityId === act.id;
+            const isRec = isAdaptiveMode && recommendedActivityId === act.id && isAvailable;
 
             const clr: Record<string, any> = {
               emerald: { bg: 'from-emerald-500/25 via-emerald-600/10 to-transparent', icon: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30', glow: 'from-emerald-400/40', ring: 'ring-emerald-500/30', text: 'group-hover:text-emerald-300' },
@@ -267,26 +268,39 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
             return (
               <motion.div
                 key={act.id}
-                whileHover={{ y: -6, scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+                whileHover={isAvailable ? { y: -6, scale: 1.05 } : {}}
+                whileTap={isAvailable ? { scale: 0.95 } : {}}
                 onClick={() => {
+                  if (!isAvailable) return;
                   if (data.lesson_code) markActivityVisited(data.lesson_code, act.id);
                   setActiveActivity(act.id as ActivityType);
                   setIsActivityModalOpen(true);
                 }}
-                className={`group relative cursor-pointer flex flex-col items-center gap-2.5 p-4 sm:p-5 rounded-[2rem] transition-all duration-300 bg-gradient-to-b ${cc.bg} border border-white/10 hover:border-white/20 shadow-xl hover:shadow-2xl hover:shadow-black/50 ring-1 ring-inset ${cc.ring} ${isBig ? 'col-span-full max-w-md mx-auto sm:p-6' : ''}`}
+                className={`group relative flex flex-col items-center gap-2.5 p-4 sm:p-5 rounded-[2rem] transition-all duration-300 ${isBig ? 'col-span-full max-w-md mx-auto sm:p-6' : ''} ${
+                  isAvailable
+                    ? `cursor-pointer bg-gradient-to-b ${cc.bg} border border-white/10 hover:border-white/20 shadow-xl hover:shadow-2xl hover:shadow-black/50 ring-1 ring-inset ${cc.ring}`
+                    : 'cursor-not-allowed bg-slate-900/40 border border-white/5 opacity-40 grayscale-[40%]'
+                }`}
               >
-                <div className={`absolute top-0 right-0 ${isBig ? 'w-32 h-32' : 'w-20 h-20'} bg-gradient-to-br ${cc.glow} to-transparent rounded-full blur-2xl pointer-events-none opacity-30 group-hover:opacity-70 transition-opacity`} />
+                {isAvailable && (
+                  <div className={`absolute top-0 right-0 ${isBig ? 'w-32 h-32' : 'w-20 h-20'} bg-gradient-to-br ${cc.glow} to-transparent rounded-full blur-2xl pointer-events-none opacity-30 group-hover:opacity-70 transition-opacity`} />
+                )}
                 
-                <div className={`relative z-10 rounded-2xl flex items-center justify-center border transition-all duration-300 group-hover:scale-110 shadow-lg ${cc.icon} ${isBig ? 'w-16 h-16 sm:w-20 sm:h-20' : 'w-12 h-12 sm:w-14 sm:h-14'}`}>
+                <div className={`relative z-10 rounded-2xl flex items-center justify-center border transition-all duration-300 shadow-lg ${isBig ? 'w-16 h-16 sm:w-20 sm:h-20' : 'w-12 h-12 sm:w-14 sm:h-14'} ${
+                  isAvailable ? `${cc.icon} group-hover:scale-110` : 'bg-slate-800/80 text-slate-500 border-white/5'
+                }`}>
                   <ActIcon size={isBig ? 32 : 24} strokeWidth={2.2} />
                 </div>
 
-                <h4 className={`relative z-10 font-black text-white text-center leading-tight transition-colors ${cc.text} ${isBig ? 'text-base sm:text-lg' : 'text-xs sm:text-sm'}`}>{act.label}</h4>
+                <h4 className={`relative z-10 font-black text-center leading-tight transition-colors ${isBig ? 'text-base sm:text-lg' : 'text-xs sm:text-sm'} ${
+                  isAvailable ? `text-white ${cc.text}` : 'text-slate-500'
+                }`}>
+                  {act.label}
+                </h4>
 
-                <div className="relative z-10 flex items-center gap-1.5 text-[10px] text-slate-400 font-bold bg-slate-900/60 px-2 py-0.5 rounded-full border border-white/5">
-                  <Eye size={11} className="text-cyan-400" />
-                  <span>{vv} مشاهدة</span>
+                <div className="relative z-10 flex items-center gap-1.5 text-[10px] font-bold bg-slate-900/60 px-2 py-0.5 rounded-full border border-white/5 text-slate-400">
+                  <Eye size={11} className={isAvailable ? 'text-cyan-400' : 'text-slate-600'} />
+                  <span>{isAvailable ? `${vv} مشاهدة` : 'غير متوفر'}</span>
                 </div>
 
                 <div className="relative z-10 flex gap-1.5 flex-wrap justify-center mt-0.5">
@@ -295,9 +309,15 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                       <Sparkles size={8} className="animate-spin" /> موصى به
                     </span>
                   )}
-                  <span className={`text-[8px] font-black px-2 py-0.5 rounded-full border ${iv ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300' : 'bg-slate-800 border-white/10 text-slate-400'}`}>
-                    {iv ? '✓ تم الحل' : '✨ جديد'}
-                  </span>
+                  {isAvailable ? (
+                    <span className={`text-[8px] font-black px-2 py-0.5 rounded-full border ${iv ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300' : 'bg-slate-800 border-white/10 text-slate-400'}`}>
+                      {iv ? '✓ تم الحل' : '✨ متاح'}
+                    </span>
+                  ) : (
+                    <span className="text-[8px] font-bold px-2 py-0.5 rounded-full bg-slate-800/80 border border-white/5 text-slate-500">
+                      قريباً
+                    </span>
+                  )}
                 </div>
               </motion.div>
             );

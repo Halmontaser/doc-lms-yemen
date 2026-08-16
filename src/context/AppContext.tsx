@@ -14,6 +14,8 @@ interface AppState {
   setSelectedStage: (stage: string) => void;
   selectedSubject: string;
   setSelectedSubject: (subject: string) => void;
+  searchTerm: string;
+  setSearchTerm: (term: string) => void;
   userXp: number;
   userStreak: number;
   visitedActivities: Record<string, boolean>;
@@ -29,7 +31,7 @@ const VISITED_KEY = 'visited_activities';
 const AppContext = createContext<AppState | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
 
   // Role
   const [userRole, setUserRoleState] = useState<'student' | 'teacher'>(() => {
@@ -45,7 +47,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Term Toggle state ('1' | '2' | 'all')
   const [activeTerm, setActiveTermState] = useState<'1' | '2' | 'all'>(() => {
     const saved = localStorage.getItem('activeTerm');
-    return (saved === '1' || saved === '2' || saved === 'all') ? saved : 'all';
+    return (saved === '1' || saved === '2' || saved === 'all') ? (saved as '1' | '2' | 'all') : 'all';
   });
 
   const setActiveTerm = useCallback((term: '1' | '2' | 'all') => {
@@ -53,48 +55,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('activeTerm', term);
   }, []);
 
-  // Global Filter States (Grade, Stage, Subject)
+  // Grade filter state
   const [selectedGrade, setSelectedGradeState] = useState<string>(() => {
     return localStorage.getItem('selectedGrade') || 'all';
   });
+  const setSelectedGrade = useCallback((g: string) => {
+    setSelectedGradeState(g);
+    localStorage.setItem('selectedGrade', g);
+  }, []);
 
+  // Stage filter state
   const [selectedStage, setSelectedStageState] = useState<string>(() => {
     return localStorage.getItem('selectedStage') || 'all';
   });
+  const setSelectedStage = useCallback((s: string) => {
+    setSelectedStageState(s);
+    localStorage.setItem('selectedStage', s);
+  }, []);
 
+  // Subject filter state
   const [selectedSubject, setSelectedSubjectState] = useState<string>(() => {
     return localStorage.getItem('selectedSubject') || 'all';
   });
-
-  // Sync user profile grade to filter state automatically
-  useEffect(() => {
-    if (profile?.grade) {
-      const userGradeStr = String(profile.grade);
-      setSelectedGradeState(userGradeStr);
-      localStorage.setItem('selectedGrade', userGradeStr);
-    }
-  }, [profile?.grade]);
-
-  const setSelectedGrade = useCallback((grade: string) => {
-    setSelectedGradeState(grade);
-    localStorage.setItem('selectedGrade', grade);
-    if (user?.id) {
-      // Save grade to profile in Supabase if valid number
-      const num = parseInt(grade, 10);
-      if (!isNaN(num)) {
-        supabase.from('profiles').update({ grade: num }).eq('id', user.id).then();
-      }
-    }
-  }, [user?.id]);
-
-  const setSelectedStage = useCallback((stage: string) => {
-    setSelectedStageState(stage);
-    localStorage.setItem('selectedStage', stage);
+  const setSelectedSubject = useCallback((sub: string) => {
+    setSelectedSubjectState(sub);
+    localStorage.setItem('selectedSubject', sub);
   }, []);
 
-  const setSelectedSubject = useCallback((subject: string) => {
-    setSelectedSubjectState(subject);
-    localStorage.setItem('selectedSubject', subject);
+  // Search keyword state
+  const [searchTerm, setSearchTermState] = useState<string>(() => {
+    return localStorage.getItem('searchTerm') || '';
+  });
+  const setSearchTerm = useCallback((st: string) => {
+    setSearchTermState(st);
+    localStorage.setItem('searchTerm', st);
   }, []);
 
   // XP & Streak
@@ -161,6 +155,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     selectedGrade, setSelectedGrade,
     selectedStage, setSelectedStage,
     selectedSubject, setSelectedSubject,
+    searchTerm, setSearchTerm,
     userXp, userStreak,
     visitedActivities, markActivityVisited, getActivityVisited, getLessonMastery, getViewCount
   };
@@ -179,6 +174,8 @@ const defaultAppState: AppState = {
   setSelectedStage: () => {},
   selectedSubject: 'all',
   setSelectedSubject: () => {},
+  searchTerm: '',
+  setSearchTerm: () => {},
   userXp: 0,
   userStreak: 0,
   visitedActivities: {},
