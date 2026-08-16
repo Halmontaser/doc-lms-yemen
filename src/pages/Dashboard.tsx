@@ -253,7 +253,7 @@ export const Dashboard: React.FC = () => {
         <div className="p-6 border-b border-slate-900 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img src="/logo.svg" alt="Logo" className="w-9 h-9 object-contain filter drop-shadow-[0_0_12px_rgba(14,165,233,0.35)]" />
-            <span className="font-black text-[13px] text-white leading-tight">المنهج التفاعلي الذكي</span>
+            <span className="font-black text-[13px] text-white leading-tight">المدرسة الرقمية الذكية</span>
           </div>
           <button 
             className="md:hidden text-slate-400 hover:bg-white/5 hover:text-white p-2 rounded-lg transition-colors"
