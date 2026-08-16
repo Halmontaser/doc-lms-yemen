@@ -191,45 +191,134 @@ html.light div[class*="bg-slate-900/90"] {
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.12) !important;
 }
 
-/* CourseViewer and Lesson Activity Viewer light mode polish */
-html.light .bg-\[\#030712\],
-html.light div[class*="bg-[#030712]"] {
-  background-color: #f8fafc !important;
+/* CourseList & CourseViewer Ultra-Crisp Light Mode */
+html.light .glass-surface,
+html.light .course-card-surface {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04) !important;
+}
+
+html.light .course-card-surface:hover,
+html.light .glass-surface:hover {
+  border-color: #0284c7 !important;
+  box-shadow: 0 12px 30px -4px rgba(2, 132, 199, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.06) !important;
+}
+
+html.light h1,
+html.light h2,
+html.light h3,
+html.light .course-title {
   color: #0f172a !important;
+  font-weight: 800 !important;
 }
 
-html.light div[class*="bg-slate-950/60"],
-html.light div[class*="bg-slate-900/50"],
-html.light div[class*="bg-slate-900/80"],
-html.light div[class*="bg-slate-900/40"],
-html.light div[class*="bg-slate-800/60"] {
-  background-color: #ffffff !important;
-  border-color: #e2e8f0 !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+html.light p,
+html.light span.text-slate-400,
+html.light span.text-slate-500 {
+  color: #475569 !important;
 }
 
-html.light .text-cyan-300,
-html.light .text-cyan-400 {
-  color: #0284c7 !important;
+/* Light mode stat pills and metadata tags */
+html.light .bg-slate-900\/50,
+html.light .bg-slate-900\/80,
+html.light .bg-slate-950\/60 {
+  background: #f1f5f9 !important;
+  border: 1px solid #e2e8f0 !important;
 }
 
-html.light .text-emerald-300,
-html.light .text-emerald-400 {
-  color: #059669 !important;
+html.light .bg-slate-900\/50 span,
+html.light .bg-slate-900\/80 span,
+html.light .bg-slate-950\/60 span {
+  color: #1e293b !important;
+  font-weight: 700 !important;
 }
 
-html.light .bg-cyan-950\/60,
-html.light .bg-cyan-950\/80 {
-  background-color: #e0f2fe !important;
+/* Bright, vibrant subject and feature badges in light mode */
+html.light .bg-indigo-500\/10 {
+  background-color: #e0e7ff !important;
+  border-color: #c7d2fe !important;
+  color: #4338ca !important;
+}
+
+html.light .bg-emerald-500\/10,
+html.light .bg-emerald-500\/20,
+html.light .bg-emerald-500\/25 {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+  color: #065f46 !important;
+}
+
+html.light .bg-amber-500\/10,
+html.light .bg-amber-500\/20 {
+  background-color: #fffbeb !important;
+  border-color: #fde68a !important;
+  color: #92400e !important;
+}
+
+html.light .bg-purple-500\/10,
+html.light .bg-purple-500\/15,
+html.light .bg-purple-500\/20 {
+  background-color: #faf5ff !important;
+  border-color: #e9d5ff !important;
+  color: #6b21a8 !important;
+}
+
+html.light .bg-sky-500\/15,
+html.light .bg-sky-500\/25 {
+  background-color: #f0f9ff !important;
   border-color: #bae6fd !important;
   color: #0369a1 !important;
 }
 
-html.light .bg-emerald-950\/60,
-html.light .bg-emerald-950\/80 {
-  background-color: #d1fae5 !important;
-  border-color: #a7f3d0 !important;
-  color: #065f46 !important;
+/* Filter controls and segmented buttons */
+html.light .rounded-2xl.bg-slate-900\/60,
+html.light .rounded-2xl.bg-slate-800\/60 {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.light .rounded-2xl.bg-slate-900\/60 button,
+html.light .rounded-2xl.bg-slate-800\/60 button {
+  color: #334155 !important;
+}
+
+html.light .rounded-2xl.bg-slate-900\/60 button:hover,
+html.light .rounded-2xl.bg-slate-800\/60 button:hover {
+  color: #0f172a !important;
+  background-color: #e2e8f0 !important;
+}
+
+/* Active Term Buttons in Light Mode */
+html.light .bg-emerald-500\/25.text-emerald-300 {
+  background-color: #059669 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25) !important;
+  border-color: #047857 !important;
+}
+
+/* Active Grade Button in Light Mode */
+html.light .bg-sky-500\/25.text-sky-300 {
+  background-color: #0284c7 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25) !important;
+  border-color: #0369a1 !important;
+}
+
+/* CourseViewer Toolbar and Activity Tabs in Light Mode */
+html.light .border-b.border-white\/5,
+html.light .border-t.border-white\/5 {
+  border-color: #e2e8f0 !important;
+}
+
+html.light .bg-slate-900\/50.backdrop-blur-md,
+html.light .bg-slate-900\/95.backdrop-blur-2xl {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  border-color: #e2e8f0 !important;
+}
+
+html.light .text-slate-300 {
+  color: #334155 !important;
 }
 
 /* ─── Global Typography ─── */
