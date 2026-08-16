@@ -45,10 +45,14 @@
   --font-arabic: 'Tajawal', 'Inter', system-ui, -apple-system, sans-serif;
   --font-latin: 'Inter', system-ui, -apple-system, sans-serif;
 
-  /* Surfaces — Luxury Dark Glassmorphism */
+  /* Dark Theme (Default) */
   --surface-primary: #030712;
   --surface-secondary: #0b1329;
   --surface-card: rgba(15, 23, 42, 0.75);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --header-bg: rgba(15, 23, 42, 0.90);
 
   /* Shadows */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -64,6 +68,29 @@
   --radius-xl: 2rem;
 }
 
+/* Light / Normal Mode overrides */
+html.light, [data-theme="light"] {
+  --color-surface-base: #f8fafc;
+  --color-surface-1: #ffffff;
+  --color-surface-2: #f1f5f9;
+  --color-surface-3: #e2e8f0;
+  --color-surface-elevated: rgba(255, 255, 255, 0.95);
+  
+  --surface-primary: #f8fafc;
+  --surface-secondary: #f1f5f9;
+  --surface-card: rgba(255, 255, 255, 0.9);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --border-subtle: rgba(0, 0, 0, 0.08);
+  --header-bg: rgba(255, 255, 255, 0.92);
+  
+  --shadow-sm: 0 1px 2px rgba(0, 1, 52, 0.04);
+  --shadow-md: 0 4px 12px rgba(0, 1, 52, 0.06);
+  --shadow-lg: 0 8px 30px rgba(0, 1, 52, 0.08);
+  --shadow-xl: 0 20px 60px rgba(0, 1, 52, 0.12);
+  --shadow-glow: 0 0 40px rgba(14, 165, 233, 0.12);
+}
+
 /* ─── Global Typography ─── */
 html {
   font-family: var(--font-arabic);
@@ -76,9 +103,10 @@ html {
 body {
   font-family: var(--font-arabic);
   background: var(--surface-primary);
-  color: #f1f5f9;
+  color: var(--text-primary);
   overflow-x: hidden;
   line-height: 1.7;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 /* Arabic text optimization — better rendering on mobile */

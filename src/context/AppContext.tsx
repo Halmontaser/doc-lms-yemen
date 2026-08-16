@@ -16,6 +16,9 @@ interface AppState {
   setSelectedSubject: (subject: string) => void;
   searchTerm: string;
   setSearchTerm: (term: string) => void;
+  themeMode: 'dark' | 'light';
+  setThemeMode: (mode: 'dark' | 'light') => void;
+  toggleTheme: () => void;
   userXp: number;
   userStreak: number;
   visitedActivities: Record<string, boolean>;
@@ -91,6 +94,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('searchTerm', st);
   }, []);
 
+  // Theme mode ('dark' | 'light')
+  const [themeMode, setThemeModeState] = useState<'dark' | 'light'>(() => {
+    const saved = localStorage.getItem('themeMode');
+    return (saved === 'light' || saved === 'dark') ? (saved as 'dark' | 'light') : 'dark';
+  });
+
+  const setThemeMode = useCallback((mode: 'dark' | 'light') => {
+    setThemeModeState(mode);
+    localStorage.setItem('themeMode', mode);
+    if (mode === 'light') {
+      document.documentElement.classList.add('light');
+      document.documentElement.classList.remove('dark');
+      document.documentElement.setAttribute('data-theme', 'light');
+    } else {
+      document.documentElement.classList.add('dark');
+      document.documentElement.classList.remove('light');
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setThemeMode(themeMode === 'dark' ? 'light' : 'dark');
+  }, [themeMode, setThemeMode]);
+
+  // Sync theme mode on mount
+  useEffect(() => {
+    setThemeMode(themeMode);
+  }, []);
+
   // XP & Streak
   const [userXp, setUserXp] = useState(0);
   const [userStreak, setUserStreak] = useState(0);
@@ -156,6 +188,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     selectedStage, setSelectedStage,
     selectedSubject, setSelectedSubject,
     searchTerm, setSearchTerm,
+    themeMode, setThemeMode, toggleTheme,
     userXp, userStreak,
     visitedActivities, markActivityVisited, getActivityVisited, getLessonMastery, getViewCount
   };
@@ -176,6 +209,9 @@ const defaultAppState: AppState = {
   setSelectedSubject: () => {},
   searchTerm: '',
   setSearchTerm: () => {},
+  themeMode: 'dark',
+  setThemeMode: () => {},
+  toggleTheme: () => {},
   userXp: 0,
   userStreak: 0,
   visitedActivities: {},

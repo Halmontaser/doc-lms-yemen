@@ -26,10 +26,13 @@ import {
   Info,
   Play,
   ClipboardCheck,
-  Sparkles
+  Sparkles,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation, Routes, Route, Navigate } from 'react-router-dom';
+import { useAppContext } from '../context/AppContext';
 import { CourseList } from '../components/CourseList';
 import { CourseListV2 } from './CourseListV2';
 import { DeepTutorPage } from './DeepTutorPage';
@@ -75,6 +78,7 @@ const ClassroomTest: React.FC = () => {
 
 export const Dashboard: React.FC = () => {
   const { profile, activeTenant, memberships, setActiveTenant, signOut } = useAuth();
+  const { themeMode, toggleTheme } = useAppContext();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -458,8 +462,17 @@ export const Dashboard: React.FC = () => {
               </AnimatePresence>
             </div>
 
+            {/* Theme Mode Toggle Button (Dark / Normal) */}
+            <button
+              onClick={toggleTheme}
+              className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-amber-300 hover:text-white flex items-center justify-center transition-all duration-300 shadow-sm"
+              title={themeMode === 'dark' ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي الفاخر'}
+            >
+              {themeMode === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-cyan-400" />}
+            </button>
+
             {/* Notification */}
-            <div className="p-1 text-[#000080]">
+            <div className="p-1 text-slate-300">
               <NotificationSystem />
             </div>
 
