@@ -187,11 +187,11 @@ export const CourseListV2: React.FC = () => {
 
   const resetFilters = () => {
     setSearch(''); setSelectedStage('all');
-    setSelectedGrade('all'); setSelectedSubject('all');
-    setSelectedTerm('all');
+    setSelectedGrade('10'); setSelectedSubject('all');
+    setSelectedTerm('1');
   };
 
-  const hasActiveFilters = selectedStage !== 'all' || selectedGrade !== 'all' || selectedSubject !== 'all' || selectedTerm !== 'all' || search.trim() !== '';
+  const hasActiveFilters = selectedStage !== 'all' || selectedGrade !== '10' || selectedSubject !== 'all' || selectedTerm !== '1' || search.trim() !== '';
 
   const exportCSV = () => {
     const bom = '\uFEFF';
@@ -252,16 +252,16 @@ export const CourseListV2: React.FC = () => {
                   {search && <button onClick={() => setSearch('')} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"><X size={16} /></button>}
                 </div>
 
-                {/* Grade selector — in the middle, always shows a grade */}
+                {/* Grade selector — in the middle, strictly shows the active single grade */}
                 <div className="relative">
                   <button
                     onClick={() => setGradeDropdownOpen(!gradeDropdownOpen)}
                     className="min-h-[44px] px-4 py-2 rounded-2xl text-sm font-black transition-all flex items-center gap-2 border backdrop-blur-md bg-sky-500/15 border-sky-400/40 text-sky-300 shadow-[0_0_12px_rgba(14,165,233,0.15)] hover:bg-sky-500/20"
                   >
                     <span className="text-base">📋</span>
-                    <span>{selectedGrade === 'all' ? 'كافة الصفوف' : `الصف ${selectedGrade}`}</span>
+                    <span>{`الصف ${selectedGrade}`}</span>
                     <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-400/20 text-sky-300 font-black">
-                      {selectedGrade === 'all' ? courses.length : (availableGradesMap.get(parseInt(selectedGrade, 10)) || 0)}
+                      {availableGradesMap.get(parseInt(selectedGrade, 10)) || 0}
                     </span>
                     <ChevronDown className={`w-3.5 h-3.5 text-sky-400 transition-transform ${gradeDropdownOpen ? 'rotate-180' : ''}`} />
                   </button>

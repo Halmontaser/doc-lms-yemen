@@ -141,7 +141,7 @@ export function FilterBar({
                   <button
                     key={gNum}
                     disabled={isDisabled}
-                    onClick={() => setSelectedGrade(isSelected ? 'all' : gNum.toString())}
+                    onClick={() => setSelectedGrade(gNum.toString())}
                     className={`min-h-[44px] py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition-all border text-center flex items-center justify-center gap-1 ${
                       isSelected
                         ? 'bg-sky-500/20 border-sky-400 text-sky-300 font-black shadow-md'
