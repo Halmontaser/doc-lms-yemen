@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate, Routes, Route } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
-import { Search, X, Loader2, RotateCcw, Download, Filter, ChevronDown, Check } from 'lucide-react';
+import { Search, X, Loader2, RotateCcw, Download, Filter, ChevronDown, Check, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CourseCard, type CourseData } from '../components/CourseCard';
 import { CourseViewerV2 } from '../components/CourseViewerV2';
