@@ -63,14 +63,20 @@ import { GDriveAssetSync } from '../components/GDriveAssetSync';
 import { SimulatorLab } from '../components/SimulatorLab';
 import { StudyParty } from '../components/StudyParty';
 import { TeacherDashboard } from '../components/TeacherDashboard';
-import { OpenMAICClassroom } from '../components/OpenMAICClassroom';
 import { useParams } from 'react-router-dom';
 
 const ClassroomTest: React.FC = () => {
   const { id } = useParams();
+  const workerBase = import.meta.env.VITE_CLOUDFLARE_PAGES_URL || import.meta.env.VITE_WORKER_URL || 'https://lesson-viewer.abduh-merzah.workers.dev';
   return (
     <div className="p-4 md:p-8 max-w-4xl mx-auto">
-      <OpenMAICClassroom classroomUrl={`/classrooms/${id}/classroom.json`} />
+      <iframe
+        src={`${workerBase}/classroom/${id}/`}
+        title="Classroom Player"
+        className="w-full min-h-[600px] rounded-2xl border border-white/10 bg-slate-950"
+        allow="autoplay; encrypted-media; fullscreen; microphone"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-modals"
+      />
     </div>
   );
 };
@@ -83,7 +89,7 @@ export const Dashboard: React.FC = () => {
   const location = useLocation();
 
   // Determine active tab from URL
-  const getActiveTab = () => {
+  const getActiveTab = (): string => {
     const path = location.pathname;
     if (path.startsWith('/deeptutor')) return 'deeptutor';
     if (path.startsWith('/courses-v2')) return 'courses-v2';

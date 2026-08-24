@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Settings, X, Lock, Save, Cloud, Sparkles, BookOpen, Check
 } from 'lucide-react';
-import { getIconComponent, resolveUnitIcon, resolveLessonIcon } from '../lib/icons';
+import { getIconComponent, resolveUnitIcon, resolveLessonIcon } from '../lib/subjectIcons';
 import { supabase } from '../lib/supabase';
 
 interface CourseSettingsModalProps {

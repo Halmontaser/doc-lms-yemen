@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { DeepTutorPlugin } from '../components/DeepTutor';
-import type { CourseLessonContext, SelectedUnitContext } from '../components/DeepTutor/deeptutor-types';
+import type { CourseLessonContext, SelectedUnitContext } from '../deeptutor/deeptutor-types';
 import { ArrowRight, Brain, Search, RefreshCw, Bookmark, Layers } from 'lucide-react';
 
 interface DeepTutorPageProps {

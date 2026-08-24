@@ -1,8 +1,14 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import fs from 'fs';
 import path from 'path';
 import {defineConfig, loadEnv} from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+// Live reference project (used on this machine for dev/builds). Remote builds
+// (e.g. Vercel) don't have this path — they fall back to the committed vendor copies.
+const REF_PROJECT = 'D:/projects/courseviewer';
+const useRefProject = fs.existsSync(REF_PROJECT);
 
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, '.', '');
@@ -87,10 +93,12 @@ export default defineConfig(({mode}) => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
-        '@courseviewer': path.resolve(__dirname, 'vendor/courseviewer'),
-        '@openmaic/viewer': path.resolve(__dirname, 'vendor/openmaic/viewer/index.js'),
-        '@openmaic/dsl': path.resolve(__dirname, 'vendor/openmaic/dsl/index.js'),
-        '@openmaic/renderer': path.resolve(__dirname, 'vendor/openmaic/renderer/index.js'),
+        '@courseviewer': useRefProject
+          ? `${REF_PROJECT}/src`
+          : path.resolve(__dirname, 'vendor/courseviewer'),
+        '@openmaic/viewer': useRefProject
+          ? `${REF_PROJECT}/packages/@openmaic/viewer/dist/index.js`
+          : path.resolve(__dirname, 'vendor/openmaic/viewer/index.js'),
       },
     },
     build: {

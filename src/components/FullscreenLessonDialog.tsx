@@ -3,17 +3,18 @@ import { X, Maximize2, Minimize2, CheckCircle, Loader2, ExternalLink } from 'luc
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { resolveUrl, proxyR2Url } from '../lib/r2';
-import { OpenMAICClassroom } from './OpenMAICClassroom';
 
 interface FullscreenLessonDialogProps {
   open: boolean;
   onClose: () => void;
-  url: string;
+  url?: string;
   title?: string;
   lessonTitle?: string;
   isCompleted?: boolean;
   onMarkComplete?: () => Promise<void>;
   classroomUrl?: string;
+  printedPagesUrl?: string;
+  htmlUrl?: string;
 }
 
 export const FullscreenLessonDialog: React.FC<FullscreenLessonDialogProps> = ({
@@ -25,6 +26,8 @@ export const FullscreenLessonDialog: React.FC<FullscreenLessonDialogProps> = ({
   isCompleted = false,
   onMarkComplete,
   classroomUrl,
+  printedPagesUrl,
+  htmlUrl,
 }) => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [completing, setCompleting] = useState(false);
@@ -140,15 +143,16 @@ export const FullscreenLessonDialog: React.FC<FullscreenLessonDialogProps> = ({
               </div>
             </div>
 
-            {/* Content: OpenMAIC Classroom or Iframe */}
-            <div className="flex-1 bg-white relative overflow-y-auto">
+            {/* Content: Classroom or Content Iframe */}
+            <div className="flex-1 bg-slate-950 relative overflow-y-auto">
               {classroomUrl ? (
-                <div className="p-4 md:p-6">
-                  <OpenMAICClassroom
-                    classroomUrl={classroomUrl}
-                    onComplete={onMarkComplete ? () => onMarkComplete().catch(() => {}) : undefined}
-                  />
-                </div>
+                <iframe
+                  src={classroomUrl}
+                  title="Classroom Player"
+                  className="w-full h-full min-h-[500px] border-0 bg-slate-950"
+                  allow="autoplay; encrypted-media; fullscreen; microphone; camera"
+                  sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-modals"
+                />
               ) : url ? (
                 <iframe
                   src={proxyR2Url(url)}

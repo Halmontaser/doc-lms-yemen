@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Brain, X, ChevronLeft, Minus, Maximize2, Minimize2, MoreVertical, Sparkles, SlidersHorizontal } from 'lucide-react';
 import { DeepTutorPlugin } from './DeepTutor';
-import type { CourseLessonContext } from './DeepTutor/deeptutor-types';
+import type { CourseLessonContext } from '../deeptutor/deeptutor-types';
 
 interface DeepTutorDockProps {
   courseData?: CourseLessonContext;

@@ -436,7 +436,7 @@ export function useCourseFilterCounts(filters: FilterQueryState) {
           const rawSubject = (c.subject || '').toLowerCase();
           for (const cat of subjectCategories) {
             if (cat.id === 'all') continue;
-            const keywords = cat.keywords || [cat.name];
+            const keywords = (cat as any).keywords || [cat.name];
             if (keywords.some((kw: string) => rawSubject.includes(kw.toLowerCase()))) {
               subjectMap.set(cat.id, (subjectMap.get(cat.id) || 0) + 1);
               break;

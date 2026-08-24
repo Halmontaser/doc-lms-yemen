@@ -75,8 +75,8 @@ async function main() {
           test: null,
         };
 
-        const { error } = await patchLesson(dbLes.id, { metadata: { ...(dbLes.metadata || {}), activity_data: enriched } });
-        if (!error) enhanced++;
+        const ok = await patchLesson(dbLes.id, { metadata: { ...(dbLes.metadata || {}), activity_data: enriched } });
+        if (ok) enhanced++;
       }
     }
 

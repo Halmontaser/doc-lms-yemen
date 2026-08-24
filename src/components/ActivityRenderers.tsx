@@ -8,7 +8,8 @@ import {
 } from 'lucide-react';
 import {
   generatePrintedPagesUrl, generateHtmlUrl, generateClassroomUrl,
-  generateImageUrl, generatePageImageUrl, cleanUnitCode, cleanLessonCode
+  generateImageUrl, generatePageImageUrl, cleanUnitCode, cleanLessonCode,
+  R2_IMAGES_BASE
 } from '../lib/utils';
 import { OpenMAICClassroom } from './OpenMAICClassroom';
 import { supabase } from '../lib/supabase';
@@ -201,7 +202,7 @@ export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; cu
                       onError={(e: any) => {
                         const legacyU = data?.unit_code || 'c1';
                         const legacyL = data?.lesson_code || 'c1l1';
-                        const base = customBuckets.images || import.meta.env.VITE_R2_IMAGE_PAGES_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
+                        const base = customBuckets.images || R2_IMAGES_BASE;
                         const fallbackUrl = `${base}/${data.subject_code}/${data.subject_code}_${legacyU}/${data.subject_code}_${legacyL}/page-${pageNum}-w600.webp`;
                         if (!e.target.dataset.retried) {
                           e.target.dataset.retried = 'true';
@@ -257,18 +258,20 @@ export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; cu
                       onError={(e: any) => {
                         const legacyU = data?.unit_code || 'c1';
                         const legacyL = data?.lesson_code || 'c1l1';
-                        const base = customBuckets.images || import.meta.env.VITE_R2_IMAGE_PAGES_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
+                        const base = customBuckets.images || R2_IMAGES_BASE;
                         const relativeIndex = (pageNum - (data?.start_page || 1)) + 1;
 
                         if (!e.target.dataset.stage) {
                           // Stage 1: Try relative 1-based index (e.g. page-1) if course was uploaded with relative offset
                           e.target.dataset.stage = '1';
+                          e.target.removeAttribute('srcset');
                           const uClean = cleanUnitCode(data?.unit_code);
                           const lClean = cleanLessonCode(data?.lesson_code);
                           e.target.src = `${base}/${data.subject_code}/${uClean}/${lClean}/page-${relativeIndex}-w900.webp`;
                         } else if (e.target.dataset.stage === '1') {
                           // Stage 2: Try legacy verbose folder path
                           e.target.dataset.stage = '2';
+                          e.target.removeAttribute('srcset');
                           e.target.src = `${base}/${data.subject_code}/${data.subject_code}_${legacyU}/${data.subject_code}_${legacyL}/page-${pageNum}-w900.webp`;
                         } else {
                           e.target.parentElement.innerHTML = `<div class="p-8 text-center text-slate-500 text-xs font-bold">⚠️ صفحة ${pageNum} غير متوفرة</div>`;
@@ -308,11 +311,17 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
       const directUrl = generateHtmlUrl(data, customBuckets.html || '');
       if (directUrl) candidates.push(directUrl);
 
-      // 2. Local Vite file server fallback (/api/html/...)
+      // 2. Dynamic worker / API candidate URLs
       if (data?.subject_code) {
         const u = cleanUnitCode(data.unit_code || data.unit_id);
         const l = cleanLessonCode(data.lesson_code || data.lesson_id);
+        const worker = (customBuckets.worker || import.meta.env.VITE_WORKER_URL || '').replace(/\/$/, '');
+        if (worker) {
+          candidates.push(`${worker}/api/lesson-html?subject=${data.subject_code}&unit=${u}&lesson=${l}&lesson_title=${encodeURIComponent(data.lesson_name || '')}`);
+        }
+        candidates.push(`/api/content-html?subject=${data.subject_code}&unit=${u}&lesson=${l}`);
         candidates.push(`/api/html/${data.subject_code}/${data.subject_code}_${u}${l}.html`);
+        candidates.push(`/api/html-by-id?subject=${data.subject_code}&unit=${data.unit_code || u}&lesson=${data.lesson_code || l}`);
         if (data.htmlfolder) {
           candidates.push(`/api/html/${data.htmlfolder}/${data.htmlfolder}_${u}${l}.html`);
         }
@@ -326,8 +335,22 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
 
           const res = await fetch(fetchUrl);
           if (res.ok) {
-            const html = await res.text();
+            let html = await res.text();
             if (html && html.trim().length > 0 && !html.includes('404 Not Found') && !html.includes('Error')) {
+              // Inject base tag so relative assets resolve natively
+              const s = data.subject_code || 'subject';
+              const u = cleanUnitCode(data.unit_code || data.unit_id);
+              const l = cleanLessonCode(data.lesson_code || data.lesson_id);
+              const publicBaseUrl = `https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev/${s}/${u}/${l}/`;
+              
+              if (!html.includes('<base ') && !html.includes('<base>')) {
+                if (html.includes('<head>')) {
+                  html = html.replace('<head>', `<head><base href="${publicBaseUrl}">`);
+                } else {
+                  html = `<base href="${publicBaseUrl}">` + html;
+                }
+              }
+
               if (isMounted) {
                 setHtmlContent(html);
                 setLoading(false);
@@ -428,9 +451,9 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
             src={!htmlContent ? targetDirectUrl : undefined}
             onLoad={() => setLoading(false)}
             style={{ transform: `scale(${zoom / 100})`, transformOrigin: 'top center', width: `${100 / (zoom / 100)}%`, height: `${100 / (zoom / 100)}%` }}
-            className="w-full h-full border-0 transition-transform duration-200"
+            className="w-full h-full border-0 absolute top-0 left-0"
+            allowFullScreen
             title="Interactive HTML Content"
-            sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           />
         </div>

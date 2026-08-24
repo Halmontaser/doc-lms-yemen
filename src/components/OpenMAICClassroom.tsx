@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ClassroomViewer } from '@openmaic/viewer';
-import { Loader2, AlertCircle } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { cleanUnitCode, cleanLessonCode } from '../lib/utils';
 
@@ -32,11 +32,43 @@ function extractClassroomId(url: string): string | null {
   }
 }
 
+/**
+ * Normalizes old dead server HTTP audio URLs to migrated R2 voiceover paths.
+ */
+function normalizeClassroomAudio(data: any, subject?: string, unit?: string, lesson?: string, classroomId?: string): any {
+  if (!data || typeof data !== 'object') return data;
+  const clone = JSON.parse(JSON.stringify(data));
+  const s = subject || 'adb10p1';
+  const u = cleanUnitCode(unit);
+  const l = cleanLessonCode(lesson);
+  const cId = classroomId || clone.id || 'classroom';
+  
+  const baseR2Env = (import.meta.env.VITE_R2_HTML_BUCKET_URL || 'https://lesson-viewer.abduh-merzah.workers.dev/html').replace(/\/$/, '');
+  const baseTts = `${baseR2Env}/classrooms/${s}/${u}/${l}/${cId}/tts`;
+
+  if (Array.isArray(clone.scenes)) {
+    clone.scenes.forEach((sc: any, scIdx: number) => {
+      if (Array.isArray(sc.actions)) {
+        let speechIdx = 0;
+        sc.actions.forEach((act: any) => {
+          if (act.type === 'speech' || act.type === 'speak' || act.audio || act.audioUrl) {
+            const padScene = String(scIdx).padStart(2, '0');
+            const padSpeech = String(speechIdx).padStart(2, '0');
+            const audioName = `scene_${padScene}_speech_${padSpeech}.mp3`;
+            act.audioUrl = `${baseTts}/${audioName}`;
+            speechIdx++;
+          }
+        });
+      }
+    });
+  }
+  return clone;
+}
+
 export const OpenMAICClassroom: React.FC<Props> = ({ classroomUrl, onComplete, classroomId: explicitId, dataContext }) => {
   const [classroomData, setClassroomData] = useState<any>(null);
   const [zipBlobUrl, setZipBlobUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   const resolvedId = explicitId || extractClassroomId(classroomUrl);
 
@@ -45,7 +77,6 @@ export const OpenMAICClassroom: React.FC<Props> = ({ classroomUrl, onComplete, c
 
     const resolveAndLoad = async () => {
       setLoading(true);
-      setError(null);
 
       // Build fallback URL candidate list across JSON, ZIP, and Folder
       const urlCandidates: string[] = [];
@@ -60,16 +91,19 @@ export const OpenMAICClassroom: React.FC<Props> = ({ classroomUrl, onComplete, c
       const workerUrl = (import.meta.env.VITE_WORKER_URL || '').replace(/\/$/, '');
 
       if (s && u && l && resolvedId) {
-        // Candidates in R2 & Worker
+        // Candidates in Local API, R2 & Worker
+        urlCandidates.push(`/api/classrooms/${s}/${u}/${l}/${resolvedId}/classdata.json`);
+        urlCandidates.push(`/api/classrooms/${resolvedId}/classroom.json`);
         if (workerUrl) {
-          urlCandidates.push(`${workerUrl}/classroom/${s}/${u}/${l}/${resolvedId}/speechtext.json`);
+          urlCandidates.push(`${workerUrl}/classrooms/${s}/${u}/${l}/${resolvedId}/classdata.json`);
           urlCandidates.push(`${workerUrl}/classroom/${s}/${u}/${l}/${resolvedId}/classdata.json`);
-          urlCandidates.push(`${workerUrl}/classroom/${s}/${u}/${l}/${resolvedId}/classroom.zip`);
+          urlCandidates.push(`${workerUrl}/classrooms/${s}/${u}/${l}/${resolvedId}/speechtext.json`);
+          urlCandidates.push(`${workerUrl}/classrooms/${s}/${u}/${l}/${resolvedId}/classroom.zip`);
         }
-        urlCandidates.push(`/classroom/${s}/${u}/${l}/${resolvedId}/speechtext.json`);
         urlCandidates.push(`/classroom/${s}/${u}/${l}/${resolvedId}/classdata.json`);
-        urlCandidates.push(`${baseR2}/classrooms/${s}/${u}/${l}/${resolvedId}/speechtext.json`);
+        urlCandidates.push(`/classroom/${s}/${u}/${l}/${resolvedId}/speechtext.json`);
         urlCandidates.push(`${baseR2}/classrooms/${s}/${u}/${l}/${resolvedId}/classdata.json`);
+        urlCandidates.push(`${baseR2}/classrooms/${s}/${u}/${l}/${resolvedId}/speechtext.json`);
         urlCandidates.push(`${baseR2}/classrooms/${s}/${u}/${l}/${resolvedId}/export.json`);
         urlCandidates.push(`${baseR2}/classrooms/${s}/${u}/${l}/${resolvedId}/${s}_${u}_${l}_${resolvedId}.json`);
         urlCandidates.push(`${baseR2}/classrooms/${s}/${u}/${l}/${resolvedId}/${s}_${u}_${l}_${resolvedId}.zip`);
@@ -86,7 +120,8 @@ export const OpenMAICClassroom: React.FC<Props> = ({ classroomUrl, onComplete, c
             .maybeSingle();
 
           if (row?.data && isMounted) {
-            setClassroomData(row.data);
+            const normalized = normalizeClassroomAudio(row.data, s, u, l, resolvedId);
+            setClassroomData(normalized);
             setLoading(false);
             return;
           }
@@ -100,12 +135,14 @@ export const OpenMAICClassroom: React.FC<Props> = ({ classroomUrl, onComplete, c
         if (!isMounted) return;
         if (candidate.endsWith('.json')) {
           try {
-            const res = await fetch(candidate);
+            const fetchUrl = candidate.startsWith('http') ? `/api/proxy?url=${encodeURIComponent(candidate)}` : candidate;
+            const res = await fetch(fetchUrl);
             if (res.ok) {
               const json = await res.json();
               if (json && (json.slides || json.elements || json.dialogue || json.title || json.canvas || json.scenes || Array.isArray(json))) {
                 if (isMounted) {
-                  setClassroomData(json);
+                  const normalized = normalizeClassroomAudio(json, s, u, l, resolvedId || undefined);
+                  setClassroomData(normalized);
                   setLoading(false);
                   return;
                 }
@@ -139,7 +176,7 @@ export const OpenMAICClassroom: React.FC<Props> = ({ classroomUrl, onComplete, c
         }
       }
 
-      // ── Step 4: Try Folder URL auto-fetch (ClassroomViewer built-in) ──
+      // ── Step 4: Fallback finish ──
       if (isMounted) {
         setLoading(false);
       }
@@ -164,9 +201,12 @@ export const OpenMAICClassroom: React.FC<Props> = ({ classroomUrl, onComplete, c
 
   // 1. Render directly from parsed JSON / Folder data
   if (classroomData) {
-    const mediaBase = classroomUrl.endsWith('.json')
-      ? classroomUrl.replace(/\/[^/]+\.json$/, '/')
-      : undefined;
+    const s = dataContext?.subject_code;
+    const u = cleanUnitCode(dataContext?.unit_code);
+    const l = cleanLessonCode(dataContext?.lesson_code);
+    const mediaBase = (s && u && l && resolvedId)
+      ? `https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev/classrooms/${s}/${u}/${l}/${resolvedId}/`
+      : (classroomUrl.endsWith('.json') ? classroomUrl.replace(/\/[^/]+\.json$/, '/') : undefined);
 
     return (
       <div className="w-full h-full min-h-[calc(100vh-140px)]">

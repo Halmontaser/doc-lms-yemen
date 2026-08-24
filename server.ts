@@ -2341,6 +2341,145 @@ async function startServer() {
     }
   });
 
+  // ── Course V2 Lightweight Structure API ──
+  app.get("/api/course-v2/:slug/structure", async (req, res) => {
+    const { slug } = req.params;
+    try {
+      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
+      let query = supabaseAdmin.from('courses').select('id, title, subject, slug, is_global, img_url, metadata');
+      if (isUUID) query = query.or(`slug.eq.${slug},id.eq.${slug}`);
+      else query = query.eq('slug', slug);
+
+      let { data: course } = await query.single();
+      if (!course) {
+        const scQuery = isUUID
+          ? supabaseAdmin.from('sub_courses').select('course_id').or(`slug.eq.${slug},id.eq.${slug}`)
+          : supabaseAdmin.from('sub_courses').select('course_id').eq('slug', slug);
+        const { data: sc } = await scQuery.maybeSingle();
+        if (sc) {
+          const { data: pc } = await supabaseAdmin.from('courses').select('id, title, subject, slug, is_global, img_url, metadata').eq('id', sc.course_id).single();
+          course = pc;
+        }
+      }
+      if (!course) return res.status(404).json({ error: "Course not found" });
+
+      const masterCode = course.metadata?.parent_subject_code || course.metadata?.subject_code || course.slug;
+      const { data: relatedCourses } = await supabaseAdmin
+        .from('courses')
+        .select('id, title, subject, slug, is_global, img_url, metadata')
+        .or(`slug.eq.${masterCode},metadata->>parent_subject_code.eq.${masterCode}`)
+        .order('slug');
+
+      const coursesList = (relatedCourses && relatedCourses.length > 0) ? relatedCourses : [course];
+      const courseIds = coursesList.map(rc => rc.id);
+
+      const { data: allMods } = await supabaseAdmin
+        .from('modules')
+        .select('id, course_id, title, slug, order_index, img_url, metadata, lessons(id, module_id, title, slug, order_index, metadata)')
+        .in('course_id', courseIds)
+        .order('order_index');
+
+      const modulesList = allMods || [];
+
+      const scs = coursesList.map(rc => {
+        const mods = modulesList.filter(m => m.course_id === rc.id);
+        return {
+          id: rc.id,
+          filename: rc.slug || rc.id,
+          slug: rc.slug || rc.id,
+          title: rc.title,
+          subject: rc.subject || course.subject,
+          subject_code: rc.metadata?.subject_code || rc.slug,
+          metadata: rc.metadata,
+          units: (mods || []).sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0)).map((m: any) => ({
+            id: m.id,
+            unit_name: m.title || m.metadata?.unit_name || 'الوحدة',
+            unit_code: (m.slug || m.metadata?.unit_code || '').split('_').pop() || '',
+            order_index: m.order_index ?? 0,
+            icon: m.icon || m.metadata?.icon,
+            lessons: (m.lessons || []).sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0)).map((l: any) => ({
+              id: l.id,
+              lesson_name: l.title || l.metadata?.activity_data?.lesson_name || 'درس',
+              lesson_code: (l.slug || l.metadata?.lesson_code || '').split('_').pop() || '',
+              start_page: l.start_page || l.metadata?.start_page || l.metadata?.activity_data?.start_page || 1,
+              end_page: l.end_page || l.metadata?.end_page || l.metadata?.activity_data?.end_page || 5,
+              order_index: l.order_index ?? 0,
+              icon: l.metadata?.icon,
+              html_url: l.html_url || l.metadata?.html_url || l.metadata?.lesson_html
+            }))
+          }))
+        };
+      });
+
+      res.json({
+        success: true,
+        course,
+        sub_courses: scs.map(sc => ({ id: sc.id, filename: sc.filename, slug: sc.slug, title: sc.title, subject: sc.subject, subject_code: sc.subject_code })),
+        units: scs[0]?.units || [],
+        raw_subcourses: scs
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ── Course V2 Single Lesson Data API (On-Demand) ──
+  app.get(["/api/course-v2/lessons/:id", "/api/lessons/:id/data"], async (req, res) => {
+    const { id } = req.params;
+    try {
+      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      let query = supabaseAdmin.from('lessons').select('*');
+      if (isUUID) query = query.eq('id', id);
+      else query = query.or(`slug.eq.${id},id.eq.${id}`);
+
+      const { data: lesson, error } = await query.maybeSingle();
+      if (error || !lesson) {
+        return res.status(404).json({ error: "Lesson not found" });
+      }
+
+      const rawLessonCode = (lesson.slug || '').split('_').pop() || '';
+      const ad = lesson.metadata?.activity_data || {};
+      const meta = lesson.metadata || {};
+
+      res.json({
+        success: true,
+        lesson: {
+          id: lesson.id,
+          lesson_code: rawLessonCode || ad.lesson_code || meta.lesson_code || '',
+          lesson_name: lesson.title || ad.lesson_name || meta.lesson_name || 'الدرس',
+          subject_code: ad.subject_code || meta.subject_code || '',
+          subject_name: ad.subject_name || meta.subject_name || '',
+          unit_code: ad.unit_code || meta.unit_code || '',
+          unit_name: ad.unit_name || meta.unit_name || '',
+          start_page: lesson.start_page || meta.start_page || ad.start_page || 1,
+          end_page: lesson.end_page || meta.end_page || ad.end_page || 5,
+          youtube_resources: ad.youtube_resources || meta.youtube_resources || meta.videos || [],
+          html_file_enabled: meta.html_file_enabled ?? ad.html_file_enabled ?? true,
+          html_view_enabled: meta.html_view_enabled ?? ad.html_view_enabled ?? true,
+          lesson_html: lesson.html_url || meta.lesson_html || ad.lesson_html || meta.html_url || '',
+          htmlfolder: meta.htmlfolder || ad.htmlfolder || '',
+          classrooms: ad.classrooms || meta.classrooms || lesson.classrooms || [],
+          classroomsid: ad.classroomsid || meta.classroomsid || lesson.classroomsid || [],
+          classroom: ad.classroom || meta.classroom || null,
+          classroom_id: ad.classroom_id || meta.classroom_id || null,
+          content_pages: ad.content_pages || meta.content_pages || [],
+          flashcards: ad.flashcards || meta.flashcards || [],
+          edu_games: ad.edu_games || meta.edu_games || [],
+          simulation: ad.simulation || meta.simulation || null,
+          practices: ad.practices || meta.practices || [],
+          questions: ad.questions || meta.questions || [],
+          test: ad.test || meta.test || null,
+          generated_video: ad.generated_video || meta.generated_video || null,
+          slides: ad.slides || meta.slides || [],
+          challenges: ad.challenges || meta.challenges || [],
+          ...meta
+        }
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   // -- Course Permissions --
   app.post("/api/courses/:id/permissions", authenticateUser, async (req: any, res: any) => {
     const { id: courseId } = req.params;

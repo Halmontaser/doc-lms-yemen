@@ -74,7 +74,7 @@ export function CourseSidebar({
               <ChevronLeft className="w-5 h-5 text-slate-300" />
             </button>
             <h2 className="text-sm sm:text-base font-bold text-[var(--color-ksa-gold-light)] drop-shadow-md truncate">
-              {data.subject || 'المنهج'}
+              {data?.title || data?.subject || 'المنهج'}
             </h2>
           </div>
           <button onClick={onClose} className="lg:hidden w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white/5 flex items-center justify-center">

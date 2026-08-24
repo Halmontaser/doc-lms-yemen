@@ -5,23 +5,34 @@ import { BookOpen, Loader2, Menu, ChevronLeft } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { CourseSidebar } from '../components/CourseSidebar';
 import { LessonActivityViewer, type LessonActivityData } from '../components/LessonActivityViewer';
-import { fetchCourseFromSupabase } from '../services/courseApi';
+import { 
+  fetchCourseStructure, 
+  fetchLessonData, 
+  preloadLessonData, 
+  type CourseStructureData, 
+  type UnitStructureSummary, 
+  type LessonStructureSummary 
+} from '../services/courseApi';
 import { DeepTutorDock } from '@courseviewer/components/DeepTutorDock';
 
 export const CourseViewerV2: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { courseSlug } = useParams();
-  const { userRole, getLessonMastery, userXp, userStreak } = useAppContext();
+  const { userRole, getLessonMastery } = useAppContext();
 
-  // Course data
-  const [courseData, setCourseData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  // Course structure data (lightweight skeleton)
+  const [courseData, setCourseData] = useState<CourseStructureData | null>(null);
+  const [loadingStructure, setLoadingStructure] = useState(true);
   
   // Selection state
   const [selectedUnitIdx, setSelectedUnitIdx] = useState(0);
   const [selectedLessonIdx, setSelectedLessonIdx] = useState(0);
   const [activeSubcourseSlug, setActiveSubcourseSlug] = useState<string | null>(null);
+
+  // On-demand lesson activity data (lazy-loaded per page)
+  const [activeLessonData, setActiveLessonData] = useState<LessonActivityData | null>(null);
+  const [loadingLesson, setLoadingLesson] = useState(false);
 
   // UI states
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -43,72 +54,42 @@ export const CourseViewerV2: React.FC = () => {
     } catch { return {}; }
   }, [courseSlug]);
 
+  // 1. Load lightweight course structure on mount or courseSlug change
   useEffect(() => {
     if (!courseSlug) return;
-    setLoading(true);
+    setLoadingStructure(true);
     
-    fetchCourseFromSupabase(courseSlug)
+    fetchCourseStructure(courseSlug)
       .then(data => {
         setCourseData(data);
         setActiveSubcourseSlug(data.sub_courses[0]?.filename || null);
         setSelectedUnitIdx(0);
         setSelectedLessonIdx(0);
-        setLoading(false);
+        setLoadingStructure(false);
       })
       .catch(err => {
-        console.error("Failed to load course:", err);
+        console.error("Failed to load course structure:", err);
         setCourseData(null);
-        setLoading(false);
+        setLoadingStructure(false);
       });
   }, [courseSlug]);
 
-  // Derive current units based on selected subcourse
-  const units = useMemo(() => {
-    if (!courseData || !activeSubcourseSlug) return [];
-    const activeSub = courseData.raw_subcourses?.find((sc: any) => (sc.slug || sc.id) === activeSubcourseSlug);
-    if (!activeSub) return courseData.units || [];
+  // 2. Derive current units based on selected subcourse
+  const units: UnitStructureSummary[] = useMemo(() => {
+    if (!courseData) return [];
+    if (!activeSubcourseSlug) return courseData.units || [];
     
-    // Map units for the active subcourse
-    return (activeSub.modules || []).sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0)).map((m: any) => ({
-      id: m.id,
-      unit_name: m.title || m.unit_name,
-      unit_code: (m.slug || m.unit_code || '').split('_').pop() || m.unit_code || '',
-      icon: m.icon || m.metadata?.icon,
-      lessons: (m.lessons || []).sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0)).map((l: any) => {
-        const ad = l.metadata?.activity_data || {};
-        return {
-        id: l.id,
-        lesson_name: l.title || l.lesson_name || ad.lesson_name,
-        lesson_code: (l.slug || l.lesson_code || '').split('_').pop() || l.lesson_code || ad.lesson_code || '',
-        start_page: l.start_page || l.metadata?.start_page || ad.start_page || 1,
-        end_page: l.end_page || l.metadata?.end_page || ad.end_page || 5,
-        youtube_resources: ad.youtube_resources || l.metadata?.youtube_resources || l.metadata?.videos || [],
-        html_file_enabled: true,
-        html_view_enabled: true,
-        lesson_html: l.html_url || l.metadata?.lesson_html || ad.lesson_html || '',
-        htmlfolder: courseData?.metadata?.htmlfolder || '',
-        classrooms: l.classrooms || ad.classrooms || l.metadata?.classrooms || [],
-        classroomsid: ad.classroomsid || l.metadata?.classroomsid || l.classroomsid || [],
-        content_pages: ad.content_pages || l.metadata?.content_pages || [],
-        flashcards: ad.flashcards || l.metadata?.flashcards || [],
-        edu_games: ad.edu_games || l.metadata?.edu_games || [],
-        simulation: ad.simulation || l.metadata?.simulation || null,
-        practices: ad.practices || l.metadata?.practices || [],
-        questions: ad.questions || l.metadata?.questions || [],
-        test: ad.test || l.metadata?.test || null,
-        generated_video: ad.generated_video || l.metadata?.generated_video || null,
-        slides: ad.slides || l.metadata?.slides || [],
-        challenges: ad.challenges || l.metadata?.challenges || [],
-        ...l.metadata
-      };
-      })
-    }));
+    const activeSub = courseData.raw_subcourses?.find(
+      sc => (sc.slug || sc.id || sc.filename) === activeSubcourseSlug
+    );
+    if (activeSub && activeSub.units) return activeSub.units;
+    return courseData.units || [];
   }, [courseData, activeSubcourseSlug]);
 
   const currentUnit = units[selectedUnitIdx];
-  const currentLesson: LessonActivityData | null = currentUnit?.lessons?.[selectedLessonIdx] || null;
+  const currentLessonSummary: LessonStructureSummary | null = currentUnit?.lessons?.[selectedLessonIdx] || null;
 
-  // Sync URL path → unit/lesson selection (deep linking)
+  // 3. Sync URL path → unit/lesson selection (deep linking)
   useEffect(() => {
     if (units.length === 0) return;
     const [urlUnitCode, urlLessonCode] = urlPathParts;
@@ -129,7 +110,7 @@ export const CourseViewerV2: React.FC = () => {
       const targetLesson = urlLessonCode.toLowerCase().trim();
       const num = targetLesson.replace(/^[a-z_]+/i, '');
 
-      const lIdx = units[activeUIdx]?.lessons?.findIndex((l: any, lIdx: number) => {
+      const lIdx = units[activeUIdx]?.lessons?.findIndex((l, lIdx) => {
         const c = (l.lesson_code || '').toLowerCase();
         const id = String(l.id || '').toLowerCase();
         return c === targetLesson || c.endsWith(`_${targetLesson}`) || c.endsWith(targetLesson) || id === targetLesson || (num && (c.endsWith(`l${num}`) || c.endsWith(`_${num}`))) || targetLesson === `l${lIdx + 1}`;
@@ -138,6 +119,59 @@ export const CourseViewerV2: React.FC = () => {
       if (lIdx !== -1) setSelectedLessonIdx(lIdx);
     }
   }, [units, urlPathParts]);
+
+  // 4. Fetch full lesson data on-demand whenever current lesson changes
+  useEffect(() => {
+    if (!currentLessonSummary?.id) {
+      setActiveLessonData(null);
+      setLoadingLesson(false);
+      return;
+    }
+
+    let isMounted = true;
+    setLoadingLesson(true);
+
+    const context = {
+      subject_code: courseData?.subject_code,
+      subject_name: courseData?.subject || courseData?.title,
+      unit_code: currentUnit?.unit_code,
+      unit_name: currentUnit?.unit_name,
+      course_slug: courseData?.slug || courseSlug,
+      htmlfolder: courseData?.metadata?.htmlfolder || courseData?.subject_code || '',
+    };
+
+    fetchLessonData(currentLessonSummary.id, context)
+      .then(lessonData => {
+        if (isMounted) {
+          setActiveLessonData(lessonData);
+          setLoadingLesson(false);
+
+          // Preload next lesson in background for instantaneous next-page clicks
+          const nextLesson = currentUnit?.lessons?.[selectedLessonIdx + 1];
+          if (nextLesson?.id) {
+            preloadLessonData(nextLesson.id, context);
+          }
+        }
+      })
+      .catch(err => {
+        console.error("Failed to load lesson data:", err);
+        if (isMounted) {
+          // Fallback to summary so UI remains responsive
+          setActiveLessonData({
+            lesson_name: currentLessonSummary.lesson_name,
+            lesson_code: currentLessonSummary.lesson_code,
+            start_page: currentLessonSummary.start_page,
+            end_page: currentLessonSummary.end_page,
+            ...context
+          });
+          setLoadingLesson(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [currentLessonSummary?.id, currentUnit?.unit_code, courseData?.subject_code, courseData?.slug, courseSlug, selectedLessonIdx, currentUnit]);
 
   // Sync unit/lesson selection → URL path
   const handleSelectLesson = useCallback((uIdx: number, lIdx: number) => {
@@ -160,14 +194,16 @@ export const CourseViewerV2: React.FC = () => {
     setSelectedLessonIdx(0);
   }, []);
 
-  const lessonMastery = currentLesson?.lesson_code ? getLessonMastery(currentLesson.lesson_code) : 0;
+  const lessonMastery = currentLessonSummary?.lesson_code 
+    ? getLessonMastery(currentLessonSummary.lesson_code) 
+    : 0;
 
-  if (loading) {
+  if (loadingStructure) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#030712] text-slate-100">
         <div className="text-center">
           <Loader2 className="w-10 h-10 text-emerald-400 animate-spin mx-auto mb-4" />
-          <p className="text-sm text-slate-400 font-bold animate-pulse">جاري تحميل المنهج...</p>
+          <p className="text-sm text-slate-400 font-bold animate-pulse">جاري تحميل هيكل المنهج...</p>
         </div>
       </div>
     );
@@ -247,12 +283,12 @@ export const CourseViewerV2: React.FC = () => {
                 <span>{currentUnit?.unit_name || 'الوحدة'}</span>
               </p>
               <h2 className="text-xs sm:text-sm font-black text-white truncate">
-                {currentLesson?.lesson_name || 'اختر درساً'}
+                {currentLessonSummary?.lesson_name || 'اختر درساً'}
               </h2>
             </div>
           </div>
           
-          {userRole === 'student' && currentLesson && (
+          {userRole === 'student' && currentLessonSummary && (
             <div className="relative w-9 h-9 flex items-center justify-center shrink-0">
               <svg className="w-9 h-9 -rotate-90" viewBox="0 0 44 44">
                 <circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" strokeWidth="3" className="text-slate-800" />
@@ -266,16 +302,28 @@ export const CourseViewerV2: React.FC = () => {
         {/* Main Content Area */}
         <div className="flex-1 flex min-h-0 relative">
           <div className="flex-1 min-w-0 overflow-y-auto custom-scrollbar">
-            {currentLesson ? (
+            {loadingLesson ? (
+              <div className="flex-1 flex items-center justify-center h-full min-h-[400px] text-slate-400">
+                <div className="text-center p-8 bg-slate-900/40 rounded-3xl border border-white/5 backdrop-blur-md max-w-sm mx-auto">
+                  <Loader2 className="w-10 h-10 text-emerald-400 animate-spin mx-auto mb-4" />
+                  <p className="text-sm font-bold text-slate-200 mb-1">جاري تحميل محتوى وأنشطة الدرس...</p>
+                  <p className="text-xs text-slate-400 truncate">{currentLessonSummary?.lesson_name}</p>
+                </div>
+              </div>
+            ) : (activeLessonData || currentLessonSummary) ? (
               <LessonActivityViewer
                 data={{
-                  subject_code: courseData.subject_code,
-                  subject_name: courseData.subject || courseData.subject_name,
+                  ...(activeLessonData || {}),
+                  subject_code: courseData.subject_code || activeLessonData?.subject_code,
+                  subject_name: courseData.subject || courseData.title || activeLessonData?.subject_name,
                   course_slug: courseData.slug || courseSlug,
-                  htmlfolder: courseData?.metadata?.htmlfolder || currentLesson?.htmlfolder || '',
-                  unit_code: currentUnit?.unit_code,
-                  unit_name: currentUnit?.unit_name,
-                  ...currentLesson
+                  htmlfolder: courseData?.metadata?.htmlfolder || activeLessonData?.htmlfolder || courseData.subject_code || '',
+                  unit_code: currentUnit?.unit_code || activeLessonData?.unit_code,
+                  unit_name: currentUnit?.unit_name || activeLessonData?.unit_name,
+                  lesson_code: currentLessonSummary?.lesson_code || activeLessonData?.lesson_code,
+                  lesson_name: currentLessonSummary?.lesson_name || activeLessonData?.lesson_name,
+                  start_page: activeLessonData?.start_page || currentLessonSummary?.start_page || 1,
+                  end_page: activeLessonData?.end_page || currentLessonSummary?.end_page || 5,
                 }}
                 customBuckets={customBuckets}
               />
@@ -291,12 +339,12 @@ export const CourseViewerV2: React.FC = () => {
           </div>
 
           {/* DeepTutor AI Dock */}
-          <DeepTutorDock courseData={currentLesson ? {
-            subject_name: courseData.subject || courseData.subject_name,
+          <DeepTutorDock courseData={activeLessonData || currentLessonSummary ? {
+            subject_name: courseData.subject || courseData.title,
             subject_code: courseData.subject_code,
             unit_name: currentUnit?.unit_name,
             unit_code: currentUnit?.unit_code,
-            ...currentLesson
+            ...(activeLessonData || currentLessonSummary)
           } : undefined} />
         </div>
 

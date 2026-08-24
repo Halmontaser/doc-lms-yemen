@@ -21,6 +21,9 @@
       ],
       "@courseviewer/*": [
         "D:/projects/courseviewer/src/*"
+      ],
+      "@openmaic/viewer": [
+        "D:/projects/courseviewer/packages/@openmaic/viewer/dist/index.d.ts"
       ]
     },
     "allowImportingTsExtensions": true,

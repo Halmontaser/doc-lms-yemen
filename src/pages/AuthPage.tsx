@@ -94,7 +94,6 @@ export const AuthPage: React.FC = () => {
       console.error('Auth error:', err);
       setError(err.message);
       setLoading(false);
-      setShowSplash(false);
     } finally {
       if (!error) setLoading(false);
     }

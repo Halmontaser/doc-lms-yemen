@@ -21,7 +21,7 @@ const getSupabaseConfig = () => {
   
   // Default fallback values
   const defaultUrl = 'https://okpruwomwojoshrbdewg.supabase.co';
-  const defaultKey = 'sb_publishable_2DaEOu1x78bzJPOkz-lGKA_DNXRfe6v';
+  const defaultKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9rcHJ1d29td29qb3NocmJkZXdnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUxNTExMDQsImV4cCI6MjA5MDcyNzEwNH0.x-UTV2Ex0Q6CdZGOE044tN0fJR0-dt2qEzCM4ONahg0';
   
   const finalUrl = (url && url.startsWith('http')) ? url : defaultUrl;
   const finalKey = key || defaultKey;
