@@ -20,9 +20,10 @@ export function formatRelativeTime(dateString: string) {
 }
 
 // Public R2 Buckets
-const R2_COURSES_BASE = import.meta.env.VITE_R2_HTML_BUCKET_URL || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev';
-const R2_IMAGES_BASE = import.meta.env.VITE_R2_IMAGE_PAGES_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
-const WORKER_BASE = import.meta.env.VITE_WORKER_URL || '';
+const APP_ENV = (import.meta.env ?? {}) as Record<string, string | undefined>;
+const R2_COURSES_BASE = APP_ENV.VITE_R2_HTML_BUCKET_URL || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev';
+const R2_IMAGES_BASE = APP_ENV.VITE_R2_IMAGE_PAGES_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
+const WORKER_BASE = APP_ENV.VITE_WORKER_URL || '';
 
 /**
  * Clean unit and lesson codes to standard short form (e.g. u1, l1).
@@ -80,67 +81,113 @@ export function generateImageUrl(img: any, baseImageUrl: string, data: any): str
   return `${baseUrl}/${url}`;
 }
 
-// Generate URL for raw page images from PDF (Clean structure: {subject}/{unit}/{lesson}/page-{N}-w{width}.webp)
-export function generatePageImageUrl(data: any, pageNum: number, width: number, baseImageUrl: string): string {
+function uniqueUrls(urls: Array<string | undefined>): string[] {
+  return [...new Set(urls.filter((url): url is string => Boolean(url)))];
+}
+
+/**
+ * The course exporter stores lesson pages as a lesson-relative sequence. Convert a
+ * printed book page back to that sequence before asking R2 for `page-{n}`.
+ */
+export function getLessonRelativePageNumber(data: any, pageNum: number): number {
+  const startPage = Number(data?.start_page) || 1;
+  return Math.max(1, pageNum - startPage + 1);
+}
+
+// Generate page-image candidates. Relative numbering is canonical; absolute numbering is retained only for legacy exports.
+export function getPageImageCandidates(data: any, pageNum: number, width: number, baseImageUrl: string): string[] {
   const baseUrl = (baseImageUrl || R2_IMAGES_BASE).replace(/\/$/, '');
   const subjectCode = data.subject_code || 'subject';
-  
   const unit = cleanUnitCode(data.unit_code || data.unit_id);
   const lesson = cleanLessonCode(data.lesson_code || data.lesson_id);
-  
-  return `${baseUrl}/${subjectCode}/${unit}/${lesson}/page-${pageNum}-w${width}.webp`;
+
+  const relativePage = getLessonRelativePageNumber(data, pageNum);
+  const folder = `${baseUrl}/${subjectCode}/${unit}/${lesson}`;
+  return uniqueUrls([
+    `${folder}/page-${relativePage}-w${width}.webp`,
+    relativePage !== pageNum ? `${folder}/page-${pageNum}-w${width}.webp` : undefined,
+    `${baseUrl}/${subjectCode}/${subjectCode}_${unit}/${subjectCode}_${lesson}/page-${pageNum}-w${width}.webp`,
+  ]);
+}
+
+// Generate the canonical first page-image URL.
+export function generatePageImageUrl(data: any, pageNum: number, width: number, baseImageUrl: string): string {
+  return getPageImageCandidates(data, pageNum, width, baseImageUrl)[0] || '';
 }
 
 // Generate URL for Printed Pages Web Viewer (Worker / API)
 export function generatePrintedPagesUrl(data: any, customWorkerUrl?: string): string {
   if (!data?.subject_code) return '';
 
-  const total = data.total_pages || (data.start_page && data.end_page ? (data.end_page - data.start_page + 1) : 10);
   const start = data.start_page || 1;
-  const end = data.end_page || total;
+  const total = data.total_pages || (data.start_page && data.end_page ? (data.end_page - data.start_page + 1) : 10);
+  const end = data.end_page || (start + total - 1);
+  const pageOffset = Number(data.page_offset) || 0;
 
   const unit = cleanUnitCode(data.unit_code || data.unit_id);
   const lesson = cleanLessonCode(data.lesson_code || data.lesson_id);
 
   const base = (customWorkerUrl || WORKER_BASE || '').replace(/\/$/, '');
   if (base) {
-    return `${base}/printed-pages?subject=${encodeURIComponent(data.subject_code)}&unit=${encodeURIComponent(unit)}&lesson=${encodeURIComponent(lesson)}&start=${start}&end=${end}&total=${total}`;
+    return `${base}/printed-pages?subject=${encodeURIComponent(data.subject_code)}&unit=${encodeURIComponent(unit)}&lesson=${encodeURIComponent(lesson)}&start=${start}&end=${end}&total=${total}&offset=relative&pageOffset=${pageOffset}`;
   }
-  return `/api/printed-pages?subject=${encodeURIComponent(data.subject_code)}&unit=${encodeURIComponent(unit)}&lesson=${encodeURIComponent(lesson)}&start=${start}&end=${end}&total=${total}`;
+  return `/api/printed-pages?subject=${encodeURIComponent(data.subject_code)}&unit=${encodeURIComponent(unit)}&lesson=${encodeURIComponent(lesson)}&start=${start}&end=${end}&total=${total}&offset=relative&pageOffset=${pageOffset}`;
 }
 
-// Generate URL for HTML Lessons
-export function generateHtmlUrl(data: any, customBaseUrl?: string): string {
+function asHtmlFilename(value?: string): string | undefined {
+  if (!value) return undefined;
+  const withoutQuery = value.split(/[?#]/)[0].replace(/\\/g, '/');
+  const name = withoutQuery.split('/').filter(Boolean).pop();
+  if (!name) return undefined;
+  return name.toLowerCase().endsWith('.html') ? name : `${name}.html`;
+}
+
+function readHtmlFolder(data: any): string {
+  const value = data?.htmlfolder
+    || data?.course_metadata?.htmlfolder
+    || data?.course?.metadata?.htmlfolder
+    || data?.metadata?.htmlfolder
+    || data?.subject_code
+    || data?.subjectCode
+    || '';
+  return String(value).trim().replace(/^\/+|\/+$/g, '');
+}
+
+function readCompleteLessonCode(data: any): string {
+  const raw = String(data?.lesson_code || data?.lessonCode || '').trim().replace(/[^a-z0-9]/gi, '');
+  const combined = raw.match(/u\d+l\d+/i)?.[0];
+  if (combined) return combined.toLowerCase();
+  return `${cleanUnitCode(data?.unit_code || data?.unit_id)}${cleanLessonCode(data?.lesson_code || data?.lesson_id)}`;
+}
+
+/**
+ * HTML lessons are stored inside the course folder recorded in `htmlfolder`.
+ * The subject code remains the filename identity, while explicit lesson files
+ * are constrained to that same folder to prevent cross-course path guesses.
+ */
+export function getHtmlUrlCandidates(data: any, customBaseUrl?: string): string[] {
   const base = (customBaseUrl || R2_COURSES_BASE).replace(/\/$/, '');
+  const subjectCode = String(data?.subject_code || data?.subjectCode || '').trim().replace(/^\/+|\/+$/g, '');
+  const htmlFolder = readHtmlFolder(data);
+  if (!base || !subjectCode || !htmlFolder) return [];
 
-  // 1. Explicit DB field (e.g. "bioearth10_u1l1.html", "subcourses/bio10/bio10_u1l1.html", or full https:// URL)
-  const explicit = data?.lesson_html || data?.html_url;
-  if (explicit) {
-    if (explicit.startsWith('http://') || explicit.startsWith('https://')) {
-      return explicit;
-    }
-    const cleanPath = explicit.replace(/\\/g, '/').replace(/^\/?(dataof\/subcourses\/|subcourses\/)/i, '').replace(/^\/+/, '');
-    return `${base}/${cleanPath}`;
-  }
+  const completeLessonCode = readCompleteLessonCode(data);
+  const canonicalName = `${subjectCode}${completeLessonCode}.html`;
+  const underscoredName = `${subjectCode}_${completeLessonCode}.html`;
+  const folderPrefixedName = `${htmlFolder}${completeLessonCode}.html`;
+  const explicitName = asHtmlFilename(data?.lesson_html || data?.html_url);
 
-  // 2. htmlfolder metadata + lesson_code
-  if (data?.htmlfolder && data?.lesson_code) {
-    const cleanFolder = data.htmlfolder.replace(/^\/+|\/+$/g, '');
-    const cleanLesson = String(data.lesson_code).replace(/^\/+|\/+$/g, '');
-    if (cleanLesson.startsWith(cleanFolder)) {
-      return `${base}/${cleanFolder}/${cleanLesson}.html`;
-    }
-    return `${base}/${cleanFolder}/${cleanFolder}_${cleanLesson}.html`;
-  }
+  return uniqueUrls([
+    explicitName ? `${base}/${htmlFolder}/${explicitName}` : undefined,
+    `${base}/${htmlFolder}/${canonicalName}`,
+    underscoredName !== canonicalName ? `${base}/${htmlFolder}/${underscoredName}` : undefined,
+    folderPrefixedName !== canonicalName ? `${base}/${htmlFolder}/${folderPrefixedName}` : undefined,
+  ]);
+}
 
-  // 3. Dynamic clean coordinates fallback
-  if (data?.subject_code) {
-    const u = cleanUnitCode(data.unit_code || data.unit_id);
-    const l = cleanLessonCode(data.lesson_code || data.lesson_id);
-    return `${base}/${data.subject_code}/${data.subject_code}_${u}${l}.html`;
-  }
-
-  return "";
+// Generate the canonical metadata-folder HTML URL.
+export function generateHtmlUrl(data: any, customBaseUrl?: string): string {
+  return getHtmlUrlCandidates(data, customBaseUrl)[0] || '';
 }
 
 // Generate URL for Classroom Data (Clean structure: classrooms/{subject}/{unit}/{lesson}/{classId}/classdata.json)

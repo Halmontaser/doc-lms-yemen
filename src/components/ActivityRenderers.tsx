@@ -1,14 +1,14 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   FileText, Monitor, MonitorPlay, Video, Sparkles, Presentation, Layers,
   Dices, Cpu, PenTool, HelpCircle, Award, ClipboardCheck, Users,
   BookOpen, Wand2, X, Loader2, Maximize2, Minimize2, ZoomIn, ZoomOut, RotateCcw,
-  Printer, ChevronRight, ChevronLeft, Columns, Image
+  Printer, ChevronRight, ChevronLeft, Columns, Image, Star
 } from 'lucide-react';
 import {
   generatePrintedPagesUrl, generateHtmlUrl, generateClassroomUrl,
-  generateImageUrl, generatePageImageUrl, cleanUnitCode, cleanLessonCode
+  generateImageUrl, generatePageImageUrl, getHtmlUrlCandidates, getPageImageCandidates, cleanUnitCode, cleanLessonCode
 } from '../lib/utils';
 import { OpenMAICClassroom } from './OpenMAICClassroom';
 import { supabase } from '../lib/supabase';
@@ -35,6 +35,45 @@ export function PlaceholderSection({ icon: Icon, title, message, color }: { icon
 }
 
 // ─── Enhanced Printed Pages Viewer ────────────────────────────────
+function PrintedPageImage({ data, pageNum, width, baseImageUrl, className, alt }: {
+  data: any;
+  pageNum: number;
+  width: number;
+  baseImageUrl: string;
+  className: string;
+  alt: string;
+}) {
+  const candidates = useMemo(
+    () => getPageImageCandidates(data, pageNum, width, baseImageUrl),
+    [baseImageUrl, data, pageNum, width],
+  );
+  const [candidateIndex, setCandidateIndex] = useState(0);
+  const [unavailable, setUnavailable] = useState(false);
+
+  useEffect(() => {
+    setCandidateIndex(0);
+    setUnavailable(false);
+  }, [candidates]);
+
+  if (unavailable || !candidates[candidateIndex]) {
+    return <div className="p-6 text-center text-xs font-bold text-slate-500">الصفحة {pageNum} غير متوفرة</div>;
+  }
+
+  return (
+    <img
+      src={candidates[candidateIndex]}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      className={className}
+      onError={() => {
+        if (candidateIndex + 1 < candidates.length) setCandidateIndex(candidateIndex + 1);
+        else setUnavailable(true);
+      }}
+    />
+  );
+}
+
 export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; customBuckets?: Record<string, string> }) {
   const [zoom, setZoom] = useState(100);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -180,7 +219,6 @@ export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; cu
         ) : viewMode === 'thumbnails' ? (
           <div className="w-full h-full p-6 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 bg-slate-950/90">
             {pagesList.map((pageNum, idx) => {
-              const imgW600 = generatePageImageUrl(data, pageNum, 600, customBuckets.images || '');
               return (
                 <motion.div
                   key={pageNum}
@@ -193,23 +231,13 @@ export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; cu
                   className="cursor-pointer bg-slate-900 border border-white/10 hover:border-cyan-400/60 rounded-2xl overflow-hidden shadow-lg group flex flex-col transition-all"
                 >
                   <div className="aspect-[3/4] bg-slate-950 relative overflow-hidden flex items-center justify-center">
-                    <img
-                      src={imgW600}
+                    <PrintedPageImage
+                      data={data}
+                      pageNum={pageNum}
+                      width={600}
+                      baseImageUrl={customBuckets.images || ''}
                       alt={`صفحة ${pageNum}`}
-                      loading="lazy"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      onError={(e: any) => {
-                        const legacyU = data?.unit_code || 'c1';
-                        const legacyL = data?.lesson_code || 'c1l1';
-                        const base = customBuckets.images || import.meta.env.VITE_R2_IMAGE_PAGES_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
-                        const fallbackUrl = `${base}/${data.subject_code}/${data.subject_code}_${legacyU}/${data.subject_code}_${legacyL}/page-${pageNum}-w600.webp`;
-                        if (!e.target.dataset.retried) {
-                          e.target.dataset.retried = 'true';
-                          e.target.src = fallbackUrl;
-                        } else {
-                          e.target.parentElement.innerHTML = `<div class="p-3 text-[11px] text-center text-slate-500 font-bold">صفحة ${pageNum}</div>`;
-                        }
-                      }}
+                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                     />
                   </div>
                   <div className="p-2.5 bg-slate-900/90 border-t border-white/5 flex items-center justify-between text-xs font-bold text-slate-300">
@@ -223,8 +251,6 @@ export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; cu
         ) : (
           <div className="w-full h-full overflow-y-auto custom-scrollbar p-4 sm:p-8 flex flex-col items-center gap-6 bg-slate-950">
             {pagesList.map((pageNum) => {
-              const imgW600 = generatePageImageUrl(data, pageNum, 600, customBuckets.images || '');
-              const imgW900 = generatePageImageUrl(data, pageNum, 900, customBuckets.images || '');
               const imgW1200 = generatePageImageUrl(data, pageNum, 1200, customBuckets.images || '');
 
               return (
@@ -245,35 +271,14 @@ export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; cu
                       <ZoomIn size={12} /> تكبير فائق
                     </a>
                   </div>
-                  <div className="w-full bg-black/40 flex items-center justify-center min-h-[300px]">
-                    <img
-                      src={imgW900}
-                      srcSet={`${imgW600} 600w, ${imgW900} 900w, ${imgW1200} 1200w`}
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 980px"
+                  <div className="w-full bg-black/40 flex items-center justify-center min-h-[300px] p-1 sm:p-3">
+                    <PrintedPageImage
+                      data={data}
+                      pageNum={pageNum}
+                      width={900}
+                      baseImageUrl={customBuckets.images || ''}
                       alt={`صفحة ${pageNum}`}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-auto object-contain block"
-                      onError={(e: any) => {
-                        const legacyU = data?.unit_code || 'c1';
-                        const legacyL = data?.lesson_code || 'c1l1';
-                        const base = customBuckets.images || import.meta.env.VITE_R2_IMAGE_PAGES_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
-                        const relativeIndex = (pageNum - (data?.start_page || 1)) + 1;
-
-                        if (!e.target.dataset.stage) {
-                          // Stage 1: Try relative 1-based index (e.g. page-1) if course was uploaded with relative offset
-                          e.target.dataset.stage = '1';
-                          const uClean = cleanUnitCode(data?.unit_code);
-                          const lClean = cleanLessonCode(data?.lesson_code);
-                          e.target.src = `${base}/${data.subject_code}/${uClean}/${lClean}/page-${relativeIndex}-w900.webp`;
-                        } else if (e.target.dataset.stage === '1') {
-                          // Stage 2: Try legacy verbose folder path
-                          e.target.dataset.stage = '2';
-                          e.target.src = `${base}/${data.subject_code}/${data.subject_code}_${legacyU}/${data.subject_code}_${legacyL}/page-${pageNum}-w900.webp`;
-                        } else {
-                          e.target.parentElement.innerHTML = `<div class="p-8 text-center text-slate-500 text-xs font-bold">⚠️ صفحة ${pageNum} غير متوفرة</div>`;
-                        }
-                      }}
+                      className="w-full h-auto max-w-[980px] object-contain block mx-auto"
                     />
                   </div>
                 </div>
@@ -289,7 +294,7 @@ export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; cu
 // ─── HTML Viewer (File & View) ────────────────────────────────────
 export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: any; customBuckets?: Record<string, string>; mode?: 'file' | 'view' }) {
   const [loading, setLoading] = useState(true);
-  const [htmlContent, setHtmlContent] = useState<string | null>(null);
+  const [resolvedUrl, setResolvedUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [iframeKey, setIframeKey] = useState(0);
   const [zoom, setZoom] = useState(100);
@@ -302,21 +307,7 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
     setErrorMsg(null);
 
     const loadHtml = async () => {
-      const candidates: string[] = [];
-
-      // 1. Direct custom or generated URL
-      const directUrl = generateHtmlUrl(data, customBuckets.html || '');
-      if (directUrl) candidates.push(directUrl);
-
-      // 2. Local Vite file server fallback (/api/html/...)
-      if (data?.subject_code) {
-        const u = cleanUnitCode(data.unit_code || data.unit_id);
-        const l = cleanLessonCode(data.lesson_code || data.lesson_id);
-        candidates.push(`/api/html/${data.subject_code}/${data.subject_code}_${u}${l}.html`);
-        if (data.htmlfolder) {
-          candidates.push(`/api/html/${data.htmlfolder}/${data.htmlfolder}_${u}${l}.html`);
-        }
-      }
+      const candidates = getHtmlUrlCandidates(data, customBuckets.html || '');
 
       for (const url of candidates) {
         try {
@@ -325,15 +316,12 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
             : url;
 
           const res = await fetch(fetchUrl);
-          if (res.ok) {
-            const html = await res.text();
-            if (html && html.trim().length > 0 && !html.includes('404 Not Found') && !html.includes('Error')) {
-              if (isMounted) {
-                setHtmlContent(html);
-                setLoading(false);
-                return;
-              }
-            }
+          if (res.ok && isMounted) {
+            // Keep the remote document URL in the iframe. srcDoc breaks its base path,
+            // causing the lesson's own CSS, media, and anchor links to resolve incorrectly.
+            setResolvedUrl(url);
+            setLoading(false);
+            return;
           }
         } catch (_e) {
           // continue to next candidate
@@ -341,11 +329,11 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
       }
 
       if (isMounted) {
-        if (directUrl) {
-          // Fallback to direct src if fetch was blocked
-          setHtmlContent(null);
+        if (candidates[0]) {
+          // CORS can block a probe while the trusted R2 document remains iframe-renderable.
+          setResolvedUrl(candidates[0]);
         } else {
-          setErrorMsg('تعذر العثور على ملف HTML التفاعلي لهذا الدرس');
+          setErrorMsg('تعذر تحديد ملف HTML لهذا الدرس من مجلد المقرر');
         }
         setLoading(false);
       }
@@ -354,8 +342,6 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
     loadHtml();
     return () => { isMounted = false; };
   }, [data, customBuckets.html, iframeKey]);
-
-  const targetDirectUrl = generateHtmlUrl(data, customBuckets.html || '');
 
   const toggleFullscreen = () => {
     if (!containerRef.current) return;
@@ -424,14 +410,14 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
         <div className="flex-1 w-full h-full relative overflow-hidden bg-white">
           <iframe
             key={iframeKey}
-            srcDoc={htmlContent || undefined}
-            src={!htmlContent ? targetDirectUrl : undefined}
+            src={resolvedUrl || undefined}
             onLoad={() => setLoading(false)}
             style={{ transform: `scale(${zoom / 100})`, transformOrigin: 'top center', width: `${100 / (zoom / 100)}%`, height: `${100 / (zoom / 100)}%` }}
             className="w-full h-full border-0 transition-transform duration-200"
             title="Interactive HTML Content"
-            sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+            sandbox="allow-scripts allow-same-origin allow-popups"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            referrerPolicy="no-referrer"
           />
         </div>
       )}
@@ -476,43 +462,88 @@ export function ContentReader({ pages, data, customBuckets = {} }: { pages: any[
 }
 
 // ─── Video Player ─────────────────────────────────────────────────
-export function VideoPlayer({ videos }: { videos: any[] }) {
-  const [activeVideo, setActiveVideo] = useState<string | null>(null);
+type InteractionHandler = (action: string, detail: Record<string, unknown>) => void;
+
+function getVideoKey(video: any, index: number): string {
+  return String(video?.video_id || video?.id || video?.video_url || `video-${index}`);
+}
+
+function getYouTubeEmbedUrl(video: any): string | null {
+  const value = String(video?.video_id || video?.id || video?.video_url || '');
+  const directId = value.match(/^[\w-]{6,}$/)?.[0];
+  const urlId = value.match(/(?:youtu\.be\/|v=|embed\/)([\w-]{6,})/)?.[1];
+  const id = directId || urlId;
+  return id ? `https://www.youtube.com/embed/${id}?autoplay=1&rel=0` : null;
+}
+
+export function VideoPlayer({ videos, onInteraction }: { videos: any[]; onInteraction?: InteractionHandler }) {
+  const [activeVideo, setActiveVideo] = useState<any | null>(null);
+  const [ratings, setRatings] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('lms-video-ratings');
+      if (saved) setRatings(JSON.parse(saved));
+    } catch {
+      setRatings({});
+    }
+  }, []);
+
+  const saveRating = (video: any, index: number, rating: number) => {
+    const key = getVideoKey(video, index);
+    setRatings((current) => {
+      const next = { ...current, [key]: rating };
+      localStorage.setItem('lms-video-ratings', JSON.stringify(next));
+      return next;
+    });
+    onInteraction?.('video_rated', { videoId: key, rating });
+  };
+
+  const openVideo = (video: any, index: number) => {
+    setActiveVideo(video);
+    onInteraction?.('video_opened', { videoId: getVideoKey(video, index) });
+  };
+
   if (!videos || !videos.length) return <EmptyState icon={MonitorPlay} message="لا توجد فيديوهات مرتبطة بهذه الدورة" color="text-slate-400" />;
 
   return (
     <div className="p-4 space-y-4" dir="rtl">
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-        {videos.map((v, i) => (
-          <motion.div
-            key={i}
-            whileHover={{ scale: 1.02 }}
-            onClick={() => setActiveVideo(v.video_id || v.id)}
-            className="glass-card p-3 rounded-2xl cursor-pointer border border-white/10 hover:border-emerald-500/40 transition-all flex flex-col gap-2 bg-slate-900/60"
-          >
-            <div className="aspect-video bg-black rounded-xl overflow-hidden relative group">
-              <img src={v.thumbnail_url} alt={v.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-              <div className="absolute inset-0 bg-black/40 flex items-center justify-center group-hover:bg-black/20 transition-all">
-                <div className="w-10 h-10 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-lg">
-                  ▶
+        {videos.map((video, index) => {
+          const key = getVideoKey(video, index);
+          const rating = ratings[key] || 0;
+          return (
+            <motion.article key={key} whileHover={{ scale: 1.02 }} className="glass-card p-3 rounded-2xl border border-white/10 hover:border-emerald-500/40 transition-all flex flex-col gap-3 bg-slate-900/60 shadow-lg shadow-black/10">
+              <button onClick={() => openVideo(video, index)} className="aspect-video bg-black rounded-xl overflow-hidden relative group text-right focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+                {video.thumbnail_url ? <img src={video.thumbnail_url} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform" /> : <div className="w-full h-full bg-gradient-to-br from-emerald-600/70 to-slate-950" />}
+                <span className="absolute inset-0 bg-black/40 flex items-center justify-center group-hover:bg-black/20 transition-all">
+                  <span className="w-10 h-10 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-lg">▶</span>
+                </span>
+              </button>
+              <div className="flex-1">
+                <h4 className="text-white font-bold text-sm line-clamp-2">{video.title}</h4>
+                <p className="text-slate-400 text-xs mt-1 line-clamp-1">{video.channel_title || 'مصدر تعليمي'}</p>
+              </div>
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/5">
+                <span className="text-[11px] text-slate-400 font-bold">قيّم الفائدة</span>
+                <div className="flex items-center gap-0.5" aria-label="تقييم الفيديو">
+                  {[1, 2, 3, 4, 5].map((value) => (
+                    <button key={value} onClick={() => saveRating(video, index, value)} aria-label={`تقييم ${value} من 5`} className="p-1 rounded-md text-amber-400 hover:bg-amber-400/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
+                      <Star size={16} fill={value <= rating ? 'currentColor' : 'none'} />
+                    </button>
+                  ))}
                 </div>
               </div>
-            </div>
-            <div className="flex-1">
-              <h4 className="text-white font-bold text-sm line-clamp-2">{v.title}</h4>
-              <p className="text-slate-400 text-xs mt-1">{v.channel_title}</p>
-            </div>
-          </motion.div>
-        ))}
+            </motion.article>
+          );
+        })}
       </div>
 
       {activeVideo && (
         <div className="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4" onClick={() => setActiveVideo(null)}>
-          <div className="w-full max-w-4xl aspect-video rounded-3xl overflow-hidden bg-black relative border border-white/20 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => setActiveVideo(null)} className="absolute top-3 right-3 z-10 p-2 bg-black/70 text-white rounded-full hover:bg-black">
-              <X size={20} />
-            </button>
-            <iframe src={`https://www.youtube.com/embed/${activeVideo}?autoplay=1`} className="w-full h-full border-0" allow="autoplay; encrypted-media" allowFullScreen />
+          <div className="w-full max-w-4xl aspect-video rounded-3xl overflow-hidden bg-black relative border border-white/20 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+            <button onClick={() => setActiveVideo(null)} className="absolute top-3 right-3 z-10 p-2 bg-black/70 text-white rounded-full hover:bg-black"><X size={20} /></button>
+            {getYouTubeEmbedUrl(activeVideo) ? <iframe src={getYouTubeEmbedUrl(activeVideo)!} className="w-full h-full border-0" title={activeVideo.title || 'فيديو الدرس'} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /> : <div className="w-full h-full flex items-center justify-center p-8 text-center text-sm font-bold text-slate-300">تعذر تحديد رابط الفيديو المضمّن لهذا المورد.</div>}
           </div>
         </div>
       )}
@@ -555,7 +586,7 @@ export function FlashcardDeck({ flashcards }: { flashcards: any[] }) {
 }
 
 // ─── Question Bank & Interactive Test Quiz ─────────────────────────
-export function QuestionBank({ questions, userRole, isTest = false }: { questions: any[]; userRole: string; isTest?: boolean }) {
+export function QuestionBank({ questions, userRole, isTest = false, onInteraction }: { questions: any[]; userRole: string; isTest?: boolean; onInteraction?: InteractionHandler }) {
   const [openAnswers, setOpenAnswers] = useState<Record<number, boolean>>({});
   const [userAnswers, setUserAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -564,7 +595,10 @@ export function QuestionBank({ questions, userRole, isTest = false }: { question
     return <EmptyState icon={isTest ? ClipboardCheck : HelpCircle} message={isTest ? "لا يوجد اختبار تقييمي لـهذا الدرس حالياً" : "لا توجد أسئلة كتاب لهذا الدرس"} color={isTest ? "text-rose-400" : "text-slate-400"} />;
   }
 
-  const toggleAnswer = (idx: number) => setOpenAnswers(prev => ({ ...prev, [idx]: !prev[idx] }));
+  const toggleAnswer = (idx: number) => {
+    setOpenAnswers(prev => ({ ...prev, [idx]: !prev[idx] }));
+    onInteraction?.('question_answer_revealed', { questionIndex: idx, userRole });
+  };
   const showAll = () => { const all: Record<number, boolean> = {}; questions.forEach((_, i) => (all[i] = true)); setOpenAnswers(all); };
   const hideAll = () => setOpenAnswers({});
   const allOpen = questions.every((_, i) => openAnswers[i]);
@@ -603,7 +637,10 @@ export function QuestionBank({ questions, userRole, isTest = false }: { question
 
           {isTest && !submitted && (
             <button
-              onClick={() => setSubmitted(true)}
+              onClick={() => {
+                setSubmitted(true);
+                onInteraction?.('question_test_submitted', { score: calculateScore(), questionCount: questions.length, userRole });
+              }}
               className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-xs font-black shadow-lg transition-all"
             >
               تسليم الإجابات والتقييم
@@ -635,12 +672,15 @@ export function QuestionBank({ questions, userRole, isTest = false }: { question
           const isCorrect = chosen !== undefined && q.options && chosen === q.correct_option;
 
           return (
-            <div key={idx} className="glass-card rounded-2xl p-5 border border-white/10 bg-slate-900/50 space-y-3">
+            <div key={idx} className="glass-card rounded-2xl p-5 border border-white/10 bg-slate-900/50 space-y-4 shadow-lg shadow-black/10">
               <div className="flex items-start justify-between gap-3">
                 <span className="w-6 h-6 rounded-full bg-cyan-500/10 text-cyan-400 text-xs font-black flex items-center justify-center shrink-0 border border-cyan-500/20">
                   {idx + 1}
                 </span>
-                <p className="text-white font-bold text-sm sm:text-base flex-1 leading-relaxed">{q.question}</p>
+                <div className="flex-1 space-y-2">
+                  <p className="text-white font-bold text-sm sm:text-base leading-relaxed">{q.question || q.question_text}</p>
+                  <span className="inline-flex rounded-full bg-slate-800 px-2.5 py-1 text-[10px] font-bold text-slate-400 border border-white/5">{q.options?.length ? 'اختيار من متعدد' : 'سؤال كتاب مفتوح'}</span>
+                </div>
               </div>
 
               {/* Options for Multiple Choice */}
@@ -659,7 +699,11 @@ export function QuestionBank({ questions, userRole, isTest = false }: { question
                     return (
                       <button
                         key={optIdx}
-                        onClick={() => !submitted && setUserAnswers(prev => ({ ...prev, [idx]: optIdx }))}
+                        onClick={() => {
+                          if (submitted) return;
+                          setUserAnswers(prev => ({ ...prev, [idx]: optIdx }));
+                          onInteraction?.('question_answer_selected', { questionIndex: idx, optionIndex: optIdx, userRole });
+                        }}
                         className={`p-3 rounded-xl border text-xs font-semibold text-right transition-all flex items-center justify-between ${btnClass}`}
                       >
                         <span>{opt}</span>
@@ -671,7 +715,7 @@ export function QuestionBank({ questions, userRole, isTest = false }: { question
               )}
 
               {/* Answer Box / Reveal */}
-              {!isTest && q.answer && (
+              {!isTest && (q.answer || q.sample_answer || q.correct_answer) && (
                 <div className="pt-2">
                   <button
                     onClick={() => toggleAnswer(idx)}
@@ -681,7 +725,8 @@ export function QuestionBank({ questions, userRole, isTest = false }: { question
                   </button>
                   {isOpen && (
                     <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} className="mt-2 p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-200 text-xs font-semibold leading-relaxed">
-                      {q.answer}
+                      <p className="text-[10px] uppercase tracking-wide text-emerald-400 mb-1">إجابة نموذجية</p>
+                      {q.answer || q.sample_answer || q.correct_answer}
                     </motion.div>
                   )}
                 </div>
