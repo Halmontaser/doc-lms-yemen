@@ -13,6 +13,8 @@ import {
   FlashcardDeck, QuestionBank, ClassroomViewer, WhiteboardCanvas,
   EmptyState, PlaceholderSection
 } from './ActivityRenderers';
+import { NoteSection } from './NoteSection';
+import { generateHtmlUrl } from '../lib/utils';
 
 export interface LessonActivityData {
   lesson_code: string;
@@ -69,6 +71,34 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
     setIsLoaded(true);
   }, []);
 
+  // Handle browser back button to close the modal instead of leaving the page
+  useEffect(() => {
+    const handlePopState = () => {
+      if (isActivityModalOpen) {
+        setIsActivityModalOpen(false);
+        setActiveActivity(null);
+      }
+    };
+
+    if (isActivityModalOpen) {
+      window.history.pushState({ modal: 'activity' }, '', window.location.pathname + window.location.search + '#activity');
+      window.addEventListener('popstate', handlePopState);
+    }
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [isActivityModalOpen]);
+
+  const closeActivityModal = () => {
+    if (window.location.hash === '#activity') {
+      window.history.back();
+    } else {
+      setIsActivityModalOpen(false);
+      setActiveActivity(null);
+    }
+  };
+
   const lessonMastery = data?.lesson_code ? getLessonMastery(data.lesson_code) : 0;
 
   const getMasteryLevel = (score: number) => {
@@ -80,8 +110,29 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
 
   // Activity availability
   const hasPrinted = !!((data?.start_page && data?.end_page) || (data?.subject_code && data?.unit_code && data?.lesson_code));
-  const hasHtml = !!(data?.lesson_html || data?.htmlfolder || data?.html_file_enabled || data?.html_view_enabled || (data?.subject_code && data?.unit_code && data?.lesson_code));
-  const hasContent = !!(data?.content_pages && data.content_pages.length > 0);
+  const initialHasHtml = !!(data?.lesson_html || data?.htmlfolder || data?.html_file_enabled || data?.html_view_enabled || (data?.subject_code && data?.unit_code && data?.lesson_code));
+  const [hasHtml, setHasHtml] = useState(initialHasHtml);
+
+  useEffect(() => {
+    if (!initialHasHtml) {
+      setHasHtml(false);
+      return;
+    }
+    const checkHtml = async () => {
+      const url = generateHtmlUrl(data, customBuckets?.html || '');
+      if (!url) {
+        setHasHtml(false);
+        return;
+      }
+      try {
+        const res = await fetch(url, { method: 'HEAD' });
+        setHasHtml(res.ok);
+      } catch (err) {
+        setHasHtml(false);
+      }
+    };
+    checkHtml();
+  }, [initialHasHtml, data, customBuckets?.html]);
   const hasVideos = !!(data?.youtube_resources && data.youtube_resources.length > 0);
   const hasGeneratedVideo = !!data?.generated_video;
   const hasSlides = !!(data?.slides && data.slides.length > 0);
@@ -104,9 +155,9 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
       borderColor: 'border-emerald-400/40',
       textColor: 'text-emerald-400',
       activities: [
+        { id: 'classrooms', label: 'الحصة الافتراضية التفاعلية', icon: Users, color: 'emerald', available: hasClassrooms },
         { id: 'printed', label: 'صفحات الكتاب المطبوع', icon: BookOpen, color: 'emerald', available: hasPrinted },
         { id: 'html_file', label: 'الدرس التفاعلي HTML', icon: MonitorPlay, color: 'sky', available: hasHtml },
-        { id: 'content', label: 'المستندات والمعارض', icon: FileText, color: 'emerald', available: hasContent },
         { id: 'videos', label: 'فيديوهات شروحات', icon: Video, color: 'rose', available: hasVideos },
         { id: 'generated_video', label: 'فيديو توليدي AI', icon: Sparkles, color: 'purple', available: hasGeneratedVideo },
         { id: 'slides', label: 'الشرائح والعروض', icon: Presentation, color: 'indigo', available: hasSlides },
@@ -139,7 +190,6 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
         { id: 'questions', label: 'بنك الأسئلة', icon: MessageSquareQuote, color: 'sky', available: hasQuestions },
         { id: 'challenges', label: 'تحديات تنافسية', icon: Award, color: 'amber', available: hasChallenges },
         { id: 'test', label: 'الاختبار التقييمي', icon: Star, color: 'rose', available: hasTest },
-        { id: 'classrooms', label: 'الفصول الذكية OpenMAIC', icon: Users, color: 'emerald', available: hasClassrooms },
       ],
     },
   ];
@@ -249,7 +299,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
 
         {/* Activity Cards Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 pb-10" dir="rtl">
-          {currentPhase?.activities.map((act) => {
+          {currentPhase?.activities.filter((act) => act.available).map((act) => {
             const ActIcon = act.icon;
             const isAvailable = act.available;
             const iv = !!visitedActivities[`${data.lesson_code}_${act.id}`];
@@ -327,6 +377,13 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
             );
           })}
         </div>
+
+      {/* Lesson Notes Section */}
+      {data?.lesson_code && (
+        <div className="max-w-4xl mx-auto mt-8 bg-slate-900/60 border border-white/5 rounded-3xl p-6 sm:p-8 backdrop-blur-md shadow-2xl">
+          <NoteSection targetId={data.lesson_code} targetType="lesson" />
+        </div>
+      )}
       </div>
 
       {/* Full-screen Dialogue / Modal for Activity viewing */}
@@ -353,7 +410,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                   </div>
 
                   <button
-                    onClick={() => setIsActivityModalOpen(false)}
+                    onClick={closeActivityModal}
                     className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-colors active:scale-95"
                   >
                     <X size={18} />
@@ -361,7 +418,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                 </div>
               ) : (
                 <button
-                  onClick={() => setIsActivityModalOpen(false)}
+                  onClick={closeActivityModal}
                   className="fixed top-3 left-4 z-[100] w-10 h-10 rounded-full bg-slate-900/90 border border-slate-700/80 hover:bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center shadow-2xl transition-all active:scale-95"
                   title="إغلاق"
                 >

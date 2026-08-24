@@ -124,9 +124,9 @@ export const resolveUrl = (url: string | undefined): string => {
     normalized = '/' + normalized;
   }
 
-  // Auto-fix old /lessons/ paths to /static-courses/
+  // Auto-fix old /lessons/ paths to /courses/
   if (normalized.includes('/lessons/')) {
-    normalized = normalized.replace('/lessons/', '/static-courses/');
+    normalized = normalized.replace('/lessons/', '/courses/');
   }
 
   const baseUrl = getStaticBaseUrl();
@@ -136,7 +136,11 @@ export const resolveUrl = (url: string | undefined): string => {
     // Stripping prefixes for remote storage (R2 bucket root)
     // The goal is to reach {baseUrl}/{course_slug}/{file.html}
     let cleanPath = normalized;
-    if (cleanPath.startsWith('/static-courses/')) {
+    if (cleanPath.startsWith('/courses/')) {
+      cleanPath = cleanPath.substring('/courses/'.length);
+    } else if (cleanPath.startsWith('courses/')) {
+      cleanPath = cleanPath.substring('courses/'.length);
+    } else if (cleanPath.startsWith('/static-courses/')) {
       cleanPath = cleanPath.substring('/static-courses/'.length);
     } else if (cleanPath.startsWith('static-courses/')) {
       cleanPath = cleanPath.substring('static-courses/'.length);
@@ -146,17 +150,17 @@ export const resolveUrl = (url: string | undefined): string => {
     
     return `${baseUrl}/${cleanPath}`;
   } else {
-    // Local resolution
-    if (normalized.startsWith('/static-courses/')) {
+    // Local resolution: support both /courses/ and /static-courses/
+    if (normalized.startsWith('/courses/') || normalized.startsWith('/static-courses/')) {
       return normalized;
     }
-    if (normalized.startsWith('static-courses/')) {
+    if (normalized.startsWith('courses/') || normalized.startsWith('static-courses/')) {
       return '/' + normalized;
     }
     
-    // If it's a naked path like "math7p1/u1l1.html", local path should be /static-courses/...
+    // Default local course path is /courses/...
     const pathWithLeadingSlash = normalized.startsWith('/') ? normalized : '/' + normalized;
-    return `/static-courses${pathWithLeadingSlash}`;
+    return `/courses${pathWithLeadingSlash}`;
   }
 };
 
@@ -178,7 +182,7 @@ export const proxyR2Url = (url: string | undefined): string => {
 
 /**
  * Resolves a Supabase path or key directly against the Cloudflare R2 bucket
- * without using local /static-courses directory.
+ * without using local /courses or /static-courses directory.
  */
 export const resolveR2DirectUrl = (pathOrUrl: string | undefined): string => {
   if (!pathOrUrl) return '';
@@ -189,10 +193,10 @@ export const resolveR2DirectUrl = (pathOrUrl: string | undefined): string => {
     return clean;
   }
 
-  // Strip leading local desktop paths, static-courses/, dataof/subcourses/ or / if present
+  // Strip leading local desktop paths, courses/, static-courses/, dataof/subcourses/ or / if present
   clean = clean.replace(/^.*?[\\\/]Desktop[\\\/]dataof[\\\/]subcourses[\\\/]/i, '');
   clean = clean.replace(/^.*?[\\\/]dataof[\\\/]subcourses[\\\/]/i, '');
-  clean = clean.replace(/^\/?(static-courses\/|dataof\/subcourses\/|subcourses\/)?/, '');
+  clean = clean.replace(/^\/?(courses\/|static-courses\/|dataof\/subcourses\/|subcourses\/)?/, '');
 
   const baseUrl = getStaticBaseUrl() || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev';
   return `${baseUrl}/${clean}`;

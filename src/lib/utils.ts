@@ -30,7 +30,7 @@ const getEnvVar = (key: string, fallback: string = ''): string => {
 };
 
 // Public R2 Buckets
-const R2_COURSES_BASE = getEnvVar('VITE_R2_HTML_BUCKET_URL', 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev');
+const R2_COURSES_BASE = getEnvVar('VITE_R2_HTML_BUCKET_URL', '/courses');
 export const R2_IMAGES_BASE = getEnvVar('VITE_R2_IMAGE_PAGES_BUCKET_URL', 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev');
 const WORKER_BASE = getEnvVar('VITE_WORKER_URL', '');
 
@@ -182,25 +182,172 @@ export function generatePrintedPagesUrl(data: any, customWorkerUrl?: string, tok
   return generateCloudflarePrintedPagesUrl(data, customWorkerUrl, token);
 }
 
-// Subject to folder mapping
+// Subject to folder mapping — covers all local course directories in public/courses and R2
 export const COURSE_FOLDERS: Record<string, string> = {
-  adb10p1: 'adab10', adb11p1: 'adab11', adb12p1: 'adab12p1', ar7p1: 'ara7p1', ar7p2: 'ar7p2',
-  ar8p1: 'ar8p1', ar8p2: 'ara8p2', ar9p2: 'ar9p2', bio10p1: 'bioearth10', bio11p1: 'bioearth11',
-  bio12p1: 'bioearth12', chm10p1: 'chem10', chm11p1: 'chem11', chm12p1: 'chem12', fkh10p1: 'fiqh10',
-  fkh12p1: 'fiqh12p1', geo10p1: 'geo10', geo7p1: 'geo7', geo8p1: 'geo8', geo9p1: 'geo9p1',
-  hdth10p1: 'hadith10', hdth11p1: 'hadith11', hdth12p1: 'hadith12p1', hst7p1: 'hist7p1',
-  hst7p2: 'hist7p2', hst8p1: 'hist8p1', hst8p2: 'hist8p2', hst9p1: 'hist9p1', hst9p2: 'hist9p2',
-  iman10p1: 'iman10p1', iman11p1: 'iman11', iman12p1: 'iman12p1', islm7p2: 'islamic7p2',
-  islm8p1: 'islamic8p1', islm8p2: 'islamic8p2', islm9p1: 'islamic9p1', math10p1: 'math10p1',
-  math10p2: 'math10p2', math11p1: 'math11p1', math11p2: 'math11p2', math12p1: 'math12',
-  math8p1: 'math8p1', math8p2: 'math8p2', math9p1: 'math9p1', ne8p1: 'ne8p1', ne9p1: 'ne9p1',
-  nhw10p1: 'nahw10p1', nhw10p2: 'nahw10p2', nhw11p1: 'nahw11p1', nhw11p2: 'nahw11p2',
-  phy10p1: 'phy10', phy11p1: 'phy11', phy12p1: 'phy12', qrn10p1: 'quran10p1', qrn11p1: 'quran11p1',
-  qrn12p1: 'quran12p1', qrn8p1: 'quran8p1', qrn9p1: 'quran9p1', rd10p1: 'read10p1',
-  rd10p2: 'read10p2', rd11p1: 'read11p1', rd11p2: 'read11p2', sci7p2: 'sci7p2', sci8p1: 'sci8p1',
-  sci8p2: 'sci8p2', sci9p1: 'sci9p1', sci9p2: 'sci9p2', sra10p1: 'sira10', sra11p1: 'sira11',
-  sra11p2: 'sira11p2', sra12p1: 'sira12p1', ysoc10p1: 'soc10p1',
+  // Arabic Literature & Language
+  adb10p1: 'adab10', adab10: 'adab10',
+  adb11p1: 'adab11', adab11: 'adab11',
+  adb12p1: 'adab12p1', adab12p1: 'adab12p1',
+  ar7p1: 'ara7p1', ara7p1: 'ara7p1',
+  ar7p2: 'ar7p2',
+  ar8p1: 'ar8p1',
+  ar8p2: 'ara8p2', ara8p2: 'ara8p2',
+  ar9p1: 'ar9p1',
+  ar9p2: 'ar9p2',
+  nhw10p1: 'nahw10p1', nahw10p1: 'nahw10p1',
+  nhw10p2: 'nahw10p2', nahw10p2: 'nahw10p2',
+  nhw11p1: 'nahw11p1', nahw11p1: 'nahw11p1',
+  nhw11p2: 'nahw11p2', nahw11p2: 'nahw11p2',
+  nhw12p2: 'nahw12p2', nahw12p2: 'nahw12p2',
+  rd10p1: 'read10p1', read10p1: 'read10p1',
+  rd10p2: 'read10p2', read10p2: 'read10p2',
+  rd11p1: 'read11p1', read11p1: 'read11p1',
+  rd11p2: 'read11p2', read11p2: 'read11p2',
+
+  // Sciences
+  sci7p1: 'sci7p1',
+  sci7p2: 'sci7p2',
+  sci8p: 'sci8p',
+  sci8p1: 'sci8p1',
+  sci8p2: 'sci8p2',
+  sci9p1: 'sci9p1',
+  sci9p2: 'sci9p2',
+  bio10p1: 'bioearth10', bioearth10: 'bioearth10',
+  bio11p1: 'bioearth11', bioearth11: 'bioearth11',
+  bio12p1: 'bioearth12', bioearth12: 'bioearth12',
+  chm10p1: 'chem10', chem10: 'chem10',
+  chm11p1: 'chem11', chem11: 'chem11',
+  chm12p1: 'chem12', chem12: 'chem12',
+  phy10p1: 'phy10', phy10: 'phy10',
+  phy11p1: 'phy11', phy11: 'phy11',
+  phy12p1: 'phy12', phy12: 'phy12',
+
+  // Mathematics
+  math7p1: 'math7p1',
+  math8p1: 'math8p1',
+  math8p2: 'math8p2',
+  math9p1: 'math9p1',
+  math10p1: 'math10p1',
+  math10p2: 'math10p2',
+  math11p1: 'math11p1',
+  math11p2: 'math11p2',
+  math12: 'math12', math12p1: 'math12',
+
+  // Islamic Studies
+  fkh10p1: 'fiqh10', fiqh10: 'fiqh10',
+  fkh11p1: 'iman11',
+  fkh12p1: 'fiqh12p1', fiqh12p1: 'fiqh12p1',
+  hdth10p1: 'hadith10', hdth10: 'hadith10', hadith10: 'hadith10',
+  hdth11p1: 'hadith11', hdth11: 'hadith11', hadith11: 'hadith11',
+  hdth12p1: 'hadith12p1', hadith12p1: 'hadith12p1',
+  iman10p1: 'iman10p1',
+  iman11: 'iman11', iman11p1: 'iman11',
+  iman12p1: 'iman12p1',
+  islm7p1: 'islamic7p1', islamic7p1: 'islamic7p1',
+  islm7p2: 'islamic7p2', islamic7p2: 'islamic7p2',
+  islm8p1: 'islamic8p1', islamic8p1: 'islamic8p1',
+  islm8p2: 'islamic8p2', islamic8p2: 'islamic8p2',
+  islm9p1: 'islamic9p1', islamic9p1: 'islamic9p1',
+  qrn7p1: 'quran7p1', quran7p1: 'quran7p1',
+  qrn8p1: 'quran8p1', quran8p1: 'quran8p1',
+  qrn9p1: 'quran9p1', quran9p1: 'quran9p1',
+  qrn10p1: 'quran10p1', quran10p1: 'quran10p1',
+  qrn11p1: 'quran11p1', quran11p1: 'quran11p1',
+  qrn12p1: 'quran12p1', quran12p1: 'quran12p1',
+  sra10p1: 'sira10', sira10: 'sira10',
+  sra11p1: 'sira11', sira11: 'sira11',
+  sra11p2: 'sira11p2',
+  sra12p1: 'sira12p1',
+
+  // Social Studies & History & Geography
+  geo7p1: 'geo7', geo7: 'geo7',
+  geo8p1: 'geo8', geo8: 'geo8',
+  geo9p1: 'geo9p1',
+  geo10p1: 'geo10', geo10: 'geo10',
+  hst7p1: 'hist7p1', hist7p1: 'hist7p1',
+  hst7p2: 'hist7p2', hist7p2: 'hist7p2',
+  hst8p1: 'hist8p1', hist8p1: 'hist8p1',
+  hst8p2: 'hist8p2', hist8p2: 'hist8p2',
+  hst9p1: 'hist9p1', hist9p1: 'hist9p1',
+  hst9p2: 'hist9p2', hist9p2: 'hist9p2',
+  hist10: 'hist10',
+  soc7p1: 'geo7',
+  soc8p1: 'geo8',
+  soc9p1: 'geo9p1',
+  soc10p1: 'soc10p1', ysoc10p1: 'soc10p1',
+  ne7p0: 'ne7p0',
+  ne8p1: 'ne8p1',
+  ne9p1: 'ne9p1',
 };
+
+/**
+ * Generate prioritized candidate URLs for rendering HTML lessons.
+ * Tries local files in /courses/ first so copied files in public work immediately,
+ * followed by /static-courses/, remote R2 bucket CDN, and backend API endpoints.
+ */
+export function generateHtmlCandidates(data: any, customBaseUrl?: string): string[] {
+  const candidates: string[] = [];
+  const u = cleanUnitCode(data?.unit_code || data?.unit_id);
+  const l = cleanLessonCode(data?.lesson_code || data?.lesson_id);
+  const rawLesson = String(data?.lesson_code || '').trim();
+  const folder = data?.htmlfolder || COURSE_FOLDERS[data?.subject_code] || COURSE_FOLDERS[data?.course_slug] || data?.subject_code || data?.course_slug || '';
+
+  // 1. Explicit DB / metadata paths (e.g. lesson_html, html_url)
+  const explicit = data?.lesson_html || data?.html_url;
+  if (explicit) {
+    if (explicit.startsWith('http://') || explicit.startsWith('https://')) {
+      candidates.push(explicit);
+    } else {
+      const cleanPath = explicit.replace(/\\/g, '/').replace(/^\/?(dataof\/subcourses\/|subcourses\/)/i, '').replace(/^\/+/, '');
+      candidates.push(`/courses/${cleanPath}`);
+      candidates.push(`/static-courses/${cleanPath}`);
+      if (cleanPath.startsWith('courses/')) {
+        candidates.push(`/${cleanPath}`);
+      }
+    }
+  }
+
+  // 2. Local public courses paths (e.g. /courses/adab10/adab10_u1l1.html)
+  if (folder) {
+    candidates.push(`/courses/${folder}/${folder}_${u}${l}.html`);
+    candidates.push(`/courses/${folder}/${folder}_${u}${l}_premium.html`);
+    candidates.push(`/courses/${folder}/${u}${l}.html`);
+    if (rawLesson && rawLesson !== `${u}${l}`) {
+      if (rawLesson.startsWith(folder)) {
+        candidates.push(`/courses/${folder}/${rawLesson}.html`);
+      } else {
+        candidates.push(`/courses/${folder}/${folder}_${rawLesson}.html`);
+        candidates.push(`/courses/${folder}/${rawLesson}.html`);
+      }
+    }
+    // Fallback static-courses paths
+    candidates.push(`/static-courses/${folder}/${folder}_${u}${l}.html`);
+    candidates.push(`/static-courses/${folder}/${u}${l}.html`);
+  }
+
+  if (data?.subject_code && data.subject_code !== folder) {
+    candidates.push(`/courses/${data.subject_code}/${data.subject_code}_${u}${l}.html`);
+    candidates.push(`/courses/${data.subject_code}/${u}${l}.html`);
+    candidates.push(`/static-courses/${data.subject_code}/${data.subject_code}_${u}${l}.html`);
+  }
+
+  // 3. Remote CDN / custom bucket URL
+  const remoteUrl = generateHtmlUrl(data, customBaseUrl);
+  if (remoteUrl && !candidates.includes(remoteUrl)) {
+    candidates.push(remoteUrl);
+  }
+
+  // 4. API candidate URLs
+  if (folder || data?.subject_code) {
+    const f = folder || data?.subject_code;
+    candidates.push(`/api/html/${f}/${f}_${u}${l}.html`);
+  }
+  if (data?.subject_code) {
+    candidates.push(`/api/content-html?subject=${data.subject_code}&unit=${u}&lesson=${l}`);
+  }
+
+  return [...new Set(candidates.filter(Boolean))];
+}
 
 // Generate URL for HTML Lessons
 export function generateHtmlUrl(data: any, customBaseUrl?: string, token?: string): string {

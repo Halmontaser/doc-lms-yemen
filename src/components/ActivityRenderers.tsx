@@ -1,14 +1,14 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   FileText, Monitor, MonitorPlay, Video, Sparkles, Presentation, Layers,
   Dices, Cpu, PenTool, HelpCircle, Award, ClipboardCheck, Users,
   BookOpen, Wand2, X, Loader2, Maximize2, Minimize2, ZoomIn, ZoomOut, RotateCcw,
-  Printer, ChevronRight, ChevronLeft, Columns, Image
+  Printer, ChevronRight, ChevronLeft, Columns, Image, LayoutList, Square, ImageOff
 } from 'lucide-react';
 import {
   generatePrintedPagesUrl, generateHtmlUrl, generateClassroomUrl,
-  generateImageUrl, generatePageImageUrl, cleanUnitCode, cleanLessonCode,
+  generateImageUrl, generatePageImageUrl, generatePageImageCandidates, cleanUnitCode, cleanLessonCode,
   R2_IMAGES_BASE
 } from '../lib/utils';
 import { OpenMAICClassroom } from './OpenMAICClassroom';
@@ -37,254 +37,479 @@ export function PlaceholderSection({ icon: Icon, title, message, color }: { icon
 
 // ─── Enhanced Printed Pages Viewer ────────────────────────────────
 export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; customBuckets?: Record<string, string> }) {
-  const [zoom, setZoom] = useState(100);
+  const [currentPage, setCurrentPage] = useState(data?.start_page || 1);
+
+  // Layout mode: 'vertical' (seamless continuous flow) or 'horizontal' (page flip)
+  const [layoutMode, setLayoutMode] = useState<'vertical' | 'horizontal'>('vertical');
+  const [spreadMode, setSpreadMode] = useState<'single' | 'dual'>('single');
+  const [imgWidth, setImgWidth] = useState<600 | 900 | 1200>(900);
+  const [zoomLevel, setZoomLevel] = useState(100);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [viewMode, setViewMode] = useState<'reader' | 'thumbnails' | 'split'>('reader');
-  const [activePageIndex, setActivePageIndex] = useState(1);
-  const [reloadKey, setReloadKey] = useState(0);
-  const containerRef = useRef<HTMLDivElement | null>(null);
 
-  if (!data?.subject_code || !data?.unit_code || !data?.lesson_code) {
-    return <EmptyState icon={FileText} message="لا توجد صفحات للكتاب في هذا الدرس" color="text-slate-400" />;
-  }
+  // In-page fullscreen lightbox modal for double-click viewing
+  const [lightboxPage, setLightboxPage] = useState<number | null>(null);
+  const [lightboxZoom, setLightboxZoom] = useState(100);
 
-  const startPage = data.start_page || 1;
-  const endPage = data.end_page || (data.total_pages ? (startPage + data.total_pages - 1) : 10);
-  const pagesList: number[] = [];
-  for (let p = startPage; p <= endPage; p++) pagesList.push(p);
+  // Candidate index tracking for error fallbacks
+  const [candidateIdx, setCandidateIdx] = useState<Record<number, number>>({});
+  const [failedPages, setFailedPages] = useState<Record<number, boolean>>({});
 
-  const workerBase = customBuckets.printed || import.meta.env.VITE_WORKER_URL || '';
-  const iframeUrl = generatePrintedPagesUrl(data, workerBase);
-  const htmlLessonUrl = generateHtmlUrl(data, customBuckets.html || '');
+  const containerRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const pageRefs = useRef<Map<number, HTMLElement>>(new Map());
+
+  // Parse URL search parameters on mount
+  
+  // Use data props
+  const subject = data?.subject_code || 'adb10p1';
+  const unit = cleanUnitCode(data?.unit_code || data?.unit_id);
+  const lesson = cleanLessonCode(data?.lesson_code || data?.lesson_id);
+  const startPage = data?.start_page || 1;
+  const endPage = data?.end_page || (data?.total_pages ? startPage + data.total_pages - 1 : 10);
+
+  const totalPages = Math.max(1, endPage - startPage + 1);
+
+  const goToNextPage = useCallback(() => {
+    setCurrentPage((prev) => {
+      const step = spreadMode === 'dual' ? 2 : 1;
+      return Math.min(endPage, prev + step);
+    });
+  }, [endPage, spreadMode]);
+
+  const goToPrevPage = useCallback(() => {
+    setCurrentPage((prev) => {
+      const step = spreadMode === 'dual' ? 2 : 1;
+      return Math.max(startPage, prev - step);
+    });
+  }, [startPage, spreadMode]);
+
+  // Track active page in vertical continuous mode via IntersectionObserver
+  useEffect(() => {
+    if (layoutMode !== 'vertical') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const pageNum = Number(entry.target.getAttribute('data-page-num'));
+            if (pageNum) {
+              setCurrentPage(pageNum);
+            }
+          }
+        });
+      },
+      {
+        root: scrollContainerRef.current,
+        threshold: 0.4,
+      }
+    );
+
+    pageRefs.current.forEach((el) => {
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, [layoutMode, totalPages, startPage]);
+
+  // Keyboard navigation & Shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (lightboxPage !== null) {
+        if (e.key === 'Escape') setLightboxPage(null);
+        else if (e.key === 'ArrowLeft') {
+          setLightboxPage((p) => (p !== null ? Math.min(endPage, p + 1) : null));
+        } else if (e.key === 'ArrowRight') {
+          setLightboxPage((p) => (p !== null ? Math.max(startPage, p - 1) : null));
+        }
+        return;
+      }
+
+      if (layoutMode === 'horizontal') {
+        if (e.key === 'ArrowLeft') goToNextPage();
+        else if (e.key === 'ArrowRight') goToPrevPage();
+      }
+      if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [layoutMode, lightboxPage, endPage, startPage, goToNextPage, goToPrevPage]);
 
   const toggleFullscreen = () => {
-    if (!containerRef.current) return;
     if (!document.fullscreenElement) {
-      containerRef.current.requestFullscreen().then(() => setIsFullscreen(true)).catch(() => {});
+      containerRef.current?.requestFullscreen().catch(() => {});
+      setIsFullscreen(true);
     } else {
-      document.exitFullscreen().then(() => setIsFullscreen(false)).catch(() => {});
+      document.exitFullscreen().catch(() => {});
+      setIsFullscreen(false);
     }
   };
+
+  const handleImageError = (pageNum: number) => {
+    const candidates = generatePageImageCandidates(subject, unit, lesson, pageNum, startPage, imgWidth);
+    const currentIdx = candidateIdx[pageNum] || 0;
+    if (currentIdx + 1 < candidates.length) {
+      setCandidateIdx((prev) => ({ ...prev, [pageNum]: currentIdx + 1 }));
+    } else {
+      setFailedPages((prev) => ({ ...prev, [pageNum]: true }));
+    }
+  };
+
+  const getPageSrc = (pageNum: number, widthOverride?: 600 | 900 | 1200) => {
+    const candidates = generatePageImageCandidates(
+      subject,
+      unit,
+      lesson,
+      pageNum,
+      startPage,
+      widthOverride || imgWidth
+    );
+    const idx = candidateIdx[pageNum] || 0;
+    return candidates[Math.min(idx, candidates.length - 1)];
+  };
+
+  const pagesList = Array.from({ length: totalPages }, (_, i) => startPage + i);
 
   return (
     <div
       ref={containerRef}
-      className={`w-full flex flex-col bg-slate-950 rounded-2xl overflow-hidden border border-white/10 shadow-2xl transition-all ${isFullscreen ? 'fixed inset-0 z-[200] rounded-none' : 'min-h-[calc(100vh-140px)]'}`}
+      className="flex flex-col h-screen w-full bg-slate-950 text-slate-100 select-none overflow-hidden relative"
       dir="rtl"
     >
-      {/* Top Toolbar */}
-      <div className="h-12 bg-slate-900/95 border-b border-white/10 px-4 flex items-center justify-between shrink-0 text-xs font-bold text-slate-300 backdrop-blur-md">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 text-cyan-400 font-extrabold">
-            <BookOpen size={18} />
-            <span className="hidden sm:inline">كتاب الطالب المدرسي</span>
-          </div>
-          <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-cyan-950/80 border border-cyan-500/30 text-cyan-300">
-            صفحة {activePageIndex} من {pagesList.length} (الصفحات {startPage} - {endPage})
-          </span>
+      {/* ── Sleek Floating Toolbar (Glassmorphic pill at top-center with small icons) ── */}
+      <aside className="fixed top-3 sm:top-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 sm:gap-1.5 px-3 py-1.5 bg-slate-900/85 backdrop-blur-xl border border-slate-700/60 shadow-2xl rounded-2xl transition-all hover:bg-slate-900/95 max-w-[95vw] overflow-x-auto">
+        {/* Layout Modes */}
+        <div className="flex items-center gap-1">
+          {/* Vertical Continuous Mode */}
+          <button
+            onClick={() => setLayoutMode('vertical')}
+            className={`p-1.5 rounded-lg text-xs transition flex items-center gap-1 ${
+              layoutMode === 'vertical'
+                ? 'bg-emerald-600 text-white shadow-md'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800'
+            }`}
+            title="عرض رأسي متصل بدون فواصل"
+          >
+            <LayoutList className="w-4 h-4" />
+            <span className="text-[11px] font-bold hidden md:inline">متصل</span>
+          </button>
+
+          {/* Horizontal Single Page */}
+          <button
+            onClick={() => {
+              setLayoutMode('horizontal');
+              setSpreadMode('single');
+            }}
+            className={`p-1.5 rounded-lg text-xs transition flex items-center gap-1 ${
+              layoutMode === 'horizontal' && spreadMode === 'single'
+                ? 'bg-cyan-600 text-white shadow-md'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800'
+            }`}
+            title="عرض أفقي صفحة واحدة"
+          >
+            <Square className="w-4 h-4" />
+            <span className="text-[11px] font-bold hidden md:inline">صفحة</span>
+          </button>
+
+          {/* Horizontal Double Pages (Spread) */}
+          <button
+            onClick={() => {
+              setLayoutMode('horizontal');
+              setSpreadMode('dual');
+            }}
+            className={`p-1.5 rounded-lg text-xs transition flex items-center gap-1 ${
+              layoutMode === 'horizontal' && spreadMode === 'dual'
+                ? 'bg-purple-600 text-white shadow-md'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800'
+            }`}
+            title="عرض أفقي صفحتان متقابلتان"
+          >
+            <Columns className="w-4 h-4" />
+            <span className="text-[11px] font-bold hidden md:inline">صفحتان</span>
+          </button>
         </div>
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-2">
-          {/* View Mode Switcher */}
-          <div className="flex items-center bg-slate-950 p-1 rounded-xl border border-white/10">
-            <button
-              onClick={() => setViewMode('reader')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${viewMode === 'reader' ? 'bg-cyan-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white'}`}
-              title="عرض القراءة الكامل"
-            >
-              <BookOpen size={13} />
-              <span className="hidden md:inline">القراءة</span>
-            </button>
-            <button
-              onClick={() => setViewMode('thumbnails')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${viewMode === 'thumbnails' ? 'bg-cyan-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white'}`}
-              title="معرض الصفحات المصغرة"
-            >
-              <Image size={13} />
-              <span className="hidden md:inline">المصغرات</span>
-            </button>
-            {htmlLessonUrl && (
-              <button
-                onClick={() => setViewMode('split')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${viewMode === 'split' ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white'}`}
-                title="عرض جانبي: الكتاب + الدرس التفاعلي"
+        <div className="h-4 w-px bg-slate-700/70 mx-0.5"></div>
+
+        {/* Page Counter Badge */}
+        <div className="px-2 py-0.5 rounded-lg bg-slate-950/70 border border-slate-800 text-[11px] font-mono font-bold text-cyan-400 flex items-center gap-1 shrink-0">
+          <span>صفحة</span>
+          <span className="text-white">{currentPage}</span>
+          <span className="text-slate-500">/</span>
+          <span className="text-slate-400">{endPage}</span>
+        </div>
+
+        <div className="h-4 w-px bg-slate-700/70 mx-0.5"></div>
+
+        {/* Zoom Controls */}
+        <div className="flex items-center gap-0.5">
+          <button
+            onClick={() => setZoomLevel((z) => Math.max(50, z - 10))}
+            className="p-1 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition"
+            title="تصغير"
+          >
+            <ZoomOut className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => setZoomLevel(100)}
+            className="text-[10px] font-mono px-1 py-0.5 text-slate-300 hover:text-white rounded transition"
+            title="إعادة ضبط 100%"
+          >
+            {zoomLevel}%
+          </button>
+          <button
+            onClick={() => setZoomLevel((z) => Math.min(200, z + 10))}
+            className="p-1 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition"
+            title="تكبير"
+          >
+            <ZoomIn className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="h-4 w-px bg-slate-700/70 mx-0.5"></div>
+
+        {/* Resolution Dropdown */}
+        <select
+          value={imgWidth}
+          onChange={(e) => setImgWidth(Number(e.target.value) as any)}
+          className="text-[11px] bg-slate-800 text-slate-200 border border-slate-700 rounded-lg px-1.5 py-1 outline-none focus:border-cyan-500 cursor-pointer"
+          title="دقة الصور الممسوحة"
+        >
+          <option value={600}>600px</option>
+          <option value={900}>900px</option>
+          <option value={1200}>1200px (عالي)</option>
+        </select>
+
+        {/* Print Button */}
+        <button
+          onClick={() => window.print()}
+          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition"
+          title="طباعة الصفحات"
+        >
+          <Printer className="w-3.5 h-3.5" />
+        </button>
+
+        {/* Fullscreen Button */}
+        <button
+          onClick={toggleFullscreen}
+          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition"
+          title="ملء الشاشة (F)"
+        >
+          {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+        </button>
+      </aside>
+
+      {/* ── Main Book Reader Canvas ── */}
+      <main
+        ref={scrollContainerRef}
+        className="flex-1 overflow-auto bg-slate-950 relative w-full h-full custom-scrollbar"
+      >
+        {/* ── Mode 1: Continuous Vertical Seamless Flow (Zero Gap) ── */}
+        {layoutMode === 'vertical' && (
+          <div
+            className="w-full max-w-4xl mx-auto flex flex-col items-center pt-16 pb-20 transition-transform duration-200"
+            style={{ transform: `scale(${zoomLevel / 100})`, transformOrigin: 'top center' }}
+          >
+            {pagesList.map((pageNum) => (
+              <div
+                key={pageNum}
+                id={`page-${pageNum}`}
+                data-page-num={pageNum}
+                ref={(el) => {
+                  if (el) pageRefs.current.set(pageNum, el);
+                  else pageRefs.current.delete(pageNum);
+                }}
+                className="w-full relative group border-b border-slate-900/50 flex flex-col items-center justify-center p-0 m-0"
               >
-                <Columns size={13} />
-                <span className="hidden md:inline">شاشة مزدوجة</span>
-              </button>
-            )}
-          </div>
-
-          {/* Zoom buttons */}
-          <div className="hidden sm:flex items-center gap-1 bg-slate-950 px-2 py-1 rounded-xl border border-white/10">
-            <button onClick={() => setZoom(z => Math.max(70, z - 15))} className="p-1 hover:text-white text-slate-400" title="تصغير">
-              <ZoomOut size={14} />
-            </button>
-            <span className="font-mono text-[11px] px-1 text-cyan-300">{zoom}%</span>
-            <button onClick={() => setZoom(z => Math.min(160, z + 15))} className="p-1 hover:text-white text-slate-400" title="تكبير">
-              <ZoomIn size={14} />
-            </button>
-            <button onClick={() => setZoom(100)} className="p-1 hover:text-white text-slate-500" title="إعادة ضبط الحجم">
-              <RotateCcw size={12} />
-            </button>
-          </div>
-
-          {/* Print / Fullscreen */}
-          <button
-            onClick={() => window.print()}
-            className="p-1.5 bg-slate-950 hover:bg-slate-800 rounded-xl border border-white/10 text-slate-300 hover:text-white transition-colors"
-            title="طباعة صفحات الدرس"
-          >
-            <Printer size={15} />
-          </button>
-          <button
-            onClick={toggleFullscreen}
-            className="p-1.5 bg-slate-950 hover:bg-slate-800 rounded-xl border border-white/10 text-cyan-400 hover:text-cyan-300 transition-colors"
-            title={isFullscreen ? 'إنهاء وضع ملء الشاشة' : 'ملء الشاشة'}
-          >
-            {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-          </button>
-        </div>
-      </div>
-
-      {/* Main Content Area */}
-      <div className="flex-1 w-full h-full relative overflow-hidden bg-slate-950 flex">
-        {viewMode === 'split' ? (
-          <div className="w-full h-full grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x lg:divide-x-reverse divide-white/10">
-            {/* Left: Printed Pages */}
-            <div className="w-full h-full relative overflow-hidden bg-slate-950 flex flex-col">
-              <div className="bg-slate-900/60 px-3 py-1.5 border-b border-white/5 text-[11px] font-bold text-cyan-400 flex items-center gap-1.5">
-                <BookOpen size={12} /> صفحات الكتاب المطبوع
-              </div>
-              <iframe
-                key={`split-left-${reloadKey}`}
-                src={iframeUrl}
-                className="w-full flex-1 border-0"
-                title="Printed Pages Split"
-              />
-            </div>
-
-            {/* Right: Interactive HTML Lesson */}
-            <div className="w-full h-full relative overflow-hidden bg-slate-900 flex flex-col">
-              <div className="bg-slate-900/60 px-3 py-1.5 border-b border-white/5 text-[11px] font-bold text-emerald-400 flex items-center gap-1.5">
-                <Monitor size={12} /> الدرس التفاعلي الموازي
-              </div>
-              <iframe
-                key={`split-right-${reloadKey}`}
-                src={htmlLessonUrl}
-                className="w-full flex-1 border-0 bg-white"
-                title="Interactive Lesson Split"
-              />
-            </div>
-          </div>
-        ) : viewMode === 'thumbnails' ? (
-          <div className="w-full h-full p-6 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 bg-slate-950/90">
-            {pagesList.map((pageNum, idx) => {
-              const imgW600 = generatePageImageUrl(data, pageNum, 600, customBuckets.images || '');
-              return (
-                <motion.div
-                  key={pageNum}
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => {
-                    setActivePageIndex(idx + 1);
-                    setViewMode('reader');
-                  }}
-                  className="cursor-pointer bg-slate-900 border border-white/10 hover:border-cyan-400/60 rounded-2xl overflow-hidden shadow-lg group flex flex-col transition-all"
-                >
-                  <div className="aspect-[3/4] bg-slate-950 relative overflow-hidden flex items-center justify-center">
-                    <img
-                      src={imgW600}
-                      alt={`صفحة ${pageNum}`}
-                      loading="lazy"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      onError={(e: any) => {
-                        const legacyU = data?.unit_code || 'c1';
-                        const legacyL = data?.lesson_code || 'c1l1';
-                        const base = customBuckets.images || R2_IMAGES_BASE;
-                        const fallbackUrl = `${base}/${data.subject_code}/${data.subject_code}_${legacyU}/${data.subject_code}_${legacyL}/page-${pageNum}-w600.webp`;
-                        if (!e.target.dataset.retried) {
-                          e.target.dataset.retried = 'true';
-                          e.target.src = fallbackUrl;
-                        } else {
-                          e.target.parentElement.innerHTML = `<div class="p-3 text-[11px] text-center text-slate-500 font-bold">صفحة ${pageNum}</div>`;
-                        }
-                      }}
-                    />
-                  </div>
-                  <div className="p-2.5 bg-slate-900/90 border-t border-white/5 flex items-center justify-between text-xs font-bold text-slate-300">
-                    <span className="text-cyan-400">صفحة ${pageNum}</span>
-                    <span className="text-[10px] text-slate-500 font-mono">#{idx + 1}</span>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="w-full h-full overflow-y-auto custom-scrollbar p-4 sm:p-8 flex flex-col items-center gap-6 bg-slate-950">
-            {pagesList.map((pageNum) => {
-              const imgW600 = generatePageImageUrl(data, pageNum, 600, customBuckets.images || '');
-              const imgW900 = generatePageImageUrl(data, pageNum, 900, customBuckets.images || '');
-              const imgW1200 = generatePageImageUrl(data, pageNum, 1200, customBuckets.images || '');
-
-              return (
-                <div
-                  key={pageNum}
-                  id={`page-${pageNum}`}
-                  style={{ width: `${Math.min(100, Math.max(50, zoom))}%`, maxWidth: '980px' }}
-                  className="bg-slate-900 border border-white/10 rounded-2xl overflow-hidden shadow-2xl transition-all duration-200"
-                >
-                  <div className="px-4 py-2 bg-slate-950/70 border-b border-white/5 flex items-center justify-between text-xs font-bold text-slate-300">
-                    <span className="text-cyan-400">صفحة {pageNum}</span>
-                    <a
-                      href={imgW1200}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-slate-400 hover:text-white flex items-center gap-1 text-[11px]"
-                    >
-                      <ZoomIn size={12} /> تكبير فائق
-                    </a>
-                  </div>
-                  <div className="w-full bg-black/40 flex items-center justify-center min-h-[300px]">
-                    <img
-                      src={imgW900}
-                      srcSet={`${imgW600} 600w, ${imgW900} 900w, ${imgW1200} 1200w`}
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 980px"
-                      alt={`صفحة ${pageNum}`}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-auto object-contain block"
-                      onError={(e: any) => {
-                        const legacyU = data?.unit_code || 'c1';
-                        const legacyL = data?.lesson_code || 'c1l1';
-                        const base = customBuckets.images || R2_IMAGES_BASE;
-                        const relativeIndex = (pageNum - (data?.start_page || 1)) + 1;
-
-                        if (!e.target.dataset.stage) {
-                          // Stage 1: Try relative 1-based index (e.g. page-1) if course was uploaded with relative offset
-                          e.target.dataset.stage = '1';
-                          e.target.removeAttribute('srcset');
-                          const uClean = cleanUnitCode(data?.unit_code);
-                          const lClean = cleanLessonCode(data?.lesson_code);
-                          e.target.src = `${base}/${data.subject_code}/${uClean}/${lClean}/page-${relativeIndex}-w900.webp`;
-                        } else if (e.target.dataset.stage === '1') {
-                          // Stage 2: Try legacy verbose folder path
-                          e.target.dataset.stage = '2';
-                          e.target.removeAttribute('srcset');
-                          e.target.src = `${base}/${data.subject_code}/${data.subject_code}_${legacyU}/${data.subject_code}_${legacyL}/page-${pageNum}-w900.webp`;
-                        } else {
-                          e.target.parentElement.innerHTML = `<div class="p-8 text-center text-slate-500 text-xs font-bold">⚠️ صفحة ${pageNum} غير متوفرة</div>`;
-                        }
-                      }}
-                    />
-                  </div>
+                {/* Floating Discreet Page Badge */}
+                <div className="absolute top-3 right-4 z-10 px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-mono font-bold text-slate-300 border border-white/10 opacity-40 group-hover:opacity-100 transition-opacity pointer-events-none">
+                  صفحة {pageNum}
                 </div>
-              );
-            })}
+
+                {/* Page Image (Double-click to open in full page) */}
+                <div
+                  onDoubleClick={() => setLightboxPage(pageNum)}
+                  className="w-full flex items-center justify-center bg-slate-950 cursor-zoom-in overflow-hidden"
+                  title="انقر نقرًا مزدوجًا (Double Click) لعرض الصفحة بحجم كامل"
+                >
+                  {failedPages[pageNum] ? (
+                    <div className="p-16 flex flex-col items-center justify-center text-slate-500 gap-2 text-center">
+                      <ImageOff className="w-12 h-12 text-slate-600" />
+                      <span className="text-xs font-bold">لا توجد صورة ممسوحة لصفحة {pageNum}</span>
+                    </div>
+                  ) : (
+                    <img
+                      src={getPageSrc(pageNum)}
+                      srcSet={`${generatePageImageUrl(data, pageNum, 600, customBuckets?.images)} 600w, ${generatePageImageUrl(data, pageNum, 900, customBuckets?.images)} 900w, ${generatePageImageUrl(data, pageNum, 1200, customBuckets?.images)} 1200w`}
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 950px"
+                      alt={`صفحة ${pageNum}`}
+                      className="w-full h-auto max-w-full object-contain block shadow-xl transition-transform hover:brightness-105"
+                      loading="lazy"
+                      onError={() => handleImageError(pageNum)}
+                    />
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
         )}
-      </div>
+
+        {/* ── Mode 2: Horizontal Page-Flip & Dual-Spread Mode ── */}
+        {layoutMode === 'horizontal' && (
+          <div className="w-full h-full flex items-center justify-center p-4 sm:p-8 pt-16 relative overflow-hidden">
+            {/* Floating Transparent Navigation Buttons (Fixed on Left & Right) */}
+            {/* Right Button (Previous in RTL) */}
+            <button
+              onClick={goToPrevPage}
+              disabled={currentPage <= startPage}
+              className="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-30 p-3 sm:p-4 rounded-2xl bg-black/25 hover:bg-black/75 text-white/60 hover:text-white border border-white/10 hover:border-white/30 backdrop-blur-md shadow-2xl transition-all hover:scale-110 active:scale-95 disabled:opacity-0 disabled:pointer-events-none"
+              title="الصفحة السابقة"
+            >
+              <ChevronRight className="w-6 h-6 sm:w-8 sm:h-8" />
+            </button>
+
+            {/* Left Button (Next in RTL) */}
+            <button
+              onClick={goToNextPage}
+              disabled={currentPage >= endPage}
+              className="fixed left-3 sm:left-6 top-1/2 -translate-y-1/2 z-30 p-3 sm:p-4 rounded-2xl bg-black/25 hover:bg-black/75 text-white/60 hover:text-white border border-white/10 hover:border-white/30 backdrop-blur-md shadow-2xl transition-all hover:scale-110 active:scale-95 disabled:opacity-0 disabled:pointer-events-none"
+              title="الصفحة التالية"
+            >
+              <ChevronLeft className="w-6 h-6 sm:w-8 sm:h-8" />
+            </button>
+
+            {/* Pages Canvas */}
+            <div
+              className="flex items-center justify-center gap-2 sm:gap-4 transition-transform duration-200"
+              style={{ transform: `scale(${zoomLevel / 100})`, transformOrigin: 'center center' }}
+            >
+              {/* Page 1 */}
+              <div
+                onDoubleClick={() => setLightboxPage(currentPage)}
+                className="relative bg-slate-900 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden max-w-[90vw] sm:max-w-2xl min-h-[500px] flex items-center justify-center cursor-zoom-in group"
+                title="انقر نقرًا مزدوجًا (Double Click) لعرض الصفحة بحجم كامل"
+              >
+                <div className="absolute top-3 right-3 z-10 px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur text-xs font-mono font-bold text-cyan-400 border border-white/10 opacity-70 group-hover:opacity-100 transition-opacity">
+                  صفحة {currentPage}
+                </div>
+
+                {failedPages[currentPage] ? (
+                  <div className="p-12 flex flex-col items-center justify-center text-slate-500 gap-2 text-center">
+                    <ImageOff className="w-12 h-12 text-slate-600" />
+                    <span className="text-xs font-bold">لا توجد صورة لصفحة {currentPage}</span>
+                  </div>
+                ) : (
+                  <img
+                    src={getPageSrc(currentPage)}
+                    alt={`صفحة ${currentPage}`}
+                    className="max-h-[82vh] w-auto object-contain block hover:brightness-105 transition"
+                    onError={() => handleImageError(currentPage)}
+                  />
+                )}
+              </div>
+
+              {/* Page 2 (Dual Spread) */}
+              {spreadMode === 'dual' && currentPage + 1 <= endPage && (
+                <div
+                  onDoubleClick={() => setLightboxPage(currentPage + 1)}
+                  className="relative bg-slate-900 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden max-w-[90vw] sm:max-w-2xl min-h-[500px] flex items-center justify-center cursor-zoom-in group"
+                  title="انقر نقرًا مزدوجًا (Double Click) لعرض الصفحة بحجم كامل"
+                >
+                  <div className="absolute top-3 right-3 z-10 px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur text-xs font-mono font-bold text-emerald-400 border border-white/10 opacity-70 group-hover:opacity-100 transition-opacity">
+                    صفحة {currentPage + 1}
+                  </div>
+
+                  {failedPages[currentPage + 1] ? (
+                    <div className="p-12 flex flex-col items-center justify-center text-slate-500 gap-2 text-center">
+                      <ImageOff className="w-12 h-12 text-slate-600" />
+                      <span className="text-xs font-bold">لا توجد صورة لصفحة {currentPage + 1}</span>
+                    </div>
+                  ) : (
+                    <img
+                      src={getPageSrc(currentPage + 1)}
+                      alt={`صفحة ${currentPage + 1}`}
+                      className="max-h-[82vh] w-auto object-contain block hover:brightness-105 transition"
+                      onError={() => handleImageError(currentPage + 1)}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* ── In-Page Fullscreen Image Lightbox (Triggered on Double-Click) ── */}
+      {lightboxPage !== null && (
+        <div
+          className="fixed inset-0 z-50 bg-black/95 backdrop-blur-2xl flex flex-col items-center justify-center animate-in fade-in duration-200"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setLightboxPage(null);
+          }}
+        >
+          {/* Lightbox Topbar */}
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2 rounded-2xl bg-slate-900/90 border border-slate-700/80 shadow-2xl backdrop-blur-md">
+            <span className="text-xs font-mono font-bold text-cyan-400">
+              صفحة {lightboxPage} من {endPage}
+            </span>
+
+            <div className="h-4 w-px bg-slate-700"></div>
+
+            <button
+              onClick={() => setLightboxZoom((z) => (z === 100 ? 160 : 100))}
+              className="p-1 text-slate-300 hover:text-white rounded text-xs font-bold flex items-center gap-1 transition"
+              title="تكبير / تصغير"
+            >
+              {lightboxZoom === 100 ? <ZoomIn className="w-3.5 h-3.5" /> : <ZoomOut className="w-3.5 h-3.5" />}
+              <span>{lightboxZoom}%</span>
+            </button>
+
+            <div className="h-4 w-px bg-slate-700"></div>
+
+            <button
+              onClick={() => setLightboxPage(null)}
+              className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              title="إغلاق العرض الكامل (Esc)"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Floating Transparent Lightbox Navigation */}
+          <button
+            onClick={() => setLightboxPage((p) => (p !== null ? Math.max(startPage, p - 1) : null))}
+            disabled={lightboxPage <= startPage}
+            className="fixed right-4 top-1/2 -translate-y-1/2 z-50 p-4 rounded-2xl bg-black/30 hover:bg-black/80 text-white/60 hover:text-white border border-white/10 hover:border-white/30 backdrop-blur-md shadow-2xl transition-all hover:scale-110 disabled:opacity-0 disabled:pointer-events-none"
+            title="الصفحة السابقة"
+          >
+            <ChevronRight className="w-8 h-8" />
+          </button>
+
+          <button
+            onClick={() => setLightboxPage((p) => (p !== null ? Math.min(endPage, p + 1) : null))}
+            disabled={lightboxPage >= endPage}
+            className="fixed left-4 top-1/2 -translate-y-1/2 z-50 p-4 rounded-2xl bg-black/30 hover:bg-black/80 text-white/60 hover:text-white border border-white/10 hover:border-white/30 backdrop-blur-md shadow-2xl transition-all hover:scale-110 disabled:opacity-0 disabled:pointer-events-none"
+            title="الصفحة التالية"
+          >
+            <ChevronLeft className="w-8 h-8" />
+          </button>
+
+          {/* Fullscreen High-Res Image */}
+          <div
+            onDoubleClick={() => setLightboxZoom((z) => (z === 100 ? 160 : 100))}
+            className="max-w-[95vw] max-h-[92vh] overflow-auto flex items-center justify-center p-2 cursor-zoom-in custom-scrollbar"
+            title="انقر نقرًا مزدوجًا لتكبير/تصغير الصورة"
+          >
+            <img
+              src={getPageSrc(lightboxPage, 1200)}
+              alt={`صفحة ${lightboxPage}`}
+              className="max-h-[90vh] max-w-[92vw] w-auto object-contain block rounded-lg shadow-2xl transition-transform duration-200"
+              style={{ transform: `scale(${lightboxZoom / 100})` }}
+              onError={() => handleImageError(lightboxPage)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -341,7 +566,7 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
               const s = data.subject_code || 'subject';
               const u = cleanUnitCode(data.unit_code || data.unit_id);
               const l = cleanLessonCode(data.lesson_code || data.lesson_id);
-              const publicBaseUrl = `https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev/${s}/${u}/${l}/`;
+              const publicBaseUrl = url.substring(0, url.lastIndexOf('/') + 1);
               
               if (!html.includes('<base ') && !html.includes('<base>')) {
                 if (html.includes('<head>')) {

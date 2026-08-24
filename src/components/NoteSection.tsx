@@ -94,40 +94,45 @@ export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-          <StickyNote className="w-5 h-5 text-indigo-600" />
-          Notes & Annotations
+    <div className="space-y-6" dir="rtl">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-xl font-black text-white flex items-center gap-2">
+          <StickyNote className="w-6 h-6 text-emerald-400" />
+          الملاحظات والتعليقات
         </h3>
+        <p className="text-sm text-slate-400 font-medium">
+          هل لديك فكرة أو تعليق؟ شاركنا رأيك وملاحظاتك حول هذا الدرس لمساعدة زملائك وتطوير المحتوى!
+        </p>
       </div>
 
-      <form onSubmit={handleAddNote} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+      <form onSubmit={handleAddNote} className="bg-slate-900/50 p-4 sm:p-6 rounded-3xl border border-white/10 shadow-lg space-y-4">
         <textarea
           value={newNote}
           onChange={(e) => setNewNote(e.target.value)}
-          placeholder="Add a note about this..."
-          className="w-full p-4 rounded-xl border border-slate-100 focus:ring-2 focus:ring-indigo-500 outline-none transition-all min-h-[100px] text-slate-700 font-medium"
+          placeholder="اكتب ملاحظاتك أو تعليقك هنا..."
+          className="w-full p-4 rounded-2xl bg-slate-950/50 border border-white/5 focus:border-emerald-500/50 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all min-h-[100px] text-white font-medium resize-none placeholder:text-slate-500"
         />
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => setIsPrivate(!isPrivate)}
             className={cn(
-              "flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all",
-              isPrivate ? "bg-slate-100 text-slate-600" : "bg-indigo-50 text-indigo-600"
+              "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all border",
+              isPrivate 
+                ? "bg-slate-800 border-white/10 text-slate-300 hover:bg-slate-700" 
+                : "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20"
             )}
           >
             {isPrivate ? <Lock className="w-4 h-4" /> : <Globe className="w-4 h-4" />}
-            {isPrivate ? 'Private Note' : 'Public Note'}
+            {isPrivate ? 'ملاحظة خاصة' : 'تعليق عام'}
           </button>
           <button
             type="submit"
             disabled={saving || !newNote.trim()}
-            className="bg-indigo-600 text-white px-6 py-2 rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100 disabled:opacity-50 flex items-center gap-2"
+            className="bg-emerald-600 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-emerald-500 transition-all shadow-lg shadow-emerald-600/20 disabled:opacity-50 flex items-center gap-2"
           >
             {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            Save Note
+            حفظ الملاحظة
           </button>
         </div>
       </form>
@@ -138,8 +143,8 @@ export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType }
             <RefreshCw className="w-6 h-6 animate-spin mx-auto" />
           </div>
         ) : notes.length === 0 ? (
-          <div className="text-center py-8 text-slate-400 font-medium italic">
-            No notes yet. Start the conversation!
+          <div className="text-center py-8 bg-slate-900/30 rounded-3xl border border-white/5 border-dashed">
+            <p className="text-slate-400 text-sm font-medium">كن أول من يكتب ملاحظة هنا! ✨</p>
           </div>
         ) : (
           <AnimatePresence>
@@ -149,27 +154,28 @@ export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType }
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm group"
+                className="bg-slate-900/40 p-5 rounded-2xl border border-white/5 shadow-sm group hover:border-white/10 transition-colors"
               >
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-2">
                     {note.is_private ? (
-                      <Lock className="w-3 h-3 text-slate-400" />
+                      <Lock className="w-3.5 h-3.5 text-slate-500" />
                     ) : (
-                      <Globe className="w-3 h-3 text-indigo-400" />
+                      <Globe className="w-3.5 h-3.5 text-emerald-500/80" />
                     )}
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                      {new Date(note.created_at).toLocaleString()}
+                    <span className="text-[10px] font-bold text-slate-500 tracking-wider font-mono">
+                      {new Date(note.created_at).toLocaleString('ar-SA', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </div>
                   <button
                     onClick={() => deleteNote(note.id)}
-                    className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover:opacity-100"
+                    className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-400/10 rounded-lg transition-all opacity-0 group-hover:opacity-100"
+                    title="حذف الملاحظة"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
-                <p className="text-slate-700 font-medium whitespace-pre-wrap leading-relaxed">
+                <p className="text-slate-300 font-medium whitespace-pre-wrap leading-relaxed">
                   {note.content}
                 </p>
               </motion.div>
