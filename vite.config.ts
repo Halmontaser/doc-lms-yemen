@@ -99,6 +99,12 @@ export default defineConfig(({mode}) => {
         '@openmaic/viewer': useRefProject
           ? `${REF_PROJECT}/packages/@openmaic/viewer/dist/index.js`
           : path.resolve(__dirname, 'vendor/openmaic/viewer/index.js'),
+        '@openmaic/renderer': useRefProject
+          ? `${REF_PROJECT}/packages/@openmaic/renderer/dist/index.js`
+          : path.resolve(__dirname, 'vendor/openmaic/renderer/index.js'),
+        '@openmaic/dsl': useRefProject
+          ? `${REF_PROJECT}/packages/@openmaic/dsl/dist/index.js`
+          : path.resolve(__dirname, 'vendor/openmaic/dsl/index.js'),
       },
     },
     build: {
