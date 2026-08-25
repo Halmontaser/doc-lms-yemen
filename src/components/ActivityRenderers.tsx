@@ -4,7 +4,8 @@ import {
   FileText, Monitor, MonitorPlay, Video, Sparkles, Presentation, Layers,
   Dices, Cpu, PenTool, HelpCircle, Award, ClipboardCheck, Users,
   BookOpen, Wand2, X, Loader2, Maximize2, Minimize2, ZoomIn, ZoomOut, RotateCcw,
-  Printer, ChevronRight, ChevronLeft, Columns, Image, LayoutList, Square, ImageOff
+  Printer, ChevronRight, ChevronLeft, Columns, Image, LayoutList, Square, ImageOff,
+  CheckCircle, Check, AlertCircle
 } from 'lucide-react';
 import {
   generatePrintedPagesUrl, generateHtmlUrl, generateClassroomUrl,
@@ -803,6 +804,8 @@ export function FlashcardDeck({ flashcards }: { flashcards: any[] }) {
 }
 
 // ─── Question Bank & Interactive Test Quiz ─────────────────────────
+const ARABIC_LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح'];
+
 export function QuestionBank({ questions, userRole, isTest = false }: { questions: any[]; userRole: string; isTest?: boolean }) {
   const [openAnswers, setOpenAnswers] = useState<Record<number, boolean>>({});
   const [userAnswers, setUserAnswers] = useState<Record<number, number>>({});
@@ -828,22 +831,22 @@ export function QuestionBank({ questions, userRole, isTest = false }: { question
   };
 
   return (
-    <div className="p-4 sm:p-6 space-y-4 max-w-4xl mx-auto" dir="rtl">
+    <div className="w-full max-w-5xl mx-auto p-2 sm:p-6 space-y-6" dir="rtl">
       {/* Quiz Top Action Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-900/80 border border-white/10 p-4 rounded-2xl">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-900/90 backdrop-blur-xl border border-white/20 shadow-2xl p-5 rounded-3xl">
         <div>
-          <h3 className="text-white font-black text-sm sm:text-base flex items-center gap-2">
-            {isTest ? <ClipboardCheck className="text-rose-400" /> : <HelpCircle className="text-amber-400" />}
+          <h3 className="text-white font-black text-base sm:text-lg flex items-center gap-2">
+            {isTest ? <ClipboardCheck className="text-rose-400 w-6 h-6" /> : <HelpCircle className="text-amber-400 w-6 h-6" />}
             {isTest ? 'الاختبار التقييمي للدرس' : 'بنك أسئلة الدرس'}
           </h3>
-          <p className="text-slate-400 text-xs mt-0.5">إجمالي الأسئلة: {questions.length} سؤال</p>
+          <p className="text-slate-200 text-sm mt-1.5 font-medium">إجمالي الأسئلة: <span className="text-white font-black bg-white/10 px-2 py-0.5 rounded-lg mr-1">{questions.length}</span> سؤال</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           {!isTest && (
             <button
               onClick={allOpen ? hideAll : showAll}
-              className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-white/10 transition-colors"
+              className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-black border border-white/20 transition-all shadow-md focus:ring-2 focus:ring-white/50 active:scale-95"
             >
               {allOpen ? 'إخفاء جميع الإجابات' : 'كشف جميع الإجابات'}
             </button>
@@ -852,7 +855,7 @@ export function QuestionBank({ questions, userRole, isTest = false }: { question
           {isTest && !submitted && (
             <button
               onClick={() => setSubmitted(true)}
-              className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-xs font-black shadow-lg transition-all"
+              className="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 text-sm font-black shadow-[0_0_20px_rgba(16,185,129,0.4)] transition-all focus:ring-4 focus:ring-emerald-400/50 active:scale-95"
             >
               تسليم الإجابات والتقييم
             </button>
@@ -862,56 +865,78 @@ export function QuestionBank({ questions, userRole, isTest = false }: { question
 
       {/* Test Score Card */}
       {isTest && submitted && (
-        <div className="p-6 rounded-2xl bg-gradient-to-br from-emerald-950/80 via-slate-900 to-slate-950 border border-emerald-500/40 text-center space-y-2">
-          <Award className="mx-auto text-emerald-400 w-12 h-12" />
-          <h4 className="text-xl font-black text-white">درجة الإتقان: {calculateScore()}%</h4>
-          <p className="text-slate-400 text-xs">أحسنت يا بطل! استمر في التعلم لتحقيق أعلى الدرجات دائماً.</p>
-          <button
-            onClick={() => { setSubmitted(false); setUserAnswers({}); }}
-            className="mt-2 px-4 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold rounded-xl border border-emerald-500/30"
-          >
-            إعادة الاختبار ↺
-          </button>
+        <div className="p-8 rounded-3xl bg-slate-900/95 backdrop-blur-xl border-2 border-emerald-500 text-center space-y-4 shadow-[0_0_40px_rgba(16,185,129,0.3)]">
+          <Award className="mx-auto text-emerald-400 w-16 h-16 drop-shadow-[0_0_15px_rgba(16,185,129,0.5)]" />
+          <h4 className="text-3xl font-black text-white tracking-wide">درجة الإتقان: <span className="text-emerald-400 font-extrabold">{calculateScore()}%</span></h4>
+          <p className="text-slate-100 text-base font-medium leading-relaxed">أحسنت يا بطل! استمر في التعلم لتحقيق أعلى الدرجات دائماً.</p>
+          <div className="pt-4">
+            <button
+              onClick={() => { setSubmitted(false); setUserAnswers({}); }}
+              className="px-8 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-black rounded-2xl border border-emerald-400 focus:ring-4 focus:ring-emerald-500/50 shadow-lg transition-all active:scale-95"
+            >
+              إعادة الاختبار ↺
+            </button>
+          </div>
         </div>
       )}
 
       {/* Question Items */}
-      <div className="space-y-4">
+      <div className="space-y-6">
         {questions.map((q, idx) => {
           const isOpen = openAnswers[idx];
           const chosen = userAnswers[idx];
           const isCorrect = chosen !== undefined && q.options && chosen === q.correct_option;
 
           return (
-            <div key={idx} className="glass-card rounded-2xl p-5 border border-white/10 bg-slate-900/50 space-y-3">
-              <div className="flex items-start justify-between gap-3">
-                <span className="w-6 h-6 rounded-full bg-cyan-500/10 text-cyan-400 text-xs font-black flex items-center justify-center shrink-0 border border-cyan-500/20">
+            <div key={idx} className="glass-card rounded-3xl p-6 sm:p-8 border border-white/15 bg-slate-900/80 shadow-2xl space-y-5 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-40 h-40 bg-cyan-500/10 rounded-full blur-3xl -z-10" />
+              
+              <div className="flex items-start gap-4">
+                <span className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-cyan-500 to-teal-400 text-slate-950 text-sm font-black flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(6,182,212,0.4)]">
                   {idx + 1}
                 </span>
-                <p className="text-white font-bold text-sm sm:text-base flex-1 leading-relaxed">{q.question}</p>
+                <p className="text-white font-black text-base sm:text-xl flex-1 leading-relaxed tracking-wide pt-0.5">{q.question}</p>
               </div>
 
               {/* Options for Multiple Choice */}
               {q.options && q.options.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 pt-3">
                   {q.options.map((opt: string, optIdx: number) => {
                     const isSelected = chosen === optIdx;
-                    let btnClass = "bg-slate-950/80 border-white/10 text-slate-300 hover:border-cyan-500/40";
+                    const letter = ARABIC_LETTERS[optIdx] || String(optIdx + 1);
+
+                    let btnContainerClass = "bg-slate-950/80 border-slate-700/80 text-slate-100 hover:bg-slate-800 hover:border-cyan-400/60 hover:text-white hover:shadow-lg";
+                    let badgeClass = "bg-slate-800 text-slate-200 border-slate-600";
+                    let statusLabel = null;
+
                     if (isTest && submitted) {
-                      if (optIdx === q.correct_option) btnClass = "bg-emerald-500/20 border-emerald-500 text-emerald-300 font-black";
-                      else if (isSelected) btnClass = "bg-rose-500/20 border-rose-500 text-rose-300";
+                      if (optIdx === q.correct_option) {
+                        btnContainerClass = "bg-emerald-950/90 border-emerald-400 text-white font-black shadow-[0_0_25px_rgba(16,185,129,0.4)] ring-2 ring-emerald-400/80";
+                        badgeClass = "bg-emerald-500 text-slate-950 font-black";
+                        statusLabel = <span className="text-emerald-300 font-black text-xs bg-emerald-950/90 px-3 py-1 rounded-xl border border-emerald-500/60 shrink-0">✓ إجابة صحيحة</span>;
+                      } else if (isSelected) {
+                        btnContainerClass = "bg-rose-950/90 border-rose-500 text-white font-bold shadow-[0_0_20px_rgba(244,63,94,0.35)] ring-2 ring-rose-500/80";
+                        badgeClass = "bg-rose-500 text-white font-black";
+                        statusLabel = <span className="text-rose-300 font-black text-xs bg-rose-950/90 px-3 py-1 rounded-xl border border-rose-500/60 shrink-0">✗ إجابة خاطئة</span>;
+                      }
                     } else if (isSelected) {
-                      btnClass = "bg-cyan-500/20 border-cyan-400 text-cyan-200 font-bold";
+                      btnContainerClass = "bg-cyan-950/90 border-cyan-400 text-cyan-50 font-black shadow-[0_0_25px_rgba(6,182,212,0.4)] ring-2 ring-cyan-400/80";
+                      badgeClass = "bg-cyan-400 text-slate-950 font-black";
                     }
 
                     return (
                       <button
                         key={optIdx}
                         onClick={() => !submitted && setUserAnswers(prev => ({ ...prev, [idx]: optIdx }))}
-                        className={`p-3 rounded-xl border text-xs font-semibold text-right transition-all flex items-center justify-between ${btnClass}`}
+                        className={`p-4 rounded-2xl border-2 text-sm sm:text-base font-bold text-right transition-all flex items-center justify-between gap-3 ${btnContainerClass}`}
                       >
-                        <span>{opt}</span>
-                        {isTest && submitted && optIdx === q.correct_option && <span className="text-emerald-400 text-xs">✓ صحيح</span>}
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0 border ${badgeClass} transition-colors`}>
+                            {letter}
+                          </span>
+                          <span className="leading-relaxed truncate-3-lines">{opt}</span>
+                        </div>
+                        {statusLabel}
                       </button>
                     );
                   })}
@@ -920,16 +945,20 @@ export function QuestionBank({ questions, userRole, isTest = false }: { question
 
               {/* Answer Box / Reveal */}
               {!isTest && q.answer && (
-                <div className="pt-2">
+                <div className="pt-4 border-t border-white/10 mt-4">
                   <button
                     onClick={() => toggleAnswer(idx)}
-                    className="text-xs font-bold text-cyan-400 hover:text-cyan-300 flex items-center gap-1"
+                    className="text-sm font-black text-cyan-400 hover:text-cyan-300 flex items-center gap-2 transition-colors py-1 px-3 rounded-xl bg-cyan-950/40 border border-cyan-500/30 hover:bg-cyan-900/50"
                   >
-                    {isOpen ? 'إخفاء الإجابة النموذجية ▴' : 'عرض الإجابة النموذجية ▾'}
+                    <span>{isOpen ? 'إخفاء الإجابة النموذجية ▴' : 'عرض الإجابة النموذجية ▾'}</span>
                   </button>
                   {isOpen && (
-                    <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} className="mt-2 p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-200 text-xs font-semibold leading-relaxed">
-                      {q.answer}
+                    <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mt-4 p-5 rounded-2xl bg-emerald-950/80 border-2 border-emerald-400/60 text-emerald-100 text-sm sm:text-base font-bold leading-relaxed shadow-xl">
+                      <div className="flex items-center gap-2 mb-2 text-emerald-300 font-black text-xs sm:text-sm">
+                        <CheckCircle className="w-4 h-4 text-emerald-400" />
+                        <span>الإجابة النموذجية المعتمدة:</span>
+                      </div>
+                      <p className="text-white font-extrabold pr-6">{q.answer}</p>
                     </motion.div>
                   )}
                 </div>

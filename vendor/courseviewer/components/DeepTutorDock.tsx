@@ -10,7 +10,7 @@ interface DeepTutorDockProps {
 
 export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
   // States: 'expanded' | 'collapsed' | 'hidden'
-  const [dockState, setDockState] = useState<'expanded' | 'collapsed' | 'hidden'>('collapsed');
+  const [dockState, setDockState] = useState<'expanded' | 'collapsed' | 'hidden'>('hidden');
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [showToolsMenu, setShowToolsMenu] = useState(false);
 
@@ -22,8 +22,8 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
       <>
         {/* Desktop: hidden — show floating restore button */}
         <button
-          onClick={() => setDockState('collapsed')}
-          className="hidden lg:flex fixed left-4 bottom-4 z-40 w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 text-white items-center justify-center shadow-2xl shadow-cyan-500/30 hover:scale-110 active:scale-95 transition-all border border-white/20"
+          onClick={() => setDockState('expanded')}
+          className="hidden lg:flex fixed left-4 bottom-4 z-[9999] w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 text-white items-center justify-center shadow-2xl shadow-cyan-500/30 hover:scale-110 active:scale-95 transition-all border border-white/20"
           title="إعادة فتح معلم DeepTutor"
         >
           <Brain className="w-6 h-6 animate-pulse" />
@@ -52,13 +52,13 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
       <motion.div
         initial={{ width: 0, opacity: 0 }}
         animate={{
-          width: isFullScreen ? '100vw' : dockState === 'expanded' ? 440 : 56,
+          width: isFullScreen ? '100vw' : dockState === 'expanded' ? 440 : 64,
           opacity: 1
         }}
         transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-        className={`hidden lg:flex shrink-0 relative ${isFullScreen ? 'fixed inset-0 z-50 h-screen w-screen p-4 bg-black/80 backdrop-blur-xl' : 'h-full'}`}
+        className={`hidden lg:flex shrink-0 ${isFullScreen ? 'fixed inset-0 z-[100] h-screen w-screen p-4 bg-black/80 backdrop-blur-xl' : 'fixed left-0 top-0 bottom-0 z-[9999] h-full shadow-[20px_0_40px_rgba(0,0,0,0.5)]'}`}
       >
-        <div className={`h-full bg-slate-900/95 border border-cyan-500/30 rounded-3xl flex flex-col overflow-hidden w-full shadow-2xl backdrop-blur-2xl relative ${isFullScreen ? 'ring-2 ring-cyan-500/40' : ''}`}>
+        <div className={`h-full bg-slate-900/95 border-r border-cyan-500/30 flex flex-col overflow-hidden w-full backdrop-blur-2xl relative ${isFullScreen ? 'ring-2 ring-cyan-500/40 rounded-3xl' : 'rounded-none'}`}>
           
           {/* Collapsed view */}
           {dockState === 'collapsed' && (
@@ -160,7 +160,7 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
                   <button
                     onClick={() => {
                       if (isFullScreen) setIsFullScreen(false);
-                      else setDockState('collapsed');
+                      else setDockState('hidden');
                     }}
                     className="p-2 rounded-xl bg-slate-800/80 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-white/10 transition-colors"
                   >

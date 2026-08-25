@@ -375,7 +375,7 @@ export const Dashboard: React.FC = () => {
     )}
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto w-full">
+      <main className={cn("w-full flex-1", isLearningMode ? "h-screen overflow-hidden p-0 m-0" : "overflow-y-auto")}>
         {!isLearningMode && (
           <header className="bg-slate-900/90 backdrop-blur-xl border-b border-white/10 p-4 md:p-5 flex items-center justify-between sticky top-0 z-30 shadow-2xl transition-all duration-300">
           <div className="flex items-center gap-3">
@@ -497,8 +497,7 @@ export const Dashboard: React.FC = () => {
       )}
 
       <div className={cn(
-          "max-w-7xl mx-auto relative",
-          isLearningMode ? "p-0" : "p-4 pb-24 md:p-8 space-y-6 md:space-y-8"
+          isLearningMode ? "w-full h-full p-0 m-0" : "max-w-7xl mx-auto relative p-4 pb-24 md:p-8 space-y-6 md:space-y-8"
         )}>
           {activeTenant?.status === 'pending' && (
             <div className="absolute inset-x-4 md:inset-x-8 top-4 md:top-8 bottom-0 bg-slate-50/80 backdrop-blur-[2px] z-[5] rounded-3xl flex items-center justify-center p-6 text-center">

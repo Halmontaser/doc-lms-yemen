@@ -224,7 +224,7 @@ export const CourseViewerV2: React.FC = () => {
   }
 
   return (
-    <div className="w-full h-screen flex flex-col lg:flex-row relative bg-[#030712] text-slate-100" dir="rtl">
+    <div className="w-full h-full min-h-screen lg:h-screen flex flex-col lg:flex-row relative bg-[#030712] text-slate-100 overflow-hidden m-0 p-0" dir="rtl">
       
       {/* ═══ Sidebar (drawer on mobile, panel on desktop) ═══ */}
       <AnimatePresence>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   BookOpen, MonitorPlay, Layers, HelpCircle, X, FileText, Loader2, Video,
@@ -387,53 +388,56 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
       </div>
 
       {/* Full-screen Dialogue / Modal for Activity viewing */}
-      <AnimatePresence>
-        {isActivityModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-0 sm:p-2" dir="rtl">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 15 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              transition={{ duration: 0.2 }}
-              className={`w-full h-full ${['printed', 'html_file', 'html_view'].includes(activeActivity || '') ? 'max-w-none max-h-none rounded-none border-none' : 'max-w-7xl max-h-[96vh] rounded-3xl border border-white/10'} bg-slate-900 shadow-2xl flex flex-col overflow-hidden relative`}
-            >
-              {/* Modal Topbar - Hidden for full printed view */}
-              {!['printed', 'html_file', 'html_view'].includes(activeActivity || '') ? (
-                <div className="h-14 bg-slate-950/80 px-4 sm:px-6 border-b border-white/10 flex items-center justify-between shrink-0">
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs font-bold text-cyan-400 bg-cyan-950/60 px-3 py-1 rounded-full border border-cyan-500/30">
-                      {data.lesson_name || 'الدرس'}
-                    </span>
-                    <h3 className="text-sm font-bold text-white hidden sm:block">
-                      {currentPhase?.activities.find(a => a.id === activeActivity)?.label}
-                    </h3>
-                  </div>
+      {typeof document !== 'undefined' && createPortal(
+        <AnimatePresence>
+          {isActivityModalOpen && (
+            <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/90 backdrop-blur-md p-0 sm:p-2" dir="rtl">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95, y: 15 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: 15 }}
+                transition={{ duration: 0.2 }}
+                className={`w-full h-full ${['printed', 'html_file', 'html_view'].includes(activeActivity || '') ? 'max-w-none max-h-none rounded-none border-none' : 'max-w-7xl max-h-[96vh] rounded-3xl border border-white/10'} bg-slate-900 shadow-2xl flex flex-col overflow-hidden relative`}
+              >
+                {/* Modal Topbar - Hidden for full printed view */}
+                {!['printed', 'html_file', 'html_view'].includes(activeActivity || '') ? (
+                  <div className="h-14 bg-slate-950/80 px-4 sm:px-6 border-b border-white/10 flex items-center justify-between shrink-0">
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-bold text-cyan-400 bg-cyan-950/60 px-3 py-1 rounded-full border border-cyan-500/30">
+                        {data.lesson_name || 'الدرس'}
+                      </span>
+                      <h3 className="text-sm font-bold text-white hidden sm:block">
+                        {currentPhase?.activities.find(a => a.id === activeActivity)?.label}
+                      </h3>
+                    </div>
 
+                    <button
+                      onClick={closeActivityModal}
+                      className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-colors active:scale-95"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+                ) : (
                   <button
                     onClick={closeActivityModal}
-                    className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-colors active:scale-95"
+                    className="fixed top-3 left-4 z-[100] w-10 h-10 rounded-full bg-slate-900/90 border border-slate-700/80 hover:bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center shadow-2xl transition-all active:scale-95"
+                    title="إغلاق"
                   >
-                    <X size={18} />
+                    <X size={20} />
                   </button>
-                </div>
-              ) : (
-                <button
-                  onClick={closeActivityModal}
-                  className="fixed top-3 left-4 z-[100] w-10 h-10 rounded-full bg-slate-900/90 border border-slate-700/80 hover:bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center shadow-2xl transition-all active:scale-95"
-                  title="إغلاق"
-                >
-                  <X size={20} />
-                </button>
-              )}
+                )}
 
-              {/* Modal Body */}
-              <div className={`flex-1 overflow-y-auto custom-scrollbar bg-slate-950 ${['printed', 'html_file', 'html_view'].includes(activeActivity || '') ? 'p-0' : 'p-2 sm:p-4'}`}>
-                {renderActivityContent()}
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+                {/* Modal Body */}
+                <div className={`flex-1 overflow-y-auto custom-scrollbar bg-slate-950 ${['printed', 'html_file', 'html_view'].includes(activeActivity || '') ? 'p-0' : 'p-2 sm:p-4'}`}>
+                  {renderActivityContent()}
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
     </div>
   );
 }

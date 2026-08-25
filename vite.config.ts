@@ -114,11 +114,17 @@ export default defineConfig(({mode}) => {
               if (id.includes('lucide-react')) {
                 return 'vendor-icons';
               }
-              if (id.includes('motion')) {
-                return 'vendor-motion';
-              }
               if (id.includes('@supabase')) {
                 return 'vendor-supabase';
+              }
+              if (id.includes('shiki')) {
+                return 'vendor-shiki';
+              }
+              if (id.includes('echarts') || id.includes('zrender')) {
+                return 'vendor-charts';
+              }
+              if (id.includes('mathjax') || id.includes('katex')) {
+                return 'vendor-math';
               }
             }
           },
