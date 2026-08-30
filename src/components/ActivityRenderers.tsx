@@ -5,14 +5,16 @@ import {
   Dices, Cpu, PenTool, HelpCircle, Award, ClipboardCheck, Users,
   BookOpen, Wand2, X, Loader2, Maximize2, Minimize2, ZoomIn, ZoomOut, RotateCcw,
   Printer, ChevronRight, ChevronLeft, Columns, Image, LayoutList, Square, ImageOff,
-  CheckCircle, Check, AlertCircle
+  CheckCircle, Check, AlertCircle, Star, CheckCircle2, Smartphone, RotateCw, ThumbsUp,
+  ExternalLink, RefreshCw, FlaskConical, ChevronDown, GraduationCap, Sigma
 } from 'lucide-react';
 import {
-  generatePrintedPagesUrl, generateHtmlUrl, generateClassroomUrl,
+  generatePrintedPagesUrl, generateHtmlUrl, generateClassroomUrl, generateCloudflareClassroomUrl,
   generateImageUrl, generatePageImageUrl, generatePageImageCandidates, cleanUnitCode, cleanLessonCode,
-  R2_IMAGES_BASE
+  R2_IMAGES_BASE, CLOUDFLARE_PAGES_BASE
 } from '../lib/utils';
-import { OpenMAICClassroom } from './OpenMAICClassroom';
+import { ClassroomIframeViewer } from './ClassroomIframeViewer';
+import { resolveUrl } from '../lib/r2';
 import { supabase } from '../lib/supabase';
 
 export function EmptyState({ icon: Icon, message, color = "text-slate-400" }: { icon: any; message: string; color?: string }) {
@@ -533,15 +535,26 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
     const loadHtml = async () => {
       const candidates: string[] = [];
 
-      // 1. Direct custom or generated URL
+      // 1. Priority: Local static courses HTML files (from public/courses)
+      if (data?.subject_code) {
+        const u = cleanUnitCode(data.unit_code || data.unit_id);
+        const l = cleanLessonCode(data.lesson_code || data.lesson_id);
+        candidates.push(`/courses/${data.subject_code}/${data.subject_code}_${u}${l}.html`);
+        if (data.htmlfolder) {
+          candidates.push(`/courses/${data.htmlfolder}/${data.htmlfolder}_${u}${l}.html`);
+        }
+      }
+
+      // 2. Direct custom or generated URL
       const directUrl = generateHtmlUrl(data, customBuckets.html || '');
       if (directUrl) candidates.push(directUrl);
 
-      // 2. Dynamic worker / API candidate URLs
+      // 3. Fallbacks: External worker and API routes
       if (data?.subject_code) {
         const u = cleanUnitCode(data.unit_code || data.unit_id);
         const l = cleanLessonCode(data.lesson_code || data.lesson_id);
         const worker = (customBuckets.worker || import.meta.env.VITE_WORKER_URL || '').replace(/\/$/, '');
+        
         if (worker) {
           candidates.push(`${worker}/api/lesson-html?subject=${data.subject_code}&unit=${u}&lesson=${l}&lesson_title=${encodeURIComponent(data.lesson_name || '')}`);
         }
@@ -724,44 +737,351 @@ export function ContentReader({ pages, data, customBuckets = {} }: { pages: any[
   );
 }
 
-// ─── Video Player ─────────────────────────────────────────────────
+// ─── Enhanced Video Player with Mobile Landscape & Rating Check ──
+interface VideoRatingData {
+  rating: number; // 1-5
+  checked: boolean;
+  feedback?: string;
+  timestamp: number;
+}
+
 export function VideoPlayer({ videos }: { videos: any[] }) {
-  const [activeVideo, setActiveVideo] = useState<string | null>(null);
-  if (!videos || !videos.length) return <EmptyState icon={MonitorPlay} message="لا توجد فيديوهات مرتبطة بهذه الدورة" color="text-slate-400" />;
+  const [activeVideo, setActiveVideo] = useState<any | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isLandscape, setIsLandscape] = useState(false);
+  const [ratings, setRatings] = useState<Record<string, VideoRatingData>>({});
+  
+  // Rating states for active video
+  const [currentRating, setCurrentRating] = useState<number>(5);
+  const [currentFeedback, setCurrentFeedback] = useState<string>('شرح واضح وممتاز');
+  const [isChecked, setIsChecked] = useState<boolean>(true);
+  const [showRatingSuccess, setShowRatingSuccess] = useState<boolean>(false);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Load saved ratings on mount
+  useEffect(() => {
+    if (typeof localStorage === 'undefined') return;
+    const loaded: Record<string, VideoRatingData> = {};
+    videos?.forEach((v) => {
+      const vid = v.video_id || v.id;
+      if (vid) {
+        const raw = localStorage.getItem(`video_rating_${vid}`);
+        if (raw) {
+          try {
+            loaded[vid] = JSON.parse(raw);
+          } catch {}
+        }
+      }
+    });
+    setRatings(loaded);
+  }, [videos]);
+
+  // Sync orientation & fullscreen state
+  useEffect(() => {
+    const handleFsChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    const handleResize = () => {
+      setIsLandscape(window.innerWidth > window.innerHeight);
+    };
+    handleResize();
+    document.addEventListener('fullscreenchange', handleFsChange);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []);
+
+  // When active video changes, sync rating form
+  useEffect(() => {
+    if (!activeVideo) return;
+    const vid = activeVideo.video_id || activeVideo.id;
+    const saved = ratings[vid];
+    if (saved) {
+      setCurrentRating(saved.rating || 5);
+      setCurrentFeedback(saved.feedback || 'شرح واضح وممتاز');
+      setIsChecked(saved.checked ?? true);
+    } else {
+      setCurrentRating(5);
+      setCurrentFeedback('شرح واضح وممتاز');
+      setIsChecked(true);
+    }
+    setShowRatingSuccess(false);
+  }, [activeVideo, ratings]);
+
+  const toggleFullscreenLandscape = async () => {
+    if (!containerRef.current) return;
+    if (!document.fullscreenElement) {
+      try {
+        await containerRef.current.requestFullscreen();
+        setIsFullscreen(true);
+        if (screen.orientation && 'lock' in screen.orientation) {
+          await (screen.orientation as any).lock('landscape').catch(() => {});
+        }
+      } catch {
+        setIsFullscreen(true);
+      }
+    } else {
+      try {
+        await document.exitFullscreen();
+        setIsFullscreen(false);
+        if (screen.orientation && 'unlock' in screen.orientation) {
+          (screen.orientation as any).unlock();
+        }
+      } catch {
+        setIsFullscreen(false);
+      }
+    }
+  };
+
+  const handleSaveRating = () => {
+    if (!activeVideo) return;
+    const vid = activeVideo.video_id || activeVideo.id;
+    if (!vid) return;
+
+    const data: VideoRatingData = {
+      rating: currentRating,
+      checked: isChecked,
+      feedback: currentFeedback,
+      timestamp: Date.now(),
+    };
+
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(`video_rating_${vid}`, JSON.stringify(data));
+    }
+
+    setRatings(prev => ({ ...prev, [vid]: data }));
+    setShowRatingSuccess(true);
+    setTimeout(() => setShowRatingSuccess(false), 2500);
+  };
+
+  if (!videos || !videos.length) {
+    return <EmptyState icon={MonitorPlay} message="لا توجد شروحات فيديو متاحة لهذا الدرس" color="text-slate-400" />;
+  }
+
+  const activeVideoId = activeVideo ? (activeVideo.video_id || activeVideo.id) : null;
+  const activeRating = activeVideoId ? ratings[activeVideoId] : null;
 
   return (
-    <div className="p-4 space-y-4" dir="rtl">
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-        {videos.map((v, i) => (
-          <motion.div
-            key={i}
-            whileHover={{ scale: 1.02 }}
-            onClick={() => setActiveVideo(v.video_id || v.id)}
-            className="glass-card p-3 rounded-2xl cursor-pointer border border-white/10 hover:border-emerald-500/40 transition-all flex flex-col gap-2 bg-slate-900/60"
-          >
-            <div className="aspect-video bg-black rounded-xl overflow-hidden relative group">
-              <img src={v.thumbnail_url} alt={v.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-              <div className="absolute inset-0 bg-black/40 flex items-center justify-center group-hover:bg-black/20 transition-all">
-                <div className="w-10 h-10 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-lg">
-                  ▶
+    <div className="p-2 sm:p-4 space-y-4" dir="rtl">
+      {/* Videos List Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+        {videos.map((v, i) => {
+          const vid = v.video_id || v.id;
+          const userRating = ratings[vid];
+          return (
+            <motion.div
+              key={vid || i}
+              whileHover={{ scale: 1.02 }}
+              onClick={() => setActiveVideo(v)}
+              className="glass-surface p-3 rounded-2xl cursor-pointer border border-white/10 hover:border-emerald-500/40 transition-all flex flex-col gap-2.5 bg-slate-900/60 shadow-lg group"
+            >
+              <div className="aspect-video bg-black rounded-xl overflow-hidden relative group">
+                <img
+                  src={v.thumbnail_url}
+                  alt={v.title}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                />
+                <div className="absolute inset-0 bg-black/40 flex items-center justify-center group-hover:bg-black/20 transition-all">
+                  <div className="w-11 h-11 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform font-black">
+                    ▶
+                  </div>
+                </div>
+                {userRating?.checked && (
+                  <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-emerald-500/90 text-slate-950 text-[10px] font-black flex items-center gap-1 shadow-md">
+                    <CheckCircle2 size={12} />
+                    <span>تم الفهم</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex-1 flex flex-col justify-between">
+                <div>
+                  <h4 className="text-white font-bold text-xs sm:text-sm line-clamp-2 leading-snug">
+                    {v.title}
+                  </h4>
+                  <p className="text-slate-400 text-[11px] mt-1 truncate">{v.channel_title}</p>
+                </div>
+
+                {/* Rating & Verification Footer */}
+                <div className="mt-2 pt-2 border-t border-white/5 flex items-center justify-between text-xs">
+                  {userRating ? (
+                    <div className="flex items-center gap-1 text-amber-400 font-black">
+                      <Star size={13} className="fill-amber-400" />
+                      <span>{userRating.rating}/5</span>
+                      <span className="text-[10px] text-slate-400 font-normal mr-1">({userRating.feedback || 'مفهوم'})</span>
+                    </div>
+                  ) : (
+                    <span className="text-[10px] text-slate-500 font-bold">لم يتم التقييم بعد</span>
+                  )}
+                  <span className="text-[11px] font-bold text-emerald-400 group-hover:underline">مشاهدة وتدقيق ←</span>
                 </div>
               </div>
-            </div>
-            <div className="flex-1">
-              <h4 className="text-white font-bold text-sm line-clamp-2">{v.title}</h4>
-              <p className="text-slate-400 text-xs mt-1">{v.channel_title}</p>
-            </div>
-          </motion.div>
-        ))}
+            </motion.div>
+          );
+        })}
       </div>
 
+      {/* Video Player Modal / Fullscreen Container */}
       {activeVideo && (
-        <div className="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4" onClick={() => setActiveVideo(null)}>
-          <div className="w-full max-w-4xl aspect-video rounded-3xl overflow-hidden bg-black relative border border-white/20 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => setActiveVideo(null)} className="absolute top-3 right-3 z-10 p-2 bg-black/70 text-white rounded-full hover:bg-black">
-              <X size={20} />
-            </button>
-            <iframe src={`https://www.youtube.com/embed/${activeVideo}?autoplay=1`} className="w-full h-full border-0" allow="autoplay; encrypted-media" allowFullScreen />
+        <div
+          ref={containerRef}
+          className={`fixed inset-0 z-50 bg-black/95 flex flex-col justify-between overflow-y-auto transition-all ${
+            isFullscreen || isLandscape ? 'p-0' : 'p-2 sm:p-4 md:p-6'
+          }`}
+          onClick={() => setActiveVideo(null)}
+        >
+          <div
+            className={`w-full max-w-5xl mx-auto rounded-none sm:rounded-3xl overflow-hidden bg-slate-950 border border-white/10 shadow-2xl flex flex-col ${
+              isFullscreen ? 'h-full max-w-none rounded-none border-none' : ''
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Top Control Header */}
+            <div className="px-3 sm:px-4 py-2 sm:py-3 bg-slate-900/90 border-b border-white/10 flex items-center justify-between gap-2 shrink-0 z-10">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
+                <h3 className="text-xs sm:text-sm font-black text-white truncate">
+                  {activeVideo.title}
+                </h3>
+              </div>
+
+              <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+                {/* Rotate / Fullscreen to Landscape button for mobile */}
+                <button
+                  onClick={toggleFullscreenLandscape}
+                  className="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95"
+                  title="عرض أفقي بكامل الشاشة (Landscape)"
+                >
+                  <Smartphone className="w-3.5 h-3.5 rotate-90" />
+                  <span className="hidden sm:inline">{isFullscreen ? 'تصغير' : 'عرض أفقي ملء الشاشة'}</span>
+                </button>
+
+                {/* Standard Fullscreen Button */}
+                <button
+                  onClick={toggleFullscreenLandscape}
+                  className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
+                  title={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
+                >
+                  {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                </button>
+
+                {/* Close Button */}
+                <button
+                  onClick={() => setActiveVideo(null)}
+                  className="p-2 rounded-xl bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 transition-colors"
+                  title="إغلاق"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+
+            {/* Video Iframe — Fills height dynamically on mobile landscape */}
+            <div className={`w-full bg-black relative ${isFullscreen ? 'flex-1 min-h-[50vh]' : 'aspect-video max-h-[65vh]'}`}>
+              <iframe
+                src={`https://www.youtube.com/embed/${activeVideo.video_id || activeVideo.id}?autoplay=1`}
+                className="w-full h-full border-0 absolute inset-0"
+                allow="autoplay; encrypted-media; fullscreen"
+                allowFullScreen
+                title={activeVideo.title}
+              />
+            </div>
+
+            {/* Video Evaluation, Rating & Comprehension Check Section */}
+            {(!isFullscreen || !isLandscape) && (
+              <div className="p-4 sm:p-5 bg-slate-900/90 border-t border-white/10 space-y-3 shrink-0">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                  <div>
+                    <h4 className="text-xs sm:text-sm font-black text-white flex items-center gap-2">
+                      <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
+                      <span>تقييم الشرح والتحقق من الاستيعاب</span>
+                    </h4>
+                    <p className="text-[11px] text-slate-400">
+                      قيم مدى وضوح الشرح لتسجيل إنجازك ومساعدتنا في تحسين التوصيات الذكية
+                    </p>
+                  </div>
+
+                  {/* 5-Star Interactive Rating */}
+                  <div className="flex items-center gap-1.5 bg-slate-950/80 px-3 py-1.5 rounded-2xl border border-white/5">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setCurrentRating(star)}
+                        className="p-1 hover:scale-125 transition-transform"
+                        title={`${star} من 5`}
+                      >
+                        <Star
+                          size={18}
+                          className={`transition-colors ${
+                            star <= currentRating ? 'text-amber-400 fill-amber-400' : 'text-slate-600'
+                          }`}
+                        />
+                      </button>
+                    ))}
+                    <span className="text-xs font-black text-amber-400 mr-2">{currentRating} / 5</span>
+                  </div>
+                </div>
+
+                {/* Comprehension feedback chips */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-slate-400 ml-1">انطباعك:</span>
+                  {[
+                    'شرح واضح وممتاز 🎯',
+                    'أمثلة تطبيقية كافية 💡',
+                    'مفهوم وسلس 👍',
+                    'يحتاج إعادة مراجعة 🔁',
+                    'صعب بعض الشيء ⚠️',
+                  ].map((chip) => (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => setCurrentFeedback(chip)}
+                      className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-all ${
+                        currentFeedback === chip
+                          ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-black shadow-sm'
+                          : 'bg-slate-950/50 border-white/5 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {chip}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Verification Checkbox & Save Action */}
+                <div className="pt-2 border-t border-white/5 flex items-center justify-between gap-3">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={(e) => setIsChecked(e.target.checked)}
+                      className="w-4 h-4 rounded-lg bg-slate-950 border-white/20 text-emerald-500 focus:ring-0 focus:ring-offset-0 cursor-pointer accent-emerald-500"
+                    />
+                    <span className="text-xs font-bold text-slate-300">
+                      تأكيد مشاهدة الشرح والتحقق من فهم المفاهيم الأساسية
+                    </span>
+                  </label>
+
+                  <div className="flex items-center gap-2">
+                    {showRatingSuccess && (
+                      <span className="text-xs font-bold text-emerald-400 flex items-center gap-1 animate-fadeIn">
+                        <CheckCircle2 size={14} />
+                        <span>تم حفظ التقييم!</span>
+                      </span>
+                    )}
+                    <button
+                      onClick={handleSaveRating}
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-xs font-black shadow-md shadow-emerald-500/20 active:scale-95 transition-all"
+                    >
+                      تأكيد وحفظ
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -823,11 +1143,20 @@ export function QuestionBank({ questions, userRole, isTest = false }: { question
   const calculateScore = () => {
     let score = 0;
     questions.forEach((q, idx) => {
-      if (userAnswers[idx] !== undefined && (q.options ? userAnswers[idx] === q.correct_option : true)) {
-        score += 1;
+      const correctOpt = q.correct_option !== undefined ? q.correct_option : q.correctAnswer !== undefined ? q.correctAnswer : q.correct_answer;
+      if (userAnswers[idx] !== undefined) {
+        if (!q.options || q.options.length === 0) {
+          score += 1; // Mark as correct if it's an open question and user has answered
+        } else if (
+          userAnswers[idx] === correctOpt ||
+          String(userAnswers[idx]) === String(correctOpt) ||
+          (typeof correctOpt === 'string' && q.options[userAnswers[idx]] === correctOpt)
+        ) {
+          score += 1;
+        }
       }
     });
-    return Math.round((score / questions.length) * 100);
+    return Math.round((score / Math.max(1, questions.length)) * 100);
   };
 
   return (
@@ -885,43 +1214,48 @@ export function QuestionBank({ questions, userRole, isTest = false }: { question
         {questions.map((q, idx) => {
           const isOpen = openAnswers[idx];
           const chosen = userAnswers[idx];
-          const isCorrect = chosen !== undefined && q.options && chosen === q.correct_option;
-
+          
+          // Normalize question fields
+          const qText = q.question || q.question_text || q.text || 'سؤال غير متوفر';
+          const qCorrect = q.correct_option !== undefined ? q.correct_option : q.correctAnswer !== undefined ? q.correctAnswer : q.correct_answer;
+          const qAnswer = q.answer || q.modelAnswer || q.sample_answer || q.explanation || (typeof qCorrect === 'string' && (!q.options || q.options.length === 0) ? qCorrect : null);
+          
           return (
-            <div key={idx} className="glass-card rounded-3xl p-6 sm:p-8 border border-white/15 bg-slate-900/80 shadow-2xl space-y-5 relative overflow-hidden">
+            <div key={idx} className="glass-card rounded-3xl p-6 sm:p-8 border border-slate-600 bg-slate-900 shadow-xl space-y-5 relative overflow-hidden focus-within:border-indigo-500">
               <div className="absolute top-0 right-0 w-40 h-40 bg-cyan-500/10 rounded-full blur-3xl -z-10" />
               
               <div className="flex items-start gap-4">
-                <span className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-cyan-500 to-teal-400 text-slate-950 text-sm font-black flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(6,182,212,0.4)]">
+                <span className="w-9 h-9 rounded-2xl bg-slate-800 border border-slate-600 text-slate-100 text-sm font-black flex items-center justify-center shrink-0 shadow-md">
                   {idx + 1}
                 </span>
-                <p className="text-white font-black text-base sm:text-xl flex-1 leading-relaxed tracking-wide pt-0.5">{q.question}</p>
+                <p className="text-white font-black text-base sm:text-xl flex-1 leading-relaxed tracking-wide pt-0.5">{qText}</p>
               </div>
 
               {/* Options for Multiple Choice */}
-              {q.options && q.options.length > 0 && (
+              {q.options && q.options.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 pt-3">
                   {q.options.map((opt: string, optIdx: number) => {
                     const isSelected = chosen === optIdx;
                     const letter = ARABIC_LETTERS[optIdx] || String(optIdx + 1);
+                    const isThisOptionCorrect = optIdx === qCorrect || String(optIdx) === String(qCorrect) || (typeof qCorrect === 'string' && opt === qCorrect);
 
-                    let btnContainerClass = "bg-slate-950/80 border-slate-700/80 text-slate-100 hover:bg-slate-800 hover:border-cyan-400/60 hover:text-white hover:shadow-lg";
-                    let badgeClass = "bg-slate-800 text-slate-200 border-slate-600";
+                    let btnContainerClass = "bg-slate-900 border-slate-600 text-slate-100 hover:bg-slate-800 hover:border-indigo-400 hover:text-white";
+                    let badgeClass = "bg-slate-700 text-slate-100 border-slate-600";
                     let statusLabel = null;
 
                     if (isTest && submitted) {
-                      if (optIdx === q.correct_option) {
-                        btnContainerClass = "bg-emerald-950/90 border-emerald-400 text-white font-black shadow-[0_0_25px_rgba(16,185,129,0.4)] ring-2 ring-emerald-400/80";
-                        badgeClass = "bg-emerald-500 text-slate-950 font-black";
-                        statusLabel = <span className="text-emerald-300 font-black text-xs bg-emerald-950/90 px-3 py-1 rounded-xl border border-emerald-500/60 shrink-0">✓ إجابة صحيحة</span>;
+                      if (isThisOptionCorrect) {
+                        btnContainerClass = "bg-emerald-950 border-emerald-500 text-emerald-50 font-black shadow-md";
+                        badgeClass = "bg-emerald-700 text-white border-emerald-800";
+                        statusLabel = <span className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-700 text-white text-xs font-black shadow-sm"><CheckCircle className="w-4 h-4" /><span>إجابة صحيحة</span></span>;
                       } else if (isSelected) {
-                        btnContainerClass = "bg-rose-950/90 border-rose-500 text-white font-bold shadow-[0_0_20px_rgba(244,63,94,0.35)] ring-2 ring-rose-500/80";
-                        badgeClass = "bg-rose-500 text-white font-black";
-                        statusLabel = <span className="text-rose-300 font-black text-xs bg-rose-950/90 px-3 py-1 rounded-xl border border-rose-500/60 shrink-0">✗ إجابة خاطئة</span>;
+                        btnContainerClass = "bg-rose-950 border-rose-500 text-rose-50 font-black shadow-md";
+                        badgeClass = "bg-rose-700 text-white border-rose-800";
+                        statusLabel = <span className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-700 text-white text-xs font-black shadow-sm"><X className="w-4 h-4" /><span>إجابة خاطئة</span></span>;
                       }
                     } else if (isSelected) {
-                      btnContainerClass = "bg-cyan-950/90 border-cyan-400 text-cyan-50 font-black shadow-[0_0_25px_rgba(6,182,212,0.4)] ring-2 ring-cyan-400/80";
-                      badgeClass = "bg-cyan-400 text-slate-950 font-black";
+                      btnContainerClass = "bg-indigo-950 border-indigo-400 text-indigo-50 font-black shadow-md";
+                      badgeClass = "bg-indigo-600 text-white border-indigo-700";
                     }
 
                     return (
@@ -941,24 +1275,39 @@ export function QuestionBank({ questions, userRole, isTest = false }: { question
                     );
                   })}
                 </div>
+              ) : (
+                <div className="pt-2">
+                  <label htmlFor={`q-open-${idx}`} className="sr-only">إجابتك</label>
+                  <textarea
+                    id={`q-open-${idx}`}
+                    rows={4}
+                    disabled={submitted}
+                    value={(chosen as unknown as string) || ''}
+                    onChange={e => setUserAnswers(prev => ({ ...prev, [idx]: e.target.value as unknown as number }))}
+                    placeholder="اكتب إجابتك هنا..."
+                    className="w-full text-right p-4 sm:p-5 rounded-2xl border-2 border-slate-600 bg-slate-950 text-white font-medium text-base sm:text-lg outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/25 transition-colors disabled:bg-slate-900 disabled:text-slate-400 disabled:cursor-not-allowed placeholder:text-slate-500"
+                  />
+                </div>
               )}
 
               {/* Answer Box / Reveal */}
-              {!isTest && q.answer && (
-                <div className="pt-4 border-t border-white/10 mt-4">
-                  <button
-                    onClick={() => toggleAnswer(idx)}
-                    className="text-sm font-black text-cyan-400 hover:text-cyan-300 flex items-center gap-2 transition-colors py-1 px-3 rounded-xl bg-cyan-950/40 border border-cyan-500/30 hover:bg-cyan-900/50"
-                  >
-                    <span>{isOpen ? 'إخفاء الإجابة النموذجية ▴' : 'عرض الإجابة النموذجية ▾'}</span>
-                  </button>
-                  {isOpen && (
-                    <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mt-4 p-5 rounded-2xl bg-emerald-950/80 border-2 border-emerald-400/60 text-emerald-100 text-sm sm:text-base font-bold leading-relaxed shadow-xl">
-                      <div className="flex items-center gap-2 mb-2 text-emerald-300 font-black text-xs sm:text-sm">
-                        <CheckCircle className="w-4 h-4 text-emerald-400" />
+              {qAnswer && (!isTest || submitted) && (
+                <div className="pt-4 border-t border-slate-700 mt-4">
+                  {!isTest && (
+                    <button
+                      onClick={() => toggleAnswer(idx)}
+                      className="text-sm font-black text-indigo-300 hover:text-indigo-200 flex items-center gap-2 transition-colors py-1 px-3 rounded-xl bg-indigo-950/40 border border-indigo-500/30 hover:bg-indigo-900/50"
+                    >
+                      <span>{isOpen ? 'إخفاء الإجابة النموذجية ▴' : 'عرض الإجابة النموذجية ▾'}</span>
+                    </button>
+                  )}
+                  {(isOpen || (isTest && submitted)) && (
+                    <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mt-4 p-5 rounded-2xl bg-emerald-950/80 border-2 border-emerald-500 text-emerald-50 text-sm sm:text-base font-bold leading-relaxed shadow-xl">
+                      <div className="flex items-center gap-2 mb-2 text-emerald-400 font-black text-xs sm:text-sm">
+                        <CheckCircle className="w-4 h-4" />
                         <span>الإجابة النموذجية المعتمدة:</span>
                       </div>
-                      <p className="text-white font-extrabold pr-6">{q.answer}</p>
+                      <p className="font-extrabold pr-6">{qAnswer}</p>
                     </motion.div>
                   )}
                 </div>
@@ -1047,8 +1396,8 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
   const list = data.classrooms || data.classroomsid || (data.classroom_id ? [data.classroom_id] : []);
   const activeItem = list[selectedVersionIdx] || list[0];
   const id = activeItem ? (typeof activeItem === 'string' ? activeItem : (activeItem?.classroom_id || activeItem?.id)) : mid;
-  const baseUrl = customBuckets.classroom || '/api/classrooms';
-  const url = generateClassroomUrl(activeItem || id, data, baseUrl) || (id ? `${baseUrl}/${id}/classroom.zip` : '');
+  const pagesBase = customBuckets.classrooms || customBuckets.classroom || CLOUDFLARE_PAGES_BASE || 'https://courseviewer-cf-pages.pages.dev';
+  const url = generateCloudflareClassroomUrl(activeItem || id, data, pagesBase);
 
   if (!url) return <EmptyState icon={Users} message="لا توجد أنشطة فصل تفاعلية لهذا الدرس" color="text-slate-400" />;
 
@@ -1073,7 +1422,248 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
           </div>
         )}
       </div>
-      <OpenMAICClassroom key={id || url} classroomUrl={url} classroomId={id} dataContext={data} />
+      <ClassroomIframeViewer key={id || url} classroomUrl={url} classroomId={id} data={data} customBuckets={customBuckets} />
+    </div>
+  );
+}
+
+// ─── Simulations / External Lab Viewer ────────────────────────────
+export function SimulationViewer({ simulations = [] }: { simulations?: any[] }) {
+  const sims = Array.isArray(simulations) ? simulations : [];
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showDocs, setShowDocs] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [iframeKey, setIframeKey] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const loadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const active = sims[activeIdx] || sims[0];
+  const url = active?.url || (active?.bucket_path ? resolveUrl(active.bucket_path) : '');
+  const hasDocs = !!(active?.doc_url || active?.learning_goals || active?.description);
+
+  // Subject + grade metadata for badges
+  const GRADES = ['ابتدائي', 'متوسط', 'ثانوي', 'جامعي'];
+  const SUBJECT_STYLE: Record<string, { label: string; color: string; bg: string; border: string }> = {
+    physics: { label: 'فيزياء', color: 'text-cyan-400', bg: 'bg-cyan-500/15', border: 'border-cyan-500/30' },
+    chemistry: { label: 'كيمياء', color: 'text-emerald-400', bg: 'bg-emerald-500/15', border: 'border-emerald-500/30' },
+    biology: { label: 'أحياء', color: 'text-green-400', bg: 'bg-green-500/15', border: 'border-green-500/30' },
+    math: { label: 'رياضيات', color: 'text-indigo-400', bg: 'bg-indigo-500/15', border: 'border-indigo-500/30' },
+  };
+  const primarySubject = (active?.subject || '').split(',')[0].trim();
+  const st = SUBJECT_STYLE[primarySubject] || { label: 'محاكاة', color: 'text-cyan-400', bg: 'bg-cyan-500/15', border: 'border-cyan-500/30' };
+  const gradeLabel = (() => {
+    if (active?.grade_label) return active.grade_label;
+    const lo = active?.grade_low, hi = active?.grade_high;
+    if (lo !== undefined && hi !== undefined) {
+      return lo === hi ? (GRADES[lo] || '') : `${GRADES[lo] || lo} – ${GRADES[hi] || hi}`;
+    }
+    return '';
+  })();
+
+  useEffect(() => {
+    const handleFs = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', handleFs);
+    return () => document.removeEventListener('fullscreenchange', handleFs);
+  }, []);
+
+  useEffect(() => {
+    setActiveIdx(0);
+    setLoading(true);
+    setLoadFailed(false);
+  }, [sims.length]);
+
+  // Timeout-based load-failure detection (external site blocked / slow)
+  useEffect(() => {
+    setLoading(true);
+    setLoadFailed(false);
+    if (loadTimerRef.current) clearTimeout(loadTimerRef.current);
+    loadTimerRef.current = setTimeout(() => setLoadFailed(true), 15000);
+    return () => { if (loadTimerRef.current) clearTimeout(loadTimerRef.current); };
+  }, [activeIdx, iframeKey, url]);
+
+  const handleLoad = () => {
+    setLoading(false);
+    if (loadTimerRef.current) clearTimeout(loadTimerRef.current);
+  };
+
+  const toggleFullscreen = async () => {
+    if (!containerRef.current) return;
+    if (!document.fullscreenElement) {
+      try {
+        await containerRef.current.requestFullscreen();
+        setIsFullscreen(true);
+        if (screen.orientation && 'lock' in screen.orientation) {
+          await (screen.orientation as any).lock('landscape').catch(() => {});
+        }
+      } catch { setIsFullscreen(true); }
+    } else {
+      try {
+        await document.exitFullscreen();
+        setIsFullscreen(false);
+        if (screen.orientation && 'unlock' in screen.orientation) {
+          (screen.orientation as any).unlock();
+        }
+      } catch { setIsFullscreen(false); }
+    }
+  };
+
+  if (sims.length === 0) {
+    return <EmptyState icon={Cpu} message="لا توجد محاكاة تفاعلية لهذا الدرس" color="text-slate-400" />;
+  }
+  if (!url) {
+    return <EmptyState icon={Cpu} message="تعذر تحميل رابط المحاكاة" color="text-slate-400" />;
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className={`w-full flex flex-col bg-slate-950 rounded-2xl overflow-hidden relative border border-white/10 shadow-2xl transition-all select-none ${isFullscreen ? 'fixed inset-0 z-[200] rounded-none' : 'min-h-[calc(100vh-140px)]'}`}
+      dir="rtl"
+    >
+      {/* ── Toolbar ── */}
+      <div className="h-12 bg-slate-900/95 border-b border-white/10 px-4 flex items-center justify-between shrink-0 text-xs font-bold text-slate-300 z-30">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className="flex items-center gap-2 shrink-0 min-w-0">
+            <div className={`p-1.5 rounded-lg ${st.bg} ${st.color}`}>
+              <FlaskConical size={15} />
+            </div>
+            <span className="font-extrabold text-white truncate max-w-[160px] sm:max-w-[240px]">{active.title || 'محاكاة تفاعلية'}</span>
+            <span className={`hidden sm:inline-flex shrink-0 text-[10px] font-bold ${st.color} ${st.bg} ${st.border} border px-1.5 py-0.5 rounded-md`}>{st.label}</span>
+            {gradeLabel && (
+              <span className="hidden md:inline-flex shrink-0 text-[10px] font-bold text-slate-400 bg-slate-800/70 border border-white/5 px-1.5 py-0.5 rounded-md items-center gap-1">
+                <GraduationCap size={10} />
+                {gradeLabel}
+              </span>
+            )}
+          </div>
+          {sims.length > 1 && (
+            <div className="flex items-center gap-1.5 border-r border-white/10 pr-3 mr-1 overflow-x-auto no-scrollbar">
+              <span className="text-[11px] text-slate-400 font-normal shrink-0">المحاكاة:</span>
+              {sims.map((s: any, idx: number) => {
+                const isSel = activeIdx === idx;
+                return (
+                  <button
+                    key={idx}
+                    onClick={() => { setActiveIdx(idx); setLoading(true); }}
+                    className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all border whitespace-nowrap ${isSel ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300 font-black' : 'bg-slate-800/80 border-white/5 text-slate-400 hover:text-white'}`}
+                  >
+                    {s.title || `محاكاة ${idx + 1}`}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {hasDocs && (
+            <button
+              onClick={() => setShowDocs((v) => !v)}
+              className={`p-1.5 rounded-xl transition-colors border ${showDocs ? 'bg-cyan-500/20 border-cyan-500/30 text-cyan-300' : 'text-slate-400 hover:text-white border-white/5'}`}
+              title="الدليل والمعلومات"
+            >
+              <BookOpen size={14} />
+            </button>
+          )}
+          <button
+            onClick={() => { setLoading(true); setIframeKey((k) => k + 1); }}
+            className="p-1.5 hover:bg-slate-800 rounded-xl transition-colors text-slate-400 hover:text-white border border-white/5"
+            title="إعادة تشغيل"
+          >
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+          </button>
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="p-1.5 hover:bg-slate-800 rounded-xl transition-colors text-slate-400 hover:text-white border border-white/5"
+            title="فتح في نافذة مستقلة"
+          >
+            <ExternalLink size={14} />
+          </a>
+          <button
+            onClick={toggleFullscreen}
+            className="p-1.5 bg-slate-950 hover:bg-slate-800 rounded-xl border border-white/10 text-cyan-400 hover:text-cyan-300 transition-colors"
+            title={isFullscreen ? 'إنهاء وضع ملء الشاشة' : 'ملء الشاشة'}
+          >
+            {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+          </button>
+        </div>
+      </div>
+
+      {/* ── Docs Panel ── */}
+      {showDocs && hasDocs && (
+        <div className="shrink-0 border-b border-white/10 bg-slate-900/60 px-4 py-3 max-h-56 overflow-y-auto custom-scrollbar">
+          <div className="flex items-center gap-2 mb-2">
+            <BookOpen size={13} className="text-cyan-400" />
+            <span className="text-[11px] font-black text-slate-200">المعلومات والدليل</span>
+          </div>
+          <div className="space-y-2">
+            {active.description && <p className="text-xs text-slate-300 leading-relaxed">{active.description}</p>}
+            {active.learning_goals && (
+              <div className="text-xs text-slate-400 bg-slate-950/50 border border-white/5 rounded-xl p-2.5">
+                <span className="font-bold text-cyan-300">أهداف التعلم: </span>
+                <span className="leading-relaxed">{active.learning_goals}</span>
+              </div>
+            )}
+            {active.doc_url && (
+              <a
+                href={active.doc_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-300 hover:text-cyan-200 bg-cyan-500/10 border border-cyan-500/30 px-3 py-1.5 rounded-xl transition-colors"
+              >
+                <FileText size={13} />
+                دليل المعلم (Teacher Guide)
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Simulation Iframe ── */}
+      <div className="flex-1 w-full h-full relative overflow-hidden bg-slate-950">
+        {loading && !loadFailed && (
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/90 backdrop-blur-sm space-y-3">
+            <Loader2 className="w-9 h-9 text-cyan-400 animate-spin" />
+            <p className="text-xs font-bold text-slate-300">جاري تحميل المحاكاة...</p>
+          </div>
+        )}
+        {loading && loadFailed && (
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/95 space-y-3 px-6 text-center">
+            <AlertCircle className="w-10 h-10 text-amber-400" />
+            <p className="text-sm font-bold text-slate-200">تعذّر تحميل المحاكاة داخل التطبيق</p>
+            <p className="text-xs text-slate-400 max-w-sm">قد يكون الموقع الخارجي محجوبًا أو بطيئًا. جرّب فتحها في نافذة مستقلة.</p>
+            <div className="flex items-center gap-2 flex-wrap justify-center">
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-cyan-600 hover:bg-cyan-500 px-3 py-2 rounded-xl transition-colors"
+              >
+                <ExternalLink size={14} /> فتح في نافذة مستقلة
+              </a>
+              <button
+                onClick={() => { setLoading(true); setLoadFailed(false); setIframeKey((k) => k + 1); }}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-200 bg-slate-800 hover:bg-slate-700 border border-white/10 px-3 py-2 rounded-xl transition-colors"
+              >
+                <RefreshCw size={14} /> إعادة المحاولة
+              </button>
+            </div>
+          </div>
+        )}
+        <iframe
+          key={iframeKey}
+          src={url}
+          title={active.title || 'Simulation'}
+          onLoad={handleLoad}
+          className="w-full h-full min-h-[calc(100vh-220px)] border-none m-0 p-0 block bg-slate-950"
+          allow="autoplay; encrypted-media; fullscreen; microphone; camera; clipboard-write"
+          allowFullScreen
+        />
+      </div>
     </div>
   );
 }
