@@ -2401,6 +2401,18 @@ app.get(["/api/course-v2/lessons/:id", "/api/lessons/:id/data"], async (req: any
     const ad = lesson.metadata?.activity_data || {};
     const meta = lesson.metadata || {};
 
+    let simulations = [];
+    try {
+      const { data: simRows } = await getSupabaseAdmin()
+        .from('lesson_simulations')
+        .select('simulations(*)')
+        .eq('lesson_id', lesson.id)
+        .order('order_index', { ascending: true });
+      simulations = (simRows || []).map((r: any) => r.simulations).filter(Boolean);
+    } catch (_e) {
+      // Ignored if table doesn't exist
+    }
+
     res.json({
       success: true,
       lesson: {
@@ -2426,6 +2438,7 @@ app.get(["/api/course-v2/lessons/:id", "/api/lessons/:id/data"], async (req: any
         flashcards: ad.flashcards || meta.flashcards || [],
         edu_games: ad.edu_games || meta.edu_games || [],
         simulation: ad.simulation || meta.simulation || null,
+        simulations: simulations.length > 0 ? simulations : (ad.simulations || meta.simulations || []),
         practices: ad.practices || meta.practices || [],
         questions: ad.questions || meta.questions || [],
         test: ad.test || meta.test || null,
