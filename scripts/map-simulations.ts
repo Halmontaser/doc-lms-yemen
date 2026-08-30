@@ -38,13 +38,13 @@ function subjectMatches(simSubjects: string[], lessonSubject: string) {
 async function main() {
   const supabase = createClient(process.env.VITE_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
   
-  const { data: lessons, error } = await supabase.from('lessons').select('id, title, subject_code, unit_name, slug');
+  const { data: lessons, error } = await supabase.from('lessons').select('id, title, slug');
   if (error || !lessons) throw new Error('Failed to fetch lessons: ' + error?.message);
   
   const lessonInfo = lessons.map(l => ({
     id: l.id,
-    subject: l.subject_code,
-    tokens: tokens((l.title || '') + ' ' + (l.unit_name || ''))
+    subject: l.slug?.split('_')[0] || '', // Extract subject_code from slug (e.g. sci8p1_c1_l1)
+    tokens: tokens((l.title || ''))
   }));
   
   const sims = JSON.parse(fs.readFileSync(path.join(ROOT, 'simulations-seed.json'), 'utf8'));
