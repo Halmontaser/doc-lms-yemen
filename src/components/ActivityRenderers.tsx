@@ -521,6 +521,7 @@ export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; cu
 export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: any; customBuckets?: Record<string, string>; mode?: 'file' | 'view' }) {
   const [loading, setLoading] = useState(true);
   const [htmlContent, setHtmlContent] = useState<string | null>(null);
+  const [resolvedUrl, setResolvedUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [iframeKey, setIframeKey] = useState(0);
   const [zoom, setZoom] = useState(100);
@@ -568,32 +569,38 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
 
       for (const url of candidates) {
         try {
+          const isLocal = url.startsWith('/courses/');
           const fetchUrl = (url.startsWith('http://') || url.startsWith('https://'))
             ? `/api/proxy?url=${encodeURIComponent(url)}`
             : url;
 
-          const res = await fetch(fetchUrl);
+          const res = await fetch(fetchUrl, { method: isLocal ? 'HEAD' : 'GET' });
           if (res.ok) {
-            let html = await res.text();
-            if (html && html.trim().length > 0 && !html.includes('404 Not Found') && !html.includes('Error')) {
-              // Inject base tag so relative assets resolve natively
-              const s = data.subject_code || 'subject';
-              const u = cleanUnitCode(data.unit_code || data.unit_id);
-              const l = cleanLessonCode(data.lesson_code || data.lesson_id);
-              const publicBaseUrl = url.substring(0, url.lastIndexOf('/') + 1);
-              
-              if (!html.includes('<base ') && !html.includes('<base>')) {
-                if (html.includes('<head>')) {
-                  html = html.replace('<head>', `<head><base href="${publicBaseUrl}">`);
-                } else {
-                  html = `<base href="${publicBaseUrl}">` + html;
-                }
-              }
-
+            if (isLocal) {
               if (isMounted) {
-                setHtmlContent(html);
+                setResolvedUrl(url);
                 setLoading(false);
                 return;
+              }
+            } else {
+              let html = await res.text();
+              if (html && html.trim().length > 0 && !html.includes('404 Not Found') && !html.includes('Error')) {
+                // Inject base tag so relative assets resolve natively
+                const publicBaseUrl = url.substring(0, url.lastIndexOf('/') + 1);
+                
+                if (!html.includes('<base ') && !html.includes('<base>')) {
+                  if (html.includes('<head>')) {
+                    html = html.replace('<head>', `<head><base href="${publicBaseUrl}">`);
+                  } else {
+                    html = `<base href="${publicBaseUrl}">` + html;
+                  }
+                }
+
+                if (isMounted) {
+                  setHtmlContent(html);
+                  setLoading(false);
+                  return;
+                }
               }
             }
           }
@@ -631,7 +638,7 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
   return (
     <div
       ref={containerRef}
-      className={`w-full flex flex-col bg-slate-950 rounded-2xl overflow-hidden relative border border-white/10 shadow-2xl transition-all ${isFullscreen ? 'fixed inset-0 z-[200] rounded-none' : 'min-h-[calc(100vh-140px)]'}`}
+      className={`w-full flex flex-col bg-slate-950 rounded-2xl overflow-hidden relative border border-white/10 shadow-2xl transition-all ${isFullscreen ? 'fixed inset-0 z-[200] rounded-none' : 'h-full'}`}
       dir="rtl"
     >
       {/* Control Bar */}
@@ -709,7 +716,7 @@ export function ContentReader({ pages, data, customBuckets = {} }: { pages: any[
   const galleryUrl = `/pages/${encodeURIComponent(data.subject_code || '')}/${encodeURIComponent(data.unit_code || '')}/${encodeURIComponent(data.lesson_code || '')}/`;
 
   return (
-    <div className="w-full h-full min-h-[calc(100vh-120px)] flex flex-col bg-slate-950 border-0 overflow-hidden" dir="rtl">
+    <div className="w-full h-full min-h-full flex flex-col bg-slate-950 border-0 overflow-hidden" dir="rtl">
       <div className="h-10 bg-slate-900/90 border-b border-white/10 px-4 flex items-center justify-between shrink-0 text-xs font-bold text-slate-300">
         <div className="flex items-center gap-2">
           <BookOpen size={16} className="text-emerald-400" />
@@ -1402,7 +1409,7 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
   if (!url) return <EmptyState icon={Users} message="لا توجد أنشطة فصل تفاعلية لهذا الدرس" color="text-slate-400" />;
 
   return (
-    <div className="w-full h-full min-h-[calc(100vh-120px)] relative bg-slate-950 border-0 overflow-hidden" dir="rtl">
+    <div className="w-full h-full min-h-full relative bg-slate-950 border-0 overflow-hidden" dir="rtl">
       <div className="absolute top-4 right-4 z-10 bg-slate-900/90 px-4 py-2 rounded-2xl text-slate-200 font-bold text-sm border border-white/10 flex items-center gap-3 shadow-lg backdrop-blur-md">
         <div className="flex items-center gap-2">
           <Users size={16} className="text-emerald-400" />
@@ -1519,7 +1526,7 @@ export function SimulationViewer({ simulations = [] }: { simulations?: any[] }) 
   return (
     <div
       ref={containerRef}
-      className={`w-full flex flex-col bg-slate-950 rounded-2xl overflow-hidden relative border border-white/10 shadow-2xl transition-all select-none ${isFullscreen ? 'fixed inset-0 z-[200] rounded-none' : 'min-h-[calc(100vh-140px)]'}`}
+      className={`w-full flex flex-col bg-slate-950 rounded-2xl overflow-hidden relative border border-white/10 shadow-2xl transition-all select-none ${isFullscreen ? 'fixed inset-0 z-[200] rounded-none' : 'h-full'}`}
       dir="rtl"
     >
       {/* ── Toolbar ── */}
@@ -1529,14 +1536,7 @@ export function SimulationViewer({ simulations = [] }: { simulations?: any[] }) 
             <div className={`p-1.5 rounded-lg ${st.bg} ${st.color}`}>
               <FlaskConical size={15} />
             </div>
-            <span className="font-extrabold text-white truncate max-w-[160px] sm:max-w-[240px]">{active.title || 'محاكاة تفاعلية'}</span>
-            <span className={`hidden sm:inline-flex shrink-0 text-[10px] font-bold ${st.color} ${st.bg} ${st.border} border px-1.5 py-0.5 rounded-md`}>{st.label}</span>
-            {gradeLabel && (
-              <span className="hidden md:inline-flex shrink-0 text-[10px] font-bold text-slate-400 bg-slate-800/70 border border-white/5 px-1.5 py-0.5 rounded-md items-center gap-1">
-                <GraduationCap size={10} />
-                {gradeLabel}
-              </span>
-            )}
+            <span className="font-extrabold text-white truncate max-w-[160px] sm:max-w-[300px]">{active.title || 'محاكاة تفاعلية'}</span>
           </div>
           {sims.length > 1 && (
             <div className="flex items-center gap-1.5 border-r border-white/10 pr-3 mr-1 overflow-x-auto no-scrollbar">
@@ -1558,15 +1558,6 @@ export function SimulationViewer({ simulations = [] }: { simulations?: any[] }) 
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {hasDocs && (
-            <button
-              onClick={() => setShowDocs((v) => !v)}
-              className={`p-1.5 rounded-xl transition-colors border ${showDocs ? 'bg-cyan-500/20 border-cyan-500/30 text-cyan-300' : 'text-slate-400 hover:text-white border-white/5'}`}
-              title="الدليل والمعلومات"
-            >
-              <BookOpen size={14} />
-            </button>
-          )}
           <button
             onClick={() => { setLoading(true); setIframeKey((k) => k + 1); }}
             className="p-1.5 hover:bg-slate-800 rounded-xl transition-colors text-slate-400 hover:text-white border border-white/5"
@@ -1592,36 +1583,6 @@ export function SimulationViewer({ simulations = [] }: { simulations?: any[] }) 
           </button>
         </div>
       </div>
-
-      {/* ── Docs Panel ── */}
-      {showDocs && hasDocs && (
-        <div className="shrink-0 border-b border-white/10 bg-slate-900/60 px-4 py-3 max-h-56 overflow-y-auto custom-scrollbar">
-          <div className="flex items-center gap-2 mb-2">
-            <BookOpen size={13} className="text-cyan-400" />
-            <span className="text-[11px] font-black text-slate-200">المعلومات والدليل</span>
-          </div>
-          <div className="space-y-2">
-            {active.description && <p className="text-xs text-slate-300 leading-relaxed">{active.description}</p>}
-            {active.learning_goals && (
-              <div className="text-xs text-slate-400 bg-slate-950/50 border border-white/5 rounded-xl p-2.5">
-                <span className="font-bold text-cyan-300">أهداف التعلم: </span>
-                <span className="leading-relaxed">{active.learning_goals}</span>
-              </div>
-            )}
-            {active.doc_url && (
-              <a
-                href={active.doc_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-300 hover:text-cyan-200 bg-cyan-500/10 border border-cyan-500/30 px-3 py-1.5 rounded-xl transition-colors"
-              >
-                <FileText size={13} />
-                دليل المعلم (Teacher Guide)
-              </a>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* ── Simulation Iframe ── */}
       <div className="flex-1 w-full h-full relative overflow-hidden bg-slate-950">
@@ -1659,7 +1620,7 @@ export function SimulationViewer({ simulations = [] }: { simulations?: any[] }) 
           src={url}
           title={active.title || 'Simulation'}
           onLoad={handleLoad}
-          className="w-full h-full min-h-[calc(100vh-220px)] border-none m-0 p-0 block bg-slate-950"
+          className="w-full h-full border-0 absolute top-0 left-0 block bg-slate-950"
           allow="autoplay; encrypted-media; fullscreen; microphone; camera; clipboard-write"
           allowFullScreen
         />

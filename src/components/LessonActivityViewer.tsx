@@ -12,10 +12,10 @@ import { PrintedPagesViewer } from './ActivityRenderers';
 import {
   HtmlViewer, ContentReader, VideoPlayer,
   FlashcardDeck, QuestionBank, ClassroomViewer, WhiteboardCanvas,
-  EmptyState, PlaceholderSection
+  SimulationViewer, EmptyState, PlaceholderSection
 } from './ActivityRenderers';
 import { NoteSection } from './NoteSection';
-import { generateHtmlUrl } from '../lib/utils';
+import { generateHtmlUrl, generateHtmlCandidates } from '../lib/utils';
 
 export interface LessonActivityData {
   lesson_code: string;
@@ -40,6 +40,7 @@ export interface LessonActivityData {
   flashcards?: any[];
   edu_games?: any[];
   simulation?: any;
+  simulations?: any[];
   practices?: any[];
   questions?: any[];
   challenges?: any[];
@@ -120,17 +121,28 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
       return;
     }
     const checkHtml = async () => {
-      const url = generateHtmlUrl(data, customBuckets?.html || '');
-      if (!url) {
+      const candidates = generateHtmlCandidates(data, customBuckets?.html || '');
+      if (!candidates || candidates.length === 0) {
         setHasHtml(false);
         return;
       }
-      try {
-        const res = await fetch(url, { method: 'HEAD' });
-        setHasHtml(res.ok);
-      } catch (err) {
-        setHasHtml(false);
+      for (const url of candidates.slice(0, 8)) {
+        try {
+          const isLocal = url.startsWith('/') && !url.startsWith('/api/');
+          const fetchUrl = (url.startsWith('http://') || url.startsWith('https://'))
+            ? `/api/proxy?url=${encodeURIComponent(url)}`
+            : url;
+          const res = await fetch(fetchUrl, { method: 'GET', headers: { Accept: 'text/html,*/*' } });
+          if (res.ok && res.status === 200) {
+            const text = await res.text();
+            if (text && text.trim().length > 0 && !text.includes('<div id="root">') && !text.includes('404 Not Found') && !text.includes('Cannot GET')) {
+              setHasHtml(true);
+              return;
+            }
+          }
+        } catch (_err) {}
       }
+      setHasHtml(initialHasHtml);
     };
     checkHtml();
   }, [initialHasHtml, data, customBuckets?.html]);
@@ -139,7 +151,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
   const hasSlides = !!(data?.slides && data.slides.length > 0);
   const hasFlashcards = !!(data?.flashcards && data.flashcards.length > 0);
   const hasGames = !!(data?.edu_games && data.edu_games.length > 0);
-  const hasSimulations = !!data?.simulation;
+  const hasSimulations = !!((data?.simulations && data.simulations.length > 0) || data?.simulation);
   const hasPractices = !!(data?.practices && data.practices.length > 0);
   const hasQuestions = !!(data?.questions && data.questions.length > 0);
   const hasChallenges = !!(data?.challenges && data.challenges.length > 0);
@@ -150,47 +162,50 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
     {
       id: 'learn' as Phase,
       label: '1. مرحلة التعلم والاستكشاف',
+      shortLabel: '1. التعلم',
       Icon: Compass,
       activeColor: 'bg-gradient-to-r from-emerald-600 to-teal-600',
       shadowColor: 'shadow-emerald-500/25',
       borderColor: 'border-emerald-400/40',
       textColor: 'text-emerald-400',
       activities: [
-        { id: 'classrooms', label: 'الحصة الافتراضية التفاعلية', icon: Users, color: 'emerald', available: hasClassrooms },
-        { id: 'printed', label: 'صفحات الكتاب المطبوع', icon: BookOpen, color: 'emerald', available: hasPrinted },
-        { id: 'html_file', label: 'الدرس التفاعلي HTML', icon: MonitorPlay, color: 'sky', available: hasHtml },
-        { id: 'videos', label: 'فيديوهات شروحات', icon: Video, color: 'rose', available: hasVideos },
-        { id: 'generated_video', label: 'فيديو توليدي AI', icon: Sparkles, color: 'purple', available: hasGeneratedVideo },
-        { id: 'slides', label: 'الشرائح والعروض', icon: Presentation, color: 'indigo', available: hasSlides },
+        { id: 'classrooms', label: 'الحصة الافتراضية التفاعلية', shortLabel: 'فصل تفاعلي', icon: Users, color: 'emerald', available: hasClassrooms },
+        { id: 'printed', label: 'صفحات الكتاب المطبوع', shortLabel: 'الكتاب', icon: BookOpen, color: 'emerald', available: hasPrinted },
+        { id: 'html_file', label: 'الدرس التفاعلي HTML', shortLabel: 'درس تفاعلي', icon: MonitorPlay, color: 'sky', available: hasHtml },
+        { id: 'videos', label: 'فيديوهات شروحات', shortLabel: 'فيديوهات', icon: Video, color: 'rose', available: hasVideos },
+        { id: 'generated_video', label: 'فيديو توليدي AI', shortLabel: 'فيديو ذكي', icon: Sparkles, color: 'purple', available: hasGeneratedVideo },
+        { id: 'slides', label: 'الشرائح والعروض', shortLabel: 'الشرائح', icon: Presentation, color: 'indigo', available: hasSlides },
       ],
     },
     {
       id: 'practice' as Phase,
       label: '2. مرحلة التدريب والتفاعل',
+      shortLabel: '2. التدريب',
       Icon: Gamepad2,
       activeColor: 'bg-gradient-to-r from-amber-500 to-orange-600',
       shadowColor: 'shadow-amber-500/25',
       borderColor: 'border-amber-400/40',
       textColor: 'text-amber-400',
       activities: [
-        { id: 'flashcards', label: 'البطاقات التعليمية', icon: Layers, color: 'amber', available: hasFlashcards },
-        { id: 'edu_games', label: 'الألعاب التعليمية', icon: Dices, color: 'purple', available: hasGames },
-        { id: 'simulations', label: 'المحاكاة والتجارب', icon: Cpu, color: 'cyan', available: hasSimulations },
-        { id: 'practices', label: 'التمارين والأنشطة', icon: PenTool, color: 'emerald', available: hasPractices },
+        { id: 'flashcards', label: 'البطاقات التعليمية', shortLabel: 'البطاقات', icon: Layers, color: 'amber', available: hasFlashcards },
+        { id: 'edu_games', label: 'الألعاب التعليمية', shortLabel: 'الألعاب', icon: Dices, color: 'purple', available: hasGames },
+        { id: 'simulations', label: 'المحاكاة والتجارب', shortLabel: 'المحاكاة', icon: Cpu, color: 'cyan', available: hasSimulations },
+        { id: 'practices', label: 'التمارين والأنشطة', shortLabel: 'التمارين', icon: PenTool, color: 'emerald', available: hasPractices },
       ],
     },
     {
       id: 'apply' as Phase,
       label: '3. مرحلة التطبيق والتقييم',
+      shortLabel: '3. التقييم',
       Icon: Rocket,
       activeColor: 'bg-gradient-to-r from-rose-600 to-pink-600',
       shadowColor: 'shadow-rose-500/25',
       borderColor: 'border-rose-400/40',
       textColor: 'text-rose-400',
       activities: [
-        { id: 'questions', label: 'بنك الأسئلة', icon: MessageSquareQuote, color: 'sky', available: hasQuestions },
-        { id: 'challenges', label: 'تحديات تنافسية', icon: Award, color: 'amber', available: hasChallenges },
-        { id: 'test', label: 'الاختبار التقييمي', icon: Star, color: 'rose', available: hasTest },
+        { id: 'questions', label: 'أسئلة وأجوبة الكتاب', shortLabel: 'أسئلة الكتاب', icon: MessageSquareQuote, color: 'sky', available: hasQuestions },
+        { id: 'challenges', label: 'تحديات تنافسية', shortLabel: 'التحديات', icon: Award, color: 'amber', available: hasChallenges },
+        { id: 'test', label: 'الاختبار التقييمي', shortLabel: 'الاختبار', icon: Star, color: 'rose', available: hasTest },
       ],
     },
   ];
@@ -210,7 +225,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
       case 'slides': return <PlaceholderSection icon={Presentation} title="الشرائح التعليمية" message="عرض ملخص المفاهيم والشرائح" color="text-purple-400" />;
       case 'flashcards': return <FlashcardDeck flashcards={data.flashcards || []} />;
       case 'edu_games': return <PlaceholderSection icon={Dices} title="الألعاب التعليمية" message="ألعاب تفاعلية لترسيخ المعلومات" color="text-purple-400" />;
-      case 'simulations': return <PlaceholderSection icon={Cpu} title="المحاكاة العلمية" message="مختبر افتراضي تفاعلي" color="text-amber-400" />;
+      case 'simulations': return <SimulationViewer simulations={data?.simulations || (data?.simulation ? (Array.isArray(data.simulation) ? data.simulation : [data.simulation]) : [])} />;
       case 'practices': return <PlaceholderSection icon={PenTool} title="التمارين" message="تدريبات عملية مخصصة للدرس" color="text-emerald-400" />;
       case 'questions': return <QuestionBank questions={data.questions || []} userRole={userRole} />;
       case 'challenges': return <PlaceholderSection icon={Award} title="تحديات الدرس" message="أسئلة وتحديات تنافسية" color="text-amber-400" />;
@@ -220,13 +235,15 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
     }
   };
 
+  const isMediaHeavyActivity = activeActivity === 'classrooms' || activeActivity === 'videos';
+
   return (
-    <div className={`w-full min-h-[85vh] bg-slate-950 text-slate-100 font-sans p-2 sm:p-4 md:p-8 transition-all duration-700 ease-out relative overflow-hidden ${isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`} dir="rtl">
+    <div className={`w-full min-h-[85vh] bg-slate-950 text-slate-100 font-sans ${isMediaHeavyActivity ? 'p-0.5 sm:p-4 md:p-6' : 'p-2 sm:p-4 md:p-8'} transition-all duration-700 ease-out relative overflow-hidden ${isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`} dir="rtl">
       {/* Playful Kids Ambient Glow background */}
       <motion.div animate={{ rotate: 360, scale: [1, 1.15, 1] }} transition={{ duration: 22, repeat: Infinity, ease: "linear" }} className="absolute top-[-25%] right-[-15%] w-[850px] h-[850px] bg-gradient-to-br from-cyan-500/15 via-emerald-500/15 to-transparent rounded-full blur-[160px] pointer-events-none mix-blend-screen" />
       <motion.div animate={{ rotate: -360, scale: [1, 1.2, 1] }} transition={{ duration: 28, repeat: Infinity, ease: "linear" }} className="absolute bottom-[-15%] left-[-15%] w-[700px] h-[700px] bg-gradient-to-tr from-purple-500/15 via-pink-500/15 to-transparent rounded-full blur-[160px] pointer-events-none mix-blend-screen" />
 
-      <div className="max-w-6xl mx-auto space-y-6 sm:space-y-8 relative z-10">
+      <div className={`${isMediaHeavyActivity ? 'max-w-full sm:max-w-6xl' : 'max-w-6xl'} mx-auto space-y-4 sm:space-y-6 relative z-10`}>
         {/* Header bar */}
         <div className="flex flex-col md:flex-row justify-between items-center gap-3 bg-slate-900/80 border border-white/10 backdrop-blur-2xl p-3 sm:px-6 rounded-3xl shadow-xl shadow-black/40">
           <div className="flex items-center gap-3">
@@ -278,8 +295,8 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
           </div>
         </div>
 
-        {/* Phases Navigator Tabs */}
-        <div className="flex overflow-x-auto gap-3 sm:gap-4 pb-2 pt-1 justify-center no-scrollbar">
+        {/* Phases Navigator Tabs (Steps) */}
+        <div className="flex overflow-x-auto gap-2 sm:gap-4 pb-2 pt-1 justify-start sm:justify-center no-scrollbar px-1">
           {phases.map((phase) => {
             const isActive = activePhase === phase.id;
             const PhaseIcon = phase.Icon;
@@ -287,19 +304,26 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
               <button
                 key={phase.id}
                 onClick={() => setActivePhase(phase.id)}
-                className={`flex items-center gap-2.5 px-5 py-3 rounded-2xl font-black transition-all text-xs sm:text-sm border shadow-lg ${isActive ? `${phase.activeColor} text-white ${phase.shadowColor} scale-105 -translate-y-0.5 ${phase.borderColor}` : 'bg-slate-900/80 border-white/10 text-slate-400 hover:bg-slate-800/90 hover:text-white'}`}
+                className={`flex items-center gap-1.5 sm:gap-2.5 px-3 sm:px-5 py-2 sm:py-3 rounded-xl sm:rounded-2xl font-black transition-all text-xs sm:text-sm border shadow-md shrink-0 active:scale-95 ${
+                  isActive
+                    ? `${phase.activeColor} text-white ${phase.shadowColor} scale-[1.02] sm:scale-105 -translate-y-0.5 ${phase.borderColor}`
+                    : 'bg-slate-900/80 border-white/10 text-slate-400 hover:bg-slate-800/90 hover:text-white'
+                }`}
               >
-                <div className={`p-1.5 rounded-xl ${isActive ? 'bg-black/20 text-white' : 'bg-slate-800 text-slate-400'}`}>
-                  <PhaseIcon size={20} strokeWidth={2.5} />
+                <div className={`p-1 sm:p-1.5 rounded-lg sm:rounded-xl ${isActive ? 'bg-black/20 text-white' : 'bg-slate-800 text-slate-400'}`}>
+                  <PhaseIcon className="w-3.5 h-3.5 sm:w-5 sm:h-5" strokeWidth={2.5} />
                 </div>
-                <span>{phase.label}</span>
+                <span>
+                  <span className="inline sm:hidden">{phase.shortLabel}</span>
+                  <span className="hidden sm:inline">{phase.label}</span>
+                </span>
               </button>
             );
           })}
         </div>
 
         {/* Activity Cards Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 pb-10" dir="rtl">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5 pb-10" dir="rtl">
           {currentPhase?.activities.filter((act) => act.available).map((act) => {
             const ActIcon = act.icon;
             const isAvailable = act.available;
@@ -331,30 +355,31 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                   setActiveActivity(act.id as ActivityType);
                   setIsActivityModalOpen(true);
                 }}
-                className={`group relative flex flex-col items-center gap-2.5 p-4 sm:p-5 rounded-[2rem] transition-all duration-300 ${isBig ? 'col-span-full max-w-md mx-auto sm:p-6' : ''} ${
+                className={`group relative flex flex-col items-center gap-2 p-3 sm:p-5 rounded-2xl sm:rounded-[2rem] transition-all duration-300 ${isBig ? 'col-span-full max-w-md mx-auto sm:p-6' : ''} ${
                   isAvailable
-                    ? `cursor-pointer bg-gradient-to-b ${cc.bg} border border-white/10 hover:border-white/20 shadow-xl hover:shadow-2xl hover:shadow-black/50 ring-1 ring-inset ${cc.ring}`
+                    ? `cursor-pointer bg-gradient-to-b ${cc.bg} border border-white/10 hover:border-white/20 shadow-lg sm:shadow-xl hover:shadow-2xl hover:shadow-black/50 ring-1 ring-inset ${cc.ring}`
                     : 'cursor-not-allowed bg-slate-900/40 border border-white/5 opacity-40 grayscale-[40%]'
                 }`}
               >
                 {isAvailable && (
-                  <div className={`absolute top-0 right-0 ${isBig ? 'w-32 h-32' : 'w-20 h-20'} bg-gradient-to-br ${cc.glow} to-transparent rounded-full blur-2xl pointer-events-none opacity-30 group-hover:opacity-70 transition-opacity`} />
+                  <div className={`absolute top-0 right-0 ${isBig ? 'w-32 h-32' : 'w-16 h-16 sm:w-20 sm:h-20'} bg-gradient-to-br ${cc.glow} to-transparent rounded-full blur-2xl pointer-events-none opacity-30 group-hover:opacity-70 transition-opacity`} />
                 )}
                 
-                <div className={`relative z-10 rounded-2xl flex items-center justify-center border transition-all duration-300 shadow-lg ${isBig ? 'w-16 h-16 sm:w-20 sm:h-20' : 'w-12 h-12 sm:w-14 sm:h-14'} ${
+                <div className={`relative z-10 rounded-xl sm:rounded-2xl flex items-center justify-center border transition-all duration-300 shadow-md sm:shadow-lg ${isBig ? 'w-14 h-14 sm:w-20 sm:h-20' : 'w-10 h-10 sm:w-14 sm:h-14'} ${
                   isAvailable ? `${cc.icon} group-hover:scale-110` : 'bg-slate-800/80 text-slate-500 border-white/5'
                 }`}>
-                  <ActIcon size={isBig ? 32 : 24} strokeWidth={2.2} />
+                  <ActIcon size={isBig ? 26 : 20} strokeWidth={2.2} />
                 </div>
 
-                <h4 className={`relative z-10 font-black text-center leading-tight transition-colors ${isBig ? 'text-base sm:text-lg' : 'text-xs sm:text-sm'} ${
+                <h4 className={`relative z-10 font-black text-center leading-tight transition-colors ${isBig ? 'text-sm sm:text-lg' : 'text-xs sm:text-sm'} ${
                   isAvailable ? `text-white ${cc.text}` : 'text-slate-500'
                 }`}>
-                  {act.label}
+                  <span className="inline sm:hidden">{act.shortLabel || act.label}</span>
+                  <span className="hidden sm:inline">{act.label}</span>
                 </h4>
 
-                <div className="relative z-10 flex items-center gap-1.5 text-[10px] font-bold bg-slate-900/60 px-2 py-0.5 rounded-full border border-white/5 text-slate-400">
-                  <Eye size={11} className={isAvailable ? 'text-cyan-400' : 'text-slate-600'} />
+                <div className="relative z-10 flex items-center gap-1 sm:gap-1.5 text-[9px] sm:text-[10px] font-bold bg-slate-900/60 px-2 py-0.5 rounded-full border border-white/5 text-slate-400">
+                  <Eye size={10} className={isAvailable ? 'text-cyan-400' : 'text-slate-600'} />
                   <span>{isAvailable ? `${vv} مشاهدة` : 'غير متوفر'}</span>
                 </div>
 
@@ -391,23 +416,28 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
           {isActivityModalOpen && (
-            <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/90 backdrop-blur-md p-0 sm:p-2" dir="rtl">
+            <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/90 backdrop-blur-md p-0" dir="rtl">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95, y: 15 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 15 }}
                 transition={{ duration: 0.2 }}
-                className={`w-full h-full ${['printed', 'html_file', 'html_view'].includes(activeActivity || '') ? 'max-w-none max-h-none rounded-none border-none' : 'max-w-7xl max-h-[96vh] rounded-3xl border border-white/10'} bg-slate-900 shadow-2xl flex flex-col overflow-hidden relative`}
+                className="w-full h-full max-w-none max-h-none rounded-none border-none bg-slate-900 shadow-2xl flex flex-col overflow-hidden relative"
               >
-                {/* Modal Topbar - Hidden for full printed view */}
-                {!['printed', 'html_file', 'html_view'].includes(activeActivity || '') ? (
+                {/* Modal Topbar - Hidden for full printed / interactive views */}
+                {!['printed', 'html_file', 'html_view', 'classrooms', 'simulations'].includes(activeActivity || '') ? (
                   <div className="h-14 bg-slate-950/80 px-4 sm:px-6 border-b border-white/10 flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-3">
                       <span className="text-xs font-bold text-cyan-400 bg-cyan-950/60 px-3 py-1 rounded-full border border-cyan-500/30">
                         {data.lesson_name || 'الدرس'}
                       </span>
-                      <h3 className="text-sm font-bold text-white hidden sm:block">
-                        {currentPhase?.activities.find(a => a.id === activeActivity)?.label}
+                      <h3 className="text-xs sm:text-sm font-bold text-white">
+                        <span className="inline sm:hidden">
+                          {currentPhase?.activities.find(a => a.id === activeActivity)?.shortLabel || currentPhase?.activities.find(a => a.id === activeActivity)?.label}
+                        </span>
+                        <span className="hidden sm:inline">
+                          {currentPhase?.activities.find(a => a.id === activeActivity)?.label}
+                        </span>
                       </h3>
                     </div>
 
@@ -429,7 +459,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                 )}
 
                 {/* Modal Body */}
-                <div className={`flex-1 overflow-y-auto custom-scrollbar bg-slate-950 ${['printed', 'html_file', 'html_view'].includes(activeActivity || '') ? 'p-0' : 'p-2 sm:p-4'}`}>
+                <div className="flex-1 overflow-y-auto custom-scrollbar bg-slate-950 p-0">
                   {renderActivityContent()}
                 </div>
               </motion.div>
