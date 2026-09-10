@@ -1898,7 +1898,8 @@ export function EngyupActivities({ activities }: { activities: any[] }) {
           const meta = ENGYUP_ACTIVITY_META[type] || { label: type || 'نشاط', icon: Dices, color: 'cyan' };
           const Icon = meta.icon;
           const col = ENGYUP_COLORS[meta.color] || ENGYUP_COLORS.cyan;
-          const difficultyLabel = act.difficulty === 'easy' ? 'سهل' : act.difficulty === 'medium' ? 'متوسط' : act.difficulty === 'hard' ? 'صعب' : '';
+          const d = act.difficulty;
+          const difficultyLabel = d === 'beginner' || d === 'easy' ? 'مبتدئ' : d === 'intermediate' || d === 'medium' ? 'متوسط' : d === 'advanced' || d === 'hard' ? 'متقدم' : '';
 
           return (
             <div

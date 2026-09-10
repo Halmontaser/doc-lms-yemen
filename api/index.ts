@@ -214,7 +214,8 @@ app.post('/api/engyup/embed-token', async (req: any, res: any) => {
     const mediaCdn = process.env.ENGYUP_MEDIA_CDN || 'https://pub-97a5f93c54924fc18c9d3cbedfd29066.r2.dev';
     const resolveEngyupMedia = (node: any): any => {
       if (typeof node === 'string') {
-        return node.startsWith('/media/') ? mediaCdn + node.replace(/^\/media/, '') : node;
+        const p = node.startsWith('/media bucket/') ? '/media/' + node.slice(14) : node;
+        return p.startsWith('/media/') ? mediaCdn + p.slice(6) : p;
       }
       if (Array.isArray(node)) return node.map(resolveEngyupMedia);
       if (node && typeof node === 'object') {
