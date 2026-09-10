@@ -129,7 +129,8 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
   const hasChallenges = !!(data?.challenges && data.challenges.length > 0);
   const hasTest = !!data?.test;
   const hasClassrooms = !!((data?.classrooms && data.classrooms.length > 0) || (data?.classroomsid && data.classroomsid.length > 0) || data?.classroom_id || data?.classroom);
-  const hasEngyup = true; // !!data?.engyup; // FORCE ENABLED FOR UI TESTING
+  const isEnglishCourse = data.subject_name === 'English' || (data.subject_code || '').toLowerCase().startsWith('en') || (data.course_slug || '').toLowerCase().startsWith('en');
+  const hasEngyup = isEnglishCourse; // engyup activities are only for English courses
   const hasAlmotahib = true; // !!data?.almotahib; // FORCE ENABLED FOR UI TESTING
 
   const phases = [

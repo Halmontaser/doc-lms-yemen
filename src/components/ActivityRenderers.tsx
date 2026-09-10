@@ -1790,10 +1790,21 @@ export function EngyupLesson({
   }
 
   return (
-    <div className="w-full h-[600px] rounded-xl overflow-hidden shadow-lg border border-white/10 bg-slate-900 relative">
+    <div className="w-full h-full min-h-full relative bg-slate-950 border-0 overflow-hidden" dir="rtl">
+      {/* Header bar (classroom-view style) */}
+      <div className="absolute top-4 right-4 z-10 bg-slate-900/90 px-4 py-2 rounded-2xl text-slate-200 font-bold text-sm border border-white/10 flex items-center gap-3 shadow-lg backdrop-blur-md">
+        <div className="flex items-center gap-2">
+          <Dices size={16} className="text-cyan-400" />
+          <span>الأنشطة اللغوية التفاعلية (Engyup)</span>
+        </div>
+        {activities.length > 0 && (
+          <span className="text-xs text-slate-400 font-normal bg-slate-800/80 border border-white/5 px-2 py-0.5 rounded-full">{activities.length} نشاط</span>
+        )}
+      </div>
+
       {onExit && (
-        <div className="absolute top-2 left-2 z-10">
-          <button 
+        <div className="absolute top-4 left-4 z-10">
+          <button
             onClick={onExit}
             className="bg-slate-800/80 hover:bg-slate-700 text-white px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur transition-colors border border-white/10"
           >
@@ -1801,14 +1812,118 @@ export function EngyupLesson({
           </button>
         </div>
       )}
+
       <iframe
         ref={iframeRef}
         src={embedUrl}
         onLoad={sendInit}
-        className="w-full h-full border-0"
+        className="w-full h-full min-h-[600px] border-0"
         allow="autoplay; microphone"
         title="Engyup Lesson Player"
       />
+    </div>
+  );
+}
+
+// ─── Engyup activity cards (renders the engyup lesson's activities as tiles) ───
+
+const ENGYUP_ACTIVITY_META: Record<string, { label: string; icon: any; color: string }> = {
+  mcq: { label: 'اختيار من متعدد', icon: HelpCircle, color: 'sky' },
+  flashcard: { label: 'بطاقات تعليمية', icon: Layers, color: 'amber' },
+  'gap-fill': { label: 'أكمل الفراغ', icon: PenTool, color: 'emerald' },
+  gap_fill: { label: 'أكمل الفراغ', icon: PenTool, color: 'emerald' },
+  'true-false': { label: 'صح أم خطأ', icon: CheckCircle, color: 'rose' },
+  true_false: { label: 'صح أم خطأ', icon: CheckCircle, color: 'rose' },
+  'match-pairs': { label: 'طابق الأزواج', icon: LayoutList, color: 'purple' },
+  match_pairs: { label: 'طابق الأزواج', icon: LayoutList, color: 'purple' },
+  'word-order': { label: 'ترتيب الكلمات', icon: LayoutList, color: 'indigo' },
+  word_order: { label: 'ترتيب الكلمات', icon: LayoutList, color: 'indigo' },
+  'reading-passage': { label: 'قراءة النص', icon: BookOpen, color: 'cyan' },
+  reading_passage: { label: 'قراءة النص', icon: BookOpen, color: 'cyan' },
+  'category-sort': { label: 'تصنيف الكلمات', icon: LayoutList, color: 'emerald' },
+  category_sort: { label: 'تصنيف الكلمات', icon: LayoutList, color: 'emerald' },
+  'dialogue-read': { label: 'قراءة الحوار', icon: Users, color: 'sky' },
+  dialogue_read: { label: 'قراءة الحوار', icon: Users, color: 'sky' },
+  'transform-sentence': { label: 'تحويل الجملة', icon: PenTool, color: 'purple' },
+  transform_sentence: { label: 'تحويل الجملة', icon: PenTool, color: 'purple' },
+  'image-label': { label: 'تسمية الصورة', icon: Image, color: 'rose' },
+  image_label: { label: 'تسمية الصورة', icon: Image, color: 'rose' },
+  'guessing-game': { label: 'لعبة التخمين', icon: Dices, color: 'amber' },
+  guessing_game: { label: 'لعبة التخمين', icon: Dices, color: 'amber' },
+  'reading-sequence': { label: 'تسلسل القراءة', icon: BookOpen, color: 'indigo' },
+  reading_sequence: { label: 'تسلسل القراءة', icon: BookOpen, color: 'indigo' },
+  'sentence-builder': { label: 'بناء الجمل', icon: PenTool, color: 'cyan' },
+  sentence_builder: { label: 'بناء الجمل', icon: PenTool, color: 'cyan' },
+  'word-association': { label: 'ترابط الكلمات', icon: Sparkles, color: 'purple' },
+  word_association: { label: 'ترابط الكلمات', icon: Sparkles, color: 'purple' },
+  'pronunciation-practice': { label: 'تدريب النطق', icon: MonitorPlay, color: 'emerald' },
+  pronunciation_practice: { label: 'تدريب النطق', icon: MonitorPlay, color: 'emerald' },
+  'listening-comprehension': { label: 'فهم الاستماع', icon: MonitorPlay, color: 'sky' },
+  listening_comprehension: { label: 'فهم الاستماع', icon: MonitorPlay, color: 'sky' },
+  'spelling-bee': { label: 'تحدي التهجئة', icon: Star, color: 'amber' },
+  spelling_bee: { label: 'تحدي التهجئة', icon: Star, color: 'amber' },
+  dictation: { label: 'الإملاء', icon: PenTool, color: 'rose' },
+  'conversation-sim': { label: 'محادثة تفاعلية', icon: Users, color: 'cyan' },
+  conversation_sim: { label: 'محادثة تفاعلية', icon: Users, color: 'cyan' },
+  'picture-description': { label: 'وصف الصورة', icon: Image, color: 'indigo' },
+  picture_description: { label: 'وصف الصورة', icon: Image, color: 'indigo' },
+};
+
+const ENGYUP_COLORS: Record<string, { card: string; icon: string }> = {
+  emerald: { card: 'from-emerald-500/20 to-emerald-600/5 border-emerald-400/30', icon: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30' },
+  sky: { card: 'from-sky-500/20 to-sky-600/5 border-sky-400/30', icon: 'bg-sky-500/20 text-sky-300 border-sky-400/30' },
+  cyan: { card: 'from-cyan-500/20 to-cyan-600/5 border-cyan-400/30', icon: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30' },
+  amber: { card: 'from-amber-500/20 to-amber-600/5 border-amber-400/30', icon: 'bg-amber-500/20 text-amber-300 border-amber-400/30' },
+  rose: { card: 'from-rose-500/20 to-rose-600/5 border-rose-400/30', icon: 'bg-rose-500/20 text-rose-300 border-rose-400/30' },
+  purple: { card: 'from-purple-500/20 to-purple-600/5 border-purple-400/30', icon: 'bg-purple-500/20 text-purple-300 border-purple-400/30' },
+  indigo: { card: 'from-indigo-500/20 to-indigo-600/5 border-indigo-400/30', icon: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/30' },
+};
+
+export function EngyupActivities({ activities }: { activities: any[] }) {
+  if (!activities || !activities.length) {
+    return <EmptyState icon={Dices} message="لا توجد أنشطة لغوية تفاعلية لهذا الدرس" color="text-slate-400" />;
+  }
+
+  return (
+    <div className="p-4 sm:p-6" dir="rtl">
+      <div className="flex items-center gap-2 mb-4">
+        <Dices className="text-cyan-400 w-5 h-5" />
+        <h3 className="text-white font-black text-sm sm:text-base">الأنشطة اللغوية التفاعلية (Engyup)</h3>
+        <span className="text-slate-400 text-xs font-bold bg-slate-800/80 border border-white/10 px-2 py-0.5 rounded-full">{activities.length} نشاط</span>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+        {activities.map((act, i) => {
+          const type = act.type || act.activity_type || 'other';
+          const meta = ENGYUP_ACTIVITY_META[type] || { label: type || 'نشاط', icon: Dices, color: 'cyan' };
+          const Icon = meta.icon;
+          const col = ENGYUP_COLORS[meta.color] || ENGYUP_COLORS.cyan;
+          const difficultyLabel = act.difficulty === 'easy' ? 'سهل' : act.difficulty === 'medium' ? 'متوسط' : act.difficulty === 'hard' ? 'صعب' : '';
+
+          return (
+            <div
+              key={act.id || i}
+              className={`group relative rounded-2xl border bg-gradient-to-br ${col.card} p-4 flex flex-col gap-2 shadow-lg transition-all hover:-translate-y-1 hover:shadow-xl`}
+            >
+              <div className="flex items-center justify-between">
+                <div className={`w-9 h-9 rounded-xl border flex items-center justify-center ${col.icon}`}>
+                  <Icon className="w-[18px] h-[18px]" strokeWidth={2.2} />
+                </div>
+                <span className="text-[10px] font-black text-white bg-black/30 px-2 py-0.5 rounded-full">{act.xp_reward ?? 10} XP</span>
+              </div>
+
+              <div className="flex-1">
+                <p className="text-white text-xs sm:text-sm font-black leading-snug">{act.title || meta.label}</p>
+                {act.instruction && <p className="text-slate-400 text-[10px] sm:text-xs mt-1 leading-relaxed line-clamp-2">{act.instruction}</p>}
+              </div>
+
+              {difficultyLabel && (
+                <span className="text-[10px] font-bold text-white/70 bg-black/20 px-2 py-0.5 rounded-full w-fit">{difficultyLabel}</span>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
