@@ -641,8 +641,8 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
       className={`w-full flex flex-col bg-slate-950 rounded-2xl overflow-hidden relative border border-white/10 shadow-2xl transition-all ${isFullscreen ? 'fixed inset-0 z-[200] rounded-none' : 'h-full'}`}
       dir="rtl"
     >
-      {/* Control Bar */}
-      <div className="h-12 bg-slate-900/90 border-b border-white/10 px-4 flex items-center justify-between shrink-0 text-xs font-bold text-slate-300">
+      {/* Control Bar - Hidden on mobile for cleaner view */}
+      <div className="hidden md:flex h-12 bg-slate-900/90 border-b border-white/10 px-4 items-center justify-between shrink-0 text-xs font-bold text-slate-300">
         <div className="flex items-center gap-2">
           <Monitor size={16} className="text-cyan-400" />
           <span>{mode === 'view' ? 'العرض التفاعلي الشامل' : 'الكتاب التفاعلي HTML'}</span>
@@ -1671,6 +1671,144 @@ export function WhiteboardCanvas({ onClose }: { onClose: () => void }) {
       <button onClick={onClose} className="absolute top-4 right-4 z-10 bg-red-500 hover:bg-red-600 text-white px-5 py-2.5 rounded-2xl text-xs font-bold shadow-xl border border-white/20">
         إغلاق السبورة
       </button>
+    </div>
+  );
+}
+
+export function EngyupLesson({
+  lessonId,
+  userId,
+  displayName,
+  unitCode,
+  courseSlug,
+  onComplete,
+  onActivityComplete,
+  onExit,
+}: {
+  lessonId: string;
+  userId: string;
+  displayName: string;
+  unitCode?: string;
+  courseSlug?: string;
+  onComplete?: (lessonId: string) => void;
+  onActivityComplete?: (activityId: string) => void;
+  onExit?: () => void;
+}) {
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [embedUrl, setEmbedUrl] = useState<string | null>(null);
+  const [activities, setActivities] = useState<any[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchEmbedToken() {
+      try {
+        setLoading(true);
+        // Calls the backend which holds the API key securely and resolves the lesson mapping
+        const res = await fetch('/api/engyup/embed-token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            lesson_id: lessonId,
+            user_id: userId,
+            display_name: displayName,
+          }),
+        });
+
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || 'Failed to fetch embed token');
+        }
+
+        const data = await res.json();
+        setEmbedUrl(data.embed_url || data.embedUrl || null);
+        setActivities(data.activities || []);
+      } catch (err: any) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    if (lessonId && userId) {
+      fetchEmbedToken();
+    }
+  }, [lessonId, userId, displayName]);
+
+  // Send the lesson activities + context into the Engyup iframe via postMessage.
+  const sendInit = useCallback(() => {
+    const win = iframeRef.current?.contentWindow;
+    if (win) {
+      win.postMessage({
+        type: 'ENGYUP_INIT',
+        payload: {
+          context: { lessonId, unitCode, courseSlug },
+          data: { activities },
+        },
+      }, '*');
+    }
+  }, [activities, lessonId, unitCode, courseSlug]);
+
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      const { type, payload } = event.data || {};
+
+      switch (type) {
+        case 'ENGYUP_READY':
+          sendInit();
+          break;
+        case 'ENGYUP_ACTIVITY_COMPLETE':
+          onActivityComplete?.(payload?.activityId);
+          break;
+        case 'ENGYUP_COMPLETED':
+          onComplete?.(payload?.lessonId);
+          break;
+        case 'ENGYUP_EXIT':
+          onExit?.();
+          break;
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [sendInit, onComplete, onActivityComplete, onExit]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-[600px] bg-slate-900 rounded-xl border border-white/10">
+        <div className="animate-spin w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+
+  if (error || !embedUrl) {
+    return (
+      <div className="flex items-center justify-center h-[600px] bg-red-950/30 rounded-xl border border-red-500/20">
+        <p className="text-red-400 font-semibold">{error || 'Something went wrong'}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full h-[600px] rounded-xl overflow-hidden shadow-lg border border-white/10 bg-slate-900 relative">
+      {onExit && (
+        <div className="absolute top-2 left-2 z-10">
+          <button 
+            onClick={onExit}
+            className="bg-slate-800/80 hover:bg-slate-700 text-white px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur transition-colors border border-white/10"
+          >
+            إغلاق التطبيق
+          </button>
+        </div>
+      )}
+      <iframe
+        ref={iframeRef}
+        src={embedUrl}
+        onLoad={sendInit}
+        className="w-full h-full border-0"
+        allow="autoplay; microphone"
+        title="Engyup Lesson Player"
+      />
     </div>
   );
 }

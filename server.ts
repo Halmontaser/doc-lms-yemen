@@ -124,6 +124,169 @@ async function startServer() {
     res.json({ status: 'ok' });
   });
 
+  // --- LMS Partner Integration Endpoints ---
+  app.get('/api/lms/lessons', async (req, res) => {
+    try {
+      const lmsUrl = process.env.LMS_URL || 'http://localhost:3001';
+      const apiKey = process.env.LMS_PARTNER_API_KEY;
+      
+      if (!apiKey) {
+        return res.status(500).json({ error: 'LMS Partner API key is not configured.' });
+      }
+
+      const response = await fetch(`${lmsUrl}/api/partner/lessons`, {
+        headers: { 'X-API-Key': apiKey }
+      });
+      const data = await response.json();
+      res.json(data);
+    } catch (err: any) {
+      console.error('Error fetching LMS lessons:', err);
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post('/api/lms/embed-token', async (req: any, res: any) => {
+    try {
+      const { external_user_id, display_name, course_id, unit_id, lesson_id, quiz_id } = req.body;
+      const lmsUrl = process.env.LMS_URL || 'https://lms-test-5g3r3lsip-halmontasers-projects.vercel.app';
+      const apiKey = process.env.LMS_PARTNER_API_KEY;
+      
+      if (!apiKey) {
+        return res.status(500).json({ error: 'LMS Partner API key is not configured.' });
+      }
+
+      const response = await fetch(`${lmsUrl}/api/partner/embed-token`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-API-Key': apiKey
+        },
+        body: JSON.stringify({ 
+          external_user_id, 
+          display_name, 
+          course_id,
+          unit_id,
+          lesson_id,
+          quiz_id 
+        })
+      });
+      
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(`LMS API returned ${response.status}: ${text.substring(0, 100)}...`);
+      }
+      
+      const data = await response.json();
+      res.json(data);
+    } catch (err: any) {
+      console.error('Error generating LMS embed token:', err);
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post('/api/engyup/embed-token', async (req: any, res: any) => {
+    try {
+      const { user_id, display_name, lesson_id } = req.body;
+      const engyupUrl = process.env.ENGYUP_URL || 'http://localhost:3001';
+      const apiKey = process.env.ENGYUP_API_KEY;
+
+      if (!apiKey) {
+        return res.status(500).json({ error: 'Engyup API key is not configured.' });
+      }
+
+      // 1. Resolve the Engyup lesson id from the LMS lesson's metadata
+      let engyupLessonId: string | null = null;
+      if (lesson_id) {
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(lesson_id);
+        const { data: lmsLesson } = isUuid
+          ? await supabaseAdmin.from('lessons').select('id, metadata').eq('id', lesson_id).maybeSingle()
+          : await supabaseAdmin.from('lessons').select('id, metadata').or(`slug.eq.${lesson_id},id.eq.${lesson_id}`).maybeSingle();
+        engyupLessonId = lmsLesson?.metadata?.engyup_lesson_id || null;
+      }
+
+      if (!engyupLessonId) {
+        return res.status(400).json({ error: 'No Engyup lesson mapped for this lesson. Run `node scripts/map-engyup-lessons.cjs` first.' });
+      }
+
+      // 2. Generate an embed token from Engyup
+      const tokenRes = await fetch(`${engyupUrl}/api/partner/embed-token`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-API-Key': apiKey
+        },
+        body: JSON.stringify({
+          externalUserId: user_id,
+          displayName: display_name,
+          lessonId: engyupLessonId
+        })
+      });
+
+      if (!tokenRes.ok) {
+        const text = await tokenRes.text();
+        throw new Error(`Engyup API returned ${tokenRes.status}: ${text.substring(0, 100)}...`);
+      }
+
+      const tokenData = await tokenRes.json();
+      const relativeUrl = tokenData.embedUrl || tokenData.embed_url || '';
+      if (!relativeUrl) {
+        throw new Error('Engyup returned no embedUrl.');
+      }
+      const embedUrl = relativeUrl.startsWith('http') ? relativeUrl : `${engyupUrl}${relativeUrl}`;
+
+      // 3. Fetch the lesson's activities and reshape them for the Engyup player.
+      // Engyup stores media as relative `/media/...` paths; resolve them to its R2 CDN
+      // (CDN layout has no `/media` segment — /g7u1/... = 200, /media/g7u1/... = 404).
+      const mediaCdn = process.env.ENGYUP_MEDIA_CDN || 'https://pub-97a5f93c54924fc18c9d3cbedfd29066.r2.dev';
+      const resolveEngyupMedia = (node: any): any => {
+        if (typeof node === 'string') {
+          return node.startsWith('/media/') ? mediaCdn + node.replace(/^\/media/, '') : node;
+        }
+        if (Array.isArray(node)) return node.map(resolveEngyupMedia);
+        if (node && typeof node === 'object') {
+          const out: any = {};
+          for (const k of Object.keys(node)) out[k] = resolveEngyupMedia(node[k]);
+          return out;
+        }
+        return node;
+      };
+
+      let activities: any[] = [];
+      try {
+        const actRes = await fetch(`${engyupUrl}/api/partner/lessons/${engyupLessonId}/activities`, {
+          headers: { 'X-API-Key': apiKey }
+        });
+        if (actRes.ok) {
+          const actData = await actRes.json();
+          activities = (actData.activities || []).map((a: any) => ({
+            id: a.activity_id,
+            lesson_id: a.lesson_id,
+            type: a.activity_type || 'other',
+            title: a.title || '',
+            instruction: a.instruction || '',
+            data: resolveEngyupMedia(a.content),
+            compensates: a.compensates || null,
+            order_index: a.order_index ?? 0,
+            difficulty: a.difficulty || null,
+            book_type: a.book_type || null,
+            book_page: a.book_page || null,
+            is_required: a.is_required ?? true,
+            xp_reward: a.xp_reward ?? 10,
+            time_estimate_minutes: a.time_estimate_minutes ?? null,
+          }));
+        }
+      } catch (actErr: any) {
+        console.warn('Could not fetch Engyup activities:', actErr.message);
+      }
+
+      res.json({ embed_url: embedUrl, activities });
+    } catch (err: any) {
+      console.error('Error generating Engyup embed token:', err);
+      res.status(500).json({ error: err.message });
+    }
+  });
+  // ------------------------------------------
+
   app.get('/api/admin/system/users', authenticateUser, async (req: any, res: any) => {
     const userId = req.user.id;
 
@@ -2506,6 +2669,468 @@ async function startServer() {
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
+  });
+
+  // ── Course & Lesson Flashcards & Questions API (OpenLesson / Process) ──
+  const handleGetCourseFlashcardsAndQuestions = async (req: any, res: any) => {
+    try {
+      const courseParam = req.params.slug || req.params.id || req.params.courseId || req.query.slug || req.query.course_slug || req.query.course_id || req.query.courseId;
+      const lessonParam = req.params.lessonId || req.query.lesson_id || req.query.lesson_code || req.query.lesson;
+      const unitParam = req.query.unit_code || req.query.unit;
+      const mode = (req.query.mode || 'all').toString().toLowerCase(); // 'all' | 'process' | 'openlesson' | 'flat' | 'grouped'
+      const requestedType = (req.query.type || 'all').toString().toLowerCase(); // 'all' | 'flashcards' | 'questions'
+      const searchQuery = (req.query.search || req.query.q || '').toString().toLowerCase().trim();
+
+      if (!courseParam && !lessonParam) {
+        return res.status(400).json({ error: "Missing required course parameter (slug or course_id) or lesson parameter" });
+      }
+
+      // ── Single Lesson Direct Query ──
+      if (lessonParam && !courseParam) {
+        const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(lessonParam);
+        let query = supabaseAdmin.from('lessons').select('id, title, slug, order_index, metadata, module_id, modules(id, title, slug, course_id, courses(id, title, subject, slug))');
+        if (isUUID) query = query.eq('id', lessonParam);
+        else query = query.or(`slug.eq.${lessonParam},id.eq.${lessonParam}`);
+
+        const { data: lesson, error } = await query.maybeSingle();
+        if (error || !lesson) {
+          return res.status(404).json({ error: "Lesson not found" });
+        }
+
+        const ad = lesson.metadata?.activity_data || {};
+        const meta = lesson.metadata || {};
+        const rawLessonCode = (lesson.slug || meta.lesson_code || '').split('_').pop() || '';
+        const lessonName = lesson.title || ad.lesson_name || meta.lesson_name || 'درس';
+        const mod: any = lesson.modules || {};
+        const unitName = mod.title || ad.unit_name || 'الوحدة';
+        const unitCode = (mod.slug || ad.unit_code || '').split('_').pop() || '';
+        const crs: any = mod.courses || {};
+
+        const rawFc = Array.isArray(ad.flashcards) ? ad.flashcards : (Array.isArray(meta.flashcards) ? meta.flashcards : []);
+        const flashcards = rawFc.map((fc: any, idx: number) => ({
+          id: fc.id || `fc_${lesson.id}_${idx + 1}`,
+          front: String(fc.front || fc.termAr || fc.term || fc.question || fc.title || '').trim(),
+          back: String(fc.back || fc.definition || fc.answer || fc.explanation || fc.description || '').trim(),
+          termAr: fc.termAr || fc.front || '',
+          termEn: fc.termEn || '',
+          definition: fc.definition || fc.back || '',
+          example: fc.example || '',
+          hint: fc.hint || '',
+          card_type: fc.card_type || 'standard',
+          lesson_id: lesson.id,
+          lesson_code: rawLessonCode,
+          lesson_name: lessonName,
+          unit_code: unitCode,
+          unit_name: unitName,
+        })).filter((fc: any) => fc.front || fc.back);
+
+        const rawQ = [
+          ...(Array.isArray(ad.questions) ? ad.questions : (Array.isArray(meta.questions) ? meta.questions : [])).map((q: any) => ({ ...q, category: 'quiz' })),
+          ...(Array.isArray(ad.test?.questions) ? ad.test.questions : (Array.isArray(meta.test?.questions) ? meta.test.questions : (Array.isArray(ad.test) ? ad.test : []))).map((q: any) => ({ ...q, category: 'test' })),
+          ...(Array.isArray(ad.challenges) ? ad.challenges : (Array.isArray(meta.challenges) ? meta.challenges : [])).map((q: any) => ({ ...q, category: 'challenge' })),
+          ...(Array.isArray(ad.practices) ? ad.practices : (Array.isArray(meta.practices) ? meta.practices : [])).map((q: any) => ({ ...q, category: 'practice' })),
+        ];
+
+        const questions = rawQ.map((q: any, idx: number) => {
+          const qText = q.question || q.question_text || q.text || q.title || '';
+          const qType = q.type || (q.options && q.options.length > 0 ? 'multiple-choice' : 'open');
+          const options = Array.isArray(q.options) ? q.options : [];
+          const correctAnswer = q.correctAnswer !== undefined ? q.correctAnswer : (q.correct_answer !== undefined ? q.correct_answer : q.correct_option);
+          const explanation = q.explanation || q.modelAnswer || q.sample_answer || q.sampleAnswer || '';
+          return {
+            id: q.id || `q_${lesson.id}_${idx + 1}`,
+            question: String(qText).trim(),
+            type: qType,
+            options,
+            correctAnswer,
+            explanation,
+            modelAnswer: explanation,
+            difficulty: q.difficulty || 'medium',
+            category: q.category || 'quiz',
+            lesson_id: lesson.id,
+            lesson_code: rawLessonCode,
+            lesson_name: lessonName,
+            unit_code: unitCode,
+            unit_name: unitName,
+          };
+        }).filter((q: any) => q.question);
+
+        return res.json({
+          success: true,
+          mode: 'openlesson',
+          lesson: {
+            id: lesson.id,
+            lesson_code: rawLessonCode,
+            lesson_name: lessonName,
+            unit_code: unitCode,
+            unit_name: unitName,
+            course_id: crs.id,
+            course_title: crs.title,
+            course_slug: crs.slug,
+          },
+          stats: {
+            total_flashcards: flashcards.length,
+            total_questions: questions.length,
+          },
+          flashcards: requestedType === 'questions' ? [] : flashcards,
+          questions: requestedType === 'flashcards' ? [] : questions,
+        });
+      }
+
+      // ── Course Lookup ──
+      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(courseParam);
+      let courseQuery = supabaseAdmin.from('courses').select('id, title, subject, slug, is_global, img_url, metadata');
+      if (isUUID) {
+        courseQuery = courseQuery.eq('id', courseParam);
+      } else {
+        courseQuery = courseQuery.or(`slug.eq.${courseParam},id.eq.${courseParam}`);
+      }
+
+      let { data: course } = await courseQuery.maybeSingle();
+      if (!course && !isUUID) {
+        const { data: cAlt } = await supabaseAdmin
+          .from('courses')
+          .select('id, title, subject, slug, is_global, img_url, metadata')
+          .ilike('slug', courseParam)
+          .maybeSingle();
+        course = cAlt;
+      }
+
+      if (!course) {
+        return res.status(404).json({ error: `Course not found for identifier: ${courseParam}` });
+      }
+
+      const masterCode = course.metadata?.parent_subject_code || course.metadata?.subject_code || course.slug;
+      const { data: relatedCourses } = await supabaseAdmin
+        .from('courses')
+        .select('id, title, subject, slug, is_global, img_url, metadata')
+        .or(`slug.eq.${masterCode},metadata->>parent_subject_code.eq.${masterCode}`)
+        .order('slug');
+
+      const coursesList = (relatedCourses && relatedCourses.length > 0) ? relatedCourses : [course];
+      const courseIds = coursesList.map(rc => rc.id);
+
+      // Fetch all modules & lessons
+      const { data: allMods, error: modErr } = await supabaseAdmin
+        .from('modules')
+        .select('id, course_id, title, slug, order_index, metadata, lessons(id, module_id, title, slug, order_index, metadata)')
+        .in('course_id', courseIds)
+        .order('order_index');
+
+      if (modErr) {
+        return res.status(500).json({ error: modErr.message });
+      }
+
+      const allLessons: any[] = [];
+      (allMods || []).forEach(m => {
+        (m.lessons || []).forEach((l: any) => allLessons.push(l));
+      });
+      const lessonIds = allLessons.map(l => l.id);
+
+      const userId = req.user?.id || req.query.user_id || req.headers['x-user-id'] || null;
+      const isOpenLessonOnly = mode === 'openlesson' || req.query.openlesson === 'true' || req.query.completed_only === 'true';
+
+      // Batch query activities table if present
+      let activitiesByLesson = new Map<string, any[]>();
+      if (lessonIds.length > 0) {
+        try {
+          const { data: actRows } = await supabaseAdmin
+            .from('activities')
+            .select('id, parent_id, activity_type, title, data, content')
+            .eq('parent_type', 'lesson')
+            .in('parent_id', lessonIds)
+            .in('activity_type', ['flashcards', 'quiz', 'questions', 'challenge', 'book_questions']);
+
+          if (actRows) {
+            for (const act of actRows) {
+              const list = activitiesByLesson.get(act.parent_id) || [];
+              list.push(act);
+              activitiesByLesson.set(act.parent_id, list);
+            }
+          }
+        } catch (_actErr) {}
+      }
+
+      // Query completed lessons from user_progress (openlesson = already completed lesson)
+      const completedLessonIds = new Set<string>();
+      if (req.query.completed_lesson_ids) {
+        String(req.query.completed_lesson_ids).split(',').forEach(id => completedLessonIds.add(id.trim()));
+      }
+      if (userId && lessonIds.length > 0) {
+        try {
+          const { data: userProg } = await supabaseAdmin
+            .from('user_progress')
+            .select('lesson_id, status')
+            .eq('user_id', userId)
+            .in('lesson_id', lessonIds);
+          (userProg || []).forEach((p: any) => {
+            if (p.status === 'completed') {
+              completedLessonIds.add(p.lesson_id);
+            }
+          });
+        } catch (_progErr) {}
+      }
+
+      const allFlashcards: any[] = [];
+      const allQuestions: any[] = [];
+      const unitsStructure: any[] = [];
+
+      let lessonsWithFlashcards = 0;
+      let lessonsWithQuestions = 0;
+
+      for (const mod of (allMods || [])) {
+        const rawUnitCode = (mod.slug || mod.metadata?.unit_code || '').split('_').pop() || '';
+        const unitName = mod.title || mod.metadata?.unit_name || 'الوحدة';
+
+        if (unitParam) {
+          const uParamClean = unitParam.toLowerCase().trim();
+          if (rawUnitCode.toLowerCase() !== uParamClean && !rawUnitCode.toLowerCase().endsWith(uParamClean)) {
+            continue;
+          }
+        }
+
+        const unitLessons: any[] = [];
+        const sortedLessons = (mod.lessons || []).sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0));
+
+        for (const les of sortedLessons) {
+          const rawLessonCode = (les.slug || les.metadata?.lesson_code || '').split('_').pop() || '';
+          const lessonName = les.title || les.metadata?.activity_data?.lesson_name || 'الدرس';
+
+          if (lessonParam) {
+            const lClean = lessonParam.toLowerCase().trim();
+            if (les.id !== lessonParam && rawLessonCode.toLowerCase() !== lClean && !rawLessonCode.toLowerCase().endsWith(lClean)) {
+              continue;
+            }
+          }
+
+          const ad = les.metadata?.activity_data || {};
+          const meta = les.metadata || {};
+
+          // Check if lesson is completed (openlesson is already completed lesson)
+          const isCompleted = completedLessonIds.has(les.id) || 
+                              completedLessonIds.has(rawLessonCode) || 
+                              les.metadata?.is_completed === true || 
+                              ad.is_completed === true;
+
+          // If caller specifically requested openlesson (only completed lessons) and lesson is not completed, skip it
+          if (isOpenLessonOnly && !isCompleted && completedLessonIds.size > 0) {
+            continue;
+          }
+
+          // 1. Process Flashcards
+          const rawLessonFlashcards: any[] = [
+            ...(Array.isArray(ad.flashcards) ? ad.flashcards : (Array.isArray(meta.flashcards) ? meta.flashcards : [])),
+          ];
+
+          const extraActs = activitiesByLesson.get(les.id) || [];
+          for (const act of extraActs) {
+            if (act.activity_type === 'flashcards') {
+              const cards = act.data?.flashcards || act.data?.cards || act.content?.flashcards || (Array.isArray(act.data) ? act.data : []);
+              if (Array.isArray(cards)) rawLessonFlashcards.push(...cards);
+            }
+          }
+
+          const processedFlashcards = rawLessonFlashcards
+            .map((fc: any, idx: number) => {
+              const front = fc.front || fc.termAr || fc.term || fc.question || fc.title || '';
+              const back = fc.back || fc.definition || fc.answer || fc.explanation || fc.description || '';
+              return {
+                id: fc.id || `fc_${les.id}_${idx + 1}`,
+                front: String(front).trim(),
+                back: String(back).trim(),
+                termAr: fc.termAr || front,
+                termEn: fc.termEn || '',
+                definition: fc.definition || back,
+                example: fc.example || '',
+                hint: fc.hint || '',
+                card_type: fc.card_type || 'standard',
+                unit_code: rawUnitCode,
+                unit_name: unitName,
+                lesson_code: rawLessonCode,
+                lesson_name: lessonName,
+                lesson_id: les.id,
+                is_completed: isCompleted,
+              };
+            })
+            .filter((fc: any) => fc.front || fc.back);
+
+          const filteredFlashcards = searchQuery
+            ? processedFlashcards.filter((fc: any) =>
+                fc.front.toLowerCase().includes(searchQuery) ||
+                fc.back.toLowerCase().includes(searchQuery) ||
+                fc.termAr.toLowerCase().includes(searchQuery) ||
+                fc.termEn.toLowerCase().includes(searchQuery)
+              )
+            : processedFlashcards;
+
+          // 2. Process Questions
+          const rawLessonQuestions: any[] = [
+            ...(Array.isArray(ad.questions) ? ad.questions : (Array.isArray(meta.questions) ? meta.questions : [])).map((q: any) => ({ ...q, category: 'quiz' })),
+            ...(Array.isArray(ad.test?.questions) ? ad.test.questions : (Array.isArray(meta.test?.questions) ? meta.test.questions : (Array.isArray(ad.test) ? ad.test : []))).map((q: any) => ({ ...q, category: 'test' })),
+            ...(Array.isArray(ad.challenges) ? ad.challenges : (Array.isArray(meta.challenges) ? meta.challenges : [])).map((q: any) => ({ ...q, category: 'challenge' })),
+            ...(Array.isArray(ad.practices) ? ad.practices : (Array.isArray(meta.practices) ? meta.practices : [])).map((q: any) => ({ ...q, category: 'practice' })),
+          ];
+
+          for (const act of extraActs) {
+            if (['quiz', 'questions', 'challenge', 'book_questions'].includes(act.activity_type)) {
+              const qList = act.data?.questions || act.content?.questions || (Array.isArray(act.data) ? act.data : []);
+              if (Array.isArray(qList)) {
+                rawLessonQuestions.push(...qList.map((q: any) => ({ ...q, category: act.activity_type })));
+              }
+            }
+          }
+
+          const processedQuestions = rawLessonQuestions
+            .map((q: any, idx: number) => {
+              const qText = q.question || q.question_text || q.text || q.title || '';
+              const qType = q.type || (q.options && q.options.length > 0 ? 'multiple-choice' : 'open');
+              const options = Array.isArray(q.options) ? q.options : [];
+              const correctAnswer = q.correctAnswer !== undefined ? q.correctAnswer : (q.correct_answer !== undefined ? q.correct_answer : q.correct_option);
+              const explanation = q.explanation || q.modelAnswer || q.sample_answer || q.sampleAnswer || q.reason || '';
+              return {
+                id: q.id || `q_${les.id}_${idx + 1}`,
+                question: String(qText).trim(),
+                type: qType,
+                options,
+                correctAnswer,
+                explanation,
+                modelAnswer: explanation,
+                difficulty: q.difficulty || 'medium',
+                category: q.category || 'quiz',
+                unit_code: rawUnitCode,
+                unit_name: unitName,
+                lesson_code: rawLessonCode,
+                lesson_name: lessonName,
+                lesson_id: les.id,
+                is_completed: isCompleted,
+              };
+            })
+            .filter((q: any) => q.question);
+
+          const filteredQuestions = searchQuery
+            ? processedQuestions.filter((q: any) =>
+                q.question.toLowerCase().includes(searchQuery) ||
+                (q.explanation && q.explanation.toLowerCase().includes(searchQuery)) ||
+                (q.options && q.options.some((opt: string) => String(opt).toLowerCase().includes(searchQuery)))
+              )
+            : processedQuestions;
+
+          if (filteredFlashcards.length > 0) lessonsWithFlashcards++;
+          if (filteredQuestions.length > 0) lessonsWithQuestions++;
+
+          if (requestedType !== 'questions') {
+            allFlashcards.push(...filteredFlashcards);
+          }
+          if (requestedType !== 'flashcards') {
+            allQuestions.push(...filteredQuestions);
+          }
+
+          unitLessons.push({
+            lesson_id: les.id,
+            lesson_code: rawLessonCode,
+            lesson_name: lessonName,
+            order_index: les.order_index ?? 0,
+            start_page: les.metadata?.start_page || ad.start_page || 1,
+            end_page: les.metadata?.end_page || ad.end_page || 5,
+            is_completed: isCompleted,
+            flashcard_count: filteredFlashcards.length,
+            question_count: filteredQuestions.length,
+            has_flashcards: filteredFlashcards.length > 0,
+            has_questions: filteredQuestions.length > 0,
+            flashcards: requestedType === 'questions' ? [] : filteredFlashcards,
+            questions: requestedType === 'flashcards' ? [] : filteredQuestions,
+          });
+        }
+
+        unitsStructure.push({
+          id: mod.id,
+          unit_name: unitName,
+          unit_code: rawUnitCode,
+          order_index: mod.order_index ?? 0,
+          lessons_count: unitLessons.length,
+          lessons: unitLessons,
+        });
+      }
+
+      const questionTypesCount: Record<string, number> = {};
+      allQuestions.forEach(q => {
+        const t = q.type || 'multiple-choice';
+        questionTypesCount[t] = (questionTypesCount[t] || 0) + 1;
+      });
+
+      let completedLessonsCount = 0;
+      allLessons.forEach((l: any) => {
+        if (completedLessonIds.has(l.id) || l.metadata?.is_completed === true || l.metadata?.activity_data?.is_completed === true) {
+          completedLessonsCount++;
+        }
+      });
+
+      const stats = {
+        total_units: unitsStructure.length,
+        total_lessons: allLessons.length,
+        completed_lessons: completedLessonsCount,
+        total_flashcards: allFlashcards.length,
+        completed_flashcards: allFlashcards.filter(f => f.is_completed).length,
+        total_questions: allQuestions.length,
+        completed_questions: allQuestions.filter(q => q.is_completed).length,
+        lessons_with_flashcards: lessonsWithFlashcards,
+        lessons_with_questions: lessonsWithQuestions,
+        question_types: questionTypesCount,
+      };
+
+      const courseInfo = {
+        id: course.id,
+        title: course.title,
+        subject: course.subject,
+        subject_code: course.metadata?.subject_code || course.slug,
+        slug: course.slug,
+        metadata: course.metadata,
+      };
+
+      if (mode === 'process' || mode === 'flat') {
+        return res.json({
+          success: true,
+          mode: 'process',
+          course: courseInfo,
+          stats,
+          flashcards: allFlashcards,
+          questions: allQuestions,
+        });
+      }
+
+      if (mode === 'openlesson' || mode === 'grouped') {
+        return res.json({
+          success: true,
+          mode: 'openlesson',
+          course: courseInfo,
+          stats,
+          units: unitsStructure,
+        });
+      }
+
+      return res.json({
+        success: true,
+        mode: 'all',
+        course: courseInfo,
+        stats,
+        flashcards: allFlashcards,
+        questions: allQuestions,
+        units: unitsStructure,
+      });
+    } catch (err: any) {
+      console.error('[Flashcards & Questions API Error]:', err);
+      res.status(500).json({ error: err.message });
+    }
+  };
+
+  // Mount endpoints for course flashcards & questions in openlesson / process
+  app.get("/api/course-v2/:slug/flashcards-questions", handleGetCourseFlashcardsAndQuestions);
+  app.get("/api/courses/:id/flashcards-questions", handleGetCourseFlashcardsAndQuestions);
+  app.get("/api/openlesson/flashcards-questions", handleGetCourseFlashcardsAndQuestions);
+  app.get("/api/lessons/:lessonId/flashcards-questions", handleGetCourseFlashcardsAndQuestions);
+  app.get("/api/openlesson/process", (req: any, res: any) => {
+    req.query.mode = 'process';
+    return handleGetCourseFlashcardsAndQuestions(req, res);
   });
 
   // -- Course Permissions --

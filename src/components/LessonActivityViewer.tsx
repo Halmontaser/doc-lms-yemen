@@ -8,16 +8,18 @@ import {
   GraduationCap, Lightbulb, Compass, Award, Star, Wand2, Dices, Cpu, MessageSquareQuote
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 import { PrintedPagesViewer } from './ActivityRenderers';
 import {
   HtmlViewer, ContentReader, VideoPlayer,
   FlashcardDeck, QuestionBank, ClassroomViewer, WhiteboardCanvas,
-  SimulationViewer, EmptyState, PlaceholderSection
+  SimulationViewer, EmptyState, PlaceholderSection, EngyupLesson
 } from './ActivityRenderers';
 import { NoteSection } from './NoteSection';
-import { generateHtmlUrl, generateHtmlCandidates } from '../lib/utils';
+import { LMSQuizEmbed } from './LMSQuizEmbed';
 
 export interface LessonActivityData {
+  id?: string;
   lesson_code: string;
   lesson_name: string;
   subject_code?: string;
@@ -48,14 +50,17 @@ export interface LessonActivityData {
   classrooms?: any[];
   classroom?: any;
   classroom_id?: string;
+  engyup?: any; // Config for the engyup interactive player
+  almotahib?: any;
 }
 
 type Phase = 'learn' | 'practice' | 'apply';
-type ActivityType = 'printed' | 'html_file' | 'html_view' | 'content' | 'videos' | 'generated_video' | 'slides' | 'flashcards' | 'edu_games' | 'simulations' | 'practices' | 'questions' | 'challenges' | 'test' | 'classrooms';
+type ActivityType = 'printed' | 'html_file' | 'html_view' | 'content' | 'videos' | 'generated_video' | 'slides' | 'flashcards' | 'edu_games' | 'simulations' | 'practices' | 'questions' | 'challenges' | 'test' | 'classrooms' | 'engyup' | 'almotahib';
 export type CoreActivityType = ActivityType;
 
 export function LessonActivityViewer({ data, customBuckets = {} }: { data: LessonActivityData; customBuckets?: Record<string, string> }) {
   const appContext = useAppContext();
+  const { user, profile } = useAuth();
   const userRole = appContext.userRole;
   const setUserRole = appContext.setUserRole;
   const markActivityVisited = appContext.markActivityVisited;
@@ -110,42 +115,9 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
     return { label: '🌱 البداية المشوقة', color: 'text-slate-400' };
   };
 
-  // Activity availability
+  // Activity availability (determined directly from metadata to eliminate redundant downloads and latency)
   const hasPrinted = !!((data?.start_page && data?.end_page) || (data?.subject_code && data?.unit_code && data?.lesson_code));
-  const initialHasHtml = !!(data?.lesson_html || data?.htmlfolder || data?.html_file_enabled || data?.html_view_enabled || (data?.subject_code && data?.unit_code && data?.lesson_code));
-  const [hasHtml, setHasHtml] = useState(initialHasHtml);
-
-  useEffect(() => {
-    if (!initialHasHtml) {
-      setHasHtml(false);
-      return;
-    }
-    const checkHtml = async () => {
-      const candidates = generateHtmlCandidates(data, customBuckets?.html || '');
-      if (!candidates || candidates.length === 0) {
-        setHasHtml(false);
-        return;
-      }
-      for (const url of candidates.slice(0, 8)) {
-        try {
-          const isLocal = url.startsWith('/') && !url.startsWith('/api/');
-          const fetchUrl = (url.startsWith('http://') || url.startsWith('https://'))
-            ? `/api/proxy?url=${encodeURIComponent(url)}`
-            : url;
-          const res = await fetch(fetchUrl, { method: 'GET', headers: { Accept: 'text/html,*/*' } });
-          if (res.ok && res.status === 200) {
-            const text = await res.text();
-            if (text && text.trim().length > 0 && !text.includes('<div id="root">') && !text.includes('404 Not Found') && !text.includes('Cannot GET')) {
-              setHasHtml(true);
-              return;
-            }
-          }
-        } catch (_err) {}
-      }
-      setHasHtml(initialHasHtml);
-    };
-    checkHtml();
-  }, [initialHasHtml, data, customBuckets?.html]);
+  const hasHtml = !!(data?.lesson_html || data?.htmlfolder || data?.html_file_enabled || data?.html_view_enabled || (data?.subject_code && data?.unit_code && data?.lesson_code));
   const hasVideos = !!(data?.youtube_resources && data.youtube_resources.length > 0);
   const hasGeneratedVideo = !!data?.generated_video;
   const hasSlides = !!(data?.slides && data.slides.length > 0);
@@ -157,6 +129,8 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
   const hasChallenges = !!(data?.challenges && data.challenges.length > 0);
   const hasTest = !!data?.test;
   const hasClassrooms = !!((data?.classrooms && data.classrooms.length > 0) || (data?.classroomsid && data.classroomsid.length > 0) || data?.classroom_id || data?.classroom);
+  const hasEngyup = true; // !!data?.engyup; // FORCE ENABLED FOR UI TESTING
+  const hasAlmotahib = true; // !!data?.almotahib; // FORCE ENABLED FOR UI TESTING
 
   const phases = [
     {
@@ -187,6 +161,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
       borderColor: 'border-amber-400/40',
       textColor: 'text-amber-400',
       activities: [
+        { id: 'engyup', label: 'تطبيقات لغوية تفاعلية (Engyup)', shortLabel: 'تطبيقات لغوية', icon: Gamepad2, color: 'cyan', available: hasEngyup },
         { id: 'flashcards', label: 'البطاقات التعليمية', shortLabel: 'البطاقات', icon: Layers, color: 'amber', available: hasFlashcards },
         { id: 'edu_games', label: 'الألعاب التعليمية', shortLabel: 'الألعاب', icon: Dices, color: 'purple', available: hasGames },
         { id: 'simulations', label: 'المحاكاة والتجارب', shortLabel: 'المحاكاة', icon: Cpu, color: 'cyan', available: hasSimulations },
@@ -206,6 +181,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
         { id: 'questions', label: 'أسئلة وأجوبة الكتاب', shortLabel: 'أسئلة الكتاب', icon: MessageSquareQuote, color: 'sky', available: hasQuestions },
         { id: 'challenges', label: 'تحديات تنافسية', shortLabel: 'التحديات', icon: Award, color: 'amber', available: hasChallenges },
         { id: 'test', label: 'الاختبار التقييمي', shortLabel: 'الاختبار', icon: Star, color: 'rose', available: hasTest },
+        { id: 'almotahib', label: 'اختبار المتأهب', shortLabel: 'المتأهب', icon: Trophy, color: 'rose', available: hasAlmotahib },
       ],
     },
   ];
@@ -231,21 +207,38 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
       case 'challenges': return <PlaceholderSection icon={Award} title="تحديات الدرس" message="أسئلة وتحديات تنافسية" color="text-amber-400" />;
       case 'test': return <QuestionBank questions={data.test?.questions || data.questions || []} userRole={userRole} isTest={true} />;
       case 'classrooms': return <ClassroomViewer data={data} customBuckets={customBuckets} />;
+      case 'engyup': 
+        return <EngyupLesson
+          lessonId={data.id || data.lesson_code}
+          userId={user?.id || 'anonymous'}
+          displayName={profile?.full_name || user?.user_metadata?.full_name || user?.email || 'طالب'}
+          unitCode={data.unit_code}
+          courseSlug={data.course_slug}
+          onExit={closeActivityModal}
+        />;
+      case 'almotahib':
+        return <LMSQuizEmbed
+          lessonId={data.id || data.lesson_code}
+          courseId={data.course_slug}
+          unitId={data.unit_code}
+          externalUserId={'anonymous'}
+          displayName={'طالب'}
+        />;
       default: return <EmptyState icon={BookOpen} message="اختر نشاطاً لبدء العرض" color="text-slate-400" />;
     }
   };
 
-  const isMediaHeavyActivity = activeActivity === 'classrooms' || activeActivity === 'videos';
+  const isMediaHeavyActivity = activeActivity === 'classrooms' || activeActivity === 'videos' || activeActivity === 'engyup' || activeActivity === 'almotahib';
 
   return (
     <div className={`w-full min-h-[85vh] bg-slate-950 text-slate-100 font-sans ${isMediaHeavyActivity ? 'p-0.5 sm:p-4 md:p-6' : 'p-2 sm:p-4 md:p-8'} transition-all duration-700 ease-out relative overflow-hidden ${isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`} dir="rtl">
       {/* Playful Kids Ambient Glow background */}
-      <motion.div animate={{ rotate: 360, scale: [1, 1.15, 1] }} transition={{ duration: 22, repeat: Infinity, ease: "linear" }} className="absolute top-[-25%] right-[-15%] w-[850px] h-[850px] bg-gradient-to-br from-cyan-500/15 via-emerald-500/15 to-transparent rounded-full blur-[160px] pointer-events-none mix-blend-screen" />
-      <motion.div animate={{ rotate: -360, scale: [1, 1.2, 1] }} transition={{ duration: 28, repeat: Infinity, ease: "linear" }} className="absolute bottom-[-15%] left-[-15%] w-[700px] h-[700px] bg-gradient-to-tr from-purple-500/15 via-pink-500/15 to-transparent rounded-full blur-[160px] pointer-events-none mix-blend-screen" />
+      <motion.div animate={{ rotate: 360, scale: [1, 1.15, 1] }} transition={{ duration: 22, repeat: Infinity, ease: "linear" }} className="hidden md:block absolute top-[-25%] right-[-15%] w-[850px] h-[850px] bg-gradient-to-br from-cyan-500/15 via-emerald-500/15 to-transparent rounded-full blur-[160px] pointer-events-none mix-blend-screen" />
+      <motion.div animate={{ rotate: -360, scale: [1, 1.2, 1] }} transition={{ duration: 28, repeat: Infinity, ease: "linear" }} className="hidden md:block absolute bottom-[-15%] left-[-15%] w-[700px] h-[700px] bg-gradient-to-tr from-purple-500/15 via-pink-500/15 to-transparent rounded-full blur-[160px] pointer-events-none mix-blend-screen" />
 
       <div className={`${isMediaHeavyActivity ? 'max-w-full sm:max-w-6xl' : 'max-w-6xl'} mx-auto space-y-4 sm:space-y-6 relative z-10`}>
-        {/* Header bar */}
-        <div className="flex flex-col md:flex-row justify-between items-center gap-3 bg-slate-900/80 border border-white/10 backdrop-blur-2xl p-3 sm:px-6 rounded-3xl shadow-xl shadow-black/40">
+        {/* Header bar - Hidden on mobile to avoid redundant header/bars and maximize screen space */}
+        <div className="hidden md:flex flex-col md:flex-row justify-between items-center gap-3 bg-slate-900/80 border border-white/10 backdrop-blur-2xl p-3 sm:px-6 rounded-3xl shadow-xl shadow-black/40">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-cyan-500 to-emerald-400 text-slate-950 flex items-center justify-center font-black shadow-lg shadow-cyan-500/20">
               <GraduationCap size={22} />
@@ -404,10 +397,10 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
           })}
         </div>
 
-      {/* Lesson Notes Section */}
+      {/* Lesson Notes Section - Clean view on mobile */}
       {data?.lesson_code && (
-        <div className="max-w-4xl mx-auto mt-8 bg-slate-900/60 border border-white/5 rounded-3xl p-6 sm:p-8 backdrop-blur-md shadow-2xl">
-          <NoteSection targetId={data.lesson_code} targetType="lesson" />
+        <div className="hidden sm:block max-w-4xl mx-auto mt-6 sm:mt-8 bg-slate-900/60 border border-white/5 rounded-2xl sm:rounded-3xl p-4 sm:p-8 backdrop-blur-md shadow-2xl">
+          <NoteSection targetId={data.id || data.lesson_code} targetType="lesson" />
         </div>
       )}
       </div>
@@ -424,30 +417,35 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                 transition={{ duration: 0.2 }}
                 className="w-full h-full max-w-none max-h-none rounded-none border-none bg-slate-900 shadow-2xl flex flex-col overflow-hidden relative"
               >
-                {/* Modal Topbar - Hidden for full printed / interactive views */}
+                {/* Modal Topbar - Hidden for full printed / interactive views, and hidden on mobile for maximum space */}
                 {!['printed', 'html_file', 'html_view', 'classrooms', 'simulations'].includes(activeActivity || '') ? (
-                  <div className="h-14 bg-slate-950/80 px-4 sm:px-6 border-b border-white/10 flex items-center justify-between shrink-0">
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs font-bold text-cyan-400 bg-cyan-950/60 px-3 py-1 rounded-full border border-cyan-500/30">
-                        {data.lesson_name || 'الدرس'}
-                      </span>
-                      <h3 className="text-xs sm:text-sm font-bold text-white">
-                        <span className="inline sm:hidden">
-                          {currentPhase?.activities.find(a => a.id === activeActivity)?.shortLabel || currentPhase?.activities.find(a => a.id === activeActivity)?.label}
+                  <>
+                    {/* Desktop Topbar */}
+                    <div className="hidden sm:flex h-14 bg-slate-950/80 px-4 sm:px-6 border-b border-white/10 items-center justify-between shrink-0">
+                      <div className="flex items-center gap-3">
+                        <span className="text-xs font-bold text-cyan-400 bg-cyan-950/60 px-3 py-1 rounded-full border border-cyan-500/30">
+                          {data.lesson_name || 'الدرس'}
                         </span>
-                        <span className="hidden sm:inline">
+                        <h3 className="text-xs sm:text-sm font-bold text-white">
                           {currentPhase?.activities.find(a => a.id === activeActivity)?.label}
-                        </span>
-                      </h3>
+                        </h3>
+                      </div>
+                      <button
+                        onClick={closeActivityModal}
+                        className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-colors active:scale-95"
+                      >
+                        <X size={18} />
+                      </button>
                     </div>
-
+                    {/* Mobile Floating Close Button */}
                     <button
                       onClick={closeActivityModal}
-                      className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-colors active:scale-95"
+                      className="sm:hidden fixed top-3 left-4 z-[100] w-10 h-10 rounded-full bg-slate-900/90 border border-slate-700/80 hover:bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center shadow-2xl transition-all active:scale-95"
+                      title="إغلاق"
                     >
-                      <X size={18} />
+                      <X size={20} />
                     </button>
-                  </div>
+                  </>
                 ) : (
                   <button
                     onClick={closeActivityModal}
