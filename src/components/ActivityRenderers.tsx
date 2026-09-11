@@ -10,7 +10,6 @@ import {
   generatePrintedPagesUrl, generateHtmlUrl, generateClassroomUrl,
   generateImageUrl, generatePageImageUrl, getHtmlUrlCandidates, getPageImageCandidates, cleanUnitCode, cleanLessonCode
 } from '../lib/utils';
-import { ClassroomIframeViewer } from './ClassroomIframeViewer';
 import { supabase } from '../lib/supabase';
 
 export function EmptyState({ icon: Icon, message, color = "text-slate-400" }: { icon: any; message: string; color?: string }) {
@@ -307,24 +306,15 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
     setErrorMsg(null);
 
     const loadHtml = async () => {
-      // Use lms-yemen.com/courses directly as requested by the user instead of local proxy/R2
-      const baseDomain = 'https://lms-yemen.com/courses';
-      const rawCandidates = getHtmlUrlCandidates(data, baseDomain);
-      
-      const candidates = rawCandidates.map(url => {
-         if (url.startsWith('/courses/')) return `https://lms-yemen.com${url}`;
-         return url;
-      });
+      const candidates = getHtmlUrlCandidates(data, customBuckets.html || '');
 
       for (const url of candidates) {
         try {
-          const isLmsYemen = url.includes('lms-yemen.com');
-          // Bypass proxy for lms-yemen since it's same-domain or trusted
-          const fetchUrl = (!isLmsYemen && (url.startsWith('http://') || url.startsWith('https://')))
+          const fetchUrl = (url.startsWith('http://') || url.startsWith('https://'))
             ? `/api/proxy?url=${encodeURIComponent(url)}`
             : url;
 
-          const res = await fetch(fetchUrl, { method: 'HEAD' });
+          const res = await fetch(fetchUrl);
           if (res.ok && isMounted) {
             // Keep the remote document URL in the iframe. srcDoc breaks its base path,
             // causing the lesson's own CSS, media, and anchor links to resolve incorrectly.
@@ -850,7 +840,7 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
           </div>
         )}
       </div>
-      <ClassroomIframeViewer key={id || url} classroomUrl={url} classroomId={id} data={data} customBuckets={customBuckets} />
+      {/* <OpenMAICClassroom key={id || url} classroomUrl={url} classroomId={id} dataContext={data} /> removed as per request */}
     </div>
   );
 }
