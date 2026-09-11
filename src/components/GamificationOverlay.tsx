@@ -59,7 +59,9 @@ export const GamificationOverlay: React.FC = () => {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      try {
+        supabase.removeChannel(channel);
+      } catch (_) {}
     };
   }, [user?.id]);
 

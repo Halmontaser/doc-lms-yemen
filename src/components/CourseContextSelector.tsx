@@ -8,6 +8,7 @@ import {
   ArrowRight, Sparkles
 } from 'lucide-react';
 import { subjectCategories, formatGrade } from '../lib/subjectIcons';
+import { useAppContext } from '../context/AppContext';
 
 // ─── Types ────────────────────────────────────────────────────────
 
@@ -91,9 +92,11 @@ export function CourseContextSelector({
   onClose,
   maxSelection = 5
 }: CourseContextSelectorProps) {
+  const { selectedGrade: appGrade } = useAppContext();
+
   // Step state
   const [step, setStep] = useState<Step>('grade');
-  const [selectedGrade, setSelectedGrade] = useState<string>('all');
+  const [selectedGrade, setSelectedGrade] = useState<string>(appGrade || '10');
   const [selectedSubjects, setSelectedSubjects] = useState<Set<string>>(new Set());
   const [selectedUnitIds, setSelectedUnitIds] = useState<Set<string>>(new Set(selected.map(s => s.unit_id)));
 
@@ -107,14 +110,15 @@ export function CourseContextSelector({
     setSelectedUnitIds(new Set(selected.map(s => s.unit_id)));
   }, [selected]);
 
-  // Reset on open
+  // Reset on open with active dynamic grade
   useEffect(() => {
     if (isOpen) {
-      setStep('grade');
-      setSelectedGrade('all');
+      const activeGrade = appGrade && appGrade !== 'all' ? appGrade : '10';
+      setSelectedGrade(activeGrade);
+      setStep('subject'); // jump directly to subject selection for student's grade
       setSelectedSubjects(new Set());
     }
-  }, [isOpen]);
+  }, [isOpen, appGrade]);
 
   // ── Fetch all courses once ───────────────────────────────────────
 

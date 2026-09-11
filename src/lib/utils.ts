@@ -162,7 +162,7 @@ export function generateCloudflarePrintedPagesUrl(
   customPagesUrl?: string,
   token?: string
 ): string {
-  const pagesBase = customPagesUrl || getEnvVar('VITE_WORKER_URL') || getEnvVar('VITE_CLOUDFLARE_PAGES_URL') || '/api';
+  const pagesBase = customPagesUrl || getEnvVar('VITE_CLOUDFLARE_PAGES_URL') || getEnvVar('VITE_WORKER_URL') || '/api';
   const base = pagesBase.replace(/\/$/, '');
   if (!data?.subject_code) return '';
 
@@ -420,7 +420,7 @@ export function generateClassroomUrl(classroomItem: any, data: any, customBaseUr
 }
 
 // Fallback base URL for the Cloudflare Pages app (Local Dev)
-export const CLOUDFLARE_PAGES_BASE = 'http://localhost:5173';
+export const CLOUDFLARE_PAGES_BASE = getEnvVar('VITE_CLOUDFLARE_PAGES_URL') || 'https://courseviewer.lms-yemen.com';
 
 // Generate URL for Cloudflare Pages Classroom Player (Public & Clean)
 export function generateCloudflareClassroomUrl(

@@ -102,7 +102,7 @@ export const geminiService = {
   },
 
   async generateLessonContent(
-    type: 'quiz' | 'slides' | 'game' | 'infographic' | 'video' | 'podcast' | 'story',
+    type: 'quiz' | 'slides' | 'game' | 'infographic' | 'video' | 'podcast' | 'story' | 'simulation',
     topic: string,
     context?: string
   ): Promise<any> {
@@ -119,6 +119,7 @@ export const geminiService = {
     - 'video': قم بكتابة سيناريو فيديو تعليمي مفصل ولقطات مقترحة. أرجع كائن JSON يحتوي على 'video_url' (رابط وهمي) و 'html' لسيناريو الفيديو.
     - 'podcast': قم بكتابة نص حوار بودكاست تعليمي بين شخصين. أرجع كائن JSON يحتوي على 'html' منسق لعرض الحوار بشكل جميل.
     - 'story': قم بكتابة قصة سردية تعليمية مشوقة. أرجع كائن JSON يحتوي على 'html' لعرض القصة.
+    - 'simulation': قم بإنشاء تجربة محاكاة تفاعلية بسيطة باستخدام JavaScript/HTML/CSS. أرجع كائن JSON يحتوي على نص 'js_code' (الكود المتكامل والستايل والعناصر، بدون وسوم html/body الخارجية بحيث يمكن تشغيله داخل iframe أو صفحة).
     
     بالنسبة للمخرجات التي تحتوي على HTML، استخدم وسوم <style> متضمنة بتصميم احترافي (ألوان مثل Slate و Indigo)، مع التنسيق من اليمين لليسار (dir="rtl").
 

@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { useNavigate, Routes, Route } from 'react-router-dom';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
+import { useNavigate, Routes, Route, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import { Search, X, Loader2, RotateCcw, Download, Filter, ChevronDown, Check, Sparkles } from 'lucide-react';
@@ -10,6 +10,7 @@ import { FilterBar } from '../components/FilterBar';
 import { getSubjectMeta, subjectCategories } from '../lib/subjectIcons';
 import { loadCsvCache, getCsvCacheSync } from '../data/courses-cache';
 import { useAppContext } from '../context/AppContext';
+import { cacheRelatedGradeAssets } from '../services/gradeCacheManager';
 
 let cachedCourses: CourseData[] | null = null;
 let cachedTenantId: string | null = null;
@@ -18,12 +19,45 @@ let cachedTenantId: string | null = null;
 let cachedSearch = '';
 let cachedSelectedTerm = '1';
 let cachedSelectedStage = 'all';
-let cachedSelectedGrade = '1';
+let cachedSelectedGrade = '10';
 let cachedSelectedSubject = 'all';
 
+/**
+ * Filter rule for terms:
+ * If a course has term/part = 3 or 0 (or undefined/null full curriculum),
+ * it must be listed in BOTH Term 1 and Term 2, without considering subject_code endings like p1.
+ */
+export function isCourseInTerm(course: CourseData, term: string): boolean {
+  if (term === 'all') return true;
+  if (course.is_master) return true;
+
+  const targetTerm = parseInt(term, 10);
+  const part = course.part;
+
+  // If term is 0, 3, or untruncated/full curriculum, show in both Term 1 and Term 2
+  if (part === 0 || part === 3 || part === null || part === undefined) {
+    return true;
+  }
+
+  return part === targetTerm;
+}
+
 export const CourseListV2: React.FC = () => {
-  const { activeTenant } = useAuth();
+  const { activeTenant, memberships, user, profile, enrollments } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  
+  const userRole = useMemo(() => {
+    const isDefaultAdmin = ['lms_yemen@outlook.com', 'halmontaser1@gmail.com'].includes(user?.email || '');
+    if (isDefaultAdmin || profile?.role === 'super_admin' || memberships.some(m => m.role === 'super_admin')) return 'super_admin';
+    if (profile?.role === 'parent' || (user?.user_metadata?.role as string | undefined) === 'parent' || memberships.some(m => m.role === 'parent')) return 'parent';
+    if (!activeTenant) return profile?.role || 'student';
+    const m = memberships.find(m => m.tenant_id === activeTenant.id);
+    return m?.role || profile?.role || 'student';
+  }, [memberships, activeTenant, profile, user]);
+
+  const initialParamsProcessed = useRef(false);
+
   // Initialize with cached courses if available to prevent any initial flicker
   const [courses, setCourses] = useState<CourseData[]>(() => {
     return (cachedTenantId === activeTenant?.id && cachedCourses) ? cachedCourses : [];
@@ -44,9 +78,56 @@ export const CourseListV2: React.FC = () => {
     setSelectedSubject
   } = useAppContext();
 
-  const [search, setSearch] = useState(cachedSearch);
+  const [search, setSearch] = useState(() => searchParams.get('q') || cachedSearch);
+  const [showEnrolledOnly, setShowEnrolledOnly] = useState(() => searchParams.get('enrolled') === 'true');
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [gradeDropdownOpen, setGradeDropdownOpen] = useState(false);
+
+  // 1. Read initial filter state from URL search params on mount
+  useEffect(() => {
+    if (initialParamsProcessed.current) return;
+    initialParamsProcessed.current = true;
+
+    const paramGrade = searchParams.get('grade');
+    const paramTerm = searchParams.get('term');
+    const paramStage = searchParams.get('stage');
+    const paramSubject = searchParams.get('subject');
+    const paramQ = searchParams.get('q');
+    const paramEnrolled = searchParams.get('enrolled');
+
+    if (paramGrade && paramGrade !== selectedGrade) {
+      if (paramGrade === 'all' && userRole !== 'teacher') {
+        // Ignore 'all' if not a teacher
+      } else {
+        setSelectedGrade(paramGrade);
+      }
+    }
+    if (paramTerm && (paramTerm === '1' || paramTerm === '2' || paramTerm === 'all') && paramTerm !== selectedTerm) setSelectedTerm(paramTerm);
+    if (paramStage && paramStage !== selectedStage) setSelectedStage(paramStage);
+    if (paramSubject && paramSubject !== selectedSubject) setSelectedSubject(paramSubject);
+    if (paramQ) setSearch(paramQ);
+    if (paramEnrolled === 'true') setShowEnrolledOnly(true);
+  }, []);
+
+  // Enforce rule: non-teachers cannot select "all" grades
+  useEffect(() => {
+    if (selectedGrade === 'all' && userRole !== 'teacher' && (userRole as string) !== 'admin') {
+      setSelectedGrade('10'); // Default fallback for students if somehow set to 'all'
+    }
+  }, [selectedGrade, userRole, setSelectedGrade]);
+
+  // 2. Synchronize active filter state to URL search params (enables Back/Forward & shareable links)
+  useEffect(() => {
+    const params: Record<string, string> = {};
+    if (selectedGrade && selectedGrade !== 'all') params.grade = selectedGrade;
+    if (selectedTerm && selectedTerm !== 'all') params.term = selectedTerm;
+    if (selectedStage && selectedStage !== 'all') params.stage = selectedStage;
+    if (selectedSubject && selectedSubject !== 'all') params.subject = selectedSubject;
+    if (search.trim()) params.q = search.trim();
+    if (showEnrolledOnly) params.enrolled = 'true';
+
+    setSearchParams(params, { replace: true });
+  }, [selectedGrade, selectedTerm, selectedStage, selectedSubject, search, showEnrolledOnly]);
 
   useEffect(() => {
     if (!activeTenant) return;
@@ -94,8 +175,14 @@ export const CourseListV2: React.FC = () => {
             lessonsCount += (sc.modules || []).length;
           }
           const gradeNum = c.grade ? parseInt((c.grade as string).replace(/\D/g, '')) || null : null;
-          const part = c.metadata?.part || null;
+          let part: number | null = null;
+          const rawPart = c.metadata?.part ?? c.metadata?.term ?? c.part;
+          if (rawPart !== undefined && rawPart !== null && rawPart !== '') {
+            const parsed = parseInt(String(rawPart), 10);
+            if (!isNaN(parsed)) part = parsed;
+          }
           return {
+            id: c.id,
             filename: c.slug || c.id,
             title: c.title,
             cover_image_url: c.metadata?.cover_image || c.img_url || null,
@@ -131,6 +218,13 @@ export const CourseListV2: React.FC = () => {
   useEffect(() => { cachedSelectedGrade = selectedGrade; }, [selectedGrade]);
   useEffect(() => { cachedSelectedSubject = selectedSubject; }, [selectedSubject]);
 
+  // Dynamically cache only images and assets related to the selected grade and term
+  useEffect(() => {
+    if (courses.length > 0 && selectedGrade) {
+      cacheRelatedGradeAssets(courses, selectedGrade, selectedTerm);
+    }
+  }, [courses, selectedGrade, selectedTerm]);
+
   const availableGradesMap = useMemo(() => {
     const counts = new Map<number, number>();
     courses.forEach(course => {
@@ -139,7 +233,7 @@ export const CourseListV2: React.FC = () => {
         const q = search.trim().toLowerCase();
         if (!course.title.toLowerCase().includes(q) && !(course.subject || '').toLowerCase().includes(q)) return;
       }
-      if (selectedTerm !== 'all' && course.part && course.part !== parseInt(selectedTerm, 10)) return;
+      if (!isCourseInTerm(course, selectedTerm)) return;
       if (selectedStage === 'primary' && (course.grade < 1 || course.grade > 6)) return;
       if (selectedStage === 'middle' && (course.grade < 7 || course.grade > 9)) return;
       if (selectedStage === 'high' && (course.grade < 10 || course.grade > 12)) return;
@@ -155,7 +249,7 @@ export const CourseListV2: React.FC = () => {
         const q = search.trim().toLowerCase();
         if (!course.title.toLowerCase().includes(q) && !(course.subject || '').toLowerCase().includes(q)) return;
       }
-      if (selectedTerm !== 'all' && course.part && course.part !== parseInt(selectedTerm, 10)) return;
+      if (!isCourseInTerm(course, selectedTerm)) return;
       if (selectedStage === 'primary' && course.grade && (course.grade < 1 || course.grade > 6)) return;
       if (selectedStage === 'middle' && course.grade && (course.grade < 7 || course.grade > 9)) return;
       if (selectedStage === 'high' && course.grade && (course.grade < 10 || course.grade > 12)) return;
@@ -168,11 +262,12 @@ export const CourseListV2: React.FC = () => {
 
   const filtered = useMemo(() => {
     return courses.filter(course => {
+      if (showEnrolledOnly && (!course.id || !enrollments[course.id]) && !enrollments[course.filename]) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         if (!course.title.toLowerCase().includes(q) && !(course.subject || '').toLowerCase().includes(q) && !(course.subject_code || '').toLowerCase().includes(q)) return false;
       }
-      if (selectedTerm !== 'all' && !course.is_master && course.part && course.part !== parseInt(selectedTerm, 10)) return false;
+      if (!isCourseInTerm(course, selectedTerm)) return false;
       if (selectedStage === 'primary' && course.grade && (course.grade < 1 || course.grade > 6)) return false;
       if (selectedStage === 'middle' && course.grade && (course.grade < 7 || course.grade > 9)) return false;
       if (selectedStage === 'high' && course.grade && (course.grade < 10 || course.grade > 12)) return false;
@@ -183,15 +278,15 @@ export const CourseListV2: React.FC = () => {
       }
       return true;
     });
-  }, [courses, search, selectedTerm, selectedStage, selectedGrade, selectedSubject]);
+  }, [courses, search, selectedTerm, selectedStage, selectedGrade, selectedSubject, showEnrolledOnly, enrollments]);
 
   const resetFilters = () => {
     setSearch(''); setSelectedStage('all');
     setSelectedGrade('10'); setSelectedSubject('all');
-    setSelectedTerm('1');
+    setSelectedTerm('1'); setShowEnrolledOnly(false);
   };
 
-  const hasActiveFilters = selectedStage !== 'all' || selectedGrade !== '10' || selectedSubject !== 'all' || selectedTerm !== '1' || search.trim() !== '';
+  const hasActiveFilters = selectedStage !== 'all' || selectedGrade !== '10' || selectedSubject !== 'all' || selectedTerm !== '1' || search.trim() !== '' || showEnrolledOnly;
 
   const exportCSV = () => {
     const bom = '\uFEFF';
@@ -259,9 +354,9 @@ export const CourseListV2: React.FC = () => {
                     className="min-h-[44px] px-4 py-2 rounded-2xl text-sm font-black transition-all flex items-center gap-2 border backdrop-blur-md bg-sky-500/15 border-sky-400/40 text-sky-300 shadow-[0_0_12px_rgba(14,165,233,0.15)] hover:bg-sky-500/20"
                   >
                     <span className="text-base">📋</span>
-                    <span>{`الصف ${selectedGrade}`}</span>
+                    <span>{selectedGrade === 'all' ? 'جميع الصفوف' : `الصف ${selectedGrade}`}</span>
                     <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-400/20 text-sky-300 font-black">
-                      {availableGradesMap.get(parseInt(selectedGrade, 10)) || 0}
+                      {selectedGrade === 'all' ? courses.length : (availableGradesMap.get(parseInt(selectedGrade, 10)) || 0)}
                     </span>
                     <ChevronDown className={`w-3.5 h-3.5 text-sky-400 transition-transform ${gradeDropdownOpen ? 'rotate-180' : ''}`} />
                   </button>
@@ -278,8 +373,23 @@ export const CourseListV2: React.FC = () => {
                           transition={{ duration: 0.15 }}
                           className="absolute top-full mt-2 right-0 z-50 w-72 bg-slate-900 border border-white/10 rounded-2xl shadow-2xl shadow-black/50 backdrop-blur-xl p-3 overflow-hidden"
                         >
-                          <div className="mb-2 px-1">
+                          <div className="mb-2 px-1 flex items-center justify-between">
                             <span className="text-[11px] font-bold text-slate-400">اختر الصف</span>
+                            {userRole === 'teacher' && (
+                              <button
+                                onClick={() => {
+                                  setSelectedGrade('all');
+                                  setGradeDropdownOpen(false);
+                                }}
+                                className={`text-[10px] px-2 py-0.5 rounded-lg font-bold border transition-colors ${
+                                  selectedGrade === 'all'
+                                    ? 'bg-sky-500/30 border-sky-400/50 text-sky-300'
+                                    : 'bg-slate-800 border-white/10 text-slate-400 hover:text-white'
+                                }`}
+                              >
+                                الكل ({courses.length})
+                              </button>
+                            )}
                           </div>
                           <div className="grid grid-cols-4 gap-1.5">
                             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(gNum => {
@@ -343,6 +453,19 @@ export const CourseListV2: React.FC = () => {
 
                 {/* Action buttons */}
                 <div className="flex items-center gap-1.5 mr-auto">
+                  {user && (
+                    <button
+                      onClick={() => setShowEnrolledOnly(!showEnrolledOnly)}
+                      className={`min-h-[44px] px-3 py-2.5 rounded-2xl border text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all backdrop-blur-md ${
+                        showEnrolledOnly
+                          ? 'bg-amber-500/20 border-amber-500/30 text-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.2)]'
+                          : 'bg-slate-800/60 border-white/10 hover:bg-slate-700/70 text-slate-200'
+                      }`}
+                    >
+                      <Sparkles className={`w-3.5 h-3.5 ${showEnrolledOnly ? 'text-amber-400' : 'text-slate-400'}`} />
+                      <span className="hidden sm:inline">مناهجي</span>
+                    </button>
+                  )}
                   <button
                     onClick={() => setIsFilterModalOpen(true)}
                     className="min-h-[44px] px-3 py-2.5 rounded-2xl bg-slate-800/60 border border-white/10 hover:bg-slate-700/70 text-slate-200 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all backdrop-blur-md"
@@ -404,7 +527,7 @@ export const CourseListV2: React.FC = () => {
                 className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
                 {filtered.map(course => (
                   <motion.div key={course.filename} variants={{ hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0 } }}>
-                    <CourseCard course={course} userRole="teacher" onSelect={() => navigate(`/courses-v2/${course.subject_code || course.filename}`)} />
+                    <CourseCard course={course} userRole={userRole as any} onSelect={() => navigate(`/courses-v2/${course.subject_code || course.filename}`)} />
                   </motion.div>
                 ))}
                 {filtered.length === 0 && (
@@ -436,6 +559,7 @@ export const CourseListV2: React.FC = () => {
                 availableSubjectsMap={availableSubjectsMap}
                 filteredCount={filtered.length}
                 totalCount={courses.length}
+                userRole={userRole}
                 onClose={() => setIsFilterModalOpen(false)}
                 onReset={resetFilters}
               />

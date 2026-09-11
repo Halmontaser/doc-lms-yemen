@@ -5,10 +5,7 @@ import path from 'path';
 import {defineConfig, loadEnv} from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// Live reference project (used on this machine for dev/builds). Remote builds
-// (e.g. Vercel) don't have this path — they fall back to the committed vendor copies.
-const REF_PROJECT = 'D:/projects/courseviewer';
-const useRefProject = fs.existsSync(REF_PROJECT);
+
 
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, '.', '');
@@ -25,9 +22,12 @@ export default defineConfig(({mode}) => {
           name: 'المنهج التفاعلي الذكي | Smart Interactive Curriculum',
           short_name: 'Nexus LMS',
           description: 'منصة تعليمية تفاعلية متكاملة',
+          start_url: '/',
+          scope: '/',
           theme_color: '#0a1628',
-          background_color: '#F8FAFC',
+          background_color: '#020617',
           display: 'standalone',
+          orientation: 'portrait',
           icons: [
             {
               src: '/logo.png',
@@ -44,17 +44,32 @@ export default defineConfig(({mode}) => {
           ]
         },
         workbox: {
-          maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10 MB
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,jpeg,jpg,json}'],
+          maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10 MB limit
+          // Precache ONLY the core app shell
+          globPatterns: [
+            '**/*.{js,css,ico,svg,woff2}',
+            'index.html',
+          ],
+          globIgnores: [
+            'courses/**',
+            'static-courses/**',
+            '**/classrooms/**',
+            '**/*.map',
+            '**/*.json'
+          ],
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
           runtimeCaching: [
             {
-              urlPattern: /^\/static-courses\/.*/i,
-              handler: 'CacheFirst',
+              // On-demand Course HTML lessons (StaleWhileRevalidate)
+              urlPattern: /^\/courses\/.*\.html$/i,
+              handler: 'StaleWhileRevalidate',
               options: {
-                cacheName: 'static-courses-cache',
+                cacheName: 'courses-html-cache',
                 expiration: {
-                  maxEntries: 1000,
-                  maxAgeSeconds: 60 * 60 * 24 * 365, // 365 days
+                  maxEntries: 50,
+                  maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
                 },
                 cacheableResponse: {
                   statuses: [0, 200],
@@ -62,6 +77,82 @@ export default defineConfig(({mode}) => {
               },
             },
             {
+              // Course asset files (CacheFirst)
+              urlPattern: /^\/courses\/.*\/assets\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'courses-assets-cache',
+                expiration: {
+                  maxEntries: 200,
+                  maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              // Interactive Classrooms API / Cloudflare Pages Player (StaleWhileRevalidate)
+              urlPattern: /^\/api\/classrooms\/.*|^https:\/\/.*\.pages\.dev\/.*/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'classrooms-player-cache',
+                expiration: {
+                  maxEntries: 50,
+                  maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              // Cache course CSV cache with StaleWhileRevalidate for instant load + background update
+              urlPattern: /^\/courses_data\.csv$/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'courses-csv-cache',
+                expiration: {
+                  maxEntries: 1,
+                  maxAgeSeconds: 60 * 60 * 24 * 7, // 7 days
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              // Cache static course JSONs on-demand when requested
+              urlPattern: /^\/static-courses\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'static-courses-cache',
+                expiration: {
+                  maxEntries: 500,
+                  maxAgeSeconds: 60 * 60 * 24 * 60, // 60 days
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              // R2 Cloudflare Image and Media Assets
+              urlPattern: /^https:\/\/.*\.r2\.dev\/.*\.(webp|png|jpg|jpeg|svg)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'r2-images-cache',
+                expiration: {
+                  maxEntries: 600,
+                  maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              // General App Images
               urlPattern: ({ request }) => request.destination === 'image',
               handler: 'CacheFirst',
               options: {
@@ -88,23 +179,13 @@ export default defineConfig(({mode}) => {
       'process.env.VITE_R2_CLASSROOM_BUCKET_URL': JSON.stringify(env.VITE_R2_CLASSROOM_BUCKET_URL || 'https://pub-cbd581fe2d9b4424a5d3855a7a5d13a2.r2.dev'),
       'process.env.VITE_R2_IMAGE_BUCKET_URL': JSON.stringify(env.VITE_R2_IMAGE_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev'),
       'process.env.VITE_R2_HTML_BUCKET_URL': JSON.stringify(env.VITE_R2_HTML_BUCKET_URL || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev'),
+      'process.env.VITE_WORKER_URL': JSON.stringify(env.VITE_WORKER_URL || 'https://lesson-viewer.abduh-merzah.workers.dev'),
+      'process.env.VITE_CLOUDFLARE_PAGES_URL': JSON.stringify(env.VITE_CLOUDFLARE_PAGES_URL || 'https://courseviewer-cf-pages.pages.dev'),
       'window.VITE_R2_PUBLIC_URL': JSON.stringify(env.VITE_R2_PUBLIC_URL || env.R2_PUBLIC_URL || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev'),
     },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
-        '@courseviewer': useRefProject
-          ? `${REF_PROJECT}/src`
-          : path.resolve(__dirname, 'vendor/courseviewer'),
-        '@openmaic/viewer': useRefProject
-          ? `${REF_PROJECT}/packages/@openmaic/viewer/dist/index.js`
-          : path.resolve(__dirname, 'vendor/openmaic/viewer/index.js'),
-        '@openmaic/renderer': useRefProject
-          ? `${REF_PROJECT}/packages/@openmaic/renderer/dist/index.js`
-          : path.resolve(__dirname, 'vendor/openmaic/renderer/index.js'),
-        '@openmaic/dsl': useRefProject
-          ? `${REF_PROJECT}/packages/@openmaic/dsl/dist/index.js`
-          : path.resolve(__dirname, 'vendor/openmaic/dsl/index.js'),
       },
     },
     build: {
@@ -119,6 +200,9 @@ export default defineConfig(({mode}) => {
               }
               if (id.includes('lucide-react')) {
                 return 'vendor-icons';
+              }
+              if (id.includes('motion') || id.includes('framer-motion')) {
+                return 'vendor-motion';
               }
               if (id.includes('@supabase')) {
                 return 'vendor-supabase';

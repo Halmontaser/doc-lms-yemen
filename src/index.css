@@ -3232,6 +3232,15 @@ html.dark .mv-option--wrong .mv-option-letter { color: #fb7185 !important; backg
   background: rgba(148, 163, 184, 0.4);
 }
 
+/* ═══ Hide Scrollbar Utility (scroll functional, bar invisible) ═══ */
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* ═══ CourseViewer V2 Glass + Ambient Theme ═══ */
 .glass-surface {
   background: rgba(15, 23, 42, 0.5);

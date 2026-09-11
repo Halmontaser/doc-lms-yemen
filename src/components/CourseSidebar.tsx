@@ -1,8 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, X, Lock, Layers } from 'lucide-react';
+import { ChevronLeft, ChevronDown, X, Lock, Layers, CheckCircle2, Check } from 'lucide-react';
 import { resolveUnitIcon, resolveLessonIcon } from '../lib/subjectIcons';
 import { supabase } from '../lib/supabase';
+import { useAuth } from '../context/AuthContext';
+import { useAppContext } from '../context/AppContext';
 
 interface CourseSidebarProps {
   data: any;
@@ -11,6 +13,7 @@ interface CourseSidebarProps {
   selectedUnitIdx: number;
   selectedLessonIdx: number;
   onSelectLesson: (uIdx: number, lIdx: number) => void;
+  onSelectUnitQuiz?: (uIdx: number) => void;
   onClose: () => void;
   onNavigateHome: () => void;
   subcourses: Array<{ filename: string; subject: string; subject_code: string }>;
@@ -20,28 +23,11 @@ interface CourseSidebarProps {
 
 export function CourseSidebar({
   data, filename, units, selectedUnitIdx, selectedLessonIdx,
-  onSelectLesson, onClose, onNavigateHome, subcourses, onSwitchSubcourse, userRole
+  onSelectLesson, onSelectUnitQuiz, onClose, onNavigateHome, subcourses, onSwitchSubcourse, userRole
 }: CourseSidebarProps) {
+  const { progress: authProgress } = useAuth();
+  const { getLessonMastery } = useAppContext();
   const [iconMappings, setIconMappings] = useState<Record<string, string>>({});
-
-  // Load icon mappings
-  useEffect(() => {
-    if (!filename) return;
-    // (async () => {
-    //   try {
-    //     const { data: mappingsData } = await supabase
-    //       .from('icon_mappings').select('id, icon_name').like('id', `${filename}_%`);
-    //     if (mappingsData) {
-    //       const mapped: Record<string, string> = {};
-    //       mappingsData.forEach((row: any) => {
-    //         const itemId = row.id.substring(filename.length + 1);
-    //         mapped[itemId] = row.icon_name;
-    //       });
-    //       setIconMappings(mapped);
-    //     }
-    //   } catch (err) { console.warn("Could not fetch icon mappings:", err); }
-    // })();
-  }, [filename]);
 
   // Course settings for locking
   const settingsKey = `course_settings_${filename}`;
@@ -73,7 +59,7 @@ export function CourseSidebar({
             >
               <ChevronLeft className="w-5 h-5 text-slate-300" />
             </button>
-            <h2 className="text-sm sm:text-base font-bold text-[var(--color-ksa-gold-light)] drop-shadow-md truncate">
+            <h2 className="text-xs sm:text-sm font-bold text-[var(--color-ksa-gold-light)] drop-shadow-md truncate">
               {data?.title || data?.subject || 'المنهج'}
             </h2>
           </div>
@@ -110,59 +96,160 @@ export function CourseSidebar({
           </div>
         )}
 
-        {/* Units + Lessons list — scrollable */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4 sm:space-y-6 custom-scrollbar">
-          {units.map((unit: any, uIdx: number) => {
+        {/* Units switcher (Fast Navigation) */}
+        {units.length > 1 && (
+          <div className="px-3 py-2 bg-slate-950/60 border-b border-white/5 shrink-0">
+            <div className="flex items-center justify-between mb-1.5 px-1">
+              <p className="text-[10px] font-bold text-slate-400 flex items-center gap-1">
+                <Layers className="w-3 h-3 text-[var(--color-ksa-gold)]" />
+                الوحدات:
+              </p>
+              <span className="text-[9px] text-slate-500 font-bold">{selectedUnitIdx + 1} من {units.length}</span>
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 px-1">
+              {units.map((unit: any, uIdx: number) => {
+                const isCurrent = selectedUnitIdx === uIdx;
+                const isUnitLocked = lockedUnits[unit.unit_name] || lockedUnits[unit.unit_code];
+                
+                return (
+                  <button
+                    key={uIdx}
+                    disabled={isUnitLocked && userRole === 'student'}
+                    onClick={() => { if (!isCurrent) onSelectLesson(uIdx, 0); }}
+                    title={unit.unit_name}
+                    className={`min-w-[32px] h-[32px] rounded-lg text-xs font-black transition-all border flex items-center justify-center shrink-0 ${
+                      isCurrent
+                        ? 'bg-gradient-to-br from-[var(--color-ksa-green)] to-emerald-600 border-[var(--color-ksa-green-light)] text-white shadow-md shadow-[var(--color-ksa-green)]/20'
+                        : isUnitLocked && userRole === 'student'
+                        ? 'bg-slate-900/50 border-red-500/20 text-slate-600 opacity-50'
+                        : 'bg-slate-900 border-white/5 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                    }`}
+                  >
+                    {isUnitLocked && userRole === 'student' ? <Lock className="w-3.5 h-3.5 text-red-500/50" /> : (uIdx + 1)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Active Unit Lessons List — ONLY renders the active unit for extreme performance */}
+        <div className="flex-1 overflow-y-auto p-3 sm:p-4 custom-scrollbar bg-slate-950/20">
+          {(() => {
+            const unit = units[selectedUnitIdx];
+            if (!unit) return null;
+            
             const isUnitLocked = lockedUnits[unit.unit_name] || lockedUnits[unit.unit_code];
             const mappedUnitName = iconMappings[unit.unit_code] || iconMappings[unit.unit_name];
-            const UnitIcon = resolveUnitIcon(unit, mappedUnitName, data.subject || data.subject_name);
+            const UnitIcon = resolveUnitIcon(unit, mappedUnitName, data?.subject || data?.subject_name);
+            
+            const lessonCount = unit.lessons?.length || 0;
+            const completedInUnit = unit.lessons?.filter((l: any) => 
+              authProgress?.[l.id] || authProgress?.[l.lesson_code] || getLessonMastery(l.lesson_code || l.id) >= 80
+            ).length || 0;
+            const unitPercent = lessonCount > 0 ? Math.round((completedInUnit / lessonCount) * 100) : 0;
+            const isUnitFinished = lessonCount > 0 && completedInUnit === lessonCount;
 
             return (
-              <div key={uIdx} className={`space-y-1.5 ${isUnitLocked && userRole === 'student' ? 'opacity-50 pointer-events-none' : ''}`}>
-                <h3 className="text-xs sm:text-sm font-bold text-[var(--color-ksa-green-light)] flex items-center gap-2 mb-2">
-                  <UnitIcon className="w-4 h-4 shrink-0 text-[var(--color-ksa-gold)]" />
-                  <span className="truncate">{unit.unit_name}</span>
-                  {isUnitLocked && <Lock className="w-3.5 h-3.5 text-red-400 shrink-0" />}
-                </h3>
-                <div className="space-y-1 pr-2 sm:pr-3 border-r-2 border-white/10">
+              <div className="space-y-4">
+                {/* Active Unit Header */}
+                <div className="flex items-center justify-between bg-slate-900/40 p-3 rounded-2xl border border-white/5">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isUnitFinished ? 'bg-emerald-500/20 text-emerald-400' : 'bg-[var(--color-ksa-green)]/20 text-[var(--color-ksa-gold)] shadow-inner'}`}>
+                      {isUnitFinished ? <CheckCircle2 className="w-5 h-5" /> : <UnitIcon className="w-5 h-5" />}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-xs sm:text-sm font-black text-white leading-tight truncate">{unit.unit_name}</h3>
+                      <p className="text-[10px] font-bold text-slate-400 mt-1">{lessonCount} درساً</p>
+                    </div>
+                  </div>
+                  
+                  <div className="shrink-0 flex items-center">
+                    {isUnitFinished ? (
+                      <span className="text-[10px] font-black px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                        مكتملة
+                      </span>
+                    ) : completedInUnit > 0 ? (
+                      <div className="flex flex-col items-end gap-1.5">
+                        <span className="text-[10px] font-black text-emerald-400">{unitPercent}%</span>
+                        <div className="w-12 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                          <div className="h-full bg-emerald-400 rounded-full" style={{ width: `${unitPercent}%` }} />
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+
+                {/* Lessons */}
+                <div className="space-y-2">
                   {unit.lessons?.map((lesson: any, lIdx: number) => {
-                    const isSelected = selectedUnitIdx === uIdx && selectedLessonIdx === lIdx;
+                    const isSelected = selectedLessonIdx === lIdx;
                     const isLessonLocked = lockedLessons[lesson.lesson_name] || lockedLessons[lesson.lesson_code];
                     const mappedLessonName = iconMappings[lesson.lesson_code];
                     const LessonIcon = resolveLessonIcon(lesson, mappedLessonName, lIdx);
+                    const isDone = authProgress?.[lesson.id] || authProgress?.[lesson.lesson_code] || getLessonMastery(lesson.lesson_code || lesson.id) >= 80;
 
                     return (
                       <button
                         key={lIdx}
                         disabled={isLessonLocked && userRole === 'student'}
                         onClick={() => {
-                          onSelectLesson(uIdx, lIdx);
+                          onSelectLesson(selectedUnitIdx, lIdx);
                           if (window.innerWidth < 1024) onClose();
                         }}
-                        className={`w-full text-right min-h-[44px] p-2.5 rounded-xl transition-all duration-300 flex items-center gap-2.5 ${
+                        className={`w-full text-right min-h-[48px] p-3 rounded-xl transition-all duration-200 flex items-center gap-3 border ${
                           isLessonLocked && userRole === 'student'
-                            ? 'opacity-40 cursor-not-allowed border border-dashed border-red-500/30'
+                            ? 'opacity-40 cursor-not-allowed border-dashed border-red-500/30 bg-slate-900/30'
                             : isSelected
-                            ? 'bg-gradient-to-r from-[var(--color-ksa-green)]/25 to-transparent border border-[var(--color-ksa-green)]/40 text-white shadow-[0_0_15px_rgba(0,143,69,0.2)] font-bold'
-                            : 'text-slate-400 hover:bg-white/5 hover:text-slate-200 active:bg-white/10'
+                            ? 'bg-gradient-to-r from-[var(--color-ksa-green)]/20 to-[var(--color-ksa-green)]/5 border-[var(--color-ksa-green)]/40 text-white shadow-[0_0_15px_rgba(0,143,69,0.1)]'
+                            : 'bg-slate-900/60 border-white/5 text-slate-300 hover:bg-slate-800 hover:border-white/10 hover:shadow-md'
                         }`}
                       >
-                        {isLessonLocked ? (
-                          <Lock className="w-4 h-4 text-red-400 shrink-0" />
+                        {isLessonLocked && userRole === 'student' ? (
+                          <Lock className="w-4 h-4 text-red-500/70 shrink-0" />
+                        ) : isDone ? (
+                          <CheckCircle2 className={`w-4 h-4 shrink-0 ${isSelected ? 'text-[var(--color-ksa-gold)]' : 'text-emerald-400'}`} />
                         ) : (
-                          <LessonIcon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-[var(--color-ksa-gold)]' : 'text-slate-400'}`} />
+                          <LessonIcon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-[var(--color-ksa-gold)]' : 'text-slate-500'}`} />
                         )}
-                        <span className="text-xs sm:text-sm leading-snug line-clamp-1">{lesson.lesson_name}</span>
+                        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+                          <span className={`text-xs sm:text-sm font-bold leading-snug line-clamp-1 truncate ${isDone && !isSelected ? 'text-slate-400' : ''}`}>
+                            {lesson.lesson_name}
+                          </span>
+                        </div>
+                        {isDone && !isSelected && (
+                          <span className="text-[9px] font-black text-emerald-500/50 shrink-0">مكتمل</span>
+                        )}
                       </button>
                     );
                   })}
                   {(!unit.lessons || unit.lessons.length === 0) && (
-                    <p className="text-xs text-slate-500 pr-2">لا توجد دروس في هذه الوحدة</p>
+                    <div className="p-6 text-center border border-dashed border-white/5 rounded-xl bg-slate-900/20">
+                      <p className="text-xs font-bold text-slate-500">لا توجد دروس في هذه الوحدة</p>
+                    </div>
                   )}
+
+                  {/* Unit Quiz Button */}
+                  <div className="pt-2 mt-2 border-t border-white/5">
+                    <button
+                      onClick={() => {
+                        if (onSelectUnitQuiz) onSelectUnitQuiz(selectedUnitIdx);
+                        if (window.innerWidth < 1024) onClose();
+                      }}
+                      className={`w-full text-right min-h-[48px] p-3 rounded-xl transition-all duration-200 flex items-center gap-3 border bg-indigo-900/40 border-indigo-500/30 text-indigo-300 hover:bg-indigo-900/60 hover:border-indigo-400/50 hover:shadow-md hover:text-indigo-200`}
+                    >
+                      <CheckCircle2 className="w-5 h-5 shrink-0 text-indigo-400" />
+                      <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+                        <span className="text-xs sm:text-sm font-bold leading-snug line-clamp-1 truncate">
+                          اختبار الوحدة الشامل
+                        </span>
+                      </div>
+                    </button>
+                  </div>
                 </div>
               </div>
             );
-          })}
+          })()}
         </div>
       </motion.div>
     </>

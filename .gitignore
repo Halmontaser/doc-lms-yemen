@@ -11,3 +11,8 @@ coverage/
 /public/static-courses/
 /assets/
 .vercel
+
+# Android build toolchain + TWA project (generated)
+.android-toolchain/
+android/
+release/

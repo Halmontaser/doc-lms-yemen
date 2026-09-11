@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import type { LessonActivityData } from '../components/LessonActivityViewer';
+export type { LessonActivityData };
 
 export interface LessonStructureSummary {
   id: string;
@@ -44,6 +45,13 @@ export interface CourseStructureData {
   raw_subcourses: SubcourseStructureSummary[];
 }
 
+import { 
+  getCachedCourseStructure, 
+  setCachedCourseStructure, 
+  getCachedLessonActivity, 
+  setCachedLessonActivity 
+} from '../lib/courseStorageCache';
+
 // In-memory cache for on-demand loaded lesson activity data
 export const lessonCache = new Map<string, LessonActivityData>();
 
@@ -51,8 +59,15 @@ export const lessonCache = new Map<string, LessonActivityData>();
  * 1. Fetch lightweight course structure (Navigation Skeleton)
  * Loads only course metadata, subcourses, units, and lightweight lesson summaries.
  * Avoids pulling heavy activity_data / questions / multimedia upfront.
+ * Uses High-Speed Persistent Cache (Memory -> CacheStorage -> LocalStorage) for instant re-renders.
  */
 export async function fetchCourseStructure(courseSlug: string): Promise<CourseStructureData> {
+  // Check persistent cache first (instant 0ms response if visited previously)
+  const cached = await getCachedCourseStructure(courseSlug);
+  if (cached) {
+    return cached;
+  }
+
   // 1. Try serverless backend API first (/api/course-v2/:slug/structure)
   try {
     if (typeof window !== 'undefined') {
@@ -60,7 +75,7 @@ export async function fetchCourseStructure(courseSlug: string): Promise<CourseSt
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.course) {
-          return {
+          const structData: CourseStructureData = {
             id: json.course.id,
             title: json.course.title,
             subject: json.course.subject || json.course.title,
@@ -71,6 +86,8 @@ export async function fetchCourseStructure(courseSlug: string): Promise<CourseSt
             units: json.units || [],
             raw_subcourses: json.raw_subcourses || []
           };
+          setCachedCourseStructure(courseSlug, structData);
+          return structData;
         }
       }
     }
@@ -192,7 +209,7 @@ export async function fetchCourseStructure(courseSlug: string): Promise<CourseSt
   const firstSubcourse = scs?.[0];
   const units = firstSubcourse ? firstSubcourse.units : [];
 
-  return {
+  const resultStructure: CourseStructureData = {
     id: c.id,
     title: c.title,
     subject: c.subject,
@@ -203,12 +220,46 @@ export async function fetchCourseStructure(courseSlug: string): Promise<CourseSt
     units: units,
     raw_subcourses: scs
   };
+
+  setCachedCourseStructure(courseSlug, resultStructure);
+  return resultStructure;
+}
+
+/**
+ * Fetch simulations linked to a lesson (from lesson_simulations + activities external_simulator).
+ * Returns an empty array if the tables don't exist yet (migration not applied).
+ */
+async function fetchLessonSimulations(lessonId: string): Promise<any[]> {
+  const sims: any[] = [];
+  try {
+    const { data: simRows } = await supabase
+      .from('lesson_simulations')
+      .select('simulations(*)')
+      .eq('lesson_id', lessonId)
+      .order('order_index', { ascending: true });
+    sims.push(...(simRows || []).map((r: any) => r.simulations).filter(Boolean));
+
+    const { data: actRows } = await supabase
+      .from('activities')
+      .select('*, activity_types(name)')
+      .eq('parent_type', 'lesson')
+      .eq('parent_id', lessonId)
+      .order('order_index', { ascending: true });
+    sims.push(
+      ...(actRows || [])
+        .filter((a: any) => a.activity_types?.name === 'external_simulator' && a.data)
+        .map((a: any) => a.data)
+    );
+  } catch (_err) {
+    // tables may not exist yet — ignore
+  }
+  return sims;
 }
 
 /**
  * 2. Fetch full lesson activity data on-demand (Lazy-loaded upon opening a lesson)
  * Fetches full metadata (questions, flashcards, edu games, slides, classrooms, html, etc.)
- * for ONLY the requested lesson. Cached in memory for instant subsequent renders.
+ * for ONLY the requested lesson. Cached in persistent CacheStorage for instant subsequent renders.
  */
 export async function fetchLessonData(
   lessonId: string,
@@ -225,7 +276,7 @@ export async function fetchLessonData(
     throw new Error('Lesson ID is required');
   }
 
-  // Return from memory cache if available
+  // Tier 1 & 2: Return from memory or persistent storage cache if available
   if (lessonCache.has(lessonId)) {
     const cached = lessonCache.get(lessonId)!;
     return {
@@ -237,6 +288,18 @@ export async function fetchLessonData(
     };
   }
 
+  const storedLesson = await getCachedLessonActivity(lessonId);
+  if (storedLesson) {
+    lessonCache.set(lessonId, storedLesson);
+    return {
+      ...storedLesson,
+      ...context,
+      subject_code: context?.subject_code || storedLesson.subject_code,
+      unit_code: context?.unit_code || storedLesson.unit_code,
+      htmlfolder: context?.htmlfolder || storedLesson.htmlfolder
+    };
+  }
+
   // 1. Try serverless backend API first (/api/course-v2/lessons/:id)
   try {
     if (typeof window !== 'undefined') {
@@ -245,10 +308,13 @@ export async function fetchLessonData(
         const json = await res.json();
         if (json.success && json.lesson) {
           const fullData = { ...json.lesson, ...context };
+          const sims = await fetchLessonSimulations(json.lesson.id || lessonId);
+          if (sims.length > 0) fullData.simulations = sims;
           lessonCache.set(lessonId, fullData);
           if (json.lesson.id && json.lesson.id !== lessonId) {
             lessonCache.set(json.lesson.id, fullData);
           }
+          setCachedLessonActivity(lessonId, fullData);
           return fullData;
         }
       }
@@ -310,6 +376,7 @@ export async function fetchLessonData(
     flashcards: ad.flashcards || meta.flashcards || [],
     edu_games: ad.edu_games || meta.edu_games || [],
     simulation: ad.simulation || meta.simulation || null,
+    simulations: ad.simulations || meta.simulations || [],
     practices: ad.practices || meta.practices || [],
     questions: ad.questions || meta.questions || [],
     test: ad.test || meta.test || null,
@@ -319,10 +386,18 @@ export async function fetchLessonData(
     ...meta
   };
 
-  // Cache in memory
+  // Fetch simulations linked to this lesson (simulations catalog & activities)
+  if (lesson.id) {
+    const sims = await fetchLessonSimulations(lesson.id);
+    if (sims.length > 0) fullLessonData.simulations = sims;
+  }
+
+  // Cache in memory & persistent storage
   lessonCache.set(lessonId, fullLessonData);
+  setCachedLessonActivity(lessonId, fullLessonData);
   if (lesson.id && lesson.id !== lessonId) {
     lessonCache.set(lesson.id, fullLessonData);
+    setCachedLessonActivity(lesson.id, fullLessonData);
   }
 
   return fullLessonData;
@@ -357,3 +432,126 @@ export function clearLessonCache() {
  * Backwards compatibility alias
  */
 export const fetchCourseFromSupabase = fetchCourseStructure;
+
+// ══════════════════════════════════════════════════════════════
+// Course Flashcards & Questions Types and Helper (OpenLesson / Process)
+// ══════════════════════════════════════════════════════════════
+
+export interface ProcessedFlashcard {
+  id: string;
+  front: string;
+  back: string;
+  termAr?: string;
+  termEn?: string;
+  definition?: string;
+  example?: string;
+  hint?: string;
+  card_type?: string;
+  unit_code: string;
+  unit_name: string;
+  lesson_code: string;
+  lesson_name: string;
+  lesson_id: string;
+  is_completed?: boolean;
+}
+
+export interface ProcessedQuestion {
+  id: string;
+  question: string;
+  type: string;
+  options: string[];
+  correctAnswer?: any;
+  explanation?: string;
+  modelAnswer?: string;
+  difficulty?: string;
+  category: string;
+  unit_code: string;
+  unit_name: string;
+  lesson_code: string;
+  lesson_name: string;
+  lesson_id: string;
+  is_completed?: boolean;
+}
+
+export interface CourseFlashcardsAndQuestionsResponse {
+  success: boolean;
+  mode: string;
+  course: {
+    id: string;
+    title: string;
+    subject: string;
+    subject_code: string;
+    slug: string;
+    metadata?: any;
+  };
+  stats: {
+    total_units: number;
+    total_lessons: number;
+    completed_lessons?: number;
+    total_flashcards: number;
+    completed_flashcards?: number;
+    total_questions: number;
+    completed_questions?: number;
+    lessons_with_flashcards: number;
+    lessons_with_questions: number;
+    question_types: Record<string, number>;
+  };
+  flashcards: ProcessedFlashcard[];
+  questions: ProcessedQuestion[];
+  units?: Array<{
+    id: string;
+    unit_name: string;
+    unit_code: string;
+    order_index: number;
+    lessons_count: number;
+    lessons: Array<{
+      lesson_id: string;
+      lesson_code: string;
+      lesson_name: string;
+      order_index: number;
+      start_page: number;
+      end_page: number;
+      flashcard_count: number;
+      question_count: number;
+      has_flashcards: boolean;
+      has_questions: boolean;
+      flashcards: ProcessedFlashcard[];
+      questions: ProcessedQuestion[];
+    }>;
+  }>;
+}
+
+/**
+ * Fetch all flashcards and questions for all lessons in a course,
+ * structured for openlesson interactive view or aggregated process study.
+ */
+export async function fetchCourseFlashcardsAndQuestions(
+  courseSlugOrId: string,
+  options?: {
+    mode?: 'all' | 'process' | 'openlesson' | 'flat' | 'grouped';
+    type?: 'all' | 'flashcards' | 'questions';
+    unitCode?: string;
+    lessonCode?: string;
+    search?: string;
+  }
+): Promise<CourseFlashcardsAndQuestionsResponse | null> {
+  const params = new URLSearchParams();
+  if (options?.mode) params.set('mode', options.mode);
+  if (options?.type) params.set('type', options.type);
+  if (options?.unitCode) params.set('unit_code', options.unitCode);
+  if (options?.lessonCode) params.set('lesson_code', options.lessonCode);
+  if (options?.search) params.set('search', options.search);
+
+  const queryStr = params.toString() ? `?${params.toString()}` : '';
+
+  try {
+    if (typeof window !== 'undefined') {
+      const res = await fetch(`/api/course-v2/${encodeURIComponent(courseSlugOrId)}/flashcards-questions${queryStr}`);
+      if (res.ok) {
+        return await res.json();
+      }
+    }
+  } catch (_e) {}
+
+  return null;
+}

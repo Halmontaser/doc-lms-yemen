@@ -26,7 +26,7 @@ export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType }
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (user && activeTenant) {
+    if (user) {
       fetchNotes();
     }
   }, [user, activeTenant, targetId, targetType]);
@@ -34,12 +34,15 @@ export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType }
   const fetchNotes = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
+      const query = supabase
         .from('notes')
         .select('*')
         .eq('target_id', targetId)
         .eq('target_type', targetType)
+        .or(`is_private.eq.false,user_id.eq.${user?.id}`)
         .order('created_at', { ascending: false });
+        
+      const { data, error } = await query;
 
       if (error) throw error;
       setNotes(data || []);
@@ -52,7 +55,7 @@ export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType }
 
   const handleAddNote = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !activeTenant || !newNote.trim()) return;
+    if (!user || !newNote.trim()) return;
 
     setSaving(true);
     try {
@@ -60,7 +63,7 @@ export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType }
         .from('notes')
         .insert([{
           user_id: user.id,
-          tenant_id: activeTenant.id,
+          tenant_id: activeTenant?.id || null,
           target_type: targetType,
           target_id: targetId,
           content: newNote,

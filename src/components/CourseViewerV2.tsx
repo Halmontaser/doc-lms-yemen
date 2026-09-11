@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { BookOpen, Loader2, Menu, ChevronLeft } from 'lucide-react';
+import { BookOpen, Loader2, Menu, ChevronLeft, ChevronRight, LayoutGrid } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { CourseSidebar } from '../components/CourseSidebar';
+import { CourseOverview } from '../components/CourseOverview';
 import { LessonActivityViewer, type LessonActivityData } from '../components/LessonActivityViewer';
 import { 
   fetchCourseStructure, 
@@ -13,7 +14,8 @@ import {
   type UnitStructureSummary, 
   type LessonStructureSummary 
 } from '../services/courseApi';
-import { DeepTutorDock } from '@courseviewer/components/DeepTutorDock';
+import { DeepTutorDock } from './DeepTutorDock';
+import { OfficialQuizViewer } from '../../.agents/plugins/data-migration/ui';
 
 export const CourseViewerV2: React.FC = () => {
   const navigate = useNavigate();
@@ -28,6 +30,7 @@ export const CourseViewerV2: React.FC = () => {
   // Selection state
   const [selectedUnitIdx, setSelectedUnitIdx] = useState(0);
   const [selectedLessonIdx, setSelectedLessonIdx] = useState(0);
+  const [showingUnitQuiz, setShowingUnitQuiz] = useState(false);
   const [activeSubcourseSlug, setActiveSubcourseSlug] = useState<string | null>(null);
 
   // On-demand lesson activity data (lazy-loaded per page)
@@ -107,16 +110,25 @@ export const CourseViewerV2: React.FC = () => {
     setSelectedUnitIdx(activeUIdx);
 
     if (urlLessonCode) {
-      const targetLesson = urlLessonCode.toLowerCase().trim();
-      const num = targetLesson.replace(/^[a-z_]+/i, '');
+      if (urlLessonCode.toLowerCase() === 'quiz') {
+        setShowingUnitQuiz(true);
+      } else {
+        const targetLesson = urlLessonCode.toLowerCase().trim();
+        const num = targetLesson.replace(/^[a-z_]+/i, '');
 
-      const lIdx = units[activeUIdx]?.lessons?.findIndex((l, lIdx) => {
-        const c = (l.lesson_code || '').toLowerCase();
-        const id = String(l.id || '').toLowerCase();
-        return c === targetLesson || c.endsWith(`_${targetLesson}`) || c.endsWith(targetLesson) || id === targetLesson || (num && (c.endsWith(`l${num}`) || c.endsWith(`_${num}`))) || targetLesson === `l${lIdx + 1}`;
-      }) ?? -1;
+        const lIdx = units[activeUIdx]?.lessons?.findIndex((l, lIdx) => {
+          const c = (l.lesson_code || '').toLowerCase();
+          const id = String(l.id || '').toLowerCase();
+          return c === targetLesson || c.endsWith(`_${targetLesson}`) || c.endsWith(targetLesson) || id === targetLesson || (num && (c.endsWith(`l${num}`) || c.endsWith(`_${num}`))) || targetLesson === `l${lIdx + 1}`;
+        }) ?? -1;
 
-      if (lIdx !== -1) setSelectedLessonIdx(lIdx);
+        if (lIdx !== -1) {
+          setSelectedLessonIdx(lIdx);
+          setShowingUnitQuiz(false);
+        }
+      }
+    } else {
+      setShowingUnitQuiz(false);
     }
   }, [units, urlPathParts]);
 
@@ -177,6 +189,7 @@ export const CourseViewerV2: React.FC = () => {
   const handleSelectLesson = useCallback((uIdx: number, lIdx: number) => {
     setSelectedUnitIdx(uIdx);
     setSelectedLessonIdx(lIdx);
+    setShowingUnitQuiz(false);
     const unitCode = units[uIdx]?.unit_code;
     const lessonCode = units[uIdx]?.lessons?.[lIdx]?.lesson_code;
     if (unitCode && lessonCode) {
@@ -186,13 +199,61 @@ export const CourseViewerV2: React.FC = () => {
     }
   }, [navigate, courseSlug, units]);
 
+  const handleSelectUnitQuiz = useCallback((uIdx: number) => {
+    setSelectedUnitIdx(uIdx);
+    setShowingUnitQuiz(true);
+    const unitCode = units[uIdx]?.unit_code;
+    if (unitCode) {
+      navigate(`/courses-v2/${courseSlug}/${unitCode}/quiz`, { replace: true });
+    }
+  }, [navigate, courseSlug, units]);
+
   const handleNavigateHome = useCallback(() => navigate('/courses-v2'), [navigate]);
+
+  const handleBackToOverview = useCallback(() => {
+    navigate(`/courses-v2/${courseSlug}`);
+  }, [navigate, courseSlug]);
 
   const handleSwitchSubcourse = useCallback((filename: string) => {
     setActiveSubcourseSlug(filename);
     setSelectedUnitIdx(0);
     setSelectedLessonIdx(0);
+    setShowingUnitQuiz(false);
   }, []);
+
+  const canPrevLesson = useMemo(() => {
+    return selectedLessonIdx > 0 || selectedUnitIdx > 0;
+  }, [selectedLessonIdx, selectedUnitIdx]);
+
+  const canNextLesson = useMemo(() => {
+    const currentLessons = units[selectedUnitIdx]?.lessons || [];
+    return selectedLessonIdx < currentLessons.length - 1 || selectedUnitIdx < units.length - 1;
+  }, [selectedLessonIdx, selectedUnitIdx, units]);
+
+  const handlePrevLesson = useCallback(() => {
+    if (selectedLessonIdx > 0) {
+      handleSelectLesson(selectedUnitIdx, selectedLessonIdx - 1);
+    } else if (selectedUnitIdx > 0) {
+      const prevUIdx = selectedUnitIdx - 1;
+      const prevLessons = units[prevUIdx]?.lessons || [];
+      if (prevLessons.length > 0) {
+        handleSelectLesson(prevUIdx, prevLessons.length - 1);
+      }
+    }
+  }, [selectedLessonIdx, selectedUnitIdx, units, handleSelectLesson]);
+
+  const handleNextLesson = useCallback(() => {
+    const currentLessons = units[selectedUnitIdx]?.lessons || [];
+    if (selectedLessonIdx < currentLessons.length - 1) {
+      handleSelectLesson(selectedUnitIdx, selectedLessonIdx + 1);
+    } else if (selectedUnitIdx < units.length - 1) {
+      const nextUIdx = selectedUnitIdx + 1;
+      const nextLessons = units[nextUIdx]?.lessons || [];
+      if (nextLessons.length > 0) {
+        handleSelectLesson(nextUIdx, 0);
+      }
+    }
+  }, [selectedLessonIdx, selectedUnitIdx, units, handleSelectLesson]);
 
   const lessonMastery = currentLessonSummary?.lesson_code 
     ? getLessonMastery(currentLessonSummary.lesson_code) 
@@ -223,6 +284,23 @@ export const CourseViewerV2: React.FC = () => {
     );
   }
 
+  // If no specific lesson is selected in the URL, render the Course Overview (Syllabus, Offline, Stats, Settings)
+  const isLessonViewActive = urlPathParts.length >= 2;
+  if (!isLessonViewActive) {
+    return (
+      <CourseOverview
+        courseData={courseData}
+        activeSubcourseSlug={activeSubcourseSlug}
+        onSwitchSubcourse={handleSwitchSubcourse}
+        units={units}
+        onSelectLesson={handleSelectLesson}
+        onNavigateHome={handleNavigateHome}
+        userRole={userRole || 'student'}
+        getLessonMastery={getLessonMastery}
+      />
+    );
+  }
+
   return (
     <div className="w-full h-full min-h-screen lg:h-screen flex flex-col lg:flex-row relative bg-[#030712] text-slate-100 overflow-hidden m-0 p-0" dir="rtl">
       
@@ -236,6 +314,7 @@ export const CourseViewerV2: React.FC = () => {
             selectedUnitIdx={selectedUnitIdx}
             selectedLessonIdx={selectedLessonIdx}
             onSelectLesson={handleSelectLesson}
+            onSelectUnitQuiz={handleSelectUnitQuiz}
             onClose={() => setIsSidebarOpen(false)}
             onNavigateHome={handleNavigateHome}
             subcourses={courseData.sub_courses || []}
@@ -250,59 +329,105 @@ export const CourseViewerV2: React.FC = () => {
         <button
           onClick={() => setIsSidebarOpen(true)}
           className="hidden lg:flex w-10 h-full shrink-0 bg-slate-900/40 border-l border-white/5 items-center justify-center hover:bg-slate-800/60 transition-colors z-10"
-          title="فتح القائمة"
+          title="فتح فهرس الدروس"
         >
           <Menu className="w-4 h-4 text-slate-400" />
         </button>
       )}
 
-      {/* ═══ Main Workspace ═══ */}
+      {/* ═══ Main Workspace (Dedicated Lesson Viewer) ═══ */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         
-        {/* Lesson Header Bar */}
-        <div className="shrink-0 px-3 sm:px-4 py-2 sm:py-3 bg-slate-900/50 backdrop-blur-md border-b border-white/5 flex items-center justify-between gap-2 z-10">
-          <div className="flex items-center gap-2.5 min-w-0">
+        {/* Focused Lesson Navigation Bar - Hidden on mobile for cleaner view */}
+        <div className="hidden md:flex shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 bg-slate-900/80 backdrop-blur-md border-b border-white/5 items-center justify-between gap-2 z-10">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            {/* Back to Course Overview */}
             <button
-              onClick={handleNavigateHome}
-              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-white/10 flex items-center gap-1 text-xs font-bold transition-all shadow-md shrink-0"
-              title="العودة لقائمة المناهج"
+              onClick={handleBackToOverview}
+              className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-white/10 flex items-center gap-1 sm:gap-1.5 font-bold transition-all shadow-md shrink-0 active:scale-95"
+              title="العودة لنظرة المنهج العامة"
             >
-              <ChevronLeft className="w-4 h-4 rotate-180 text-emerald-400" />
-              <span className="hidden sm:inline">العودة</span>
+              <LayoutGrid className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="inline sm:hidden text-[10px]">المنهج</span>
+              <span className="hidden sm:inline text-xs">نظرة المنهج</span>
             </button>
+
+            {/* Quick in-lesson syllabus toggle */}
             <button
               onClick={() => setIsSidebarOpen(true)}
-              className="lg:hidden w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl bg-white/5 flex items-center justify-center text-slate-400 active:bg-white/10"
+              className="w-8 h-8 sm:w-9 sm:h-9 min-w-[32px] min-h-[32px] sm:min-w-[36px] sm:min-h-[36px] rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white transition-colors shrink-0"
+              title="فهرس الدروس"
             >
-              <Menu className="w-4 h-4" />
+              <Menu className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </button>
+
+            <div className="h-4 w-px bg-white/10 mx-0.5 shrink-0" />
+
+            {/* Breadcrumb: Unit and Lesson */}
             <div className="min-w-0">
-              <p className="text-[10px] text-slate-400 font-bold flex items-center gap-1 truncate">
-                <span className="text-cyan-400">{courseData.title || 'المنهج'}</span>
-                <span>/</span>
-                <span>{currentUnit?.unit_name || 'الوحدة'}</span>
+              <p className="text-[9px] sm:text-[10px] text-slate-400 font-bold flex items-center gap-1 truncate">
+                <span className="text-emerald-400">{currentUnit?.unit_name || 'الوحدة'}</span>
+                <span className="text-slate-600">•</span>
+                {showingUnitQuiz ? (
+                  <span className="text-indigo-400">اختبار الوحدة</span>
+                ) : (
+                  <span className="text-slate-400">الدرس {selectedLessonIdx + 1}</span>
+                )}
               </p>
-              <h2 className="text-xs sm:text-sm font-black text-white truncate">
-                {currentLessonSummary?.lesson_name || 'اختر درساً'}
+              <h2 className="text-[11px] sm:text-sm font-black text-white truncate max-w-[130px] sm:max-w-md">
+                {showingUnitQuiz ? 'اختبار الوحدة الشامل' : (currentLessonSummary?.lesson_name || 'الدرس')}
               </h2>
             </div>
           </div>
           
-          {userRole === 'student' && currentLessonSummary && (
-            <div className="relative w-9 h-9 flex items-center justify-center shrink-0">
-              <svg className="w-9 h-9 -rotate-90" viewBox="0 0 44 44">
-                <circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" strokeWidth="3" className="text-slate-800" />
-                <circle cx="22" cy="22" r="18" fill="none" stroke="#10b981" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={113} strokeDashoffset={113 * (1 - lessonMastery / 100)} className="transition-all duration-700" />
-              </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-[9px] font-black text-white">{lessonMastery}%</span>
-            </div>
-          )}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            {/* Previous Lesson */}
+            <button
+              onClick={handlePrevLesson}
+              disabled={!canPrevLesson}
+              className={`px-2 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1 border transition-all ${
+                canPrevLesson
+                  ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border-white/10 shadow-sm active:scale-95'
+                  : 'bg-slate-900/50 text-slate-600 border-white/5 cursor-not-allowed opacity-50'
+              }`}
+              title="الدرس السابق"
+            >
+              <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" />
+              <span className="hidden sm:inline">السابق</span>
+            </button>
+
+            {/* Next Lesson */}
+            <button
+              onClick={handleNextLesson}
+              disabled={!canNextLesson}
+              className={`px-2 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1 border transition-all ${
+                canNextLesson
+                  ? 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border-emerald-500/30 shadow-sm active:scale-95'
+                  : 'bg-slate-900/50 text-slate-600 border-white/5 cursor-not-allowed opacity-50'
+              }`}
+              title="الدرس التالي"
+            >
+              <span className="hidden sm:inline">التالي</span>
+              <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" />
+            </button>
+
+            {/* Mastery indicator */}
+            {userRole === 'student' && currentLessonSummary && (
+              <div className="relative w-8 h-8 flex items-center justify-center shrink-0 mr-1">
+                <svg className="w-8 h-8 -rotate-90" viewBox="0 0 44 44">
+                  <circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" strokeWidth="3" className="text-slate-800" />
+                  <circle cx="22" cy="22" r="18" fill="none" stroke="#10b981" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={113} strokeDashoffset={113 * (1 - lessonMastery / 100)} className="transition-all duration-700" />
+                </svg>
+                <span className="absolute inset-0 flex items-center justify-center text-[9px] font-black text-white">{lessonMastery}%</span>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Main Content Area */}
         <div className="flex-1 flex min-h-0 relative">
           <div className="flex-1 min-w-0 overflow-y-auto custom-scrollbar">
-            {loadingLesson ? (
+            {loadingLesson && !showingUnitQuiz ? (
               <div className="flex-1 flex items-center justify-center h-full min-h-[400px] text-slate-400">
                 <div className="text-center p-8 bg-slate-900/40 rounded-3xl border border-white/5 backdrop-blur-md max-w-sm mx-auto">
                   <Loader2 className="w-10 h-10 text-emerald-400 animate-spin mx-auto mb-4" />
@@ -310,10 +435,19 @@ export const CourseViewerV2: React.FC = () => {
                   <p className="text-xs text-slate-400 truncate">{currentLessonSummary?.lesson_name}</p>
                 </div>
               </div>
+            ) : showingUnitQuiz ? (
+              <div className="p-4 sm:p-8 max-w-4xl mx-auto w-full">
+                <OfficialQuizViewer 
+                  targetId={currentUnit?.id || currentUnit?.unit_code || ''} 
+                  targetType="unit" 
+                  onExit={() => handleSelectLesson(selectedUnitIdx, 0)} 
+                />
+              </div>
             ) : (activeLessonData || currentLessonSummary) ? (
               <LessonActivityViewer
                 data={{
                   ...(activeLessonData || {}),
+                  id: currentLessonSummary?.id || activeLessonData?.id,
                   subject_code: courseData.subject_code || activeLessonData?.subject_code,
                   subject_name: courseData.subject || courseData.title || activeLessonData?.subject_name,
                   course_slug: courseData.slug || courseSlug,
@@ -337,7 +471,6 @@ export const CourseViewerV2: React.FC = () => {
               </div>
             )}
           </div>
-
           {/* DeepTutor AI Dock */}
           <DeepTutorDock courseData={activeLessonData || currentLessonSummary ? {
             subject_name: courseData.subject || courseData.title,
@@ -347,7 +480,6 @@ export const CourseViewerV2: React.FC = () => {
             ...(activeLessonData || currentLessonSummary)
           } : undefined} />
         </div>
-
       </div>
     </div>
   );

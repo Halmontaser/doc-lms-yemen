@@ -34,7 +34,7 @@ const VISITED_KEY = 'visited_activities';
 const AppContext = createContext<AppState | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
 
   // Role
   const [userRole, setUserRoleState] = useState<'student' | 'teacher'>(() => {
@@ -47,7 +47,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('userRole', role);
   }, []);
 
-  // Term Toggle state ('1' | '2')
+  // Term Toggle state ('1' | '2' | 'all')
   const [activeTerm, setActiveTermState] = useState<'1' | '2' | 'all'>(() => {
     const saved = localStorage.getItem('activeTerm');
     return (saved === '1' || saved === '2') ? (saved as '1' | '2') : '1';
@@ -58,15 +58,43 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('activeTerm', term);
   }, []);
 
-  // Grade filter state (Default to single grade '10' rather than mixing all grades)
+  // Helper to extract clean grade identifier
+  const normalizeGrade = (g?: string | null): string => {
+    if (!g) return '10';
+    const digits = g.replace(/\D/g, '');
+    return digits || g;
+  };
+
+  // Grade filter state (Defaults to student profile grade if available, or saved localStorage, or '10')
   const [selectedGrade, setSelectedGradeState] = useState<string>(() => {
     const saved = localStorage.getItem('selectedGrade');
     return (saved && saved !== 'all') ? saved : '10';
   });
+
+  // Sync with profile.grade when profile loads
+  useEffect(() => {
+    if (profile?.grade) {
+      const cleanGrade = normalizeGrade(profile.grade);
+      setSelectedGradeState(cleanGrade);
+      localStorage.setItem('selectedGrade', cleanGrade);
+    }
+  }, [profile?.grade]);
+
   const setSelectedGrade = useCallback((g: string) => {
     setSelectedGradeState(g);
     localStorage.setItem('selectedGrade', g);
-  }, []);
+
+    // If student is logged in, sync selection to their Supabase profile in the background
+    if (user?.id && (!profile?.role || profile?.role === 'student') && g !== 'all') {
+      supabase
+        .from('profiles')
+        .update({ grade: g, updated_at: new Date().toISOString() })
+        .eq('id', user.id)
+        .then(({ error }) => {
+          if (error) console.warn('Could not sync grade to profile:', error.message);
+        });
+    }
+  }, [user?.id, profile?.role]);
 
   // Stage filter state
   const [selectedStage, setSelectedStageState] = useState<string>(() => {

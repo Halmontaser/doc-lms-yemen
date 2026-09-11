@@ -26,16 +26,36 @@ if (typeof window !== 'undefined') {
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, profile } = useAuth();
+  const { user, profile, memberships, activeTenant } = useAuth();
   const [onboardingComplete, setOnboardingComplete] = useState(false);
 
   if (!user) {
     return <Navigate to="/auth" replace />;
   }
 
-  // Check if student needs onboarding
-  const isStudentOrNew = !profile?.role || profile?.role === 'student';
-  const needsOnboarding = isStudentOrNew && !profile?.grade && !onboardingComplete;
+  // Determine user role with robust fallbacks
+  const admins = ['lms_yemen@outlook.com', 'halmontaser1@gmail.com'];
+  const isDefaultAdmin = admins.includes(user?.email || '');
+  const isParent = !isDefaultAdmin && (
+    profile?.role === 'parent' ||
+    (user?.user_metadata?.role as string | undefined) === 'parent' ||
+    memberships.some(m => m.role === 'parent')
+  );
+  const isSuperAdmin = isDefaultAdmin || profile?.role === 'super_admin' || memberships.some(m => m.role === 'super_admin');
+  const activeRole = isSuperAdmin 
+    ? 'super_admin' 
+    : isParent
+      ? 'parent'
+      : (profile?.role 
+         || memberships.find(m => m.tenant_id === activeTenant?.id)?.role 
+         || memberships[0]?.role 
+         || (user?.user_metadata?.role as string | undefined));
+
+  // Non-students (parents, super_admin, school_admin, teacher) NEVER need student onboarding!
+  const isParentOrStaff = ['parent', 'super_admin', 'school_admin', 'teacher'].includes(activeRole || '');
+  const isStudent = activeRole === 'student' || (!activeRole && !memberships.some(m => ['super_admin', 'parent', 'teacher', 'school_admin'].includes(m.role)));
+
+  const needsOnboarding = !isParentOrStaff && isStudent && !profile?.grade && !onboardingComplete;
 
   if (needsOnboarding) {
     return (

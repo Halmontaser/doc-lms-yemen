@@ -70,7 +70,7 @@ export function formatGrade(grade?: number | null): string {
 }
 
 export function formatTerm(part?: number | null) {
-  if (!part || part === 0) return { text: 'منهج كامل', label: 'الترم الكامل', badgeBg: 'bg-slate-800/80 text-slate-300 border-slate-700/60' };
+  if (!part || part === 0 || part === 3) return { text: 'منهج كامل', label: 'الترم الكامل', badgeBg: 'bg-slate-800/80 text-slate-300 border-slate-700/60' };
   if (part === 1) return { text: 'الفصل الدراسي الأول', label: 'الترم الأول', badgeBg: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
   if (part === 2) return { text: 'الفصل الدراسي الثاني', label: 'الترم الثاني', badgeBg: 'bg-amber-500/15 text-amber-300 border-amber-500/30' };
   return { text: `الفصل الدراسي ${part}`, label: `الترم ${part}`, badgeBg: 'bg-purple-500/15 text-purple-300 border-purple-500/30' };
