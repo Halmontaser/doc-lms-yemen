@@ -307,15 +307,24 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
     setErrorMsg(null);
 
     const loadHtml = async () => {
-      const candidates = getHtmlUrlCandidates(data, customBuckets.html || '');
+      // Use lms-yemen.com/courses directly as requested by the user instead of local proxy/R2
+      const baseDomain = 'https://lms-yemen.com/courses';
+      const rawCandidates = getHtmlUrlCandidates(data, baseDomain);
+      
+      const candidates = rawCandidates.map(url => {
+         if (url.startsWith('/courses/')) return `https://lms-yemen.com${url}`;
+         return url;
+      });
 
       for (const url of candidates) {
         try {
-          const fetchUrl = (url.startsWith('http://') || url.startsWith('https://'))
+          const isLmsYemen = url.includes('lms-yemen.com');
+          // Bypass proxy for lms-yemen since it's same-domain or trusted
+          const fetchUrl = (!isLmsYemen && (url.startsWith('http://') || url.startsWith('https://')))
             ? `/api/proxy?url=${encodeURIComponent(url)}`
             : url;
 
-          const res = await fetch(fetchUrl);
+          const res = await fetch(fetchUrl, { method: 'HEAD' });
           if (res.ok && isMounted) {
             // Keep the remote document URL in the iframe. srcDoc breaks its base path,
             // causing the lesson's own CSS, media, and anchor links to resolve incorrectly.
