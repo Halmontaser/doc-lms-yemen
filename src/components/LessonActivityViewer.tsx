@@ -67,6 +67,14 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
   const visitedActivities = appContext.visitedActivities;
   const getLessonMastery = appContext.getLessonMastery;
   const getViewCount = appContext.getViewCount || ((actId: string) => Object.keys(visitedActivities || {}).filter(k => k.endsWith(`_${actId}`)).length + 1);
+
+  const handleLearnerInteraction = (action: string, detail: Record<string, unknown>) => {
+    if (!data?.lesson_code) return;
+    markActivityVisited(data.lesson_code, action);
+    window.dispatchEvent(new CustomEvent('lms:lesson-interaction', {
+      detail: { lessonCode: data.lesson_code, subjectCode: data.subject_code, action, ...detail },
+    }));
+  };
   
   const [activePhase, setActivePhase] = useState<Phase>('learn');
   const [activeActivity, setActiveActivity] = useState<ActivityType | null>(null);
@@ -197,16 +205,16 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
       case 'html_file': return <HtmlViewer data={data} customBuckets={customBuckets} mode="file" />;
       case 'html_view': return <HtmlViewer data={data} customBuckets={customBuckets} mode="view" />;
       case 'content': return <ContentReader pages={data.content_pages || []} data={data} customBuckets={customBuckets} />;
-      case 'videos': return <VideoPlayer videos={data.youtube_resources || []} />;
-      case 'generated_video': return <VideoPlayer videos={data.generated_video ? [data.generated_video] : []} />;
+      case 'videos': return <VideoPlayer videos={data.youtube_resources || []} onInteraction={handleLearnerInteraction} />;
+      case 'generated_video': return <VideoPlayer videos={data.generated_video ? [data.generated_video] : []} onInteraction={handleLearnerInteraction} />;
       case 'slides': return <PlaceholderSection icon={Presentation} title="الشرائح التعليمية" message="عرض ملخص المفاهيم والشرائح" color="text-purple-400" />;
       case 'flashcards': return <FlashcardDeck flashcards={data.flashcards || []} />;
       case 'edu_games': return <PlaceholderSection icon={Dices} title="الألعاب التعليمية" message="ألعاب تفاعلية لترسيخ المعلومات" color="text-purple-400" />;
       case 'simulations': return <SimulationViewer simulations={data?.simulations || (data?.simulation ? (Array.isArray(data.simulation) ? data.simulation : [data.simulation]) : [])} />;
       case 'practices': return <PlaceholderSection icon={PenTool} title="التمارين" message="تدريبات عملية مخصصة للدرس" color="text-emerald-400" />;
-      case 'questions': return <QuestionBank questions={data.questions || []} userRole={userRole} />;
+      case 'questions': return <QuestionBank questions={data.questions || []} userRole={userRole} onInteraction={handleLearnerInteraction} />;
       case 'challenges': return <PlaceholderSection icon={Award} title="تحديات الدرس" message="أسئلة وتحديات تنافسية" color="text-amber-400" />;
-      case 'test': return <QuestionBank questions={data.test?.questions || data.questions || []} userRole={userRole} isTest={true} />;
+      case 'test': return <QuestionBank questions={data.test?.questions || data.questions || []} userRole={userRole} isTest={true} onInteraction={handleLearnerInteraction} />;
       case 'classrooms': return <ClassroomViewer data={data} customBuckets={customBuckets} />;
       case 'engyup': 
         return <EngyupLesson
