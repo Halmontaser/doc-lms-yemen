@@ -3367,7 +3367,7 @@ app.get('/api/search/activity-types', authenticateUser, async (req: any, res: an
   }
 });
 
-import { addLegacyEndpoints } from './legacy_endpoints';
+import { addLegacyEndpoints } from './_lib/legacy_endpoints';
 addLegacyEndpoints(app);
 
 // Cloudflare R2 Endpoints
