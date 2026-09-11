@@ -28,7 +28,11 @@ import {
   ClipboardCheck,
   Sparkles,
   Sun,
-  Moon
+  Moon,
+  User,
+  Lock,
+  Target,
+  Bell
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation, Routes, Route, Navigate } from 'react-router-dom';
@@ -63,36 +67,64 @@ import { GDriveAssetSync } from '../components/GDriveAssetSync';
 import { SimulatorLab } from '../components/SimulatorLab';
 import { StudyParty } from '../components/StudyParty';
 import { TeacherDashboard } from '../components/TeacherDashboard';
+import { ClassroomIframeViewer } from '../components/ClassroomIframeViewer';
 import { useParams } from 'react-router-dom';
 
 const ClassroomTest: React.FC = () => {
   const { id } = useParams();
-  const workerBase = import.meta.env.VITE_CLOUDFLARE_PAGES_URL || import.meta.env.VITE_WORKER_URL || 'https://lesson-viewer.abduh-merzah.workers.dev';
   return (
-    <div className="p-4 md:p-8 max-w-4xl mx-auto">
-      <iframe
-        src={`${workerBase}/classroom/${id}/`}
-        title="Classroom Player"
-        className="w-full min-h-[600px] rounded-2xl border border-white/10 bg-slate-950"
-        allow="autoplay; encrypted-media; fullscreen; microphone"
-        sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-modals"
-      />
+    <div className="p-4 md:p-8 max-w-6xl mx-auto w-full min-h-[calc(100vh-140px)]">
+      <ClassroomIframeViewer classroomId={id} />
     </div>
   );
 };
 
 
 export const Dashboard: React.FC = () => {
-  const { profile, activeTenant, memberships, setActiveTenant, signOut } = useAuth();
+  const { user, profile, activeTenant, memberships, setActiveTenant, signOut } = useAuth();
   const { themeMode, toggleTheme } = useAppContext();
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Determine active tab from URL
+  const isDefaultAdmin = ['lms_yemen@outlook.com', 'halmontaser1@gmail.com'].includes(user?.email || '');
+  const isSuperAdmin = isDefaultAdmin 
+    || memberships.some(m => m.role === 'super_admin') 
+    || profile?.role === 'super_admin';
+
+  const isParent = !isSuperAdmin && (
+    profile?.role === 'parent' || 
+    (user?.user_metadata?.role as string | undefined) === 'parent' || 
+    memberships.some(m => m.role === 'parent')
+  );
+
+  const activeRole: string = isSuperAdmin
+    ? 'super_admin'
+    : isParent
+      ? 'parent'
+      : (memberships.find(m => m.tenant_id === activeTenant?.id)?.role 
+         || profile?.role 
+         || (user?.user_metadata?.role as any) 
+         || 'student');
+
+  const isParentOrAdmin = activeRole === 'parent' || isSuperAdmin || activeRole === 'school_admin';
+
+  // Ensure user with parent role is automatically redirected to the parent dashboard
+  useEffect(() => {
+    if (activeRole === 'parent') {
+      const isExplicitBrowse = location.search.includes('browse=true') || location.pathname.split('/').filter(Boolean).length > 1;
+      if ((location.pathname === '/' || location.pathname === '/courses-v2' || location.pathname === '/courses-v2/') && !isExplicitBrowse) {
+        navigate('/dashboard', { replace: true });
+      }
+    }
+  }, [activeRole, location.pathname, location.search, navigate]);
+
+  // Determine active tab from URL (for parent/admin default is dashboard, student default is courses-v2)
   const getActiveTab = (): string => {
     const path = location.pathname;
-    if (path.startsWith('/deeptutor')) return 'deeptutor';
+    if (path === '/') return isParentOrAdmin ? 'dashboard' : 'courses-v2';
     if (path.startsWith('/courses-v2')) return 'courses-v2';
+    if (path.startsWith('/dashboard')) return 'dashboard';
+    if (path.startsWith('/deeptutor')) return 'deeptutor';
     if (path.startsWith('/courses')) return 'courses';
     if (path.startsWith('/my-courses')) return 'my-courses';
     if (path.startsWith('/members')) return 'members';
@@ -113,13 +145,13 @@ export const Dashboard: React.FC = () => {
     if (path.startsWith('/demo')) return 'demo';
     if (path.startsWith('/simulators')) return 'simulators';
     if (path.startsWith('/teacher-dashboard')) return 'teacher-dashboard';
-    return 'dashboard';
+    return isParentOrAdmin ? 'dashboard' : 'courses-v2';
   };
 
   const activeTab = getActiveTab();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isTenantMenuOpen, setIsTenantMenuOpen] = useState(false);
-  const activeRole = memberships.find(m => m.tenant_id === activeTenant?.id)?.role;
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
   // Immersive mode for courses
   const pathParts = location.pathname.split('/').filter(Boolean);
@@ -130,7 +162,16 @@ export const Dashboard: React.FC = () => {
   const [recentNews, setRecentNews] = useState<any[]>([]);
   const [isLoadingStats, setIsLoadingStats] = useState(true);
 
-  const isSuperAdmin = memberships.some(m => m.role === 'super_admin');
+  const handleSignOut = async () => {
+    try {
+      setIsUserMenuOpen(false);
+      await signOut();
+    } catch (_err) {
+      console.warn("Sign out encountered an error:", _err);
+    } finally {
+      window.location.href = '/auth';
+    }
+  };
 
   useEffect(() => {
     async function loadDashboardData() {
@@ -225,7 +266,7 @@ export const Dashboard: React.FC = () => {
   }, [activeTenant, activeTab, profile]);
 
   const handleTabChange = (tab: string) => {
-    navigate(`/${tab === 'dashboard' ? '' : tab}`);
+    navigate(`/${tab}`);
     setIsMobileMenuOpen(false);
   };
 
@@ -239,9 +280,12 @@ export const Dashboard: React.FC = () => {
     { label: 'متوسط التقدم', value: `${dashboardStats.progress}%`, icon: GraduationCap, color: 'bg-emerald-500' },
   ];
 
+  if (!user) {
+    return null;
+  }
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex selection:bg-emerald-500/30 selection:text-emerald-200" dir="rtl">
-      <GamificationOverlay />
       {/* Mobile Menu Overlay */}
       {isMobileMenuOpen && (
         <div 
@@ -270,38 +314,38 @@ export const Dashboard: React.FC = () => {
         </div>
 
         <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-          <SidebarItem 
-            icon={LayoutDashboard} 
-            label="لوحة التحكم" 
-            active={activeTab === 'dashboard'} 
-            onClick={() => handleTabChange('dashboard')}
-          />
-{/* Social hidden per user request */}
-          {/* <SidebarItem 
-            icon={Share2} 
-            label="المركز الاجتماعي" 
-            active={activeTab === 'social'} 
-            onClick={() => handleTabChange('social')}
-          /> */}
-          <SidebarItem 
-            icon={Users} 
-            label="جلسة المذاكرة والتحدي" 
-            active={activeTab === 'study-party'} 
-            onClick={() => handleTabChange('study-party')}
-          />
-          {(activeRole === 'super_admin' || activeRole === 'school_admin') && (
-            <SidebarItem 
-              icon={Building2} 
-              label="المدارس" 
-              active={activeTab === 'schools'} 
-              onClick={() => handleTabChange('schools')}
-            />
-          )}
-          {(activeRole === 'super_admin' || activeRole === 'school_admin' || activeRole === 'teacher' || activeRole === 'student') && (
+          {activeRole === 'parent' ? (
             <>
               <SidebarItem 
-                icon={Sparkles} 
-                label="المناهج V2 (الجديدة)" 
+                icon={LayoutDashboard} 
+                label="لوحة متابعة الأبناء" 
+                active={activeTab === 'dashboard'} 
+                onClick={() => handleTabChange('dashboard')}
+              />
+              <SidebarItem 
+                icon={Target} 
+                label="تقدم الأبناء" 
+                active={activeTab === 'progress'} 
+                onClick={() => navigate('/settings?tab=progress')}
+              />
+              <SidebarItem 
+                icon={Bell} 
+                label="الملاحظات والتواصل" 
+                active={activeTab === 'communication'} 
+                onClick={() => navigate('/settings?tab=communication')}
+              />
+              <SidebarItem 
+                icon={Layers} 
+                label="الاشتراكات والمدفوعات" 
+                active={activeTab === 'subscriptions'} 
+                onClick={() => navigate('/settings?tab=subscriptions')}
+              />
+            </>
+          ) : activeRole === 'student' ? (
+            <>
+              <SidebarItem 
+                icon={LayoutDashboard} 
+                label="لوحة التحكم (المناهج)" 
                 active={activeTab === 'courses-v2'} 
                 onClick={() => handleTabChange('courses-v2')}
               />
@@ -311,35 +355,6 @@ export const Dashboard: React.FC = () => {
                 active={activeTab === 'deeptutor'} 
                 onClick={() => handleTabChange('deeptutor')}
               />
-{/* Simulators hidden from nav — accessible only from within lessons */}
-            </>
-          )}
-          {activeRole === 'teacher' && (
-            <SidebarItem 
-              icon={ClipboardCheck} 
-              label="لوحة المعلم" 
-              active={activeTab === 'teacher-dashboard'} 
-              onClick={() => handleTabChange('teacher-dashboard')}
-            />
-          )}
-          {(activeRole === 'super_admin' || activeRole === 'school_admin' || activeRole === 'teacher') && (
-            <>
-              <SidebarItem 
-                icon={Users} 
-                label="الأعضاء" 
-                active={activeTab === 'members'} 
-                onClick={() => handleTabChange('members')}
-              />
-              <SidebarItem 
-                icon={Users} 
-                label="إدارة المستخدمين" 
-                active={activeTab === 'user-management'} 
-                onClick={() => handleTabChange('user-management')}
-              />
-            </>
-          )}
-          {activeRole === 'student' && (
-            <>
               <SidebarItem 
                 icon={Trophy} 
                 label="تقدمي الدراسي" 
@@ -347,11 +362,76 @@ export const Dashboard: React.FC = () => {
                 onClick={() => handleTabChange('progress')}
               />
               <SidebarItem 
+                icon={Users} 
+                label="جلسة المذاكرة والتحدي" 
+                active={activeTab === 'study-party'} 
+                onClick={() => handleTabChange('study-party')}
+              />
+              <SidebarItem 
                 icon={CreditCard} 
                 label="الاشتراك" 
                 active={activeTab === 'subscriptions'} 
                 onClick={() => handleTabChange('subscriptions')}
               />
+            </>
+          ) : (
+            <>
+              <SidebarItem 
+                icon={LayoutDashboard} 
+                label="لوحة الإحصائيات" 
+                active={activeTab === 'dashboard'} 
+                onClick={() => handleTabChange('dashboard')}
+              />
+              <SidebarItem 
+                icon={Sparkles} 
+                label="المناهج الدراسية V2" 
+                active={activeTab === 'courses-v2'} 
+                onClick={() => handleTabChange('courses-v2')}
+              />
+              <SidebarItem 
+                icon={Zap} 
+                label="المعلم الذكي DeepTutor" 
+                active={activeTab === 'deeptutor'} 
+                onClick={() => handleTabChange('deeptutor')}
+              />
+              <SidebarItem 
+                icon={Users} 
+                label="جلسة المذاكرة والتحدي" 
+                active={activeTab === 'study-party'} 
+                onClick={() => handleTabChange('study-party')}
+              />
+              {(activeRole === 'super_admin' || activeRole === 'school_admin') && (
+                <SidebarItem 
+                  icon={Building2} 
+                  label="المدارس" 
+                  active={activeTab === 'schools'} 
+                  onClick={() => handleTabChange('schools')}
+                />
+              )}
+              {activeRole === 'teacher' && (
+                <SidebarItem 
+                  icon={ClipboardCheck} 
+                  label="لوحة المعلم" 
+                  active={activeTab === 'teacher-dashboard'} 
+                  onClick={() => handleTabChange('teacher-dashboard')}
+                />
+              )}
+              {(activeRole === 'super_admin' || activeRole === 'school_admin' || activeRole === 'teacher') && (
+                <>
+                  <SidebarItem 
+                    icon={Users} 
+                    label="الأعضاء" 
+                    active={activeTab === 'members'} 
+                    onClick={() => handleTabChange('members')}
+                  />
+                  <SidebarItem 
+                    icon={Users} 
+                    label="إدارة المستخدمين" 
+                    active={activeTab === 'user-management'} 
+                    onClick={() => handleTabChange('user-management')}
+                  />
+                </>
+              )}
             </>
           )}
           <SidebarItem 
@@ -364,7 +444,7 @@ export const Dashboard: React.FC = () => {
 
         <div className="p-4 border-t border-slate-900">
           <button 
-            onClick={signOut}
+            onClick={handleSignOut}
             className="flex items-center gap-3 w-full p-3 text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-xl transition-all duration-200 font-bold"
           >
             <LogOut className="w-5 h-5" />
@@ -482,15 +562,145 @@ export const Dashboard: React.FC = () => {
               <NotificationSystem />
             </div>
 
-            {/* Avatar */}
-            <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-white/20 overflow-hidden border-2 border-[#000080]/20 shadow-sm shrink-0 transition-transform hover:scale-105">
-              {profile?.avatar_url ? (
-                <img src={resolveUrl(profile.avatar_url)} alt="Avatar" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center bg-white/20 text-[#000080] font-black text-sm md:text-base">
-                  {profile?.full_name?.[0] || 'U'}
+            {/* User Avatar Menu Dropdown */}
+            <div className="relative">
+              <button
+                onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                className="flex items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-sky-500/50"
+                title="خيارات الحساب والملف الشخصي"
+                aria-label="قائمة المستخدم"
+              >
+                <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-white/20 overflow-hidden border-2 border-[#000080]/30 shadow-md shrink-0">
+                  {profile?.avatar_url ? (
+                    <img src={resolveUrl(profile.avatar_url)} alt="Avatar" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-sky-600 to-indigo-600 text-white font-black text-sm md:text-base">
+                      {profile?.full_name?.[0] || 'U'}
+                    </div>
+                  )}
                 </div>
-              )}
+              </button>
+
+              <AnimatePresence>
+                {isUserMenuOpen && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setIsUserMenuOpen(false)} />
+                    <motion.div
+                      initial={{ opacity: 0, y: 10, scale: 0.96 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 10, scale: 0.96 }}
+                      transition={{ duration: 0.15 }}
+                      className="absolute left-0 mt-2.5 w-72 bg-slate-900/95 backdrop-blur-2xl border border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden text-right"
+                    >
+                      {/* User Info Header */}
+                      <div className="p-4 border-b border-slate-800/80 bg-slate-800/40">
+                        <div className="flex items-center gap-3">
+                          <div className="w-11 h-11 rounded-full overflow-hidden border border-white/20 shrink-0 bg-sky-600/20">
+                            {profile?.avatar_url ? (
+                              <img src={resolveUrl(profile.avatar_url)} alt="Avatar" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center bg-sky-600 text-white font-bold text-base">
+                                {profile?.full_name?.[0] || 'U'}
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="font-black text-sm text-white truncate">
+                              {profile?.full_name || 'مستخدم المنصة'}
+                            </div>
+                            <div className="text-xs text-slate-400 truncate dir-ltr text-right">
+                              {profile?.username ? `@${profile.username}` : user?.email || ''}
+                            </div>
+                            <span className="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-black bg-sky-500/15 text-sky-400 border border-sky-500/20">
+                              {activeRole === 'super_admin' ? 'مدير عام' : activeRole === 'school_admin' ? 'مدير مدرسة' : activeRole === 'teacher' ? 'معلم' : activeRole === 'student' ? 'طالب' : activeRole === 'parent' ? 'ولي أمر' : 'مستخدم'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Menu Items */}
+                      <div className="p-2 space-y-1">
+                        <button
+                          onClick={() => {
+                            setIsUserMenuOpen(false);
+                            navigate('/settings?tab=profile');
+                          }}
+                          className="w-full p-2.5 rounded-xl transition-all flex items-center gap-3 hover:bg-white/5 text-slate-200 hover:text-white group"
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center group-hover:bg-sky-500/20 transition-colors shrink-0">
+                            <User className="w-4 h-4" />
+                          </div>
+                          <div className="flex-1">
+                            <div className="text-xs font-bold text-slate-200 group-hover:text-white">الملف الشخصي</div>
+                            <div className="text-[10px] text-slate-400">تعديل بيانات الحساب والاسم</div>
+                          </div>
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setIsUserMenuOpen(false);
+                            navigate('/settings?tab=academic');
+                          }}
+                          className="w-full p-2.5 rounded-xl transition-all flex items-center gap-3 hover:bg-white/5 text-slate-200 hover:text-white group"
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center group-hover:bg-emerald-500/20 transition-colors shrink-0">
+                            <GraduationCap className="w-4 h-4" />
+                          </div>
+                          <div className="flex-1">
+                            <div className="text-xs font-bold text-slate-200 group-hover:text-white">البيانات الأكاديمية والتصنيف</div>
+                            <div className="text-[10px] text-slate-400">تخصيص الصف، المواد، والمدرسة</div>
+                          </div>
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setIsUserMenuOpen(false);
+                            navigate('/settings?tab=learning');
+                          }}
+                          className="w-full p-2.5 rounded-xl transition-all flex items-center gap-3 hover:bg-white/5 text-slate-200 hover:text-white group"
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center group-hover:bg-amber-500/20 transition-colors shrink-0">
+                            <Zap className="w-4 h-4" />
+                          </div>
+                          <div className="flex-1">
+                            <div className="text-xs font-bold text-slate-200 group-hover:text-white">التعلم التكيفي الذكي</div>
+                            <div className="text-[10px] text-slate-400">أسلوب ومستوى صعوبة المحتوى</div>
+                          </div>
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setIsUserMenuOpen(false);
+                            navigate('/settings?tab=security');
+                          }}
+                          className="w-full p-2.5 rounded-xl transition-all flex items-center gap-3 hover:bg-white/5 text-slate-200 hover:text-white group"
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center group-hover:bg-purple-500/20 transition-colors shrink-0">
+                            <Lock className="w-4 h-4" />
+                          </div>
+                          <div className="flex-1">
+                            <div className="text-xs font-bold text-slate-200 group-hover:text-white">الأمان وكلمة المرور</div>
+                            <div className="text-[10px] text-slate-400">تغيير كلمة المرور والحماية</div>
+                          </div>
+                        </button>
+                      </div>
+
+                      {/* Sign Out Action */}
+                      <div className="p-2 border-t border-slate-800/80 bg-rose-500/5">
+                        <button
+                          onClick={handleSignOut}
+                          className="w-full p-2.5 rounded-xl transition-all flex items-center gap-3 text-rose-400 hover:text-rose-300 hover:bg-rose-500/15 group font-bold"
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center group-hover:bg-rose-500/20 transition-colors shrink-0">
+                            <LogOut className="w-4 h-4" />
+                          </div>
+                          <div className="text-xs">تسجيل الخروج</div>
+                        </button>
+                      </div>
+                    </motion.div>
+                  </>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </header>
@@ -526,17 +736,19 @@ export const Dashboard: React.FC = () => {
           )}
 
           <Routes>
-            <Route path="/" element={
+            <Route path="/" element={<Navigate to={isParentOrAdmin ? "/dashboard" : "/courses-v2"} replace />} />
+            <Route path="/dashboard" element={
               activeRole === 'parent' ? <ParentDashboard /> : (
-                <>
+                activeRole === 'student' ? <Navigate to="/courses-v2" replace /> : (
+                  <>
                   {activeRole === 'student' && (
                     <section className="bg-blue-900 rounded-[2rem] p-6 md:p-8 text-white relative overflow-hidden shadow-2xl mt-4 md:mt-0">
                       <div className="absolute left-0 top-0 w-64 h-64 bg-sky-500/20 rounded-full -translate-y-1/2 -translate-x-1/2 blur-3xl" />
                       <div className="absolute right-0 bottom-0 w-64 h-64 bg-cyan-500/20 rounded-full translate-y-1/2 translate-x-1/2 blur-3xl" />
                       <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6 pb-2 text-right">
                         <div className="space-y-3">
-                          <h3 className="text-3xl font-black tracking-tight">تابع التعلم</h3>
-                          <p className="text-sky-100 max-w-md text-sm md:text-base leading-relaxed">استكمل من حيث توقفت وحقق أهدافك التعليمية اليومية لتتصدر لوحة المتصدرين!</p>
+                          <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight">تابع التعلم</h3>
+                          <p className="text-sky-100 max-w-md text-xs sm:text-sm md:text-base leading-relaxed">استكمل من حيث توقفت وحقق أهدافك التعليمية اليومية لتتصدر لوحة المتصدرين!</p>
                         </div>
                         {recentCourses.length > 0 ? (
                           <button 
@@ -622,7 +834,7 @@ export const Dashboard: React.FC = () => {
                     )}
                   </div>
                 </>
-              )
+              ))
             } />
 
             <Route path="/schools" element={<SchoolManagement />} />
@@ -654,25 +866,56 @@ export const Dashboard: React.FC = () => {
       {!isLearningMode && (
         <div className="md:hidden fixed bottom-0 inset-x-0 bg-slate-950/95 backdrop-blur-lg border-t border-slate-900 pb-safe z-50 shadow-[0_-10px_40px_rgba(0,0,0,0.35)]">
           <div className="flex items-center justify-around p-2">
+            {activeRole === 'parent' ? (
+              <BottomNavItem 
+                icon={LayoutDashboard} 
+                label="لوحة الأبناء" 
+                active={activeTab === 'dashboard'} 
+                onClick={() => handleTabChange('dashboard')}
+              />
+            ) : activeRole === 'student' ? (
+              <BottomNavItem 
+                icon={LayoutDashboard} 
+                label="لوحة التحكم" 
+                active={activeTab === 'courses-v2'} 
+                onClick={() => handleTabChange('courses-v2')}
+              />
+            ) : (
+              <BottomNavItem 
+                icon={LayoutDashboard} 
+                label="الإحصائيات" 
+                active={activeTab === 'dashboard'} 
+                onClick={() => handleTabChange('dashboard')}
+              />
+            )}
             <BottomNavItem 
-              icon={LayoutDashboard} 
-              label="الرئيسية" 
-              active={activeTab === 'dashboard'} 
-              onClick={() => handleTabChange('dashboard')}
+              icon={Zap} 
+              label="المعلم الذكي" 
+              active={activeTab === 'deeptutor'} 
+              onClick={() => handleTabChange('deeptutor')}
             />
-            <BottomNavItem 
-              icon={BookOpen} 
-              label="المواد الدراسية" 
-              active={activeTab === 'courses'} 
-              onClick={() => handleTabChange('courses')}
-            />
-{/* Social hidden per user request */}
-            {/* <BottomNavItem 
-              icon={Share2} 
-              label="الاجتماعي" 
-              active={activeTab === 'social'} 
-              onClick={() => handleTabChange('social')}
-            /> */}
+            {activeRole === 'parent' ? (
+              <BottomNavItem 
+                icon={Users} 
+                label="جلسة المذاكرة" 
+                active={activeTab === 'study-party'} 
+                onClick={() => handleTabChange('study-party')}
+              />
+            ) : activeRole === 'student' ? (
+              <BottomNavItem 
+                icon={Trophy} 
+                label="تقدمي" 
+                active={activeTab === 'progress'} 
+                onClick={() => handleTabChange('progress')}
+              />
+            ) : (
+              <BottomNavItem 
+                icon={Sparkles} 
+                label="المناهج" 
+                active={activeTab === 'courses-v2'} 
+                onClick={() => handleTabChange('courses-v2')}
+              />
+            )}
           </div>
         </div>
       )}

@@ -196,20 +196,18 @@ export const StudentOnboarding: React.FC<{ onComplete: () => void }> = ({ onComp
                     className="w-full pr-10 pl-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 appearance-none text-slate-700"
                   >
                     <option value="" disabled>اختر المرحلة الدراسية</option>
-                    <option value="1st Grade">الصف الأول</option>
-                    <option value="2nd Grade">الصف الثاني</option>
-                    <option value="3rd Grade">الصف الثالث</option>
-                    <option value="4th Grade">الصف الرابع</option>
-                    <option value="5th Grade">الصف الخامس</option>
-                    <option value="6th Grade">الصف السادس</option>
-                    <option value="7th Grade">الصف السابع</option>
-                    <option value="8th Grade">الصف الثامن</option>
-                    <option value="9th Grade">الصف التاسع</option>
-                    <option value="10th Grade">الصف الأول الثانوي</option>
-                    <option value="11th Grade">الصف الثاني الثانوي</option>
-                    <option value="12th Grade">الصف الثالث الثانوي</option>
-                    <option value="College/University">جامعة/كلية</option>
-                    <option value="Other">أخرى</option>
+                    <option value="1">الصف الأول الابتدائي</option>
+                    <option value="2">الصف الثاني الابتدائي</option>
+                    <option value="3">الصف الثالث الابتدائي</option>
+                    <option value="4">الصف الرابع الابتدائي</option>
+                    <option value="5">الصف الخامس الابتدائي</option>
+                    <option value="6">الصف السادس الابتدائي</option>
+                    <option value="7">الصف السابع (الأول متوسط)</option>
+                    <option value="8">الصف الثامن (الثاني متوسط)</option>
+                    <option value="9">الصف التاسع (الثالث متوسط)</option>
+                    <option value="10">الصف العاشر (الأول ثانوي)</option>
+                    <option value="11">الصف الحادي عشر (الثاني ثانوي)</option>
+                    <option value="12">الصف الثاني عشر (الثالث ثانوي)</option>
                   </select>
                 </div>
               </div>

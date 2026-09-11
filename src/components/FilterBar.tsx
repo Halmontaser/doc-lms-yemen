@@ -23,6 +23,7 @@ interface FilterBarProps {
   availableSubjectsMap: Map<string, number>;
   filteredCount: number;
   totalCount: number;
+  userRole?: string;
   onClose: () => void;
   onReset: () => void;
 }
@@ -31,7 +32,7 @@ export function FilterBar({
   selectedTerm, selectedStage, selectedGrade, selectedSubject,
   setSelectedTerm, setSelectedStage, setSelectedGrade, setSelectedSubject,
   availableGradesMap, availableSubjectsMap,
-  filteredCount, totalCount, onClose, onReset
+  filteredCount, totalCount, userRole, onClose, onReset
 }: FilterBarProps) {
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4" dir="rtl">
@@ -111,12 +112,23 @@ export function FilterBar({
                 { id: 'primary', label: 'الابتدائية (1-6)' },
                 { id: 'middle', label: 'المتوسطة (7-9)' },
                 { id: 'high', label: 'الثانوية (10-12)' }
-              ].map(s => (
+              ].filter(s => userRole === 'teacher' || s.id !== 'all').map(s => (
                 <button
                   key={s.id}
-                  onClick={() => { setSelectedStage(s.id); setSelectedGrade('all'); }}
+                  onClick={() => { 
+                    setSelectedStage(s.id); 
+                    if (userRole === 'teacher' || s.id === 'all') {
+                      setSelectedGrade('all'); 
+                    } else if (s.id === 'primary') {
+                      setSelectedGrade('1');
+                    } else if (s.id === 'middle') {
+                      setSelectedGrade('7');
+                    } else if (s.id === 'high') {
+                      setSelectedGrade('10');
+                    }
+                  }}
                   className={`min-h-[38px] py-1.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all text-center ${
-                    selectedStage === s.id && selectedGrade === 'all'
+                    (selectedStage === s.id && (selectedGrade === 'all' || userRole !== 'teacher')) || (userRole === 'teacher' && selectedStage === s.id && selectedGrade === 'all')
                       ? 'bg-sky-500 text-white shadow-md font-black'
                       : 'text-slate-400 hover:text-white hover:bg-slate-800/60 active:bg-slate-700'
                   }`}
@@ -126,39 +138,29 @@ export function FilterBar({
               ))}
             </div>
 
-            {/* Grade grid */}
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(gNum => {
-                if (selectedStage === 'primary' && (gNum < 1 || gNum > 6)) return null;
-                if (selectedStage === 'middle' && (gNum < 7 || gNum > 9)) return null;
-                if (selectedStage === 'high' && (gNum < 10 || gNum > 12)) return null;
+            {/* Grade dropdown */}
+            <div className="mb-2">
+              <select
+                value={selectedGrade}
+                onChange={(e) => setSelectedGrade(e.target.value)}
+                className="w-full px-4 py-3 bg-slate-950/50 border border-slate-800/80 rounded-2xl text-slate-200 text-sm font-bold focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500 outline-none transition-all appearance-none"
+              >
+                {userRole === 'teacher' && <option value="all">الكل</option>}
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(gNum => {
+                  if (selectedStage === 'primary' && (gNum < 1 || gNum > 6)) return null;
+                  if (selectedStage === 'middle' && (gNum < 7 || gNum > 9)) return null;
+                  if (selectedStage === 'high' && (gNum < 10 || gNum > 12)) return null;
 
-                const isSelected = selectedGrade === gNum.toString();
-                const courseCount = availableGradesMap.get(gNum) || 0;
-                const isDisabled = courseCount === 0;
+                  const courseCount = availableGradesMap.get(gNum) || 0;
+                  const label = `${formatGrade(gNum)} ${courseCount > 0 ? `(${courseCount})` : ''}`;
 
-                return (
-                  <button
-                    key={gNum}
-                    disabled={isDisabled}
-                    onClick={() => setSelectedGrade(gNum.toString())}
-                    className={`min-h-[44px] py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition-all border text-center flex items-center justify-center gap-1 ${
-                      isSelected
-                        ? 'bg-sky-500/20 border-sky-400 text-sky-300 font-black shadow-md'
-                        : isDisabled
-                        ? 'bg-slate-950/20 border-white/5 text-slate-600 cursor-not-allowed opacity-40'
-                        : 'bg-slate-950/40 border-white/5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 active:bg-slate-700'
-                    }`}
-                  >
-                    <span>{shortGradeLabel(gNum)}</span>
-                    {courseCount > 0 && (
-                      <span className={`text-[10px] px-1.5 rounded-full font-black ${isSelected ? 'bg-sky-400 text-slate-950' : 'bg-slate-800 text-slate-400'}`}>
-                        {courseCount}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+                  return (
+                    <option key={gNum} value={gNum} disabled={courseCount === 0}>
+                      {label}
+                    </option>
+                  );
+                })}
+              </select>
             </div>
           </div>
 

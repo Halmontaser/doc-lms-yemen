@@ -536,13 +536,13 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
     const loadHtml = async () => {
       const candidates: string[] = [];
 
-      // 1. Priority: Local static courses HTML files (from public/courses)
+      // 1. Priority: Production LMS Yemen courses HTML files
       if (data?.subject_code) {
         const u = cleanUnitCode(data.unit_code || data.unit_id);
         const l = cleanLessonCode(data.lesson_code || data.lesson_id);
-        candidates.push(`/courses/${data.subject_code}/${data.subject_code}_${u}${l}.html`);
+        candidates.push(`https://lms-yemen.com/courses/${data.subject_code}/${data.subject_code}_${u}${l}.html`);
         if (data.htmlfolder) {
-          candidates.push(`/courses/${data.htmlfolder}/${data.htmlfolder}_${u}${l}.html`);
+          candidates.push(`https://lms-yemen.com/courses/${data.htmlfolder}/${data.htmlfolder}_${u}${l}.html`);
         }
       }
 
@@ -569,8 +569,8 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
 
       for (const url of candidates) {
         try {
-          const isLocal = url.startsWith('/courses/');
-          const fetchUrl = (url.startsWith('http://') || url.startsWith('https://'))
+          const isLocal = url.startsWith('/courses/') || url.startsWith('https://lms-yemen.com/courses/');
+          const fetchUrl = (url.startsWith('http://') || url.startsWith('https://')) && !url.startsWith('https://lms-yemen.com/courses/')
             ? `/api/proxy?url=${encodeURIComponent(url)}`
             : url;
 
