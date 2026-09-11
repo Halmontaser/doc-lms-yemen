@@ -3367,8 +3367,10 @@ app.get('/api/search/activity-types', authenticateUser, async (req: any, res: an
   }
 });
 
-import { addLegacyEndpoints } from './_lib/legacy_endpoints';
-addLegacyEndpoints(app);
+// Legacy endpoints — loaded defensively so a missing module can't crash the whole serverless function
+import('./_lib/legacy_endpoints')
+  .then(({ addLegacyEndpoints }) => addLegacyEndpoints(app))
+  .catch((e: any) => console.warn('Legacy endpoints skipped (module missing):', e?.message));
 
 // Cloudflare R2 Endpoints
 app.post('/api/r2/upload-url', authenticateUser, async (req: any, res: any) => {
