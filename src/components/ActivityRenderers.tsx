@@ -10,7 +10,7 @@ import {
   generatePrintedPagesUrl, generateHtmlUrl, generateClassroomUrl,
   generateImageUrl, generatePageImageUrl, getHtmlUrlCandidates, getPageImageCandidates, cleanUnitCode, cleanLessonCode
 } from '../lib/utils';
-import { OpenMAICClassroom } from './OpenMAICClassroom';
+import { ClassroomIframeViewer } from './ClassroomIframeViewer';
 import { supabase } from '../lib/supabase';
 
 export function EmptyState({ icon: Icon, message, color = "text-slate-400" }: { icon: any; message: string; color?: string }) {
@@ -841,7 +841,7 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
           </div>
         )}
       </div>
-      <OpenMAICClassroom key={id || url} classroomUrl={url} classroomId={id} dataContext={data} />
+      <ClassroomIframeViewer key={id || url} classroomUrl={url} classroomId={id} data={data} customBuckets={customBuckets} />
     </div>
   );
 }
