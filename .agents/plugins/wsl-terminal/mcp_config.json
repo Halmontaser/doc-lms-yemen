@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "wsl-bash": {
+      "command": "wsl.exe",
+      "args": [
+        "--cd",
+        "~/projects/lms-test",
+        "--",
+        "npx",
+        "-y",
+        "@modelcontextprotocol/server-bash"
+      ]
+    }
+  }
+}

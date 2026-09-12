@@ -2361,7 +2361,7 @@ app.get("/api/courses-full/:slug", authenticateUser, async (req, res) => {
     if (isUUID) {
       query = query.or(`slug.eq.${slug},id.eq.${slug}`);
     } else {
-      query = query.eq('slug', slug);
+      query = query.or(`slug.eq.${slug},metadata->>htmlfolder.eq.${slug}`);
     }
     
     let { data: course, error: courseError } = await query.single();
@@ -2444,7 +2444,7 @@ app.get("/api/course-v2/:slug/structure", async (req: any, res: any) => {
     const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
     let query = getSupabaseAdmin().from('courses').select('id, title, subject, slug, is_global, img_url, metadata');
     if (isUUID) query = query.or(`slug.eq.${slug},id.eq.${slug}`);
-    else query = query.eq('slug', slug);
+    else query = query.or(`slug.eq.${slug},metadata->>htmlfolder.eq.${slug}`);
 
     let { data: course } = await query.single();
     if (!course) {

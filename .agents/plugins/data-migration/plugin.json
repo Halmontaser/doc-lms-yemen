@@ -1,0 +1,4 @@
+{
+  "name": "Data Migration",
+  "description": "Plugin containing scripts and rules for migrating legacy data (like CSVs) into the database."
+}

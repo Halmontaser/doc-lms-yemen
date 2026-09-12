@@ -110,12 +110,27 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
       const candidates: string[] = [];
 
       // 1. Priority: Local static courses HTML files (from public/courses)
-      if (data?.subject_code) {
+      const courseFolder = data?.course_slug || data?.subject_code;
+      if (courseFolder) {
         const u = cleanUnitCode(data.unit_code || data.unit_id);
         const l = cleanLessonCode(data.lesson_code || data.lesson_id);
-        candidates.push(`/courses/${data.subject_code}/${data.subject_code}_${u}${l}.html`);
-        if (data.htmlfolder) {
-          candidates.push(`/courses/${data.htmlfolder}/${data.htmlfolder}_${u}${l}.html`);
+        
+        let altFolder = courseFolder;
+        if (courseFolder.startsWith('nhw')) altFolder = courseFolder.replace('nhw', 'nahw');
+        if (courseFolder.startsWith('ar') && !courseFolder.startsWith('ara') && !courseFolder.startsWith('art')) altFolder = courseFolder.replace('ar', 'ara');
+        if (courseFolder.startsWith('hst')) altFolder = courseFolder.replace('hst', 'hist');
+        
+        const folders = [...new Set([courseFolder, altFolder])];
+        if (data.htmlfolder) folders.push(data.htmlfolder);
+        
+        for (const f of folders) {
+          const uStripped = u.replace('u', '');
+          const lStripped = l.replace('l', '');
+          
+          candidates.push(`/courses/${f}/${f}_u${uStripped}l${lStripped}-lesson.html`);
+          candidates.push(`/courses/${f}/${f}_${uStripped}${lStripped}-lesson.html`);
+          candidates.push(`/courses/${f}/${f}_u${uStripped}l${lStripped}.html`);
+          candidates.push(`/courses/${f}/${f}_${uStripped}${lStripped}.html`);
         }
       }
 
@@ -133,9 +148,11 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
           candidates.push(`${worker}/api/lesson-html?subject=${data.subject_code}&unit=${u}&lesson=${l}&lesson_title=${encodeURIComponent(data.lesson_name || '')}`);
         }
         candidates.push(`/api/content-html?subject=${data.subject_code}&unit=${u}&lesson=${l}`);
+        candidates.push(`/api/html/${data.subject_code}/${data.subject_code}_${u}${l}-lesson.html`);
         candidates.push(`/api/html/${data.subject_code}/${data.subject_code}_${u}${l}.html`);
         candidates.push(`/api/html-by-id?subject=${data.subject_code}&unit=${data.unit_code || u}&lesson=${data.lesson_code || l}`);
         if (data.htmlfolder) {
+          candidates.push(`/api/html/${data.htmlfolder}/${data.htmlfolder}_${u}${l}-lesson.html`);
           candidates.push(`/api/html/${data.htmlfolder}/${data.htmlfolder}_${u}${l}.html`);
         }
       }
@@ -147,8 +164,15 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
             ? `/api/proxy?url=${encodeURIComponent(url)}`
             : url;
 
-          const res = await fetch(fetchUrl, { method: isLocal ? 'HEAD' : 'GET' });
+          const res = await fetch(fetchUrl, { method: 'GET' });
           if (res.ok) {
+            let html = await res.text();
+            
+            // Prevent Vite/SPA fallback (index.html) from being recognized as valid HTML content
+            if (isLocal && (html.includes('<div id="root"></div>') || html.includes('id="splash-preloader"'))) {
+              continue;
+            }
+
             if (isLocal) {
               if (isMounted) {
                 setResolvedUrl(url);
@@ -156,7 +180,6 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
                 return;
               }
             } else {
-              let html = await res.text();
               if (html && html.trim().length > 0 && !html.includes('404 Not Found') && !html.includes('Error')) {
                 // Inject base tag so relative assets resolve natively
                 const publicBaseUrl = url.substring(0, url.lastIndexOf('/') + 1);
@@ -267,11 +290,10 @@ export function HtmlViewer({ data, customBuckets = {}, mode = 'file' }: { data: 
           <iframe
             key={iframeKey}
             srcDoc={htmlContent || undefined}
-            src={!htmlContent ? targetDirectUrl : undefined}
+            src={!htmlContent ? (resolvedUrl || targetDirectUrl || undefined) : undefined}
             onLoad={() => setLoading(false)}
             style={{ transform: `scale(${zoom / 100})`, transformOrigin: 'top center', width: `${100 / (zoom / 100)}%`, height: `${100 / (zoom / 100)}%` }}
             className="w-full h-full border-0 absolute top-0 left-0"
-            allowFullScreen
             title="Interactive HTML Content"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           />

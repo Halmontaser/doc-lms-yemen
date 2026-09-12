@@ -5,7 +5,7 @@ import {
   BookOpen, MonitorPlay, Layers, HelpCircle, X, FileText, Loader2, Video,
   Gamepad2, Presentation, PenTool, Users, ClipboardCheck, Beaker, Monitor,
   Eye, Sparkles, Navigation, Brain, Flame, Trophy, User, Shield, Rocket,
-  GraduationCap, Lightbulb, Compass, Award, Star, Wand2, Dices, Cpu, MessageSquareQuote
+  GraduationCap, Lightbulb, Compass, Award, Star, Wand2, Dices, Cpu, MessageSquare, MessageSquareQuote
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
@@ -17,15 +17,18 @@ import {
 } from './ActivityRenderers';
 import { NoteSection } from './NoteSection';
 import { LMSQuizEmbed } from './LMSQuizEmbed';
+import { cleanUnitCode, cleanLessonCode } from '../lib/utils';
 
 export interface LessonActivityData {
   id?: string;
   lesson_code: string;
   lesson_name: string;
+  lesson_id?: string;
   subject_code?: string;
   subject_name?: string;
   course_slug?: string;
   unit_code?: string;
+  unit_id?: string;
   unit_name?: string;
   start_page?: number;
   end_page?: number;
@@ -81,6 +84,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
   const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isAdaptiveMode, setIsAdaptiveMode] = useState(true);
+  const [isNotesSidebarOpen, setIsNotesSidebarOpen] = useState(false);
 
   useEffect(() => {
     setIsLoaded(true);
@@ -123,9 +127,62 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
     return { label: '🌱 البداية المشوقة', color: 'text-slate-400' };
   };
 
-  // Activity availability (determined directly from metadata to eliminate redundant downloads and latency)
+  const [hasHtml, setHasHtml] = useState(false);
+
+  useEffect(() => {
+    const checkHtml = async () => {
+      if (data?.lesson_html || data?.htmlfolder || data?.html_file_enabled || data?.html_view_enabled) {
+        setHasHtml(true);
+        return;
+      }
+      
+      const courseFolder = data?.course_slug || data?.subject_code;
+      if (courseFolder) {
+        const u = cleanUnitCode(data?.unit_code || data?.unit_id);
+        const l = cleanLessonCode(data?.lesson_code || data?.lesson_id);
+        
+        const uStripped = u.replace('u', '');
+        const lStripped = l.replace('l', '');
+
+        let altFolder = courseFolder;
+        if (courseFolder.startsWith('nhw')) altFolder = courseFolder.replace('nhw', 'nahw');
+        if (courseFolder.startsWith('ar') && !courseFolder.startsWith('ara') && !courseFolder.startsWith('art')) altFolder = courseFolder.replace('ar', 'ara');
+        if (courseFolder.startsWith('hst')) altFolder = courseFolder.replace('hst', 'hist');
+
+        const folders = [...new Set([courseFolder, altFolder])];
+        if (data.htmlfolder) folders.push(data.htmlfolder);
+        
+        const candidates = [];
+        for (const f of folders) {
+          candidates.push(`/courses/${f}/${f}_u${uStripped}l${lStripped}-lesson.html`);
+          candidates.push(`/courses/${f}/${f}_${uStripped}${lStripped}-lesson.html`);
+          candidates.push(`/courses/${f}/${f}_u${uStripped}l${lStripped}.html`);
+          candidates.push(`/courses/${f}/${f}_${uStripped}${lStripped}.html`);
+        }
+
+        for (const url of candidates) {
+          try {
+            const res = await fetch(url, { method: 'GET' });
+            if (res.ok) {
+              const text = await res.text();
+              // Prevent Vite/SPA fallback (index.html) from falsely signaling that a missing file exists
+              if (!text.includes('<div id="root"></div>') && !text.includes('id="splash-preloader"')) {
+                setHasHtml(true);
+                return;
+              }
+            }
+          } catch (e) {
+            // ignore
+          }
+        }
+      }
+      setHasHtml(false);
+    };
+    
+    checkHtml();
+  }, [data]);
+
   const hasPrinted = !!((data?.start_page && data?.end_page) || (data?.subject_code && data?.unit_code && data?.lesson_code));
-  const hasHtml = !!(data?.lesson_html || data?.htmlfolder || data?.html_file_enabled || data?.html_view_enabled || (data?.subject_code && data?.unit_code && data?.lesson_code));
   const hasVideos = !!(data?.youtube_resources && data.youtube_resources.length > 0);
   const hasGeneratedVideo = !!data?.generated_video;
   const hasSlides = !!(data?.slides && data.slides.length > 0);
@@ -277,6 +334,17 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
           )}
 
           <div className="flex items-center gap-3">
+            <button 
+              onClick={() => setIsNotesSidebarOpen(true)} 
+              className="flex items-center gap-2 bg-emerald-500/10 hover:bg-emerald-500/20 px-3.5 py-2 rounded-2xl border border-emerald-500/30 cursor-pointer shadow-md transition-all text-emerald-400 hover:text-emerald-300 active:scale-95 group"
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+              </span>
+              <MessageSquare size={16} className="group-hover:scale-110 transition-transform" />
+              <span className="text-xs font-black hidden sm:inline">النقاشات والملاحظات</span>
+            </button>
             <div className="flex bg-slate-950 p-1 rounded-2xl border border-white/10 shadow-inner">
               <button onClick={() => setUserRole('student')} className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1 ${userRole === 'student' ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md' : 'text-slate-400 hover:text-white'}`}>
                 <User size={13} />
@@ -296,6 +364,30 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
             </div>
           </div>
         </div>
+
+        {/* Notes Sidebar / Mobile Bottom Sheet Overlay */}
+        <AnimatePresence>
+          {isNotesSidebarOpen && (
+            <>
+              <motion.div 
+                initial={{ opacity: 0 }} 
+                animate={{ opacity: 1 }} 
+                exit={{ opacity: 0 }} 
+                onClick={() => setIsNotesSidebarOpen(false)} 
+                className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[200]" 
+              />
+              <motion.div 
+                initial={{ opacity: 0, y: 50 }} 
+                animate={{ opacity: 1, y: 0 }} 
+                exit={{ opacity: 0, y: 50 }} 
+                transition={{ type: "spring", damping: 28, stiffness: 280 }}
+                className="fixed bottom-0 left-0 right-0 sm:top-0 sm:right-0 sm:left-auto sm:bottom-auto h-[90dvh] sm:h-full w-full sm:w-[460px] bg-slate-950 border-t sm:border-t-0 sm:border-l border-white/10 rounded-t-[2.2rem] sm:rounded-none shadow-2xl z-[210] flex flex-col overflow-hidden"
+              >
+                <NoteSection targetId={data.id || data.lesson_code} targetType="lesson" onClose={() => setIsNotesSidebarOpen(false)} inSidebar={true} />
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
 
         {/* Phases Navigator Tabs (Steps) */}
         <div className="flex overflow-x-auto gap-2 sm:gap-4 pb-2 pt-1 justify-start sm:justify-center no-scrollbar px-1">
@@ -406,13 +498,25 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
           })}
         </div>
 
-      {/* Lesson Notes Section - Clean view on mobile */}
-      {data?.lesson_code && (
-        <div className="hidden sm:block max-w-4xl mx-auto mt-6 sm:mt-8 bg-slate-900/60 border border-white/5 rounded-2xl sm:rounded-3xl p-4 sm:p-8 backdrop-blur-md shadow-2xl">
-          <NoteSection targetId={data.id || data.lesson_code} targetType="lesson" />
+        {/* Inline Discussion & Notes Section for Natural Scrolling */}
+        <div className="w-full mt-8 sm:mt-12 bg-slate-900/50 p-4 sm:p-7 rounded-2xl sm:rounded-3xl border border-white/10 shadow-xl backdrop-blur-xl">
+          <NoteSection targetId={data.id || data.lesson_code} targetType="lesson" inSidebar={false} />
         </div>
-      )}
       </div>
+
+      {/* Mobile Floating Action Button (FAB) for Instant Notes/Discussion Access */}
+      <button
+        onClick={() => setIsNotesSidebarOpen(true)}
+        className="sm:hidden fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-4 z-40 flex items-center gap-2 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 text-white px-3.5 py-2.5 rounded-full shadow-2xl shadow-emerald-950/90 border border-emerald-400/40 ring-2 ring-emerald-500/20 active:scale-90 transition-all backdrop-blur-md"
+        title="النقاشات والملاحظات"
+      >
+        <span className="relative flex h-2 w-2">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+        </span>
+        <MessageSquare size={16} />
+        <span className="text-xs font-black">النقاشات</span>
+      </button>
 
       {/* Full-screen Dialogue / Modal for Activity viewing */}
       {typeof document !== 'undefined' && createPortal(
@@ -426,7 +530,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                 transition={{ duration: 0.2 }}
                 className="w-full h-full max-w-none max-h-none rounded-none border-none bg-slate-900 shadow-2xl flex flex-col overflow-hidden relative"
               >
-                {/* Modal Topbar - Hidden for full printed / interactive views, and hidden on mobile for maximum space */}
+                {/* Modal Topbar */}
                 {!['printed', 'html_file', 'html_view', 'classrooms', 'simulations', 'engyup'].includes(activeActivity || '') ? (
                   <>
                     {/* Desktop Topbar */}
@@ -439,30 +543,58 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                           {currentPhase?.activities.find(a => a.id === activeActivity)?.label}
                         </h3>
                       </div>
+                      <div className="flex items-center gap-2.5">
+                        <button
+                          onClick={() => setIsNotesSidebarOpen(true)}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25 transition-all text-xs font-bold"
+                          title="النقاشات والملاحظات"
+                        >
+                          <MessageSquare size={15} />
+                          <span>النقاشات والملاحظات</span>
+                        </button>
+                        <button
+                          onClick={closeActivityModal}
+                          className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-colors active:scale-95"
+                        >
+                          <X size={18} />
+                        </button>
+                      </div>
+                    </div>
+                    {/* Mobile Floating Action Buttons inside Modal */}
+                    <div className="sm:hidden fixed top-3 left-4 z-[100] flex items-center gap-2">
                       <button
                         onClick={closeActivityModal}
-                        className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-colors active:scale-95"
+                        className="w-10 h-10 rounded-full bg-slate-900/90 border border-slate-700/80 hover:bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center shadow-2xl transition-all active:scale-95"
+                        title="إغلاق"
                       >
-                        <X size={18} />
+                        <X size={20} />
+                      </button>
+                      <button
+                        onClick={() => setIsNotesSidebarOpen(true)}
+                        className="w-10 h-10 rounded-full bg-slate-900/90 border border-emerald-500/40 text-emerald-400 hover:text-emerald-300 flex items-center justify-center shadow-2xl transition-all active:scale-95"
+                        title="النقاشات والملاحظات"
+                      >
+                        <MessageSquare size={18} />
                       </button>
                     </div>
-                    {/* Mobile Floating Close Button */}
+                  </>
+                ) : (
+                  <div className="fixed top-3 left-4 z-[100] flex items-center gap-2">
                     <button
                       onClick={closeActivityModal}
-                      className="sm:hidden fixed top-3 left-4 z-[100] w-10 h-10 rounded-full bg-slate-900/90 border border-slate-700/80 hover:bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center shadow-2xl transition-all active:scale-95"
+                      className="w-10 h-10 rounded-full bg-slate-900/90 border border-slate-700/80 hover:bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center shadow-2xl transition-all active:scale-95"
                       title="إغلاق"
                     >
                       <X size={20} />
                     </button>
-                  </>
-                ) : (
-                  <button
-                    onClick={closeActivityModal}
-                    className="fixed top-3 left-4 z-[100] w-10 h-10 rounded-full bg-slate-900/90 border border-slate-700/80 hover:bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center shadow-2xl transition-all active:scale-95"
-                    title="إغلاق"
-                  >
-                    <X size={20} />
-                  </button>
+                    <button
+                      onClick={() => setIsNotesSidebarOpen(true)}
+                      className="w-10 h-10 rounded-full bg-slate-900/90 border border-emerald-500/40 text-emerald-400 hover:text-emerald-300 flex items-center justify-center shadow-2xl transition-all active:scale-95"
+                      title="النقاشات والملاحظات"
+                    >
+                      <MessageSquare size={18} />
+                    </button>
+                  </div>
                 )}
 
                 {/* Modal Body */}

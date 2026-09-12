@@ -8,6 +8,7 @@ import { StudentOnboarding } from './components/StudentOnboarding';
 import { GamificationOverlay } from './components/GamificationOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DemoQuiz } from './components/DemoQuiz';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { useState, useEffect } from 'react';
 
 /** Remove the inline HTML splash preloader once React has taken over */
@@ -109,6 +110,7 @@ export default function App() {
           <AppProvider>
             <AppContent />
             <GamificationOverlay />
+            <OfflineIndicator />
           </AppProvider>
         </AuthProvider>
       </BrowserRouter>

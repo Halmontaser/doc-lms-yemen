@@ -1,0 +1,4 @@
+{
+  "name": "WSL Terminal",
+  "description": "An MCP server that allows the agent to run commands inside WSL"
+}

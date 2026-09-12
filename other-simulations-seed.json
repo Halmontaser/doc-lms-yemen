@@ -1,0 +1,44 @@
+[
+  {
+    "sim_key": "geogebra:pythagorean",
+    "title": "نظرية فيثاغورس (Pythagorean Theorem)",
+    "description": "توضيح تفاعلي لنظرية فيثاغورس",
+    "url": "https://www.geogebra.org/material/iframe/id/szH8KjV2/width/800/height/600/border/888888/sfsb/true/smb/false/stb/false/stbh/false/ai/false/asb/false/sri/true/rc/false/ld/false/sdz/true/ctl/false",
+    "subject": "math"
+  },
+  {
+    "sim_key": "geogebra:calculus-derivative",
+    "title": "مفهوم المشتقة (Concept of Derivative)",
+    "description": "استكشاف تفاعلي لمفهوم المشتقة والميل",
+    "url": "https://www.geogebra.org/material/iframe/id/T3VvkUjE/width/800/height/600/border/888888/sfsb/true/smb/false/stb/false/stbh/false/ai/false/asb/false/sri/true/rc/false/ld/false/sdz/true/ctl/false",
+    "subject": "math"
+  },
+  {
+    "sim_key": "geogebra:sine-cosine",
+    "title": "دائرة الوحدة والدوال المثلثية (Unit Circle)",
+    "description": "توضيح دوال الجيب وجيب التمام على دائرة الوحدة",
+    "url": "https://www.geogebra.org/material/iframe/id/R6xNnx9K/width/800/height/600/border/888888/sfsb/true/smb/false/stb/false/stbh/false/ai/false/asb/false/sri/true/rc/false/ld/false/sdz/true/ctl/false",
+    "subject": "math"
+  },
+  {
+    "sim_key": "ophysics:kinematics",
+    "title": "الحركة في بعد واحد (1D Kinematics)",
+    "description": "محاكاة تفاعلية لحركة الأجسام (OPhysics)",
+    "url": "https://ophysics.com/k1.html",
+    "subject": "physics"
+  },
+  {
+    "sim_key": "ophysics:optics-lenses",
+    "title": "العدسات والمرايا (Lenses and Mirrors)",
+    "description": "تكون الصور في العدسات والمرايا (OPhysics)",
+    "url": "https://ophysics.com/l12.html",
+    "subject": "physics"
+  },
+  {
+    "sim_key": "chemcollective:acid-base",
+    "title": "معمل الكيمياء الافتراضي: الأحماض والقواعد",
+    "description": "معمل افتراضي شامل لتجارب الأحماض والقواعد (ChemCollective)",
+    "url": "http://chemcollective.org/vlab/85",
+    "subject": "chemistry"
+  }
+]
