@@ -98,14 +98,14 @@ export async function fetchCourseStructure(courseSlug: string): Promise<CourseSt
     .from('courses')
     .select('id, title, subject, slug, is_global, img_url, metadata')
     .eq('slug', courseSlug)
-    .maybeSingle();
+    .limit(1).maybeSingle();
 
   if (!c) {
     const { data: cAlt } = await supabase
       .from('courses')
       .select('id, title, subject, slug, is_global, img_url, metadata')
       .ilike('slug', courseSlug)
-      .maybeSingle();
+      .limit(1).maybeSingle();
     c = cAlt;
   }
 
@@ -113,8 +113,8 @@ export async function fetchCourseStructure(courseSlug: string): Promise<CourseSt
     const { data: cById } = await supabase
       .from('courses')
       .select('id, title, subject, slug, is_global, img_url, metadata')
-      .eq('id', courseSlug)
-      .maybeSingle();
+      .eq('id', /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(courseSlug) ? courseSlug : '00000000-0000-0000-0000-000000000000')
+      .limit(1).maybeSingle();
     c = cById;
   }
 
@@ -330,7 +330,7 @@ export async function fetchLessonData(
     query = query.or(`slug.eq.${lessonId},id.eq.${lessonId}`);
   }
 
-  const { data: lesson, error } = await query.maybeSingle();
+  const { data: lesson, error } = await query.limit(1).maybeSingle();
 
   if (error || !lesson) {
     console.warn(`Lesson ${lessonId} not found in DB, using fallback structure`);

@@ -180,7 +180,7 @@ export default defineConfig(({mode}) => {
       'process.env.VITE_R2_IMAGE_BUCKET_URL': JSON.stringify(env.VITE_R2_IMAGE_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev'),
       'process.env.VITE_R2_HTML_BUCKET_URL': JSON.stringify(env.VITE_R2_HTML_BUCKET_URL || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev'),
       'process.env.VITE_WORKER_URL': JSON.stringify(env.VITE_WORKER_URL || 'https://lesson-viewer.abduh-merzah.workers.dev'),
-      'process.env.VITE_CLOUDFLARE_PAGES_URL': JSON.stringify(env.VITE_CLOUDFLARE_PAGES_URL || 'https://courseviewer-cf-pages.pages.dev'),
+      'process.env.VITE_CLOUDFLARE_PAGES_URL': JSON.stringify(env.VITE_CLOUDFLARE_PAGES_URL || 'https://courseviewer.lms-yemen.com'),
       'window.VITE_R2_PUBLIC_URL': JSON.stringify(env.VITE_R2_PUBLIC_URL || env.R2_PUBLIC_URL || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev'),
     },
     resolve: {
@@ -229,6 +229,10 @@ export default defineConfig(({mode}) => {
       hmr: process.env.DISABLE_HMR !== 'true',
       allowedHosts: process.env.VITE_ALLOWED_HOST ? [process.env.VITE_ALLOWED_HOST] : undefined,
       proxy: {
+        '/api/course-v2': {
+          target: 'http://localhost:3000',
+          changeOrigin: true,
+        },
         '/api/courses2': {
           target: 'http://localhost:5173',
           changeOrigin: true,

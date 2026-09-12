@@ -427,7 +427,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                 className="w-full h-full max-w-none max-h-none rounded-none border-none bg-slate-900 shadow-2xl flex flex-col overflow-hidden relative"
               >
                 {/* Modal Topbar - Hidden for full printed / interactive views, and hidden on mobile for maximum space */}
-                {!['printed', 'html_file', 'html_view', 'classrooms', 'simulations'].includes(activeActivity || '') ? (
+                {!['printed', 'html_file', 'html_view', 'classrooms', 'simulations', 'engyup'].includes(activeActivity || '') ? (
                   <>
                     {/* Desktop Topbar */}
                     <div className="hidden sm:flex h-14 bg-slate-950/80 px-4 sm:px-6 border-b border-white/10 items-center justify-between shrink-0">

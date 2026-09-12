@@ -67,14 +67,14 @@ import { GDriveAssetSync } from '../components/GDriveAssetSync';
 import { SimulatorLab } from '../components/SimulatorLab';
 import { StudyParty } from '../components/StudyParty';
 import { TeacherDashboard } from '../components/TeacherDashboard';
-import { ClassroomIframeViewer } from '../components/ClassroomIframeViewer';
+import { ClassroomViewer } from '../components/ActivityRenderers';
 import { useParams } from 'react-router-dom';
 
 const ClassroomTest: React.FC = () => {
   const { id } = useParams();
   return (
     <div className="p-4 md:p-8 max-w-6xl mx-auto w-full min-h-[calc(100vh-140px)]">
-      <ClassroomIframeViewer classroomId={id} />
+      <ClassroomViewer data={{ classroom_id: id }} />
     </div>
   );
 };

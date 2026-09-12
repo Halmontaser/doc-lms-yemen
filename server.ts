@@ -2391,7 +2391,7 @@ async function startServer() {
         query = query.eq('slug', slug);
       }
       
-      let { data: course, error: courseError } = await query.single();
+      let { data: course, error: courseError } = await query.limit(1).maybeSingle();
 
       // If not found in courses, check if it's a subcourse ID or slug
       if (!course) {
@@ -2402,7 +2402,7 @@ async function startServer() {
           scQuery = scQuery.eq('slug', slug);
         }
         
-        const { data: subCourse } = await scQuery.maybeSingle();
+        const { data: subCourse } = await scQuery.limit(1).maybeSingle();
         
         if (subCourse) {
           const { data: parentCourse } = await supabaseAdmin
@@ -2472,14 +2472,14 @@ async function startServer() {
       let query = supabaseAdmin.from('courses').select('*');
       if (isUUID) query = query.or(`slug.eq.${slug},id.eq.${slug}`);
       else query = query.eq('slug', slug);
-      let { data: course } = await query.single();
+      let { data: course } = await query.limit(1).maybeSingle();
       if (!course) {
         const scQuery = isUUID
           ? supabaseAdmin.from('sub_courses').select('course_id').or(`slug.eq.${slug},id.eq.${slug}`)
           : supabaseAdmin.from('sub_courses').select('course_id').eq('slug', slug);
-        const { data: sc } = await scQuery.maybeSingle();
+        const { data: sc } = await scQuery.limit(1).maybeSingle();
         if (sc) {
-          const { data: pc } = await supabaseAdmin.from('courses').select('*').eq('id', sc.course_id).single();
+          const { data: pc } = await supabaseAdmin.from('courses').select('*').eq('id', sc.course_id).limit(1).maybeSingle();
           course = pc;
         }
       }
@@ -2514,14 +2514,14 @@ async function startServer() {
       if (isUUID) query = query.or(`slug.eq.${slug},id.eq.${slug}`);
       else query = query.eq('slug', slug);
 
-      let { data: course } = await query.single();
+      let { data: course } = await query.limit(1).maybeSingle();
       if (!course) {
         const scQuery = isUUID
           ? supabaseAdmin.from('sub_courses').select('course_id').or(`slug.eq.${slug},id.eq.${slug}`)
           : supabaseAdmin.from('sub_courses').select('course_id').eq('slug', slug);
-        const { data: sc } = await scQuery.maybeSingle();
+        const { data: sc } = await scQuery.limit(1).maybeSingle();
         if (sc) {
-          const { data: pc } = await supabaseAdmin.from('courses').select('id, title, subject, slug, is_global, img_url, metadata').eq('id', sc.course_id).single();
+          const { data: pc } = await supabaseAdmin.from('courses').select('id, title, subject, slug, is_global, img_url, metadata').eq('id', sc.course_id).limit(1).maybeSingle();
           course = pc;
         }
       }

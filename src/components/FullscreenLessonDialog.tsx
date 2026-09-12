@@ -3,7 +3,6 @@ import { X, Maximize2, Minimize2, CheckCircle, Loader2, ExternalLink } from 'luc
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { resolveUrl, proxyR2Url } from '../lib/r2';
-import { ClassroomIframeViewer } from './ClassroomIframeViewer';
 
 interface FullscreenLessonDialogProps {
   open: boolean;
@@ -147,7 +146,7 @@ export const FullscreenLessonDialog: React.FC<FullscreenLessonDialogProps> = ({
             {/* Content: Classroom or Content Iframe */}
             <div className="flex-1 bg-slate-950 relative overflow-y-auto">
               {classroomUrl ? (
-                <ClassroomIframeViewer classroomUrl={classroomUrl} />
+                <iframe src={classroomUrl} className="w-full h-full border-0" allowFullScreen allow="autoplay; encrypted-media; fullscreen; microphone; camera" />
               ) : url ? (
                 <iframe
                   src={proxyR2Url(url)}
