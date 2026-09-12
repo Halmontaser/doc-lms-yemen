@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.lmsyemen.app",
+        "sha256_cert_fingerprints": ["61:06:8A:C1:2B:83:F1:48:AB:13:9F:B7:D8:CA:03:E4:63:D0:71:67:1A:23:ED:56:DB:7B:BA:3C:0C:7A:65:E9"]
+      }
+    }]
