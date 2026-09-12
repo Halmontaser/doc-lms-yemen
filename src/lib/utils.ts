@@ -419,8 +419,8 @@ export function generateClassroomUrl(classroomItem: any, data: any, customBaseUr
   return "";
 }
 
-// Fallback base URL for the Cloudflare Pages app (Local Dev)
-export const CLOUDFLARE_PAGES_BASE = 'http://localhost:5173';
+// Cloudflare Pages base URL — resolved from env with production fallback.
+export const CLOUDFLARE_PAGES_BASE = getEnvVar('VITE_CLOUDFLARE_PAGES_URL', 'https://courseviewer.lms-yemen.com');
 
 // Generate URL for Cloudflare Pages Classroom Player (Public & Clean)
 export function generateCloudflareClassroomUrl(
@@ -434,12 +434,26 @@ export function generateCloudflareClassroomUrl(
     ? classroomItem
     : (classroomItem?.classroom_id || classroomItem?.id || data?.classroom_id);
 
-  if (!data?.subject_code) return classId ? `${base}/classroom?id=${encodeURIComponent(classId)}` : '';
-  const unit = cleanUnitCode(data.unit_code || data.unit_id);
-  const lesson = cleanLessonCode(data.lesson_code || data.lesson_id);
+  let subject = data?.subject_code || data?.course_slug || data?.course;
+  if (subject && typeof subject === 'string') {
+    subject = subject.replace(/^en(\d+)p/, 'eng$1p');
+    subject = subject.replace(/^EN(\d+)P/, 'ENG$1P');
+  }
+  
+  if (!subject) return classId ? `${base}/classroom?id=${encodeURIComponent(classId)}` : '';
+  
+  let rawUnit = data?.unit_code || data?.unit_id;
+  if (!rawUnit && (data?.lesson_code || data?.lesson_id)) {
+    const m = String(data?.lesson_code || data?.lesson_id).match(/u(\d+)/i);
+    if (m) rawUnit = `u${m[1]}`;
+  }
+  
+  const unit = cleanUnitCode(rawUnit);
+  const lesson = cleanLessonCode(data?.lesson_code || data?.lesson_id);
   const tokenQuery = token ? `&token=${encodeURIComponent(token)}` : '';
   const idQuery = classId ? `&id=${encodeURIComponent(classId)}` : '';
-  return `${base}/classroom?subject=${encodeURIComponent(data.subject_code)}&unit=${encodeURIComponent(unit)}&lesson=${encodeURIComponent(lesson)}${idQuery}${tokenQuery}`;
+  
+  return `${base}/classroom?subject=${encodeURIComponent(subject)}&unit=${encodeURIComponent(unit)}&lesson=${encodeURIComponent(lesson)}${idQuery}${tokenQuery}`;
 }
 
 
