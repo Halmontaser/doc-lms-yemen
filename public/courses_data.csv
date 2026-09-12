@@ -36,12 +36,12 @@ chm12p1_final.json,"الكيمياء","الكيمياء",chm12p1,,No,12,0,9,61,Y
 comp10p1_final.json,"الحاسوب","الحاسوب",comp10p1,,No,10,1,5,27,Yes,No,Yes,Yes,Yes,No,No,
 comp11p1_final.json,"الحاسوب","الحاسوب",comp11p1,,No,11,1,5,28,Yes,No,Yes,Yes,Yes,No,Yes,
 eco11p1_final.json,"الاقتصاد","الاقتصاد",eco11p1,,No,11,1,5,14,Yes,No,Yes,Yes,Yes,No,No,
-en10p1_final.json,"EN10P1","EN10P1",en10p1,,No,10,1,7,112,Yes,No,No,Yes,Yes,Yes,Yes,
-en11p1_final.json,"EN11P1","EN11P1",en11p1,,No,11,1,6,75,Yes,No,No,Yes,Yes,Yes,Yes,
-en12p1_final.json,"EN12P1","EN12P1",en12p1,,No,12,1,6,77,Yes,No,No,Yes,Yes,Yes,Yes,
-en7p1_final.json,"EN7P1","EN7P1",en7p1,,No,7,1,8,123,Yes,No,No,Yes,Yes,Yes,Yes,placeholder
-en8p1_final.json,"EN8P1","EN8P1",en8p1,,No,8,1,7,114,Yes,No,No,Yes,Yes,No,Yes,
-en9p1_final.json,"EN9P1","EN9P1",en9p1,,No,9,1,8,126,Yes,No,No,Yes,Yes,No,Yes,
+eng10p1_final.json,"ENG10P1","ENG10P1",eng10p1,,No,10,1,7,112,Yes,No,No,Yes,Yes,Yes,Yes,
+eng11p1_final.json,"ENG11P1","ENG11P1",eng11p1,,No,11,1,6,75,Yes,No,No,Yes,Yes,Yes,Yes,
+eng12p1_final.json,"ENG12P1","ENG12P1",eng12p1,,No,12,1,6,77,Yes,No,No,Yes,Yes,Yes,Yes,
+eng7p1_final.json,"ENG7P1","ENG7P1",eng7p1,,No,7,1,8,123,Yes,No,No,Yes,Yes,Yes,Yes,placeholder
+eng8p1_final.json,"ENG8P1","ENG8P1",eng8p1,,No,8,1,7,114,Yes,No,No,Yes,Yes,No,Yes,
+eng9p1_final.json,"ENG9P1","ENG9P1",eng9p1,,No,9,1,8,126,Yes,No,No,Yes,Yes,No,Yes,
 geo10p1_final.json,"جغرافية الإنسان والبيئة","جغرافية الإنسان والبيئة",geo10p1,,No,10,0,6,29,Yes,No,Yes,Yes,Yes,Yes,No,geo10u1l1p8_3.jpeg
 geo11p1_final.json,"جغرافية","جغرافية",geo11p1,,No,11,1,6,32,Yes,No,Yes,Yes,Yes,Yes,No,
 geo12p1_final.json,"جغرافية العالم المعاصر","جغرافية العالم المعاصر",geo12p1,,No,12,1,6,17,Yes,No,Yes,Yes,Yes,Yes,No,

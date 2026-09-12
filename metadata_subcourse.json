@@ -18786,9 +18786,9 @@
     ],
     "slug": "sira10"
   },
-  "en7p1": {
+  "eng7p1": {
     "subject": "اللغة الإنجليزية",
-    "subject_code": "en7p1",
+    "subject_code": "eng7p1",
     "grade": 7,
     "term": 1,
     "part": 1,
@@ -41965,9 +41965,9 @@
       }
     ]
   },
-  "en8p1": {
+  "eng8p1": {
     "subject": "اللغة الإنجليزية",
-    "subject_code": "en8p1",
+    "subject_code": "eng8p1",
     "grade": 8,
     "term": 1,
     "part": 1,
@@ -59653,9 +59653,9 @@
       }
     ]
   },
-  "en9p1": {
+  "eng9p1": {
     "subject": "اللغة الإنجليزية",
-    "subject_code": "en9p1",
+    "subject_code": "eng9p1",
     "grade": 9,
     "term": 1,
     "part": 1,
@@ -79035,9 +79035,9 @@
       }
     ]
   },
-  "en10p1": {
+  "eng10p1": {
     "subject": "اللغة الإنجليزية",
-    "subject_code": "en10p1",
+    "subject_code": "eng10p1",
     "grade": 10,
     "term": 1,
     "part": 1,
@@ -106091,9 +106091,9 @@
       }
     ]
   },
-  "en11p1": {
+  "eng11p1": {
     "subject": "اللغة الإنجليزية",
-    "subject_code": "en11p1",
+    "subject_code": "eng11p1",
     "grade": 11,
     "term": 1,
     "part": 1,
@@ -126098,9 +126098,9 @@
       }
     ]
   },
-  "en12p1": {
+  "eng12p1": {
     "subject": "اللغة الإنجليزية",
-    "subject_code": "en12p1",
+    "subject_code": "eng12p1",
     "grade": 12,
     "term": 1,
     "part": 1,
