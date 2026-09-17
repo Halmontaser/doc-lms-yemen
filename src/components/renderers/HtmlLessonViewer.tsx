@@ -1,0 +1,148 @@
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  cleanUnitCode,
+  cleanLessonCode,
+  generateCloudflareHtmlViewerUrl,
+  CLOUDFLARE_PAGES_BASE,
+} from '../../lib/utils';
+import { Loader2, RefreshCw, Maximize2, Minimize2, Printer, ExternalLink, Cloud } from 'lucide-react';
+
+export interface HtmlLessonViewerProps {
+  data?: any;
+  customBuckets?: Record<string, string>;
+  mode?: 'file' | 'view';
+  onInteraction?: (action: string, detail: Record<string, unknown>) => void;
+}
+
+export function HtmlLessonViewer({
+  data,
+  customBuckets = {},
+  mode = 'view',
+  onInteraction,
+}: HtmlLessonViewerProps = {}) {
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [iframeKey, setIframeKey] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const s = data?.subject_code;
+  const pagesBase =
+    customBuckets.html ||
+    customBuckets.pages ||
+    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_CLOUDFLARE_PAGES_URL) ||
+    CLOUDFLARE_PAGES_BASE;
+
+  const targetUrl = generateCloudflareHtmlViewerUrl(data, pagesBase) || `${pagesBase}/html`;
+
+  // Track engagement
+  useEffect(() => {
+    if (onInteraction && data?.lesson_code) {
+      onInteraction('html_lesson_opened', {
+        lesson_code: data.lesson_code,
+        subject_code: data.subject_code,
+        mode: 'view',
+      });
+    }
+  }, [data?.lesson_code, onInteraction]);
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      containerRef.current?.requestFullscreen().catch(() => {});
+      setIsFullscreen(true);
+    } else {
+      document.exitFullscreen().catch(() => {});
+      setIsFullscreen(false);
+    }
+  };
+
+  const handleReload = () => {
+    setLoading(true);
+    setIframeKey((prev) => prev + 1);
+  };
+
+  const handlePrint = () => {
+    const iframe = containerRef.current?.querySelector('iframe');
+    iframe?.contentWindow?.print();
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      className="w-full h-full min-h-[calc(100vh-140px)] bg-slate-950 text-slate-100 flex flex-col overflow-hidden relative"
+      dir="rtl"
+    >
+      {/* ── Top Bar Controls ── */}
+      <div className="h-11 bg-slate-900/90 border-b border-slate-800 px-4 flex items-center justify-between shrink-0 text-xs font-bold text-slate-300">
+        <div className="flex items-center gap-2 text-cyan-400 font-bold">
+          <Cloud size={16} />
+          <span>المشغل التفاعلي السحابي (Cloudflare Pages)</span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleReload}
+            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+            title="إعادة التحميل"
+          >
+            <RefreshCw size={14} />
+          </button>
+
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+            title="طباعة الصفحة"
+          >
+            <Printer size={14} />
+          </button>
+
+          {targetUrl && (
+            <a
+              href={targetUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition flex items-center"
+              title="فتح في نافذة مستقلة"
+            >
+              <ExternalLink size={14} />
+            </a>
+          )}
+
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+            title="ملء الشاشة"
+          >
+            {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+          </button>
+        </div>
+      </div>
+
+      {/* ── Cloudflare Pages Iframe Container ── */}
+      <div className="flex-1 w-full h-full relative bg-white">
+        {loading && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-slate-950 text-center p-6">
+            <Loader2 className="w-10 h-10 text-cyan-400 animate-spin" />
+            <div className="text-sm font-bold text-slate-200">
+              جاري تحميل المشغل التفاعلي...
+            </div>
+          </div>
+        )}
+
+        <iframe
+          key={iframeKey}
+          src={targetUrl}
+          title="Interactive HTML Lesson"
+          onLoad={() => setLoading(false)}
+          onError={() => setLoading(false)}
+          className="w-full h-full min-h-[calc(100vh-185px)] border-none m-0 p-0 block bg-white"
+          allowFullScreen
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+        />
+      </div>
+    </div>
+  );
+}
