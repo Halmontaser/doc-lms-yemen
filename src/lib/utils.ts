@@ -379,11 +379,25 @@ export function generateHtmlCandidates(data: any, customBaseUrl?: string): strin
   }
   const uniqueRelative = [...new Set(relativePaths.filter(Boolean))];
 
-  // Local /courses/ and /course/ candidates first
+  const isLocalDev = typeof window !== 'undefined' && (
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1' ||
+    window.location.hostname.endsWith('.local')
+  );
+
   const candidates: string[] = [];
+  if (isLocalDev) {
+    // Local dev: try /courses/ first (Vite serves from public dir)
+    for (const rel of uniqueRelative) {
+      candidates.push(`/courses/${rel}`);
+      candidates.push(`/course/${rel}`);
+    }
+  }
+
+  // Remote R2 base (always add as candidates)
+  const r2Base = (R2_HTML_BASE || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev').replace(/\/$/, '');
   for (const rel of uniqueRelative) {
-    candidates.push(`/courses/${rel}`);
-    candidates.push(`/course/${rel}`);
+    candidates.push(`${r2Base}/${rel}`);
   }
 
   // Remote customBase fallback candidates
@@ -531,13 +545,15 @@ export async function resolveValidHtmlUrl(
     window.location.hostname.endsWith('.local')
   );
 
-  // 1. Local /courses/ and same-origin candidates
+  // 1. Local /courses/ candidates — only in dev (skip in production to avoid SPA fallback noise)
   const localCandidateUrls: string[] = [];
-  for (const rel of uniqueRelative) {
-    localCandidateUrls.push(`/courses/${rel}`);
-  }
-  for (const rel of uniqueRelative) {
-    localCandidateUrls.push(`/course/${rel}`);
+  if (isLocalDev) {
+    for (const rel of uniqueRelative) {
+      localCandidateUrls.push(`/courses/${rel}`);
+    }
+    for (const rel of uniqueRelative) {
+      localCandidateUrls.push(`/course/${rel}`);
+    }
   }
 
   async function probeCandidateUrl(url: string): Promise<boolean> {
@@ -620,10 +636,11 @@ export async function resolveValidHtmlUrl(
 export function generateHtmlUrl(data: any, customBaseUrl?: string, token?: string): string {
   const isLocalDev = typeof window !== 'undefined' && (
     window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1'
+    window.location.hostname === '127.0.0.1' ||
+    window.location.hostname.endsWith('.local')
   );
-  // Default to /courses (proxied to R2 in production, local in dev)
-  const defaultBase = '/courses';
+  // In local dev, serve from /courses (Vite public dir). In production, use R2 directly.
+  const defaultBase = isLocalDev ? '/courses' : (R2_HTML_BASE || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev');
   const base = (customBaseUrl || defaultBase).replace(/\/$/, '');
   const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : '';
 

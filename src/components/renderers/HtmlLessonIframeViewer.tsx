@@ -67,15 +67,25 @@ export function HtmlLessonIframeViewer({
 
   // Resolve direct HTML URL
   // Default to /courses (rewritten to R2 in prod, local in dev) or R2_COURSES_BASE
-  const pagesBase = customBuckets.html || customBuckets.htmlBaseUrl || customBuckets.htmlbaseurl || '/courses';
+  const isLocalDev = typeof window !== 'undefined' && (
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1' ||
+    window.location.hostname.endsWith('.local')
+  );
+  const pagesBase =
+    customBuckets.html ||
+    customBuckets.htmlBaseUrl ||
+    customBuckets.htmlbaseurl ||
+    (isLocalDev ? '/courses' : R2_COURSES_BASE);
   let targetUrl = '';
-  if (
-    data?.lesson_html &&
-    (data.lesson_html.startsWith('http://') ||
-      data.lesson_html.startsWith('https://'))
-  ) {
-    targetUrl = data.lesson_html;
-  } else {
+  if (data?.lesson_html) {
+    if (data.lesson_html.startsWith('http://') || data.lesson_html.startsWith('https://')) {
+      targetUrl = data.lesson_html;
+    } else {
+      const cleanPath = data.lesson_html.replace(/^\/?(courses\/|course\/)/i, '').replace(/^\/+/, '');
+      targetUrl = `${pagesBase.replace(/\/$/, '')}/${cleanPath}`;
+    }
+  } else if (data) {
     targetUrl = generateHtmlUrl(data, pagesBase);
   }
 

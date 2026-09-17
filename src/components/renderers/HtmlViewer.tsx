@@ -74,18 +74,26 @@ export function HtmlViewer({
   }, [data?.lesson_code, data?.subject_code, activeEngine]);
 
   // Direct HTML URL
+  const isLocalDev = typeof window !== 'undefined' && (
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1' ||
+    window.location.hostname.endsWith('.local')
+  );
+  
   const pagesBase =
     customBuckets?.html ||
     customBuckets?.htmlBaseUrl ||
     customBuckets?.htmlbaseurl ||
-    '/courses';
+    (isLocalDev ? '/courses' : R2_COURSES_BASE);
 
   let directUrl = '';
-  if (
-    data?.lesson_html &&
-    (data.lesson_html.startsWith('http://') || data.lesson_html.startsWith('https://'))
-  ) {
-    directUrl = data.lesson_html;
+  if (data?.lesson_html) {
+    if (data.lesson_html.startsWith('http://') || data.lesson_html.startsWith('https://')) {
+      directUrl = data.lesson_html;
+    } else {
+      const cleanPath = data.lesson_html.replace(/^\/?(courses\/|course\/)/i, '').replace(/^\/+/, '');
+      directUrl = `${pagesBase.replace(/\/$/, '')}/${cleanPath}`;
+    }
   } else if (data) {
     directUrl = generateHtmlUrl(data, pagesBase);
   }
@@ -250,7 +258,12 @@ export function HtmlViewer({
           src={currentUrl}
           title="Interactive HTML Lesson"
           onLoad={() => setLoading(false)}
-          onError={() => setLoading(false)}
+          onError={() => {
+            setLoading(false);
+            if (activeEngine === 'direct' && cloudflareUrl) {
+              setActiveEngine('cloudflare');
+            }
+          }}
           className="w-full h-full min-h-[calc(100vh-185px)] border-none m-0 p-0 block bg-white"
           allowFullScreen
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
