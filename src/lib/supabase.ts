@@ -45,6 +45,9 @@ export type Profile = {
   address: string | null;
   school_name: string | null;
   parent_id: string | null;
+  referral_code?: string | null;
+  is_pioneer?: boolean | null;
+  pioneer_number?: number | null;
 };
 
 export type Tenant = {

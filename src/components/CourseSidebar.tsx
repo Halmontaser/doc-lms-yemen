@@ -1,10 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, ChevronDown, X, Lock, Layers, CheckCircle2, Check } from 'lucide-react';
+import { ChevronLeft, ChevronDown, X, Lock, Layers, CheckCircle2, Check, Gem, Sparkles } from 'lucide-react';
 import { resolveUnitIcon, resolveLessonIcon } from '../lib/subjectIcons';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useAppContext } from '../context/AppContext';
+import { useSubscription } from '../hooks/useSubscription';
+import { LessonUnlockModal } from './Subscription/LessonUnlockModal';
 
 interface CourseSidebarProps {
   data: any;
@@ -16,17 +18,17 @@ interface CourseSidebarProps {
   onSelectUnitQuiz?: (uIdx: number) => void;
   onClose: () => void;
   onNavigateHome: () => void;
-  subcourses: Array<{ filename: string; subject: string; subject_code: string }>;
-  onSwitchSubcourse: (filename: string) => void;
   userRole: 'student' | 'teacher';
 }
 
 export function CourseSidebar({
   data, filename, units, selectedUnitIdx, selectedLessonIdx,
-  onSelectLesson, onSelectUnitQuiz, onClose, onNavigateHome, subcourses, onSwitchSubcourse, userRole
+  onSelectLesson, onSelectUnitQuiz, onClose, onNavigateHome, userRole
 }: CourseSidebarProps) {
   const { progress: authProgress } = useAuth();
   const { getLessonMastery } = useAppContext();
+  const { isSubscribed, canAccessLesson, gemsBalance, redeemFeature } = useSubscription();
+  const [unlockTarget, setUnlockTarget] = useState<{ lesson: any; uIdx: number; lIdx: number } | null>(null);
   const [iconMappings, setIconMappings] = useState<Record<string, string>>({});
 
   // Course settings for locking
@@ -68,33 +70,6 @@ export function CourseSidebar({
           </button>
         </div>
 
-        {/* Subcourses switcher */}
-        {subcourses.length > 1 && (
-          <div className="px-3 py-2 bg-slate-950/80 border-b border-white/10 shrink-0">
-            <p className="text-[10px] font-bold text-slate-400 mb-1.5 flex items-center gap-1">
-              <Layers className="w-3 h-3 text-[var(--color-ksa-gold)]" />
-              فروع المادة:
-            </p>
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1">
-              {subcourses.map(sub => {
-                const isCurrent = sub.filename === filename;
-                return (
-                  <button
-                    key={sub.filename}
-                    onClick={() => { if (!isCurrent) onSwitchSubcourse(sub.filename); }}
-                    className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all border ${
-                      isCurrent
-                        ? 'bg-[var(--color-ksa-green)]/30 border-[var(--color-ksa-green-light)] text-white shadow-sm'
-                        : 'bg-slate-900 border-white/5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 active:bg-slate-700'
-                    }`}
-                  >
-                    {sub.subject}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
 
         {/* Units switcher (Fast Navigation) */}
         {units.length > 1 && (
@@ -185,6 +160,7 @@ export function CourseSidebar({
                   {unit.lessons?.map((lesson: any, lIdx: number) => {
                     const isSelected = selectedLessonIdx === lIdx;
                     const isLessonLocked = lockedLessons[lesson.lesson_name] || lockedLessons[lesson.lesson_code];
+                    const isPointLocked = userRole === 'student' && !canAccessLesson(lesson.id || lesson.lesson_code, lIdx);
                     const mappedLessonName = iconMappings[lesson.lesson_code];
                     const LessonIcon = resolveLessonIcon(lesson, mappedLessonName, lIdx);
                     const isDone = authProgress?.[lesson.id] || authProgress?.[lesson.lesson_code] || getLessonMastery(lesson.lesson_code || lesson.id) >= 80;
@@ -194,12 +170,18 @@ export function CourseSidebar({
                         key={lIdx}
                         disabled={isLessonLocked && userRole === 'student'}
                         onClick={() => {
+                          if (isPointLocked) {
+                            setUnlockTarget({ lesson, uIdx: selectedUnitIdx, lIdx });
+                            return;
+                          }
                           onSelectLesson(selectedUnitIdx, lIdx);
                           if (window.innerWidth < 1024) onClose();
                         }}
                         className={`w-full text-right min-h-[48px] p-3 rounded-xl transition-all duration-200 flex items-center gap-3 border ${
                           isLessonLocked && userRole === 'student'
                             ? 'opacity-40 cursor-not-allowed border-dashed border-red-500/30 bg-slate-900/30'
+                            : isPointLocked
+                            ? 'bg-amber-950/20 border-amber-500/30 text-slate-300 hover:bg-amber-950/40 hover:border-amber-500/50'
                             : isSelected
                             ? 'bg-gradient-to-r from-[var(--color-ksa-green)]/20 to-[var(--color-ksa-green)]/5 border-[var(--color-ksa-green)]/40 text-white shadow-[0_0_15px_rgba(0,143,69,0.1)]'
                             : 'bg-slate-900/60 border-white/5 text-slate-300 hover:bg-slate-800 hover:border-white/10 hover:shadow-md'
@@ -207,6 +189,10 @@ export function CourseSidebar({
                       >
                         {isLessonLocked && userRole === 'student' ? (
                           <Lock className="w-4 h-4 text-red-500/70 shrink-0" />
+                        ) : isPointLocked ? (
+                          <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0 text-amber-400">
+                            <Lock className="w-3.5 h-3.5" />
+                          </div>
                         ) : isDone ? (
                           <CheckCircle2 className={`w-4 h-4 shrink-0 ${isSelected ? 'text-[var(--color-ksa-gold)]' : 'text-emerald-400'}`} />
                         ) : (
@@ -217,7 +203,12 @@ export function CourseSidebar({
                             {lesson.lesson_name}
                           </span>
                         </div>
-                        {isDone && !isSelected && (
+                        {isPointLocked ? (
+                          <span className="text-[10px] font-black text-amber-400 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
+                            <Gem className="w-3 h-3 text-cyan-400" />
+                            25 نقطة
+                          </span>
+                        ) : isDone && !isSelected && (
                           <span className="text-[9px] font-black text-emerald-500/50 shrink-0">مكتمل</span>
                         )}
                       </button>
@@ -252,6 +243,27 @@ export function CourseSidebar({
           })()}
         </div>
       </motion.div>
+
+      {/* Point-based Lesson Unlock Modal */}
+      {unlockTarget && (
+        <LessonUnlockModal
+          isOpen={!!unlockTarget}
+          onClose={() => setUnlockTarget(null)}
+          lessonId={unlockTarget.lesson.id || unlockTarget.lesson.lesson_code}
+          lessonTitle={unlockTarget.lesson.lesson_name}
+          unitName={units[unlockTarget.uIdx]?.unit_name}
+          lessonIndex={unlockTarget.lIdx}
+          cost={25}
+          currentGems={gemsBalance}
+          onUnlockSuccess={() => {
+            const { uIdx, lIdx } = unlockTarget;
+            setUnlockTarget(null);
+            onSelectLesson(uIdx, lIdx);
+            if (window.innerWidth < 1024) onClose();
+          }}
+          redeemFeature={redeemFeature}
+        />
+      )}
     </>
   );
 }

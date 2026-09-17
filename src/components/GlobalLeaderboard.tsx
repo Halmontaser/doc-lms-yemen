@@ -46,7 +46,7 @@ export const GlobalLeaderboard: React.FC = () => {
 
     // Subscribe to changes
     const channel = supabase
-      .channel('global-leaderboard')
+      .channel(`global-leaderboard_${Math.random().toString(36).substring(7)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'user_stats' },

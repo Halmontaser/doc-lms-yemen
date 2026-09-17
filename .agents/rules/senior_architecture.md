@@ -8,7 +8,6 @@
 ## 1. Zero-Single-Point-of-Failure CDN Architecture
 - **Static Assets Direct First**: All static assets (HTML, virtual classrooms, images, PDFs) **MUST** target Cloudflare R2 public CDNs directly on the client side:
   - `VITE_R2_PUBLIC_URL` / `VITE_R2_HTML_BUCKET_URL`: `https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev`
-  - `VITE_R2_CLASSROOM_BUCKET_URL`: `https://pub-cbd581fe2d9b4424a5d3855a7a5d13a2.r2.dev`
 - **Graceful CORS Fallback Proxy**: When fetching external resources that might throw browser CORS restrictions or network errors, wrap the request in a silent fallback:
   ```typescript
   try {
@@ -59,8 +58,5 @@
 
 ---
 
-## 5. Candidate File Extension Resolution
-- When requesting asset files whose extensions may vary across legacy records (`.maic.zip`, `.zip`, `classroom.zip`), iterate over candidate URLs in order before failing:
-  ```typescript
-  const candidates = [url, url.replace('.maic.zip', '.zip'), `${baseUrl}/${data.subject_code}/${cleanUnit}/${cleanLesson}/classroom.zip`];
+
   ```

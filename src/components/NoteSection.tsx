@@ -80,7 +80,7 @@ export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType, 
   useEffect(() => {
     if (!targetId) return;
 
-    const channelName = `notes-live-${targetId.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+    const channelName = `notes-live-${targetId.replace(/[^a-zA-Z0-9_-]/g, '_')}_${Math.random().toString(36).substring(7)}`;
     const channel = supabase
       .channel(channelName)
       .on(

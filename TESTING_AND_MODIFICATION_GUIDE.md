@@ -107,7 +107,6 @@ The `src/` directory contains standard Vite+React files. Note the following patt
 - **`LearningContent.tsx`**: Renders dynamic activities (from simple HTML to Videos and Quizzes). Look here if you plan to introduce new activity types like an 'interactive diagram' or 'file upload'.
 - **`services/`**: Houses independent logic models such as:
   - `adaptiveEngine.ts` (Learning algorithm logic).
-  - `geminiService.ts` (Direct AI API integrations).
 
 ## 4. Database & Backend Details
 

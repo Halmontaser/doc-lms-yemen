@@ -6,6 +6,9 @@ import fs from 'fs';
 import fsPromises from 'fs/promises';
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
+import { registerStudyPartyRoutes } from './src/features/study-party/server/router';
+import { registerSocialHubRoutes } from './src/features/social-hub/server/router';
+import { registerSubscriptionAndParentRoutes } from './api/_lib/subscriptions_and_parent_router';
 
 dotenv.config();
 
@@ -39,7 +42,8 @@ const __dirname = path.dirname(__filename);
 export const app = express();
 
 async function startServer() {
-  const PORT = 3000;
+  const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
+  const HOST = process.env.HOST || '0.0.0.0';
 
   app.use(express.json());
 
@@ -47,7 +51,7 @@ async function startServer() {
   console.log('Environment Verification:');
   console.log('- Supabase URL:', process.env.VITE_SUPABASE_URL ? 'Loaded' : 'Missing');
   console.log('- Resend API Key:', process.env.RESEND_API_KEY ? `Loaded (ends with ...${process.env.RESEND_API_KEY.slice(-4)})` : 'Missing');
-  console.log('- App URL:', process.env.APP_URL || 'Not set (will use localhost:3000 callback)');
+  console.log('- App URL:', process.env.APP_URL || `Not set (will use localhost:${PORT} callback)`);
 
   // Supabase Admin Client (using Service Role Key if available, otherwise Anon)
   let supabaseUrl = process.env.VITE_SUPABASE_URL;
@@ -124,6 +128,11 @@ async function startServer() {
     res.json({ status: 'ok' });
   });
 
+  // Feature & Subscription Routers
+  registerSubscriptionAndParentRoutes(app, () => supabaseAdmin, authenticateUser);
+  registerStudyPartyRoutes(app);
+  registerSocialHubRoutes(app);
+
   // --- LMS Partner Integration Endpoints ---
   app.get('/api/lms/lessons', async (req, res) => {
     try {
@@ -183,6 +192,10 @@ async function startServer() {
       res.status(500).json({ error: err.message });
     }
   });
+
+  // ── Feature Plugins Routers (Study Party & Social Hub) ──
+  registerStudyPartyRoutes(app);
+  registerSocialHubRoutes(app);
 
   app.post('/api/engyup/embed-token', async (req: any, res: any) => {
     try {
@@ -3990,9 +4003,44 @@ async function startServer() {
   }
 
   if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
-    app.listen(PORT, '0.0.0.0', () => {
-      console.log(`Server running on http://localhost:${PORT}`);
-    });
+    const CANDIDATE_PORTS = [
+      Number(process.env.PORT) || 3000,
+      4000,
+      5000,
+      8000,
+      3500
+    ];
+
+    let candidateIndex = 0;
+
+    const startListening = (port: number, host: string) => {
+      const server = app.listen(port, host, () => {
+        const displayHost = host === '0.0.0.0' ? 'localhost' : host;
+        console.log(`\n🚀 LMS Server running on http://${displayHost}:${port}`);
+      });
+
+      server.on('error', (err: any) => {
+        if (err.code === 'EACCES' || err.code === 'EADDRINUSE') {
+          console.warn(`⚠️ Port ${port} on ${host} is unavailable (${err.code}: Windows Hyper-V port reservation or occupied).`);
+          candidateIndex++;
+          if (candidateIndex < CANDIDATE_PORTS.length) {
+            const nextPort = CANDIDATE_PORTS[candidateIndex];
+            console.log(`👉 Automatically switching to candidate port ${nextPort}...`);
+            startListening(nextPort, host);
+          } else if (port < 9000) {
+            const nextPort = port + 1;
+            console.log(`👉 Trying next port ${nextPort}...`);
+            startListening(nextPort, host);
+          } else {
+            console.error(`❌ All candidate ports exhausted:`, err);
+          }
+        } else {
+          console.error(`❌ Server listen error:`, err);
+        }
+      });
+    };
+
+    startListening(CANDIDATE_PORTS[0], HOST);
   }
 }
 

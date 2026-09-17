@@ -198,7 +198,7 @@ export const resolveR2DirectUrl = (pathOrUrl: string | undefined): string => {
   clean = clean.replace(/^.*?[\\\/]dataof[\\\/]subcourses[\\\/]/i, '');
   clean = clean.replace(/^\/?(courses\/|static-courses\/|dataof\/subcourses\/|subcourses\/)?/, '');
 
-  const baseUrl = getStaticBaseUrl() || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev';
-  return `${baseUrl}/${clean}`;
+  const baseUrl = getStaticBaseUrl();
+  return baseUrl ? `${baseUrl}/${clean}` : `/courses/${clean}`;
 };
 

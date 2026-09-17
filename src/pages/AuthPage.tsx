@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { LogIn, UserPlus, Mail, Lock, Loader2, GraduationCap, User } from 'lucide-react';
+import { LogIn, UserPlus, Mail, Lock, Loader2, GraduationCap, User, Gift, Sparkles, Check } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
@@ -11,6 +11,7 @@ export const AuthPage: React.FC = () => {
   const searchParams = new URLSearchParams(window.location.search);
   const initialMode = searchParams.get('mode');
   const redirectPath = searchParams.get('redirect');
+  const initialRef = searchParams.get('ref') || searchParams.get('invite') || '';
 
   const [isLogin, setIsLogin] = useState(initialMode !== 'signup');
   const [isStudentLogin, setIsStudentLogin] = useState(false);
@@ -21,6 +22,7 @@ export const AuthPage: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<'student' | 'parent'>('student');
   const [grade, setGrade] = useState('10');
+  const [referralCode, setReferralCode] = useState(initialRef);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -100,7 +102,7 @@ export const AuthPage: React.FC = () => {
           throw new Error('يرجى إدخال بريد إلكتروني صحيح.');
         }
 
-        const { error } = await supabase.auth.signUp({
+        const { data: signUpData, error } = await supabase.auth.signUp({
           email: finalEmail,
           password,
           options: {
@@ -109,10 +111,26 @@ export const AuthPage: React.FC = () => {
               username: isStudentLogin ? trimmedUsername : null,
               role: role,
               grade: role === 'student' ? grade : null,
+              referral_code: referralCode ? referralCode.trim() : null
             },
           },
         });
         if (error) throw error;
+
+        // Claim referral reward if referralCode was used
+        if (referralCode && signUpData.user) {
+          try {
+            await fetch('/api/referrals/claim', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(signUpData.session?.access_token ? { 'Authorization': `Bearer ${signUpData.session.access_token}` } : {})
+              },
+              body: JSON.stringify({ referralCode: referralCode.trim() })
+            });
+          } catch (_) {}
+        }
+
         alert('تم إنشاء الحساب بنجاح! يرجى تسجيل الدخول.');
         
         // After account creation, we still want to go to the redirect path if it exists
@@ -352,6 +370,30 @@ export const AuthPage: React.FC = () => {
                     </div>
                   </div>
                 )}
+
+                {/* Referral Invitation Code Field */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs font-bold text-slate-700 text-right">كود الدعوة / الإحالة (اختياري)</label>
+                    {referralCode && (
+                      <span className="text-[10px] font-bold text-emerald-600 flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                        <Sparkles className="w-3 h-3 text-emerald-500" />
+                        ستحصل على 50 نقطة فوراً!
+                      </span>
+                    )}
+                  </div>
+                  <div className="relative">
+                    <Gift className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-500" />
+                    <input
+                      type="text"
+                      value={referralCode}
+                      onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                      className="w-full pr-10 pl-4 py-2.5 bg-purple-50/50 border border-purple-200 rounded-xl text-purple-900 placeholder:text-purple-300 text-sm font-bold focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600 outline-none transition-all text-right uppercase shadow-2xs font-mono"
+                      placeholder="مثال: AHMED2026 أو اتركه فارغاً"
+                      dir="ltr"
+                    />
+                  </div>
+                </div>
               </>
             )}
 

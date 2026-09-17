@@ -21,7 +21,7 @@ interface AuthContextType {
 
 export const DEFAULT_ADMINS = ['lms_yemen@outlook.com', 'halmontaser1@gmail.com'];
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -100,9 +100,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (user && activeTenant) {
       fetchEnrollments(user.id, activeTenant.id);
 
+      const nonce = Math.random().toString(36).substring(7);
       // Real-time listener for enrollments
       const enrollmentSubscription = supabase
-        .channel('enrollment-changes')
+        .channel(`enrollment-changes_${user.id}_${nonce}`)
         .on(
           'postgres_changes',
           {
@@ -119,7 +120,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       // Real-time listener for progress
       const progressSubscription = supabase
-        .channel('progress-changes')
+        .channel(`progress-changes_${user.id}_${nonce}`)
         .on(
           'postgres_changes',
           {
@@ -136,7 +137,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // Real-time listener for profile (XP/Points)
       const profileSubscription = supabase
-        .channel('profile-changes')
+        .channel(`profile-changes_${user.id}_${nonce}`)
         .on(
           'postgres_changes',
           {

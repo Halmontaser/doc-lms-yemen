@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import { 
@@ -32,41 +32,44 @@ import {
   User,
   Lock,
   Target,
-  Bell
+  Bell,
+  MessageSquare
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation, Routes, Route, Navigate } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
 import { CourseList } from '../components/CourseList';
 import { CourseListV2 } from './CourseListV2';
-import { DeepTutorPage } from './DeepTutorPage';
-import { MemberList } from '../components/MemberList';
-import { ProgressTracker } from '../components/ProgressTracker';
-import { ParentDashboard } from '../components/ParentDashboard';
-import { SchoolManagement } from '../components/SchoolManagement';
-import { SchoolSettings } from '../components/SchoolSettings';
-import { Settings } from '../components/Settings';
 import { GamificationWidget } from '../components/GamificationWidget';
 import { GlobalLeaderboard } from '../components/GlobalLeaderboard';
-import { UserManagement } from '../components/UserManagement';
-import { GlobalUserManagement } from '../components/GlobalUserManagement';
-import { BulkImport } from '../components/BulkImport';
-import { SubscriptionManagement } from '../components/SubscriptionManagement';
 import { GamificationOverlay } from '../components/GamificationOverlay';
-import { ManagedUsers } from '../components/ManagedUsers';
+import { PointsHeaderWidget } from '../components/Points/PointsHeaderWidget';
 import { cn } from '../lib/utils';
-
 import { NotificationSystem } from '../components/NotificationSystem';
 import { PublicActivityFeed } from '../components/PublicActivityFeed';
 import { resolveUrl } from '../lib/r2';
 import { formatRelativeTime } from '../lib/utils';
-import { IntegrationManager } from '../components/IntegrationManager';
-import { SocialHub } from '../components/SocialHub';
-import { LearningContentDemo } from '../components/LearningContentDemo';
-import { GDriveAssetSync } from '../components/GDriveAssetSync';
-import { SimulatorLab } from '../components/SimulatorLab';
-import { StudyParty } from '../components/StudyParty';
-import { TeacherDashboard } from '../components/TeacherDashboard';
+import { FeatureGuard, useFeature } from '../features';
+
+// Lazy loaded route modules for high performance & ultra-fast initial bundle
+const SchoolManagement = lazy(() => import('../components/SchoolManagement').then(m => ({ default: m.SchoolManagement })));
+const SchoolSettings = lazy(() => import('../components/SchoolSettings').then(m => ({ default: m.SchoolSettings })));
+const DeepTutorPage = lazy(() => import('./DeepTutorPage').then(m => ({ default: m.DeepTutorPage })));
+const SimulatorLab = lazy(() => import('../components/SimulatorLab').then(m => ({ default: m.SimulatorLab })));
+const MemberList = lazy(() => import('../components/MemberList').then(m => ({ default: m.MemberList })));
+const UserManagement = lazy(() => import('../components/UserManagement').then(m => ({ default: m.UserManagement })));
+const ProgressTracker = lazy(() => import('../components/ProgressTracker').then(m => ({ default: m.ProgressTracker })));
+const ParentDashboard = lazy(() => import('../components/ParentDashboard').then(m => ({ default: m.ParentDashboard })));
+const ManagedUsers = lazy(() => import('../components/ManagedUsers').then(m => ({ default: m.ManagedUsers })));
+const SubscriptionManagement = lazy(() => import('../components/SubscriptionManagement').then(m => ({ default: m.SubscriptionManagement })));
+const IntegrationManager = lazy(() => import('../components/IntegrationManager').then(m => ({ default: m.IntegrationManager })));
+const GDriveAssetSync = lazy(() => import('../components/GDriveAssetSync').then(m => ({ default: m.GDriveAssetSync })));
+const GlobalUserManagement = lazy(() => import('../components/GlobalUserManagement').then(m => ({ default: m.GlobalUserManagement })));
+const SocialHub = lazy(() => import('../components/SocialHub').then(m => ({ default: m.SocialHub })));
+const StudyParty = lazy(() => import('../components/StudyParty').then(m => ({ default: m.StudyParty })));
+const LearningContentDemo = lazy(() => import('../components/LearningContentDemo').then(m => ({ default: m.LearningContentDemo })));
+const Settings = lazy(() => import('../components/Settings').then(m => ({ default: m.Settings })));
+const TeacherDashboard = lazy(() => import('../components/TeacherDashboard').then(m => ({ default: m.TeacherDashboard })));
 import { ClassroomViewer } from '../components/ActivityRenderers';
 import { useParams } from 'react-router-dom';
 
@@ -152,6 +155,10 @@ export const Dashboard: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isTenantMenuOpen, setIsTenantMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+
+  // Feature Flags
+  const { isEnabled: isStudyPartyEnabled } = useFeature('study-party');
+  const { isEnabled: isSocialHubEnabled } = useFeature('social-hub');
 
   // Immersive mode for courses
   const pathParts = location.pathname.split('/').filter(Boolean);
@@ -361,12 +368,22 @@ export const Dashboard: React.FC = () => {
                 active={activeTab === 'progress'} 
                 onClick={() => handleTabChange('progress')}
               />
-              <SidebarItem 
-                icon={Users} 
-                label="جلسة المذاكرة والتحدي" 
-                active={activeTab === 'study-party'} 
-                onClick={() => handleTabChange('study-party')}
-              />
+              {isStudyPartyEnabled && (
+                <SidebarItem 
+                  icon={Users} 
+                  label="جلسة المذاكرة والتحدي" 
+                  active={activeTab === 'study-party'} 
+                  onClick={() => handleTabChange('study-party')}
+                />
+              )}
+              {isSocialHubEnabled && (
+                <SidebarItem 
+                  icon={MessageSquare} 
+                  label="عالم الأصدقاء" 
+                  active={activeTab === 'social'} 
+                  onClick={() => handleTabChange('social')}
+                />
+              )}
               <SidebarItem 
                 icon={CreditCard} 
                 label="الاشتراك" 
@@ -394,12 +411,22 @@ export const Dashboard: React.FC = () => {
                 active={activeTab === 'deeptutor'} 
                 onClick={() => handleTabChange('deeptutor')}
               />
-              <SidebarItem 
-                icon={Users} 
-                label="جلسة المذاكرة والتحدي" 
-                active={activeTab === 'study-party'} 
-                onClick={() => handleTabChange('study-party')}
-              />
+              {isStudyPartyEnabled && (
+                <SidebarItem 
+                  icon={Users} 
+                  label="جلسة المذاكرة والتحدي" 
+                  active={activeTab === 'study-party'} 
+                  onClick={() => handleTabChange('study-party')}
+                />
+              )}
+              {isSocialHubEnabled && (
+                <SidebarItem 
+                  icon={MessageSquare} 
+                  label="عالم الأصدقاء" 
+                  active={activeTab === 'social'} 
+                  onClick={() => handleTabChange('social')}
+                />
+              )}
               {(activeRole === 'super_admin' || activeRole === 'school_admin') && (
                 <SidebarItem 
                   icon={Building2} 
@@ -430,6 +457,14 @@ export const Dashboard: React.FC = () => {
                     active={activeTab === 'user-management'} 
                     onClick={() => handleTabChange('user-management')}
                   />
+                  {activeRole === 'super_admin' && (
+                    <SidebarItem 
+                      icon={CreditCard} 
+                      label="خطط الاشتراكات والنقاط" 
+                      active={activeTab === 'subscriptions'} 
+                      onClick={() => handleTabChange('subscriptions')}
+                    />
+                  )}
                 </>
               )}
             </>
@@ -547,6 +582,9 @@ export const Dashboard: React.FC = () => {
                 )}
               </AnimatePresence>
             </div>
+
+            {/* Points & Subscription Floating Pill */}
+            <PointsHeaderWidget />
 
             {/* Theme Mode Toggle Button (Dark / Normal) */}
             <button
@@ -683,6 +721,26 @@ export const Dashboard: React.FC = () => {
                             <div className="text-[10px] text-slate-400">تغيير كلمة المرور والحماية</div>
                           </div>
                         </button>
+
+                        <button
+                          onClick={() => {
+                            setIsUserMenuOpen(false);
+                            navigate(activeRole === 'super_admin' ? '/subscriptions?tab=admin' : '/subscriptions');
+                          }}
+                          className="w-full p-2.5 rounded-xl transition-all flex items-center gap-3 hover:bg-white/5 text-slate-200 hover:text-white group"
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center group-hover:bg-emerald-500/20 transition-colors shrink-0">
+                            <CreditCard className="w-4 h-4" />
+                          </div>
+                          <div className="flex-1">
+                            <div className="text-xs font-bold text-slate-200 group-hover:text-white">
+                              {activeRole === 'super_admin' ? 'إدارة الاشتراكات والنقاط' : 'الاشتراكات ورصيد النقاط'}
+                            </div>
+                            <div className="text-[10px] text-slate-400">
+                              {activeRole === 'super_admin' ? 'تهيئة الخطط وسياسات النقاط' : 'باقات الاشتراك وتفعيل القسائم'}
+                            </div>
+                          </div>
+                        </button>
                       </div>
 
                       {/* Sign Out Action */}
@@ -735,130 +793,142 @@ export const Dashboard: React.FC = () => {
             </div>
           )}
 
-          <Routes>
-            <Route path="/" element={<Navigate to={isParentOrAdmin ? "/dashboard" : "/courses-v2"} replace />} />
-            <Route path="/dashboard" element={
-              activeRole === 'parent' ? <ParentDashboard /> : (
-                activeRole === 'student' ? <Navigate to="/courses-v2" replace /> : (
-                  <>
-                  {activeRole === 'student' && (
-                    <section className="bg-blue-900 rounded-[2rem] p-6 md:p-8 text-white relative overflow-hidden shadow-2xl mt-4 md:mt-0">
-                      <div className="absolute left-0 top-0 w-64 h-64 bg-sky-500/20 rounded-full -translate-y-1/2 -translate-x-1/2 blur-3xl" />
-                      <div className="absolute right-0 bottom-0 w-64 h-64 bg-cyan-500/20 rounded-full translate-y-1/2 translate-x-1/2 blur-3xl" />
-                      <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6 pb-2 text-right">
-                        <div className="space-y-3">
-                          <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight">تابع التعلم</h3>
-                          <p className="text-sky-100 max-w-md text-xs sm:text-sm md:text-base leading-relaxed">استكمل من حيث توقفت وحقق أهدافك التعليمية اليومية لتتصدر لوحة المتصدرين!</p>
-                        </div>
-                        {recentCourses.length > 0 ? (
-                          <button 
-                            onClick={() => navigate(`/courses/${recentCourses[0].slug || recentCourses[0].id}`)}
-                            className="bg-sky-500 text-white w-full md:w-auto px-8 py-4 rounded-2xl font-black hover:bg-sky-400 transition-all shadow-xl shadow-sky-500/20 flex items-center justify-center gap-3 text-lg"
-                          >
-                            <Play className="w-6 h-6 fill-current" />
-                            استئناف: {recentCourses[0].title}
-                          </button>
-                        ) : (
-                          <button 
-                            onClick={() => handleTabChange('courses')}
-                            className="bg-white text-sky-600 px-8 py-4 rounded-2xl font-bold hover:bg-slate-50 transition-all shadow-xl shadow-sky-900/20"
-                          >
-                            تصفح المواد الدراسية
-                          </button>
-                        )}
-                      </div>
-                    </section>
-                  )}
-                  {activeRole === 'student' && <GamificationWidget />}
-                  {/* Stats Grid */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    {stats.map((stat, i) => (
-                      <motion.div
-                        key={stat.label}
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: i * 0.1 }}
-                        className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm"
-                      >
-                        <div className="flex items-center justify-between mb-4">
-                          <div className={stat.color + " p-3 rounded-xl text-white shadow-lg shadow-blue-100"}>
-                            <stat.icon className="w-6 h-6" />
+          <Suspense fallback={
+            <div className="flex flex-col items-center justify-center min-h-[50vh] p-8 text-center space-y-4" dir="rtl">
+              <div className="w-12 h-12 rounded-2xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400 animate-pulse">
+                <Loader2 className="w-6 h-6 animate-spin" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-bold text-white">جاري تحميل المحتوى...</p>
+                <p className="text-xs text-slate-400">تقنية التوفير الفائق لبيانات الإنترنت</p>
+              </div>
+            </div>
+          }>
+            <Routes>
+              <Route path="/" element={<Navigate to={isParentOrAdmin ? "/dashboard" : "/courses-v2"} replace />} />
+              <Route path="/dashboard" element={
+                activeRole === 'parent' ? <ParentDashboard /> : (
+                  activeRole === 'student' ? <Navigate to="/courses-v2" replace /> : (
+                    <>
+                    {activeRole === 'student' && (
+                      <section className="bg-blue-900 rounded-[2rem] p-6 md:p-8 text-white relative overflow-hidden shadow-2xl mt-4 md:mt-0">
+                        <div className="absolute left-0 top-0 w-64 h-64 bg-sky-500/20 rounded-full -translate-y-1/2 -translate-x-1/2 blur-3xl" />
+                        <div className="absolute right-0 bottom-0 w-64 h-64 bg-cyan-500/20 rounded-full translate-y-1/2 translate-x-1/2 blur-3xl" />
+                        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6 pb-2 text-right">
+                          <div className="space-y-3">
+                            <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight">تابع التعلم</h3>
+                            <p className="text-sky-100 max-w-md text-xs sm:text-sm md:text-base leading-relaxed">استكمل من حيث توقفت وحقق أهدافك التعليمية اليومية لتتصدر لوحة المتصدرين!</p>
                           </div>
-                        </div>
-                        <div className="text-3xl font-bold text-slate-900">{stat.value}</div>
-                        <div className="text-slate-500 font-medium">{stat.label}</div>
-                      </motion.div>
-                    ))}
-                  </div>
-
-                  {/* Recent Activity */}
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    <div className={activeRole === 'student' ? "lg:col-span-2 space-y-8" : "lg:col-span-3 space-y-8"}>
-
-                      <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                        <div className="p-6 border-b border-slate-200 flex items-center justify-between flex-row-reverse">
-                          <h3 className="font-bold text-slate-900">آخر الأخبار والإعلانات</h3>
-                          <button onClick={() => handleTabChange('social')} className="text-sky-600 text-sm font-semibold hover:underline">عرض الكل</button>
-                        </div>
-                        <div className="p-6 space-y-4">
-                          {recentNews.length > 0 ? recentNews.map((item) => (
-                            <div 
-                              key={item.id} 
-                              onClick={() => handleTabChange('social')}
-                              className="p-4 bg-sky-50/50 rounded-xl border border-sky-100/50 cursor-pointer hover:bg-sky-50 hover:border-sky-300 transition-all group"
+                          {recentCourses.length > 0 ? (
+                            <button 
+                              onClick={() => navigate(`/courses/${recentCourses[0].slug || recentCourses[0].id}`)}
+                              className="bg-sky-500 text-white w-full md:w-auto px-8 py-4 rounded-2xl font-black hover:bg-sky-400 transition-all shadow-xl shadow-sky-500/20 flex items-center justify-center gap-3 text-lg"
                             >
-                              <h4 className="font-bold text-sky-900 flex items-center justify-between flex-row-reverse">
-                                إعلان هـام
-                                <ChevronRight className="w-4 h-4 text-sky-300 group-hover:text-sky-600 transition-colors rotate-180" />
-                              </h4>
-                              <p className="text-sm text-sky-700 mt-1 whitespace-pre-wrap line-clamp-2 text-right">
-                                {item.content}
-                              </p>
-                              <span className="text-[10px] font-bold text-sky-400 uppercase mt-2 block text-right">
-                                {formatRelativeTime(item.created_at)}
-                              </span>
-                            </div>
-                          )) : (
-                            <div className="text-center py-4 text-slate-400 text-sm italic">
-                              لا توجد إعلانات حديثة.
-                            </div>
+                              <Play className="w-6 h-6 fill-current" />
+                              استئناف: {recentCourses[0].title}
+                            </button>
+                          ) : (
+                            <button 
+                              onClick={() => handleTabChange('courses')}
+                              className="bg-white text-sky-600 px-8 py-4 rounded-2xl font-bold hover:bg-slate-50 transition-all shadow-xl shadow-sky-900/20"
+                            >
+                              تصفح المواد الدراسية
+                            </button>
                           )}
                         </div>
                       </section>
+                    )}
+                    {activeRole === 'student' && <GamificationWidget />}
+                    {/* Stats Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                      {stats.map((stat, i) => (
+                        <motion.div
+                          key={stat.label}
+                          initial={{ opacity: 0, y: 20 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: i * 0.1 }}
+                          className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm"
+                        >
+                          <div className="flex items-center justify-between mb-4">
+                            <div className={stat.color + " p-3 rounded-xl text-white shadow-lg shadow-blue-100"}>
+                              <stat.icon className="w-6 h-6" />
+                            </div>
+                          </div>
+                          <div className="text-3xl font-bold text-slate-900">{stat.value}</div>
+                          <div className="text-slate-500 font-medium">{stat.label}</div>
+                        </motion.div>
+                      ))}
                     </div>
 
-                    {activeRole === 'student' && (
-                      <div className="lg:col-span-1 space-y-8">
-                        <PublicActivityFeed />
-                      </div>
-                    )}
-                  </div>
-                </>
-              ))
-            } />
+                    {/* Recent Activity */}
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                      <div className={activeRole === 'student' ? "lg:col-span-2 space-y-8" : "lg:col-span-3 space-y-8"}>
 
-            <Route path="/schools" element={<SchoolManagement />} />
-            <Route path="/school-settings" element={<SchoolSettings />} />
-            <Route path="/courses/*" element={<CourseList />} />
-            <Route path="/courses-v2/*" element={<CourseListV2 />} />
-            <Route path="/deeptutor/*" element={<DeepTutorPage />} />
-            <Route path="/my-courses/*" element={<CourseList onlyEnrolled />} />
-            <Route path="/simulators" element={<SimulatorLab />} />
-            <Route path="/members" element={<MemberList />} />
-            <Route path="/user-management" element={<UserManagement />} />
-            <Route path="/progress" element={<ProgressTracker />} />
-            <Route path="/children" element={<ManagedUsers />} />
-            <Route path="/subscriptions" element={<SubscriptionManagement />} />
-            <Route path="/integrations" element={<IntegrationManager />} />
-            <Route path="/asset-sync" element={<GDriveAssetSync />} />
-            <Route path="/system-users" element={<GlobalUserManagement />} />
-            <Route path="/social" element={<SocialHub />} />
-            <Route path="/study-party" element={<StudyParty />} />
-            <Route path="/demo" element={<LearningContentDemo />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/teacher-dashboard/*" element={<TeacherDashboard />} />
-            <Route path="/classroom/:id" element={<ClassroomTest />} />
-          </Routes>
+                        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                          <div className="p-6 border-b border-slate-200 flex items-center justify-between flex-row-reverse">
+                            <h3 className="font-bold text-slate-900">آخر الأخبار والإعلانات</h3>
+                            <button onClick={() => handleTabChange('social')} className="text-sky-600 text-sm font-semibold hover:underline">عرض الكل</button>
+                          </div>
+                          <div className="p-6 space-y-4">
+                            {recentNews.length > 0 ? recentNews.map((item) => (
+                              <div 
+                                key={item.id} 
+                                onClick={() => handleTabChange('social')}
+                                className="p-4 bg-sky-50/50 rounded-xl border border-sky-100/50 cursor-pointer hover:bg-sky-50 hover:border-sky-300 transition-all group"
+                              >
+                                <h4 className="font-bold text-sky-900 flex items-center justify-between flex-row-reverse">
+                                  إعلان هـام
+                                  <ChevronRight className="w-4 h-4 text-sky-300 group-hover:text-sky-600 transition-colors rotate-180" />
+                                </h4>
+                                <p className="text-sm text-sky-700 mt-1 whitespace-pre-wrap line-clamp-2 text-right">
+                                  {item.content}
+                                </p>
+                                <span className="text-[10px] font-bold text-sky-400 uppercase mt-2 block text-right">
+                                  {formatRelativeTime(item.created_at)}
+                                </span>
+                              </div>
+                            )) : (
+                              <div className="text-center py-4 text-slate-400 text-sm italic">
+                                لا توجد إعلانات حديثة.
+                              </div>
+                            )}
+                          </div>
+                        </section>
+                      </div>
+
+                      {activeRole === 'student' && (
+                        <div className="lg:col-span-1 space-y-8">
+                          <PublicActivityFeed />
+                        </div>
+                      )}
+                    </div>
+                  </>
+                ))
+              } />
+
+              <Route path="/schools" element={<SchoolManagement />} />
+              <Route path="/school-settings" element={<SchoolSettings />} />
+              <Route path="/courses/*" element={<CourseList />} />
+              <Route path="/courses-v2/*" element={<CourseListV2 />} />
+              <Route path="/deeptutor/*" element={<DeepTutorPage />} />
+              <Route path="/my-courses/*" element={<CourseList onlyEnrolled />} />
+              <Route path="/simulators" element={<SimulatorLab />} />
+              <Route path="/members" element={<MemberList />} />
+              <Route path="/user-management" element={<UserManagement />} />
+              <Route path="/progress" element={<ProgressTracker />} />
+              <Route path="/children" element={<ManagedUsers />} />
+              <Route path="/subscriptions" element={<SubscriptionManagement />} />
+              <Route path="/integrations" element={<IntegrationManager />} />
+              <Route path="/asset-sync" element={<GDriveAssetSync />} />
+              <Route path="/system-users" element={<GlobalUserManagement />} />
+              <Route path="/social" element={<FeatureGuard feature="social-hub"><SocialHub /></FeatureGuard>} />
+              <Route path="/study-party" element={<FeatureGuard feature="study-party"><StudyParty /></FeatureGuard>} />
+              <Route path="/demo" element={<LearningContentDemo />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/teacher-dashboard/*" element={<TeacherDashboard />} />
+              <Route path="/classroom/:id" element={<ClassroomTest />} />
+            </Routes>
+          </Suspense>
         </div>
       </main>
 
@@ -895,12 +965,21 @@ export const Dashboard: React.FC = () => {
               onClick={() => handleTabChange('deeptutor')}
             />
             {activeRole === 'parent' ? (
-              <BottomNavItem 
-                icon={Users} 
-                label="جلسة المذاكرة" 
-                active={activeTab === 'study-party'} 
-                onClick={() => handleTabChange('study-party')}
-              />
+              isStudyPartyEnabled ? (
+                <BottomNavItem 
+                  icon={Users} 
+                  label="جلسة المذاكرة" 
+                  active={activeTab === 'study-party'} 
+                  onClick={() => handleTabChange('study-party')}
+                />
+              ) : (
+                <BottomNavItem 
+                  icon={Target} 
+                  label="التقدم" 
+                  active={activeTab === 'progress'} 
+                  onClick={() => navigate('/settings?tab=progress')}
+                />
+              )
             ) : activeRole === 'student' ? (
               <BottomNavItem 
                 icon={Trophy} 

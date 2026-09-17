@@ -2,13 +2,28 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { defineConfig, loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, '.', '');
+  const env = loadEnv(mode, process.cwd(), '');
   return {
     plugins: [
+      {
+        name: 'course-path-rewrite',
+        configureServer(server) {
+          server.middlewares.use((req, _res, next) => {
+            if (req.url && req.url.startsWith('/course/')) {
+              req.url = req.url.replace(/^\/course\//, '/courses/');
+            }
+            next();
+          });
+        }
+      },
       react(), 
       tailwindcss(),
       VitePWA({
@@ -25,7 +40,11 @@ export default defineConfig(({ mode }) => {
           theme_color: '#0a1628',
           background_color: '#020617',
           display: 'standalone',
+          display_override: ['window-controls-overlay', 'standalone', 'minimal-ui'],
           orientation: 'portrait',
+          dir: 'rtl',
+          lang: 'ar',
+          categories: ['education', 'books'],
           icons: [
             {
               src: '/logo.png',
@@ -223,27 +242,53 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            if (id.includes('node_modules')) {
-              if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom')) {
-                return 'vendor-react';
-              }
-              if (id.includes('lucide-react')) {
+            const normalized = id.replace(/\\/g, '/');
+            if (normalized.includes('/node_modules/')) {
+              // 1. Icons - must precede react check
+              if (normalized.includes('/node_modules/lucide-react/')) {
                 return 'vendor-icons';
               }
-              if (id.includes('motion') || id.includes('framer-motion')) {
+              // 2. React Core & Routing
+              if (
+                normalized.includes('/node_modules/react/') || 
+                normalized.includes('/node_modules/react-dom/') || 
+                normalized.includes('/node_modules/react-router/') || 
+                normalized.includes('/node_modules/react-router-dom/')
+              ) {
+                return 'vendor-react';
+              }
+              // 3. Animation Engine
+              if (normalized.includes('/node_modules/motion/') || normalized.includes('/node_modules/framer-motion/')) {
                 return 'vendor-motion';
               }
-              if (id.includes('@supabase')) {
+              // 4. Supabase Client
+              if (normalized.includes('/node_modules/@supabase/')) {
                 return 'vendor-supabase';
               }
-              if (id.includes('shiki')) {
+              // 5. Code Syntax & Math Rendering
+              if (normalized.includes('/node_modules/shiki/')) {
                 return 'vendor-shiki';
               }
-              if (id.includes('echarts') || id.includes('zrender')) {
+              if (normalized.includes('/node_modules/mathjax') || normalized.includes('/node_modules/katex/')) {
+                return 'vendor-math';
+              }
+              // 6. Data Visualization & Charts
+              if (normalized.includes('/node_modules/echarts/') || normalized.includes('/node_modules/zrender/')) {
                 return 'vendor-charts';
               }
-              if (id.includes('mathjax') || id.includes('katex')) {
-                return 'vendor-math';
+              // 7. Generative AI SDK
+              if (normalized.includes('/node_modules/@google/genai/')) {
+                return 'vendor-genai';
+              }
+              // 8. Heavy Utilities (Canvas, Confetti, Zip)
+              if (normalized.includes('/node_modules/html2canvas-pro/') || normalized.includes('/node_modules/html-to-image/')) {
+                return 'vendor-canvas';
+              }
+              if (normalized.includes('/node_modules/jszip/')) {
+                return 'vendor-zip';
+              }
+              if (normalized.includes('/node_modules/canvas-confetti/')) {
+                return 'vendor-confetti';
               }
             }
           },

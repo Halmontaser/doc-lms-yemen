@@ -107,11 +107,11 @@ qrn6p1_final.json,القرآن الكريم,القرآن الكريم,qrn6p1,,No
 qrn7p1_final.json,القرآن الكريم وعلومه,القرآن الكريم وعلومه,qrn7p1,,No,7,1,12,42,Yes,No,Yes,No,No,No,Yes,https://e-learning-moe.edu.ye/image/books/7/quran_7th.jpg
 qrn8p1_final.json,القرآن الكريم وعلومه,القرآن الكريم وعلومه,qrn8p1,,No,8,1,11,42,Yes,Yes,Yes,No,No,No,Yes,https://e-learning-moe.edu.ye/image/books/8/quran_8th.jpg
 qrn9p1_final.json,القرآن الكريم وعلومه,القرآن الكريم وعلومه,qrn9p1,,No,9,1,9,40,Yes,No,Yes,No,No,No,No,qrn9QRN9_U1L1p14_1.jpeg
-rd10p1_final.json,القراءة,القراءة,rd10p1,,No,10,1,1,8,Yes,No,Yes,No,No,Yes,No,read10u1l1p7_0.jpeg
-rd10p2_final.json,القراءة,القراءة,rd10p2,,No,10,2,1,8,Yes,No,Yes,No,No,Yes,No,read10u1l4p26_6.jpeg
-rd11p1_final.json,القراءة,القراءة,rd11p1,,No,11,1,1,8,Yes,No,Yes,No,No,Yes,No,
-rd11p2_final.json,القراءة,القراءة,rd11p2,,No,11,2,1,7,Yes,No,Yes,No,No,Yes,No,
-rd12p1_final.json,القراءة,القراءة,rd12p1,,No,12,1,1,15,Yes,No,Yes,No,No,Yes,No,
+rd10p1_final.json,القراءة,القراءة,rd10p1,ar10p1,No,10,1,1,8,Yes,No,Yes,No,No,Yes,No,read10u1l1p7_0.jpeg
+rd10p2_final.json,القراءة,القراءة,rd10p2,ar10p2,No,10,2,1,8,Yes,No,Yes,No,No,Yes,No,read10u1l4p26_6.jpeg
+rd11p1_final.json,القراءة,القراءة,rd11p1,ar11p1,No,11,1,1,8,Yes,No,Yes,No,No,Yes,No,
+rd11p2_final.json,القراءة,القراءة,rd11p2,ar11p2,No,11,2,1,7,Yes,No,Yes,No,No,Yes,No,
+rd12p1_final.json,القراءة,القراءة,rd12p1,ar12p1,No,12,1,1,15,Yes,No,Yes,No,No,Yes,No,
 rd1p1_final.json,لُغَتِي العَرَبِيَّةِ,لُغَتِي العَرَبِيَّةِ,rd1p1,,No,1,1,8,32,Yes,No,Yes,No,No,Yes,Yes,
 rd1p2_final.json,لغتي العربية,لغتي العربية,rd1p2,,No,1,2,8,28,Yes,No,Yes,No,No,Yes,Yes,
 rd2p1_final.json,لغتي العربية,لغتي العربية,rd2p1,,No,2,1,10,40,Yes,No,Yes,No,No,Yes,Yes,

@@ -16,3 +16,10 @@ coverage/
 .android-toolchain/
 android/
 release/
+lms-yemen-expo/node_modules/
+lms-yemen-expo/android/app/build/
+lms-yemen-expo/android/.gradle/
+lms-yemen-expo/android/build/
+lms-yemen-expo/.expo/
+expo-lms-yemen/
+.env*.local

@@ -15,9 +15,13 @@ import {
   Check,
   AlertCircle,
   FileText,
-  BookmarkCheck
+  BookmarkCheck,
+  Lock,
+  Unlock,
+  Gem
 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { useSubscription } from '../hooks/useSubscription';
 
 // Arabic letter enumeration for multiple-choice options (أ، ب، ج، د)
 const ARABIC_LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح'];
@@ -105,6 +109,7 @@ export const BookQuestionsViewer: React.FC<BookQuestionsViewerProps> = ({ target
           key={activity.id || aIdx}
           activity={activity}
           activityIndex={aIdx + 1}
+          targetId={targetId}
         />
       ))}
     </div>
@@ -114,16 +119,26 @@ export const BookQuestionsViewer: React.FC<BookQuestionsViewerProps> = ({ target
 interface BookQuizActivityProps {
   activity: any;
   activityIndex: number;
+  targetId?: string;
 }
 
-const BookQuizActivity: React.FC<BookQuizActivityProps> = ({ activity, activityIndex }) => {
+const BookQuizActivity: React.FC<BookQuizActivityProps> = ({ activity, activityIndex, targetId }) => {
   const rawQuestions = activity.data?.questions || activity.content?.questions || [];
   const questions = Array.isArray(rawQuestions) ? rawQuestions : [];
 
+  const { isSubscribed, canAccessBookSolutions, gemsBalance, redeemFeature, awardPoints } = useSubscription();
   const [answers, setAnswers] = useState<Record<number, any>>({});
   const [submitted, setSubmitted] = useState(false);
   const [score, setScore] = useState<number | null>(null);
+  const [awardedGems, setAwardedGems] = useState<number | null>(null);
+  const pointsAwardedRef = useRef(false);
   const [showModelAnswers, setShowModelAnswers] = useState(false);
+  const [showUnlockPrompt, setShowUnlockPrompt] = useState(false);
+  const [isUnlocking, setIsUnlocking] = useState(false);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+
+  const hasAccess = isSubscribed || (targetId ? canAccessBookSolutions(targetId) : false);
+
   const activityInstanceId = useId();
   const optionRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -176,6 +191,18 @@ const BookQuizActivity: React.FC<BookQuizActivityProps> = ({ activity, activityI
     setScore(calculatedScore);
     setSubmitted(true);
     setShowModelAnswers(true);
+
+    if (!pointsAwardedRef.current && calculatedScore > 0) {
+      pointsAwardedRef.current = true;
+      const ptsToAward = calculatedScore >= 80 ? 50 : (calculatedScore >= 60 ? 30 : 15);
+      awardPoints(ptsToAward, 'quiz', `تدريبات الكتاب المقرر #${activityIndex}`, targetId)
+        .then(res => {
+          if (res.success) {
+            setAwardedGems(ptsToAward);
+          }
+        })
+        .catch(console.error);
+    }
   };
 
   const handleReset = () => {
@@ -183,6 +210,8 @@ const BookQuizActivity: React.FC<BookQuizActivityProps> = ({ activity, activityI
     setAnswers({});
     setScore(null);
     setShowModelAnswers(false);
+    pointsAwardedRef.current = false;
+    setAwardedGems(null);
   };
 
   // Keyboard navigation for MCQ options (WCAG 2.1 Operable)
@@ -245,6 +274,12 @@ const BookQuizActivity: React.FC<BookQuizActivityProps> = ({ activity, activityI
                     الدرجة: {score}%
                   </span>
                 )}
+                {awardedGems && (
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30 flex items-center gap-1 shadow-sm animate-pulse">
+                    <span>+{awardedGems} نقطة إنجاز</span>
+                    <span>💎</span>
+                  </span>
+                )}
               </div>
               <h2
                 id={`quiz-title-${activityInstanceId}`}
@@ -259,11 +294,22 @@ const BookQuizActivity: React.FC<BookQuizActivityProps> = ({ activity, activityI
           <div className="flex items-center gap-2.5 self-end sm:self-auto">
             <button
               type="button"
-              onClick={() => setShowModelAnswers(prev => !prev)}
+              onClick={() => {
+                if (!hasAccess && !showModelAnswers) {
+                  setShowUnlockPrompt(true);
+                  return;
+                }
+                setShowModelAnswers(prev => !prev);
+              }}
               aria-pressed={showModelAnswers}
               className="px-4 py-2.5 rounded-xl text-sm font-bold border-2 transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-400 focus-visible:ring-4 focus-visible:ring-indigo-600 focus-visible:outline-none min-h-[44px]"
             >
-              {showModelAnswers ? (
+              {!hasAccess ? (
+                <>
+                  <Lock className="w-4 h-4 text-amber-500" aria-hidden="true" />
+                  <span>الحل النموذجي (30 نقطة)</span>
+                </>
+              ) : showModelAnswers ? (
                 <>
                   <EyeOff className="w-4 h-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
                   <span>إخفاء الإجابات النموذجية</span>
@@ -277,6 +323,59 @@ const BookQuizActivity: React.FC<BookQuizActivityProps> = ({ activity, activityI
             </button>
           </div>
         </div>
+
+        {/* Unlock Prompt Banner */}
+        {showUnlockPrompt && !hasAccess && (
+          <div className="mt-4 p-4 sm:p-5 rounded-2xl bg-amber-500/10 border-2 border-amber-500/30 text-right space-y-3">
+            <div className="flex items-center gap-2.5 text-amber-400 font-black text-sm">
+              <Lock className="w-4 h-4 text-amber-400" />
+              <span>الإجابات النموذجية والشروحات ميزة مميزة</span>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              يمكنك كشف كافة الحلول النموذجية والشروحات المعتمدة لأسئلة هذا الدرس مقابل 30 نقطة إنجاز، أو الحصول عليها مجاناً لجميع المواد بالترقية للاشتراك المميز!
+            </p>
+            <div className="flex items-center justify-between pt-1">
+              <div className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                <span>رصيدك:</span>
+                <span className="text-cyan-400 font-black flex items-center gap-0.5">
+                  <Gem className="w-3.5 h-3.5" />
+                  {gemsBalance} نقطة
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowUnlockPrompt(false)}
+                  className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 text-xs font-bold transition-all"
+                >
+                  إلغاء
+                </button>
+                <button
+                  type="button"
+                  disabled={isUnlocking || gemsBalance < 30}
+                  onClick={async () => {
+                    if (!targetId) return;
+                    setIsUnlocking(true);
+                    setUnlockError(null);
+                    const res = await redeemFeature('book_answers', targetId, 30);
+                    setIsUnlocking(false);
+                    if (res.success) {
+                      setShowUnlockPrompt(false);
+                      setShowModelAnswers(true);
+                    } else {
+                      setUnlockError(res.error || 'تعذر الخصم من النقاط');
+                    }
+                  }}
+                  className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 disabled:opacity-50 text-slate-950 font-black text-xs shadow-md transition-all flex items-center gap-1.5"
+                >
+                  <Unlock className="w-3.5 h-3.5" />
+                  {isUnlocking ? 'جارٍ الفتح...' : gemsBalance < 30 ? 'نقاطك غير كافية' : 'كشف الحلول بـ 30 نقطة'}
+                </button>
+              </div>
+            </div>
+            {unlockError && <p className="text-xs text-rose-400 font-bold">{unlockError}</p>}
+          </div>
+        )}
 
         {/* Progress Bar & Status */}
         <div className="mt-6 pt-4 border-t border-slate-200/80 dark:border-slate-700/60">
@@ -503,27 +602,43 @@ const BookQuizActivity: React.FC<BookQuizActivityProps> = ({ activity, activityI
 
               {/* Model Answer Box (Revealed when submitted or when user toggles) */}
               {(submitted || showModelAnswers) && (modelAnswer || correctAnswer !== undefined) && (
-                <div
-                  role="region"
-                  aria-label={`الإجابة النموذجية للسؤال ${qIdx + 1}`}
-                  className="mt-4 p-5 sm:p-6 rounded-2xl bg-emerald-50 dark:bg-emerald-950/80 border-2 border-emerald-600 dark:border-emerald-500 text-emerald-950 dark:text-emerald-100 space-y-2 shadow-sm"
-                >
-                  <div className="flex items-center gap-2 text-emerald-900 dark:text-emerald-300 font-black text-sm sm:text-base">
-                    <BookmarkCheck className="w-5 h-5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
-                    <span>الإجابة النموذجية المعتمدة:</span>
+                hasAccess ? (
+                  <div
+                    role="region"
+                    aria-label={`الإجابة النموذجية للسؤال ${qIdx + 1}`}
+                    className="mt-4 p-5 sm:p-6 rounded-2xl bg-emerald-50 dark:bg-emerald-950/80 border-2 border-emerald-600 dark:border-emerald-500 text-emerald-950 dark:text-emerald-100 space-y-2 shadow-sm"
+                  >
+                    <div className="flex items-center gap-2 text-emerald-900 dark:text-emerald-300 font-black text-sm sm:text-base">
+                      <BookmarkCheck className="w-5 h-5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                      <span>الإجابة النموذجية المعتمدة:</span>
+                    </div>
+                    <div className="pr-7 text-base sm:text-lg font-bold text-emerald-950 dark:text-emerald-50 leading-relaxed">
+                      {modelAnswer ? (
+                        <p>{modelAnswer}</p>
+                      ) : isMCQ && typeof correctAnswer === 'number' && options[correctAnswer] ? (
+                        <p>
+                          الخيار ({ARABIC_LETTERS[correctAnswer] || correctAnswer + 1}): {options[correctAnswer]}
+                        </p>
+                      ) : (
+                        <p>{String(correctAnswer)}</p>
+                      )}
+                    </div>
                   </div>
-                  <div className="pr-7 text-base sm:text-lg font-bold text-emerald-950 dark:text-emerald-50 leading-relaxed">
-                    {modelAnswer ? (
-                      <p>{modelAnswer}</p>
-                    ) : isMCQ && typeof correctAnswer === 'number' && options[correctAnswer] ? (
-                      <p>
-                        الخيار ({ARABIC_LETTERS[correctAnswer] || correctAnswer + 1}): {options[correctAnswer]}
-                      </p>
-                    ) : (
-                      <p>{String(correctAnswer)}</p>
-                    )}
+                ) : (
+                  <div className="mt-4 p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 flex items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-bold">
+                      <Lock className="w-4 h-4 text-amber-500 shrink-0" />
+                      <span>الحل النموذجي والشرح مغلق لهذا السؤال.</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowUnlockPrompt(true)}
+                      className="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 hover:bg-amber-500/30 font-black transition-all shrink-0"
+                    >
+                      كشف الحل (30 نقطة)
+                    </button>
                   </div>
-                </div>
+                )
               )}
             </fieldset>
           );

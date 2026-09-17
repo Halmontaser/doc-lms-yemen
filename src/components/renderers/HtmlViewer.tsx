@@ -162,42 +162,6 @@ export function HtmlViewer({
         <div className="flex items-center gap-2 text-cyan-400 font-bold">
           <MonitorPlay size={16} />
           <span className="hidden sm:inline">الدرس التفاعلي HTML</span>
-
-          {/* Engine Selector Toggle */}
-          <div className="flex items-center bg-slate-950/80 p-0.5 rounded-lg border border-slate-800 text-[11px] mr-2">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveEngine('direct');
-                setLoading(true);
-              }}
-              className={`px-2 py-0.5 rounded-md transition-all flex items-center gap-1 ${
-                activeEngine === 'direct'
-                  ? 'bg-cyan-600 text-white shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title="عرض ملف HTML المباشر"
-            >
-              <FileCode size={12} />
-              <span>مباشر</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveEngine('cloudflare');
-                setLoading(true);
-              }}
-              className={`px-2 py-0.5 rounded-md transition-all flex items-center gap-1 ${
-                activeEngine === 'cloudflare'
-                  ? 'bg-cyan-600 text-white shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title="المشغل السحابي Cloudflare Pages"
-            >
-              <Cloud size={12} />
-              <span>سحابي</span>
-            </button>
-          </div>
         </div>
 
         <div className="flex items-center gap-1.5">

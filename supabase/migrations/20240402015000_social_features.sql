@@ -86,6 +86,9 @@ CREATE POLICY "Comments visibility" ON public.comments
 CREATE POLICY "Auth users can comment" ON public.comments
   FOR INSERT WITH CHECK (auth.uid() = user_id);
 
+CREATE POLICY "Comments delete" ON public.comments
+  FOR DELETE USING (auth.uid() = user_id);
+
 -- Policies for Likes
 CREATE POLICY "Likes visibility" ON public.likes
   FOR SELECT USING (true);
@@ -105,6 +108,9 @@ CREATE POLICY "Friendships insert" ON public.friendships
 
 CREATE POLICY "Friendships update" ON public.friendships
   FOR UPDATE USING (auth.uid() = user_id OR auth.uid() = friend_id);
+
+CREATE POLICY "Friendships delete" ON public.friendships
+  FOR DELETE USING (auth.uid() = user_id OR auth.uid() = friend_id);
 
 -- Create views for easier querying
 CREATE OR REPLACE VIEW public.post_details AS

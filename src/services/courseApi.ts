@@ -87,6 +87,12 @@ export async function fetchCourseStructure(courseSlug: string): Promise<CourseSt
             raw_subcourses: json.raw_subcourses || []
           };
           setCachedCourseStructure(courseSlug, structData);
+          for (const sc of structData.sub_courses || []) {
+            const scSlug = sc.slug || sc.filename;
+            if (scSlug && scSlug !== courseSlug) {
+              setCachedCourseStructure(scSlug, structData);
+            }
+          }
           return structData;
         }
       }
@@ -222,6 +228,12 @@ export async function fetchCourseStructure(courseSlug: string): Promise<CourseSt
   };
 
   setCachedCourseStructure(courseSlug, resultStructure);
+  for (const sc of scs) {
+    const scSlug = sc.slug || sc.filename;
+    if (scSlug && scSlug !== courseSlug) {
+      setCachedCourseStructure(scSlug, resultStructure);
+    }
+  }
   return resultStructure;
 }
 

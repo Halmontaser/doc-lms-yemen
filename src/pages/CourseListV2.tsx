@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate, Routes, Route, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
-import { Search, X, Loader2, RotateCcw, Download, Filter, ChevronDown, Check, Sparkles } from 'lucide-react';
+import { Search, X, Loader2, RotateCcw, Download, Filter, ChevronDown, Check, Sparkles, Gift, ArrowRight, Gem } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CourseCard, type CourseData } from '../components/CourseCard';
 import { CourseViewerV2 } from '../components/CourseViewerV2';
@@ -40,6 +40,20 @@ export function isCourseInTerm(course: CourseData, term: string): boolean {
   }
 
   return part === targetTerm;
+}
+
+/**
+ * Filter rule for child courses:
+ * Child courses should ONLY be rendered under their parent course (e.g. in CourseViewerV2),
+ * and NOT as standalone top-level cards in the main course list.
+ */
+export function isChildCourse(course: CourseData): boolean {
+  if (course.is_master) return false;
+  if (!course.parent_subject_code) return false;
+  const parent = course.parent_subject_code.trim().toLowerCase();
+  const selfCode = (course.subject_code || '').trim().toLowerCase();
+  const selfFilename = (course.filename || '').replace(/_final\.json$/i, '').trim().toLowerCase();
+  return parent !== '' && parent !== selfCode && parent !== selfFilename;
 }
 
 export const CourseListV2: React.FC = () => {
@@ -225,9 +239,14 @@ export const CourseListV2: React.FC = () => {
     }
   }, [courses, selectedGrade, selectedTerm]);
 
+  const rootCoursesCount = useMemo(() => {
+    return courses.filter(c => !isChildCourse(c)).length;
+  }, [courses]);
+
   const availableGradesMap = useMemo(() => {
     const counts = new Map<number, number>();
     courses.forEach(course => {
+      if (isChildCourse(course)) return;
       if (!course.grade) return;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
@@ -245,6 +264,7 @@ export const CourseListV2: React.FC = () => {
   const availableSubjectsMap = useMemo(() => {
     const counts = new Map<string, number>();
     courses.forEach(course => {
+      if (isChildCourse(course)) return;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         if (!course.title.toLowerCase().includes(q) && !(course.subject || '').toLowerCase().includes(q)) return;
@@ -262,6 +282,7 @@ export const CourseListV2: React.FC = () => {
 
   const filtered = useMemo(() => {
     return courses.filter(course => {
+      if (isChildCourse(course)) return false;
       if (showEnrolledOnly && (!course.id || !enrollments[course.id]) && !enrollments[course.filename]) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
@@ -319,11 +340,24 @@ export const CourseListV2: React.FC = () => {
                   <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
                     استكشف المناهج الدراسية اليمنية المطورة المدمجة بالكتب التفاعلية، الفصول الافتراضية، ودروس المساعد الذكي DeepTutor.
                   </p>
+                  <div className="flex items-center gap-2 flex-wrap pt-1">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold shadow-sm">
+                      <Gift className="w-3.5 h-3.5 text-amber-400" />
+                      <span>فترة الإطلاق الترويجي: أول 4 أشهر مجاناً بالكامل لكافة الطلاب</span>
+                    </div>
+                    <button
+                      onClick={() => navigate('/subscriptions')}
+                      className="text-xs font-black text-emerald-400 hover:text-emerald-300 flex items-center gap-1 transition-colors hover:underline cursor-pointer"
+                    >
+                      <span>منحة الرواد الأوائل ومحفظة النقاط</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-3 self-stretch md:self-auto shrink-0">
                   <div className="flex-1 md:flex-none p-3.5 bg-slate-950/60 rounded-2xl border border-white/10 text-center min-w-[100px]">
-                    <span className="block text-lg sm:text-2xl font-black text-emerald-400">{courses.length || 60}+</span>
+                    <span className="block text-lg sm:text-2xl font-black text-emerald-400">{rootCoursesCount || 60}+</span>
                     <span className="text-[10px] text-slate-400 font-bold">منهج دراسي</span>
                   </div>
                   <div className="flex-1 md:flex-none p-3.5 bg-slate-950/60 rounded-2xl border border-white/10 text-center min-w-[100px]">
@@ -356,7 +390,7 @@ export const CourseListV2: React.FC = () => {
                     <span className="text-base">📋</span>
                     <span>{selectedGrade === 'all' ? 'جميع الصفوف' : `الصف ${selectedGrade}`}</span>
                     <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-400/20 text-sky-300 font-black">
-                      {selectedGrade === 'all' ? courses.length : (availableGradesMap.get(parseInt(selectedGrade, 10)) || 0)}
+                      {selectedGrade === 'all' ? rootCoursesCount : (availableGradesMap.get(parseInt(selectedGrade, 10)) || 0)}
                     </span>
                     <ChevronDown className={`w-3.5 h-3.5 text-sky-400 transition-transform ${gradeDropdownOpen ? 'rotate-180' : ''}`} />
                   </button>
@@ -387,7 +421,7 @@ export const CourseListV2: React.FC = () => {
                                     : 'bg-slate-800 border-white/10 text-slate-400 hover:text-white'
                                 }`}
                               >
-                                الكل ({courses.length})
+                                الكل ({rootCoursesCount})
                               </button>
                             )}
                           </div>
@@ -500,7 +534,7 @@ export const CourseListV2: React.FC = () => {
               {(selectedSubject !== 'all' || search.trim() !== '') && (
                 <div className="flex items-center gap-2 text-[10px] sm:text-xs">
                   <span className="text-slate-400 font-bold">
-                    {filtered.length} <span className="text-slate-500">من</span> {courses.length} <span className="text-slate-500">منهج</span>
+                    {filtered.length} <span className="text-slate-500">من</span> {rootCoursesCount} <span className="text-slate-500">منهج</span>
                   </span>
                 </div>
               )}
@@ -558,7 +592,7 @@ export const CourseListV2: React.FC = () => {
                 availableGradesMap={availableGradesMap}
                 availableSubjectsMap={availableSubjectsMap}
                 filteredCount={filtered.length}
-                totalCount={courses.length}
+                totalCount={rootCoursesCount}
                 userRole={userRole}
                 onClose={() => setIsFilterModalOpen(false)}
                 onReset={resetFilters}

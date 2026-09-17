@@ -41,6 +41,26 @@ npx tsx scripts/map-simulations.ts   # link sims → lessons + create activities
 - `activity_types` + `activities` — polymorphic activity system. Types include `external_simulator` (iframe to a `url`), `internal_simulator` (inline `js_code`/`js_url`).
 - `simulations` + `lesson_simulations` — simulations catalog (Arabic-first single-language fields) and many-to-many lesson linking.
 
+## Points Economy & Content Entitlements Policy (Cross-Cutting Concern)
+
+- **Mandatory Policy**: Every learning activity, quiz, simulator, and shared resource is linked to the student Points Economy.
+- **Earning Points Matrix**:
+  - Lessons completed: +10 to +25 points
+  - Quizzes completed (score >= 80%): +30 to +50 points
+  - Interactive Simulator sessions: +20 points
+  - Resource/Material shared on wall: +20 points
+  - Friend invitation (both inviter and invitee): +100 points
+- **Spending Points Matrix**:
+  - Gated lessons: 15–25 points
+  - Almotahib ministerial exams: 50 points
+  - Virtual Classrooms: 100 points
+  - Book solution reveals: 30 points
+- **4-Month Launch Grace Period Rule**:
+  - All content gating (`canAccessLesson`, `canAccessClassroom`, `canAccessAlmotahib`, `canAccessBookSolutions`) checks `isGracePeriodActive()`.
+  - During the first 4 months of platform launch, students NEVER get locked out or blocked from educational materials.
+  - Points are still actively awarded and accumulated as early achievements.
+- **Reference**: See `.agents/skills/points-economy-access/SKILL.md` and `.agents/rules/points_economy_policy.md`.
+
 ## Simulations feature (recent)
 
 Renders interactive HTML5 simulations (PhET) as a lesson activity, with docs.

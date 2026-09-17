@@ -25,7 +25,7 @@ export const ProgressTracker: React.FC = () => {
 
       // Subscribe to progress changes
       const channel = supabase
-        .channel('progress-tracker')
+        .channel(`progress-tracker_${user.id}_${Math.random().toString(36).substring(7)}`)
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'user_progress', filter: `user_id=eq.${user.id}` },
