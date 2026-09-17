@@ -1,0 +1,12 @@
+# Local dependencies and caches
+node_modules/
+.expo/
+dist/
+web-build/
+*.log
+
+# Native build caches
+android/app/build/
+android/.gradle/
+android/build/
+android/app/.cxx/
