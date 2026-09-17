@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { LogIn, UserPlus, Mail, Lock, Loader2, GraduationCap, User, Gift, Sparkles, Check } from 'lucide-react';
+import { LogIn, UserPlus, Mail, Lock, Loader2, GraduationCap, User, Gift, Sparkles, Check, Smartphone } from 'lucide-react';
 import { motion } from 'motion/react';
+import { Link } from 'react-router-dom';
 import { cn } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { AnimatedLogo } from '../components/AnimatedLogo';
@@ -489,10 +490,20 @@ export const AuthPage: React.FC = () => {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="text-slate-400 hover:text-slate-600 text-[11px] font-medium cursor-pointer"
+            className="text-slate-400 hover:text-slate-600 text-[11px] font-medium cursor-pointer block w-full"
           >
             مسجل الدخول مسبقاً؟ تحديث الصفحة
           </button>
+
+          <div className="pt-2 border-t border-slate-100/80">
+            <Link
+              to="/download"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 hover:text-sky-800 text-xs font-bold transition-all border border-sky-100"
+            >
+              <Smartphone className="w-3.5 h-3.5 text-sky-600" />
+              <span>تحميل تطبيق الهاتف (iOS & Android)</span>
+            </Link>
+          </div>
         </div>
       </motion.div>
     </div>

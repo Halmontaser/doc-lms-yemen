@@ -33,7 +33,8 @@ import {
   Lock,
   Target,
   Bell,
-  MessageSquare
+  MessageSquare,
+  Smartphone
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation, Routes, Route, Navigate } from 'react-router-dom';
@@ -586,6 +587,16 @@ export const Dashboard: React.FC = () => {
             {/* Points & Subscription Floating Pill */}
             <PointsHeaderWidget />
 
+            {/* App Download Page Link */}
+            <button
+              onClick={() => navigate('/download')}
+              className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500/20 to-indigo-500/20 hover:from-sky-500/30 hover:to-indigo-500/30 border border-sky-400/30 text-sky-300 hover:text-white flex items-center gap-1.5 transition-all duration-300 shadow-sm text-xs font-bold"
+              title="تحميل تطبيق الهاتف (iOS & Android)"
+            >
+              <Smartphone className="w-3.5 h-3.5 text-sky-400" />
+              <span className="hidden sm:inline">تحميل التطبيق</span>
+            </button>
+
             {/* Theme Mode Toggle Button (Dark / Normal) */}
             <button
               onClick={toggleTheme}
@@ -739,6 +750,22 @@ export const Dashboard: React.FC = () => {
                             <div className="text-[10px] text-slate-400">
                               {activeRole === 'super_admin' ? 'تهيئة الخطط وسياسات النقاط' : 'باقات الاشتراك وتفعيل القسائم'}
                             </div>
+                          </div>
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setIsUserMenuOpen(false);
+                            navigate('/download');
+                          }}
+                          className="w-full p-2.5 rounded-xl transition-all flex items-center gap-3 hover:bg-white/5 text-slate-200 hover:text-white group"
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center group-hover:bg-sky-500/20 transition-colors shrink-0">
+                            <Smartphone className="w-4 h-4" />
+                          </div>
+                          <div className="flex-1">
+                            <div className="text-xs font-bold text-slate-200 group-hover:text-white">تطبيق الهواتف الذكية</div>
+                            <div className="text-[10px] text-slate-400">تنزيل تطبيق iOS & Android</div>
                           </div>
                         </button>
                       </div>

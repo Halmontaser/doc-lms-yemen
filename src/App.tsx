@@ -10,6 +10,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { DemoQuiz } from './components/DemoQuiz';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PublicSharedLesson } from './pages/PublicSharedLesson';
+import { DownloadAppPage } from './pages/DownloadAppPage';
 import { useState, useEffect } from 'react';
 
 /** Remove the inline HTML splash preloader once React has taken over */
@@ -89,6 +90,9 @@ function AppContent() {
     <Routes>
       <Route path="/demo" element={<DemoQuiz />} />
       <Route path="/auth" element={<AuthPage />} />
+      <Route path="/download" element={<DownloadAppPage />} />
+      <Route path="/app" element={<DownloadAppPage />} />
+      <Route path="/lms-yemen" element={<DownloadAppPage />} />
       <Route path="/accept-invite" element={<AcceptInvite />} />
       <Route path="/share/:token" element={<PublicSharedLesson />} />
 
