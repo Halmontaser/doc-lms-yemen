@@ -351,12 +351,16 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
       for (const unit of units) {
         const uCode = unit.unit_code;
         if (!downloadedUnits.has(uCode.toLowerCase())) {
-          await downloadUnit(courseData, unit, (prog) => {
-            setDownloadProgress(prev => ({ ...prev, [uCode]: prog }));
-            if (prog.status === 'completed') {
-              setDownloadedUnits(prev => new Set(prev).add(uCode.toLowerCase()));
-            }
-          });
+          try {
+            await downloadUnit(courseData, unit, (prog) => {
+              setDownloadProgress(prev => ({ ...prev, [uCode]: prog }));
+              if (prog.status === 'completed') {
+                setDownloadedUnits(prev => new Set(prev).add(uCode.toLowerCase()));
+              }
+            });
+          } catch (unitErr) {
+            console.warn(`[handleDownloadAllUnits] Failed to download unit ${uCode}:`, unitErr);
+          }
         }
       }
     } finally {
@@ -750,9 +754,9 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                 <div className="flex items-center gap-2 self-start sm:self-center">
                   <button
                     onClick={handleDownloadAllUnits}
-                    disabled={isDownloadingAll || downloadedUnits.size === units.length}
+                    disabled={isDownloadingAll || (units.length > 0 && units.every(u => downloadedUnits.has((u.unit_code || '').toLowerCase())))}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm active:scale-95 ${
-                      downloadedUnits.size === units.length
+                      units.length > 0 && units.every(u => downloadedUnits.has((u.unit_code || '').toLowerCase()))
                         ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 cursor-default'
                         : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/20 cursor-pointer'
                     }`}
@@ -763,7 +767,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         <span>جاري تحميل المنهج...</span>
                       </>
-                    ) : downloadedUnits.size === units.length ? (
+                    ) : units.length > 0 && units.every(u => downloadedUnits.has((u.unit_code || '').toLowerCase())) ? (
                       <>
                         <Check className="w-3.5 h-3.5 text-emerald-400" />
                         <span>المنهج محمل بالكامل أوفلاين</span>
