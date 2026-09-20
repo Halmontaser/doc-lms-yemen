@@ -123,3 +123,5 @@ SELECT
   EXISTS (SELECT 1 FROM public.likes l WHERE l.post_id = p.id AND l.user_id = auth.uid()) as is_liked
 FROM public.posts p
 LEFT JOIN public.profiles pr ON p.user_id = pr.id;
+
+ALTER PUBLICATION supabase_realtime ADD TABLE posts, comments, likes, friendships;
