@@ -30,5 +30,6 @@
     "noEmit": true,
     "types": ["vite/client"]
   },
-  "exclude": ["supabase"]
+  "include": ["src/**/*"],
+  "exclude": ["supabase", "node_modules", "dev-dist", "*.mjs", "*.cjs", "*.js"]
 }

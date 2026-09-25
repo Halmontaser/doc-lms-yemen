@@ -112,12 +112,17 @@ export const Dashboard: React.FC = () => {
 
   const isParentOrAdmin = activeRole === 'parent' || isSuperAdmin || activeRole === 'school_admin';
 
-  // Ensure user with parent role is automatically redirected to the parent dashboard
+  // Ensure user with parent or teacher role is automatically redirected
   useEffect(() => {
     if (activeRole === 'parent') {
       const isExplicitBrowse = location.search.includes('browse=true') || location.pathname.split('/').filter(Boolean).length > 1;
       if ((location.pathname === '/' || location.pathname === '/courses-v2' || location.pathname === '/courses-v2/') && !isExplicitBrowse) {
         navigate('/dashboard', { replace: true });
+      }
+    } else if (activeRole === 'teacher') {
+      const isExplicitBrowse = location.search.includes('browse=true') || location.pathname.split('/').filter(Boolean).length > 1;
+      if ((location.pathname === '/' || location.pathname === '/courses-v2' || location.pathname === '/courses-v2/') && !isExplicitBrowse) {
+        navigate('/teacher-dashboard', { replace: true });
       }
     }
   }, [activeRole, location.pathname, location.search, navigate]);
@@ -125,7 +130,7 @@ export const Dashboard: React.FC = () => {
   // Determine active tab from URL (for parent/admin default is dashboard, student default is courses-v2)
   const getActiveTab = (): string => {
     const path = location.pathname;
-    if (path === '/') return isParentOrAdmin ? 'dashboard' : 'courses-v2';
+    if (path === '/') return isParentOrAdmin ? 'dashboard' : (activeRole === 'teacher' ? 'teacher-dashboard' : 'courses-v2');
     if (path.startsWith('/courses-v2')) return 'courses-v2';
     if (path.startsWith('/dashboard')) return 'dashboard';
     if (path.startsWith('/deeptutor')) return 'deeptutor';
@@ -436,7 +441,7 @@ export const Dashboard: React.FC = () => {
                   onClick={() => handleTabChange('schools')}
                 />
               )}
-              {activeRole === 'teacher' && (
+              {(activeRole === 'teacher' || isSuperAdmin) && (
                 <SidebarItem 
                   icon={ClipboardCheck} 
                   label="لوحة المعلم" 
@@ -510,6 +515,7 @@ export const Dashboard: React.FC = () => {
                activeTab === 'members' ? 'أعضاء المدرسة' :
                activeTab === 'progress' ? 'التقدم الدراسي' :
                activeTab === 'study-party' ? 'جلسة المذاكرة والتحدي المشترك' :
+               activeTab === 'teacher-dashboard' ? 'بوابة المعلم الذكية 🎓' :
                activeTab === 'schools' ? 'إدارة المدارس' : 'لوحة التحكم'}
               <span className="hidden sm:inline-block text-[9px] font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-mono">
                 SMART LMS

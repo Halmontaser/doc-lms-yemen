@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { LogIn, UserPlus, Mail, Lock, Loader2, GraduationCap, User, Gift, Sparkles, Check, Smartphone } from 'lucide-react';
+import { LogIn, UserPlus, Mail, Lock, Loader2, GraduationCap, User, Gift, Sparkles, Check, Smartphone, BookOpen, School, Phone, CheckCircle2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { cn } from '../lib/utils';
@@ -21,8 +21,13 @@ export const AuthPage: React.FC = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
-  const [role, setRole] = useState<'student' | 'parent'>('student');
+  const [role, setRole] = useState<'student' | 'parent' | 'teacher'>('student');
   const [grade, setGrade] = useState('10');
+  const [specialization, setSpecialization] = useState('الفيزياء');
+  const [gradesTaught, setGradesTaught] = useState<string[]>(['10', '11', '12']);
+  const [governorate, setGovernorate] = useState('صنعاء');
+  const [schoolName, setSchoolName] = useState('');
+  const [whatsappNumber, setWhatsappNumber] = useState('');
   const [referralCode, setReferralCode] = useState(initialRef);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,11 +39,14 @@ export const AuthPage: React.FC = () => {
       }
       const admins = ['lms_yemen@outlook.com', 'halmontaser1@gmail.com'];
       const isDefaultAdmin = admins.includes(user.email || '');
+      const isTeacher = profile?.role === 'teacher' || (user.user_metadata?.role as string | undefined) === 'teacher' || memberships.some(m => m.role === 'teacher');
       const isParent = profile?.role === 'parent' || (user.user_metadata?.role as string | undefined) === 'parent' || memberships.some(m => m.role === 'parent');
       const isSuperAdmin = isDefaultAdmin || profile?.role === 'super_admin' || memberships.some(m => m.role === 'super_admin');
       const isSchoolAdmin = profile?.role === 'school_admin' || memberships.some(m => m.role === 'school_admin');
 
-      if (isParent || isSuperAdmin || isSchoolAdmin) {
+      if (isTeacher) {
+        window.location.href = '/teacher-dashboard';
+      } else if (isParent || isSuperAdmin || isSchoolAdmin) {
         window.location.href = '/dashboard';
       } else {
         window.location.href = '/courses-v2';
@@ -89,7 +97,9 @@ export const AuthPage: React.FC = () => {
             } catch (_) {}
           }
 
-          if (roleToRedirect === 'parent' || userMetaRole === 'parent') {
+          if (roleToRedirect === 'teacher' || userMetaRole === 'teacher') {
+            window.location.href = '/teacher-dashboard';
+          } else if (roleToRedirect === 'parent' || userMetaRole === 'parent') {
             window.location.href = '/dashboard';
           } else if (roleToRedirect === 'super_admin' || roleToRedirect === 'school_admin') {
             window.location.href = '/dashboard';
@@ -112,11 +122,35 @@ export const AuthPage: React.FC = () => {
               username: isStudentLogin ? trimmedUsername : null,
               role: role,
               grade: role === 'student' ? grade : null,
+              specialization: role === 'teacher' ? specialization : null,
+              grades_taught: role === 'teacher' ? gradesTaught : null,
+              governorate: role === 'teacher' ? governorate : null,
+              school_name: role === 'teacher' ? schoolName.trim() : null,
+              whatsapp: role === 'teacher' ? whatsappNumber.trim() : null,
               referral_code: referralCode ? referralCode.trim() : null
             },
           },
         });
         if (error) throw error;
+
+        // Auto-provision teacher_profiles if registering as teacher
+        if (signUpData.user && role === 'teacher') {
+          try {
+            await supabase.from('teacher_profiles').upsert({
+              id: signUpData.user.id,
+              specialization,
+              grades_taught: gradesTaught,
+              governorate,
+              school_name: schoolName.trim() || 'مدارس الرواد',
+              whatsapp_number: whatsappNumber.trim(),
+              slug: (fullName.trim().toLowerCase().replace(/\s+/g, '-') || `teacher-${signUpData.user.id.slice(0, 6)}`),
+              is_verified: true,
+              reputation_points: 150
+            });
+          } catch (tErr) {
+            console.warn('Teacher profile provisioning note:', tErr);
+          }
+        }
 
         // Claim referral reward if referralCode was used
         if (referralCode && signUpData.user) {
@@ -134,8 +168,7 @@ export const AuthPage: React.FC = () => {
 
         alert('تم إنشاء الحساب بنجاح! يرجى تسجيل الدخول.');
         
-        // After account creation, we still want to go to the redirect path if it exists
-        // but they need to sign in first as per current logic.
+        // After account creation, switch to login
         setIsLogin(true);
       }
     } catch (err: any) {
@@ -314,6 +347,22 @@ export const AuthPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
+                        setRole('teacher');
+                        setIsStudentLogin(false);
+                      }}
+                      className={cn(
+                        "flex-1 py-2 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5",
+                        role === 'teacher' 
+                          ? "bg-blue-50 border-blue-600 text-blue-900 ring-1 ring-blue-600 shadow-xs" 
+                          : "bg-white border-slate-300 text-slate-600 hover:bg-slate-50"
+                      )}
+                    >
+                      <BookOpen className="w-4 h-4 text-blue-600" />
+                      معلم
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
                         setRole('parent');
                         setIsStudentLogin(false);
                       }}
@@ -340,7 +389,7 @@ export const AuthPage: React.FC = () => {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       className="w-full pr-10 pl-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 text-sm font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-none transition-all text-right shadow-2xs"
-                      placeholder="مثال: أحمد عبد الله"
+                      placeholder={role === 'teacher' ? 'مثال: أ. عبد الله الحميري' : 'مثال: أحمد عبد الله'}
                     />
                   </div>
                 </div>
@@ -370,6 +419,96 @@ export const AuthPage: React.FC = () => {
                       </select>
                     </div>
                   </div>
+                )}
+
+                {role === 'teacher' && (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1 text-right">التخصص والمادة الدراسية</label>
+                        <div className="relative">
+                          <BookOpen className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                          <select
+                            value={specialization}
+                            onChange={(e) => setSpecialization(e.target.value)}
+                            className="w-full pr-10 pl-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs font-bold focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-none transition-all text-right shadow-2xs cursor-pointer appearance-none"
+                          >
+                            <option value="الفيزياء">الفيزياء</option>
+                            <option value="الرياضيات">الرياضيات</option>
+                            <option value="الكيمياء">الكيمياء</option>
+                            <option value="الأحياء">الأحياء</option>
+                            <option value="اللغة العربية">اللغة العربية</option>
+                            <option value="اللغة الإنجليزية">اللغة الإنجليزية</option>
+                            <option value="القرآن الكريم والتربية الإسلامية">التربية الإسلامية</option>
+                            <option value="العلوم العامة">العلوم العامة</option>
+                            <option value="الاجتماعيات والتاريخ">الاجتماعيات والتاريخ</option>
+                            <option value="الحاسوب والذكاء الاصطناعي">الحاسوب والتقنية</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1 text-right">المحافظة</label>
+                        <div className="relative">
+                          <School className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                          <select
+                            value={governorate}
+                            onChange={(e) => setGovernorate(e.target.value)}
+                            className="w-full pr-10 pl-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs font-bold focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-none transition-all text-right shadow-2xs cursor-pointer appearance-none"
+                          >
+                            <option value="صنعاء">صنعاء / أمانة العاصمة</option>
+                            <option value="عدن">عدن</option>
+                            <option value="تعز">تعز</option>
+                            <option value="إب">إب</option>
+                            <option value="حضرموت">حضرموت</option>
+                            <option value="الحديدة">الحديدة</option>
+                            <option value="ذمار">ذمار</option>
+                            <option value="مأرب">مأرب</option>
+                            <option value="لحج">لحج</option>
+                            <option value="حجة">حجة</option>
+                            <option value="عمران">عمران</option>
+                            <option value="صعدة">صعدة</option>
+                            <option value="الضالع">الضالع</option>
+                            <option value="شبوة">شبوة</option>
+                            <option value="أبين">أبين</option>
+                            <option value="البيضاء">البيضاء</option>
+                            <option value="المهرة">المهرة</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1 text-right">اسم المدرسة / المركز</label>
+                        <div className="relative">
+                          <School className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                          <input
+                            type="text"
+                            value={schoolName}
+                            onChange={(e) => setSchoolName(e.target.value)}
+                            className="w-full pr-10 pl-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-none transition-all text-right shadow-2xs"
+                            placeholder="مثال: مدرسة الكويت"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1 text-right">رقم واتساب للتواصل</label>
+                        <div className="relative">
+                          <Phone className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                          <input
+                            type="tel"
+                            value={whatsappNumber}
+                            onChange={(e) => setWhatsappNumber(e.target.value)}
+                            className="w-full pr-10 pl-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-none transition-all text-right shadow-2xs font-mono"
+                            placeholder="770000000"
+                            dir="ltr"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </>
                 )}
 
                 {/* Referral Invitation Code Field */}

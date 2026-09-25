@@ -11,6 +11,9 @@ import { DemoQuiz } from './components/DemoQuiz';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PublicSharedLesson } from './pages/PublicSharedLesson';
 import { DownloadAppPage } from './pages/DownloadAppPage';
+import { PublicTeacherProfile } from './components/TeacherDashboard/PublicTeacherProfile';
+import { ClassSessionRoom } from './components/ClassSession/ClassSessionRoom';
+import { JoinClassCoursePage } from './pages/JoinClassCoursePage';
 import { useState, useEffect } from 'react';
 
 /** Remove the inline HTML splash preloader once React has taken over */
@@ -95,6 +98,10 @@ function AppContent() {
       <Route path="/lms-yemen" element={<DownloadAppPage />} />
       <Route path="/accept-invite" element={<AcceptInvite />} />
       <Route path="/share/:token" element={<PublicSharedLesson />} />
+      <Route path="/teacher/:slug" element={<div className="min-h-screen bg-slate-950 p-4 md:p-8"><PublicTeacherProfile /></div>} />
+      <Route path="/t/:slug" element={<div className="min-h-screen bg-slate-950 p-4 md:p-8"><PublicTeacherProfile /></div>} />
+      <Route path="/session/:token" element={<ClassSessionRoom />} />
+      <Route path="/join-class/:code" element={<JoinClassCoursePage />} />
 
       <Route 
         path="/*" 
