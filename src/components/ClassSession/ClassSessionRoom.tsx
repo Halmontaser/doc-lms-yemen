@@ -28,6 +28,7 @@ import { NativeVoiceRoom } from '../../features/study-party/components/NativeVoi
 import { BattleQuizView } from '../../features/study-party/components/BattleQuizView';
 import { Message, Peer, NetworkProfile, VideoProvider } from '../../features/study-party/types';
 import { DEFAULT_PEERS, DEFAULT_MESSAGES } from '../../features/study-party/constants';
+import { supabase } from '../../lib/supabase';
 
 export const ClassSessionRoom: React.FC = () => {
   const { token } = useParams<{ token: string }>();
@@ -68,6 +69,28 @@ export const ClassSessionRoom: React.FC = () => {
     loadSession();
   }, [token]);
 
+  // Realtime Supabase Channel for live interactions
+  useEffect(() => {
+    if (!session?.id) return;
+    const channelName = `class_session_${session.id}`;
+    const channel = supabase.channel(channelName);
+
+    channel
+      .on('broadcast', { event: 'chat_message' }, ({ payload }) => {
+        if (payload && payload.id) {
+          setMessages(prev => {
+            if (prev.some(m => m.id === payload.id)) return prev;
+            return [...prev, payload];
+          });
+        }
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [session?.id]);
+
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://lms-yemen.com';
   const sessionUrl = `${origin}/session/${token}`;
 
@@ -88,15 +111,25 @@ export const ClassSessionRoom: React.FC = () => {
     if (!newMessageText.trim()) return;
 
     const newMsg: Message = {
-      id: `msg-${Date.now()}`,
+      id: `msg-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       sender: user?.id || 'guest',
       senderName: profile?.full_name || 'طالب متميز',
       text: newMessageText.trim(),
       time: new Date().toLocaleTimeString('ar-YE', { hour: '2-digit', minute: '2-digit' })
     };
 
-    setMessages([...messages, newMsg]);
+    setMessages(prev => [...prev, newMsg]);
     setNewMessageText('');
+
+    if (session?.id) {
+      const channelName = `class_session_${session.id}`;
+      const channel = supabase.channel(channelName);
+      channel.send({
+        type: 'broadcast',
+        event: 'chat_message',
+        payload: newMsg
+      });
+    }
   };
 
   if (loading || !session) {
@@ -116,7 +149,13 @@ export const ClassSessionRoom: React.FC = () => {
       <header className="bg-slate-900/90 backdrop-blur-xl border-b border-slate-800 p-3 md:p-4 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center gap-3">
           <button
-            onClick={() => navigate('/teacher-dashboard?tab=classes')}
+            onClick={() => {
+              if (isTeacherHost) {
+                navigate('/teacher-dashboard?tab=classes');
+              } else {
+                navigate('/courses-v2');
+              }
+            }}
             className="p-2 hover:bg-slate-800 text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
             title="مغادرة الغرفة"
           >

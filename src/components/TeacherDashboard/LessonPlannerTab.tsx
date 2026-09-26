@@ -406,54 +406,100 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
         )}
       </AnimatePresence>
 
-      {/* PRINT PREVIEW MODAL */}
+      {/* PRINT PREVIEW MODAL (MoE Supervisory Standards & Ink-Saver Layout) */}
       {selectedPlanForPrint && (
-        <div className="fixed inset-0 z-[100] bg-white text-slate-900 p-8 overflow-y-auto hidden print:block">
-          <div className="max-w-4xl mx-auto border-2 border-slate-800 p-6 rounded-lg font-serif">
-            <div className="text-center border-b-2 border-slate-800 pb-4 mb-4">
-              <h2 className="text-xl font-bold">الجمهورية اليمنية - وزارة التربية والتعليم</h2>
-              <h3 className="text-lg font-bold mt-1">دفتر التحضير اليومي للمعلم</h3>
-              <div className="flex justify-between text-sm mt-3 px-4">
-                <span>المادة: {selectedPlanForPrint.subject}</span>
-                <span>الصف: {selectedPlanForPrint.grade}</span>
-                <span>الزمن: {selectedPlanForPrint.duration_minutes} دقيقة</span>
+        <div className="fixed inset-0 z-[100] bg-white text-slate-950 p-6 md:p-10 overflow-y-auto hidden print:block font-serif text-right" dir="rtl">
+          <div className="max-w-4xl mx-auto border-2 border-slate-950 p-6 rounded-none space-y-4">
+            {/* MoE Official Header */}
+            <div className="text-center border-b-2 border-slate-950 pb-3">
+              <div className="flex justify-between items-center text-xs font-bold mb-2">
+                <span>الجمهورية اليمنية</span>
+                <span>بسم الله الرحمن الرحيم</span>
+                <span>وزارة التربية والتعليم</span>
+              </div>
+              <h2 className="text-lg font-black tracking-wide">دفتر التحضير والتدريس النموذجي اليومي للمعلم</h2>
+              <div className="text-xs font-semibold text-slate-700 mt-1">وفق معايير التوجيه التربوي والتقويم المعتمدة 🇾🇪</div>
+            </div>
+
+            {/* Administrative Metadata Grid */}
+            <table className="w-full border-collapse border border-slate-950 text-xs">
+              <tbody>
+                <tr>
+                  <td className="border border-slate-950 p-2 font-bold bg-slate-50 w-24">المادة:</td>
+                  <td className="border border-slate-950 p-2">{selectedPlanForPrint.subject}</td>
+                  <td className="border border-slate-950 p-2 font-bold bg-slate-50 w-24">الصف والشعبة:</td>
+                  <td className="border border-slate-950 p-2">الصف {selectedPlanForPrint.grade} / شعبة (أ)</td>
+                  <td className="border border-slate-950 p-2 font-bold bg-slate-50 w-24">الحصة:</td>
+                  <td className="border border-slate-950 p-2">الحصة الثالثة</td>
+                </tr>
+                <tr>
+                  <td className="border border-slate-950 p-2 font-bold bg-slate-50">عنوان الدرس:</td>
+                  <td className="border border-slate-950 p-2 font-bold" colSpan={3}>{selectedPlanForPrint.title}</td>
+                  <td className="border border-slate-950 p-2 font-bold bg-slate-50">الزمن:</td>
+                  <td className="border border-slate-950 p-2">{selectedPlanForPrint.duration_minutes} دقيقة</td>
+                </tr>
+                <tr>
+                  <td className="border border-slate-950 p-2 font-bold bg-slate-50">اليوم والتاريخ:</td>
+                  <td className="border border-slate-950 p-2" colSpan={3}>____ / ____ / 1448هـ  الموافق  ____ / ____ / 2026م</td>
+                  <td className="border border-slate-950 p-2 font-bold bg-slate-50">الوسائل:</td>
+                  <td className="border border-slate-950 p-2">{selectedPlanForPrint.teaching_aids.join('، ') || 'الكتاب، شاشة العرض، محاكاة PhET'}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            {/* Core Instructional Plan Flow */}
+            <div className="space-y-3 text-xs leading-relaxed">
+              <div className="border border-slate-950 p-3">
+                <span className="font-black block text-sm border-b border-slate-400 pb-1 mb-2">الأهداف السلوكية الإجرائية (معرفي / مهاري / وجداني):</span>
+                <ol className="list-decimal list-inside space-y-1.5 pr-2">
+                  {selectedPlanForPrint.learning_objectives.map((obj, i) => (
+                    <li key={i} className="font-medium">{obj}</li>
+                  ))}
+                </ol>
+              </div>
+
+              <div className="border border-slate-950 p-3">
+                <span className="font-black block text-sm border-b border-slate-400 pb-1 mb-2">1. التهيئة الحافزة والربط بالتعلم السابق (5 - 7 د):</span>
+                <p className="pr-2">{selectedPlanForPrint.lesson_flow?.intro || 'مراجعة المفهوم السابق، طرح سؤال تفكير ناقد لربط الموضوع بالواقع.'}</p>
+              </div>
+
+              <div className="border border-slate-950 p-3">
+                <span className="font-black block text-sm border-b border-slate-400 pb-1 mb-2">2. العرض والأنشطة والتدريس التفاعلي (25 د):</span>
+                <p className="pr-2">{selectedPlanForPrint.lesson_flow?.activities || 'استخدام المحاكاة الرقمية، شرح القوانين، تنفيذ أنشطة المجموعات الطلابية.'}</p>
+                {selectedPlanForPrint.teaching_strategies.length > 0 && (
+                  <div className="mt-2 text-[11px] font-bold text-slate-700">
+                    استراتيجيات التدريس: {selectedPlanForPrint.teaching_strategies.join(' • ')}
+                  </div>
+                )}
+              </div>
+
+              <div className="border border-slate-950 p-3">
+                <span className="font-black block text-sm border-b border-slate-400 pb-1 mb-2">3. التقويم التكويني والختامي والواجب المنزلي (10 د):</span>
+                <p className="pr-2">{selectedPlanForPrint.lesson_flow?.summary || selectedPlanForPrint.homework || 'حل تمارين الكتاب المدرسي وتكليف الطلاب بحل نموذج الأتمتة الوزاري في المنصة.'}</p>
+              </div>
+
+              {/* Remedial & Self-Reflection Box for MoE Supervisors */}
+              <div className="border border-slate-950 p-3 min-h-[70px]">
+                <span className="font-black block text-xs border-b border-slate-400 pb-1 mb-1">التأمل الذاتي والمعالجة التربوية (ملاحظات المعلم حول استيعاب الطلاب والأنشطة العلاجية):</span>
+                <p className="text-slate-400 text-[11px] italic pt-1">
+                  ____________________________________________________________________________________________________
+                </p>
               </div>
             </div>
 
-            <div className="space-y-4 text-sm leading-relaxed">
+            {/* Official Inspection Signatures */}
+            <div className="grid grid-cols-3 gap-4 pt-4 border-t-2 border-slate-950 text-xs text-center font-bold">
               <div>
-                <span className="font-bold">عنوان الدرس: </span>
-                <span>{selectedPlanForPrint.title}</span>
+                <span>توقيع المعلم المعتمد</span>
+                <div className="h-10 mt-1 border-b border-dashed border-slate-400"></div>
               </div>
-
               <div>
-                <span className="font-bold block mb-1">الأهداف السلوكية:</span>
-                <ul className="list-disc list-inside space-y-1 pr-4">
-                  {selectedPlanForPrint.learning_objectives.map((obj, i) => (
-                    <li key={i}>{obj}</li>
-                  ))}
-                </ul>
+                <span>توقيع الموجه التربوي الزائر</span>
+                <div className="h-10 mt-1 border-b border-dashed border-slate-400"></div>
               </div>
-
               <div>
-                <span className="font-bold block mb-1">التمهيد:</span>
-                <p className="pr-4">{selectedPlanForPrint.lesson_flow?.intro || 'تمهيد واسترجاع المفاهيم السابقة'}</p>
-              </div>
-
-              <div>
-                <span className="font-bold block mb-1">العرض والأنشطة:</span>
-                <p className="pr-4">{selectedPlanForPrint.lesson_flow?.activities || 'تنفيذ الأنشطة التعليمية وحل المسائل التدريبية'}</p>
-              </div>
-
-              <div>
-                <span className="font-bold block mb-1">الخلاصة والتقويم والواجب:</span>
-                <p className="pr-4">{selectedPlanForPrint.lesson_flow?.summary || selectedPlanForPrint.homework || 'حل تمارين الكتاب المدرسي'}</p>
-              </div>
-
-              <div className="flex justify-between pt-12 text-sm border-t border-slate-300 mt-8">
-                <span>توقيع المعلم: ___________________</span>
-                <span>توقيع الموجه الفني: ___________________</span>
-                <span>ختم الإدارة المدرسية: ___________________</span>
+                <span>ختم وتوقيع الإدارة المدرسية</span>
+                <div className="h-10 mt-1 border-b border-dashed border-slate-400"></div>
               </div>
             </div>
           </div>

@@ -189,44 +189,69 @@ export const teacherService = {
    * Fetch teacher profile by user ID with fallback
    */
   async getTeacherProfile(userId: string): Promise<TeacherProfile> {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId);
+    let resolvedUserId = userId;
+    let initialTeacherData: any = null;
+
+    if (!isUuid) {
+      // Input is a slug (e.g. 'ahmed-math'); query teacher_profiles by slug first
+      try {
+        const { data: slugMatch } = await supabase
+          .from('teacher_profiles')
+          .select('*')
+          .eq('slug', userId)
+          .maybeSingle();
+
+        if (slugMatch) {
+          resolvedUserId = slugMatch.id;
+          initialTeacherData = slugMatch;
+        }
+      } catch (err) {
+        console.warn('Teacher profile slug lookup note:', err);
+      }
+    }
+
     try {
-      const [profileRes, teacherRes, followerRes, quizRes, sessionRes, reviewRes] = await Promise.all([
-        supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
-        supabase.from('teacher_profiles').select('*').eq('id', userId).maybeSingle(),
-        supabase.from('teacher_followers').select('*', { count: 'exact', head: true }).eq('teacher_id', userId),
-        supabase.from('quizzes').select('*', { count: 'exact', head: true }),
-        supabase.from('teacher_sessions').select('*', { count: 'exact', head: true }).eq('teacher_id', userId),
-        supabase.from('teacher_reviews').select('rating').eq('teacher_id', userId)
-      ]);
+      const isValidTargetUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(resolvedUserId);
 
-      const baseProfile = profileRes.data || {};
-      const teacherData = teacherRes.data;
+      if (isValidTargetUuid) {
+        const [profileRes, teacherRes, followerRes, sessionRes, reviewRes] = await Promise.all([
+          supabase.from('profiles').select('*').eq('id', resolvedUserId).maybeSingle(),
+          initialTeacherData ? Promise.resolve({ data: initialTeacherData }) : supabase.from('teacher_profiles').select('*').eq('id', resolvedUserId).maybeSingle(),
+          supabase.from('teacher_followers').select('*', { count: 'exact', head: true }).eq('teacher_id', resolvedUserId),
+          supabase.from('teacher_sessions').select('*', { count: 'exact', head: true }).eq('teacher_id', resolvedUserId),
+          supabase.from('teacher_reviews').select('rating').eq('teacher_id', resolvedUserId)
+        ]);
 
-      // Calculate rating average
-      const ratings = reviewRes.data?.map((r: any) => r.rating) || [];
-      const avgRating = ratings.length ? Number((ratings.reduce((a: number, b: number) => a + b, 0) / ratings.length).toFixed(1)) : 4.9;
+        const baseProfile = profileRes.data || {};
+        const teacherData = teacherRes.data || initialTeacherData;
 
-      if (teacherData) {
-        return {
-          id: userId,
-          full_name: baseProfile.full_name || 'الأستاذ المتميز',
-          avatar_url: baseProfile.avatar_url || '',
-          specialization: teacherData.specialization || 'المرحلة الثانوية',
-          grades_taught: teacherData.grades_taught || ['10', '11', '12'],
-          bio: teacherData.bio || 'معلم خبير في المنهاج اليمني والأتمتة الوزارية الحديثة.',
-          governorate: teacherData.governorate || 'صنعاء',
-          school_name: teacherData.school_name || baseProfile.school_name || 'ثانوية المتفوقين',
-          whatsapp_number: teacherData.whatsapp_number || baseProfile.whatsapp || '',
-          reputation_points: teacherData.reputation_points || 250,
-          badge_tier: teacherData.badge_tier || 'verified',
-          is_verified: teacherData.is_verified ?? true,
-          slug: teacherData.slug || (baseProfile.username || `teacher-${userId.slice(0, 6)}`),
-          followers_count: followerRes.count || 24,
-          quizzes_count: quizRes.count || 6,
-          sessions_count: sessionRes.count || 4,
-          rating: avgRating,
-          reviews_count: ratings.length || 18
-        };
+        // Calculate rating average
+        const ratings = reviewRes.data?.map((r: any) => r.rating) || [];
+        const avgRating = ratings.length ? Number((ratings.reduce((a: number, b: number) => a + b, 0) / ratings.length).toFixed(1)) : 4.9;
+
+        if (teacherData) {
+          return {
+            id: resolvedUserId,
+            full_name: baseProfile.full_name || 'الأستاذ المتميز',
+            avatar_url: baseProfile.avatar_url || '',
+            specialization: teacherData.specialization || 'المرحلة الثانوية',
+            grades_taught: teacherData.grades_taught || ['10', '11', '12'],
+            bio: teacherData.bio || 'معلم خبير في المنهاج اليمني والأتمتة الوزارية الحديثة.',
+            governorate: teacherData.governorate || 'صنعاء',
+            school_name: teacherData.school_name || baseProfile.school_name || 'ثانوية المتفوقين',
+            whatsapp_number: teacherData.whatsapp_number || baseProfile.whatsapp || '',
+            reputation_points: teacherData.reputation_points || 250,
+            badge_tier: teacherData.badge_tier || 'verified',
+            is_verified: teacherData.is_verified ?? true,
+            slug: teacherData.slug || (baseProfile.username || `teacher-${resolvedUserId.slice(0, 6)}`),
+            followers_count: followerRes.count || 24,
+            quizzes_count: 6,
+            sessions_count: sessionRes.count || 4,
+            rating: avgRating,
+            reviews_count: ratings.length || 18
+          };
+        }
       }
     } catch (err) {
       console.warn('Teacher profile DB fetch fallback:', err);
@@ -368,7 +393,8 @@ export const teacherService = {
    * Save or create a lesson plan
    */
   async saveLessonPlan(plan: Partial<LessonPlan>): Promise<LessonPlan> {
-    const id = plan.id || `plan_${Date.now()}`;
+    const isIdUuid = plan.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(plan.id);
+    const id = isIdUuid ? plan.id! : crypto.randomUUID();
     const newPlan: LessonPlan = {
       id,
       teacher_id: plan.teacher_id || 'teacher',
@@ -475,7 +501,8 @@ export const teacherService = {
    * Create a live session or classroom
    */
   async createSession(session: Partial<TeacherSession>): Promise<TeacherSession> {
-    const id = session.id || `sess_${Date.now()}`;
+    const isIdUuid = session.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(session.id);
+    const id = isIdUuid ? session.id! : crypto.randomUUID();
     const token = session.share_token || Math.random().toString(36).substring(2, 10);
     const newSession: TeacherSession = {
       id,
@@ -614,7 +641,8 @@ export const teacherService = {
    * Save a newly created quiz with its questions
    */
   async createQuiz(teacherId: string, quizData: Partial<TeacherQuiz>): Promise<TeacherQuiz> {
-    const id = quizData.id || `quiz_${Date.now()}`;
+    const isIdUuid = quizData.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(quizData.id);
+    const id = isIdUuid ? quizData.id! : crypto.randomUUID();
     const newQuiz: TeacherQuiz = {
       id,
       teacher_id: teacherId,
@@ -843,7 +871,8 @@ export const teacherService = {
    * Create a new ClassCourse
    */
   async createClassCourse(teacherId: string, data: Partial<ClassCourse>): Promise<ClassCourse> {
-    const id = data.id || `cls_${Date.now()}`;
+    const isIdUuid = data.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.id);
+    const id = isIdUuid ? data.id! : crypto.randomUUID();
     const code = data.invite_code || `${(data.subject || 'CLS').substring(0, 3).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
     const now = new Date();
     const defaultEnd = new Date(now.getTime() + 120 * 24 * 60 * 60 * 1000); // 120 days period
@@ -969,13 +998,14 @@ export const teacherService = {
    * Create an interactive ClassSession
    */
   async createClassSession(data: Partial<ClassSession>): Promise<ClassSession> {
-    const id = data.id || `csess_${Date.now()}`;
+    const isIdUuid = data.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.id);
+    const id = isIdUuid ? data.id! : crypto.randomUUID();
     const token = data.share_token || Math.random().toString(36).substring(2, 10);
     const newSession: ClassSession = {
       id,
-      class_course_id: data.class_course_id || 'general-class',
+      class_course_id: (data.class_course_id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.class_course_id)) ? data.class_course_id : crypto.randomUUID(),
       class_title: data.class_title,
-      teacher_id: data.teacher_id || 'teacher',
+      teacher_id: (data.teacher_id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.teacher_id)) ? data.teacher_id : crypto.randomUUID(),
       teacher_name: data.teacher_name,
       title: data.title || 'حصة تفاعلية جديدة',
       description: data.description,

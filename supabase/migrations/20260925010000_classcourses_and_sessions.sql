@@ -88,6 +88,9 @@ CREATE POLICY "Anyone can view class student memberships"
 CREATE POLICY "Students can enroll themselves"
   ON class_students FOR INSERT WITH CHECK (auth.uid() = student_id);
 
+CREATE POLICY "Students can unenroll themselves"
+  ON class_students FOR DELETE USING (auth.uid() = student_id);
+
 CREATE POLICY "Teachers can manage students in their class"
   ON class_students FOR ALL USING (EXISTS (
     SELECT 1 FROM class_courses WHERE id = class_students.class_course_id AND teacher_id = auth.uid()
@@ -95,9 +98,14 @@ CREATE POLICY "Teachers can manage students in their class"
 
 -- Policies for class_sessions
 CREATE POLICY "Anyone can view public sessions or sessions in their class"
-  ON class_sessions FOR SELECT USING (is_private = false OR auth.uid() = teacher_id OR EXISTS (
-    SELECT 1 FROM class_students WHERE class_course_id = class_sessions.class_course_id AND student_id = auth.uid()
-  ));
+  ON class_sessions FOR SELECT USING (
+    is_private = false 
+    OR auth.uid() = teacher_id 
+    OR share_token IS NOT NULL
+    OR EXISTS (
+      SELECT 1 FROM class_students WHERE class_course_id = class_sessions.class_course_id AND student_id = auth.uid()
+    )
+  );
 
 CREATE POLICY "Teachers manage their class sessions"
   ON class_sessions FOR ALL USING (auth.uid() = teacher_id);

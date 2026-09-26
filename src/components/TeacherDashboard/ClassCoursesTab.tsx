@@ -17,7 +17,10 @@ import {
   CheckCircle2, 
   Radio, 
   Send,
-  Play
+  Play,
+  QrCode,
+  Printer,
+  Download
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ClassCourse, ClassSession, teacherService } from '../../services/teacherService';
@@ -39,6 +42,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
   const [loading, setLoading] = useState(true);
   const [isCreatingClass, setIsCreatingClass] = useState(false);
   const [isCreatingSession, setIsCreatingSession] = useState<ClassCourse | null>(null);
+  const [flyerClass, setFlyerClass] = useState<ClassCourse | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -150,6 +154,13 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
   };
 
+  const handleTelegramClassInvite = (cls: ClassCourse) => {
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://lms-yemen.com';
+    const link = `${origin}/join-class/${cls.invite_code}`;
+    const msg = `🇾🇪 دعوة خاصة من الأستاذ ${teacherName || ''} للانضمام إلى فصل المقرر:\n"${cls.title}" (مادة ${cls.subject} - الصف ${cls.grade})\nكود الانضمام: ${cls.invite_code}\n⏳ متبقي ${cls.days_remaining || 90} يوماً\n${link}`;
+    window.open(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(msg)}`, '_blank');
+  };
+
   return (
     <div className="space-y-6" dir="rtl">
       {/* Banner */}
@@ -247,21 +258,41 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                   بدء حصة تفاعلية مباشرة داخل هذا الفصل
                 </button>
 
-                <div className="flex items-center gap-2">
+                <div className="grid grid-cols-4 gap-2">
                   <button
                     onClick={() => handleWhatsAppClassInvite(cls)}
-                    className="flex-1 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer border border-emerald-500/20"
+                    className="py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer border border-emerald-500/20"
+                    title="مشاركة عبر واتساب"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    دعوة طلاب الفصل عبر واتساب
+                    <span>واتساب</span>
+                  </button>
+
+                  <button
+                    onClick={() => handleTelegramClassInvite(cls)}
+                    className="py-1.5 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer border border-sky-500/20"
+                    title="مشاركة عبر تيليجرام"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>تيليجرام</span>
+                  </button>
+
+                  <button
+                    onClick={() => setFlyerClass(cls)}
+                    className="py-1.5 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer border border-purple-500/20"
+                    title="بطاقة إعلان الفصل للطباعة والنشر"
+                  >
+                    <QrCode className="w-3.5 h-3.5" />
+                    <span>الملصق 🖨️</span>
                   </button>
 
                   <button
                     onClick={() => handleCopyInviteCode(cls)}
-                    className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer"
+                    className="py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                    title="نسخ رابط الفصل"
                   >
                     {copiedCode === cls.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                    نسخ الرابط
+                    <span>الرابط</span>
                   </button>
                 </div>
               </div>
@@ -486,6 +517,95 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                   </button>
                 </div>
               </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* CLASS FLYER MODAL FOR PRINT & SOCIAL SHARING */}
+      <AnimatePresence>
+        {flyerClass && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-center space-y-4 my-8"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                <button
+                  onClick={() => setFlyerClass(null)}
+                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-black text-white">إعلان وملصق الفصل الدراسي 🇾🇪</h3>
+                  <QrCode className="w-5 h-5 text-purple-400" />
+                </div>
+              </div>
+
+              {/* Printable Flyer Sheet */}
+              <div id="printable-flyer" className="p-5 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 rounded-2xl border-2 border-indigo-500/40 text-center space-y-3 shadow-xl relative overflow-hidden">
+                <div className="flex items-center justify-center gap-2">
+                  <span className="px-3 py-1 bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded-full text-[11px] font-black">
+                    منصة مدرستي الذكية • الجمهورية اليمنية
+                  </span>
+                </div>
+
+                <div className="space-y-1">
+                  <h2 className="text-base md:text-lg font-black text-white">{flyerClass.title}</h2>
+                  <p className="text-xs text-amber-300 font-bold">
+                    مادة {flyerClass.subject} • الصف {flyerClass.grade} (الفصل الدراسي {flyerClass.term})
+                  </p>
+                  <p className="text-xs text-slate-300">
+                    إشراف ومتابعة: <strong className="text-white">{teacherName || 'الأستاذ المعتمد'}</strong>
+                  </p>
+                </div>
+
+                {/* QR Code and Code box */}
+                <div className="p-3 bg-white rounded-2xl inline-block shadow-lg mx-auto">
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(typeof window !== 'undefined' ? `${window.location.origin}/join-class/${flyerClass.invite_code}` : `https://lms-yemen.com/join-class/${flyerClass.invite_code}`)}`}
+                    alt="Class QR Code"
+                    className="w-36 h-36 mx-auto"
+                    loading="lazy"
+                  />
+                  <div className="mt-2 pt-1 border-t border-slate-200">
+                    <span className="text-[10px] font-bold text-slate-500 block">كود الانضمام المباشر</span>
+                    <span className="text-base font-black text-slate-950 font-mono tracking-widest">{flyerClass.invite_code}</span>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-emerald-400">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>خفيفة على الباقة • تعمل على أي هاتف و3G ضعيف</span>
+                  </div>
+                  <p className="text-[10px] text-slate-400">
+                    امسح رمز الاستجابة السريعة (QR) أو ادخل الكود في الرابط: lms-yemen.com
+                  </p>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  onClick={() => window.print()}
+                  className="py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-slate-700"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>طباعة ملصق A4</span>
+                </button>
+
+                <button
+                  onClick={() => handleWhatsAppClassInvite(flyerClass)}
+                  className="py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-lg shadow-emerald-600/20"
+                >
+                  <Send className="w-4 h-4" />
+                  <span>مشاركة واتساب</span>
+                </button>
+              </div>
             </motion.div>
           </div>
         )}
