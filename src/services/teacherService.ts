@@ -289,6 +289,7 @@ export const teacherService = {
             avatar_url: baseProfile.avatar_url || '',
             specialization: teacherData.specialization || 'المرحلة الثانوية',
             grades_taught: teacherData.grades_taught || ['10', '11', '12'],
+            stage_tier: teacherData.stage_tier || 'secondary',
             bio: teacherData.bio || 'معلم خبير في المنهاج اليمني والأتمتة الوزارية الحديثة.',
             governorate: teacherData.governorate || 'صنعاء',
             school_name: teacherData.school_name || baseProfile.school_name || 'ثانوية المتفوقين',
@@ -340,7 +341,7 @@ export const teacherService = {
    */
   async updateTeacherProfile(userId: string, data: Partial<TeacherProfile>): Promise<TeacherProfile> {
     try {
-      await supabase.from('teacher_profiles').upsert({
+      const upsertPayload: any = {
         id: userId,
         specialization: data.specialization,
         grades_taught: data.grades_taught,
@@ -350,7 +351,11 @@ export const teacherService = {
         whatsapp_number: data.whatsapp_number,
         slug: data.slug,
         updated_at: new Date().toISOString()
-      });
+      };
+      if (data.stage_tier) {
+        upsertPayload.stage_tier = data.stage_tier;
+      }
+      await supabase.from('teacher_profiles').upsert(upsertPayload);
 
       if (data.full_name || data.whatsapp_number || data.school_name) {
         await supabase.from('profiles').update({

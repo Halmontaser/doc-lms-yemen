@@ -13,7 +13,8 @@ import {
   Calendar,
   CheckCircle2,
   AlertCircle,
-  ExternalLink
+  ExternalLink,
+  Library
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -28,6 +29,7 @@ import {
 // Tabs
 import { OverviewTab } from './TeacherDashboard/OverviewTab';
 import { CoursesCurriculumTab } from './TeacherDashboard/CoursesCurriculumTab';
+import { AssignedCoursesTab } from './TeacherDashboard/AssignedCoursesTab';
 import { QuizExamStudioTab } from './TeacherDashboard/QuizExamStudioTab';
 import { LessonPlannerTab } from './TeacherDashboard/LessonPlannerTab';
 import { ClassroomsSessionsTab } from './TeacherDashboard/ClassroomsSessionsTab';
@@ -99,13 +101,14 @@ export const TeacherDashboard: React.FC = () => {
 
   const tabsConfig = [
     { id: 'overview', label: 'نظرة عامة', icon: LayoutDashboard },
-    { id: 'courses', label: 'المناهج والمقررات', icon: BookOpen },
+    { id: 'courses', label: 'مقرراتي المسندة', icon: BookOpen },
+    { id: 'curriculum', label: 'المناهج العامة', icon: Library },
     { id: 'quiz-studio', label: 'استوديو الاختبارات', icon: Sparkles },
     { id: 'lesson-planner', label: 'دفتر التحضير', icon: FileText },
     { id: 'classes', label: 'فصول المقررات والحصص', icon: Video },
     { id: 'resources', label: 'الموارد التعليمية', icon: Share2 },
     { id: 'students', label: 'طلابي ودعوة الصف', icon: Users },
-    { id: 'public-profile', label: 'ملفي الترويجي', icon: User }
+    { id: 'public-profile', label: 'ملفي وإعدادات التدريس', icon: User }
   ];
 
   return (
@@ -162,6 +165,26 @@ export const TeacherDashboard: React.FC = () => {
           )}
 
           {activeTab === 'courses' && (
+            <AssignedCoursesTab
+              profile={teacherProfile}
+              onSelectCourseForPlan={() => {
+                setOpenCreatePlan(true);
+                handleTabChange('lesson-planner');
+              }}
+              onSelectCourseForQuiz={() => {
+                setOpenCreateQuiz(true);
+                handleTabChange('quiz-studio');
+              }}
+              onSelectCourseForSession={() => {
+                handleTabChange('classes');
+              }}
+              onNavigateToProfileSettings={() => {
+                handleTabChange('public-profile');
+              }}
+            />
+          )}
+
+          {activeTab === 'curriculum' && (
             <CoursesCurriculumTab
               specialization={teacherProfile.specialization}
               gradesTaught={teacherProfile.grades_taught}
@@ -226,6 +249,7 @@ export const TeacherDashboard: React.FC = () => {
               initialQuizzes={quizzes}
               initialSessions={sessions}
               isPreviewMode={true}
+              onProfileUpdate={(updated) => setTeacherProfile(updated)}
             />
           )}
         </motion.div>

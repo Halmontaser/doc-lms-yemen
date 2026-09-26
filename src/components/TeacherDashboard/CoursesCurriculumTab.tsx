@@ -25,8 +25,8 @@ import {
 } from '../../utils/curriculumTaxonomy';
 
 interface CoursesCurriculumTabProps {
-  specialization: string;
-  gradesTaught: string[];
+  specialization?: string;
+  gradesTaught?: string[];
   onSelectCourseForPlan?: (course: CourseData) => void;
   onSelectCourseForQuiz?: (course: CourseData) => void;
   onSelectCourseForSession?: (course: CourseData) => void;
@@ -44,14 +44,7 @@ export const CoursesCurriculumTab: React.FC<CoursesCurriculumTabProps> = ({
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedGrade, setSelectedGrade] = useState<string>('all');
-  
-  // Stage tier: 'secondary' (10-12), 'middle' (7-9), 'primary' (1-6), or 'all'
-  const initialStage: StageTier = detectStageFromGrades(gradesTaught);
-  const [selectedStage, setSelectedStage] = useState<StageTier>(initialStage);
-
-  // Filter mode: 'specialization' (default - show only courses for teacher's subject) vs 'all' (all curriculum)
-  const [filterMode, setFilterMode] = useState<'specialization' | 'all'>('specialization');
-  const [activeCategory, setActiveCategory] = useState<string>('all');
+  const [selectedStage, setSelectedStage] = useState<StageTier>('all');
 
   useEffect(() => {
     async function fetchCurriculum() {
@@ -74,30 +67,15 @@ export const CoursesCurriculumTab: React.FC<CoursesCurriculumTabProps> = ({
     fetchCurriculum();
   }, []);
 
-  // Sub-categories if teacher has compound specialization (e.g. الفيزياء والرياضيات)
-  const subCategories = useMemo(() => {
-    return getSpecializationCategories(specialization);
-  }, [specialization]);
-
-  // Count total courses that match teacher specialization
-  const specializationTotalCount = useMemo(() => {
-    return courses.filter(c => {
-      if (c.parent_subject_code && c.parent_subject_code !== c.subject_code && !c.is_master) {
-        return false;
-      }
-      return isCourseMatchingSpecialization(c, specialization);
-    }).length;
-  }, [courses, specialization]);
-
   // Dynamic grade options based on stage tier
   const availableGrades = useMemo(() => {
     if (selectedStage === 'secondary') return ['all', '12', '11', '10'];
     if (selectedStage === 'middle') return ['all', '9', '8', '7'];
     if (selectedStage === 'primary') return ['all', '6', '5', '4', '3', '2', '1'];
-    return ['all', '12', '11', '10', '9', '8', '7'];
+    return ['all', '12', '11', '10', '9', '8', '7', '6', '5', '4', '3', '2', '1'];
   }, [selectedStage]);
 
-  // Filtered courses based on specialization mode, stage tier, category, grade, and search
+  // Filtered courses based on stage tier, grade, and search - without forced specialization restriction
   const filteredCourses = useMemo(() => {
     return courses.filter(c => {
       // 1. Only master / primary courses
@@ -105,13 +83,7 @@ export const CoursesCurriculumTab: React.FC<CoursesCurriculumTabProps> = ({
         return false;
       }
 
-      // 2. Specialization filter (if active)
-      if (filterMode === 'specialization') {
-        const matches = isCourseMatchingSpecialization(c, specialization, activeCategory);
-        if (!matches) return false;
-      }
-
-      // 3. Stage Tier filter (if not 'all')
+      // 2. Stage Tier filter (if not 'all')
       if (selectedStage !== 'all') {
         const stageGrades = getGradesForStage(selectedStage);
         if (c.grade != null && !stageGrades.includes(String(c.grade))) {
@@ -119,12 +91,12 @@ export const CoursesCurriculumTab: React.FC<CoursesCurriculumTabProps> = ({
         }
       }
 
-      // 4. Filter by grade
+      // 3. Filter by grade
       if (selectedGrade !== 'all' && String(c.grade) !== selectedGrade) {
         return false;
       }
 
-      // 5. Filter by search query
+      // 4. Filter by search query
       if (search.trim()) {
         const q = search.toLowerCase();
         const matchName = c.title?.toLowerCase().includes(q);
@@ -135,22 +107,25 @@ export const CoursesCurriculumTab: React.FC<CoursesCurriculumTabProps> = ({
 
       return true;
     });
-  }, [courses, filterMode, specialization, selectedStage, activeCategory, selectedGrade, search]);
+  }, [courses, selectedStage, selectedGrade, search]);
 
   return (
     <div className="space-y-6" dir="rtl">
-      {/* Header and Filter Bar */}
+      {/* Header and Controls */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-blue-400" />
               <h2 className="text-lg font-black text-white">
-                المناهج والمقررات الدراسية الرسمية 🇾🇪
+                المناهج الدراسية العامة الرسمية 🇾🇪
               </h2>
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                {filteredCourses.length} منهج وكتاب متاح
+              </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              استكشف الكتب المدرسية، معامل المحاكاة، ونماذج الأتمتة الوزارية، واربطها بتحاضير دروسك واختباراتك.
+              تصفح واستكشف كافة كتب ومناهج وزارة التربية والتعليم في اليمن لجميع المراحل والصفوف بدون قيود تخصص.
             </p>
           </div>
 
@@ -161,85 +136,16 @@ export const CoursesCurriculumTab: React.FC<CoursesCurriculumTabProps> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="ابحث عن مادة أو درس..."
+              placeholder="ابحث في كافة الكتب والمناهج..."
               className="w-full pr-10 pl-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-400 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all text-right"
             />
           </div>
         </div>
 
-        {/* Specialization Filter & Mode Toggles */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800/80">
-          <div className="flex items-center gap-2 flex-wrap">
-            {/* Specialization Only Pill (Default) */}
-            <button
-              onClick={() => {
-                setFilterMode('specialization');
-                setActiveCategory('all');
-              }}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shadow-sm ${
-                filterMode === 'specialization'
-                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-blue-600/30'
-                  : 'bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>مقررات تخصصك فقط ({specialization || 'تخصص المعلم'})</span>
-              <span className={`text-[10px] px-2 py-0.5 rounded-full font-black ${
-                filterMode === 'specialization' ? 'bg-white/20 text-white' : 'bg-slate-700 text-slate-300'
-              }`}>
-                {specializationTotalCount}
-              </span>
-            </button>
-
-            {/* All Courses Toggle */}
-            <button
-              onClick={() => setFilterMode('all')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                filterMode === 'all'
-                  ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30'
-                  : 'bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700'
-              }`}
-            >
-              <Filter className="w-3.5 h-3.5" />
-              <span>جميع المناهج والمقررات</span>
-            </button>
-          </div>
-
-          {/* Sub-categories for compound specializations (e.g. Physics vs Math) */}
-          {filterMode === 'specialization' && subCategories.length > 1 && (
-            <div className="flex items-center gap-1.5 text-xs flex-wrap bg-slate-800/60 p-1 rounded-xl border border-slate-700/60">
-              <span className="text-slate-400 text-[11px] font-bold px-1.5">التصنيف:</span>
-              <button
-                onClick={() => setActiveCategory('all')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
-                  activeCategory === 'all' 
-                    ? 'bg-blue-600 text-white shadow-sm' 
-                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
-                }`}
-              >
-                الكل
-              </button>
-              {subCategories.map(cat => (
-                <button
-                  key={cat.id}
-                  onClick={() => setActiveCategory(cat.id)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
-                    activeCategory === cat.id 
-                      ? 'bg-blue-600 text-white shadow-sm' 
-                      : 'text-slate-400 hover:text-white hover:bg-slate-700'
-                  }`}
-                >
-                  {cat.name}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Stage Tier Selector (Secondary 10-12, Middle 7-9, Primary 1-6) */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs pt-2 border-t border-slate-800/80">
+        {/* Stage Tier Selector (Secondary 10-12, Middle 7-9, Primary 1-6, All) */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs pt-3 border-t border-slate-800/80 scrollbar-none">
           <span className="text-slate-400 text-xs font-bold shrink-0">المرحلة:</span>
-          {(['secondary', 'middle', 'primary', 'all'] as StageTier[]).map(stageKey => {
+          {(['all', 'secondary', 'middle', 'primary'] as StageTier[]).map(stageKey => {
             const info = STAGE_TIERS[stageKey];
             const isCurrent = selectedStage === stageKey;
             return (
@@ -263,24 +169,26 @@ export const CoursesCurriculumTab: React.FC<CoursesCurriculumTabProps> = ({
           })}
         </div>
 
-        {/* Grade Filters (derived from active stage) */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+        {/* Grade Filters */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs scrollbar-none">
           <span className="text-slate-400 text-xs font-bold shrink-0">الصف:</span>
           {availableGrades.map(grade => {
             const isTeacherGrade = gradesTaught && gradesTaught.includes(grade);
+            const isSelected = selectedGrade === grade;
             return (
               <button
                 key={grade}
+                type="button"
                 onClick={() => setSelectedGrade(grade)}
-                className={`px-3 py-1.5 rounded-xl font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${
-                  selectedGrade === grade
-                    ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm shadow-blue-600/30'
-                    : 'bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700'
+                className={`px-3 py-1 rounded-lg font-bold transition-colors shrink-0 cursor-pointer relative ${
+                  isSelected
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'bg-slate-800/80 text-slate-400 hover:text-white hover:bg-slate-700'
                 }`}
               >
-                <span>{grade === 'all' ? 'جميع صفوف المرحلة' : `الصف ${grade}`}</span>
+                {grade === 'all' ? 'جميع الصفوف' : `الصف ${grade}`}
                 {isTeacherGrade && grade !== 'all' && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 ring-2 ring-emerald-400/20" title="من صفوفك المعتمدة" />
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1 align-middle" title="صف تقوم بتدريسه" />
                 )}
               </button>
             );
@@ -298,34 +206,20 @@ export const CoursesCurriculumTab: React.FC<CoursesCurriculumTabProps> = ({
         <div className="text-center py-16 bg-slate-900 border border-slate-800 rounded-2xl text-slate-400 text-xs space-y-3">
           <GraduationCap className="w-10 h-10 text-slate-600 mx-auto" />
           <p className="font-bold text-slate-300 text-sm">
-            {filterMode === 'specialization'
-              ? `لم يتم العثور على مقررات مطابقة لتخصصك (${specialization}) بالخيارات المحددة.`
-              : 'لم يتم العثور على مقررات مطابقة لخيارات البحث.'}
+            لم يتم العثور على مناهج أو كتب مطابقة لخيارات البحث المحددة.
           </p>
           <div className="flex items-center justify-center gap-2 pt-2">
-            {filterMode === 'specialization' && (
+            {(selectedGrade !== 'all' || search.trim() || selectedStage !== 'all') && (
               <button
                 onClick={() => {
-                  setFilterMode('all');
+                  setSelectedStage('all');
                   setSelectedGrade('all');
-                  setSearch('');
-                }}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
-              >
-                عرض جميع المناهج والمقررات
-              </button>
-            )}
-            {(selectedGrade !== 'all' || search.trim() || activeCategory !== 'all') && (
-              <button
-                onClick={() => {
-                  setSelectedGrade('all');
-                  setActiveCategory('all');
                   setSearch('');
                 }}
                 className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                إعادة ضبط الفلاتر
+                إعادة ضبط الفلاتر والبحث
               </button>
             )}
           </div>

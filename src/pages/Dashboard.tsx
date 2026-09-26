@@ -36,7 +36,8 @@ import {
   MessageSquare,
   Smartphone,
   Video,
-  FileText
+  FileText,
+  Library
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation, Routes, Route, Navigate } from 'react-router-dom';
@@ -419,10 +420,19 @@ export const Dashboard: React.FC = () => {
               />
               <SidebarItem 
                 icon={BookOpen} 
-                label="المناهج والمقررات" 
+                label="مقرراتي المسندة" 
                 active={activeTab === 'teacher-dashboard' && location.search.includes('tab=courses')} 
                 onClick={() => {
                   navigate('/teacher-dashboard?tab=courses');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={Library} 
+                label="المناهج العامة" 
+                active={activeTab === 'teacher-dashboard' && location.search.includes('tab=curriculum')} 
+                onClick={() => {
+                  navigate('/teacher-dashboard?tab=curriculum');
                   setIsMobileMenuOpen(false);
                 }}
               />
@@ -473,7 +483,7 @@ export const Dashboard: React.FC = () => {
               />
               <SidebarItem 
                 icon={User} 
-                label="ملفي الترويجي" 
+                label="ملفي وإعدادات التدريس" 
                 active={activeTab === 'teacher-dashboard' && location.search.includes('tab=public-profile')} 
                 onClick={() => {
                   navigate('/teacher-dashboard?tab=public-profile');

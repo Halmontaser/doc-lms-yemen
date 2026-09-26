@@ -30,13 +30,15 @@ interface PublicTeacherProfileProps {
   initialQuizzes?: TeacherQuiz[];
   initialSessions?: TeacherSession[];
   isPreviewMode?: boolean;
+  onProfileUpdate?: (updated: TeacherProfile) => void;
 }
 
 export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
   initialProfile,
   initialQuizzes,
   initialSessions,
-  isPreviewMode = false
+  isPreviewMode = false,
+  onProfileUpdate
 }) => {
   const { slug } = useParams<{ slug: string }>();
   const { user, profile: userProfile } = useAuth();
@@ -49,6 +51,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
   const [loading, setLoading] = useState(!initialProfile);
   const [isFollowing, setIsFollowing] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
 
   // Review Form
   const [newRating, setNewRating] = useState(5);
@@ -65,14 +68,42 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
       grades_taught: stageGrades
     };
     setProfile(updated);
+    if (onProfileUpdate) {
+      onProfileUpdate(updated);
+    }
     if (isPreviewMode) {
       try {
         await teacherService.updateTeacherProfile(profile.id, {
           stage_tier: newStage,
           grades_taught: stageGrades
         });
+        setSaveSuccessMsg(`تم حفظ وتعيين المرحلة (${STAGE_TIERS[newStage].title}) في إعدادات ملفك بنجاح!`);
+        setTimeout(() => setSaveSuccessMsg(null), 3500);
       } catch (e) {
         console.warn('Update stage tier note:', e);
+      }
+    }
+  };
+
+  const handleSpecializationChange = async (newSpec: string) => {
+    if (!profile || !newSpec.trim()) return;
+    const updated = {
+      ...profile,
+      specialization: newSpec.trim()
+    };
+    setProfile(updated);
+    if (onProfileUpdate) {
+      onProfileUpdate(updated);
+    }
+    if (isPreviewMode) {
+      try {
+        await teacherService.updateTeacherProfile(profile.id, {
+          specialization: newSpec.trim()
+        });
+        setSaveSuccessMsg(`تم تحديث مادة التخصص إلى (${newSpec.trim()}) بنجاح!`);
+        setTimeout(() => setSaveSuccessMsg(null), 3500);
+      } catch (e) {
+        console.warn('Update specialization note:', e);
       }
     }
   };
@@ -246,6 +277,103 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Teaching Stage & Subject Settings Card (Teacher Dashboard Mode) */}
+      {isPreviewMode && (
+        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 md:p-6 shadow-sm space-y-4">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xl">⚙️</span>
+                <h3 className="text-base font-black text-white">
+                  إعدادات المرحلة التعليمية ومواد التدريس (حفظ تلقائي للملف)
+                </h3>
+              </div>
+              <p className="text-xs text-slate-400 mt-1">
+                حدد المرحلة التعليمية وتخصصك المعتمد. يتم حفظ هذه الحالة في ملفك الشخصي وتُطبق تلقائياً لترشيح مقرراتك في تبويب &quot;مقرراتي المسندة&quot;.
+              </p>
+            </div>
+
+            {saveSuccessMsg && (
+              <div className="px-3.5 py-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-xl text-xs font-bold animate-pulse flex items-center gap-1.5 shrink-0">
+                <Check className="w-3.5 h-3.5" />
+                <span>{saveSuccessMsg}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Stage Tier Selector */}
+          <div className="space-y-2 pt-2 border-t border-slate-800/80">
+            <span className="text-xs font-bold text-slate-300 block">المرحلة الدراسية المسندة:</span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {(['secondary', 'middle', 'primary', 'all'] as StageTier[]).map(stageKey => {
+                const info = STAGE_TIERS[stageKey];
+                const isSelected = (profile.stage_tier || 'secondary') === stageKey;
+                return (
+                  <button
+                    key={stageKey}
+                    type="button"
+                    onClick={() => handleStageTierChange(stageKey)}
+                    className={`p-3 rounded-2xl text-right transition-all cursor-pointer border flex flex-col justify-between gap-1.5 ${
+                      isSelected
+                        ? 'bg-blue-600/15 border-blue-500 text-white shadow-md shadow-blue-500/10 ring-1 ring-blue-500/30'
+                        : 'bg-slate-800/80 border-slate-700/80 text-slate-400 hover:text-white hover:bg-slate-800'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xl">{info.icon}</span>
+                      {isSelected && (
+                        <span className="text-[10px] bg-blue-500 text-white px-2 py-0.5 rounded-full font-black">
+                          المرحلة النشطة
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-xs text-white">{info.title}</h4>
+                      <p className="text-[10px] text-slate-400 mt-0.5">{info.scopeLabel}</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Quick Specialization Tags */}
+          <div className="space-y-2 pt-2 border-t border-slate-800/80">
+            <span className="text-xs font-bold text-slate-300 block">تخصص المادة (انقر للاختيار أو التبديل السريع):</span>
+            <div className="flex items-center gap-2 flex-wrap">
+              {[
+                'الفيزياء والرياضيات',
+                'الفيزياء',
+                'الرياضيات',
+                'الكيمياء',
+                'الأحياء والعلوم',
+                'اللغة العربية',
+                'اللغة الإنجليزية',
+                'القرآن الكريم والتربية الإسلامية',
+                'الاجتماعيات والتاريخ',
+                'الحاسوب وتكنولوجيا المعلومات'
+              ].map(spec => {
+                const isCurrent = profile.specialization === spec;
+                return (
+                  <button
+                    key={spec}
+                    type="button"
+                    onClick={() => handleSpecializationChange(spec)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                      isCurrent
+                        ? 'bg-blue-600 text-white border-blue-500 shadow-sm shadow-blue-600/20'
+                        : 'bg-slate-800/80 text-slate-400 border-slate-700/60 hover:text-white hover:bg-slate-800'
+                    }`}
+                  >
+                    {spec}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="flex items-center gap-2 border-b border-slate-800 pb-2 text-xs font-bold overflow-x-auto">
