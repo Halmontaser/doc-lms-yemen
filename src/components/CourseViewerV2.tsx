@@ -586,13 +586,15 @@ export const CourseViewerV2: React.FC = () => {
             )}
           </div>
           {/* DeepTutor AI Dock */}
-          <DeepTutorDock courseData={viewerLessonData ? {
-            subject_name: viewerLessonData.subject_name,
-            subject_code: viewerLessonData.subject_code,
-            unit_name: currentUnit?.unit_name,
-            unit_code: currentUnit?.unit_code,
-            ...viewerLessonData
-          } : undefined} />
+          {userRole !== 'teacher' && (
+            <DeepTutorDock courseData={viewerLessonData ? {
+              subject_name: viewerLessonData.subject_name,
+              subject_code: viewerLessonData.subject_code,
+              unit_name: currentUnit?.unit_name,
+              unit_code: currentUnit?.unit_code,
+              ...viewerLessonData
+            } : undefined} />
+          )}
         </div>
       </div>
 

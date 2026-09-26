@@ -34,7 +34,9 @@ import {
   Target,
   Bell,
   MessageSquare,
-  Smartphone
+  Smartphone,
+  Video,
+  FileText
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation, Routes, Route, Navigate } from 'react-router-dom';
@@ -122,6 +124,13 @@ export const Dashboard: React.FC = () => {
     } else if (activeRole === 'teacher') {
       const isExplicitBrowse = location.search.includes('browse=true') || location.pathname.split('/').filter(Boolean).length > 1;
       if ((location.pathname === '/' || location.pathname === '/courses-v2' || location.pathname === '/courses-v2/') && !isExplicitBrowse) {
+        navigate('/teacher-dashboard', { replace: true });
+      } else if (
+        location.pathname.startsWith('/deeptutor') ||
+        (location.pathname.startsWith('/study-party') && !location.search.includes('room=')) ||
+        location.pathname.startsWith('/members') ||
+        location.pathname.startsWith('/user-management')
+      ) {
         navigate('/teacher-dashboard', { replace: true });
       }
     }
@@ -397,6 +406,81 @@ export const Dashboard: React.FC = () => {
                 onClick={() => handleTabChange('subscriptions')}
               />
             </>
+          ) : activeRole === 'teacher' ? (
+            <>
+              <SidebarItem 
+                icon={ClipboardCheck} 
+                label="لوحة المعلم" 
+                active={activeTab === 'teacher-dashboard' && (!location.search || location.search.includes('tab=overview'))} 
+                onClick={() => {
+                  navigate('/teacher-dashboard?tab=overview');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={BookOpen} 
+                label="المناهج والمقررات" 
+                active={activeTab === 'teacher-dashboard' && location.search.includes('tab=courses')} 
+                onClick={() => {
+                  navigate('/teacher-dashboard?tab=courses');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={Sparkles} 
+                label="استوديو الاختبارات" 
+                active={activeTab === 'teacher-dashboard' && location.search.includes('tab=quiz-studio')} 
+                onClick={() => {
+                  navigate('/teacher-dashboard?tab=quiz-studio');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={FileText} 
+                label="دفتر التحضير" 
+                active={activeTab === 'teacher-dashboard' && location.search.includes('tab=lesson-planner')} 
+                onClick={() => {
+                  navigate('/teacher-dashboard?tab=lesson-planner');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={Video} 
+                label="فصول المقررات والحصص" 
+                active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=classes') || location.search.includes('tab=sessions'))} 
+                onClick={() => {
+                  navigate('/teacher-dashboard?tab=classes');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={GraduationCap} 
+                label="طلابي ودعوة الصف" 
+                active={activeTab === 'teacher-dashboard' && location.search.includes('tab=students')} 
+                onClick={() => {
+                  navigate('/teacher-dashboard?tab=students');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={Share2} 
+                label="الموارد التعليمية" 
+                active={activeTab === 'teacher-dashboard' && location.search.includes('tab=resources')} 
+                onClick={() => {
+                  navigate('/teacher-dashboard?tab=resources');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={User} 
+                label="ملفي الترويجي" 
+                active={activeTab === 'teacher-dashboard' && location.search.includes('tab=public-profile')} 
+                onClick={() => {
+                  navigate('/teacher-dashboard?tab=public-profile');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+            </>
           ) : (
             <>
               <SidebarItem 
@@ -441,7 +525,7 @@ export const Dashboard: React.FC = () => {
                   onClick={() => handleTabChange('schools')}
                 />
               )}
-              {(activeRole === 'teacher' || isSuperAdmin) && (
+              {isSuperAdmin && (
                 <SidebarItem 
                   icon={ClipboardCheck} 
                   label="لوحة المعلم" 
@@ -449,7 +533,7 @@ export const Dashboard: React.FC = () => {
                   onClick={() => handleTabChange('teacher-dashboard')}
                 />
               )}
-              {(activeRole === 'super_admin' || activeRole === 'school_admin' || activeRole === 'teacher') && (
+              {(activeRole === 'super_admin' || activeRole === 'school_admin') && (
                 <>
                   <SidebarItem 
                     icon={Users} 
@@ -983,6 +1067,13 @@ export const Dashboard: React.FC = () => {
                 active={activeTab === 'courses-v2'} 
                 onClick={() => handleTabChange('courses-v2')}
               />
+            ) : activeRole === 'teacher' ? (
+              <BottomNavItem 
+                icon={ClipboardCheck} 
+                label="لوحة المعلم" 
+                active={activeTab === 'teacher-dashboard' && (!location.search || location.search.includes('tab=overview'))} 
+                onClick={() => navigate('/teacher-dashboard?tab=overview')}
+              />
             ) : (
               <BottomNavItem 
                 icon={LayoutDashboard} 
@@ -991,12 +1082,21 @@ export const Dashboard: React.FC = () => {
                 onClick={() => handleTabChange('dashboard')}
               />
             )}
-            <BottomNavItem 
-              icon={Zap} 
-              label="المعلم الذكي" 
-              active={activeTab === 'deeptutor'} 
-              onClick={() => handleTabChange('deeptutor')}
-            />
+            {activeRole === 'teacher' ? (
+              <BottomNavItem 
+                icon={BookOpen} 
+                label="المقررات" 
+                active={activeTab === 'teacher-dashboard' && location.search.includes('tab=courses')} 
+                onClick={() => navigate('/teacher-dashboard?tab=courses')}
+              />
+            ) : (
+              <BottomNavItem 
+                icon={Zap} 
+                label="المعلم الذكي" 
+                active={activeTab === 'deeptutor'} 
+                onClick={() => handleTabChange('deeptutor')}
+              />
+            )}
             {activeRole === 'parent' ? (
               isStudyPartyEnabled ? (
                 <BottomNavItem 
@@ -1020,12 +1120,27 @@ export const Dashboard: React.FC = () => {
                 active={activeTab === 'progress'} 
                 onClick={() => handleTabChange('progress')}
               />
+            ) : activeRole === 'teacher' ? (
+              <BottomNavItem 
+                icon={Sparkles} 
+                label="الاختبارات" 
+                active={activeTab === 'teacher-dashboard' && location.search.includes('tab=quiz-studio')} 
+                onClick={() => navigate('/teacher-dashboard?tab=quiz-studio')}
+              />
             ) : (
               <BottomNavItem 
                 icon={Sparkles} 
                 label="المناهج" 
                 active={activeTab === 'courses-v2'} 
                 onClick={() => handleTabChange('courses-v2')}
+              />
+            )}
+            {activeRole === 'teacher' && (
+              <BottomNavItem 
+                icon={SettingsIcon} 
+                label="الإعدادات" 
+                active={activeTab === 'settings'} 
+                onClick={() => handleTabChange('settings')}
               />
             )}
           </div>
