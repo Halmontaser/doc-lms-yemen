@@ -17,7 +17,11 @@ import { getSubjectMeta } from '../../lib/subjectIcons';
 import { useNavigate } from 'react-router-dom';
 import { 
   isCourseMatchingSpecialization, 
-  getSpecializationCategories 
+  getSpecializationCategories,
+  StageTier,
+  STAGE_TIERS,
+  getGradesForStage,
+  detectStageFromGrades
 } from '../../utils/curriculumTaxonomy';
 
 interface CoursesCurriculumTabProps {
@@ -41,6 +45,10 @@ export const CoursesCurriculumTab: React.FC<CoursesCurriculumTabProps> = ({
   const [search, setSearch] = useState('');
   const [selectedGrade, setSelectedGrade] = useState<string>('all');
   
+  // Stage tier: 'secondary' (10-12), 'middle' (7-9), 'primary' (1-6), or 'all'
+  const initialStage: StageTier = detectStageFromGrades(gradesTaught);
+  const [selectedStage, setSelectedStage] = useState<StageTier>(initialStage);
+
   // Filter mode: 'specialization' (default - show only courses for teacher's subject) vs 'all' (all curriculum)
   const [filterMode, setFilterMode] = useState<'specialization' | 'all'>('specialization');
   const [activeCategory, setActiveCategory] = useState<string>('all');
@@ -81,7 +89,15 @@ export const CoursesCurriculumTab: React.FC<CoursesCurriculumTabProps> = ({
     }).length;
   }, [courses, specialization]);
 
-  // Filtered courses based on specialization mode, category, grade, and search
+  // Dynamic grade options based on stage tier
+  const availableGrades = useMemo(() => {
+    if (selectedStage === 'secondary') return ['all', '12', '11', '10'];
+    if (selectedStage === 'middle') return ['all', '9', '8', '7'];
+    if (selectedStage === 'primary') return ['all', '6', '5', '4', '3', '2', '1'];
+    return ['all', '12', '11', '10', '9', '8', '7'];
+  }, [selectedStage]);
+
+  // Filtered courses based on specialization mode, stage tier, category, grade, and search
   const filteredCourses = useMemo(() => {
     return courses.filter(c => {
       // 1. Only master / primary courses
@@ -95,12 +111,20 @@ export const CoursesCurriculumTab: React.FC<CoursesCurriculumTabProps> = ({
         if (!matches) return false;
       }
 
-      // 3. Filter by grade
+      // 3. Stage Tier filter (if not 'all')
+      if (selectedStage !== 'all') {
+        const stageGrades = getGradesForStage(selectedStage);
+        if (c.grade != null && !stageGrades.includes(String(c.grade))) {
+          return false;
+        }
+      }
+
+      // 4. Filter by grade
       if (selectedGrade !== 'all' && String(c.grade) !== selectedGrade) {
         return false;
       }
 
-      // 4. Filter by search query
+      // 5. Filter by search query
       if (search.trim()) {
         const q = search.toLowerCase();
         const matchName = c.title?.toLowerCase().includes(q);
@@ -111,7 +135,7 @@ export const CoursesCurriculumTab: React.FC<CoursesCurriculumTabProps> = ({
 
       return true;
     });
-  }, [courses, filterMode, specialization, activeCategory, selectedGrade, search]);
+  }, [courses, filterMode, specialization, selectedStage, activeCategory, selectedGrade, search]);
 
   return (
     <div className="space-y-6" dir="rtl">
@@ -212,10 +236,37 @@ export const CoursesCurriculumTab: React.FC<CoursesCurriculumTabProps> = ({
           )}
         </div>
 
-        {/* Grade Filters */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs pt-1">
+        {/* Stage Tier Selector (Secondary 10-12, Middle 7-9, Primary 1-6) */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs pt-2 border-t border-slate-800/80">
+          <span className="text-slate-400 text-xs font-bold shrink-0">المرحلة:</span>
+          {(['secondary', 'middle', 'primary', 'all'] as StageTier[]).map(stageKey => {
+            const info = STAGE_TIERS[stageKey];
+            const isCurrent = selectedStage === stageKey;
+            return (
+              <button
+                key={stageKey}
+                type="button"
+                onClick={() => {
+                  setSelectedStage(stageKey);
+                  setSelectedGrade('all');
+                }}
+                className={`px-3 py-1.5 rounded-xl font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${
+                  isCurrent
+                    ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30'
+                    : 'bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700'
+                }`}
+              >
+                <span>{info.icon}</span>
+                <span>{info.shortTitle}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Grade Filters (derived from active stage) */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
           <span className="text-slate-400 text-xs font-bold shrink-0">الصف:</span>
-          {['all', '12', '11', '10', '9', '8', '7'].map(grade => {
+          {availableGrades.map(grade => {
             const isTeacherGrade = gradesTaught && gradesTaught.includes(grade);
             return (
               <button
@@ -223,11 +274,11 @@ export const CoursesCurriculumTab: React.FC<CoursesCurriculumTabProps> = ({
                 onClick={() => setSelectedGrade(grade)}
                 className={`px-3 py-1.5 rounded-xl font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${
                   selectedGrade === grade
-                    ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30'
+                    ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm shadow-blue-600/30'
                     : 'bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700'
                 }`}
               >
-                <span>{grade === 'all' ? 'جميع الصفوف' : `الصف ${grade}`}</span>
+                <span>{grade === 'all' ? 'جميع صفوف المرحلة' : `الصف ${grade}`}</span>
                 {isTeacherGrade && grade !== 'all' && (
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 ring-2 ring-emerald-400/20" title="من صفوفك المعتمدة" />
                 )}

@@ -6,6 +6,8 @@ export interface TeacherProfile {
   avatar_url?: string;
   specialization: string;
   grades_taught: string[];
+  stage_tier?: 'secondary' | 'middle' | 'primary' | 'all';
+  assigned_course_ids?: string[];
   bio: string;
   governorate: string;
   school_name: string;
@@ -316,6 +318,7 @@ export const teacherService = {
       full_name: 'أستاذ المادة المعتمد',
       specialization: 'الفيزياء والرياضيات',
       grades_taught: ['10', '11', '12'],
+      stage_tier: 'secondary',
       bio: 'معلم خبير في إعداد نماذج الاختبارات الوزارية المؤتمتة وشرح التجارب التفاعلية.',
       governorate: 'صنعاء',
       school_name: 'مدارس الرواد النموذجية',

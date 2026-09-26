@@ -229,3 +229,120 @@ export function isCourseMatchingSpecialization(
 
   return false;
 }
+
+/**
+ * Educational Stage Tiers in Yemen
+ */
+export type StageTier = 'secondary' | 'middle' | 'primary' | 'all';
+
+export interface StageTierInfo {
+  id: StageTier;
+  title: string;
+  shortTitle: string;
+  scopeLabel: string;
+  grades: string[];
+  gradeNumbers: number[];
+  badgeBg: string;
+  icon: string;
+}
+
+export const STAGE_TIERS: Record<StageTier, StageTierInfo> = {
+  secondary: {
+    id: 'secondary',
+    title: 'المرحلة الثانوية (الصفوف 10 - 12)',
+    shortTitle: 'صفوف 10 إلى 12',
+    scopeLabel: 'الصفوف: 10، 11، 12',
+    grades: ['10', '11', '12'],
+    gradeNumbers: [10, 11, 12],
+    badgeBg: 'bg-purple-500/10 text-purple-300 border-purple-500/30',
+    icon: '🎓'
+  },
+  middle: {
+    id: 'middle',
+    title: 'المرحلة الإعدادية / الأساسية العليا (الصفوف 7 - 9)',
+    shortTitle: 'صفوف 7 إلى 9',
+    scopeLabel: 'الصفوف: 7، 8، 9',
+    grades: ['7', '8', '9'],
+    gradeNumbers: [7, 8, 9],
+    badgeBg: 'bg-blue-500/10 text-blue-300 border-blue-500/30',
+    icon: '🏫'
+  },
+  primary: {
+    id: 'primary',
+    title: 'المرحلة الابتدائية / الأساسية الأولى (الصفوف 1 - 6)',
+    shortTitle: 'صفوف 1 إلى 6',
+    scopeLabel: 'الصفوف: 1 إلى 6',
+    grades: ['1', '2', '3', '4', '5', '6'],
+    gradeNumbers: [1, 2, 3, 4, 5, 6],
+    badgeBg: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30',
+    icon: '🎒'
+  },
+  all: {
+    id: 'all',
+    title: 'جميع المراحل الدراسية (الصفوف 1 - 12)',
+    shortTitle: 'جميع الصفوف',
+    scopeLabel: 'الصفوف: 1 إلى 12',
+    grades: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'],
+    gradeNumbers: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    badgeBg: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
+    icon: '🌐'
+  }
+};
+
+/**
+ * Get grade list for a specific stage
+ */
+export function getGradesForStage(stage?: StageTier | null): string[] {
+  if (!stage || stage === 'all') return STAGE_TIERS.all.grades;
+  return STAGE_TIERS[stage]?.grades || STAGE_TIERS.secondary.grades;
+}
+
+/**
+ * Detect stage tier from an array of grade strings
+ */
+export function detectStageFromGrades(grades?: string[] | null): StageTier {
+  if (!grades || grades.length === 0) return 'secondary';
+  const hasSec = grades.some(g => ['10', '11', '12'].includes(g));
+  const hasMid = grades.some(g => ['7', '8', '9'].includes(g));
+  const hasPri = grades.some(g => ['1', '2', '3', '4', '5', '6'].includes(g));
+  if (hasSec && !hasMid && !hasPri) return 'secondary';
+  if (hasMid && !hasSec && !hasPri) return 'middle';
+  if (hasPri && !hasSec && !hasMid) return 'primary';
+  return 'all';
+}
+
+/**
+ * Filter courses by both specialization and stage tier
+ */
+export function filterCoursesByStageAndSpecialization<T extends {
+  title?: string;
+  subject?: string;
+  subject_code?: string;
+  filename?: string;
+  grade?: number | string | null;
+  parent_subject_code?: string | null;
+  is_master?: boolean;
+}>(
+  courses: T[],
+  specialization?: string | null,
+  stageTier: StageTier = 'secondary',
+  activeCategory: string = 'all'
+): T[] {
+  const stageGrades = getGradesForStage(stageTier);
+
+  return courses.filter(c => {
+    // 1. Skip non-master sub-parts if parent code exists and not master
+    if (c.parent_subject_code && c.parent_subject_code !== c.subject_code && !c.is_master) {
+      return false;
+    }
+
+    // 2. Stage Grade Check
+    if (stageTier !== 'all' && c.grade != null && !stageGrades.includes(String(c.grade))) {
+      return false;
+    }
+
+    // 3. Specialization Check
+    return isCourseMatchingSpecialization(c, specialization, activeCategory);
+  });
+}
+

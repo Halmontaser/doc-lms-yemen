@@ -104,6 +104,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 <span className="bg-amber-500/20 text-amber-300 text-[11px] font-black px-2.5 py-0.5 rounded-full border border-amber-400/30 flex items-center gap-1">
                   💎 {profile.reputation_points || 250} نقطة سمعة
                 </span>
+                <span className="bg-purple-500/20 text-purple-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-purple-400/30 flex items-center gap-1">
+                  🎓 {profile.stage_tier === 'middle' ? 'المرحلة الإعدادية (7 - 9)' : profile.stage_tier === 'primary' ? 'المرحلة الابتدائية (1 - 6)' : 'المرحلة الثانوية (10 - 12)'}
+                </span>
               </div>
 
               <p className="text-slate-300 text-xs md:text-sm mt-1 max-w-xl">

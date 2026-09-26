@@ -22,6 +22,8 @@ import { motion } from 'motion/react';
 import { TeacherProfile, TeacherQuiz, TeacherSession, TeacherReview, teacherService } from '../../services/teacherService';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { TeacherAssignedCoursesTable } from './TeacherAssignedCoursesTable';
+import { StageTier, getGradesForStage, STAGE_TIERS } from '../../utils/curriculumTaxonomy';
 
 interface PublicTeacherProfileProps {
   initialProfile?: TeacherProfile;
@@ -52,7 +54,28 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
   const [newRating, setNewRating] = useState(5);
   const [newComment, setNewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
-  const [activeTab, setActiveTab] = useState<'quizzes' | 'sessions' | 'reviews' | 'about'>('quizzes');
+  const [activeTab, setActiveTab] = useState<'courses' | 'quizzes' | 'sessions' | 'reviews' | 'about'>('courses');
+
+  const handleStageTierChange = async (newStage: StageTier) => {
+    if (!profile) return;
+    const stageGrades = getGradesForStage(newStage);
+    const updated = {
+      ...profile,
+      stage_tier: newStage,
+      grades_taught: stageGrades
+    };
+    setProfile(updated);
+    if (isPreviewMode) {
+      try {
+        await teacherService.updateTeacherProfile(profile.id, {
+          stage_tier: newStage,
+          grades_taught: stageGrades
+        });
+      } catch (e) {
+        console.warn('Update stage tier note:', e);
+      }
+    }
+  };
 
   useEffect(() => {
     async function loadData() {
@@ -227,6 +250,18 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
       {/* Tabs */}
       <div className="flex items-center gap-2 border-b border-slate-800 pb-2 text-xs font-bold overflow-x-auto">
         <button
+          onClick={() => setActiveTab('courses')}
+          className={`px-4 py-2 rounded-xl transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
+            activeTab === 'courses'
+              ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30'
+              : 'text-slate-400 hover:text-white hover:bg-slate-800'
+          }`}
+        >
+          <BookOpen className="w-3.5 h-3.5" />
+          <span>المقررات والمناهج المسندة</span>
+        </button>
+
+        <button
           onClick={() => setActiveTab('quizzes')}
           className={`px-4 py-2 rounded-xl transition-all cursor-pointer shrink-0 ${
             activeTab === 'quizzes'
@@ -272,6 +307,17 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
       </div>
 
       {/* TAB CONTENT */}
+      {activeTab === 'courses' && (
+        <TeacherAssignedCoursesTable
+          profile={profile}
+          isEditable={isPreviewMode}
+          onStageTierChange={handleStageTierChange}
+          onSelectCourseForPlan={(course) => navigate(`/teacher-dashboard?tab=lesson-planner&courseSlug=${course.subject_code}`)}
+          onSelectCourseForQuiz={(course) => navigate(`/teacher-dashboard?tab=quiz-studio&courseSlug=${course.subject_code}`)}
+          onSelectCourseForSession={(course) => navigate(`/teacher-dashboard?tab=classes&courseSlug=${course.subject_code}`)}
+        />
+      )}
+
       {activeTab === 'quizzes' && (
         <div className="space-y-4">
           <h3 className="text-sm font-bold text-white">اختبارات منشورة بواسطة {profile.full_name}</h3>
