@@ -125,6 +125,8 @@ export interface TeacherQuizQuestion {
   options: string[];
   correct_answer: string;
   explanation?: string;
+  feedback?: string;
+  difficulty?: 'easy' | 'medium' | 'hard';
   points?: number;
 }
 
@@ -140,6 +142,7 @@ export interface TeacherQuiz {
   course_name?: string;
   passing_score: number;
   time_limit_minutes?: number;
+  difficulty?: 'easy' | 'medium' | 'hard';
   is_ministerial_style?: boolean;
   is_public?: boolean;
   questions?: TeacherQuizQuestion[];
@@ -705,6 +708,7 @@ export const teacherService = {
         target_type: 'general',
         passing_score: 75,
         time_limit_minutes: 20,
+        difficulty: 'medium',
         is_ministerial_style: true,
         is_public: true,
         attempts_count: 84,
@@ -714,28 +718,34 @@ export const teacherService = {
             id: 'q-1',
             question_text: 'جسم يتحرك بسرعة ابتدائية 10 م/ث بتسارع منتظم 2 م/ث²، فما سرعته بعد مرور 5 ثوانٍ؟',
             question_type: 'multiple_choice',
+            difficulty: 'medium',
             options: ['15 م/ث', '20 م/ث', '25 م/ث', '30 م/ث'],
             correct_answer: '20 م/ث',
             explanation: 'بتطبيق معادلة الحركة الأولى: v = v₀ + a·t = 10 + (2 × 5) = 20 م/ث.',
+            feedback: 'تأكد من تطبيق معادلة الحركة الأولى بشكل صحيح ومراعاة إشارة التسارع.',
             points: 2
           },
           {
             id: 'q-2',
             question_text: 'وحدة قياس القوة في النظام الدولي للوحدات هي النيوتن (كجم.م/ث²).',
             question_type: 'true_false',
+            difficulty: 'easy',
             options: ['صح', 'خطأ'],
             correct_answer: 'صح',
             explanation: 'النيوتن هو القوة التي إذا أثرت على جسم كتلته 1 كجم أكسبته تسارعاً مقداره 1 م/ث².',
+            feedback: 'إجابة ممتازة! النيوتن هو الوحدة المعتمدة في النظام الدولي SI.',
             points: 1
           },
           {
             id: 'q-3',
             question_text: 'إذا كانت محصلة القوى المؤثرة على جسم تساوي صفراً، فإن تسارع الجسم يساوي:',
             question_type: 'multiple_choice',
+            difficulty: 'hard',
             options: ['9.8 م/ث²', 'قيمة موجبة', 'صفراً', 'قيمة سالبة'],
             correct_answer: 'صفراً',
             explanation: 'حسب قانون نيوتن الأول: إذا تلاشت القوة المحصلة فإن التسارع يكون صفراً ويبقى الجسم ساكناً أو يتحرك بسرعة ثابتة.',
-            points: 2
+            feedback: 'قانون نيوتن الأول: انعدام محصلة القوى يعني بالضرورة انعدام التسارع.',
+            points: 3
           }
         ]
       },
@@ -748,6 +758,7 @@ export const teacherService = {
         target_type: 'general',
         passing_score: 80,
         time_limit_minutes: 15,
+        difficulty: 'hard',
         is_ministerial_style: true,
         is_public: false,
         attempts_count: 26,
@@ -757,10 +768,12 @@ export const teacherService = {
             id: 'q-201',
             question_text: 'العدد الذري لعنصر الصوديوم Na هو:',
             question_type: 'multiple_choice',
+            difficulty: 'easy',
             options: ['10', '11', '12', '13'],
             correct_answer: '11',
             explanation: 'الصوديوم Na11 يقع في المجموعة الأولى والدورة الثالثة.',
-            points: 2
+            feedback: 'الصوديوم عنصر قلوي في المجموعة الأولى وعدده الذري 11.',
+            points: 1
           }
         ]
       }
@@ -785,6 +798,7 @@ export const teacherService = {
       target_id: quizData.target_id,
       passing_score: quizData.passing_score || 70,
       time_limit_minutes: quizData.time_limit_minutes || 20,
+      difficulty: quizData.difficulty || 'medium',
       is_ministerial_style: quizData.is_ministerial_style ?? true,
       is_public: quizData.is_public ?? true,
       questions: quizData.questions || [],
