@@ -21,13 +21,58 @@ export interface TeacherProfile {
   reviews_count?: number;
 }
 
+export interface CustomFlashcard {
+  id?: string;
+  front: string;
+  back: string;
+  is_custom?: boolean;
+  added_by_name?: string;
+  created_at?: string;
+}
+
+export interface CustomQuestion {
+  id?: string;
+  question_text: string;
+  question?: string;
+  question_type?: 'multiple_choice' | 'true_false' | 'short_answer';
+  options: string[];
+  correct_answer?: string;
+  correct_option?: number;
+  explanation?: string;
+  points?: number;
+  is_custom?: boolean;
+  added_by_name?: string;
+  created_at?: string;
+}
+
+export interface CustomYoutubeResource {
+  id?: string;
+  video_id: string;
+  url?: string;
+  title: string;
+  description?: string;
+  duration?: string;
+  is_custom?: boolean;
+  added_by_name?: string;
+  created_at?: string;
+}
+
+export interface CustomActivityAssets {
+  flashcards?: CustomFlashcard[];
+  questions?: CustomQuestion[];
+  youtube_resources?: CustomYoutubeResource[];
+}
+
 export interface LessonPlan {
   id: string;
   teacher_id: string;
   tenant_id?: string;
   course_id?: string;
+  course_slug?: string;
   unit_id?: string;
+  unit_code?: string;
   lesson_id?: string;
+  lesson_code?: string;
   title: string;
   grade: string;
   subject: string;
@@ -44,6 +89,8 @@ export interface LessonPlan {
   evaluation: string;
   homework: string;
   is_public: boolean;
+  is_master?: boolean;
+  custom_activities?: CustomActivityAssets;
   created_at?: string;
   updated_at?: string;
 }
@@ -390,7 +437,7 @@ export const teacherService = {
   },
 
   /**
-   * Save or create a lesson plan
+   * Save or create a lesson plan with custom activities
    */
   async saveLessonPlan(plan: Partial<LessonPlan>): Promise<LessonPlan> {
     const isIdUuid = plan.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(plan.id);
@@ -410,10 +457,16 @@ export const teacherService = {
       evaluation: plan.evaluation || '',
       homework: plan.homework || '',
       is_public: plan.is_public ?? false,
-      created_at: plan.created_at || new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      is_master: plan.is_master ?? false,
       course_id: plan.course_id,
-      lesson_id: plan.lesson_id
+      course_slug: plan.course_slug,
+      unit_id: plan.unit_id,
+      unit_code: plan.unit_code,
+      lesson_id: plan.lesson_id,
+      lesson_code: plan.lesson_code,
+      custom_activities: plan.custom_activities || { flashcards: [], questions: [], youtube_resources: [] },
+      created_at: plan.created_at || new Date().toISOString(),
+      updated_at: new Date().toISOString()
     };
 
     try {
@@ -425,7 +478,85 @@ export const teacherService = {
     const currentPlans = await this.getLessonPlans(newPlan.teacher_id);
     const updated = [newPlan, ...currentPlans.filter(p => p.id !== id)];
     setLocal(`plans_${newPlan.teacher_id}`, updated);
+    
+    // Store fast direct key if course_slug and lesson_code are present
+    if (newPlan.course_slug && newPlan.lesson_code) {
+      setLocal(`plan_${newPlan.course_slug}_${newPlan.lesson_code}_${newPlan.teacher_id}`, newPlan);
+    }
+    
     return newPlan;
+  },
+
+  /**
+   * Fetch lesson plan for a specific lesson code / course slug
+   * First searches for the teacher's customized copy, then master template
+   */
+  async getLessonPlanForLesson(courseSlug: string, lessonCode: string, teacherId?: string): Promise<LessonPlan | null> {
+    // 1. Try local cache first for 0ms offline latency
+    if (teacherId) {
+      const cached = getLocal<LessonPlan | null>(`plan_${courseSlug}_${lessonCode}_${teacherId}`, null);
+      if (cached) return cached;
+
+      const localPlans = getLocal<LessonPlan[]>(`plans_${teacherId}`, []);
+      const match = localPlans.find(p => 
+        (p.lesson_code === lessonCode || p.lesson_id === lessonCode) &&
+        (!p.course_slug || p.course_slug === courseSlug)
+      );
+      if (match) return match;
+    }
+
+    // 2. Query Supabase
+    try {
+      if (teacherId) {
+        const { data: ownPlan } = await supabase
+          .from('lesson_plans')
+          .select('*')
+          .eq('teacher_id', teacherId)
+          .eq('course_slug', courseSlug)
+          .eq('lesson_code', lessonCode)
+          .maybeSingle();
+
+        if (ownPlan) {
+          setLocal(`plan_${courseSlug}_${lessonCode}_${teacherId}`, ownPlan);
+          return ownPlan;
+        }
+      }
+
+      // Check for master or public plan
+      const { data: masterOrPublic } = await supabase
+        .from('lesson_plans')
+        .select('*')
+        .eq('course_slug', courseSlug)
+        .eq('lesson_code', lessonCode)
+        .or('is_master.eq.true,is_public.eq.true')
+        .order('is_master', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (masterOrPublic) {
+        return masterOrPublic;
+      }
+    } catch (e) {
+      console.warn('DB getLessonPlanForLesson note:', e);
+    }
+
+    return null;
+  },
+
+  /**
+   * Fetch custom activities attached to a lesson
+   */
+  async getCustomActivitiesForLesson(courseSlug: string, lessonCode: string, teacherId?: string): Promise<CustomActivityAssets> {
+    const emptyAssets: CustomActivityAssets = { flashcards: [], questions: [], youtube_resources: [] };
+    const plan = await this.getLessonPlanForLesson(courseSlug, lessonCode, teacherId);
+    if (plan && plan.custom_activities) {
+      return {
+        flashcards: plan.custom_activities.flashcards || [],
+        questions: plan.custom_activities.questions || [],
+        youtube_resources: plan.custom_activities.youtube_resources || []
+      };
+    }
+    return emptyAssets;
   },
 
   /**

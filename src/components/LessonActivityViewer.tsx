@@ -19,6 +19,9 @@ import {
 } from './ActivityRenderers';
 import { NoteSection } from './NoteSection';
 import { LMSQuizEmbed } from './LMSQuizEmbed';
+import { useLessonPlanAssets } from '../hooks/useLessonPlanAssets';
+import { TeacherLessonActionBar } from './TeacherDashboard/TeacherLessonActionBar';
+import { TeacherLessonPlanModal } from './TeacherDashboard/TeacherLessonPlanModal';
 import { cleanUnitCode, cleanLessonCode, COURSE_FOLDERS, resolveValidHtmlUrl, generateHtmlUrl, R2_HTML_BASE } from '../lib/utils';
 
 export interface LessonActivityData {
@@ -94,6 +97,20 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
   const [isAdaptiveMode, setIsAdaptiveMode] = useState(true);
   const [isNotesSidebarOpen, setIsNotesSidebarOpen] = useState(false);
 
+  // Lesson Plan and Custom Activities integration (Scoped for Teacher and Students)
+  const {
+    isTeacher,
+    plan,
+    isMaster,
+    effectiveFlashcards,
+    effectiveQuestions,
+    effectiveYoutube,
+    customCounts,
+    saveCustomPlan
+  } = useLessonPlanAssets(data);
+
+  const [isTeacherPlanModalOpen, setIsTeacherPlanModalOpen] = useState(false);
+
   useEffect(() => {
     setIsLoaded(true);
   }, []);
@@ -153,14 +170,14 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
     );
 
   const hasPrinted = !!((data?.start_page && data?.end_page) || (data?.subject_code && data?.unit_code && data?.lesson_code));
-  const hasVideos = !!(data?.youtube_resources && data.youtube_resources.length > 0);
+  const hasVideos = !!(effectiveYoutube && effectiveYoutube.length > 0);
   const hasGeneratedVideo = !!data?.generated_video;
   const hasSlides = !!(data?.slides && data.slides.length > 0);
-  const hasFlashcards = !!(data?.flashcards && data.flashcards.length > 0);
+  const hasFlashcards = !!(effectiveFlashcards && effectiveFlashcards.length > 0);
   const hasGames = !!(data?.edu_games && data.edu_games.length > 0);
   const hasSimulations = !!((data?.simulations && data.simulations.length > 0) || data?.simulation);
   const hasPractices = !!(data?.practices && data.practices.length > 0);
-  const hasQuestions = !!(data?.questions && data.questions.length > 0);
+  const hasQuestions = !!(effectiveQuestions && effectiveQuestions.length > 0);
   const hasChallenges = !!(data?.challenges && data.challenges.length > 0);
   const hasTest = !!data?.test;
   const hasClassrooms = !!((data?.classrooms && data.classrooms.length > 0) || (data?.classroomsid && data.classroomsid.length > 0) || data?.classroom_id || data?.classroom);
@@ -234,16 +251,16 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
       case 'html_file': return <HtmlViewer data={data} customBuckets={customBuckets} mode="file" onInteraction={handleLearnerInteraction} />;
       case 'html_view': return <HtmlViewer data={data} customBuckets={customBuckets} mode="view" onInteraction={handleLearnerInteraction} />;
       case 'content': return <ContentReader pages={data.content_pages || []} data={data} customBuckets={customBuckets} />;
-      case 'videos': return <VideoPlayer videos={data.youtube_resources || []} onInteraction={handleLearnerInteraction} />;
+      case 'videos': return <VideoPlayer videos={effectiveYoutube} onInteraction={handleLearnerInteraction} />;
       case 'generated_video': return <VideoPlayer videos={data.generated_video ? [data.generated_video] : []} onInteraction={handleLearnerInteraction} />;
       case 'slides': return <PlaceholderSection icon={Presentation} title="الشرائح التعليمية" message="عرض ملخص المفاهيم والشرائح" color="text-purple-400" />;
-      case 'flashcards': return <FlashcardDeck flashcards={data.flashcards || []} />;
+      case 'flashcards': return <FlashcardDeck flashcards={effectiveFlashcards} />;
       case 'edu_games': return <PlaceholderSection icon={Dices} title="الألعاب التعليمية" message="ألعاب تفاعلية لترسيخ المعلومات" color="text-purple-400" />;
       case 'simulations': return <SimulationViewer simulations={data?.simulations || (data?.simulation ? (Array.isArray(data.simulation) ? data.simulation : [data.simulation]) : [])} />;
       case 'practices': return <PlaceholderSection icon={PenTool} title="التمارين" message="تدريبات عملية مخصصة للدرس" color="text-emerald-400" />;
-      case 'questions': return <QuestionBank questions={data.questions || []} userRole={userRole} onInteraction={handleLearnerInteraction} />;
+      case 'questions': return <QuestionBank questions={effectiveQuestions} userRole={userRole} onInteraction={handleLearnerInteraction} />;
       case 'challenges': return <PlaceholderSection icon={Award} title="تحديات الدرس" message="أسئلة وتحديات تنافسية" color="text-amber-400" />;
-      case 'test': return <QuestionBank questions={data.test?.questions || data.questions || []} userRole={userRole} isTest={true} onInteraction={handleLearnerInteraction} />;
+      case 'test': return <QuestionBank questions={data.test?.questions || effectiveQuestions} userRole={userRole} isTest={true} onInteraction={handleLearnerInteraction} />;
       case 'classrooms': {
         const lessonTargetId = data.id || data.lesson_code;
         const hasClassroomAccess = canAccessClassroom(lessonTargetId);
@@ -441,6 +458,17 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
             )}
           </AnimatePresence>,
           document.body
+        )}
+
+        {/* Teacher Command Bar — Rendered EXCLUSIVELY for Teacher Role */}
+        {isTeacher && plan && (
+          <TeacherLessonActionBar
+            plan={plan}
+            isMaster={isMaster}
+            customCounts={customCounts}
+            onOpenModal={() => setIsTeacherPlanModalOpen(true)}
+            onPrint={() => setIsTeacherPlanModalOpen(true)}
+          />
         )}
 
         {/* Phases Navigator Tabs (Steps) */}
@@ -646,6 +674,20 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
           )}
         </AnimatePresence>,
         document.body
+      )}
+
+      {/* Teacher Lesson Plan & Custom Assets Modal — Teacher Only */}
+      {isTeacher && plan && isTeacherPlanModalOpen && (
+        <TeacherLessonPlanModal
+          plan={plan}
+          isMaster={isMaster}
+          isOpen={isTeacherPlanModalOpen}
+          onClose={() => setIsTeacherPlanModalOpen(false)}
+          onSave={saveCustomPlan}
+          onPrint={() => {
+            setTimeout(() => window.print(), 300);
+          }}
+        />
       )}
     </div>
   );

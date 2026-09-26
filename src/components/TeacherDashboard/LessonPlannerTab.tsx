@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { LessonPlan, teacherService } from '../../services/teacherService';
+import { bulkGenerateCourseLessonPlans } from '../../services/lessonPlanGenerator';
 
 interface LessonPlannerTabProps {
   teacherId: string;
@@ -35,6 +36,48 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
   const [isCreating, setIsCreating] = useState(isCreateOpenInitial);
   const [selectedPlanForPrint, setSelectedPlanForPrint] = useState<LessonPlan | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // Bulk Course Generation State
+  const [isBulkOpen, setIsBulkOpen] = useState(false);
+  const [bulkCourseSlug, setBulkCourseSlug] = useState('ph10p1');
+  const [bulkProgress, setBulkProgress] = useState<{ current: number; total: number } | null>(null);
+  const [bulkGenerating, setBulkGenerating] = useState(false);
+  const [bulkResult, setBulkResult] = useState<string | null>(null);
+
+  const POPULAR_COURSES = [
+    { title: 'الفيزياء - الصف العاشر', slug: 'ph10p1', grade: '10', subject: 'الفيزياء' },
+    { title: 'الكيمياء - الصف الحادي عشر', slug: 'ch11p1', grade: '11', subject: 'الكيمياء' },
+    { title: 'النحو والصرف - الصف العاشر (ف1)', slug: 'nhw10p1', grade: '10', subject: 'النحو والصرف' },
+    { title: 'النحو والصرف - الصف الحادي عشر (ف1)', slug: 'nhw11p1', grade: '11', subject: 'النحو والصرف' },
+    { title: 'الرياضيات - الصف التاسع', slug: 'mth9p1', grade: '9', subject: 'الرياضيات' },
+    { title: 'الأحياء - الصف العاشر', slug: 'bio10p1', grade: '10', subject: 'الأحياء' },
+    { title: 'اللغة الإنجليزية - الصف التاسع', slug: 'en9p1', grade: '9', subject: 'English' }
+  ];
+
+  const handleBulkGenerate = async () => {
+    if (!bulkCourseSlug.trim()) {
+      alert('يرجى اختيار أو إدخال معرف المقرر.');
+      return;
+    }
+    setBulkGenerating(true);
+    setBulkResult(null);
+    try {
+      const res = await bulkGenerateCourseLessonPlans(teacherId, bulkCourseSlug, (curr, tot) => {
+        setBulkProgress({ current: curr, total: tot });
+      });
+      setBulkResult(`تم توليد ${res.created} خطة درس بنجاح لمقرر "${bulkCourseSlug}"!`);
+      onRefresh();
+      setTimeout(() => {
+        setIsBulkOpen(false);
+        setBulkProgress(null);
+      }, 1800);
+    } catch (err: any) {
+      console.error('Bulk generate error:', err);
+      alert(`تعذر توليد خطط المقرر: ${err.message || 'خطأ غير متوقع'}`);
+    } finally {
+      setBulkGenerating(false);
+    }
+  };
 
   // Form State
   const [title, setTitle] = useState('');
@@ -153,13 +196,23 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
           </p>
         </div>
 
-        <button
-          onClick={() => setIsCreating(true)}
-          className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-blue-600/30 flex items-center gap-2 cursor-pointer shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          تحضير درس جديد
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setIsBulkOpen(true)}
+            className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 rounded-xl text-xs font-black transition-all shadow-lg shadow-amber-500/25 flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>توليد خطط مقرر بالكامل ⚡</span>
+          </button>
+
+          <button
+            onClick={() => setIsCreating(true)}
+            className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-blue-600/30 flex items-center gap-2 cursor-pointer shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            تحضير درس جديد
+          </button>
+        </div>
       </div>
 
       {/* Plans Grid */}
@@ -168,14 +221,23 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
           <FileText className="w-12 h-12 text-slate-600 mx-auto" />
           <h3 className="text-sm font-bold text-white">دفتر التحضير فارغ حالياً</h3>
           <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            ابدأ بتحضير درسك القادم، واستفد من اقتراحات الذكاء الاصطناعي للأهداف والوسائل.
+            ابدأ بتحضير درسك القادم، أو ولد خطط المقرر بالكامل بضغطة واحدة باستخدام المنهاج الوزاري.
           </p>
-          <button
-            onClick={() => setIsCreating(true)}
-            className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-500 transition-colors"
-          >
-            تحضير أول درس
-          </button>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <button
+              onClick={() => setIsBulkOpen(true)}
+              className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black rounded-xl text-xs hover:from-amber-400 transition-all flex items-center gap-1.5 cursor-pointer shadow-md"
+            >
+              <Sparkles className="w-4 h-4" />
+              ⚡ توليد خطط مقرر كامل بضغطة واحدة
+            </button>
+            <button
+              onClick={() => setIsCreating(true)}
+              className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-500 transition-colors"
+            >
+              تحضير درس فردي
+            </button>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -186,9 +248,30 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
             >
               <div>
                 <div className="flex items-start justify-between gap-3 mb-2">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20">
-                    {plan.subject} • الصف {plan.grade} • {plan.duration_minutes} دقيقة
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20">
+                      {plan.subject} • الصف {plan.grade} • {plan.duration_minutes} دقيقة
+                    </span>
+                    {plan.is_master && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                        ✨ نموذجية
+                      </span>
+                    )}
+                    {plan.custom_activities && (
+                      (plan.custom_activities.flashcards?.length || 0) + 
+                      (plan.custom_activities.questions?.length || 0) + 
+                      (plan.custom_activities.youtube_resources?.length || 0) > 0
+                    ) && (
+                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                        ⭐ مخصصة
+                      </span>
+                    )}
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                      plan.is_public ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20' : 'bg-slate-800 text-slate-400 border-white/5'
+                    }`}>
+                      {plan.is_public ? '🌐 عامة' : '🔒 خاصة'}
+                    </span>
+                  </div>
 
                   <button
                     onClick={() => handleDeletePlan(plan.id)}
@@ -505,6 +588,123 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
           </div>
         </div>
       )}
+
+      {/* BULK COURSE GENERATOR MODAL */}
+      <AnimatePresence>
+        {isBulkOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="w-full max-w-xl bg-slate-900 border border-slate-700/80 rounded-3xl p-6 shadow-2xl text-right my-8 space-y-5"
+            >
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                    <Sparkles className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-black text-white">توليد خطط مقرر دراسي بالكامل ⚡</h3>
+                    <p className="text-[11px] text-slate-400">توليد خطط دروس معتمدة لجميع وحدات ودروس المقرر دفعة واحدة</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setIsBulkOpen(false)}
+                  className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Course Selection */}
+              <div className="space-y-3">
+                <label className="text-xs font-black text-white block">اختر المقرر الدراسي من المنهاج الوزاري:</label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {POPULAR_COURSES.map(c => (
+                    <button
+                      key={c.slug}
+                      type="button"
+                      onClick={() => setBulkCourseSlug(c.slug)}
+                      className={`p-3 rounded-2xl border text-right transition-all cursor-pointer ${
+                        bulkCourseSlug === c.slug
+                          ? 'bg-amber-950/30 border-amber-500/60 ring-2 ring-amber-500/20'
+                          : 'bg-slate-950/60 border-white/5 hover:border-white/15'
+                      }`}
+                    >
+                      <h4 className="text-xs font-bold text-white">{c.title}</h4>
+                      <span className="text-[10px] text-slate-400 block mt-0.5 font-mono">{c.slug}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="pt-2">
+                  <label className="text-[11px] font-bold text-slate-400 block mb-1">أو أدخل معرف المقرر يدوياً (Course Slug):</label>
+                  <input
+                    type="text"
+                    value={bulkCourseSlug}
+                    onChange={e => setBulkCourseSlug(e.target.value)}
+                    placeholder="e.g. nhw10p1 or ph10p1"
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono"
+                    dir="ltr"
+                  />
+                </div>
+              </div>
+
+              {/* Progress Bar / Result */}
+              {bulkGenerating && (
+                <div className="space-y-2 bg-slate-950/60 p-4 rounded-2xl border border-white/5">
+                  <div className="flex items-center justify-between text-xs text-slate-300">
+                    <span className="flex items-center gap-1.5 font-bold text-amber-400">
+                      <Sparkles className="w-3.5 h-3.5 animate-spin" />
+                      جارٍ توليد خطط الدروس وربط صفحات الكتاب والمحاكاة...
+                    </span>
+                    {bulkProgress && (
+                      <span className="font-mono text-white font-bold">{bulkProgress.current} / {bulkProgress.total}</span>
+                    )}
+                  </div>
+                  {bulkProgress && (
+                    <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                      <div 
+                        className="h-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all duration-300 rounded-full"
+                        style={{ width: `${Math.round((bulkProgress.current / Math.max(1, bulkProgress.total)) * 100)}%` }}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {bulkResult && (
+                <div className="p-3 rounded-2xl bg-emerald-950/50 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-2">
+                  <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>{bulkResult}</span>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setIsBulkOpen(false)}
+                  disabled={bulkGenerating}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition-colors"
+                >
+                  إلغاء
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleBulkGenerate}
+                  disabled={bulkGenerating}
+                  className="px-5 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 rounded-xl text-xs font-black transition-all shadow-lg shadow-amber-500/25 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>{bulkGenerating ? 'جارٍ التوليد التلقائي...' : 'بدء التوليد التلقائي لجميع دروس المقرر'}</span>
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
