@@ -21,9 +21,29 @@ export const JoinClassCoursePage: React.FC = () => {
   const navigate = useNavigate();
   const { user, profile } = useAuth();
 
+  const [classDetails, setClassDetails] = useState<ClassCourse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [fetchingClass, setFetchingClass] = useState(true);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function loadPreview() {
+      if (!code) return;
+      setFetchingClass(true);
+      try {
+        const preview = await teacherService.getClassCourseByCode(code);
+        if (preview) {
+          setClassDetails(preview);
+        }
+      } catch (err) {
+        console.warn('Class preview fetch error:', err);
+      } finally {
+        setFetchingClass(false);
+      }
+    }
+    loadPreview();
+  }, [code]);
 
   const handleJoinClass = async () => {
     if (!code) return;
@@ -70,22 +90,36 @@ export const JoinClassCoursePage: React.FC = () => {
           <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full uppercase tracking-wider">
             دعوة انضمام لفصل دراسي 🇾🇪
           </span>
-          <h1 className="text-xl md:text-2xl font-black text-white mt-3">الانضمام إلى فصل المقرر</h1>
-          <p className="text-xs text-slate-400 mt-1 font-mono">كود الفصل: {code}</p>
+          <h1 className="text-xl md:text-2xl font-black text-white mt-3">
+            {classDetails?.title || 'الانضمام إلى فصل المقرر'}
+          </h1>
+          <p className="text-xs text-slate-400 mt-1 font-mono">كود الفصل: {code?.toUpperCase()}</p>
         </div>
 
         <div className="p-4 bg-slate-800/60 rounded-2xl border border-slate-700/60 text-right space-y-2 text-xs">
           <div className="flex items-center justify-between text-slate-300">
-            <span>نوع الفصل:</span>
-            <span className="font-bold text-white">فصل دراسي عام مفتوح</span>
+            <span>المادة والصف:</span>
+            <span className="font-bold text-white">
+              {classDetails ? `${classDetails.subject} • الصف ${classDetails.grade}` : 'المنهج اليمني الرسمي'}
+            </span>
           </div>
+          {classDetails?.course_title && (
+            <div className="flex items-center justify-between text-slate-300">
+              <span>المقرر المرتبط:</span>
+              <span className="font-bold text-blue-300">{classDetails.course_title}</span>
+            </div>
+          )}
           <div className="flex items-center justify-between text-slate-300">
             <span>المدة والوصول:</span>
-            <span className="font-bold text-amber-300">فصل دراسي كامل (4 أشهر)</span>
+            <span className="font-bold text-amber-300">
+              {classDetails?.days_remaining ? `متبقي ${classDetails.days_remaining} يوماً` : 'فصل دراسي كامل'}
+            </span>
           </div>
           <div className="flex items-center justify-between text-slate-300">
-            <span>الميزات:</span>
-            <span className="font-bold text-emerald-400">حصص تفاعلية + حل أتمتة وزارية</span>
+            <span>المقاعد المتبقية:</span>
+            <span className="font-bold text-emerald-400">
+              {classDetails ? `${Math.max(0, (classDetails.max_students || 60) - (classDetails.students_count || 0))} مقعد متاح` : 'مقاعد متاحة'}
+            </span>
           </div>
         </div>
 

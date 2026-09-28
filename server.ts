@@ -9,6 +9,8 @@ import dotenv from 'dotenv';
 import { registerStudyPartyRoutes } from './src/features/study-party/server/router';
 import { registerSocialHubRoutes } from './src/features/social-hub/server/router';
 import { registerSubscriptionAndParentRoutes } from './api/_lib/subscriptions_and_parent_router';
+import { registerSchoolAdminRoutes } from './api/_lib/school_admin_router';
+import { registerSuperAdminRoutes } from './api/_lib/super_admin_router';
 
 dotenv.config();
 
@@ -132,6 +134,8 @@ async function startServer() {
   registerSubscriptionAndParentRoutes(app, () => supabaseAdmin, authenticateUser);
   registerStudyPartyRoutes(app);
   registerSocialHubRoutes(app);
+  registerSchoolAdminRoutes(app, () => supabaseAdmin, authenticateUser);
+  registerSuperAdminRoutes(app, () => supabaseAdmin, authenticateUser);
 
   // --- LMS Partner Integration Endpoints ---
   app.get('/api/lms/lessons', async (req, res) => {

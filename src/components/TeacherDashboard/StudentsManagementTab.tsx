@@ -12,9 +12,11 @@ import {
   GraduationCap, 
   Sparkles,
   School,
-  ExternalLink
+  ExternalLink,
+  Layers
 } from 'lucide-react';
 import { teacherService, TeacherProfile } from '../../services/teacherService';
+import { BatchManagementModal } from './BatchManagementModal';
 
 interface StudentsManagementTabProps {
   teacherId: string;
@@ -30,6 +32,7 @@ export const StudentsManagementTab: React.FC<StudentsManagementTabProps> = ({
   const [copiedLink, setCopiedLink] = useState(false);
   const [search, setSearch] = useState('');
   const [showQrModal, setShowQrModal] = useState(false);
+  const [showBatchModal, setShowBatchModal] = useState(false);
 
   useEffect(() => {
     async function loadStudents() {
@@ -63,45 +66,55 @@ export const StudentsManagementTab: React.FC<StudentsManagementTabProps> = ({
 
   return (
     <div className="space-y-6" dir="rtl">
-      {/* Student Invitation & Acquisition Suite */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 p-6 md:p-8 text-white border border-emerald-500/30 shadow-2xl">
-        <div className="relative z-10 space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-emerald-500/20 text-emerald-300">
-              <Share2 className="w-5 h-5" />
-            </span>
-            <h2 className="text-lg md:text-xl font-black">أداة دعوة الطلاب ومضاعفة المتابعين 🚀</h2>
+      {/* Student Invitation & Batch Suite */}
+      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 md:p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
+              <Users className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base md:text-lg font-black text-white">إدارة الطلاب ودعوة الصف 👨‍🎓</h2>
+              <span className="text-[11px] text-emerald-400 font-bold">
+                {students.length} طالب مسجل في صفك
+              </span>
+            </div>
           </div>
-
-          <p className="text-xs md:text-sm text-slate-200 max-w-2xl leading-relaxed">
-            شارك رابط انضمام صفك مع طلاب مدرستك عبر واتساب وتليجرام. يحصل كل طالب ينضم عبرك على 50 نقطة فورية، وتضاف درجاتهم إلى سجل صفك تلقائياً!
+          <p className="text-xs text-slate-400 max-w-xl">
+            شارك رابط أو كود صفك مع طلابك، أو أدر الشُعب ومجموعات الفصول الدراسية لمتابعة إنجازهم في الاختبارات.
           </p>
+        </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
-            <button
-              onClick={handleWhatsAppInvite}
-              className="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl text-xs transition-all shadow-lg shadow-emerald-500/30 flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Send className="w-4 h-4" />
-              مشاركة الدعوة عبر واتساب
-            </button>
-
-            <button
-              onClick={handleCopyLink}
-              className="px-4 py-3 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer border border-white/15"
-            >
-              {copiedLink ? <Check className="w-4 h-4 text-emerald-300" /> : <Copy className="w-4 h-4" />}
-              {copiedLink ? 'تم نسخ الرابط' : 'نسخ رابط الدعوة'}
-            </button>
-
-            <button
-              onClick={() => setShowQrModal(true)}
-              className="px-4 py-3 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer border border-white/15"
-            >
-              <QrCode className="w-4 h-4" />
-              طباعة ملصق QR لغرفة الصف
-            </button>
-          </div>
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
+          <button
+            onClick={handleWhatsAppInvite}
+            className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-emerald-600/20 flex items-center gap-1.5 cursor-pointer"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>دعوة واتساب</span>
+          </button>
+          <button
+            onClick={handleCopyLink}
+            className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border border-slate-700"
+          >
+            {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            <span>{copiedLink ? 'تم النسخ' : 'نسخ الرابط'}</span>
+          </button>
+          <button
+            onClick={() => setShowQrModal(true)}
+            className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border border-slate-700"
+            title="ملصق QR للطباعة"
+          >
+            <QrCode className="w-3.5 h-3.5" />
+            <span>ملصق QR</span>
+          </button>
+          <button
+            onClick={() => setShowBatchModal(true)}
+            className="px-3.5 py-2 bg-blue-600/15 hover:bg-blue-600 text-blue-300 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border border-blue-500/30"
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>إدارة الشُعب</span>
+          </button>
         </div>
       </div>
 
@@ -211,6 +224,12 @@ export const StudentsManagementTab: React.FC<StudentsManagementTabProps> = ({
           </div>
         </div>
       )}
+      {/* Batch Management Modal */}
+      <BatchManagementModal
+        isOpen={showBatchModal}
+        onClose={() => setShowBatchModal(false)}
+        teacherId={teacherId}
+      />
     </div>
   );
 };

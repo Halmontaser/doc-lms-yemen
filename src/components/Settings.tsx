@@ -44,16 +44,24 @@ export const Settings: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<TabType>(() => {
     if (tabFromUrl && (validTabs as readonly string[]).includes(tabFromUrl)) {
+      if (activeRole === 'teacher' && (tabFromUrl === 'academic' || tabFromUrl === 'learning')) {
+        return 'profile';
+      }
       return tabFromUrl as TabType;
     }
-    return activeRole === 'parent' ? 'profile' : 'academic'; // Default tab in Settings
+    return (activeRole === 'parent' || activeRole === 'teacher') ? 'profile' : 'academic'; // Default tab in Settings
   });
 
   useEffect(() => {
     if (tabFromUrl && (validTabs as readonly string[]).includes(tabFromUrl)) {
+      if (activeRole === 'teacher' && (tabFromUrl === 'academic' || tabFromUrl === 'learning')) {
+        setActiveTab('profile');
+        setSearchParams({ tab: 'profile' }, { replace: true });
+        return;
+      }
       setActiveTab(tabFromUrl as TabType);
     }
-  }, [tabFromUrl]);
+  }, [tabFromUrl, activeRole]);
 
   const handleTabChange = (tabId: TabType) => {
     setActiveTab(tabId);
@@ -428,7 +436,13 @@ export const Settings: React.FC = () => {
     { id: 'security', label: 'الأمان وكلمة المرور', icon: Lock }
   ] as const;
 
-  const tabs = activeRole === 'parent' ? parentTabs : defaultTabs;
+  const teacherTabs = [
+    { id: 'profile', label: 'الملف الشخصي', icon: User },
+    { id: 'notifications', label: 'الإشعارات والتنبيهات', icon: Bell },
+    { id: 'security', label: 'الأمان وكلمة المرور', icon: Lock }
+  ] as const;
+
+  const tabs = activeRole === 'parent' ? parentTabs : (activeRole === 'teacher' ? teacherTabs : defaultTabs);
 
   const gradesList = [
     { id: '1', name: 'الصف الأول الابتدائي', stage: 'primary' },

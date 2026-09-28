@@ -37,7 +37,8 @@ import {
   Smartphone,
   Video,
   FileText,
-  Library
+  Library,
+  Crown
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation, Routes, Route, Navigate } from 'react-router-dom';
@@ -74,6 +75,8 @@ const StudyParty = lazy(() => import('../components/StudyParty').then(m => ({ de
 const LearningContentDemo = lazy(() => import('../components/LearningContentDemo').then(m => ({ default: m.LearningContentDemo })));
 const Settings = lazy(() => import('../components/Settings').then(m => ({ default: m.Settings })));
 const TeacherDashboard = lazy(() => import('../components/TeacherDashboard').then(m => ({ default: m.TeacherDashboard })));
+const SchoolAdminDashboard = lazy(() => import('../components/SchoolAdmin/SchoolAdminDashboard').then(m => ({ default: m.SchoolAdminDashboard })));
+const SuperAdminDashboard = lazy(() => import('../components/SuperAdmin/SuperAdminDashboard').then(m => ({ default: m.SuperAdminDashboard })));
 import { ClassroomViewer } from '../components/ActivityRenderers';
 import { useParams } from 'react-router-dom';
 
@@ -115,9 +118,20 @@ export const Dashboard: React.FC = () => {
 
   const isParentOrAdmin = activeRole === 'parent' || isSuperAdmin || activeRole === 'school_admin';
 
-  // Ensure user with parent or teacher role is automatically redirected
+  // Ensure user with school_admin, parent or teacher role is automatically redirected
   useEffect(() => {
-    if (activeRole === 'parent') {
+    if (isSuperAdmin) {
+      const isExplicitBrowse = location.search.includes('browse=true') || location.pathname.split('/').filter(Boolean).length > 1;
+      if ((location.pathname === '/' || location.pathname === '/admin') && !isExplicitBrowse) {
+        navigate('/super-admin', { replace: true });
+        return;
+      }
+    } else if (activeRole === 'school_admin') {
+      const isExplicitBrowse = location.search.includes('browse=true') || location.pathname.split('/').filter(Boolean).length > 1;
+      if ((location.pathname === '/' || location.pathname === '/courses-v2' || location.pathname === '/courses-v2/' || location.pathname === '/dashboard') && !isExplicitBrowse) {
+        navigate('/school-admin', { replace: true });
+      }
+    } else if (activeRole === 'parent') {
       const isExplicitBrowse = location.search.includes('browse=true') || location.pathname.split('/').filter(Boolean).length > 1;
       if ((location.pathname === '/' || location.pathname === '/courses-v2' || location.pathname === '/courses-v2/') && !isExplicitBrowse) {
         navigate('/dashboard', { replace: true });
@@ -135,12 +149,14 @@ export const Dashboard: React.FC = () => {
         navigate('/teacher-dashboard', { replace: true });
       }
     }
-  }, [activeRole, location.pathname, location.search, navigate]);
+  }, [activeRole, isSuperAdmin, location.pathname, location.search, navigate]);
 
-  // Determine active tab from URL (for parent/admin default is dashboard, student default is courses-v2)
+  // Determine active tab from URL (for school_admin default is school-admin, parent/admin default is dashboard, student default is courses-v2)
   const getActiveTab = (): string => {
     const path = location.pathname;
-    if (path === '/') return isParentOrAdmin ? 'dashboard' : (activeRole === 'teacher' ? 'teacher-dashboard' : 'courses-v2');
+    if (path.startsWith('/super-admin') || path.startsWith('/admin')) return 'super-admin';
+    if (path === '/') return isSuperAdmin ? 'super-admin' : activeRole === 'school_admin' ? 'school-admin' : isParentOrAdmin ? 'dashboard' : (activeRole === 'teacher' ? 'teacher-dashboard' : 'courses-v2');
+    if (path.startsWith('/school-admin')) return 'school-admin';
     if (path.startsWith('/courses-v2')) return 'courses-v2';
     if (path.startsWith('/dashboard')) return 'dashboard';
     if (path.startsWith('/deeptutor')) return 'deeptutor';
@@ -164,7 +180,7 @@ export const Dashboard: React.FC = () => {
     if (path.startsWith('/demo')) return 'demo';
     if (path.startsWith('/simulators')) return 'simulators';
     if (path.startsWith('/teacher-dashboard')) return 'teacher-dashboard';
-    return isParentOrAdmin ? 'dashboard' : 'courses-v2';
+    return isSuperAdmin ? 'super-admin' : activeRole === 'school_admin' ? 'school-admin' : isParentOrAdmin ? 'dashboard' : 'courses-v2';
   };
 
   const activeTab = getActiveTab();
@@ -337,7 +353,82 @@ export const Dashboard: React.FC = () => {
         </div>
 
         <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-          {activeRole === 'parent' ? (
+          {activeRole === 'school_admin' ? (
+            <>
+              <SidebarItem 
+                icon={School} 
+                label="لوحة إدارة المدرسة" 
+                active={activeTab === 'school-admin' && (!location.search || location.search.includes('tab=overview'))} 
+                onClick={() => {
+                  navigate('/school-admin');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={Users} 
+                label="المعلمون والتكليفات" 
+                active={activeTab === 'school-admin' && location.search.includes('tab=teachers')} 
+                onClick={() => {
+                  navigate('/school-admin?tab=teachers');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={GraduationCap} 
+                label="شؤون الطلاب وقبولهم" 
+                active={activeTab === 'school-admin' && location.search.includes('tab=students')} 
+                onClick={() => {
+                  navigate('/school-admin?tab=students');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={BookOpen} 
+                label="تسجيل المواد والصفوف" 
+                active={activeTab === 'school-admin' && location.search.includes('tab=enrollments')} 
+                onClick={() => {
+                  navigate('/school-admin?tab=enrollments');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={Smartphone} 
+                label="أولياء الأمور (بالهاتف)" 
+                active={activeTab === 'school-admin' && location.search.includes('tab=parents')} 
+                onClick={() => {
+                  navigate('/school-admin?tab=parents');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={MessageSquare} 
+                label="طلبات التسجيل والاستفسارات" 
+                active={activeTab === 'school-admin' && location.search.includes('tab=inquiries')} 
+                onClick={() => {
+                  navigate('/school-admin?tab=inquiries');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={FileText} 
+                label="مركز الطباعة والبطاقات" 
+                active={activeTab === 'school-admin' && location.search.includes('tab=print')} 
+                onClick={() => {
+                  navigate('/school-admin?tab=print');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={SettingsIcon} 
+                label="هوية المدرسة وإعداداتها" 
+                active={activeTab === 'school-admin' && location.search.includes('tab=settings')} 
+                onClick={() => {
+                  navigate('/school-admin?tab=settings');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+            </>
+          ) : activeRole === 'parent' ? (
             <>
               <SidebarItem 
                 icon={LayoutDashboard} 
@@ -420,19 +511,19 @@ export const Dashboard: React.FC = () => {
               />
               <SidebarItem 
                 icon={BookOpen} 
-                label="مقرراتي المسندة" 
-                active={activeTab === 'teacher-dashboard' && location.search.includes('tab=courses')} 
+                label="المقررات والمناهج" 
+                active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=courses') || location.search.includes('tab=curriculum'))} 
                 onClick={() => {
                   navigate('/teacher-dashboard?tab=courses');
                   setIsMobileMenuOpen(false);
                 }}
               />
               <SidebarItem 
-                icon={Library} 
-                label="المناهج العامة" 
-                active={activeTab === 'teacher-dashboard' && location.search.includes('tab=curriculum')} 
+                icon={Video} 
+                label="فصول المقررات والحصص" 
+                active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=classes') || location.search.includes('tab=sessions'))} 
                 onClick={() => {
-                  navigate('/teacher-dashboard?tab=curriculum');
+                  navigate('/teacher-dashboard?tab=classes');
                   setIsMobileMenuOpen(false);
                 }}
               />
@@ -455,15 +546,6 @@ export const Dashboard: React.FC = () => {
                 }}
               />
               <SidebarItem 
-                icon={Video} 
-                label="فصول المقررات والحصص" 
-                active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=classes') || location.search.includes('tab=sessions'))} 
-                onClick={() => {
-                  navigate('/teacher-dashboard?tab=classes');
-                  setIsMobileMenuOpen(false);
-                }}
-              />
-              <SidebarItem 
                 icon={GraduationCap} 
                 label="طلابي ودعوة الصف" 
                 active={activeTab === 'teacher-dashboard' && location.search.includes('tab=students')} 
@@ -473,18 +555,9 @@ export const Dashboard: React.FC = () => {
                 }}
               />
               <SidebarItem 
-                icon={Share2} 
-                label="الموارد التعليمية" 
-                active={activeTab === 'teacher-dashboard' && location.search.includes('tab=resources')} 
-                onClick={() => {
-                  navigate('/teacher-dashboard?tab=resources');
-                  setIsMobileMenuOpen(false);
-                }}
-              />
-              <SidebarItem 
                 icon={User} 
-                label="ملفي وإعدادات التدريس" 
-                active={activeTab === 'teacher-dashboard' && location.search.includes('tab=public-profile')} 
+                label="ملفي التعريفي والموارد" 
+                active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=public-profile') || location.search.includes('tab=resources'))} 
                 onClick={() => {
                   navigate('/teacher-dashboard?tab=public-profile');
                   setIsMobileMenuOpen(false);
@@ -525,6 +598,14 @@ export const Dashboard: React.FC = () => {
                   label="عالم الأصدقاء" 
                   active={activeTab === 'social'} 
                   onClick={() => handleTabChange('social')}
+                />
+              )}
+              {isSuperAdmin && (
+                <SidebarItem 
+                  icon={Crown} 
+                  label="👑 لوحة القيادة الوطنية" 
+                  active={activeTab === 'super-admin'} 
+                  onClick={() => handleTabChange('super-admin')}
                 />
               )}
               {(activeRole === 'super_admin' || activeRole === 'school_admin') && (
@@ -602,7 +683,9 @@ export const Dashboard: React.FC = () => {
             </button>
             {/* Title — right side */}
             <h2 className="text-lg md:text-2xl font-black text-white truncate max-w-[150px] sm:max-w-xs md:max-w-none tracking-tight flex items-center gap-2">
-              {activeTab === 'dashboard' ? `مرحباً بك، ${profile?.full_name?.split(' ')[0] || 'المستخدم'}!` : 
+              {activeTab === 'super-admin' ? 'مركز القيادة والتحكم الوطني 👑' :
+               activeTab === 'school-admin' ? 'لوحة إدارة المدرسة المتكاملة 🏫' :
+               activeTab === 'dashboard' ? `مرحباً بك، ${profile?.full_name?.split(' ')[0] || 'المستخدم'}!` : 
                activeTab === 'courses-v2' ? 'المدرسة الرقمية الذكية' :
                activeTab === 'courses' ? 'المناهج الدراسية' :
                activeTab === 'deeptutor' ? 'المعلم الذكي DeepTutor' :
@@ -785,37 +868,41 @@ export const Dashboard: React.FC = () => {
                           </div>
                         </button>
 
-                        <button
-                          onClick={() => {
-                            setIsUserMenuOpen(false);
-                            navigate('/settings?tab=academic');
-                          }}
-                          className="w-full p-2.5 rounded-xl transition-all flex items-center gap-3 hover:bg-white/5 text-slate-200 hover:text-white group"
-                        >
-                          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center group-hover:bg-emerald-500/20 transition-colors shrink-0">
-                            <GraduationCap className="w-4 h-4" />
-                          </div>
-                          <div className="flex-1">
-                            <div className="text-xs font-bold text-slate-200 group-hover:text-white">البيانات الأكاديمية والتصنيف</div>
-                            <div className="text-[10px] text-slate-400">تخصيص الصف، المواد، والمدرسة</div>
-                          </div>
-                        </button>
+                        {activeRole !== 'teacher' && (
+                          <button
+                            onClick={() => {
+                              setIsUserMenuOpen(false);
+                              navigate('/settings?tab=academic');
+                            }}
+                            className="w-full p-2.5 rounded-xl transition-all flex items-center gap-3 hover:bg-white/5 text-slate-200 hover:text-white group"
+                          >
+                            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center group-hover:bg-emerald-500/20 transition-colors shrink-0">
+                              <GraduationCap className="w-4 h-4" />
+                            </div>
+                            <div className="flex-1">
+                              <div className="text-xs font-bold text-slate-200 group-hover:text-white">البيانات الأكاديمية والتصنيف</div>
+                              <div className="text-[10px] text-slate-400">تخصيص الصف، المواد، والمدرسة</div>
+                            </div>
+                          </button>
+                        )}
 
-                        <button
-                          onClick={() => {
-                            setIsUserMenuOpen(false);
-                            navigate('/settings?tab=learning');
-                          }}
-                          className="w-full p-2.5 rounded-xl transition-all flex items-center gap-3 hover:bg-white/5 text-slate-200 hover:text-white group"
-                        >
-                          <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center group-hover:bg-amber-500/20 transition-colors shrink-0">
-                            <Zap className="w-4 h-4" />
-                          </div>
-                          <div className="flex-1">
-                            <div className="text-xs font-bold text-slate-200 group-hover:text-white">التعلم التكيفي الذكي</div>
-                            <div className="text-[10px] text-slate-400">أسلوب ومستوى صعوبة المحتوى</div>
-                          </div>
-                        </button>
+                        {activeRole !== 'teacher' && (
+                          <button
+                            onClick={() => {
+                              setIsUserMenuOpen(false);
+                              navigate('/settings?tab=learning');
+                            }}
+                            className="w-full p-2.5 rounded-xl transition-all flex items-center gap-3 hover:bg-white/5 text-slate-200 hover:text-white group"
+                          >
+                            <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center group-hover:bg-amber-500/20 transition-colors shrink-0">
+                              <Zap className="w-4 h-4" />
+                            </div>
+                            <div className="flex-1">
+                              <div className="text-xs font-bold text-slate-200 group-hover:text-white">التعلم التكيفي الذكي</div>
+                              <div className="text-[10px] text-slate-400">أسلوب ومستوى صعوبة المحتوى</div>
+                            </div>
+                          </button>
+                        )}
 
                         <button
                           onClick={() => {
@@ -932,7 +1019,7 @@ export const Dashboard: React.FC = () => {
             </div>
           }>
             <Routes>
-              <Route path="/" element={<Navigate to={isParentOrAdmin ? "/dashboard" : "/courses-v2"} replace />} />
+              <Route path="/" element={<Navigate to={activeRole === 'school_admin' ? "/school-admin" : isParentOrAdmin ? "/dashboard" : "/courses-v2"} replace />} />
               <Route path="/dashboard" element={
                 activeRole === 'parent' ? <ParentDashboard /> : (
                   activeRole === 'student' ? <Navigate to="/courses-v2" replace /> : (
@@ -1033,6 +1120,7 @@ export const Dashboard: React.FC = () => {
                 ))
               } />
 
+              <Route path="/school-admin/*" element={<SchoolAdminDashboard />} />
               <Route path="/schools" element={<SchoolManagement />} />
               <Route path="/school-settings" element={<SchoolSettings />} />
               <Route path="/courses/*" element={<CourseList />} />
@@ -1053,6 +1141,8 @@ export const Dashboard: React.FC = () => {
               <Route path="/demo" element={<LearningContentDemo />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/teacher-dashboard/*" element={<TeacherDashboard />} />
+              <Route path="/super-admin/*" element={<SuperAdminDashboard />} />
+              <Route path="/admin" element={<Navigate to="/super-admin" replace />} />
               <Route path="/classroom/:id" element={<ClassroomTest />} />
             </Routes>
           </Suspense>
@@ -1063,7 +1153,40 @@ export const Dashboard: React.FC = () => {
       {!isLearningMode && (
         <div className="md:hidden fixed bottom-0 inset-x-0 bg-slate-950/95 backdrop-blur-lg border-t border-slate-900 pb-safe z-50 shadow-[0_-10px_40px_rgba(0,0,0,0.35)]">
           <div className="flex items-center justify-around p-2">
-            {activeRole === 'parent' ? (
+            {activeRole === 'school_admin' ? (
+              <>
+                <BottomNavItem 
+                  icon={School} 
+                  label="المدرسة" 
+                  active={activeTab === 'school-admin' && (!location.search || location.search.includes('tab=overview'))} 
+                  onClick={() => navigate('/school-admin')}
+                />
+                <BottomNavItem 
+                  icon={GraduationCap} 
+                  label="الطلاب" 
+                  active={activeTab === 'school-admin' && location.search.includes('tab=students')} 
+                  onClick={() => navigate('/school-admin?tab=students')}
+                />
+                <BottomNavItem 
+                  icon={Users} 
+                  label="المعلمون" 
+                  active={activeTab === 'school-admin' && location.search.includes('tab=teachers')} 
+                  onClick={() => navigate('/school-admin?tab=teachers')}
+                />
+                <BottomNavItem 
+                  icon={FileText} 
+                  label="الطباعة" 
+                  active={activeTab === 'school-admin' && location.search.includes('tab=print')} 
+                  onClick={() => navigate('/school-admin?tab=print')}
+                />
+                <BottomNavItem 
+                  icon={SettingsIcon} 
+                  label="الإعدادات" 
+                  active={activeTab === 'school-admin' && location.search.includes('tab=settings')} 
+                  onClick={() => navigate('/school-admin?tab=settings')}
+                />
+              </>
+            ) : activeRole === 'parent' ? (
               <BottomNavItem 
                 icon={LayoutDashboard} 
                 label="لوحة الأبناء" 

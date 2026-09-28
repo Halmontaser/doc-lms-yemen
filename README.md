@@ -28,6 +28,8 @@ Welcome to the Adaptive Learning Platform repository. This is a multi-tenant Rea
 ## Documentation Hub
 
 - **[Installation & Tech Stack](./README.md)**: Getting started, migrations, and environment setup.
-- **[Pages & Features Breakdown](./PAGES_AND_FEATURES_DOC.md)**: A systematic guide to every module (AI, Gamification, Admin, Student/Parent views).
+- **[Teacher Portal User Guide (دليل بوابة المعلم)](./TEACHER_PORTAL_GUIDE.md)**: Comprehensive manual for Yemeni teachers covering course filtering, automated ministerial quizzes, AI lesson planner, class rosters, and resources wall.
+- **[Teacher Marketing Playbook (الحقيبة التسويقية)](./TEACHER_MARKETING_PLAYBOOK.md)**: Strategic marketing handbook, ready-to-copy WhatsApp/Telegram templates, and social media scripts tailored for Yemen.
+- **[Pages & Features Breakdown](./PAGES_AND_FEATURES_DOC.md)**: A systematic guide to every module (AI, Gamification, Admin, Teacher, Student/Parent views).
 - **[Testing & Modification Guide](./TESTING_AND_MODIFICATION_GUIDE.md)**: How to test roles, run learning paths, and modify the source code.
 - **[Developer Component Guide](./DEVELOPER_GUIDE.md)**: Low-level architecture details for extending activity types.

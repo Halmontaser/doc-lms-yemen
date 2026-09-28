@@ -15,7 +15,7 @@
     "lint": "tsc --noEmit",
     "test": "npm run test:features",
     "test:rendering": "tsx --tsconfig tests/tsconfig.json --test tests/rendering-paths.test.ts",
-    "test:features": "tsx --test tests/features-plugin.test.ts tests/features-ui.test.ts tests/subscription-admin.test.ts",
+    "test:features": "tsx --test tests/features-plugin.test.ts tests/features-ui.test.ts tests/subscription-admin.test.ts tests/school-admin.test.ts tests/super-admin.test.ts",
     "expo:start": "cd lms-yemen-expo && npx expo start",
     "expo:build": "cd lms-yemen-expo && npx eas-cli build -p android --profile preview",
     "expo:prebuild": "cd lms-yemen-expo && npx expo prebuild --platform android"

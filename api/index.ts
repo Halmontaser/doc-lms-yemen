@@ -5,6 +5,8 @@ import fs from 'fs';
 import fsPromises from 'fs/promises';
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
+import { registerSchoolAdminRoutes } from './_lib/school_admin_router';
+import { registerSuperAdminRoutes } from './_lib/super_admin_router';
 
 dotenv.config();
 
@@ -124,6 +126,9 @@ const authenticateUser = async (req: any, res: any, next: any) => {
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
+
+registerSchoolAdminRoutes(app, getSupabaseAdmin, authenticateUser);
+registerSuperAdminRoutes(app, getSupabaseAdmin, authenticateUser);
 
 app.post('/api/lms/embed-token', async (req: any, res: any) => {
   try {

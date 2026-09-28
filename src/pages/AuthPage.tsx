@@ -15,10 +15,13 @@ export const AuthPage: React.FC = () => {
   const initialRef = searchParams.get('ref') || searchParams.get('invite') || '';
 
   const [isLogin, setIsLogin] = useState(initialMode !== 'signup');
-  const [isStudentLogin, setIsStudentLogin] = useState(false);
+  const [loginMode, setLoginMode] = useState<'email' | 'student' | 'parent_phone'>('email');
+  const isStudentLogin = loginMode === 'student';
+  const isParentPhoneLogin = loginMode === 'parent_phone';
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
+  const [parentPhoneInput, setParentPhoneInput] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<'student' | 'parent' | 'teacher'>('student');
@@ -69,13 +72,18 @@ export const AuthPage: React.FC = () => {
       }
 
       // For students without email, we use a dummy domain suffix
-      // If they enter an email address in the Student ID field (contains @), 
-      // we gracefully handle it and use it directly.
-      const finalEmail = isStudentLogin 
-        ? (trimmedUsername.includes('@') ? trimmedUsername : `${trimmedUsername.toLowerCase()}@nexus-internal.com`) 
-        : trimmedEmail;
+      // For parents logging in with phone, we use deterministic parent_{cleanDigits}@lms-yemen.com
+      let finalEmail = trimmedEmail;
+      if (isLogin) {
+        if (isStudentLogin) {
+          finalEmail = trimmedUsername.includes('@') ? trimmedUsername : `${trimmedUsername.toLowerCase()}@nexus-internal.com`;
+        } else if (isParentPhoneLogin) {
+          const cleanDigits = (parentPhoneInput || trimmedUsername || trimmedEmail).replace(/[^\d]/g, '');
+          finalEmail = `parent_${cleanDigits}@lms-yemen.com`;
+        }
+      }
 
-      console.log('Attempting auth with:', { isLogin, isStudentLogin, finalEmail, role });
+      console.log('Attempting auth with:', { isLogin, loginMode, finalEmail, role });
 
       if (isLogin) {
         const { data, error } = await supabase.auth.signInWithPassword({ 
@@ -280,28 +288,39 @@ export const AuthPage: React.FC = () => {
           </p>
         </div>
 
-        {/* In Sign In Mode: Switch between Email and Student ID */}
+        {/* In Sign In Mode: Switch between Email, Student ID, and Parent Phone */}
         {isLogin && (
-          <div className="flex p-1 bg-slate-50 rounded-xl mb-4 border border-slate-200">
+          <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl mb-4 border border-slate-200">
             <button
               type="button"
-              onClick={() => setIsStudentLogin(false)}
+              onClick={() => setLoginMode('email')}
               className={cn(
-                "flex-1 py-2 text-xs font-bold rounded-lg transition-all",
-                !isStudentLogin ? "bg-white text-blue-900 shadow-xs border border-slate-200" : "text-slate-500 hover:text-slate-800"
+                "py-2 text-[11px] sm:text-xs font-bold rounded-lg transition-all text-center",
+                loginMode === 'email' ? "bg-white text-blue-900 shadow-xs border border-slate-200" : "text-slate-500 hover:text-slate-800"
               )}
             >
               البريد الإلكتروني
             </button>
             <button
               type="button"
-              onClick={() => setIsStudentLogin(true)}
+              onClick={() => setLoginMode('student')}
               className={cn(
-                "flex-1 py-2 text-xs font-bold rounded-lg transition-all",
-                isStudentLogin ? "bg-white text-blue-900 shadow-xs border border-slate-200" : "text-slate-500 hover:text-slate-800"
+                "py-2 text-[11px] sm:text-xs font-bold rounded-lg transition-all text-center",
+                loginMode === 'student' ? "bg-white text-blue-900 shadow-xs border border-slate-200" : "text-slate-500 hover:text-slate-800"
               )}
             >
-              رقم الطالب / اسم المستخدم
+              كود الطالب
+            </button>
+            <button
+              type="button"
+              onClick={() => setLoginMode('parent_phone')}
+              className={cn(
+                "py-2 text-[11px] sm:text-xs font-bold rounded-lg transition-all text-center flex items-center justify-center gap-1",
+                loginMode === 'parent_phone' ? "bg-white text-emerald-800 shadow-xs border border-slate-200" : "text-slate-500 hover:text-slate-800"
+              )}
+            >
+              <Phone className="w-3 h-3 text-emerald-600" />
+              هاتف ولي الأمر
             </button>
           </div>
         )}
@@ -319,7 +338,7 @@ export const AuthPage: React.FC = () => {
           <div className="relative flex items-center py-1">
             <div className="flex-grow border-t border-slate-200"></div>
             <span className="flex-shrink mx-3 text-slate-400 text-[11px] font-bold uppercase tracking-wider">
-              {isLogin ? (isStudentLogin ? 'أو عبر رقم الطالب' : 'أو عبر البريد') : 'أو بالبيانات الشخصية'}
+              {isLogin ? (isParentPhoneLogin ? 'أو عبر هاتف ولي الأمر' : isStudentLogin ? 'أو عبر رقم الطالب' : 'أو عبر البريد') : 'أو بالبيانات الشخصية'}
             </span>
             <div className="flex-grow border-t border-slate-200"></div>
           </div>
@@ -348,7 +367,7 @@ export const AuthPage: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setRole('teacher');
-                        setIsStudentLogin(false);
+                        setLoginMode('email');
                       }}
                       className={cn(
                         "flex-1 py-2 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5",
@@ -364,7 +383,7 @@ export const AuthPage: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setRole('parent');
-                        setIsStudentLogin(false);
+                        setLoginMode('email');
                       }}
                       className={cn(
                         "flex-1 py-2 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5",
@@ -537,27 +556,58 @@ export const AuthPage: React.FC = () => {
               </>
             )}
 
-            {/* Email / Username field */}
+            {/* Email / Username / Parent Phone field */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1 text-right">
-                {isStudentLogin && isLogin ? 'رقم الطالب / اسم المستخدم' : 'البريد الإلكتروني'}
+                {isParentPhoneLogin && isLogin
+                  ? 'رقم هاتف ولي الأمر (المسجل في المدرسة)'
+                  : isStudentLogin && isLogin
+                  ? 'رقم الطالب / اسم المستخدم'
+                  : 'البريد الإلكتروني'}
               </label>
               <div className="relative">
-                {isStudentLogin && isLogin ? (
+                {isParentPhoneLogin && isLogin ? (
+                  <Phone className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-600" />
+                ) : isStudentLogin && isLogin ? (
                   <User className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 ) : (
                   <Mail className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 )}
                 <input
-                  type={isStudentLogin && isLogin ? "text" : "email"}
+                  type={isParentPhoneLogin && isLogin ? "tel" : isStudentLogin && isLogin ? "text" : "email"}
                   required
-                  value={isStudentLogin && isLogin ? username : email}
-                  onChange={(e) => (isStudentLogin && isLogin) ? setUsername(e.target.value) : setEmail(e.target.value)}
+                  value={
+                    isParentPhoneLogin && isLogin
+                      ? parentPhoneInput
+                      : isStudentLogin && isLogin
+                      ? username
+                      : email
+                  }
+                  onChange={(e) => {
+                    if (isParentPhoneLogin && isLogin) {
+                      setParentPhoneInput(e.target.value);
+                    } else if (isStudentLogin && isLogin) {
+                      setUsername(e.target.value);
+                    } else {
+                      setEmail(e.target.value);
+                    }
+                  }}
                   className="w-full pr-10 pl-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 text-sm font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-none transition-all text-right shadow-2xs"
-                  placeholder={isStudentLogin && isLogin ? "مثال: std_10293" : "name@example.com"}
+                  placeholder={
+                    isParentPhoneLogin && isLogin
+                      ? "مثال: 771234567"
+                      : isStudentLogin && isLogin
+                      ? "مثال: std_10293"
+                      : "name@example.com"
+                  }
                   dir="ltr"
                 />
               </div>
+              {isParentPhoneLogin && isLogin && (
+                <p className="text-[11px] text-emerald-700 font-medium mt-1 text-right">
+                  يتم تسجيل دخول أولياء الأمور مباشرة عبر رقم الهاتف المسجل لدى إدارة المدرسة.
+                </p>
+              )}
             </div>
 
             {/* Password field */}

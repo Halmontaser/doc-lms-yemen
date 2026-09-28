@@ -92,9 +92,44 @@ This document provides a systematic breakdown of every page and feature within t
 
 ---
 
-## 5. Management & Administration
+## 5. Teacher Portal & Smart Classroom Management (`/teacher-dashboard`)
 
-### 5.1 School Management (`/schools`)
+Detailed user manual available at: **[TEACHER_PORTAL_GUIDE.md](./TEACHER_PORTAL_GUIDE.md)**
+Marketing and broadcast guide available at: **[TEACHER_MARKETING_PLAYBOOK.md](./TEACHER_MARKETING_PLAYBOOK.md)**
+
+### 5.1 Teacher Hub Architecture
+- **Component**: `src/components/TeacherDashboard.tsx`
+- **Role**: Teacher (`teacher`), School Admin, Super Admin.
+- **Modules**:
+  1. **Overview (`OverviewTab.tsx`)**: High-level KPI widgets (active students, live sessions, quiz catalog, average completion rate), quick action bar, and upcoming interactive classes.
+  2. **Assigned Courses & Curriculum (`AssignedCoursesTab.tsx`)**:
+     - Global filter modal (`CourseFilterModal.tsx`) for filtering by Stage Tier (Secondary, Middle/Preparatory, Primary), Subject Specialization, and Scope (`assigned` vs `all`).
+     - Course listing with Table and Card views (`TeacherAssignedCoursesTable.tsx`).
+     - One-click actions: Browse curriculum, prepare lesson, launch quiz, or open a new class course.
+  3. **Official Class Courses & Live Sessions (`ClassCoursesTab.tsx`)**:
+     - Term-based class setup with joining code, direct link, and printable QR code poster.
+     - Fast batch roster import (`Batches`): copy-paste plain text student names from WhatsApp/Excel without CSV formatting hassles.
+     - Live interactive sessions and study party audio rooms (`StudyParty`).
+  4. **Ministerial Quiz Studio (`QuizStudioTab.tsx`)**:
+     - Tailored for Yemeni automated examinations (*نظام الأتمتة الوزاري*).
+     - Multiple-choice and True/False questions, difficulty weighting, correct answer mapping, and scientific explanations.
+     - Instant auto-grading and grade roster exporting.
+  5. **Ministry-Compliant Lesson Planner (`LessonPlannerTab.tsx`)**:
+     - Follows the official Yemeni Ministry of Education template (behavioral goals, teaching strategies, aids, setup, flow, evaluation, and homework).
+     - AI full-curriculum generator: generates preparation for an entire course in one click.
+     - Direct A4 and PDF print export ready for inspection and signatures.
+  6. **Student Performance Tracking (`StudentsManagementTab.tsx`)**:
+     - Roster analysis, completion rates, average scores, and low-performing student alerts.
+     - Instant WhatsApp/Telegram invitation links and QR codes.
+  7. **Public Teacher Profile & Social Wall (`PublicTeacherProfile.tsx`)**:
+     - Public profile (`/t/:slug`) for parents and students with reviews, bio, credentials, and direct WhatsApp contact.
+     - Interactive Educational Resources Wall (`resources` tab) for sharing study guides, past exams, and notes with likes, direct downloads, and WhatsApp sharing.
+
+---
+
+## 6. Management & Administration
+
+### 6.1 School Management (`/schools`)
 - **Component**: `src/components/SchoolManagement.tsx`
 - **Role**: Super Admin Only.
 - **Features**:
@@ -102,7 +137,7 @@ This document provides a systematic breakdown of every page and feature within t
   - Manage school status (Active/Pending).
   - Subscription tier assignments.
 
-### 5.2 User Management (`/user-management`)
+### 6.2 User Management (`/user-management`)
 - **Component**: `src/components/UserManagement.tsx`
 - **Role**: Admin / Teacher.
 - **Features**:
@@ -110,13 +145,13 @@ This document provides a systematic breakdown of every page and feature within t
   - Role assignment (Teacher, Student, School Admin).
   - Student performance overview.
 
-### 5.3 Bulk Import (`/bulk-import`)
+### 6.3 Bulk Import (`/bulk-import`)
 - **Component**: `src/components/BulkImport.tsx`
 - **Features**:
   - Import students/users via CSV/JSON.
   - Batch course creation.
 
-### 5.4 School Settings (`/school-settings`)
+### 6.4 School Settings (`/school-settings`)
 - **Component**: `src/components/SchoolSettings.tsx`
 - **Features**:
   - Rename school.
@@ -125,9 +160,9 @@ This document provides a systematic breakdown of every page and feature within t
 
 ---
 
-## 6. Parent & Guardian Tools
+## 7. Parent & Guardian Tools
 
-### 6.1 Parent Dashboard (`/children`)
+### 7.1 Parent Dashboard (`/children`)
 - **Component**: `src/components/ParentDashboard.tsx` & `ManagedUsers.tsx`
 - **Features**:
   - Linked student accounts.
@@ -136,16 +171,16 @@ This document provides a systematic breakdown of every page and feature within t
 
 ---
 
-## 7. Integrations & Technical Tools
+## 8. Integrations & Technical Tools
 
-### 7.1 Integration Manager (`/integrations`)
+### 8.1 Integration Manager (`/integrations`)
 - **Component**: `src/components/IntegrationManager.tsx`
 - **Features**:
   - Webhook configurations.
   - Sync triggers for external LMS.
   - **xAPI / LRS Support**: Service at `src/services/xapiService.ts`.
 
-### 7.2 Permissions Debugger
+### 8.2 Permissions Debugger
 - **Component**: `src/components/PermissionsDebugger.tsx`
 - **Features**:
   - Development tool to see exactly what role permissions are active for the current user in the current tenant.

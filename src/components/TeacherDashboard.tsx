@@ -6,15 +6,9 @@ import {
   FileText, 
   Sparkles, 
   Video, 
-  Share2, 
   Users, 
   User, 
-  Loader2,
-  Calendar,
-  CheckCircle2,
-  AlertCircle,
-  ExternalLink,
-  Library
+  Loader2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -26,15 +20,12 @@ import {
   teacherService 
 } from '../services/teacherService';
 
-// Tabs
+// Active Tabs
 import { OverviewTab } from './TeacherDashboard/OverviewTab';
-import { CoursesCurriculumTab } from './TeacherDashboard/CoursesCurriculumTab';
 import { AssignedCoursesTab } from './TeacherDashboard/AssignedCoursesTab';
 import { QuizExamStudioTab } from './TeacherDashboard/QuizExamStudioTab';
 import { LessonPlannerTab } from './TeacherDashboard/LessonPlannerTab';
-import { ClassroomsSessionsTab } from './TeacherDashboard/ClassroomsSessionsTab';
 import { ClassCoursesTab } from './TeacherDashboard/ClassCoursesTab';
-import { ResourceSharingTab } from './TeacherDashboard/ResourceSharingTab';
 import { StudentsManagementTab } from './TeacherDashboard/StudentsManagementTab';
 import { PublicTeacherProfile } from './TeacherDashboard/PublicTeacherProfile';
 
@@ -43,7 +34,10 @@ export const TeacherDashboard: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const activeTab = searchParams.get('tab') || 'overview';
+  let activeTab = searchParams.get('tab') || 'overview';
+  // Fallbacks for removed/consolidated tabs
+  if (activeTab === 'curriculum') activeTab = 'courses';
+  if (activeTab === 'resources') activeTab = 'public-profile';
 
   const [loading, setLoading] = useState(true);
   const [teacherProfile, setTeacherProfile] = useState<TeacherProfile | null>(null);
@@ -101,14 +95,12 @@ export const TeacherDashboard: React.FC = () => {
 
   const tabsConfig = [
     { id: 'overview', label: 'نظرة عامة', icon: LayoutDashboard },
-    { id: 'courses', label: 'مقرراتي المسندة', icon: BookOpen },
-    { id: 'curriculum', label: 'المناهج العامة', icon: Library },
+    { id: 'courses', label: 'المقررات والمناهج', icon: BookOpen },
+    { id: 'classes', label: 'فصول المقررات والحصص', icon: Video },
     { id: 'quiz-studio', label: 'استوديو الاختبارات', icon: Sparkles },
     { id: 'lesson-planner', label: 'دفتر التحضير', icon: FileText },
-    { id: 'classes', label: 'فصول المقررات والحصص', icon: Video },
-    { id: 'resources', label: 'الموارد التعليمية', icon: Share2 },
     { id: 'students', label: 'طلابي ودعوة الصف', icon: Users },
-    { id: 'public-profile', label: 'ملفي وإعدادات التدريس', icon: User }
+    { id: 'public-profile', label: 'ملفي التعريفي والموارد', icon: User }
   ];
 
   return (
@@ -175,29 +167,11 @@ export const TeacherDashboard: React.FC = () => {
                 setOpenCreateQuiz(true);
                 handleTabChange('quiz-studio');
               }}
-              onSelectCourseForSession={() => {
-                handleTabChange('classes');
+              onSelectCourseForSession={(course) => {
+                navigate(`/teacher-dashboard?tab=classes&courseSlug=${course.subject_code}`);
               }}
               onNavigateToProfileSettings={() => {
                 handleTabChange('public-profile');
-              }}
-            />
-          )}
-
-          {activeTab === 'curriculum' && (
-            <CoursesCurriculumTab
-              specialization={teacherProfile.specialization}
-              gradesTaught={teacherProfile.grades_taught}
-              onSelectCourseForPlan={() => {
-                setOpenCreatePlan(true);
-                handleTabChange('lesson-planner');
-              }}
-              onSelectCourseForQuiz={() => {
-                setOpenCreateQuiz(true);
-                handleTabChange('quiz-studio');
-              }}
-              onSelectCourseForSession={() => {
-                handleTabChange('classes');
               }}
             />
           )}
@@ -225,14 +199,7 @@ export const TeacherDashboard: React.FC = () => {
               teacherId={teacherProfile.id}
               teacherName={teacherProfile.full_name}
               specialization={teacherProfile.specialization}
-            />
-          )}
-
-          {activeTab === 'resources' && (
-            <ResourceSharingTab
-              teacherId={teacherProfile.id}
-              teacherName={teacherProfile.full_name}
-              specialization={teacherProfile.specialization}
+              stageTier={teacherProfile.stage_tier}
             />
           )}
 

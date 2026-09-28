@@ -5,14 +5,9 @@ import {
   FileText, 
   Sparkles, 
   Video, 
-  Layers, 
-  CheckCircle2, 
-  GraduationCap, 
-  Search,
-  Filter,
-  Eye,
-  Zap,
-  Info
+  Eye, 
+  GraduationCap,
+  Filter
 } from 'lucide-react';
 import { CourseData } from '../CourseCard';
 import { loadCsvCache, getCsvCacheSync } from '../../data/courses-cache';
@@ -22,48 +17,60 @@ import {
   StageTier, 
   STAGE_TIERS, 
   filterCoursesByStageAndSpecialization, 
+  getGradesForStage,
   detectStageFromGrades 
 } from '../../utils/curriculumTaxonomy';
 import { TeacherProfile } from '../../services/teacherService';
 
-interface TeacherAssignedCoursesTableProps {
+export interface TeacherAssignedCoursesTableProps {
   profile: TeacherProfile;
+  courses?: CourseData[];
+  selectedStage?: StageTier;
+  selectedSpecialization?: string;
+  scopeMode?: 'assigned' | 'all';
+  searchQuery?: string;
   isEditable?: boolean;
   onStageTierChange?: (stage: StageTier) => void;
   onSelectCourseForPlan?: (course: CourseData) => void;
   onSelectCourseForQuiz?: (course: CourseData) => void;
   onSelectCourseForSession?: (course: CourseData) => void;
+  onOpenFilterModal?: () => void;
 }
 
 export const TeacherAssignedCoursesTable: React.FC<TeacherAssignedCoursesTableProps> = ({
   profile,
-  isEditable = false,
-  onStageTierChange,
+  courses: externalCourses,
+  selectedStage: externalSelectedStage,
+  selectedSpecialization,
+  scopeMode = 'assigned',
+  searchQuery = '',
   onSelectCourseForPlan,
   onSelectCourseForQuiz,
-  onSelectCourseForSession
+  onSelectCourseForSession,
+  onOpenFilterModal
 }) => {
   const navigate = useNavigate();
-  const [courses, setCourses] = useState<CourseData[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [internalCourses, setInternalCourses] = useState<CourseData[]>([]);
+  const [loading, setLoading] = useState(false);
 
-  // Active Stage Tier: from profile or detected from grades_taught
-  const initialStage: StageTier = profile.stage_tier || detectStageFromGrades(profile.grades_taught) || 'secondary';
-  const [selectedStage, setSelectedStage] = useState<StageTier>(initialStage);
+  const activeStage: StageTier = externalSelectedStage || profile.stage_tier || detectStageFromGrades(profile.grades_taught) || 'secondary';
+  const activeSpecialization = selectedSpecialization || profile.specialization || 'الفيزياء';
 
   useEffect(() => {
+    if (externalCourses && externalCourses.length > 0) {
+      return;
+    }
     async function loadData() {
       setLoading(true);
       try {
         const cached = getCsvCacheSync();
         if (cached && cached.length > 0) {
-          setCourses(cached);
+          setInternalCourses(cached);
           setLoading(false);
           return;
         }
         const data = await loadCsvCache();
-        setCourses(data || []);
+        setInternalCourses(data || []);
       } catch (e) {
         console.warn('Error loading course cache in table:', e);
       } finally {
@@ -71,118 +78,72 @@ export const TeacherAssignedCoursesTable: React.FC<TeacherAssignedCoursesTablePr
       }
     }
     loadData();
-  }, []);
+  }, [externalCourses]);
 
-  const handleStageSelect = (stage: StageTier) => {
-    setSelectedStage(stage);
-    if (onStageTierChange) {
-      onStageTierChange(stage);
-    }
-  };
+  const coursesList = externalCourses && externalCourses.length > 0 ? externalCourses : internalCourses;
 
-  // Filter courses strictly by specialization and selected educational stage
+  // Filter courses based on stage, specialization, scopeMode, and search query
   const assignedCourses = useMemo(() => {
-    const stageFiltered = filterCoursesByStageAndSpecialization(
-      courses,
-      profile.specialization,
-      selectedStage
-    );
+    let result = coursesList;
 
-    if (!search.trim()) return stageFiltered;
-    const q = search.toLowerCase();
-    return stageFiltered.filter(c => 
-      c.title?.toLowerCase().includes(q) ||
-      c.subject?.toLowerCase().includes(q) ||
-      c.subject_code?.toLowerCase().includes(q)
-    );
-  }, [courses, profile.specialization, selectedStage, search]);
+    // 1. Scope filter: 'assigned' (filter by specialization) vs 'all' (all courses in stage)
+    if (scopeMode === 'assigned') {
+      result = filterCoursesByStageAndSpecialization(
+        result,
+        activeSpecialization,
+        activeStage
+      );
+    } else {
+      // All curriculum in stage
+      if (activeStage !== 'all') {
+        const stageGrades = getGradesForStage(activeStage);
+        result = result.filter(c => c.grade != null && stageGrades.includes(String(c.grade)));
+      }
+    }
 
-  const currentStageInfo = STAGE_TIERS[selectedStage] || STAGE_TIERS.secondary;
+    // 2. Search query filter
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      result = result.filter(c => 
+        c.title?.toLowerCase().includes(q) ||
+        c.subject?.toLowerCase().includes(q) ||
+        c.subject_code?.toLowerCase().includes(q)
+      );
+    }
+
+    return result;
+  }, [coursesList, activeSpecialization, activeStage, scopeMode, searchQuery]);
+
+  const currentStageInfo = STAGE_TIERS[activeStage] || STAGE_TIERS.secondary;
 
   return (
     <div className="space-y-4" dir="rtl">
-      {/* Stage Scope Header & Controls */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xl">{currentStageInfo.icon}</span>
-              <h3 className="text-base font-black text-white">
-                المقررات الدراسية المعتمدة والمسندة للمعلم
-              </h3>
-              <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${currentStageInfo.badgeBg}`}>
-                {currentStageInfo.title}
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 mt-1">
-              جدول المقررات الرسمية المرتبطة بتخصص الأستاذ ({profile.specialization}) التي يمتلك صلاحية التدريس، إعداد الاختبارات، وتحضير الدروس لها.
-            </p>
-          </div>
-
-          {/* Search box */}
-          <div className="relative w-full md:w-64">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="بحث في المقررات المسندة..."
-              className="w-full pr-9 pl-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-400 text-xs font-medium outline-none focus:border-blue-500 transition-all text-right"
-            />
-          </div>
-        </div>
-
-        {/* Stage Selector Pills (Editable / Switchable) */}
-        <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-800/80 flex-wrap">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-slate-400 text-xs font-bold shrink-0 ml-1">
-              المرحلة التعليمية:
-            </span>
-            {(['secondary', 'middle', 'primary', 'all'] as StageTier[]).map(stageKey => {
-              const info = STAGE_TIERS[stageKey];
-              const isCurrent = selectedStage === stageKey;
-              return (
-                <button
-                  key={stageKey}
-                  type="button"
-                  onClick={() => handleStageSelect(stageKey)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                    isCurrent
-                      ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
-                      : 'bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700'
-                  }`}
-                >
-                  <span>{info.icon}</span>
-                  <span>{info.shortTitle}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="text-xs font-bold text-slate-400 flex items-center gap-1">
-            <span>عدد المقررات المسندة:</span>
-            <span className="text-white font-black px-2 py-0.5 bg-slate-800 rounded-lg border border-slate-700">
-              {assignedCourses.length} مقرر
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Courses Table View (Desktop & Tablet) */}
+      {/* Table Content */}
       {loading ? (
         <div className="text-center py-16 bg-slate-900 border border-slate-800 rounded-2xl text-slate-400 text-xs flex flex-col items-center gap-2">
           <div className="w-7 h-7 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-          <span>جاري تحميل المقررات المسندة للمعلم...</span>
+          <span>جاري تحميل المقررات الدراسية...</span>
         </div>
       ) : assignedCourses.length === 0 ? (
-        <div className="text-center py-12 bg-slate-900 border border-slate-800 rounded-2xl text-slate-400 text-xs space-y-2">
+        <div className="text-center py-12 bg-slate-900 border border-slate-800 rounded-2xl text-slate-400 text-xs space-y-3">
           <GraduationCap className="w-8 h-8 text-slate-600 mx-auto" />
           <p className="font-bold text-slate-300">
-            لا توجد مقررات مسندة في {currentStageInfo.title} لمادة ({profile.specialization}).
+            {scopeMode === 'assigned'
+              ? `لا توجد مقررات مسندة في ${currentStageInfo.title} لمادة (${activeSpecialization}).`
+              : `لا توجد مقررات في ${currentStageInfo.title}.`}
           </p>
-          <p className="text-[11px] text-slate-500">
-            يمكنك التبديل إلى مرحلة تعليمية أخرى من الأزرار أعلاه لمشاهدة مقررات تخصصك.
+          <p className="text-[11px] text-slate-500 max-w-md mx-auto">
+            يمكنك النقر على زر &quot;تصفية المرحلة والتخصص&quot; لتعديل خيارات البحث أو تصفح مقررات مرحلة أخرى.
           </p>
+          {onOpenFilterModal && (
+            <button
+              onClick={onOpenFilterModal}
+              className="mt-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/20 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Filter className="w-3.5 h-3.5" />
+              <span>فتح نافذة التصفية</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="space-y-4">

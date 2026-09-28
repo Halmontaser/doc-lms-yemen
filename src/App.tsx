@@ -14,6 +14,7 @@ import { DownloadAppPage } from './pages/DownloadAppPage';
 import { PublicTeacherProfile } from './components/TeacherDashboard/PublicTeacherProfile';
 import { ClassSessionRoom } from './components/ClassSession/ClassSessionRoom';
 import { JoinClassCoursePage } from './pages/JoinClassCoursePage';
+import { PublicSchoolPage } from './pages/PublicSchoolPage';
 import { useState, useEffect } from 'react';
 
 /** Remove the inline HTML splash preloader once React has taken over */
@@ -102,6 +103,8 @@ function AppContent() {
       <Route path="/t/:slug" element={<div className="min-h-screen bg-slate-950 p-4 md:p-8"><PublicTeacherProfile /></div>} />
       <Route path="/session/:token" element={<ClassSessionRoom />} />
       <Route path="/join-class/:code" element={<JoinClassCoursePage />} />
+      <Route path="/school/:slug" element={<PublicSchoolPage />} />
+      <Route path="/s/:slug" element={<PublicSchoolPage />} />
 
       <Route 
         path="/*" 

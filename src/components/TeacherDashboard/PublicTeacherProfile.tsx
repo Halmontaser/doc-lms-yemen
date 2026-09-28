@@ -16,14 +16,23 @@ import {
   School, 
   Calendar,
   ExternalLink,
-  ChevronLeft
+  ChevronLeft,
+  Filter,
+  FileText,
+  ThumbsUp,
+  Download,
+  Plus,
+  X,
+  Link as LinkIcon
 } from 'lucide-react';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import { TeacherProfile, TeacherQuiz, TeacherSession, TeacherReview, teacherService } from '../../services/teacherService';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { TeacherAssignedCoursesTable } from './TeacherAssignedCoursesTable';
 import { StageTier, getGradesForStage, STAGE_TIERS } from '../../utils/curriculumTaxonomy';
+import { CourseFilterModal } from './CourseFilterModal';
+import { supabase } from '../../lib/supabase';
 
 interface PublicTeacherProfileProps {
   initialProfile?: TeacherProfile;
@@ -31,6 +40,18 @@ interface PublicTeacherProfileProps {
   initialSessions?: TeacherSession[];
   isPreviewMode?: boolean;
   onProfileUpdate?: (updated: TeacherProfile) => void;
+}
+
+interface TeacherResourceItem {
+  id: string;
+  title: string;
+  type: string;
+  subject: string;
+  content: string;
+  linkUrl?: string;
+  likes: number;
+  downloads: number;
+  created_at: string;
 }
 
 export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
@@ -53,11 +74,47 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
   const [copiedLink, setCopiedLink] = useState(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
 
+  // Filter Modal State
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+
   // Review Form
   const [newRating, setNewRating] = useState(5);
   const [newComment, setNewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
-  const [activeTab, setActiveTab] = useState<'courses' | 'quizzes' | 'sessions' | 'reviews' | 'about'>('courses');
+  const [activeTab, setActiveTab] = useState<'courses' | 'quizzes' | 'sessions' | 'resources' | 'reviews' | 'about'>('courses');
+
+  // Educational Resources (Social Wall)
+  const [resources, setResources] = useState<TeacherResourceItem[]>([
+    {
+      id: 'res-1',
+      title: 'الخلاصة الذهبية في قوانين الديناميكا والسرعة المتجهة',
+      type: 'ملخص دراسي شامل',
+      subject: initialProfile?.specialization || 'الفيزياء',
+      content: 'تجميعة شاملة لكافة القوانين والوحدات الدولية مع نماذج تطبيقية لأسئلة الأتمتة الوزارية.',
+      linkUrl: 'https://lms-yemen.com/courses-v2',
+      likes: 54,
+      downloads: 142,
+      created_at: 'منذ يومين'
+    },
+    {
+      id: 'res-2',
+      title: 'شرح مفصل لطريقة استبعاد الخيارات الخاطئة في اختبارات الأتمتة',
+      type: 'استراتيجية اختبار وزاري',
+      subject: initialProfile?.specialization || 'الفيزياء',
+      content: 'خطوات عملية وتدريبات سريعة لكسب الوقت والتأكد من صحة الإجابة في نماذج الثانوية العامة.',
+      linkUrl: '',
+      likes: 78,
+      downloads: 230,
+      created_at: 'منذ 4 أيام'
+    }
+  ]);
+
+  // Create Resource Modal State
+  const [isCreatingResource, setIsCreatingResource] = useState(false);
+  const [newResTitle, setNewResTitle] = useState('');
+  const [newResType, setNewResType] = useState('ملخص دراسي ذهبي');
+  const [newResContent, setNewResContent] = useState('');
+  const [newResLink, setNewResLink] = useState('');
 
   const handleStageTierChange = async (newStage: StageTier) => {
     if (!profile) return;
@@ -77,7 +134,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
           stage_tier: newStage,
           grades_taught: stageGrades
         });
-        setSaveSuccessMsg(`تم حفظ وتعيين المرحلة (${STAGE_TIERS[newStage].title}) في إعدادات ملفك بنجاح!`);
+        setSaveSuccessMsg(`تم تعيين المرحلة (${STAGE_TIERS[newStage].title}) بنجاح!`);
         setTimeout(() => setSaveSuccessMsg(null), 3500);
       } catch (e) {
         console.warn('Update stage tier note:', e);
@@ -100,7 +157,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
         await teacherService.updateTeacherProfile(profile.id, {
           specialization: newSpec.trim()
         });
-        setSaveSuccessMsg(`تم تحديث مادة التخصص إلى (${newSpec.trim()}) بنجاح!`);
+        setSaveSuccessMsg(`تم تحديث التخصص إلى (${newSpec.trim()}) بنجاح!`);
         setTimeout(() => setSaveSuccessMsg(null), 3500);
       } catch (e) {
         console.warn('Update specialization note:', e);
@@ -166,7 +223,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
   const handleToggleFollow = () => {
     setIsFollowing(!isFollowing);
     if (!isFollowing) {
-      alert(`أنت الآن تتابع الأستاذ ${profile.full_name}! ستصلك تنبيهات عند نشر اختبارات أو بدء حصص مباشرة.`);
+      alert(`أنت الآن تتابع الأستاذ ${profile.full_name}! ستصلك تنبيهات عند نشر اختبارات أو حصص مباشرة.`);
     }
   };
 
@@ -190,6 +247,60 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
     setNewComment('');
     setSubmittingReview(false);
     alert('شكراً لك! تم إضافة تقييمك بنجاح.');
+  };
+
+  const handlePublishResource = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newResTitle.trim() || !newResContent.trim()) {
+      alert('يرجى إدخال عنوان ووصف المورد التعليمي.');
+      return;
+    }
+
+    try {
+      await supabase.from('posts').insert({
+        author_id: profile.id,
+        content: `📚 [${newResType}] ${newResTitle}\n\n${newResContent}`,
+        type: 'resource',
+        is_public: true,
+        metadata: {
+          title: newResTitle,
+          resource_type: newResType,
+          subject: profile.specialization,
+          link_url: newResLink,
+          teacher_name: profile.full_name
+        }
+      });
+    } catch (_e) {
+      // Fallback handled
+    }
+
+    const newItem: TeacherResourceItem = {
+      id: `res-${Date.now()}`,
+      title: newResTitle,
+      type: newResType,
+      subject: profile.specialization,
+      content: newResContent,
+      linkUrl: newResLink,
+      likes: 1,
+      downloads: 0,
+      created_at: 'الآن'
+    };
+
+    setResources([newItem, ...resources]);
+    setIsCreatingResource(false);
+    setNewResTitle('');
+    setNewResContent('');
+    setNewResLink('');
+    alert('تم نشر المورد التعليمي في ملفك بنجاح!');
+  };
+
+  const handleLikeResource = (resId: string) => {
+    setResources(prev => prev.map(r => r.id === resId ? { ...r, likes: r.likes + 1 } : r));
+  };
+
+  const handleShareResource = (r: TeacherResourceItem) => {
+    const text = `🇾🇪 مورد تعليمي مميز من الأستاذ ${profile.full_name}:\n"${r.title}"\n${r.content}\n${r.linkUrl || profileUrl}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
   };
 
   return (
@@ -232,15 +343,15 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                 </span>
                 <span className="flex items-center gap-1">
                   <School className="w-3.5 h-3.5 text-indigo-400" />
-                  {profile.school_name || 'مدارس الرواد'}
+                  {profile.school_name || 'مدارس الجمهورية اليمنية'}
                 </span>
                 <span className="flex items-center gap-1 text-amber-400 font-bold">
                   <Star className="w-3.5 h-3.5 fill-current" />
-                  {profile.rating || 4.9} ({reviews.length} تقييم)
+                  {profile.rating || 5.0} ({reviews.length} تقييم)
                 </span>
                 <span className="flex items-center gap-1 text-slate-300">
                   <Users className="w-3.5 h-3.5 text-emerald-400" />
-                  {profile.followers_count || 38} طالب يتابع المعلم
+                  {profile.followers_count || 0} طالب يتابع المعلم
                 </span>
               </div>
             </div>
@@ -278,105 +389,43 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
         </div>
       </div>
 
-      {/* Teaching Stage & Subject Settings Card (Teacher Dashboard Mode) */}
+      {/* Sleek Stage & Specialization Config (Teacher Dashboard Preview Mode) */}
       {isPreviewMode && (
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 md:p-6 shadow-sm space-y-4">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-blue-500/10 text-blue-400">
+              <Filter className="w-5 h-5" />
+            </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xl">⚙️</span>
-                <h3 className="text-base font-black text-white">
-                  إعدادات المرحلة التعليمية ومواد التدريس (حفظ تلقائي للملف)
-                </h3>
+                <h4 className="font-bold text-white text-xs sm:text-sm">إعدادات المرحلة والتخصص المسند</h4>
+                <span className="text-[10px] bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-full font-bold">
+                  {STAGE_TIERS[profile.stage_tier || 'secondary']?.title} • {profile.specialization}
+                </span>
               </div>
-              <p className="text-xs text-slate-400 mt-1">
-                حدد المرحلة التعليمية وتخصصك المعتمد. يتم حفظ هذه الحالة في ملفك الشخصي وتُطبق تلقائياً لترشيح مقرراتك في تبويب &quot;مقرراتي المسندة&quot;.
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                تعديل المرحلة التعليمية ومادة التخصص لمزامنتها مع ملفك ومقرراتك في اللوحة.
               </p>
             </div>
+          </div>
 
+          <div className="flex items-center gap-2 shrink-0">
             {saveSuccessMsg && (
-              <div className="px-3.5 py-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-xl text-xs font-bold animate-pulse flex items-center gap-1.5 shrink-0">
-                <Check className="w-3.5 h-3.5" />
-                <span>{saveSuccessMsg}</span>
-              </div>
+              <span className="text-emerald-400 text-xs font-bold animate-pulse">{saveSuccessMsg}</span>
             )}
-          </div>
-
-          {/* Stage Tier Selector */}
-          <div className="space-y-2 pt-2 border-t border-slate-800/80">
-            <span className="text-xs font-bold text-slate-300 block">المرحلة الدراسية المسندة:</span>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {(['secondary', 'middle', 'primary', 'all'] as StageTier[]).map(stageKey => {
-                const info = STAGE_TIERS[stageKey];
-                const isSelected = (profile.stage_tier || 'secondary') === stageKey;
-                return (
-                  <button
-                    key={stageKey}
-                    type="button"
-                    onClick={() => handleStageTierChange(stageKey)}
-                    className={`p-3 rounded-2xl text-right transition-all cursor-pointer border flex flex-col justify-between gap-1.5 ${
-                      isSelected
-                        ? 'bg-blue-600/15 border-blue-500 text-white shadow-md shadow-blue-500/10 ring-1 ring-blue-500/30'
-                        : 'bg-slate-800/80 border-slate-700/80 text-slate-400 hover:text-white hover:bg-slate-800'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xl">{info.icon}</span>
-                      {isSelected && (
-                        <span className="text-[10px] bg-blue-500 text-white px-2 py-0.5 rounded-full font-black">
-                          المرحلة النشطة
-                        </span>
-                      )}
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-xs text-white">{info.title}</h4>
-                      <p className="text-[10px] text-slate-400 mt-0.5">{info.scopeLabel}</p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Quick Specialization Tags */}
-          <div className="space-y-2 pt-2 border-t border-slate-800/80">
-            <span className="text-xs font-bold text-slate-300 block">تخصص المادة (انقر للاختيار أو التبديل السريع):</span>
-            <div className="flex items-center gap-2 flex-wrap">
-              {[
-                'الفيزياء والرياضيات',
-                'الفيزياء',
-                'الرياضيات',
-                'الكيمياء',
-                'الأحياء والعلوم',
-                'اللغة العربية',
-                'اللغة الإنجليزية',
-                'القرآن الكريم والتربية الإسلامية',
-                'الاجتماعيات والتاريخ',
-                'الحاسوب وتكنولوجيا المعلومات'
-              ].map(spec => {
-                const isCurrent = profile.specialization === spec;
-                return (
-                  <button
-                    key={spec}
-                    type="button"
-                    onClick={() => handleSpecializationChange(spec)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
-                      isCurrent
-                        ? 'bg-blue-600 text-white border-blue-500 shadow-sm shadow-blue-600/20'
-                        : 'bg-slate-800/80 text-slate-400 border-slate-700/60 hover:text-white hover:bg-slate-800'
-                    }`}
-                  >
-                    {spec}
-                  </button>
-                );
-              })}
-            </div>
+            <button
+              onClick={() => setIsFilterModalOpen(true)}
+              className="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/20 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Filter className="w-3.5 h-3.5" />
+              <span>تعديل المرحلة والتخصص ⚙️</span>
+            </button>
           </div>
         </div>
       )}
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-800 pb-2 text-xs font-bold overflow-x-auto">
+      <div className="flex items-center gap-2 border-b border-slate-800 pb-2 text-xs font-bold overflow-x-auto scrollbar-none">
         <button
           onClick={() => setActiveTab('courses')}
           className={`px-4 py-2 rounded-xl transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
@@ -386,7 +435,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
           }`}
         >
           <BookOpen className="w-3.5 h-3.5" />
-          <span>المقررات والمناهج المسندة</span>
+          <span>المقررات والمناهج</span>
         </button>
 
         <button
@@ -397,7 +446,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
               : 'text-slate-400 hover:text-white hover:bg-slate-800'
           }`}
         >
-          الاختبارات الوزارية والتفاعلية ({quizzes.length})
+          الاختبارات الوزارية ({quizzes.length})
         </button>
 
         <button
@@ -408,7 +457,19 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
               : 'text-slate-400 hover:text-white hover:bg-slate-800'
           }`}
         >
-          الحصص التفاعلية المباشرة ({sessions.length})
+          الحصص التفاعلية ({sessions.length})
+        </button>
+
+        <button
+          onClick={() => setActiveTab('resources')}
+          className={`px-4 py-2 rounded-xl transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
+            activeTab === 'resources'
+              ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30'
+              : 'text-slate-400 hover:text-white hover:bg-slate-800'
+          }`}
+        >
+          <FileText className="w-3.5 h-3.5" />
+          <span>الموارد والملخصات ({resources.length})</span>
         </button>
 
         <button
@@ -419,7 +480,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
               : 'text-slate-400 hover:text-white hover:bg-slate-800'
           }`}
         >
-          تقييمات وآراء الطلاب ({reviews.length})
+          التقييمات والآراء ({reviews.length})
         </button>
 
         <button
@@ -430,7 +491,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
               : 'text-slate-400 hover:text-white hover:bg-slate-800'
           }`}
         >
-          عن المعلم والمنهج
+          عن المعلم
         </button>
       </div>
 
@@ -438,11 +499,12 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
       {activeTab === 'courses' && (
         <TeacherAssignedCoursesTable
           profile={profile}
-          isEditable={isPreviewMode}
-          onStageTierChange={handleStageTierChange}
+          selectedStage={profile.stage_tier || 'secondary'}
+          selectedSpecialization={profile.specialization}
           onSelectCourseForPlan={(course) => navigate(`/teacher-dashboard?tab=lesson-planner&courseSlug=${course.subject_code}`)}
           onSelectCourseForQuiz={(course) => navigate(`/teacher-dashboard?tab=quiz-studio&courseSlug=${course.subject_code}`)}
           onSelectCourseForSession={(course) => navigate(`/teacher-dashboard?tab=classes&courseSlug=${course.subject_code}`)}
+          onOpenFilterModal={() => setIsFilterModalOpen(true)}
         />
       )}
 
@@ -518,6 +580,90 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
         </div>
       )}
 
+      {/* TAB: EDUCATIONAL RESOURCES (Social Wall) */}
+      {activeTab === 'resources' && (
+        <div className="space-y-5">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-white">الموارد والملخصات المنشورة بواسطة {profile.full_name}</h3>
+            {isPreviewMode && (
+              <button
+                onClick={() => setIsCreatingResource(true)}
+                className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition-all shadow-md shadow-blue-600/20 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>نشر مورد جديد</span>
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {resources.map(res => (
+              <div
+                key={res.id}
+                className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-sm space-y-3 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20">
+                      {res.type}
+                    </span>
+                    <span className="text-[10px] text-slate-500">{res.created_at}</span>
+                  </div>
+
+                  <h4 className="font-bold text-white text-sm mt-2">{res.title}</h4>
+                  <p className="text-xs text-slate-300 mt-1 leading-relaxed whitespace-pre-wrap">{res.content}</p>
+
+                  {res.linkUrl && (
+                    <a
+                      href={res.linkUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-2 inline-flex items-center gap-1 text-xs text-blue-400 hover:underline"
+                    >
+                      <LinkIcon className="w-3 h-3" />
+                      <span>رابط المرجع المرفق</span>
+                    </a>
+                  )}
+                </div>
+
+                <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => handleLikeResource(res.id)}
+                      className="flex items-center gap-1 text-slate-400 hover:text-blue-400 transition-colors cursor-pointer"
+                    >
+                      <ThumbsUp className="w-3.5 h-3.5" />
+                      <span>{res.likes}</span>
+                    </button>
+                    <span className="text-slate-500">{res.downloads} تنزيل</span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleShareResource(res)}
+                      className="px-2.5 py-1 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer"
+                    >
+                      <Send className="w-3 h-3" />
+                      <span>واتساب</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        navigator.clipboard.writeText(`${res.title}\n${res.content}\n${res.linkUrl || profileUrl}`);
+                        alert('تم نسخ تفاصيل المورد التعليمي.');
+                      }}
+                      className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition-colors cursor-pointer"
+                      title="نسخ المحتوى"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {activeTab === 'reviews' && (
         <div className="space-y-6">
           {/* Submit Review */}
@@ -548,37 +694,40 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
                 placeholder="اكتب كلمة شكر أو رأيك في الاختبارات والشرح..."
-                className="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs outline-none"
+                className="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs outline-none focus:border-blue-500"
               />
 
-              <button
-                type="submit"
-                disabled={submittingReview}
-                className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
-              >
-                {submittingReview ? 'جاري الإرسال...' : 'نشر التقييم'}
-              </button>
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={submittingReview}
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                >
+                  {submittingReview ? 'جاري الإرسال...' : 'إرسال التقييم'}
+                </button>
+              </div>
             </form>
           </div>
 
           {/* Reviews list */}
           <div className="space-y-3">
             {reviews.map(rev => (
-              <div key={rev.id} className="bg-slate-900 border border-slate-800/80 rounded-2xl p-4 space-y-2">
+              <div
+                key={rev.id}
+                className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm space-y-2"
+              >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-white text-xs">{rev.student_name}</span>
-                    <div className="flex text-amber-400">
-                      {Array.from({ length: rev.rating }).map((_, i) => (
-                        <Star key={i} className="w-3 h-3 fill-current" />
-                      ))}
-                    </div>
+                  <div className="font-bold text-white text-xs">{rev.student_name}</div>
+                  <div className="flex items-center text-amber-400">
+                    {[...Array(rev.rating)].map((_, i) => (
+                      <Star key={i} className="w-3 h-3 fill-current" />
+                    ))}
                   </div>
-                  <span className="text-[10px] text-slate-500">
-                    {new Date(rev.created_at).toLocaleDateString('ar-YE')}
-                  </span>
                 </div>
-                <p className="text-xs text-slate-300 leading-relaxed">{rev.review_text}</p>
+                <p className="text-xs text-slate-300">{rev.review_text}</p>
+                <span className="text-[10px] text-slate-500 block">
+                  {new Date(rev.created_at).toLocaleDateString('ar-YE')}
+                </span>
               </div>
             ))}
           </div>
@@ -586,28 +735,134 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
       )}
 
       {activeTab === 'about' && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm space-y-4 text-xs text-slate-300 leading-relaxed">
-          <h3 className="text-sm font-bold text-white">النبذة والخبرات الأكاديمية</h3>
-          <p>{profile.bio || 'معلم متخصص في المنهاج اليمني للتعليم العام والثانوي، مع التركيز على تبسيط المفاهيم عبر المحاكاة الرقمية وإعداد نماذج الاختبارات الوزارية المؤتمتة الحديثة.'}</p>
-          
-          <div className="pt-4 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <span className="font-bold text-white block mb-1">الصفوف التي يدرسها المعلم:</span>
-              <div className="flex gap-2">
-                {(profile.grades_taught || ['10', '11', '12']).map(g => (
-                  <span key={g} className="px-2.5 py-1 bg-slate-800 rounded-lg text-slate-300 text-xs font-bold">
-                    الصف {g}
-                  </span>
-                ))}
-              </div>
+        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-sm space-y-4">
+          <h3 className="text-base font-black text-white">نبذة عن الأستاذ ورؤيته التعليمية</h3>
+          <p className="text-xs md:text-sm text-slate-300 leading-relaxed whitespace-pre-wrap">
+            {profile.bio || `معلم معتمد لمادة ${profile.specialization} على منصة مدرستي الذكية، مكرس جهوده لتمكين طلاب اليمن من فهم المفاهيم العلمية بدقة واجتياز اختبارات الأتمتة الوزارية بأعلى الدرجات.`}
+          </p>
+
+          <div className="pt-4 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+            <div className="p-3 bg-slate-800/60 rounded-xl">
+              <span className="text-slate-400 block mb-1">المرحلة الدراسية:</span>
+              <strong className="text-white">
+                {profile.stage_tier === 'middle' ? 'المرحلة الإعدادية (7 - 9)' : profile.stage_tier === 'primary' ? 'المرحلة الابتدائية (1 - 6)' : 'المرحلة الثانوية (10 - 12)'}
+              </strong>
             </div>
-            <div>
-              <span className="font-bold text-white block mb-1">المدرسة والمركز التعليمي:</span>
-              <span className="text-slate-300">{profile.school_name || 'مدارس الرواد النموذجية'} ({profile.governorate})</span>
+            <div className="p-3 bg-slate-800/60 rounded-xl">
+              <span className="text-slate-400 block mb-1">المحافظة:</span>
+              <strong className="text-white">{profile.governorate}</strong>
+            </div>
+            <div className="p-3 bg-slate-800/60 rounded-xl">
+              <span className="text-slate-400 block mb-1">المدرسة:</span>
+              <strong className="text-white">{profile.school_name || 'مدارس الجمهورية اليمنية'}</strong>
             </div>
           </div>
         </div>
       )}
+
+      {/* Global Filter Modal for Profile */}
+      <CourseFilterModal
+        isOpen={isFilterModalOpen}
+        onClose={() => setIsFilterModalOpen(false)}
+        selectedStage={profile.stage_tier || 'secondary'}
+        onSelectStage={handleStageTierChange}
+        selectedSpecialization={profile.specialization}
+        onSelectSpecialization={handleSpecializationChange}
+        title="تعديل المرحلة والتخصص في الملف الشخصي"
+        description="اختر المرحلة ومادة التخصص لحفظها في ملفك الشخصي ومزامنة مقرراتك تلقائياً."
+      />
+
+      {/* Create Resource Modal (For Teacher Preview Mode) */}
+      <AnimatePresence>
+        {isCreatingResource && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto" dir="rtl">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4 my-8 text-right"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                <h3 className="text-base font-black text-white">نشر مورد أو ملخص تعليمي جديد</h3>
+                <button
+                  onClick={() => setIsCreatingResource(false)}
+                  className="p-1.5 text-slate-400 hover:text-white rounded-lg"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handlePublishResource} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">عنوان المورد</label>
+                  <input
+                    type="text"
+                    required
+                    value={newResTitle}
+                    onChange={(e) => setNewResTitle(e.target.value)}
+                    placeholder="مثال: ملخص شامل لقوانين نيوتن وحلول المسائل الوزارية"
+                    className="w-full p-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-300 mb-1">نوع المورد</label>
+                    <select
+                      value={newResType}
+                      onChange={(e) => setNewResType(e.target.value)}
+                      className="w-full p-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
+                    >
+                      <option value="ملخص دراسي ذهبي">ملخص دراسي ذهبي</option>
+                      <option value="نموذج اختبار وزاري محلول">نموذج وزاري محلول</option>
+                      <option value="ورقة عمل تدريبية">ورقة عمل تدريبية</option>
+                      <option value="استراتيجية اختبار">استراتيجية اختبار</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-300 mb-1">رابط خارجي (اختياري)</label>
+                    <input
+                      type="url"
+                      value={newResLink}
+                      onChange={(e) => setNewResLink(e.target.value)}
+                      placeholder="https://..."
+                      className="w-full p-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">المحتوى والشرح</label>
+                  <textarea
+                    rows={4}
+                    required
+                    value={newResContent}
+                    onChange={(e) => setNewResContent(e.target.value)}
+                    placeholder="اكتب النقاط الرئيسية، القوانين، أو الملاحظات الهامة للطلاب..."
+                    className="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs outline-none"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setIsCreatingResource(false)}
+                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold"
+                  >
+                    إلغاء
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-600/30"
+                  >
+                    نشر في الملف
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

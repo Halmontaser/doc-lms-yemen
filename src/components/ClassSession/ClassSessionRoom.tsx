@@ -19,7 +19,8 @@ import {
   ChevronLeft,
   X,
   FileText,
-  Volume2
+  Volume2,
+  BookOpen
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../context/AuthContext';
@@ -183,6 +184,19 @@ export const ClassSessionRoom: React.FC = () => {
 
         {/* Action Controls */}
         <div className="flex items-center gap-2">
+          {/* Materials / Textbook Trigger */}
+          <button
+            onClick={() => setSessionMode(sessionMode === 'materials' ? 'voice_room' : 'materials')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+              sessionMode === 'materials'
+                ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
+                : 'bg-blue-500/10 text-blue-300 hover:bg-blue-500/20 border border-blue-500/30'
+            }`}
+          >
+            <BookOpen className="w-4 h-4" />
+            <span className="hidden sm:inline">الكتاب والمنهج</span>
+          </button>
+
           {/* Battle Trigger */}
           <button
             onClick={() => setSessionMode(sessionMode === 'battle' ? 'voice_room' : 'battle')}
@@ -277,7 +291,7 @@ export const ClassSessionRoom: React.FC = () => {
                   </div>
                 </div>
               </motion.div>
-            ) : (
+            ) : sessionMode === 'battle' ? (
               <motion.div
                 key="battle"
                 initial={{ opacity: 0 }}
@@ -292,7 +306,7 @@ export const ClassSessionRoom: React.FC = () => {
                   </div>
                   <button
                     onClick={() => setSessionMode('voice_room')}
-                    className="text-xs text-slate-400 hover:text-white"
+                    className="text-xs text-slate-400 hover:text-white cursor-pointer"
                   >
                     العودة لغرفة الصوت
                   </button>
@@ -304,6 +318,75 @@ export const ClassSessionRoom: React.FC = () => {
                   onBackToLobby={() => setSessionMode('voice_room')}
                   onRestartBattle={() => setSessionMode('battle')}
                 />
+              </motion.div>
+            ) : (
+              <motion.div
+                key="materials"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="space-y-4"
+              >
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <BookOpen className="w-5 h-5 text-blue-400" />
+                    <h3 className="font-bold text-white text-sm">الكتاب المدرسي والمقرر المعتمد 📖</h3>
+                  </div>
+                  <button
+                    onClick={() => setSessionMode('voice_room')}
+                    className="text-xs text-slate-400 hover:text-white cursor-pointer"
+                  >
+                    العودة لغرفة الصوت
+                  </button>
+                </div>
+
+                <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-4 text-xs">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center justify-center font-black text-base">
+                      {session.subject?.charAt(0) || 'ك'}
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-bold text-white">{session.title}</h4>
+                      <p className="text-slate-400 mt-0.5">
+                        مادة {session.subject} • الصف {session.grade} • المنهج اليمني المعتمد
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                    <div className="p-4 bg-slate-800/60 rounded-xl border border-slate-700/60 space-y-2">
+                      <span className="font-bold text-white flex items-center gap-1.5">
+                        <FileText className="w-4 h-4 text-blue-400" />
+                        الكتاب المعتمد والوحدات
+                      </span>
+                      <p className="text-[11px] text-slate-400 leading-relaxed">
+                        تصفح وحدات ودروس المنهج مباشرة بالتوازي مع الشرح الصوتي للأستاذ.
+                      </p>
+                      <button
+                        onClick={() => navigate('/courses-v2')}
+                        className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold text-xs cursor-pointer"
+                      >
+                        فتح كتاب المقرر
+                      </button>
+                    </div>
+
+                    <div className="p-4 bg-slate-800/60 rounded-xl border border-slate-700/60 space-y-2">
+                      <span className="font-bold text-white flex items-center gap-1.5">
+                        <Sparkles className="w-4 h-4 text-purple-400" />
+                        أسئلة الأتمتة الوزارية
+                      </span>
+                      <p className="text-[11px] text-slate-400 leading-relaxed">
+                        حل بنك أسئلة الوزارة ونماذج الأعوام السابقة الخاصة بهذه الحصة.
+                      </p>
+                      <button
+                        onClick={() => setSessionMode('battle')}
+                        className="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg font-bold text-xs cursor-pointer"
+                      >
+                        بدء جولة الأسئلة
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>

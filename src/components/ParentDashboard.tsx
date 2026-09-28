@@ -14,6 +14,7 @@ import { LinkChildModal } from './Parent/LinkChildModal';
 import { RewardChildModal } from './Parent/RewardChildModal';
 import { SetChildGoalsModal } from './Parent/SetChildGoalsModal';
 import { formatGrade, getSubjectMeta } from '../lib/subjectIcons';
+import { schoolAdminService, SchoolAnnouncement } from '../services/schoolAdminService';
 
 interface Student {
   id: string;
@@ -24,6 +25,7 @@ interface Student {
   grade?: string;
   phone?: string;
   school_name?: string;
+  school_slug?: string;
 }
 
 interface CourseProgress {
@@ -60,6 +62,7 @@ export const ParentDashboard: React.FC = () => {
   const [selectedChildId, setSelectedChildId] = useState<string>('all');
   const [parentGems, setParentGems] = useState<number>(0);
   const [loading, setLoading] = useState(true);
+  const [schoolAnnouncements, setSchoolAnnouncements] = useState<SchoolAnnouncement[]>([]);
   const isFetchingRef = useRef(false);
 
   // Modals state
@@ -261,7 +264,9 @@ export const ParentDashboard: React.FC = () => {
           username: apiMatch.username || profileMatch.username || '',
           custom_id: profileMatch.custom_id || profileMatch.username || '',
           grade: apiMatch.grade || profileMatch.grade || '10',
-          phone: profileMatch.phone || linkMatch.whatsapp_phone || ''
+          phone: profileMatch.phone || linkMatch.whatsapp_phone || '',
+          school_name: apiMatch.schoolName || profileMatch.school_name || activeTenant?.name || 'مدرسة الرواد النموذجية الأهلية',
+          school_slug: 'al-rowad'
         };
 
         // Fallback subject mastery based on courses
@@ -299,6 +304,12 @@ export const ParentDashboard: React.FC = () => {
       }));
 
       setChildren(enrichedList);
+
+      // Load school announcements for enrolled school
+      try {
+        const announcements = await schoolAdminService.getSchoolAnnouncements(activeTenant?.id || 'al-rowad');
+        setSchoolAnnouncements(announcements);
+      } catch (_) {}
 
       // Default selected child
       if (enrichedList.length > 0 && selectedChildId === 'all') {
@@ -718,6 +729,21 @@ https://lms-yemen.com/dashboard
                       <span>معرف الطالب: <strong className="font-mono text-indigo-600 dark:text-indigo-400">{activeChild.student.custom_id || activeChild.student.username}</strong></span>
                       <span>•</span>
                       <span>رصيد الابن: <strong className="text-amber-500 font-bold">{activeChild.gemsBalance} نقطة 💎</strong></span>
+                      {activeChild.student.school_name && (
+                        <>
+                          <span>•</span>
+                          <a
+                            href={`/school/${activeChild.student.school_slug || 'al-rowad'}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300 font-bold border border-sky-200 dark:border-sky-500/20 hover:bg-sky-100 dark:hover:bg-sky-500/20 transition-all"
+                            title="معاينة الصفحة الرسمية لمدرسة الابن"
+                          >
+                            <School className="w-3.5 h-3.5" />
+                            <span>{activeChild.student.school_name}</span>
+                          </a>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -768,6 +794,66 @@ https://lms-yemen.com/dashboard
                 dailyGoalLessons={activeChild.dailyGoalLessons}
                 subjectMastery={activeChild.subjectMastery}
               />
+
+              {/* ── Official School Announcements & Notices ── */}
+              {schoolAnnouncements.length > 0 && (
+                <div className="bg-gradient-to-r from-sky-900/15 via-indigo-900/15 to-slate-900/30 p-6 sm:p-7 rounded-3xl border border-sky-500/30 shadow-sm space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-sky-500/20 pb-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-10 h-10 rounded-2xl bg-sky-500/10 text-sky-400 flex items-center justify-center">
+                        <School className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                          <span>تعاميم وإعلانات إدارة المدرسة 📢</span>
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-bold border border-sky-400/30">
+                            {activeChild.student.school_name || 'المدرسة المعتمدة'}
+                          </span>
+                        </h3>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          التعاميم الرسمية وجداول الاختبارات والفعاليات الواردة من إدارة المدرسة
+                        </p>
+                      </div>
+                    </div>
+
+                    <a
+                      href={`https://wa.me/967771234567?text=${encodeURIComponent(`مرحباً إدارة ${activeChild.student.school_name || 'المدرسة'}، أستفسر بخصوص التعميم الصادر للطالب ${activeChild.student.full_name}`)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3.5 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-all"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>استفسار واتساب الإدارة</span>
+                    </a>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {schoolAnnouncements.map(ann => (
+                      <div
+                        key={ann.id}
+                        className="p-4 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 space-y-2 hover:border-sky-500/40 transition-all flex flex-col justify-between"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-[10px]">
+                            <span className="px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-400 font-bold">
+                              {ann.badge}
+                            </span>
+                            <span className="text-slate-400 font-mono">
+                              {new Date(ann.created_at).toLocaleDateString('ar-YE')}
+                            </span>
+                          </div>
+                          <h4 className="text-xs font-black text-slate-900 dark:text-white line-clamp-1">
+                            {ann.title}
+                          </h4>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-3">
+                            {ann.content}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* ── C. Enrolled Curriculum & Subjects Progress Breakdown ── */}
               <div className="bg-white dark:bg-slate-900 p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
