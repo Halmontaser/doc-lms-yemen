@@ -20,7 +20,9 @@ import {
   type ProcessedFlashcard,
   type ProcessedQuestion
 } from '../services/courseApi';
+import { clearCourseStructureCache } from '../lib/courseStorageCache';
 import { getSubjectMeta, formatGrade, formatTerm } from '../lib/subjectIcons';
+import { generateImageUrl } from '../lib/utils';
 import { 
   downloadUnit, 
   isUnitDownloaded, 
@@ -29,46 +31,193 @@ import {
   type UnitDownloadProgress 
 } from '../services/unitOfflineManager';
 
+const baseImageUrl = import.meta.env.VITE_R2_IMAGE_PAGES_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
+
+interface MasterBranchCardProps {
+  sc: any;
+  branchRaw: any;
+  cleanSub: string;
+  isActive: boolean;
+  onSelect: () => void;
+  unitsCount: number;
+  lessonsCount: number;
+  percent: number;
+}
+
+const MasterBranchCard: React.FC<MasterBranchCardProps> = ({
+  sc,
+  branchRaw,
+  cleanSub,
+  isActive,
+  onSelect,
+  unitsCount,
+  lessonsCount,
+  percent
+}) => {
+  const [imgError, setImgError] = useState(false);
+  const branchTitle = sc.title || branchRaw?.title || sc.subject || sc.filename;
+  const branchSubject = branchRaw?.subject || sc.subject || branchTitle;
+  const scMeta = getSubjectMeta(branchSubject, branchTitle);
+  const BranchIcon = scMeta.icon;
+
+  const rawCover = sc.cover_image_url || branchRaw?.metadata?.cover_image || sc.metadata?.cover_image || branchRaw?.img_url || sc.img_url;
+  const initialThumbSrc = rawCover
+    ? generateImageUrl(rawCover, baseImageUrl, { ...sc, ...(branchRaw || {}) })
+    : `${baseImageUrl}/thumbnails/${sc.subject_code || branchRaw?.subject_code || cleanSub}.webp`;
+
+  return (
+    <button
+      onClick={onSelect}
+      className={`rounded-2xl border text-right transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer group relative flex-1 min-w-[135px] sm:min-w-[160px] lg:min-w-0 shrink-0 lg:shrink snap-start ${
+        isActive
+          ? 'bg-emerald-950/20 border-emerald-400 shadow-lg shadow-emerald-500/15 ring-2 ring-emerald-400/40 -translate-y-0.5'
+          : 'bg-slate-900/80 border-white/10 hover:border-emerald-500/40 hover:bg-slate-800 hover:-translate-y-0.5 hover:shadow-md'
+      }`}
+    >
+      {/* ─── Card Thumbnail / Banner ─── */}
+      <div className="h-20 sm:h-24 w-full bg-slate-950 relative overflow-hidden flex items-center justify-center border-b border-white/5 shrink-0">
+        {!imgError ? (
+          <img
+            src={initialThumbSrc}
+            alt={branchTitle}
+            onError={(e: any) => {
+              if (!e.target.dataset.stage) {
+                e.target.dataset.stage = '1';
+                e.target.src = `/api/thumbnails/${sc.subject_code || branchRaw?.subject_code || cleanSub}`;
+              } else {
+                setImgError(true);
+              }
+            }}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            loading="lazy"
+          />
+        ) : (
+          <div className={`w-full h-full bg-gradient-to-br ${scMeta.gradient} flex items-center justify-center relative p-3 group-hover:scale-105 transition-transform duration-500`}>
+            <div className="absolute -right-4 -bottom-4 w-20 h-20 rounded-full bg-white/5 blur-sm pointer-events-none" />
+            <div className="absolute -left-4 -top-4 w-16 h-16 rounded-full bg-black/10 blur-xs pointer-events-none" />
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-xl group-hover:scale-110 transition-transform duration-300">
+              <BranchIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" />
+            </div>
+          </div>
+        )}
+
+        {/* Gradient shadow for text contrast */}
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/30 pointer-events-none" />
+
+        {/* Top Badges */}
+        <div className="absolute top-2 inset-x-2 flex items-center justify-between pointer-events-none">
+          {isActive ? (
+            <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black shadow-md flex items-center gap-1 border border-emerald-400">
+              <Check className="w-3 h-3" />
+              <span>النشط</span>
+            </span>
+          ) : (
+            <span />
+          )}
+
+          <span className="px-2 py-0.5 rounded-full bg-slate-950/70 backdrop-blur-md text-[9px] font-bold text-slate-200 border border-white/10 shadow-xs">
+            {lessonsCount > 0 ? `${lessonsCount} درساً` : `${unitsCount} وحدات`}
+          </span>
+        </div>
+
+        {/* Bottom miniature progress bar */}
+        <div className="absolute bottom-0 inset-x-0 h-1 bg-slate-950/60 overflow-hidden">
+          <div
+            className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-sky-400 transition-all duration-500"
+            style={{ width: `${percent}%` }}
+          />
+        </div>
+      </div>
+
+      {/* ─── Card Info Body ─── */}
+      <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-1.5 bg-gradient-to-b from-slate-900/30 to-slate-950/60 w-full">
+        <div>
+          <h4 className={`text-xs sm:text-sm font-black truncate transition-colors leading-tight ${
+            isActive ? 'text-white' : 'text-slate-200 group-hover:text-emerald-300'
+          }`}>
+            {branchTitle}
+          </h4>
+        </div>
+
+        <div className="flex items-center justify-between text-[10px] font-bold pt-1 border-t border-white/5 w-full">
+          <span className="text-slate-400">
+            {unitsCount} وحدات
+          </span>
+          <span className={percent > 0 ? 'text-emerald-400 font-black' : 'text-slate-500'}>
+            {percent}%
+          </span>
+        </div>
+      </div>
+    </button>
+  );
+};
+
 const UNIT_THEMES = [
   {
-    border: 'border-emerald-500/30 hover:border-emerald-400/50',
-    headerBg: 'bg-emerald-500/5 hover:bg-emerald-500/10',
-    badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-    bar: 'from-emerald-500 to-teal-400',
+    name: 'emerald',
+    border: 'border-emerald-500/40 hover:border-emerald-400',
+    headerBg: 'bg-gradient-to-r from-emerald-950/80 via-emerald-900/40 to-slate-900',
+    headerHover: 'hover:from-emerald-950 hover:via-emerald-900/50 hover:to-slate-900',
+    badge: 'bg-emerald-500/25 text-emerald-200 border-emerald-500/40 font-black',
+    bar: 'from-emerald-400 to-teal-300',
     text: 'text-emerald-400',
-    iconBg: 'bg-emerald-500/15 border-emerald-500/25 text-emerald-400',
+    tagText: 'text-emerald-400',
+    iconBg: 'bg-gradient-to-br from-emerald-500 to-teal-600 text-slate-950 font-black shadow-lg shadow-emerald-500/30 ring-2 ring-emerald-400/50',
   },
   {
-    border: 'border-sky-500/30 hover:border-sky-400/50',
-    headerBg: 'bg-sky-500/5 hover:bg-sky-500/10',
-    badge: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-    bar: 'from-sky-500 to-cyan-400',
+    name: 'sky',
+    border: 'border-sky-500/40 hover:border-sky-400',
+    headerBg: 'bg-gradient-to-r from-sky-950/80 via-blue-900/40 to-slate-900',
+    headerHover: 'hover:from-sky-950 hover:via-blue-900/50 hover:to-slate-900',
+    badge: 'bg-sky-500/25 text-sky-200 border-sky-500/40 font-black',
+    bar: 'from-sky-400 to-blue-300',
     text: 'text-sky-400',
-    iconBg: 'bg-sky-500/15 border-sky-500/25 text-sky-400',
+    tagText: 'text-sky-400',
+    iconBg: 'bg-gradient-to-br from-sky-500 to-blue-600 text-slate-950 font-black shadow-lg shadow-sky-500/30 ring-2 ring-sky-400/50',
   },
   {
-    border: 'border-violet-500/30 hover:border-violet-400/50',
-    headerBg: 'bg-violet-500/5 hover:bg-violet-500/10',
-    badge: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
-    bar: 'from-violet-500 to-purple-400',
-    text: 'text-violet-400',
-    iconBg: 'bg-violet-500/15 border-violet-500/25 text-violet-400',
+    name: 'violet',
+    border: 'border-purple-500/40 hover:border-purple-400',
+    headerBg: 'bg-gradient-to-r from-purple-950/80 via-violet-900/40 to-slate-900',
+    headerHover: 'hover:from-purple-950 hover:via-violet-900/50 hover:to-slate-900',
+    badge: 'bg-purple-500/25 text-purple-200 border-purple-500/40 font-black',
+    bar: 'from-purple-400 to-pink-300',
+    text: 'text-purple-400',
+    tagText: 'text-purple-400',
+    iconBg: 'bg-gradient-to-br from-purple-500 to-violet-600 text-white font-black shadow-lg shadow-purple-500/30 ring-2 ring-purple-400/50',
   },
   {
-    border: 'border-amber-500/30 hover:border-amber-400/50',
-    headerBg: 'bg-amber-500/5 hover:bg-amber-500/10',
-    badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-    bar: 'from-amber-500 to-yellow-400',
+    name: 'amber',
+    border: 'border-amber-500/40 hover:border-amber-400',
+    headerBg: 'bg-gradient-to-r from-amber-950/80 via-orange-900/40 to-slate-900',
+    headerHover: 'hover:from-amber-950 hover:via-orange-900/50 hover:to-slate-900',
+    badge: 'bg-amber-500/25 text-amber-200 border-amber-500/40 font-black',
+    bar: 'from-amber-400 to-orange-300',
     text: 'text-amber-400',
-    iconBg: 'bg-amber-500/15 border-amber-500/25 text-amber-400',
+    tagText: 'text-amber-400',
+    iconBg: 'bg-gradient-to-br from-amber-500 to-orange-600 text-slate-950 font-black shadow-lg shadow-amber-500/30 ring-2 ring-amber-400/50',
   },
   {
-    border: 'border-teal-500/30 hover:border-teal-400/50',
-    headerBg: 'bg-teal-500/5 hover:bg-teal-500/10',
-    badge: 'bg-teal-500/15 text-teal-300 border-teal-500/30',
-    bar: 'from-teal-500 to-emerald-400',
+    name: 'rose',
+    border: 'border-rose-500/40 hover:border-rose-400',
+    headerBg: 'bg-gradient-to-r from-rose-950/80 via-pink-900/40 to-slate-900',
+    headerHover: 'hover:from-rose-950 hover:via-pink-900/50 hover:to-slate-900',
+    badge: 'bg-rose-500/25 text-rose-200 border-rose-500/40 font-black',
+    bar: 'from-rose-400 to-pink-300',
+    text: 'text-rose-400',
+    tagText: 'text-rose-400',
+    iconBg: 'bg-gradient-to-br from-rose-500 to-pink-600 text-white font-black shadow-lg shadow-rose-500/30 ring-2 ring-rose-400/50',
+  },
+  {
+    name: 'teal',
+    border: 'border-teal-500/40 hover:border-teal-400',
+    headerBg: 'bg-gradient-to-r from-teal-950/80 via-cyan-900/40 to-slate-900',
+    headerHover: 'hover:from-teal-950 hover:via-cyan-900/50 hover:to-slate-900',
+    badge: 'bg-teal-500/25 text-teal-200 border-teal-500/40 font-black',
+    bar: 'from-teal-400 to-cyan-300',
     text: 'text-teal-400',
-    iconBg: 'bg-teal-500/15 border-teal-500/25 text-teal-400',
+    tagText: 'text-teal-400',
+    iconBg: 'bg-gradient-to-br from-teal-500 to-cyan-600 text-slate-950 font-black shadow-lg shadow-teal-500/30 ring-2 ring-teal-400/50',
   },
 ];
 
@@ -176,6 +325,61 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
     });
     return Math.round(sum / totalLessons);
   }, [units, totalLessons, getLessonMastery]);
+
+  const displaySubcourses = useMemo(() => {
+    const masterSlug = (courseData.slug || courseData.id || '').toLowerCase();
+    return (courseData.sub_courses || []).filter(sc => {
+      const scSlug = (sc.slug || sc.filename || sc.id || '').toLowerCase();
+      const isMasterSelf = scSlug === masterSlug || sc.subject_code?.toLowerCase() === masterSlug;
+      const isEmpty = !(sc as any).units_count || (sc as any).units_count === 0;
+      return !(isMasterSelf && isEmpty);
+    });
+  }, [courseData.sub_courses, courseData.slug, courseData.id]);
+
+  const isMasterCourse = useMemo(() => {
+    return Boolean(
+      (courseData as any).is_master ||
+      courseData.metadata?.is_master ||
+      displaySubcourses.length > 1
+    );
+  }, [courseData, displaySubcourses]);
+
+  const masterStats = useMemo(() => {
+    if (displaySubcourses.length <= 1) {
+      return { totalBranches: 1, totalUnits: units.length, totalLessons, totalCompleted: totalCompletedLessons, percent: courseCompletionPercent };
+    }
+    const totalBranches = displaySubcourses.length;
+    let allUnitsCount = 0;
+    let allLessonsCount = 0;
+    let allCompletedCount = 0;
+
+    (courseData.raw_subcourses || []).forEach(sc => {
+      (sc.units || []).forEach(u => {
+        allUnitsCount++;
+        (u.lessons || []).forEach(l => {
+          allLessonsCount++;
+          if (isLessonCompleted(l)) allCompletedCount++;
+        });
+      });
+    });
+
+    return {
+      totalBranches,
+      totalUnits: allUnitsCount || units.length,
+      totalLessons: allLessonsCount || totalLessons,
+      totalCompleted: allCompletedCount,
+      percent: allLessonsCount > 0 ? Math.round((allCompletedCount / allLessonsCount) * 100) : courseCompletionPercent
+    };
+  }, [courseData, displaySubcourses, units, totalLessons, totalCompletedLessons, courseCompletionPercent, authProgress, getLessonMastery]);
+
+  const activeSubcourse = useMemo(() => {
+    if (displaySubcourses.length <= 1) return null;
+    const cleanActive = (activeSubcourseSlug || '').trim().toLowerCase().replace(/\.json$/i, '').replace(/_final$/i, '');
+    return displaySubcourses.find(sc => {
+      const s = (sc.slug || sc.id || sc.filename || '').trim().toLowerCase().replace(/\.json$/i, '').replace(/_final$/i, '');
+      return s === cleanActive;
+    }) || displaySubcourses[0];
+  }, [displaySubcourses, activeSubcourseSlug]);
 
   const toggleUnitExpand = (idx: number) => {
     setExpandedUnitIdxs(prev => {
@@ -539,6 +743,12 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                     {courseData.subject || 'مقرر دراسي'}
                   </span>
+                  {isMasterCourse && (
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500/20 to-emerald-500/20 text-emerald-300 border border-emerald-400/40 flex items-center gap-1 shadow-sm">
+                      <Sparkles className="w-3 h-3 text-amber-400" />
+                      <span>منهج شامل ({displaySubcourses.length} فروع)</span>
+                    </span>
+                  )}
                   {courseData.metadata?.grade && (
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">
                       {formatGrade(courseData.metadata.grade)}
@@ -552,7 +762,9 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                   {courseData.title}
                 </h2>
                 <p className="hidden sm:block text-xs sm:text-sm text-slate-400 max-w-xl">
-                  منهج تفاعلي متكامل يشمل الدروس الرقمية، صفحات الكتاب الوزاري المطبوع، التمارين الذكية، والأنشطة الداعمة.
+                  {isMasterCourse
+                    ? `منهج شامل يجمع ${displaySubcourses.length} فروع تعليمية متكاملة تشمل الدروس الرقمية، صفحات الكتاب الوزاري المطبوع، والأنشطة الداعمة.`
+                    : 'منهج تفاعلي متكامل يشمل الدروس الرقمية، صفحات الكتاب الوزاري المطبوع، التمارين الذكية، والأنشطة الداعمة.'}
                 </p>
               </div>
             </div>
@@ -560,12 +772,20 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
             {/* Quick Metrics */}
             <div className="grid grid-cols-3 gap-1.5 sm:gap-3 w-full sm:w-auto bg-slate-900/60 p-2 sm:p-3 rounded-xl sm:rounded-2xl border border-white/5 shrink-0">
               <div className="text-center px-2 sm:px-3 py-1">
-                <div className="text-base sm:text-xl font-black text-white">{units.length}</div>
-                <div className="text-[9px] sm:text-[10px] font-bold text-slate-400">وحدات دراسية</div>
+                <div className="text-base sm:text-xl font-black text-white">
+                  {masterStats.totalBranches > 1 ? masterStats.totalUnits : units.length}
+                </div>
+                <div className="text-[9px] sm:text-[10px] font-bold text-slate-400">
+                  {masterStats.totalBranches > 1 ? 'وحدة (كل الفروع)' : 'وحدات دراسية'}
+                </div>
               </div>
               <div className="text-center px-2 sm:px-3 py-1 border-x border-white/5">
-                <div className="text-base sm:text-xl font-black text-emerald-400">{totalLessons}</div>
-                <div className="text-[9px] sm:text-[10px] font-bold text-slate-400">درساً تفاعلياً</div>
+                <div className="text-base sm:text-xl font-black text-emerald-400">
+                  {masterStats.totalBranches > 1 ? masterStats.totalLessons : totalLessons}
+                </div>
+                <div className="text-[9px] sm:text-[10px] font-bold text-slate-400">
+                  {masterStats.totalBranches > 1 ? 'درساً (كل الفروع)' : 'درساً تفاعلياً'}
+                </div>
               </div>
               <div className="text-center px-2 sm:px-3 py-1">
                 <div className="text-base sm:text-xl font-black text-teal-400">{totalMastery}%</div>
@@ -573,119 +793,80 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
               </div>
             </div>
           </div>
+        </div>
+      </div>
 
-          {/* ═══ فروع وأقسام المقرر الدراسي (Subcourses / Branches) ═══ */}
-          {courseData.sub_courses && courseData.sub_courses.length > 1 && (
-            <div className="mt-5 pt-4 border-t border-white/5">
-              <div className="flex items-center justify-between gap-2 mb-2.5">
-                <p className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                  <Layers className="w-4 h-4 text-emerald-400" />
-                  <span>فروع وأقسام المقرر الدراسي:</span>
-                </p>
-                <span className="text-[10px] text-slate-400 font-bold bg-white/5 px-2.5 py-0.5 rounded-full border border-white/5">
-                  {courseData.sub_courses.length} فروع متكاملة
-                </span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-2.5">
-                {courseData.sub_courses.map((sc, idx) => {
-                  const subSlug = sc.slug || sc.filename || sc.id || '';
-                  const isActive = subSlug === activeSubcourseSlug || sc.filename === activeSubcourseSlug || sc.slug === activeSubcourseSlug;
-                  const branchTitle = sc.subject || sc.filename;
-                  const branchRaw = courseData.raw_subcourses?.find(r => (r.slug || r.id || r.filename) === subSlug);
-                  const bUnits = branchRaw?.units?.length || 0;
-                  const bLessons = branchRaw?.units?.reduce((sum, u) => sum + (u.lessons?.length || 0), 0) || 0;
-
-                  return (
-                    <button
-                      key={subSlug || idx}
-                      onClick={() => onSwitchSubcourse(subSlug)}
-                      className={`p-3 rounded-2xl text-right transition-all flex items-center justify-between gap-3 border ${
-                        isActive
-                          ? 'bg-emerald-500/15 border-emerald-400/60 shadow-lg shadow-emerald-500/10'
-                          : 'bg-slate-900/60 border-white/5 text-slate-400 hover:text-white hover:bg-slate-800/80 hover:border-white/10'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border ${
-                          isActive
-                            ? 'bg-emerald-500/25 border-emerald-400 text-emerald-300'
-                            : 'bg-slate-800 border-white/5 text-slate-500'
-                        }`}>
-                          <BookOpen className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className={`text-xs font-black truncate ${isActive ? 'text-white' : 'text-slate-300'}`}>
-                            {branchTitle}
-                          </h4>
-                          {(bUnits > 0 || bLessons > 0) && (
-                            <p className="text-[10px] text-slate-400 font-bold flex items-center gap-1 mt-0.5">
-                              {bUnits > 0 && <span>{bUnits} وحدات</span>}
-                              {bUnits > 0 && bLessons > 0 && <span>•</span>}
-                              {bLessons > 0 && <span>{bLessons} درساً</span>}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="shrink-0">
-                        {isActive ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black border border-emerald-400/30">
-                            <Check className="w-3 h-3 text-emerald-400" />
-                            <span>الفرع الحالي</span>
-                          </span>
-                        ) : (
-                          <ChevronLeft className="w-4 h-4 text-slate-600 rotate-180" />
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* ═══ مميزات المنهج التعليمي (Course Features Showcase) ═══ */}
-          <div className="hidden sm:block mt-5 sm:mt-6 pt-4 sm:pt-5 border-t border-white/5">
-            <div className="flex items-center justify-between gap-2 mb-3">
+      {/* ═══ فروع ومقررات المنهج الشامل (Virtual Master Course Viewer) ═══ */}
+      {displaySubcourses && displaySubcourses.length > 1 && (
+        <div className="bg-slate-950/60 border-b border-white/5 px-3 sm:px-6 py-3 sm:py-4">
+          <div className="max-w-6xl mx-auto">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5 pb-2 border-b border-white/5">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-400" />
-                <h3 className="text-xs sm:text-sm font-black text-white">مميزات المنهج التعليمي</h3>
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-400/30 text-emerald-400 flex items-center justify-center font-black shrink-0">
+                  <Layers className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-xs sm:text-sm font-black text-white">
+                      فروع ومقررات المنهج الدراسي ({displaySubcourses.length} فروع)
+                    </h3>
+                    <span className="px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shadow-xs">
+                      منهج مركب
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    اضغط على أي فرع لاستعراض وحداته ودروسه التفاعلية فوراً
+                  </p>
+                </div>
               </div>
-              <span className="text-[10px] font-bold text-slate-400 bg-white/5 px-2.5 py-0.5 rounded-full border border-white/5">
-                7 أدوات تعليمية تفاعلية
+
+              <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 bg-white/5 px-2.5 py-1 rounded-xl border border-white/5 self-start sm:self-center">
+                إجمالي الفروع: {masterStats.totalUnits} وحدة • {masterStats.totalLessons} درساً
               </span>
             </div>
 
-            <div className="flex gap-2.5 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2 hide-scrollbar sm:grid sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 sm:gap-2.5 sm:overflow-visible sm:pb-0">
-              {courseFeatures.map((feat, idx) => {
-                const FeatIcon = feat.icon;
+            {/* Branches Single Line Row */}
+            <div className="flex items-stretch gap-2 sm:gap-2.5 overflow-x-auto pb-1.5 pt-0.5 custom-scrollbar scroll-smooth snap-x">
+              {displaySubcourses.map((sc, idx) => {
+                const subSlug = sc.slug || sc.filename || sc.id || '';
+                const cleanSub = subSlug.trim().toLowerCase().replace(/\.json$/i, '').replace(/_final$/i, '');
+                const cleanActive = (activeSubcourseSlug || '').trim().toLowerCase().replace(/\.json$/i, '').replace(/_final$/i, '');
+                const isActive = cleanSub === cleanActive || sc.filename === activeSubcourseSlug || sc.slug === activeSubcourseSlug;
+                const branchRaw = courseData.raw_subcourses?.find(r => {
+                  const rSlug = (r.slug || r.id || r.filename || '').trim().toLowerCase().replace(/\.json$/i, '').replace(/_final$/i, '');
+                  return rSlug === cleanSub;
+                });
+                const bUnits = branchRaw?.units?.length || (sc as any).units_count || 0;
+                const bLessons = branchRaw?.units?.reduce((sum, u) => sum + (u.lessons?.length || 0), 0) || (sc as any).lessons_count || 0;
+                
+                let bCompleted = 0;
+                if (branchRaw?.units) {
+                  branchRaw.units.forEach(u => {
+                    (u.lessons || []).forEach(l => {
+                      if (isLessonCompleted(l)) bCompleted++;
+                    });
+                  });
+                }
+                const bPercent = bLessons > 0 ? Math.round((bCompleted / bLessons) * 100) : 0;
+
                 return (
-                  <div
-                    key={idx}
-                    className={`min-w-[180px] sm:min-w-0 snap-center shrink-0 sm:shrink p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border transition-all duration-200 hover:scale-[1.02] flex flex-col justify-between ${feat.cardBg} ${feat.cardBorder}`}
-                  >
-                    <div className="flex items-center justify-between gap-1.5 mb-2">
-                      <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 ${feat.iconBg}`}>
-                        <FeatIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                      </div>
-                      <span className={`text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-md ${feat.badgeBg} ${feat.badgeText}`}>
-                        {feat.tag}
-                      </span>
-                    </div>
-                    <div>
-                      <h4 className="text-[11px] sm:text-xs font-black text-white line-clamp-1 mb-1">
-                        {feat.title}
-                      </h4>
-                      <p className="text-[9px] sm:text-[10px] text-slate-400 line-clamp-2 leading-snug">
-                        {feat.description}
-                      </p>
-                    </div>
-                  </div>
+                  <MasterBranchCard
+                    key={subSlug || idx}
+                    sc={sc}
+                    branchRaw={branchRaw}
+                    cleanSub={cleanSub}
+                    isActive={isActive}
+                    onSelect={() => onSwitchSubcourse(subSlug)}
+                    unitsCount={bUnits}
+                    lessonsCount={bLessons}
+                    percent={bPercent}
+                  />
                 );
               })}
             </div>
+          </div>
         </div>
-      </div>
-    </div>
+      )}
 
       {/* ═══ Navigation Tabs Bar ═══ */}
       <div className="bg-slate-900/40 border-b border-white/5 px-2 sm:px-6">
@@ -731,83 +912,6 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
         {/* ─── 1. UNITS & LESSONS TAB (ENHANCED TOC) ─── */}
         {activeTab === 'units' && (
           <div className="space-y-4">
-            {/* Overall Course Progress Banner */}
-            <div className="glass-surface p-4 sm:p-5 rounded-2xl border border-white/5 bg-gradient-to-r from-slate-900/90 via-slate-900/60 to-slate-900/90 shadow-xl">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center font-black shadow-inner shrink-0">
-                    <Award className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm sm:text-base font-black text-white">فهرس المحتوى والتقدم الدراسي</h3>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-xs">
-                        {courseCompletionPercent}% إنجاز
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      تم إكمال {totalCompletedLessons} من إجمالي {totalLessons} درساً تفاعلياً في المقرر
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 self-start sm:self-center">
-                  <button
-                    onClick={handleDownloadAllUnits}
-                    disabled={isDownloadingAll || (units.length > 0 && units.every(u => downloadedUnits.has((u.unit_code || '').toLowerCase())))}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm active:scale-95 ${
-                      units.length > 0 && units.every(u => downloadedUnits.has((u.unit_code || '').toLowerCase()))
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 cursor-default'
-                        : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/20 cursor-pointer'
-                    }`}
-                    title="تحميل جميع وحدات ودروس هذا المنهج دفعة واحدة للعمل أوفلاين"
-                  >
-                    {isDownloadingAll ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>جاري تحميل المنهج...</span>
-                      </>
-                    ) : units.length > 0 && units.every(u => downloadedUnits.has((u.unit_code || '').toLowerCase())) ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>المنهج محمل بالكامل أوفلاين</span>
-                      </>
-                    ) : (
-                      <>
-                        <Download className="w-3.5 h-3.5" />
-                        <span>تحميل كامل المقرر أوفلاين ({units.length} وحدات)</span>
-                      </>
-                    )}
-                  </button>
-
-                  <div className="text-xs font-bold text-slate-300 bg-white/5 px-3 py-1.5 rounded-xl border border-white/5 flex items-center gap-1.5 shadow-xs">
-                    {downloadedUnits.size > 0 ? (
-                      <span className="text-emerald-400 flex items-center gap-1">
-                        <Check className="w-3.5 h-3.5" />
-                        <span>{downloadedUnits.size} من {units.length} وحدات</span>
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1.5 text-slate-400">
-                        <WifiOff className="w-3.5 h-3.5 text-slate-500" />
-                        <span>أوفلاين</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Course Progress Bar */}
-              <div className="w-full h-2 rounded-full bg-slate-800/90 overflow-hidden">
-                <motion.div 
-                  initial={{ width: 0 }}
-                  animate={{ width: `${courseCompletionPercent}%` }}
-                  transition={{ duration: 0.8, ease: "easeOut" }}
-                  className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-sky-400 rounded-full"
-                />
-              </div>
-            </div>
-
-
             {/* Units & Lessons Accordion List */}
             <div className="space-y-3.5">
               {units.map((unit, uIdx) => {
@@ -827,58 +931,58 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                 return (
                   <div
                     key={unit.id || uIdx}
-                    className={`rounded-2xl border transition-all duration-200 overflow-hidden bg-slate-900/40 ${theme.border} shadow-sm hover:shadow-md`}
+                    className={`rounded-2xl sm:rounded-3xl border-2 transition-all duration-200 overflow-hidden bg-slate-900/90 ${theme.border} shadow-lg hover:shadow-xl`}
                   >
                     {/* Unit Header Card */}
                     <div
                       onClick={() => toggleUnitExpand(uIdx)}
-                      className={`p-4 sm:p-5 flex items-center justify-between gap-3 cursor-pointer transition-colors ${theme.headerBg}`}
+                      className={`p-4 sm:p-5 flex items-center justify-between gap-3 cursor-pointer transition-all ${theme.headerBg} ${theme.headerHover}`}
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
-                        <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center font-black text-sm shrink-0 shadow-inner ${theme.iconBg}`}>
+                        <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center font-black text-base shrink-0 shadow-lg ${theme.iconBg}`}>
                           {isUnitFinished ? (
-                            <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                            <CheckCircle2 className="w-6 h-6 text-slate-950" />
                           ) : (
                             <span>{uIdx + 1}</span>
                           )}
                         </div>
 
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2 mb-0.5">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                          <div className="flex items-center gap-2 mb-1 flex-wrap">
+                            <span className={`text-[11px] font-black uppercase tracking-wider ${theme.tagText}`}>
                               الوحدة {uIdx + 1}
                             </span>
                             {isUnitFinished ? (
-                              <span className="text-[10px] font-black text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1">
+                              <span className="text-[10px] font-black text-emerald-200 bg-emerald-500/30 px-2.5 py-0.5 rounded-full border border-emerald-400/40 flex items-center gap-1 shadow-xs">
                                 <Check className="w-3 h-3" />
                                 <span>مكتملة بالكامل</span>
                               </span>
                             ) : completedInUnit > 0 ? (
-                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${theme.badge}`}>
+                              <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border shadow-xs ${theme.badge}`}>
                                 {completedInUnit} من {unitTotal} مكتملة
                               </span>
                             ) : null}
                             {isDownloaded && (
-                              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 flex items-center gap-1">
+                              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1">
                                 <Check className="w-3 h-3" />
                                 <span className="hidden sm:inline">متاح أوفلاين</span>
                               </span>
                             )}
                           </div>
 
-                          <h4 className="text-sm sm:text-base font-black text-white truncate">
+                          <h4 className="text-sm sm:text-base font-black text-white truncate drop-shadow-xs">
                             {unit.unit_name}
                           </h4>
 
                           {/* Unit Mini Progress Bar */}
-                          <div className="flex items-center gap-2 mt-1.5">
-                            <div className="w-20 sm:w-28 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                          <div className="flex items-center gap-2.5 mt-2">
+                            <div className="w-24 sm:w-32 h-2 sm:h-2.5 rounded-full bg-slate-950/80 overflow-hidden border border-white/10 shadow-inner">
                               <div 
-                                className={`h-full bg-gradient-to-r ${theme.bar} rounded-full transition-all duration-500`}
+                                className={`h-full bg-gradient-to-r ${theme.bar} rounded-full transition-all duration-500 shadow-sm`}
                                 style={{ width: `${unitPercent}%` }}
                               />
                             </div>
-                            <span className="text-[10px] font-bold text-slate-400">
+                            <span className="text-[10px] sm:text-[11px] font-bold text-slate-300">
                               {unitPercent}% ({unitTotal} دروس)
                             </span>
                           </div>
@@ -888,35 +992,33 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                       {/* Unit Actions: Offline Download & Expand Chevron */}
                       <div className="flex items-center gap-2 shrink-0">
                         {isDownloading ? (
-                          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold">
+                          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
                             <span>{prog.percent}%</span>
                           </div>
                         ) : isDownloaded ? (
                           <button
                             onClick={(e) => handleRemoveUnitDownload(uCode, e)}
-                            className="px-2 sm:px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors flex items-center gap-1 border border-white/5 active:scale-95"
+                            className="p-2 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors flex items-center justify-center gap-1 border border-white/10 active:scale-95"
                             title="حذف البيانات المحملة لهذه الوحدة"
                           >
-                            <Trash2 className="w-3.5 h-3.5 text-rose-400" />
-                            <span className="inline sm:hidden text-[10px]">حذف</span>
-                            <span className="hidden sm:inline">حذف الأوفلاين</span>
+                            <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-rose-400 shrink-0" />
+                            <span className="hidden sm:inline text-[11px]">حذف</span>
                           </button>
                         ) : (
                           <button
                             onClick={(e) => handleDownloadUnit(unit, e)}
-                            className="px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-white/5 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-300 transition-all border border-white/10 hover:border-emerald-500/30 flex items-center gap-1 sm:gap-1.5 active:scale-95"
+                            className="p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-emerald-500/20 text-slate-200 hover:text-emerald-300 transition-all border border-white/15 hover:border-emerald-500/40 flex items-center justify-center gap-1.5 active:scale-95"
                             title="تحميل دروس وصور هذه الوحدة للعمل بدون اتصال"
                           >
-                            <Download className="w-3.5 h-3.5 text-emerald-400" />
-                            <span className="inline sm:hidden text-[10px]">تحميل</span>
-                            <span className="hidden sm:inline">تحميل أوفلاين</span>
+                            <Download className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-emerald-400 shrink-0" />
+                            <span className="hidden sm:inline text-[11px] sm:text-xs">تحميل</span>
                           </button>
                         )}
 
                         <div
-                          className={`w-8 h-8 rounded-xl bg-white/5 border border-white/5 flex items-center justify-center text-slate-400 transition-transform duration-200 ${
-                            isExpanded ? 'rotate-180 text-white bg-white/10' : ''
+                          className={`w-8 sm:w-9 h-8 sm:h-9 rounded-xl bg-black/30 border border-white/10 flex items-center justify-center text-slate-300 transition-all duration-200 ${
+                            isExpanded ? 'rotate-180 text-white bg-white/20 shadow-md' : 'hover:bg-white/15'
                           }`}
                         >
                           <ChevronDown className="w-4 h-4" />
@@ -924,120 +1026,240 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                       </div>
                     </div>
 
-                    {/* Scrollable Lesson Items Container */}
+                    {/* Sub-Lessons List Container with Distinct Style & Color */}
                     {isExpanded && (
-                      <div className="border-t border-white/5 p-2 sm:p-3 bg-slate-950/60 space-y-2">
-                        {unitLessons.map((lesson, lIdx) => {
-                          const isDone = isLessonCompleted(lesson);
-                          const mastery = getLessonMastery(lesson.lesson_code || lesson.id);
+                      <div className="p-3 sm:p-4.5 bg-[#070b14] border-t-2 border-slate-800/90 space-y-3">
+                        {/* Sub-list Header Info Strip */}
+                        <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-bold shadow-xs">
+                          <div className="flex items-center gap-2">
+                            <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 shadow-lg shadow-indigo-500/60 animate-pulse" />
+                            <span className="text-slate-200 font-black">دروس ومحتوى الوحدة ({unitTotal} دروس)</span>
+                          </div>
+                          <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                            <span>{completedInUnit} من {unitTotal} مكتملة</span>
+                            {unitPercent > 0 && (
+                              <span className="font-mono text-indigo-400 font-bold">({unitPercent}%)</span>
+                            )}
+                          </div>
+                        </div>
 
-                          return (
-                            <div
-                              key={lesson.id || lIdx}
-                              onClick={() => onSelectLesson(uIdx, lIdx)}
-                              className={`p-3 sm:p-3.5 rounded-xl border transition-all flex items-center justify-between gap-3 cursor-pointer group ${
-                                isDone 
-                                  ? 'bg-slate-900/80 hover:bg-emerald-500/10 border-emerald-500/20 hover:border-emerald-500/40' 
-                                  : 'bg-slate-900/40 hover:bg-slate-800/80 border-white/5 hover:border-white/15'
-                              }`}
-                            >
-                              <div className="flex items-center gap-3 min-w-0">
-                                {/* Lesson Status Indicator Icon */}
-                                <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0 transition-colors ${
-                                  isDone
-                                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                                    : 'bg-white/5 group-hover:bg-white/10 text-slate-400 group-hover:text-white border border-white/5'
-                                }`}>
-                                  {isDone ? (
-                                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                                  ) : (
-                                    <span>{lIdx + 1}</span>
-                                  )}
-                                </div>
+                        {/* Lessons List */}
+                        <div className="space-y-2.5">
+                          {unitLessons.map((lesson, lIdx) => {
+                            const isDone = isLessonCompleted(lesson);
+                            const mastery = getLessonMastery(lesson.lesson_code || lesson.id);
 
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-2 mb-0.5">
-                                    <h5 className="text-xs sm:text-sm font-black text-slate-200 group-hover:text-white truncate">
-                                      {lesson.lesson_name}
-                                    </h5>
-                                    {isDone && (
-                                      <span className="hidden sm:inline-flex px-1.5 py-0.2 rounded-md text-[9px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/20">
-                                        مكتمل ✓
-                                      </span>
-                                    )}
-                                  </div>
-
-                                  <div className="flex items-center gap-2 text-[10px] text-slate-400">
-                                    {lesson.start_page && lesson.end_page ? (
-                                      <span className="flex items-center gap-1 text-slate-400">
-                                        <BookOpen className="w-3 h-3 text-cyan-400" />
-                                        <span>ص {lesson.start_page} - {lesson.end_page}</span>
-                                      </span>
+                            return (
+                              <div
+                                key={lesson.id || lIdx}
+                                onClick={() => onSelectLesson(uIdx, lIdx)}
+                                className={`p-3.5 sm:p-4 rounded-xl border-y border-l border-r-4 transition-all duration-200 flex items-center justify-between gap-3 cursor-pointer group shadow-sm hover:shadow-md ${
+                                  isDone 
+                                    ? 'border-r-emerald-500 border-emerald-500/30 bg-emerald-950/20 hover:bg-emerald-950/40' 
+                                    : 'border-r-indigo-500 border-slate-800/90 bg-slate-900/90 hover:bg-slate-850 hover:border-slate-700'
+                                }`}
+                              >
+                                <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+                                  {/* Lesson Status / Number Badge */}
+                                  <div className={`w-9 sm:w-10 h-9 sm:h-10 rounded-xl flex items-center justify-center text-xs sm:text-sm font-black shrink-0 transition-all shadow-inner ${
+                                    isDone
+                                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-emerald-500/20'
+                                      : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 group-hover:bg-indigo-500/30 shadow-inner'
+                                  }`}>
+                                    {isDone ? (
+                                      <CheckCircle2 className="w-5 h-5 text-emerald-400" />
                                     ) : (
-                                      <span>درس رقمي تفاعلي</span>
+                                      <span>{lIdx + 1}</span>
                                     )}
-                                    <span className="text-slate-600">•</span>
-                                    <span className="text-slate-500">أنشطة وتمارين</span>
+                                  </div>
+
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-2 mb-1 flex-wrap">
+                                      <h5 className="text-xs sm:text-sm font-black text-slate-100 group-hover:text-white truncate">
+                                        {lesson.lesson_name}
+                                      </h5>
+                                      {isDone ? (
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                          <Check className="w-2.5 h-2.5" />
+                                          <span>مكتمل</span>
+                                        </span>
+                                      ) : (
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                                          <span>الدرس {lIdx + 1}</span>
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    <div className="flex items-center gap-2 sm:gap-2.5 text-[10px] text-slate-400 flex-wrap">
+                                      {lesson.start_page && lesson.end_page ? (
+                                        <span className="flex items-center gap-1 text-cyan-300 bg-cyan-950/40 px-2.5 py-0.5 rounded-md border border-cyan-500/30 font-bold">
+                                          <BookOpen className="w-3 h-3 text-cyan-400" />
+                                          <span>ص {lesson.start_page} - {lesson.end_page}</span>
+                                        </span>
+                                      ) : (
+                                        <span className="flex items-center gap-1 text-amber-300 bg-amber-950/40 px-2.5 py-0.5 rounded-md border border-amber-500/30 font-bold">
+                                          <Sparkles className="w-3 h-3 text-amber-400" />
+                                          <span>درس رقمي تفاعلي</span>
+                                        </span>
+                                      )}
+                                      <span className="text-slate-600 hidden sm:inline">•</span>
+                                      <span className="text-slate-400 hidden sm:inline">أنشطة وتدريبات</span>
+                                      {mastery > 0 && (
+                                        <span className="flex items-center gap-1 text-emerald-300 bg-emerald-950/50 px-2.5 py-0.5 rounded-md border border-emerald-500/30 font-bold">
+                                          <Award className="w-3 h-3 text-emerald-400" />
+                                          <span>{mastery}% إتقان</span>
+                                        </span>
+                                      )}
+                                    </div>
                                   </div>
                                 </div>
-                              </div>
 
-                              <div className="flex items-center gap-2.5 shrink-0">
-                                {mastery > 0 && (
-                                  <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                                    {mastery}% إتقان
+                                {/* Action Button */}
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <span className={`px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shadow-sm active:scale-95 ${
+                                    isDone
+                                      ? 'bg-slate-800 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-slate-950 border border-emerald-500/30'
+                                      : 'bg-gradient-to-l from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white shadow-indigo-600/25 hover:shadow-md'
+                                  }`}>
+                                    <span>{isDone ? 'مراجعة' : 'دخول الدرس'}</span>
+                                    <ChevronLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
                                   </span>
-                                )}
-                                <span className="px-3 sm:px-3 py-2 sm:py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 group-hover:bg-emerald-500 group-hover:text-slate-950 text-xs font-black transition-all flex items-center gap-1 shadow-xs">
-                                  <span>{isDone ? 'مراجعة' : 'دخول'}</span>
-                                  <ChevronLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
-                                </span>
+                                </div>
                               </div>
-                            </div>
-                          );
-                        })}
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
                   </div>
                 );
               })}
+
+              {units.length === 0 && (
+                <div className="glass-surface p-8 rounded-3xl border border-white/10 bg-slate-900/60 text-center max-w-xl mx-auto my-8 shadow-xl">
+                  <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto mb-4 shadow-inner">
+                    <BookOpen className="w-7 h-7" />
+                  </div>
+                  <h4 className="text-base sm:text-lg font-black text-white mb-2">
+                    لم يتم العثور على وحدات مسجلة لهذا المقرر حالياً
+                  </h4>
+                  <p className="text-xs sm:text-sm text-slate-400 mb-6 leading-relaxed">
+                    إذا كان هذا المقرر يحتوي على وحدات ولكنها لم تظهر، فقد يكون هناك تخزين مؤقت بحاجة للتحديث. اضغط على الزر أدناه لتفريغ الذاكرة المؤقتة وإعادة تحميل الهيكل من الخادم فوراً.
+                  </p>
+                  <button
+                    onClick={async () => {
+                      await clearCourseStructureCache(courseData.slug || courseData.id);
+                      window.location.reload();
+                    }}
+                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs inline-flex items-center gap-2 shadow-lg shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
+                  >
+                    <RefreshCw className="w-4 h-4" />
+                    <span>تحديث وإعادة تحميل المنهج</span>
+                  </button>
+                  {courseData.sub_courses && courseData.sub_courses.length > 1 && (
+                    <div className="mt-6 pt-5 border-t border-white/5">
+                      <p className="text-xs font-bold text-slate-400 mb-3">أو استعرض أحد الفروع الأخرى المتوفرة:</p>
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        {courseData.sub_courses.map(sc => (
+                          <button
+                            key={sc.slug || sc.id}
+                            onClick={() => onSwitchSubcourse(sc.slug || sc.filename || sc.id)}
+                            className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white text-xs font-bold border border-white/5 transition-colors cursor-pointer"
+                          >
+                            {(sc as any).title || sc.subject || sc.filename}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}
 
         {/* ─── 2. DASHBOARD TAB ─── */}
         {activeTab === 'dashboard' && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="glass-surface p-5 rounded-2xl border border-white/5 bg-slate-900/50">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-3">
-                <Award className="w-5 h-5" />
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="glass-surface p-5 rounded-2xl border border-white/5 bg-slate-900/50">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-3">
+                  <Award className="w-5 h-5" />
+                </div>
+                <h4 className="text-sm font-bold text-white mb-1">مستوى إتقان المقرر</h4>
+                <p className="text-xs text-slate-400 mb-4">متوسط الأداء في التمارين والأنشطة التفاعلية</p>
+                <div className="text-3xl font-black text-emerald-400 mb-2">{totalMastery}%</div>
+                <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                  <div className="h-full bg-emerald-400 rounded-full transition-all" style={{ width: `${totalMastery}%` }} />
+                </div>
               </div>
-              <h4 className="text-sm font-bold text-white mb-1">مستوى إتقان المقرر</h4>
-              <p className="text-xs text-slate-400 mb-4">متوسط الأداء في التمارين والأنشطة التفاعلية</p>
-              <div className="text-3xl font-black text-emerald-400 mb-2">{totalMastery}%</div>
-              <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
-                <div className="h-full bg-emerald-400 rounded-full transition-all" style={{ width: `${totalMastery}%` }} />
+
+              <div className="glass-surface p-5 rounded-2xl border border-white/5 bg-slate-900/50">
+                <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center mb-3">
+                  <Clock className="w-5 h-5" />
+                </div>
+                <h4 className="text-sm font-bold text-white mb-1">الوقت التقديري للمذاكرة</h4>
+                <p className="text-xs text-slate-400 mb-4">محسوب بناء على عدد الدروس والأنشطة</p>
+                <div className="text-3xl font-black text-sky-400 mb-2">{Math.round(totalLessons * 0.75)} ساعة</div>
+                <p className="text-[11px] text-slate-400">بمعدل 45 دقيقة لكل درس تفاعلي</p>
+              </div>
+
+              <div className="glass-surface p-5 rounded-2xl border border-white/5 bg-slate-900/50">
+                <div className="w-10 h-10 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center mb-3">
+                  <Download className="w-5 h-5" />
+                </div>
+                <h4 className="text-sm font-bold text-white mb-1">التوفر دون اتصال بالإنترنت</h4>
+                <p className="text-xs text-slate-400 mb-4">الوحدات التي تم تحميلها وتخزينها في الهاتف</p>
+                <div className="text-3xl font-black text-teal-400 mb-2">{downloadedUnits.size} / {units.length}</div>
+                <p className="text-[11px] text-slate-400">وحدة جاهزة تماماً للعمل أوفلاين</p>
               </div>
             </div>
 
-            <div className="glass-surface p-5 rounded-2xl border border-white/5 bg-slate-900/50">
-              <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center mb-3">
-                <Clock className="w-5 h-5" />
+            {/* ═══ مميزات المنهج التعليمي (Course Features Showcase) ═══ */}
+            <div className="glass-surface p-5 sm:p-6 rounded-3xl border border-white/5 bg-slate-900/40 shadow-xl">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-5 pb-3 border-b border-white/5">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-400/30 text-emerald-400 flex items-center justify-center font-black">
+                    <Sparkles className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm sm:text-base font-black text-white">مميزات وأدوات المنهج التعليمي</h3>
+                    <p className="text-xs text-slate-400 mt-0.5">منظومة تعليمية متكاملة مصممة خصيصاً لدعم تحصيلك الدراسي في هذا المقرر</p>
+                  </div>
+                </div>
+                <span className="text-[10px] font-bold text-slate-400 bg-white/5 px-2.5 py-1 rounded-full border border-white/5 self-start sm:self-center">
+                  7 أدوات تعليمية تفاعلية
+                </span>
               </div>
-              <h4 className="text-sm font-bold text-white mb-1">الوقت التقديري للمذاكرة</h4>
-              <p className="text-xs text-slate-400 mb-4">محسوب بناء على عدد الدروس والأنشطة</p>
-              <div className="text-3xl font-black text-sky-400 mb-2">{Math.round(totalLessons * 0.75)} ساعة</div>
-              <p className="text-[11px] text-slate-400">بمعدل 45 دقيقة لكل درس تفاعلي</p>
-            </div>
 
-            <div className="glass-surface p-5 rounded-2xl border border-white/5 bg-slate-900/50">
-              <div className="w-10 h-10 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center mb-3">
-                <Download className="w-5 h-5" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+                {courseFeatures.map((feat, idx) => {
+                  const FeatIcon = feat.icon;
+                  return (
+                    <div
+                      key={idx}
+                      className={`p-4 rounded-2xl border transition-all duration-200 hover:scale-[1.01] flex flex-col justify-between ${feat.cardBg} ${feat.cardBorder}`}
+                    >
+                      <div className="flex items-center justify-between gap-1.5 mb-3">
+                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${feat.iconBg}`}>
+                          <FeatIcon className="w-4 h-4" />
+                        </div>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${feat.badgeBg} ${feat.badgeText}`}>
+                          {feat.tag}
+                        </span>
+                      </div>
+                      <div>
+                        <h4 className="text-xs sm:text-sm font-black text-white mb-1.5">
+                          {feat.title}
+                        </h4>
+                        <p className="text-[11px] text-slate-400 leading-relaxed">
+                          {feat.description}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-              <h4 className="text-sm font-bold text-white mb-1">التوفر دون اتصال بالإنترنت</h4>
-              <p className="text-xs text-slate-400 mb-4">الوحدات التي تم تحميلها وتخزينها في الهاتف</p>
-              <div className="text-3xl font-black text-teal-400 mb-2">{downloadedUnits.size} / {units.length}</div>
-              <p className="text-[11px] text-slate-400">وحدة جاهزة تماماً للعمل أوفلاين</p>
             </div>
           </div>
         )}

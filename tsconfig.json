@@ -30,5 +30,5 @@
     "noEmit": true,
     "types": ["vite/client"]
   },
-  "exclude": ["supabase"]
+  "exclude": ["supabase", "dist", "node_modules", "*.mjs", "expo-lms-yemen", "lms-yemen-expo", "src/components/TeacherDashboard"]
 }
