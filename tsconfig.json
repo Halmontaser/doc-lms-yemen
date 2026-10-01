@@ -31,5 +31,15 @@
     "types": ["vite/client"]
   },
   "include": ["src/**/*"],
-  "exclude": ["supabase", "node_modules", "dev-dist", "*.mjs", "*.cjs", "*.js"]
+  "exclude": [
+    "supabase",
+    "dist",
+    "node_modules",
+    "dev-dist",
+    "expo-lms-yemen",
+    "lms-yemen-expo",
+    "*.mjs",
+    "*.cjs",
+    "*.js"
+  ]
 }
