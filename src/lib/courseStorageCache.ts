@@ -95,6 +95,40 @@ export async function setCachedCourseStructure(courseSlug: string, data: CourseS
   }
 }
 
+export async function clearCourseStructureCache(courseSlug?: string): Promise<void> {
+  if (courseSlug) {
+    const normalizedKey = courseSlug.trim().toLowerCase();
+    memoryStructureCache.delete(normalizedKey);
+    if (hasCacheStorage()) {
+      try {
+        const cache = await caches.open(STRUCTURE_CACHE_NAME);
+        await cache.delete(`/cache/structure/${encodeURIComponent(normalizedKey)}`);
+      } catch (_e) {}
+    }
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.removeItem(`course_struct_${normalizedKey}`);
+      } catch (_e) {}
+    }
+  } else {
+    memoryStructureCache.clear();
+    if (hasCacheStorage()) {
+      try {
+        await caches.delete(STRUCTURE_CACHE_NAME);
+      } catch (_e) {}
+    }
+    if (typeof localStorage !== 'undefined') {
+      try {
+        Object.keys(localStorage).forEach(key => {
+          if (key.startsWith('course_struct_')) {
+            localStorage.removeItem(key);
+          }
+        });
+      } catch (_e) {}
+    }
+  }
+}
+
 // ══════════════════════════════════════════════════════════════
 // LESSON ACTIVITY DATA CACHING
 // ══════════════════════════════════════════════════════════════
