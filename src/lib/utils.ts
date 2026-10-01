@@ -217,7 +217,7 @@ export const COURSE_FOLDERS: Record<string, string> = {
   // Sciences
   sci7: 'sci7p1', sci7p1: 'sci7p1',
   sci7p2: 'sci7p2',
-  sci8: 'sci8p1', sci8p: 'sci8p',
+  sci8: 'sci8p1', sci8p: 'sci8p1', sci8p1: 'sci8p1',
   sci8p2: 'sci8p2',
   sci9: 'sci9p1', sci9p1: 'sci9p1',
   sci9p2: 'sci9p2',
@@ -244,15 +244,15 @@ export const COURSE_FOLDERS: Record<string, string> = {
   math12: 'math12', math12p1: 'math12', mth12: 'math12', mth12p1: 'math12',
 
   // Islamic Studies
-  fkh10p1: 'fiqh10', fiqh10: 'fiqh10',
-  fkh11p1: 'iman11',
-  fkh12p1: 'fiqh12p1', fiqh12p1: 'fiqh12p1',
-  hdth10p1: 'hadith10', hdth10: 'hadith10', hadith10: 'hadith10',
-  hdth11p1: 'hadith11', hdth11: 'hadith11', hadith11: 'hadith11',
-  hdth12p1: 'hadith12p1', hadith12p1: 'hadith12p1',
-  iman10p1: 'iman10p1',
+  fkh10: 'fiqh10', fkh10p1: 'fiqh10', fiqh10: 'fiqh10',
+  fkh11: 'iman11', fkh11p1: 'iman11',
+  fkh12: 'fiqh12p1', fkh12p1: 'fiqh12p1', fiqh12: 'fiqh12p1',
+  hdth10: 'hadith10', hdth10p1: 'hadith10', hadith10: 'hadith10',
+  hdth11: 'hadith11', hdth11p1: 'hadith11', hadith11: 'hadith11',
+  hdth12: 'hadith12p1', hdth12p1: 'hadith12p1', hadith12: 'hadith12p1',
+  iman10: 'iman10p1', iman10p1: 'iman10p1',
   iman11: 'iman11', iman11p1: 'iman11',
-  iman12p1: 'iman12p1',
+  iman12: 'iman12p1', iman12p1: 'iman12p1',
   islm7p1: 'islamic7p1', islamic7p1: 'islamic7p1',
   islm7p2: 'islamic7p2', islamic7p2: 'islamic7p2',
   islm8p1: 'islamic8p1', islamic8p1: 'islamic8p1',
@@ -264,16 +264,16 @@ export const COURSE_FOLDERS: Record<string, string> = {
   qrn10p1: 'quran10p1', quran10p1: 'quran10p1',
   qrn11p1: 'quran11p1', quran11p1: 'quran11p1',
   qrn12p1: 'quran12p1', quran12p1: 'quran12p1',
-  sra10p1: 'sira10', sira10: 'sira10',
-  sra11p1: 'sira11', sira11: 'sira11',
+  sra10: 'sira10', sra10p1: 'sira10', sira10: 'sira10',
+  sra11: 'sira11', sra11p1: 'sira11', sira11: 'sira11',
   sra11p2: 'sira11p2',
-  sra12p1: 'sira12p1',
+  sra12: 'sira12p1', sra12p1: 'sira12p1',
 
   // Social Studies & History & Geography
-  geo7p1: 'geo7', geo7: 'geo7',
-  geo8p1: 'geo8', geo8: 'geo8',
-  geo9p1: 'geo9p1',
-  geo10p1: 'geo10', geo10: 'geo10',
+  geo7: 'geo7', geo7p1: 'geo7',
+  geo8: 'geo8', geo8p1: 'geo8',
+  geo9: 'geo9p1', geo9p1: 'geo9p1',
+  geo10: 'geo10', geo10p1: 'geo10',
   hst7p1: 'hist7p1', hist7p1: 'hist7p1',
   hst7p2: 'hist7p2', hist7p2: 'hist7p2',
   hst8p1: 'hist8p1', hist8p1: 'hist8p1',
@@ -284,7 +284,7 @@ export const COURSE_FOLDERS: Record<string, string> = {
   soc7p1: 'geo7',
   soc8p1: 'geo8',
   soc9p1: 'geo9p1',
-  soc10p1: 'soc10p1', ysoc10p1: 'soc10p1',
+  soc10: 'soc10p1', soc10p1: 'soc10p1', ysoc10p1: 'soc10p1',
   ne7p0: 'ne7p0',
   ne8p1: 'ne8p1',
   ne9p1: 'ne9p1',
@@ -654,47 +654,59 @@ export function generateHtmlUrl(data: any, customBaseUrl?: string, token?: strin
     return `${base}/${cleanPath}${tokenQuery}`;
   }
 
-  // 2. htmlfolder metadata + lesson_code
-  if (data?.htmlfolder && data?.lesson_code) {
-    const cleanFolder = data.htmlfolder.replace(/^\/+|\/+$/g, '');
-    const cleanLesson = String(data.lesson_code).replace(/^\/+|\/+$/g, '');
-    if (cleanLesson.startsWith(cleanFolder)) {
-      return `${base}/${cleanFolder}/${cleanLesson}.html${tokenQuery}`;
-    }
-    return `${base}/${cleanFolder}/${cleanFolder}_${cleanLesson}.html${tokenQuery}`;
-  }
-
-  // 3. Dynamic clean coordinates fallback
+  // 2. Canonical Coordinates & Folder Resolution
   const subject = (data?.subject_code || data?.course_slug || data?.course || '').toLowerCase().trim();
-  if (subject) {
-    const u = cleanUnitCode(data.unit_code || data.unit_id);
-    const l = cleanLessonCode(data.lesson_code || data.lesson_id);
-    const uNum = u.replace(/\D+/g, '') || '1';
-    const lNum = l.replace(/\D+/g, '') || '1';
-    const folder = data.htmlfolder || COURSE_FOLDERS[subject] || COURSE_FOLDERS[data?.course_slug] || subject;
-    
-    // Math courses follow units/unitX/lessonY.html
-    if (folder.startsWith('math') || folder.startsWith('mth')) {
-      return `${base}/${folder}/units/unit${uNum}/lesson${lNum}.html${tokenQuery}`;
-    }
-    return `${base}/${folder}/${folder}_${u}${l}.html${tokenQuery}`;
+  const u = cleanUnitCode(data?.unit_code || data?.unit_id);
+  const l = cleanLessonCode(data?.lesson_code || data?.lesson_id);
+  const uNum = u.replace(/\D+/g, '') || '1';
+  const lNum = l.replace(/\D+/g, '') || '1';
+
+  const rawFolder = data?.htmlfolder || COURSE_FOLDERS[subject] || COURSE_FOLDERS[data?.course_slug] || subject;
+  const folder = (COURSE_FOLDERS[rawFolder] || rawFolder || subject).replace(/^\/+|\/+$/g, '');
+
+  if (!folder) return "";
+
+  // Math courses follow units/unitX/lessonY.html
+  if (folder.startsWith('math') || folder.startsWith('mth')) {
+    return `${base}/${folder}/units/unit${uNum}/lesson${lNum}.html${tokenQuery}`;
   }
 
-  return "";
+  // If raw lesson code is already a complete filename prefixed by folder (e.g. nahw10p1_u1l1)
+  const rawLesson = String(data?.lesson_code || '').trim();
+  if (rawLesson && rawLesson.startsWith(folder) && (rawLesson.includes('u') || rawLesson.includes('l'))) {
+    return `${base}/${folder}/${rawLesson}.html${tokenQuery}`;
+  }
+
+  // Standard interactive HTML lessons: {folder}/{folder}_u{X}l{Y}.html
+  return `${base}/${folder}/${folder}_${u}${l}.html${tokenQuery}`;
 }
 
 // Generate URL for Cloudflare Pages HTML Lesson Viewer (Public & Clean)
 export function generateCloudflareHtmlViewerUrl(data: any, customPagesUrl?: string, token?: string): string {
   const base = (customPagesUrl || CLOUDFLARE_PAGES_BASE).replace(/\/$/, '');
-  if (!data?.subject_code) return '';
+  const subject = (data?.subject_code || data?.course_slug || data?.course || '').toLowerCase().trim();
+  if (!subject) return '';
   const unit = cleanUnitCode(data.unit_code || data.unit_id);
   const lesson = cleanLessonCode(data.lesson_code || data.lesson_id);
-  const folder = data.htmlfolder || COURSE_FOLDERS[data.subject_code] || data.subject_code;
-  const fileParam = data.lesson_html || (folder ? `${folder}/${folder}_${unit}${lesson}.html` : undefined);
-  const fileQuery = fileParam ? `&file=${encodeURIComponent(fileParam)}` : '';
+  const uNum = unit.replace(/\D+/g, '') || '1';
+  const lNum = lesson.replace(/\D+/g, '') || '1';
+
+  const rawFolder = data?.htmlfolder || COURSE_FOLDERS[subject] || COURSE_FOLDERS[data?.course_slug] || subject;
+  const folder = (COURSE_FOLDERS[rawFolder] || rawFolder || subject).replace(/^\/+|\/+$/g, '');
+
+  let fileParam = data?.lesson_html;
+  if (!fileParam && folder) {
+    if (folder.startsWith('math') || folder.startsWith('mth')) {
+      fileParam = `${folder}/units/unit${uNum}/lesson${lNum}.html`;
+    } else {
+      fileParam = `${folder}/${folder}_${unit}${lesson}.html`;
+    }
+  }
+
+  const fileQuery = fileParam ? `&file=${encodeURIComponent(String(fileParam).replace(/\\/g, '/').replace(/^\/?(courses\/|course\/)/i, ''))}` : '';
   const folderQuery = folder ? `&folder=${encodeURIComponent(folder)}` : '';
   const tokenQuery = token ? `&token=${encodeURIComponent(token)}` : '';
-  return `${base}/html?subject=${encodeURIComponent(data.subject_code)}&unit=${encodeURIComponent(unit)}&lesson=${encodeURIComponent(lesson)}${folderQuery}${fileQuery}${tokenQuery}`;
+  return `${base}/html?subject=${encodeURIComponent(subject)}&unit=${encodeURIComponent(unit)}&lesson=${encodeURIComponent(lesson)}${folderQuery}${fileQuery}${tokenQuery}`;
 }
 
 // Generate URL for Classroom Data

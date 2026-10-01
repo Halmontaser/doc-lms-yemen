@@ -51,7 +51,7 @@ export function HtmlViewer({
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const s = data?.subject_code;
+  const s = data?.subject_code || data?.course_slug || data?.course;
   const u = cleanUnitCode(data?.unit_code || data?.unit_id);
   const l = cleanLessonCode(data?.lesson_code || data?.lesson_id);
   const folder = data?.htmlfolder || (s ? COURSE_FOLDERS[s] : undefined) || s;
