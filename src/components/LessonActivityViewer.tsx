@@ -22,6 +22,8 @@ import { LMSQuizEmbed } from './LMSQuizEmbed';
 import { useLessonPlanAssets } from '../hooks/useLessonPlanAssets';
 import { TeacherLessonActionBar } from './TeacherDashboard/TeacherLessonActionBar';
 import { TeacherLessonPlanModal } from './TeacherDashboard/TeacherLessonPlanModal';
+import { PrintableLessonPlan } from './TeacherDashboard/PrintableLessonPlan';
+import type { LessonPlan } from '../services/teacherService';
 import { cleanUnitCode, cleanLessonCode, COURSE_FOLDERS, resolveValidHtmlUrl, generateHtmlUrl, R2_HTML_BASE } from '../lib/utils';
 
 export interface LessonActivityData {
@@ -110,6 +112,21 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
   } = useLessonPlanAssets(data);
 
   const [isTeacherPlanModalOpen, setIsTeacherPlanModalOpen] = useState(false);
+  const [selectedPlanForPrint, setSelectedPlanForPrint] = useState<LessonPlan | null>(null);
+
+  const handlePrintLessonPlan = useCallback((planToPrint?: LessonPlan) => {
+    const target = planToPrint || plan;
+    if (!target) return;
+    setSelectedPlanForPrint(target);
+    document.body.classList.add('printing-moe-plan');
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove('printing-moe-plan');
+        setSelectedPlanForPrint(null);
+      }, 1000);
+    }, 350);
+  }, [plan]);
 
   useEffect(() => {
     setIsLoaded(true);
@@ -467,7 +484,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
             isMaster={isMaster}
             customCounts={customCounts}
             onOpenModal={() => setIsTeacherPlanModalOpen(true)}
-            onPrint={() => setIsTeacherPlanModalOpen(true)}
+            onPrint={() => handlePrintLessonPlan(plan)}
           />
         )}
 
@@ -656,10 +673,14 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
           isOpen={isTeacherPlanModalOpen}
           onClose={() => setIsTeacherPlanModalOpen(false)}
           onSave={saveCustomPlan}
-          onPrint={() => {
-            setTimeout(() => window.print(), 300);
-          }}
+          onPrint={handlePrintLessonPlan}
         />
+      )}
+
+      {/* Official MoE Lesson Plan Print Portal */}
+      {selectedPlanForPrint && typeof document !== 'undefined' && createPortal(
+        <PrintableLessonPlan plan={selectedPlanForPrint} />,
+        document.body
       )}
     </div>
   );
