@@ -586,20 +586,6 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
         </div>
       </div>
 
-      {/* Mobile Floating Action Button (FAB) for Instant Notes/Discussion Access */}
-      <button
-        onClick={() => setIsNotesSidebarOpen(true)}
-        className="sm:hidden fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-4 z-40 flex items-center gap-2 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 text-white px-3.5 py-2.5 rounded-full shadow-2xl shadow-emerald-950/90 border border-emerald-400/40 ring-2 ring-emerald-500/20 active:scale-90 transition-all backdrop-blur-md"
-        title="النقاشات والملاحظات"
-      >
-        <span className="relative flex h-2 w-2">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
-        </span>
-        <MessageSquare size={16} />
-        <span className="text-xs font-black">النقاشات</span>
-      </button>
-
       {/* Full-screen Dialogue / Modal for Activity viewing */}
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
@@ -655,20 +641,6 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                 <div className="flex-1 overflow-y-auto custom-scrollbar bg-slate-950 p-0 relative">
                   {renderActivityContent()}
                 </div>
-
-                {/* Mobile Floating Action Button inside Modal for Instant Discussion Access without reaching top */}
-                <button
-                  onClick={() => setIsNotesSidebarOpen(true)}
-                  className="sm:hidden fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-4 z-40 flex items-center gap-2 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 text-white px-3.5 py-2.5 rounded-full shadow-2xl shadow-emerald-950/90 border border-emerald-400/40 ring-2 ring-emerald-500/20 active:scale-90 transition-all backdrop-blur-md"
-                  title="النقاشات والملاحظات"
-                >
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
-                  </span>
-                  <MessageSquare size={16} />
-                  <span className="text-xs font-black">النقاشات</span>
-                </button>
               </motion.div>
             </div>
           )}
