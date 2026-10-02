@@ -7,8 +7,6 @@ import fs from 'fs';
 import fsPromises from 'fs/promises';
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
-import { registerSchoolAdminRoutes } from './_lib/school_admin_router';
-import { registerSuperAdminRoutes } from './_lib/super_admin_router';
 
 dotenv.config();
 
