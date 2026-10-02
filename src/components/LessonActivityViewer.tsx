@@ -677,11 +677,8 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
         />
       )}
 
-      {/* Official MoE Lesson Plan Print Portal */}
-      {selectedPlanForPrint && typeof document !== 'undefined' && createPortal(
-        <PrintableLessonPlan plan={selectedPlanForPrint} />,
-        document.body
-      )}
+      {/* Official MoE Lesson Plan Printable Sheet */}
+      <PrintableLessonPlan plan={selectedPlanForPrint} />
     </div>
   );
 }

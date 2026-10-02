@@ -282,10 +282,21 @@ export const TeacherLessonPlanModal: React.FC<TeacherLessonPlanModalProps> = ({
               </p>
             </div>
           </div>
-
           <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={() => onPrint(plan)}
+              onClick={() => onPrint({
+                ...plan,
+                title,
+                subject,
+                grade,
+                duration_minutes: duration,
+                learning_objectives: objectives,
+                teaching_strategies: strategies,
+                teaching_aids: aids,
+                lesson_flow: { intro, activities, summary },
+                evaluation,
+                homework
+              })}
               className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-white/10 flex items-center gap-1.5 transition-all shadow-md cursor-pointer"
               title="طباعة دفتر التحضير الرسمي A4"
             >
