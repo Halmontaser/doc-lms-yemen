@@ -10,6 +10,7 @@ import {
   FileText, Flame, Filter, ChevronDown, Users
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useAppContext } from '../context/AppContext';
 import { StudyParty } from './StudyParty';
 import { useFeature } from '../features';
 import { 
@@ -245,6 +246,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
   getLessonMastery = () => 0,
 }) => {
   const { progress: authProgress } = useAuth();
+  const { activeAcademicYear, isArchiveView } = useAppContext();
   const [activeTab, setActiveTab] = useState<OverviewTab>('units');
   const [expandedUnitIdxs, setExpandedUnitIdxs] = useState<Set<number>>(() => new Set([0]));
   const [downloadProgress, setDownloadProgress] = useState<Record<string, UnitDownloadProgress>>({});
@@ -678,7 +680,16 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
 
   return (
     <div className="h-full min-h-screen overflow-y-auto bg-slate-950 text-slate-100 flex flex-col" dir="rtl">
-      
+
+      {/* Archive-year notice — only when browsing a non-active year */}
+      {isArchiveView && (
+        <div className="flex items-center justify-center gap-2 bg-violet-500/15 border-b border-violet-400/30 px-3 py-1.5">
+          <span className="text-[10px] sm:text-xs font-bold text-violet-200">
+            نسخة أرشيفية — {activeAcademicYear}
+          </span>
+        </div>
+      )}
+
       {/* ═══ Header Bar ═══ */}
       <header className="sticky top-0 z-30 bg-slate-900/80 backdrop-blur-xl border-b border-white/5 px-4 sm:px-6 py-3">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
@@ -1148,7 +1159,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                   </p>
                   <button
                     onClick={async () => {
-                      await clearCourseStructureCache(courseData.slug || courseData.id);
+                      await clearCourseStructureCache(courseData.slug || courseData.id, activeAcademicYear);
                       window.location.reload();
                     }}
                     className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs inline-flex items-center gap-2 shadow-lg shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"

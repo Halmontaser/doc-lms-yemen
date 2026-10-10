@@ -11,6 +11,16 @@ import { registerSocialHubRoutes } from './src/features/social-hub/server/router
 import { registerSubscriptionAndParentRoutes } from './api/_lib/subscriptions_and_parent_router';
 import { registerSchoolAdminRoutes } from './api/_lib/school_admin_router';
 import { registerSuperAdminRoutes } from './api/_lib/super_admin_router';
+import {
+  resolveAcademicYear,
+  resolveYearContext,
+  parseYearParam,
+  resolveCourseForYear,
+  listAvailableYears,
+  listCourseVersions,
+  invalidateActiveYearCache,
+  DEFAULT_ACADEMIC_YEAR,
+} from './src/lib/academicYear';
 
 dotenv.config();
 
@@ -2526,32 +2536,73 @@ async function startServer() {
   app.get("/api/course-v2/:slug/structure", async (req, res) => {
     const { slug } = req.params;
     try {
-      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
-      let query = supabaseAdmin.from('courses').select('id, title, subject, slug, is_global, img_url, metadata');
-      if (isUUID) query = query.or(`slug.eq.${slug},id.eq.${slug}`);
-      else query = query.eq('slug', slug);
+      // ── Academic-year versioning ──────────────────────────────────────────
+      // Resolve which year's version of this course to serve. Fails open: when
+      // the versioning tables are absent this returns DEFAULT_ACADEMIC_YEAR and
+      // every query below behaves exactly as it did before versioning existed.
+      const { year: academicYear, explicit: yearExplicit } = await resolveYearContext(req, supabaseAdmin);
 
-      let { data: course } = await query.limit(1).maybeSingle();
+      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
+
+      // 1) Year-scoped resolution through course_year_map (falls back to slug).
+      const resolved = isUUID ? null : await resolveCourseForYear(supabaseAdmin, slug, academicYear);
+
+      let course: any = resolved?.course || null;
       if (!course) {
-        const scQuery = isUUID
-          ? supabaseAdmin.from('sub_courses').select('course_id').or(`slug.eq.${slug},id.eq.${slug}`)
-          : supabaseAdmin.from('sub_courses').select('course_id').eq('slug', slug);
-        const { data: sc } = await scQuery.limit(1).maybeSingle();
+        // Legacy / UUID path (unchanged behaviour).
+        let query = supabaseAdmin.from('courses').select('id, title, subject, slug, is_global, img_url, metadata');
+        if (isUUID) query = query.or(`slug.eq.${slug},id.eq.${slug}`);
+        else query = query.eq('slug', slug);
+        const { data } = await query.limit(1).maybeSingle();
+        course = data || null;
+      }
+
+      // Resolve a subcourse slug/id to its parent course, year-scoped.
+      if (!course && !isUUID) {
+        const { data: sc } = await supabaseAdmin
+          .from('sub_courses').select('course_id').eq('slug', slug).limit(1).maybeSingle();
         if (sc) {
-          const { data: pc } = await supabaseAdmin.from('courses').select('id, title, subject, slug, is_global, img_url, metadata').eq('id', sc.course_id).limit(1).maybeSingle();
-          course = pc;
+          const { data: pc } = await supabaseAdmin
+            .from('courses').select('id, title, subject, slug, is_global, img_url, metadata')
+            .eq('id', sc.course_id).limit(1).maybeSingle();
+          course = pc || null;
         }
       }
       if (!course) return res.status(404).json({ error: "Course not found" });
 
       const masterCode = course.metadata?.parent_subject_code || course.metadata?.subject_code || course.slug;
+
+      // 2) Sibling courses of this master subject, restricted to the same year.
+      //    Only the ORIGIN-year column can be filtered in SQL directly; the
+      //    authoritative year set comes from course_year_map, so fetch the year's
+      //    course ids and intersect.
+      let yearCourseIds: string[] | null = null;
+      try {
+        const { data: yearRows, error: yearErr } = await supabaseAdmin
+          .from('course_year_map')
+          .select('course_id')
+          .eq('year_id', academicYear)
+          .eq('is_current', true)
+          .neq('status', 'withdrawn');
+        if (!yearErr && Array.isArray(yearRows) && yearRows.length > 0) {
+          yearCourseIds = yearRows.map((r: any) => r.course_id).filter(Boolean);
+        }
+      } catch {
+        // Pre-migration → no year filtering (fail open).
+      }
+
       const { data: relatedCourses } = await supabaseAdmin
         .from('courses')
         .select('id, title, subject, slug, is_global, img_url, metadata')
         .or(`slug.eq.${masterCode},metadata->>parent_subject_code.eq.${masterCode}`)
         .order('slug');
 
-      const coursesList = (relatedCourses && relatedCourses.length > 0) ? relatedCourses : [course];
+      let coursesList = (relatedCourses && relatedCourses.length > 0) ? relatedCourses : [course];
+      if (yearCourseIds) {
+        const allowed = new Set([...yearCourseIds, course.id]);
+        const filtered = coursesList.filter(rc => allowed.has(rc.id));
+        coursesList = filtered.length > 0 ? filtered : [course];
+      }
       const courseIds = coursesList.map(rc => rc.id);
 
       const { data: allMods } = await supabaseAdmin
@@ -2572,6 +2623,7 @@ async function startServer() {
           subject: rc.subject || course.subject,
           subject_code: rc.metadata?.subject_code || rc.slug,
           metadata: rc.metadata,
+          academic_year: (rc as any).academic_year ?? academicYear,
           units: (mods || []).sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0)).map((m: any) => ({
             id: m.id,
             unit_name: m.title || m.metadata?.unit_name || 'الوحدة',
@@ -2595,10 +2647,127 @@ async function startServer() {
       res.json({
         success: true,
         course,
+        // ── Versioning metadata consumed by the client ──
+        academic_year: academicYear,
+        year_explicit: yearExplicit,
         sub_courses: scs.map(sc => ({ id: sc.id, filename: sc.filename, slug: sc.slug, title: sc.title, subject: sc.subject, subject_code: sc.subject_code })),
         units: scs[0]?.units || [],
         raw_subcourses: scs
       });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // Academic-Year Versioning API
+  // ══════════════════════════════════════════════════════════════════════════
+
+  // List every year + which one is active (drives the year selector).
+  app.get('/api/academic-years', async (req, res) => {
+    try {
+      const years = await listAvailableYears(supabaseAdmin);
+      const active = await resolveAcademicYear(req, supabaseAdmin);
+      res.json({ success: true, active_year: active, years });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // All versions of one logical course across years (version switcher).
+  app.get('/api/course-v2/:slug/years', async (req, res) => {
+    try {
+      const versions = await listCourseVersions(supabaseAdmin, req.params.slug);
+      if (versions.length > 0) {
+        return res.json({ success: true, slug: req.params.slug, versions, source: 'course_year_map' });
+      }
+      // Fallback (pre-migration): the single row we know about.
+      const { data: course } = await supabaseAdmin
+        .from('courses').select('id, title, slug, academic_year').eq('slug', req.params.slug).limit(1).maybeSingle();
+      res.json({
+        success: true,
+        slug: req.params.slug,
+        versions: course
+          ? [{ year_id: course.academic_year ?? DEFAULT_ACADEMIC_YEAR, course_id: course.id, course_title: course.title, is_fork: false }]
+          : [],
+        source: 'legacy_slug',
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Create a year (super_admin / school_admin).
+  app.post('/api/academic-years', authenticateUser, async (req: any, res: any) => {
+    try {
+      const year = Number(req.body?.year ?? req.body?.id);
+      if (!Number.isFinite(year) || year < 1900 || year > 2999) {
+        return res.status(400).json({ error: 'Invalid year' });
+      }
+      const { error } = await supabaseAdmin.rpc('create_academic_year', {
+        p_year: year,
+        p_label_ar: req.body?.label_ar ?? `العام الدراسي ${year}`,
+        p_starts_on: req.body?.starts_on ?? null,
+        p_ends_on: req.body?.ends_on ?? null,
+      });
+      if (error) throw error;
+      res.json({ success: true, year });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Activate a year — "latest version becomes the active one".
+  app.post('/api/academic-years/:year/activate', authenticateUser, async (req: any, res: any) => {
+    try {
+      const year = Number(req.params.year);
+      if (!Number.isFinite(year)) return res.status(400).json({ error: 'Invalid year' });
+      const { error } = await supabaseAdmin.rpc('activate_academic_year', { p_year: year });
+      if (error) throw error;
+      invalidateActiveYearCache();
+      res.json({ success: true, active_year: year });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Seed a new year by REUSING the previous year's courses (no copies).
+  app.post('/api/academic-years/rollover', authenticateUser, async (req: any, res: any) => {
+    try {
+      const from = Number(req.body?.from);
+      const to = Number(req.body?.to);
+      if (!Number.isFinite(from) || !Number.isFinite(to)) {
+        return res.status(400).json({ error: 'from and to years are required' });
+      }
+      const { data, error } = await supabaseAdmin.rpc('rollover_academic_year', {
+        p_from_year: from,
+        p_to_year: to,
+        p_only_slugs: req.body?.only_slugs ?? null,
+        p_activate: req.body?.activate !== false,
+      });
+      if (error) throw error;
+      invalidateActiveYearCache();
+      res.json({ success: true, from, to, mapped_courses: data });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Create a NEW version of one course for a year (changed curriculum only).
+  app.post('/api/course-v2/:slug/fork', authenticateUser, async (req: any, res: any) => {
+    try {
+      const { slug } = req.params;
+      const year = Number(req.body?.year);
+      if (!Number.isFinite(year)) return res.status(400).json({ error: 'year is required' });
+      const { data, error } = await supabaseAdmin.rpc('fork_course_for_year', {
+        p_slug: slug,
+        p_target_year: year,
+        p_new_version: req.body?.version ?? null,
+        p_future_years: req.body?.future_years === true,
+        p_created_by: req.user?.id ?? null,
+      });
+      if (error) throw error;
+      res.json({ success: true, slug, year, new_course_id: data, status: 'draft' });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
@@ -2616,6 +2785,26 @@ async function startServer() {
       const { data: lesson, error } = await query.maybeSingle();
       if (error || !lesson) {
         return res.status(404).json({ error: "Lesson not found" });
+      }
+
+      // ── Academic-year guard ───────────────────────────────────────────────
+      // A lesson id belongs to exactly one year's version. Surface the year so
+      // the client can detect an archived lesson and badge it as read-only,
+      // without ever blocking a legitimate deep link.
+      let lessonAcademicYear: number | null = null;
+      try {
+        const { data: yearRow } = await supabaseAdmin
+          .from('lessons').select('academic_year').eq('id', lesson.id).maybeSingle();
+        lessonAcademicYear = yearRow?.academic_year ?? lesson.academic_year ?? null;
+      } catch {
+        lessonAcademicYear = (lesson as any).academic_year ?? null;
+      }
+      const requestedYear = parseYearParam(req);
+      const yearToServe = lessonAcademicYear ?? requestedYear;
+      if (requestedYear !== null && lessonAcademicYear !== null && requestedYear !== lessonAcademicYear) {
+        // Explicit year mismatch: the referenced lesson belongs to another year.
+        // Serving it is still correct (ids are unambiguous) but flag the drift.
+        console.warn(`[course-v2] lesson ${lesson.id} belongs to year ${lessonAcademicYear}, requested ${requestedYear}`);
       }
 
       const rawLessonCode = (lesson.slug || '').split('_').pop() || '';
@@ -2681,6 +2870,10 @@ async function startServer() {
           generated_video: ad.generated_video || meta.generated_video || null,
           slides: ad.slides || meta.slides || [],
           challenges: ad.challenges || meta.challenges || [],
+          // Academic-year versioning metadata (spread before `...meta` so an
+          // existing metadata.academic_year, if any, still wins).
+          academic_year: lessonAcademicYear,
+          year_to_serve: yearToServe,
           ...meta
         }
       });

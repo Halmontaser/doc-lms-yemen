@@ -1,14 +1,30 @@
 /**
  * High-Speed Persistent Cache for Course Structures & Lesson Activities.
  * Uses Memory Cache -> CacheStorage (Service Worker compatible) -> LocalStorage fallback.
- * Guarantees zero-downtime and 0ms instant re-renders once downloaded.
+ * Guarantees zero-downtime and 0ms instant re-renders.
+ *
+ * ACADEMIC-YEAR VERSIONING
+ * Every key is namespaced by academic year. Without this, a structure fetched for
+ * 2027 could be served while browsing 2026 (or vice versa). The cache names were
+ * bumped to v4 so older un-namespaced entries are abandoned automatically.
  */
 
 import type { CourseStructureData, LessonActivityData } from '../services/courseApi';
 
-const STRUCTURE_CACHE_NAME = 'lms-course-structures-v3';
-const LESSON_CACHE_NAME = 'lms-lesson-activities-v3';
+const STRUCTURE_CACHE_NAME = 'lms-course-structures-v4';
+const LESSON_CACHE_NAME = 'lms-lesson-activities-v4';
 const CACHE_EXPIRY_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
+
+/** Namespace a cache key by academic year. `year` may be undefined (legacy). */
+function yearScopedKey(id: string, academicYear?: number | null): string {
+  return `${academicYear ?? 'na'}:${id}`;
+}
+
+/** True when a raw key belongs to the given year namespace (or to any when omitted). */
+function keyMatchesYear(key: string, academicYear?: number | null): boolean {
+  if (academicYear === undefined || academicYear === null) return true;
+  return key.startsWith(`${academicYear}:`);
+}
 
 // In-Memory Tiers
 const memoryStructureCache = new Map<string, { data: CourseStructureData; timestamp: number }>();
@@ -23,8 +39,11 @@ function hasCacheStorage(): boolean {
 // COURSE STRUCTURE CACHING
 // ══════════════════════════════════════════════════════════════
 
-export async function getCachedCourseStructure(courseSlug: string): Promise<CourseStructureData | null> {
-  const normalizedKey = courseSlug.trim().toLowerCase();
+export async function getCachedCourseStructure(
+  courseSlug: string,
+  academicYear?: number | null
+): Promise<CourseStructureData | null> {
+  const normalizedKey = yearScopedKey(courseSlug.trim().toLowerCase(), academicYear);
 
   // Tier 1: In-Memory (0ms)
   const mem = memoryStructureCache.get(normalizedKey);
@@ -62,9 +81,13 @@ export async function getCachedCourseStructure(courseSlug: string): Promise<Cour
   return null;
 }
 
-export async function setCachedCourseStructure(courseSlug: string, data: CourseStructureData): Promise<void> {
+export async function setCachedCourseStructure(
+  courseSlug: string,
+  data: CourseStructureData,
+  academicYear?: number | null
+): Promise<void> {
   if (!courseSlug || !data) return;
-  const normalizedKey = courseSlug.trim().toLowerCase();
+  const normalizedKey = yearScopedKey(courseSlug.trim().toLowerCase(), academicYear);
   const timestamp = Date.now();
 
   // Save to Memory
@@ -95,9 +118,12 @@ export async function setCachedCourseStructure(courseSlug: string, data: CourseS
   }
 }
 
-export async function clearCourseStructureCache(courseSlug?: string): Promise<void> {
+export async function clearCourseStructureCache(
+  courseSlug?: string,
+  academicYear?: number | null
+): Promise<void> {
   if (courseSlug) {
-    const normalizedKey = courseSlug.trim().toLowerCase();
+    const normalizedKey = yearScopedKey(courseSlug.trim().toLowerCase(), academicYear);
     memoryStructureCache.delete(normalizedKey);
     if (hasCacheStorage()) {
       try {
@@ -110,22 +136,50 @@ export async function clearCourseStructureCache(courseSlug?: string): Promise<vo
         localStorage.removeItem(`course_struct_${normalizedKey}`);
       } catch (_e) {}
     }
-  } else {
-    memoryStructureCache.clear();
+    return;
+  }
+
+  // No slug: clear one year's namespace, or everything when no year is given.
+  if (academicYear !== undefined && academicYear !== null) {
+    const prefix = `${academicYear}:`;
+    for (const k of Array.from(memoryStructureCache.keys())) {
+      if (keyMatchesYear(k, academicYear)) memoryStructureCache.delete(k);
+    }
     if (hasCacheStorage()) {
       try {
-        await caches.delete(STRUCTURE_CACHE_NAME);
+        const cache = await caches.open(STRUCTURE_CACHE_NAME);
+        const reqs = await cache.keys();
+        await Promise.all(
+          reqs
+            .filter(r => decodeURIComponent(r.url).includes(`/${encodeURIComponent(prefix)}`))
+            .map(r => cache.delete(r))
+        );
       } catch (_e) {}
     }
     if (typeof localStorage !== 'undefined') {
       try {
         Object.keys(localStorage).forEach(key => {
-          if (key.startsWith('course_struct_')) {
-            localStorage.removeItem(key);
-          }
+          if (key.startsWith(`course_struct_${prefix}`)) localStorage.removeItem(key);
         });
       } catch (_e) {}
     }
+    return;
+  }
+
+  memoryStructureCache.clear();
+  if (hasCacheStorage()) {
+    try {
+      await caches.delete(STRUCTURE_CACHE_NAME);
+    } catch (_e) {}
+  }
+  if (typeof localStorage !== 'undefined') {
+    try {
+      Object.keys(localStorage).forEach(key => {
+        if (key.startsWith('course_struct_')) {
+          localStorage.removeItem(key);
+        }
+      });
+    } catch (_e) {}
   }
 }
 
@@ -133,8 +187,11 @@ export async function clearCourseStructureCache(courseSlug?: string): Promise<vo
 // LESSON ACTIVITY DATA CACHING
 // ══════════════════════════════════════════════════════════════
 
-export async function getCachedLessonActivity(lessonId: string): Promise<LessonActivityData | null> {
-  const normalizedKey = lessonId.trim();
+export async function getCachedLessonActivity(
+  lessonId: string,
+  academicYear?: number | null
+): Promise<LessonActivityData | null> {
+  const normalizedKey = yearScopedKey(lessonId.trim(), academicYear);
 
   // Tier 1: In-Memory
   const mem = memoryLessonCache.get(normalizedKey);
@@ -170,9 +227,13 @@ export async function getCachedLessonActivity(lessonId: string): Promise<LessonA
   return null;
 }
 
-export async function setCachedLessonActivity(lessonId: string, data: LessonActivityData): Promise<void> {
+export async function setCachedLessonActivity(
+  lessonId: string,
+  data: LessonActivityData,
+  academicYear?: number | null
+): Promise<void> {
   if (!lessonId || !data) return;
-  const normalizedKey = lessonId.trim();
+  const normalizedKey = yearScopedKey(lessonId.trim(), academicYear);
   const timestamp = Date.now();
 
   // Save to Memory

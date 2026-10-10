@@ -23,3 +23,9 @@ lms-yemen-expo/android/build/
 lms-yemen-expo/.expo/
 expo-lms-yemen/
 .env*.local
+
+# SuperDesign agent state (local design context + credentials)
+.superdesign/
+
+# Local ad-hoc DB probe / debug scripts (not part of the app)
+/scratch/

@@ -24,6 +24,8 @@ interface FilterBarProps {
   filteredCount: number;
   totalCount: number;
   userRole?: string;
+  /** Optional academic-year selector, rendered above the term filter. */
+  yearSelector?: React.ReactNode;
   onClose: () => void;
   onReset: () => void;
 }
@@ -32,7 +34,7 @@ export function FilterBar({
   selectedTerm, selectedStage, selectedGrade, selectedSubject,
   setSelectedTerm, setSelectedStage, setSelectedGrade, setSelectedSubject,
   availableGradesMap, availableSubjectsMap,
-  filteredCount, totalCount, userRole, onClose, onReset
+  filteredCount, totalCount, userRole, yearSelector, onClose, onReset
 }: FilterBarProps) {
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4" dir="rtl">
@@ -64,6 +66,9 @@ export function FilterBar({
 
         {/* Scrollable body */}
         <div className="p-4 sm:p-6 overflow-y-auto flex-1 custom-scrollbar space-y-5 sm:space-y-6">
+
+          {/* 0. Academic year (only when more than one year is published) */}
+          {yearSelector}
 
           {/* 1. Term */}
           <div>

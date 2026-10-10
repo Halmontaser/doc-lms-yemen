@@ -1,0 +1,83 @@
+# LMS Yemen Issue Tracking & Resolutions
+
+## 1. Course Listing & Filters [FIXED & VERIFIED]
+- [x] **Filter Courses:** Fixed stage vs. grade contradiction where selecting a stage when `selectedGrade` was set caused all courses to disappear.
+- [x] **Misassigned to Grade 1:** Cleaned up 153 empty duplicate courses in Supabase that shadowed populated courses; corrected corrupted rows in `courses_data.csv`; added automatic grade/part inference in `courses-cache.ts` and `CourseListV2.tsx` to prevent any course from defaulting to Grade 1 when its slug clearly indicates grades 2–12.
+
+## 2. Course Structure Missing for Specific Courses [FIXED & VERIFIED]
+- [x] **Courses Verified (17/17):** `qrn12p1`, `math12p1`, `qrn11p1`, `phy11p1`, `bio11p1`, `nahw10p2`, `chm10p1`, `bio10p1`, `geo10p1`, `sci9p2`, `qrn9p2`, `geo9p1`, `ar8p2`, `ar8p1`, `qrn7p1`, `math7p1`, `ar7p1`.
+- [x] **Aliasing Support:** Handled legacy slugs (e.g. `nahw10p2` -> `nhw10p2`, `qrn9p2` -> `qrn9p1`).
+- [x] **Subcourse Unit Resolution:** Server and client now search across all subcourses to return the populated units rather than empty initial subcourses.
+- [x] **Seeded Missing Units/Lessons:** Course `math7p1` seeded with 7 units and 51 lessons in Supabase.
+
+## 3. Course Names & Scientific vs. Art Section Differentiation [FIXED & VERIFIED]
+- [x] **Mathematics Scientific Section:** `math11p1`, `math11p2`, `math12p1` are accurately named `الرياضيات (القسم العلمي)` with subject `الرياضيات (علمي)`.
+- [x] **Mathematics Art / Literary Section:** `mathl11p1`, `mathl12p1` are accurately named `الرياضيات (القسم الأدبي)` with subject `الرياضيات (أدبي)`.
+- [x] **Grades 1–10 Mathematics:** Preserved as general `الرياضيات` without scientific/art differentiation.
+- [x] **Arabic Names for Placeholder Slugs:** Courses like `qrn4p1`, `qrn1p1`, `qrn3p1` display as `القرآن الكريم`, `math4p1`/`math7p1` as `الرياضيات`, `eng10p1`–`eng9p1` as `اللغة الإنجليزية`, `islm4p1`/`islm7p1` as `التربية الإسلامية`, `sci6p1`/`sci6p2`/`sci7p1` as `العلوم`, and `hst11p2` as `تاريخ`.
+- [x] **Filter Integration:** Filtering by `الرياضيات` includes both scientific and literary math while displaying distinct badges. Added `اللغة الإنجليزية` to `subjectCategories`.
+
+## 4. Navigation [FIXED & VERIFIED]
+- [x] **CourseViewerV2 -> CourseOverview:** Clicking the back button (top nav bar, sidebar back chevron, or browser back button) navigates directly back to `/courses-v2/:courseSlug` (`CourseOverview`) without trapping the user inside lesson sub-routes.
+
+## 5. Master Courses (Virtual Composite Courses) & Content Alignment [FIXED & VERIFIED]
+- [x] **Virtual Master Courses Created:**
+  - **Social Studies (`soc7-9px`):** Created `soc7p1`, `soc7p2`, `soc8p1`, `soc8p2`, `soc9p1`, `soc9p2` in Supabase as virtual master courses combining Geography, History, and National Education (`ne`). Reset `is_master: false` on child courses (`geo7p1`, `hst7p1`, `ne7p1`, `hst7p2`, etc.) so only the master courses appear in the main course list.
+  - **Arabic Language (`ar10-12`):** Created `ar10p1`, `ar10p2`, `ar11p1`, `ar11p2`, `ar12p1` as master courses containing child courses for Grammar (`nhw`), Literature & Texts (`adb`), and Reading (`rd`).
+  - **Islamic Studies (`islm10-12`):** Created `islm10p1`, `islm10p2`, `islm11p1`, `islm11p2`, `islm12p1` as master courses containing child courses for Quran (`qrn`), Faith (`iman`), Jurisprudence (`fkh`), Prophet's Biography (`sra`), and Hadith (`hdth`).
+- [x] **National Education 7 (`ne7p1`):** Seeded 4 modules and 18 lessons into Supabase mapped to `public/courses/ne7p0/` HTML files. Updated `COURSE_FOLDERS` in `server.ts` to map `ne7p1` and `ne7p0` to `ne7p0`.
+- [x] **Structure API for Master Courses:** Updated `/api/course-v2/:slug/structure` to aggregate all child branches, compute units/lessons counts for each branch, and default to the first populated child branch when the virtual parent container has no direct units.
+- [x] **CourseOverview Master Course Viewer:**
+  - Added dedicated **Master Course Child Branches Bar / Grid** (`فروع ومقررات المنهج الدراسي`) in the "الوحدات والدروس" (Units & Lessons) tab with progress metrics for each child branch.
+  - Added combined aggregate metrics (total branches, combined units, combined lessons, and overall mastery across all branches).
+  - Added empty-state recovery card with cache clearance (`clearCourseStructureCache`) and quick shortcuts to populated branches.
+- [x] **CourseCard & CourseListV2 Badges:** Added a distinct `منهج شامل (فروع)` badge for master courses, and fixed `isChildCourse` so child courses only render within their master container.
+
+## 6. Grade 1 Metadata Corruption Resolution [FIXED & VERIFIED]
+- [x] **Database Clean-up:** Corrected `metadata.grade`, `metadata.part`, and `grade` in Supabase for misassigned courses:
+  - English courses (`eng7p1` through `eng12p1`) corrected to Grades 7, 8, 9, 10, 11, 12.
+  - Mathematics (`math2p2`, `math3p1`, `math3p2`, `math4p1`) corrected to Grades 2, 3, 4.
+  - Arabic (`arabic5p1`) corrected to Grade 5.
+  - Islamic Studies & Quran (`qrn4p1`, `islm4p1`) corrected to Grade 4.
+  - History (`hst11p2`) corrected to Grade 11.
+- [x] **Safeguard in Client & CSV Cache:** Updated `CourseListV2.tsx` and `courses-cache.ts` so `fallbackGrade` derived from the slug (e.g. `eng11p1` -> 11) strictly overrides any dirty `grade = 1` metadata. Regenerated `public/courses_data.csv` with 169 accurate rows. Filtering by Grade 1 now strictly displays only authentic Grade 1 subjects. 
+
+
+## for teacher branch 
+- for quiz studio you need to assign the unit and and lesson connect to this test
+- i need to show preview for test , the exam should not added to 
+- fix and develop the exam studio suitable for mobile and pc and test preview
+- on lesson viwer you need to show on mobile on the teacher role , view as teacher and view as studnet
+on print of test plan ,
+- i need to create quizstudio feature of multiselect with hairachy for  lessons and units similar this will be
+  in the modal called course range selecter  DONE
+- genarate lessons plan in bulk should not show for the teacher instead just for superadmin  
+- on lesson plan generate dialoge should link the lesson whether the lesson plan in context on lesson activity view  as dropdown or on teacher dashbarod
+- you need to differntiate between the my profile and promation profile so the data should be update form on edit will update the public pages and so on 
+- on lesson activity i need to create view on the teacher mode as attractive which allow to view and combine and custimize the lesson it should be the functional and handy and attractive , in teacher role can view the student role but the stuent should not view the teacher mode , it should be render 
+
+-
+
+
+- homework assignment to add to platform and show on the view
+- create printed exam for studnet with contnet off month end of the term end of year to etc 
+- generate the questions for all lessons  
+
+## enhence the ui for teacher leasson views 
+
+## i need to crete api and update the question answer for quiz in the teacher views and store the data in table 
+
+# make the course structure and material support versions based on years so the teacher and course should be attached to years and lastest verson will be the active . IMPORTANT 
+- [x] **Design + implementation complete (code written, NOT yet applied to the database).** Branch: `feat/academic-year-versioning`.
+  - Model (product decision): **hybrid reuse** — a *changed* course gets a new forked version for the target year; an *unchanged* course keeps its single row and is merely **linked** to the new year (no duplication) via `course_year_map`.
+  - Year key format: numeric (`2026`, `2027`). Student progress is **fresh each year**. Archives: teachers read-only, students only years they were enrolled in.
+  - Migration: `supabase/migrations/20261008000000_academic_year_versioning.sql` (`academic_years`, `course_year_map`, `academic_year` columns, `(slug, academic_year)` uniqueness, `fork_course_for_year` / `rollover_academic_year` / `resolve_course_for_year`).
+  - CLI: `scripts/academic-years.ts` → `migrate | status | backfill | rollover | fork | activate | verify`.
+  - Server: year-aware `/api/course-v2/:slug/structure` + `/lessons/:id`, new `/api/academic-years*` routes — mirrored in **both** `server.ts` and `api/index.ts` (Vercel).
+  - Client: year-namespaced caches (`courseStorageCache` v4), `AppContext.activeAcademicYear`, year selector + archive badge in `CourseListV2` / `FilterBar` / `CourseViewerV2` / `CourseOverview`.
+  - Docs: `docs/ACADEMIC_YEAR_CONTRACT.md` (frozen interface), `docs/ACADEMIC_YEAR_VERSIONING_PLAN.md`.
+  - Remaining: run `npx tsx scripts/academic-years.ts migrate` + `backfill --year 2026` **locally**, then verify; and run `npm run build` / `npm run test` on a machine without the sandbox `spawn EPERM` restriction.
+
+# i need to create user for supervisor which request the the modification for activiity or lesson this allow to authority to ask for review and modify the the content this , create announcement , 
+## create vedios list  of educational channal which can run make it under construction which is similar to youtube vedio 
+

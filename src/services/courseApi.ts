@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import type { LessonActivityData } from '../components/LessonActivityViewer';
+import { isHtmlDisabled, isHtmlEnabled } from '../lib/utils';
 export type { LessonActivityData };
 
 export interface LessonStructureSummary {
@@ -40,6 +41,8 @@ export interface CourseStructureData {
   subject_code: string;
   slug: string;
   metadata: any;
+  /** Academic year this structure was served for (added by the year-aware API). */
+  academic_year?: number;
   sub_courses: Array<{ filename: string; subject: string; subject_code: string; id?: string; slug?: string }>;
   units: UnitStructureSummary[];
   raw_subcourses: SubcourseStructureSummary[];
@@ -60,10 +63,18 @@ export const lessonCache = new Map<string, LessonActivityData>();
  * Loads only course metadata, subcourses, units, and lightweight lesson summaries.
  * Avoids pulling heavy activity_data / questions / multimedia upfront.
  * Uses High-Speed Persistent Cache (Memory -> CacheStorage -> LocalStorage) for instant re-renders.
+ *
+ * @param courseSlug   course slug (or id)
+ * @param academicYear optional year pin (`?year=`). Omitted → the server serves the
+ *                     active year and the cache falls back to its legacy namespace,
+ *                     so existing callers behave exactly as before.
  */
-export async function fetchCourseStructure(courseSlug: string): Promise<CourseStructureData> {
+export async function fetchCourseStructure(
+  courseSlug: string,
+  academicYear?: number
+): Promise<CourseStructureData> {
   // Check persistent cache first (instant 0ms response if visited previously)
-  const cached = await getCachedCourseStructure(courseSlug);
+  const cached = await getCachedCourseStructure(courseSlug, academicYear);
   if (cached) {
     return cached;
   }
@@ -71,7 +82,8 @@ export async function fetchCourseStructure(courseSlug: string): Promise<CourseSt
   // 1. Try serverless backend API first (/api/course-v2/:slug/structure)
   try {
     if (typeof window !== 'undefined') {
-      const res = await fetch(`/api/course-v2/${encodeURIComponent(courseSlug)}/structure`);
+      const qs = academicYear !== undefined && academicYear !== null ? `?year=${academicYear}` : '';
+      const res = await fetch(`/api/course-v2/${encodeURIComponent(courseSlug)}/structure${qs}`);
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.course) {
@@ -82,15 +94,16 @@ export async function fetchCourseStructure(courseSlug: string): Promise<CourseSt
             subject_code: json.course.metadata?.subject_code || json.course.slug,
             slug: json.course.slug,
             metadata: json.course.metadata,
+            academic_year: json.academic_year ?? academicYear,
             sub_courses: json.sub_courses || [],
             units: json.units || [],
             raw_subcourses: json.raw_subcourses || []
           };
-          setCachedCourseStructure(courseSlug, structData);
+          setCachedCourseStructure(courseSlug, structData, academicYear);
           for (const sc of structData.sub_courses || []) {
             const scSlug = sc.slug || sc.filename;
             if (scSlug && scSlug !== courseSlug) {
-              setCachedCourseStructure(scSlug, structData);
+              setCachedCourseStructure(scSlug, structData, academicYear);
             }
           }
           return structData;
@@ -222,16 +235,17 @@ export async function fetchCourseStructure(courseSlug: string): Promise<CourseSt
     subject_code: legacySubjectCode,
     slug: c.slug,
     metadata: c.metadata,
+    academic_year: academicYear,
     sub_courses: formattedSubcourses,
     units: units,
     raw_subcourses: scs
   };
 
-  setCachedCourseStructure(courseSlug, resultStructure);
+  setCachedCourseStructure(courseSlug, resultStructure, academicYear);
   for (const sc of scs) {
     const scSlug = sc.slug || sc.filename;
     if (scSlug && scSlug !== courseSlug) {
-      setCachedCourseStructure(scSlug, resultStructure);
+      setCachedCourseStructure(scSlug, resultStructure, academicYear);
     }
   }
   return resultStructure;
@@ -269,9 +283,20 @@ async function fetchLessonSimulations(lessonId: string): Promise<any[]> {
 }
 
 /**
+ * Namespace a lesson cache key by academic year.
+ * MANDATORY: without the year a lesson version from one year can be served in another.
+ * `undefined` → the legacy `na` bucket, so year-less callers keep today's behaviour.
+ */
+function lessonCacheKey(lessonId: string, academicYear?: number): string {
+  return `${academicYear ?? 'na'}:${lessonId}`;
+}
+
+/**
  * 2. Fetch full lesson activity data on-demand (Lazy-loaded upon opening a lesson)
  * Fetches full metadata (questions, flashcards, edu games, slides, classrooms, html, etc.)
  * for ONLY the requested lesson. Cached in persistent CacheStorage for instant subsequent renders.
+ *
+ * @param academicYear optional year pin (`?year=`); every cache tier is year-namespaced.
  */
 export async function fetchLessonData(
   lessonId: string,
@@ -282,15 +307,17 @@ export async function fetchLessonData(
     unit_name?: string;
     course_slug?: string;
     htmlfolder?: string;
-  }
+  },
+  academicYear?: number
 ): Promise<LessonActivityData> {
   if (!lessonId) {
     throw new Error('Lesson ID is required');
   }
 
   // Tier 1 & 2: Return from memory or persistent storage cache if available
-  if (lessonCache.has(lessonId)) {
-    const cached = lessonCache.get(lessonId)!;
+  const memKey = lessonCacheKey(lessonId, academicYear);
+  if (lessonCache.has(memKey)) {
+    const cached = lessonCache.get(memKey)!;
     return {
       ...cached,
       ...context,
@@ -300,9 +327,9 @@ export async function fetchLessonData(
     };
   }
 
-  const storedLesson = await getCachedLessonActivity(lessonId);
+  const storedLesson = await getCachedLessonActivity(lessonId, academicYear);
   if (storedLesson) {
-    lessonCache.set(lessonId, storedLesson);
+    lessonCache.set(memKey, storedLesson);
     return {
       ...storedLesson,
       ...context,
@@ -315,18 +342,19 @@ export async function fetchLessonData(
   // 1. Try serverless backend API first (/api/course-v2/lessons/:id)
   try {
     if (typeof window !== 'undefined') {
-      const res = await fetch(`/api/course-v2/lessons/${encodeURIComponent(lessonId)}`);
+      const qs = academicYear !== undefined && academicYear !== null ? `?year=${academicYear}` : '';
+      const res = await fetch(`/api/course-v2/lessons/${encodeURIComponent(lessonId)}${qs}`);
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.lesson) {
           const fullData = { ...json.lesson, ...context };
           const sims = await fetchLessonSimulations(json.lesson.id || lessonId);
           if (sims.length > 0) fullData.simulations = sims;
-          lessonCache.set(lessonId, fullData);
+          lessonCache.set(memKey, fullData);
           if (json.lesson.id && json.lesson.id !== lessonId) {
-            lessonCache.set(json.lesson.id, fullData);
+            lessonCache.set(lessonCacheKey(json.lesson.id, academicYear), fullData);
           }
-          setCachedLessonActivity(lessonId, fullData);
+          setCachedLessonActivity(lessonId, fullData, academicYear);
           return fullData;
         }
       }
@@ -356,8 +384,8 @@ export async function fetchLessonData(
       htmlfolder: context?.htmlfolder,
       start_page: 1,
       end_page: 5,
-      html_file_enabled: true,
-      html_view_enabled: true
+      html_file_enabled: false,
+      html_view_enabled: false
     };
     return fallback;
   }
@@ -365,6 +393,13 @@ export async function fetchLessonData(
   const rawLessonCode = (lesson.slug || '').split('_').pop() || '';
   const ad = lesson.metadata?.activity_data || {};
   const meta = lesson.metadata || {};
+
+  const rawLessonHtml = meta.lesson_html || ad.lesson_html || meta.html_url || '';
+  const explicitFlag = meta.html_file_enabled !== undefined ? meta.html_file_enabled : ad.html_file_enabled;
+  const isHtmlEnabledFlag = explicitFlag !== undefined
+    ? (!isHtmlDisabled(explicitFlag) && isHtmlEnabled(explicitFlag))
+    : Boolean(rawLessonHtml);
+  const lessonHtml = isHtmlEnabledFlag ? rawLessonHtml : '';
 
   const fullLessonData: LessonActivityData = {
     lesson_code: rawLessonCode || ad.lesson_code || meta.lesson_code || '',
@@ -376,9 +411,9 @@ export async function fetchLessonData(
     start_page: lesson.start_page || meta.start_page || ad.start_page || 1,
     end_page: lesson.end_page || meta.end_page || ad.end_page || 5,
     youtube_resources: ad.youtube_resources || meta.youtube_resources || meta.videos || [],
-    html_file_enabled: meta.html_file_enabled ?? ad.html_file_enabled ?? true,
-    html_view_enabled: meta.html_view_enabled ?? ad.html_view_enabled ?? true,
-    lesson_html: lesson.html_url || meta.lesson_html || ad.lesson_html || meta.html_url || '',
+    html_file_enabled: isHtmlEnabledFlag,
+    html_view_enabled: isHtmlEnabledFlag,
+    lesson_html: lessonHtml,
     htmlfolder: context?.htmlfolder || meta.htmlfolder || ad.htmlfolder || '',
     classrooms: ad.classrooms || meta.classrooms || lesson.classrooms || [],
     classroomsid: ad.classroomsid || meta.classroomsid || lesson.classroomsid || [],
@@ -404,12 +439,12 @@ export async function fetchLessonData(
     if (sims.length > 0) fullLessonData.simulations = sims;
   }
 
-  // Cache in memory & persistent storage
-  lessonCache.set(lessonId, fullLessonData);
-  setCachedLessonActivity(lessonId, fullLessonData);
+  // Cache in memory & persistent storage (year-namespaced)
+  lessonCache.set(memKey, fullLessonData);
+  setCachedLessonActivity(lessonId, fullLessonData, academicYear);
   if (lesson.id && lesson.id !== lessonId) {
-    lessonCache.set(lesson.id, fullLessonData);
-    setCachedLessonActivity(lesson.id, fullLessonData);
+    lessonCache.set(lessonCacheKey(lesson.id, academicYear), fullLessonData);
+    setCachedLessonActivity(lesson.id, fullLessonData, academicYear);
   }
 
   return fullLessonData;
@@ -427,17 +462,26 @@ export function preloadLessonData(
     unit_name?: string;
     course_slug?: string;
     htmlfolder?: string;
-  }
+  },
+  academicYear?: number
 ) {
-  if (!lessonId || lessonCache.has(lessonId)) return;
-  fetchLessonData(lessonId, context).catch(() => {});
+  if (!lessonId || lessonCache.has(lessonCacheKey(lessonId, academicYear))) return;
+  fetchLessonData(lessonId, context, academicYear).catch(() => {});
 }
 
 /**
- * Clear the lesson cache (e.g. on full course reload)
+ * Clear the lesson cache (e.g. on full course reload).
+ * @param academicYear when given, only that year's keys are removed; omitted → clear all.
  */
-export function clearLessonCache() {
-  lessonCache.clear();
+export function clearLessonCache(academicYear?: number) {
+  if (academicYear === undefined || academicYear === null) {
+    lessonCache.clear();
+    return;
+  }
+  const prefix = `${academicYear}:`;
+  for (const key of Array.from(lessonCache.keys())) {
+    if (key.startsWith(prefix)) lessonCache.delete(key);
+  }
 }
 
 /**

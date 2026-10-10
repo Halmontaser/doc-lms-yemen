@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate, Routes, Route, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
-import { Search, X, Loader2, RotateCcw, Download, Filter, ChevronDown, Check, Sparkles, Gift, ArrowRight, Gem } from 'lucide-react';
+import { Search, X, Loader2, RotateCcw, Download, Filter, ChevronDown, Check, Sparkles, Gift, ArrowRight, Gem, CalendarDays, Archive } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CourseCard, type CourseData } from '../components/CourseCard';
 import { CourseViewerV2 } from '../components/CourseViewerV2';
@@ -56,6 +56,19 @@ export function isChildCourse(course: CourseData): boolean {
   return parent !== '' && parent !== selfCode && parent !== selfFilename;
 }
 
+/**
+ * Filter rule for academic years:
+ * Once courses carry `academic_year`, only the selected year's version is shown.
+ * Before the versioning migration is applied NO course has the field, so the
+ * filter is a no-op and the list behaves exactly as before.
+ * Missing years on individual rows are always kept (fail-open, never blank the list).
+ */
+export function isCourseInAcademicYear(course: CourseData, academicYear: number): boolean {
+  const courseYear = (course as any).academic_year;
+  if (courseYear === undefined || courseYear === null) return true;
+  return Number(courseYear) === Number(academicYear);
+}
+
 export const CourseListV2: React.FC = () => {
   const { activeTenant, memberships, user, profile, enrollments } = useAuth();
   const navigate = useNavigate();
@@ -89,8 +102,22 @@ export const CourseListV2: React.FC = () => {
     selectedStage,
     setSelectedStage,
     selectedSubject,
-    setSelectedSubject
+    setSelectedSubject,
+    activeAcademicYear,
+    setActiveAcademicYear,
+    availableYears,
+    backendActiveYear,
+    isArchiveView
   } = useAppContext();
+
+  const yearsForSelector = useMemo(
+    () => (availableYears.length > 1 ? availableYears : []),
+    [availableYears]
+  );
+
+  // Keep the year out of the URL entirely until more than one year exists,
+  // so links generated before the versioning migration are byte-identical.
+  const yearParamValue = yearsForSelector.length > 0 ? String(activeAcademicYear) : '';
 
   const [search, setSearch] = useState(() => searchParams.get('q') || cachedSearch);
   const [showEnrolledOnly, setShowEnrolledOnly] = useState(() => searchParams.get('enrolled') === 'true');
@@ -108,6 +135,12 @@ export const CourseListV2: React.FC = () => {
     const paramSubject = searchParams.get('subject');
     const paramQ = searchParams.get('q');
     const paramEnrolled = searchParams.get('enrolled');
+    const paramYear = searchParams.get('year');
+
+    if (paramYear) {
+      const parsedYear = Number.parseInt(paramYear, 10);
+      if (Number.isFinite(parsedYear)) setActiveAcademicYear(parsedYear);
+    }
 
     if (paramGrade && paramGrade !== selectedGrade) {
       if (paramGrade === 'all' && userRole !== 'teacher') {
@@ -139,9 +172,10 @@ export const CourseListV2: React.FC = () => {
     if (selectedSubject && selectedSubject !== 'all') params.subject = selectedSubject;
     if (search.trim()) params.q = search.trim();
     if (showEnrolledOnly) params.enrolled = 'true';
+    if (yearParamValue) params.year = yearParamValue;
 
     setSearchParams(params, { replace: true });
-  }, [selectedGrade, selectedTerm, selectedStage, selectedSubject, search, showEnrolledOnly]);
+  }, [selectedGrade, selectedTerm, selectedStage, selectedSubject, search, showEnrolledOnly, yearParamValue]);
 
   useEffect(() => {
     if (!activeTenant) return;
@@ -283,6 +317,7 @@ export const CourseListV2: React.FC = () => {
   const filtered = useMemo(() => {
     return courses.filter(course => {
       if (isChildCourse(course)) return false;
+      if (!isCourseInAcademicYear(course, activeAcademicYear)) return false;
       if (showEnrolledOnly && (!course.id || !enrollments[course.id]) && !enrollments[course.filename]) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
@@ -299,7 +334,7 @@ export const CourseListV2: React.FC = () => {
       }
       return true;
     });
-  }, [courses, search, selectedTerm, selectedStage, selectedGrade, selectedSubject, showEnrolledOnly, enrollments]);
+  }, [courses, search, selectedTerm, selectedStage, selectedGrade, selectedSubject, showEnrolledOnly, enrollments, activeAcademicYear]);
 
   const resetFilters = () => {
     setSearch(''); setSelectedStage('all');
@@ -485,6 +520,26 @@ export const CourseListV2: React.FC = () => {
                   </button>
                 </div>
 
+                {/* Academic-year selector — rendered only once more than one year exists */}
+                {yearsForSelector.length > 0 && (
+                  <div className="flex items-center gap-1.5 rounded-2xl bg-slate-900/60 border border-white/10 px-2 py-1 backdrop-blur-md">
+                    <CalendarDays className="w-4 h-4 text-violet-400 shrink-0" />
+                    <select
+                      value={activeAcademicYear}
+                      onChange={(e) => setActiveAcademicYear(Number.parseInt(e.target.value, 10))}
+                      className="bg-transparent text-xs font-bold text-slate-200 outline-none border-none py-1.5 pl-1 pr-0.5 cursor-pointer"
+                      aria-label="العام الدراسي"
+                    >
+                      {yearsForSelector.map(y => (
+                        <option key={y.id} value={y.id} className="bg-slate-900 text-slate-100">
+                          {y.label_ar || `العام الدراسي ${y.id}`}
+                          {y.id === backendActiveYear ? ' (السنة النشطة)' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
                 {/* Action buttons */}
                 <div className="flex items-center gap-1.5 mr-auto">
                   {user && (
@@ -550,6 +605,22 @@ export const CourseListV2: React.FC = () => {
               </div>
             )}
 
+            {/* Archive-year notice — only when browsing a non-active year */}
+            {isArchiveView && (
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3 rounded-2xl border border-violet-400/30 bg-violet-500/10 px-3 sm:px-4 py-2.5 sm:py-3">
+                <Archive className="w-4 h-4 text-violet-300 shrink-0" />
+                <p className="text-[11px] sm:text-xs font-bold text-violet-200 flex-1 min-w-[200px]">
+                  أنت تستعرض نسخة أرشيفية من العام الدراسي {activeAcademicYear} — السنة النشطة هي {backendActiveYear}
+                </p>
+                <button
+                  onClick={() => setActiveAcademicYear(backendActiveYear)}
+                  className="min-h-[36px] px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-violet-500/25 border border-violet-400/40 text-violet-100 hover:bg-violet-500/35 active:scale-95 transition-all shrink-0"
+                >
+                  العودة للسنة النشطة
+                </button>
+              </div>
+            )}
+
             {/* Course Grid */}
             {loading ? (
               <div className="flex flex-col items-center justify-center py-24">
@@ -594,6 +665,26 @@ export const CourseListV2: React.FC = () => {
                 filteredCount={filtered.length}
                 totalCount={rootCoursesCount}
                 userRole={userRole}
+                yearSelector={yearsForSelector.length > 1 ? (
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-300 flex items-center gap-2 mb-2">
+                      <CalendarDays className="w-4 h-4 text-violet-400" />
+                      العام الدراسي
+                    </h4>
+                    <select
+                      value={activeAcademicYear}
+                      onChange={(e) => setActiveAcademicYear(Number.parseInt(e.target.value, 10))}
+                      className="w-full px-4 py-3 bg-slate-950/50 border border-slate-800/80 rounded-2xl text-slate-200 text-sm font-bold focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500 outline-none transition-all appearance-none"
+                    >
+                      {yearsForSelector.map(y => (
+                        <option key={y.id} value={y.id}>
+                          {y.label_ar || `العام الدراسي ${y.id}`}
+                          {y.id === backendActiveYear ? ' (السنة النشطة)' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : undefined}
                 onClose={() => setIsFilterModalOpen(false)}
                 onReset={resetFilters}
               />

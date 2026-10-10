@@ -25,7 +25,7 @@ export const CourseViewerV2: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { courseSlug } = useParams();
-  const { userRole, getLessonMastery } = useAppContext();
+  const { userRole, getLessonMastery, activeAcademicYear, isArchiveView } = useAppContext();
 
   // Course structure data (lightweight skeleton)
   const [courseData, setCourseData] = useState<CourseStructureData | null>(null);
@@ -43,8 +43,10 @@ export const CourseViewerV2: React.FC = () => {
   const [activeLessonData, setActiveLessonData] = useState<LessonActivityData | null>(null);
   const [loadingLesson, setLoadingLesson] = useState(false);
 
-  // UI states
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  // UI states (Desktop defaults to open, Mobile defaults to closed so lesson is immediately visible)
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => 
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : false
+  );
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isStudyPartyOpen, setIsStudyPartyOpen] = useState(false);
   const { isEnabled: isStudyPartyEnabled } = useFeature('study-party');
@@ -87,7 +89,7 @@ export const CourseViewerV2: React.FC = () => {
 
     setLoadingStructure(true);
     
-    fetchCourseStructure(courseSlug)
+    fetchCourseStructure(courseSlug, activeAcademicYear)
       .then(data => {
         setCourseData(data);
         const matchingSub = data.sub_courses?.find(sc => 
@@ -103,7 +105,7 @@ export const CourseViewerV2: React.FC = () => {
         setCourseData(null);
         setLoadingStructure(false);
       });
-  }, [courseSlug]);
+  }, [courseSlug, activeAcademicYear]);
 
   // 2. Select active subcourse and its units (or master course)
   const currentSub = useMemo(() => {
@@ -230,7 +232,7 @@ export const CourseViewerV2: React.FC = () => {
       htmlfolder: currentSub?.metadata?.htmlfolder || courseData?.metadata?.htmlfolder || currentSub?.subject_code || activeSubcourseSlug || courseData?.subject_code || '',
     };
 
-    fetchLessonData(currentLessonSummary.id, context)
+    fetchLessonData(currentLessonSummary.id, context, activeAcademicYear)
       .then(lessonData => {
         if (isMounted) {
           setActiveLessonData(lessonData);
@@ -239,7 +241,7 @@ export const CourseViewerV2: React.FC = () => {
           // Preload next lesson in background for instantaneous next-page clicks
           const nextLesson = currentUnit?.lessons?.[selectedLessonIdx + 1];
           if (nextLesson?.id) {
-            preloadLessonData(nextLesson.id, context);
+            preloadLessonData(nextLesson.id, context, activeAcademicYear);
           }
         }
       })
@@ -261,7 +263,7 @@ export const CourseViewerV2: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [currentLessonSummary?.id, currentUnit?.unit_code, courseData?.subject_code, courseData?.slug, courseData?.raw_subcourses, activeSubcourseSlug, courseSlug, selectedLessonIdx, currentUnit]);
+  }, [currentLessonSummary?.id, currentUnit?.unit_code, courseData?.subject_code, courseData?.slug, courseData?.raw_subcourses, activeSubcourseSlug, courseSlug, selectedLessonIdx, currentUnit, activeAcademicYear]);
 
   // Sync unit/lesson selection → URL path (strictly canonical u{N} and l{M})
   const handleSelectLesson = useCallback((uIdx: number, lIdx: number) => {
@@ -409,6 +411,15 @@ export const CourseViewerV2: React.FC = () => {
 
   return (
     <div className="w-full h-full min-h-screen lg:h-screen flex flex-col lg:flex-row relative bg-[#030712] text-slate-100 overflow-hidden m-0 p-0" dir="rtl">
+
+      {/* Archive-year notice — only when browsing a non-active year */}
+      {isArchiveView && (
+        <div className="absolute top-0 inset-x-0 z-40 flex items-center justify-center gap-2 bg-violet-500/15 border-b border-violet-400/30 px-3 py-1.5 backdrop-blur-md pointer-events-none">
+          <span className="text-[10px] sm:text-xs font-bold text-violet-200">
+            نسخة أرشيفية — {activeAcademicYear}
+          </span>
+        </div>
+      )}
       
       {/* ═══ Sidebar (drawer on mobile, panel on desktop) ═══ */}
       <AnimatePresence>
