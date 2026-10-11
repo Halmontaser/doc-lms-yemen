@@ -64,6 +64,7 @@ npx tsx scripts/academic-years.ts fork --slug math10p1 --year 2027            # 
 | `api/index.ts` يُبنى | ✅ `esbuild --bundle` → `EXIT=0` |
 | الترحيل مُطبَّق على البيئة | ✅ `academic_years` + `course_year_map` موجودان، والسنة 2026 نشطة |
 | المحتوى لم يتغيّر بالترحيل | ✅ بصمات courses/modules/lessons متطابقة بايت-ببايت قبل/بعد، وكل أعداد الصفوف ثابتة |
+| **اختبار HTTP شامل على المسارات الفعلية** | ✅ انظر 0.4 أدناه |
 | تغطية الوسم بالسنة | ✅ 175/175 مقررًا، 828/828 وحدة، 4403/4403 درسًا |
 | `verify --year 2026` | ✅ كل الفحوص نجحت (0 غير موسوم، 0 تعارض، 0 يتيم، 0 صفوف حالية مكرّرة) |
 | دوال SQL (rollover/fork/resolve) | ✅ 22/22 اختبارًا ناجحًا — بما فيها عزل السنة تمامًا ورفض النسخ المكرّر |
@@ -71,6 +72,33 @@ npx tsx scripts/academic-years.ts fork --slug math10p1 --year 2027            # 
 | idempotent | ✅ كل عبارة محمية بـ `IF NOT EXISTS` / `DO $$`، وإعادة التطبيق نجحت |
 | `npm run build` / `npm run test` | ⚠️ **غير قابلين للتحقق في هذه البيئة** — الـ sandbox يمنع `spawn` (`EPERM`) |
 | واجهة إدارة السنوات | ⏳ مؤجّلة (المسارات الخلفية + CLI جاهزان) |
+
+### 0.4 اختبار HTTP على مسارات الإنتاج الفعلية ✅
+
+شُغِّل الخادم الفعلي (`server.ts` مُجمَّعًا) على المنفذ 4000 مقابل قاعدة البيانات الحيّة.
+ملاحظة: `tsx` و`vite` لا يعملان في هذه البيئة (يمنع `spawn`)، لذا تم التجميع بـ esbuild مع
+حقن `import.meta.url` عبر `--banner:js` + `--define:import.meta=import_meta`.
+
+| الاختبار | النتيجة |
+|---|---|
+| `GET /api/academic-years` | ✅ `active_year=2026` وقائمة السنوات |
+| `GET /api/course-v2/adb10p1/structure` | ✅ `academic_year=2026`, `year_explicit=false`، 4 فروع و4 وحدات |
+| `GET .../structure?year=2026` | ✅ `year_explicit=true` |
+| `GET .../structure?year=2027` (بدون ربط) | ✅ يرجع للصف الأصلي (fail-open) |
+| `GET /api/course-v2/adb10p1/years` | ✅ `source=course_year_map` |
+| `GET /api/course-v2/lessons/:id` | ✅ `academic_year=2026`, `year_to_serve=2026` |
+| `POST` على مسارات الكتابة بدون مصادقة | ✅ **401** للثلاثة (activate / fork / rollover) |
+| **دورة كاملة: rollover ثم fork** | ✅ أدناه |
+
+**إثبات العزل الكامل عبر الـ API:**
+1. `rollover --from 2026 --to 2027` (بدون تفعيل) → قسّم 175 مقررًا لسنة 2027 **بإعادة استخدام نفس الصفوف**، و`active_year` بقي **2026**.
+2. `structure?year=2027` → نفس `course.id` الأصلي (مشاركة، بلا نسخ) ✅
+3. `fork --slug adb10p1 --year 2027` → نسخة جديدة `7ab525a8…` بحالة `draft` (4 وحدات، 49 درسًا، 6 أنشطة).
+4. `structure?year=2027` → `course.id = 7ab525a8…` (النسخة الجديدة) ✅
+5. `structure` بدون `year` (السنة النشطة 2026) → `course.id = cd3741dd…` (**الأصل لم يُمسّ**) ✅
+6. `years` → سجلّان: 2027 (`is_fork=true`) و2026 (`is_fork=false`) ✅
+7. نُظِّف كل ذلك: أُزيلت النسخة وسنة 2027، وعادت البيئة إلى **175 مقررًا / سنة واحدة نشطة**،
+   وبصمات المحتوى **مطابقة تمامًا** لِما قبل الترحيل.
 
 ---
 
