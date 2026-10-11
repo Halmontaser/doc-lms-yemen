@@ -575,6 +575,16 @@ BEGIN
   END LOOP;
 
   -- 3. Register the fork as the current version for the target year.
+  --    The target year usually already has a CURRENT mapping (e.g. created by
+  --    rollover_academic_year, pointing at the shared/reused course row). Only one
+  --    current row per (year, slug) is allowed, so demote the existing one FIRST.
+  --    It is kept (is_current = FALSE) so earlier years and the audit trail survive.
+  UPDATE course_year_map
+     SET is_current = FALSE, updated_at = NOW()
+   WHERE year_id = p_target_year
+     AND course_slug = v_src.slug
+     AND is_current;
+
   INSERT INTO course_year_map (year_id, course_id, course_slug, is_current, is_fork,
                                forked_from, status, created_by)
   VALUES (p_target_year, v_new_id, v_src.slug, TRUE, TRUE, v_src.id, 'active', p_created_by)

@@ -137,10 +137,14 @@ export async function resolveCourseForYear(
   if (!slug) return null;
 
   // 1. Explicit mapping for this year.
+  //    NOTE: deliberately TWO queries rather than one embedded select.
+  //    `course_year_map` has TWO foreign keys to `courses` (`course_id` and
+  //    `forked_from`), so a PostgREST `courses!inner(...)` embed is ambiguous and
+  //    fails — silently degrading every lookup to the legacy fallback.
   try {
     const { data: mapRow, error } = await supabase
       .from('course_year_map')
-      .select(`course_id, is_fork, courses!inner(${select})`)
+      .select('course_id, is_fork')
       .eq('year_id', year)
       .eq('course_slug', slug)
       .eq('is_current', true)
@@ -148,8 +152,15 @@ export async function resolveCourseForYear(
       .limit(1)
       .maybeSingle();
 
-    if (!error && mapRow?.courses) {
-      return { course: mapRow.courses, source: 'course_year_map' };
+    if (!error && mapRow?.course_id) {
+      const { data: course } = await supabase
+        .from('courses')
+        .select(select)
+        .eq('id', mapRow.course_id)
+        .limit(1)
+        .maybeSingle();
+
+      if (course) return { course, source: 'course_year_map' };
     }
   } catch {
     // Table missing (pre-migration) → fall through.
@@ -175,7 +186,7 @@ export async function resolveCourseForYear(
 
 /**
  * All course rows serving `year` (used to aggregate a master course's children).
- * Falls back to a plain slug/metadata lookup when the map is unavailable.
+ * Falls back to an empty list when the map is unavailable.
  */
 export async function listCoursesForYear(
   supabase: any,
@@ -183,15 +194,23 @@ export async function listCoursesForYear(
   select = 'id, title, subject, slug, is_global, img_url, metadata'
 ): Promise<{ courses: any[]; source: 'course_year_map' | 'legacy' }> {
   try {
-    const { data, error } = await supabase
+    // Two-step for the same FK-ambiguity reason as resolveCourseForYear.
+    const { data: rows, error } = await supabase
       .from('course_year_map')
-      .select(`course_slug, is_fork, courses!inner(${select})`)
+      .select('course_id')
       .eq('year_id', year)
       .eq('is_current', true)
       .neq('status', 'withdrawn');
 
-    if (!error && Array.isArray(data) && data.length > 0) {
-      return { courses: data.map((r: any) => r.courses).filter(Boolean), source: 'course_year_map' };
+    if (!error && Array.isArray(rows) && rows.length > 0) {
+      const ids = rows.map((r: any) => r.course_id).filter(Boolean);
+      const { data: courses } = await supabase
+        .from('courses')
+        .select(select)
+        .in('id', ids);
+      if (Array.isArray(courses) && courses.length > 0) {
+        return { courses, source: 'course_year_map' };
+      }
     }
   } catch {
     /* fall through */

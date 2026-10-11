@@ -21,8 +21,18 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, '..');
+// Resolve the repo root. Supports native ESM (`npx tsx`) as well as a bundled
+// CJS build, where esbuild leaves `import.meta` empty (see the sandbox note in
+// the commit message: tsx itself cannot run under the file sandbox).
+const ROOT: string = (() => {
+  try {
+    const metaUrl = (import.meta as any)?.url;
+    if (metaUrl) return path.resolve(path.dirname(fileURLToPath(metaUrl)), '..');
+  } catch {
+    /* import.meta unavailable (CJS bundle) */
+  }
+  return path.resolve(process.cwd());
+})();
 
 const MIGRATION = 'supabase/migrations/20261008000000_academic_year_versioning.sql';
 
@@ -129,15 +139,25 @@ async function cmdStatus() {
     if (y.rows.length === 0) console.log('  (none — run backfill)');
   }
 
-  // Content coverage
-  const cov = await c.query(`
-    SELECT 'courses' AS t, COUNT(*) AS total, COUNT(academic_year) AS tagged FROM courses
-    UNION ALL SELECT 'modules', COUNT(*), COUNT(academic_year) FROM modules
-    UNION ALL SELECT 'lessons', COUNT(*), COUNT(academic_year) FROM lessons`);
-  console.log('\ncontent year coverage:');
-  for (const r of cov.rows) {
-    const pct = r.total > 0 ? ((Number(r.tagged) / Number(r.total)) * 100).toFixed(1) : '0.0';
-    console.log(`  • ${String(r.t).padEnd(9)} ${r.tagged}/${r.total} tagged (${pct}%)`);
+  // Content coverage — only queryable once the academic_year columns exist.
+  const taggedTables = new Set(col.rows.map((r: any) => r.table_name));
+  if (taggedTables.has('courses') && taggedTables.has('modules') && taggedTables.has('lessons')) {
+    const cov = await c.query(`
+      SELECT 'courses' AS t, COUNT(*) AS total, COUNT(academic_year) AS tagged FROM courses
+      UNION ALL SELECT 'modules', COUNT(*), COUNT(academic_year) FROM modules
+      UNION ALL SELECT 'lessons', COUNT(*), COUNT(academic_year) FROM lessons`);
+    console.log('\ncontent year coverage:');
+    for (const r of cov.rows) {
+      const pct = r.total > 0 ? ((Number(r.tagged) / Number(r.total)) * 100).toFixed(1) : '0.0';
+      console.log(`  • ${String(r.t).padEnd(9)} ${r.tagged}/${r.total} tagged (${pct}%)`);
+    }
+  } else {
+    const raw = await c.query(`
+      SELECT (SELECT COUNT(*) FROM courses) AS c,
+             (SELECT COUNT(*) FROM modules) AS m,
+             (SELECT COUNT(*) FROM lessons) AS l`);
+    const r = raw.rows[0];
+    console.log(`\ncontent totals (no year columns yet): courses=${r.c}, modules=${r.m}, lessons=${r.l}`);
   }
 
   if (hasMap) {
