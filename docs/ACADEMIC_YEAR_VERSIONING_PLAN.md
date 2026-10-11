@@ -2,7 +2,8 @@
 
 > المرجع: `issues.md` السطر 70 — «make the course structure and material support versions based on years so the teacher and course should be attached to years and latest version will be the active. **IMPORTANT**»
 >
-> الحالة: **مُنفَّذة** — الكود مكتوب على الفرع `feat/academic-year-versioning`، ولم يُطبَّق أي ترحيل على قاعدة البيانات بعد.
+> الحالة: **مُطبَّقة على البيئة الحالية ومُتحقَّق منها** — الفرع `feat/academic-year-versioning` (commits `0ffe616` و`27ebb98`).
+> السنة **2026** نشطة، وكل المحتوى (175 مقررًا / 828 وحدة / 4403 درسًا) موسوم 100%، مع 175 ربطًا في `course_year_map`.
 >
 > 👈 **العقد المُجمَّد للتكامل هو `docs/ACADEMIC_YEAR_CONTRACT.md`** — وهو المرجع الأدق لتفاصيل الواجهات.
 >
@@ -37,18 +38,23 @@
   «إنشاء نسخة جديدة» (fork) بدلًا منه.
 - سنة 2026 تبقى **مجمّدة**: إنشاء نسخة لسنة جديدة لا يُعدِّل ولا يحذف أي صف من سنة سابقة.
 
-### 0.2 خطوات التطبيق (لم تُنفَّذ بعد — تُشغَّل محليًا)
+### 0.2 خطوات التطبيق (نُفِّذت على البيئة الحالية ✅)
 
 ```bash
-npx tsx scripts/academic-years.ts migrate                                     # 1) الترحيل
-npx tsx scripts/academic-years.ts backfill --year 2026                        # 2) ربط المحتوى الحالي
-npx tsx scripts/academic-years.ts verify --year 2026                          # 3) تحقق
-npx tsx scripts/academic-years.ts rollover --from 2026 --to 2027 --activate   # 4) عام جديد
-npx tsx scripts/academic-years.ts fork --slug math10p1 --year 2027            # 5) للمقررات المتغيّرة فقط
+npx tsx scripts/academic-years.ts migrate                                     # ✅ طُبِّق
+npx tsx scripts/academic-years.ts backfill --year 2026                        # ✅ نُفِّذ (175/828/4403)
+npx tsx scripts/academic-years.ts verify --year 2026                          # ✅ نجح
+npx tsx scripts/academic-years.ts rollover --from 2026 --to 2027 --activate   # ⏳ عند بدء عام جديد
+npx tsx scripts/academic-years.ts fork --slug math10p1 --year 2027            # ⏳ للمقررات المتغيّرة فقط
 ```
 
-> يجب التشغيل على جهاز المطوّر — `db.….supabase.co` لا يُحلّ من البيئات المعزولة
-> (انظر `CLAUDE.md` → Gotchas). السكربت يستخدم `supabase/.temp/pooler-url` تلقائيًا.
+> ملاحظة: `npx tsx` لا يعمل داخل بيئة الـ sandbox (يمنع `spawn` بـ EPERM). البديل المستخدم:
+> `npx esbuild scripts/academic-years.ts --bundle --platform=node --format=cjs --outfile=<file>.cjs`
+> ثم `node <file>.cjs <command>`. هذا يعمل أيضًا بدون أي bundling على جهاز المطوّر.
+
+> يجب التشغيل على جهاز يستطيع الوصول لقاعدة البيانات. المضيف المباشر
+> `db.….supabase.co` لا يُحلّ (ENOTFOUND)، لكن **مضيف الـ pooler المذكور في
+> `supabase/.temp/pooler-url` يعمل**، والسكربت يستخدمه تلقائيًا.
 
 ### 0.3 حالة التحقق
 
@@ -56,10 +62,15 @@ npx tsx scripts/academic-years.ts fork --slug math10p1 --year 2027            # 
 |---|---|
 | `npx tsc --noEmit` | ✅ `EXIT=0` — بلا أخطاء |
 | `api/index.ts` يُبنى | ✅ `esbuild --bundle` → `EXIT=0` |
-| fail-open قبل تطبيق الترحيل | ✅ كل استعلامات السنة داخل `try/catch` والمُبدِّل يُخفى عند `availableYears=[]` |
-| idempotent | ✅ كل عبارة محمية بـ `IF NOT EXISTS` / `DO $$` |
+| الترحيل مُطبَّق على البيئة | ✅ `academic_years` + `course_year_map` موجودان، والسنة 2026 نشطة |
+| المحتوى لم يتغيّر بالترحيل | ✅ بصمات courses/modules/lessons متطابقة بايت-ببايت قبل/بعد، وكل أعداد الصفوف ثابتة |
+| تغطية الوسم بالسنة | ✅ 175/175 مقررًا، 828/828 وحدة، 4403/4403 درسًا |
+| `verify --year 2026` | ✅ كل الفحوص نجحت (0 غير موسوم، 0 تعارض، 0 يتيم، 0 صفوف حالية مكرّرة) |
+| دوال SQL (rollover/fork/resolve) | ✅ 22/22 اختبارًا ناجحًا — بما فيها عزل السنة تمامًا ورفض النسخ المكرّر |
+| دوال العميل مقابل PostgREST الحيّ | ✅ 22/22 اختبارًا ناجحًا |
+| idempotent | ✅ كل عبارة محمية بـ `IF NOT EXISTS` / `DO $$`، وإعادة التطبيق نجحت |
 | `npm run build` / `npm run test` | ⚠️ **غير قابلين للتحقق في هذه البيئة** — الـ sandbox يمنع `spawn` (`EPERM`) |
-| تطبيق الترحيل + سلوك السنة فعليًا | ⏳ يتطلب تشغيلًا محليًا على قاعدة البيانات |
+| واجهة إدارة السنوات | ⏳ مؤجّلة (المسارات الخلفية + CLI جاهزان) |
 
 ---
 

@@ -68,7 +68,7 @@ on print of test plan ,
 ## i need to crete api and update the question answer for quiz in the teacher views and store the data in table 
 
 # make the course structure and material support versions based on years so the teacher and course should be attached to years and lastest verson will be the active . IMPORTANT 
-- [x] **Design + implementation complete (code written, NOT yet applied to the database).** Branch: `feat/academic-year-versioning`.
+- [x] **APPLIED to the current bench and verified.** Design + implementation complete. Branch: `feat/academic-year-versioning` (commits `0ffe616`, `27ebb98`).
   - Model (product decision): **hybrid reuse** — a *changed* course gets a new forked version for the target year; an *unchanged* course keeps its single row and is merely **linked** to the new year (no duplication) via `course_year_map`.
   - Year key format: numeric (`2026`, `2027`). Student progress is **fresh each year**. Archives: teachers read-only, students only years they were enrolled in.
   - Migration: `supabase/migrations/20261008000000_academic_year_versioning.sql` (`academic_years`, `course_year_map`, `academic_year` columns, `(slug, academic_year)` uniqueness, `fork_course_for_year` / `rollover_academic_year` / `resolve_course_for_year`).
@@ -76,7 +76,10 @@ on print of test plan ,
   - Server: year-aware `/api/course-v2/:slug/structure` + `/lessons/:id`, new `/api/academic-years*` routes — mirrored in **both** `server.ts` and `api/index.ts` (Vercel).
   - Client: year-namespaced caches (`courseStorageCache` v4), `AppContext.activeAcademicYear`, year selector + archive badge in `CourseListV2` / `FilterBar` / `CourseViewerV2` / `CourseOverview`.
   - Docs: `docs/ACADEMIC_YEAR_CONTRACT.md` (frozen interface), `docs/ACADEMIC_YEAR_VERSIONING_PLAN.md`.
-  - Remaining: run `npx tsx scripts/academic-years.ts migrate` + `backfill --year 2026` **locally**, then verify; and run `npm run build` / `npm run test` on a machine without the sandbox `spawn EPERM` restriction.
+  - **Bench state:** `academic_years` has year **2026 active**; **175/175 courses, 828/828 modules, 4403/4403 lessons tagged 100%**; `course_year_map` has 175 current rows for 2026, 0 forks. `verify --year 2026` passes.
+  - **Verified:** content fingerprints of courses/modules/lessons are byte-identical before vs after the migration; 22/22 SQL function assertions and 22/22 client-helper assertions pass; `tsc --noEmit` clean.
+  - **Two bugs found and fixed by applying to the bench:** (1) `fork_course_for_year` violated `uniq_course_year_map_current` when the target year already had a mapping — now demotes the old current row first; (2) the PostgREST `courses!inner(...)` embed was ambiguous because `course_year_map` has two FKs to `courses`, silently degrading every lookup to the legacy path — now uses two unambiguous queries.
+  - **Still to do:** run `npm run build` and `npm run test` on a machine without the sandbox `spawn EPERM` restriction; build the admin UI for year management / "fork a new version" (backend routes + CLI exist); decide how to handle editing a *shared* row (it intentionally affects every year mapped to it).
 
 # i need to create user for supervisor which request the the modification for activiity or lesson this allow to authority to ask for review and modify the the content this , create announcement , 
 ## create vedios list  of educational channal which can run make it under construction which is similar to youtube vedio 
