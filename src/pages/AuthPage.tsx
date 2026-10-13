@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { AnimatedLogo } from '../components/AnimatedLogo';
 
 export const AuthPage: React.FC = () => {
-  const { user, profile, memberships, loading: authLoading } = useAuth();
+  const { user, profile, memberships, loading: authLoading, loginAsGuest } = useAuth();
   const searchParams = new URLSearchParams(window.location.search);
   const initialMode = searchParams.get('mode');
   const redirectPath = searchParams.get('redirect');
@@ -656,6 +656,33 @@ export const AuthPage: React.FC = () => {
                   <span>إنشاء الحساب والبدء</span>
                 </>
               )}
+            </button>
+
+            {/* Divider */}
+            <div className="relative my-3 text-center">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-slate-200" />
+              </div>
+              <span className="relative bg-white px-3 text-[11px] font-bold text-slate-400">
+                أو استكشف المحتوى مباشرة
+              </span>
+            </div>
+
+            {/* Guest Entry Button */}
+            <button
+              type="button"
+              onClick={() => {
+                loginAsGuest(grade || '10');
+                if (redirectPath) {
+                  window.location.href = redirectPath;
+                } else {
+                  window.location.href = '/courses-v2';
+                }
+              }}
+              className="w-full py-2.5 px-4 bg-emerald-50 hover:bg-emerald-100/80 active:bg-emerald-200/80 text-emerald-800 border border-emerald-300/80 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer group"
+            >
+              <GraduationCap className="w-4 h-4 text-emerald-600 group-hover:scale-110 transition-transform" />
+              <span>الدخول كـ طالب زائر (تجربة الدرس الأول مجاناً)</span>
             </button>
           </form>
         </div>

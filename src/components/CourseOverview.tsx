@@ -7,12 +7,14 @@ import {
   Zap, Video, Brain, FlaskConical, Trophy, WifiOff,
   RotateCcw, Shuffle, HelpCircle, XCircle, ChevronRight,
   FolderOpen, Bookmark, CheckCircle, Circle, PlayCircle,
-  FileText, Flame, Filter, ChevronDown, Users
+  FileText, Flame, Filter, ChevronDown, Users, Lock
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useAppContext } from '../context/AppContext';
 import { StudyParty } from './StudyParty';
 import { useFeature } from '../features';
+import { GuestLockModal } from './Subscription/GuestLockModal';
+import { GuestBanner } from './GuestBanner';
 import { 
   fetchCourseFlashcardsAndQuestions,
   type CourseStructureData, 
@@ -245,7 +247,8 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
   userRole = 'student',
   getLessonMastery = () => 0,
 }) => {
-  const { progress: authProgress } = useAuth();
+  const { progress: authProgress, isGuest } = useAuth();
+  const [guestLockModal, setGuestLockModal] = useState<{ isOpen: boolean; title?: string; description?: string; lessonName?: string; unitName?: string } | null>(null);
   const { activeAcademicYear, isArchiveView } = useAppContext();
   const [activeTab, setActiveTab] = useState<OverviewTab>('units');
   const [expandedUnitIdxs, setExpandedUnitIdxs] = useState<Set<number>>(() => new Set([0]));
@@ -681,6 +684,9 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
   return (
     <div className="h-full min-h-screen overflow-y-auto bg-slate-950 text-slate-100 flex flex-col" dir="rtl">
 
+      {/* Guest Student Notice Banner */}
+      <GuestBanner />
+
       {/* Archive-year notice — only when browsing a non-active year */}
       {isArchiveView && (
         <div className="flex items-center justify-center gap-2 bg-violet-500/15 border-b border-violet-400/30 px-3 py-1.5">
@@ -963,6 +969,18 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                             <span className={`text-[11px] font-black uppercase tracking-wider ${theme.tagText}`}>
                               الوحدة {uIdx + 1}
                             </span>
+                            {isGuest && uIdx > 0 && (
+                              <span className="text-[10px] font-bold text-amber-300 bg-amber-500/15 px-2.5 py-0.5 rounded-full border border-amber-500/30 flex items-center gap-1 shadow-xs">
+                                <Lock className="w-3 h-3 text-amber-400" />
+                                <span>مغلق للزوار</span>
+                              </span>
+                            )}
+                            {isGuest && uIdx === 0 && (
+                              <span className="text-[10px] font-bold text-emerald-300 bg-emerald-500/20 px-2.5 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1 shadow-xs">
+                                <Sparkles className="w-3 h-3 text-emerald-400" />
+                                <span>تجربة مجانية</span>
+                              </span>
+                            )}
                             {isUnitFinished ? (
                               <span className="text-[10px] font-black text-emerald-200 bg-emerald-500/30 px-2.5 py-0.5 rounded-full border border-emerald-400/40 flex items-center gap-1 shadow-xs">
                                 <Check className="w-3 h-3" />
@@ -1059,13 +1077,28 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                           {unitLessons.map((lesson, lIdx) => {
                             const isDone = isLessonCompleted(lesson);
                             const mastery = getLessonMastery(lesson.lesson_code || lesson.id);
+                            const isGuestLessonLocked = isGuest && !(uIdx === 0 && lIdx === 0);
 
                             return (
                               <div
                                 key={lesson.id || lIdx}
-                                onClick={() => onSelectLesson(uIdx, lIdx)}
+                                onClick={() => {
+                                  if (isGuestLessonLocked) {
+                                    setGuestLockModal({
+                                      isOpen: true,
+                                      title: 'هذا الدرس متاح للطلاب المسجلين',
+                                      description: 'لقد قمت بتجربة الدرس الأول مجاناً! أنشئ حسابك المجاني في ثوانٍ لمتابعة جميع دروس ووحدات المقرر.',
+                                      lessonName: lesson.lesson_name,
+                                      unitName: unit.unit_name
+                                    });
+                                    return;
+                                  }
+                                  onSelectLesson(uIdx, lIdx);
+                                }}
                                 className={`p-3.5 sm:p-4 rounded-xl border-y border-l border-r-4 transition-all duration-200 flex items-center justify-between gap-3 cursor-pointer group shadow-sm hover:shadow-md ${
-                                  isDone 
+                                  isGuestLessonLocked
+                                    ? 'border-r-amber-500 border-amber-500/25 bg-slate-900/60 hover:bg-slate-900/90 hover:border-amber-500/50'
+                                    : isDone 
                                     ? 'border-r-emerald-500 border-emerald-500/30 bg-emerald-950/20 hover:bg-emerald-950/40' 
                                     : 'border-r-indigo-500 border-slate-800/90 bg-slate-900/90 hover:bg-slate-850 hover:border-slate-700'
                                 }`}
@@ -1073,11 +1106,15 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                                 <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
                                   {/* Lesson Status / Number Badge */}
                                   <div className={`w-9 sm:w-10 h-9 sm:h-10 rounded-xl flex items-center justify-center text-xs sm:text-sm font-black shrink-0 transition-all shadow-inner ${
-                                    isDone
+                                    isGuestLessonLocked
+                                      ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                                      : isDone
                                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-emerald-500/20'
                                       : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 group-hover:bg-indigo-500/30 shadow-inner'
                                   }`}>
-                                    {isDone ? (
+                                    {isGuestLessonLocked ? (
+                                      <Lock className="w-4 h-4 text-amber-400" />
+                                    ) : isDone ? (
                                       <CheckCircle2 className="w-5 h-5 text-emerald-400" />
                                     ) : (
                                       <span>{lIdx + 1}</span>
@@ -1089,10 +1126,20 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                                       <h5 className="text-xs sm:text-sm font-black text-slate-100 group-hover:text-white truncate">
                                         {lesson.lesson_name}
                                       </h5>
-                                      {isDone ? (
+                                      {isGuestLessonLocked ? (
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                                          <Lock className="w-2.5 h-2.5" />
+                                          <span>متاح بعد التسجيل</span>
+                                        </span>
+                                      ) : isDone ? (
                                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                                           <Check className="w-2.5 h-2.5" />
                                           <span>مكتمل</span>
+                                        </span>
+                                      ) : isGuest && uIdx === 0 && lIdx === 0 ? (
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                          <Sparkles className="w-2.5 h-2.5" />
+                                          <span>معاينة مجانية</span>
                                         </span>
                                       ) : (
                                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
@@ -1128,12 +1175,23 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                                 {/* Action Button */}
                                 <div className="flex items-center gap-2 shrink-0">
                                   <span className={`px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shadow-sm active:scale-95 ${
-                                    isDone
+                                    isGuestLessonLocked
+                                      ? 'bg-amber-500/20 text-amber-300 group-hover:bg-amber-500 group-hover:text-slate-950 border border-amber-500/30'
+                                      : isDone
                                       ? 'bg-slate-800 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-slate-950 border border-emerald-500/30'
                                       : 'bg-gradient-to-l from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white shadow-indigo-600/25 hover:shadow-md'
                                   }`}>
-                                    <span>{isDone ? 'مراجعة' : 'دخول الدرس'}</span>
-                                    <ChevronLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
+                                    {isGuestLessonLocked ? (
+                                      <>
+                                        <Lock className="w-3.5 h-3.5" />
+                                        <span>مغلق</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <span>{isDone ? 'مراجعة' : 'دخول الدرس'}</span>
+                                        <ChevronLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
+                                      </>
+                                    )}
                                   </span>
                                 </div>
                               </div>
@@ -1800,6 +1858,21 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
             />
           </div>
         </div>
+      )}
+
+      {/* Guest Lock Modal */}
+      {guestLockModal && (
+        <GuestLockModal
+          isOpen={guestLockModal.isOpen}
+          onClose={() => setGuestLockModal(null)}
+          title={guestLockModal.title}
+          description={guestLockModal.description}
+          lessonName={guestLockModal.lessonName}
+          unitName={guestLockModal.unitName}
+          onGoToFirstLesson={() => {
+            onSelectLesson(0, 0);
+          }}
+        />
       )}
     </div>
   );

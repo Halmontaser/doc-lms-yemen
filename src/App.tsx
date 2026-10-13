@@ -1,21 +1,60 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppProvider } from './context/AppContext';
-import { AuthPage } from './pages/AuthPage';
-import { Dashboard } from './pages/Dashboard';
-import { AcceptInvite } from './pages/AcceptInvite';
-import { StudentOnboarding } from './components/StudentOnboarding';
 import { GamificationOverlay } from './components/GamificationOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { DemoQuiz } from './components/DemoQuiz';
 import { OfflineIndicator } from './components/OfflineIndicator';
-import { PublicSharedLesson } from './pages/PublicSharedLesson';
-import { DownloadAppPage } from './pages/DownloadAppPage';
-import { PublicTeacherProfile } from './components/TeacherDashboard/PublicTeacherProfile';
-import { ClassSessionRoom } from './components/ClassSession/ClassSessionRoom';
-import { JoinClassCoursePage } from './pages/JoinClassCoursePage';
-import { PublicSchoolPage } from './pages/PublicSchoolPage';
-import { useState, useEffect } from 'react';
+
+/**
+ * Route-level code splitting.
+ *
+ * This matters most on mobile: a student opening a quiz link shared over WhatsApp
+ * on a weak 3G connection should download only the quiz screen — not the entire
+ * authenticated application (previously a single ~1.1 MB entry chunk).
+ *
+ * These modules are all named exports, hence the `default` remap.
+ */
+const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));
+const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
+const AcceptInvite = lazy(() => import('./pages/AcceptInvite').then((m) => ({ default: m.AcceptInvite })));
+const StudentOnboarding = lazy(() =>
+  import('./components/StudentOnboarding').then((m) => ({ default: m.StudentOnboarding }))
+);
+const DemoQuiz = lazy(() => import('./components/DemoQuiz').then((m) => ({ default: m.DemoQuiz })));
+const PublicSharedLesson = lazy(() =>
+  import('./pages/PublicSharedLesson').then((m) => ({ default: m.PublicSharedLesson }))
+);
+const PublicQuizPage = lazy(() =>
+  import('./pages/PublicQuizPage').then((m) => ({ default: m.PublicQuizPage }))
+);
+const DownloadAppPage = lazy(() =>
+  import('./pages/DownloadAppPage').then((m) => ({ default: m.DownloadAppPage }))
+);
+const PublicTeacherProfile = lazy(() =>
+  import('./components/TeacherDashboard/PublicTeacherProfile').then((m) => ({ default: m.PublicTeacherProfile }))
+);
+const ClassSessionRoom = lazy(() =>
+  import('./components/ClassSession/ClassSessionRoom').then((m) => ({ default: m.ClassSessionRoom }))
+);
+const JoinClassCoursePage = lazy(() =>
+  import('./pages/JoinClassCoursePage').then((m) => ({ default: m.JoinClassCoursePage }))
+);
+const PublicSchoolPage = lazy(() =>
+  import('./pages/PublicSchoolPage').then((m) => ({ default: m.PublicSchoolPage }))
+);
+
+/** Shown only while a route chunk streams in — matches the app's dark shell. */
+function RouteFallback() {
+  return (
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center" dir="rtl">
+      <div className="flex flex-col items-center gap-3">
+        <div className="w-8 h-8 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin" />
+        <span className="text-[11px] font-bold text-slate-400">جاري التحميل...</span>
+      </div>
+    </div>
+  );
+}
 
 /** Remove the inline HTML splash preloader once React has taken over */
 function dismissHtmlSplash() {
@@ -33,11 +72,16 @@ if (typeof window !== 'undefined') {
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, profile, memberships, activeTenant } = useAuth();
+  const { user, profile, memberships, activeTenant, isGuest } = useAuth();
   const [onboardingComplete, setOnboardingComplete] = useState(false);
 
-  if (!user) {
+  if (!user && !isGuest) {
     return <Navigate to="/auth" replace />;
+  }
+
+  // Guests are students and do not undergo mandatory student onboarding
+  if (isGuest) {
+    return <>{children}</>;
   }
 
   // Determine user role with robust fallbacks
@@ -91,7 +135,8 @@ function AppContent() {
   }
 
   return (
-    <Routes>
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
       <Route path="/demo" element={<DemoQuiz />} />
       <Route path="/auth" element={<AuthPage />} />
       <Route path="/download" element={<DownloadAppPage />} />
@@ -99,6 +144,8 @@ function AppContent() {
       <Route path="/lms-yemen" element={<DownloadAppPage />} />
       <Route path="/accept-invite" element={<AcceptInvite />} />
       <Route path="/share/:token" element={<PublicSharedLesson />} />
+      {/* Public teacher quiz: open to registered students AND guests. */}
+      <Route path="/quiz/:quizId" element={<PublicQuizPage />} />
       <Route path="/teacher/:slug" element={<div className="min-h-screen bg-slate-950 p-4 md:p-8"><PublicTeacherProfile /></div>} />
       <Route path="/t/:slug" element={<div className="min-h-screen bg-slate-950 p-4 md:p-8"><PublicTeacherProfile /></div>} />
       <Route path="/session/:token" element={<ClassSessionRoom />} />
@@ -114,7 +161,8 @@ function AppContent() {
           </ProtectedRoute>
         } 
       />
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 }
 

@@ -11,6 +11,7 @@ import { getSubjectMeta, subjectCategories } from '../lib/subjectIcons';
 import { loadCsvCache, getCsvCacheSync } from '../data/courses-cache';
 import { useAppContext } from '../context/AppContext';
 import { cacheRelatedGradeAssets } from '../services/gradeCacheManager';
+import { GuestBanner } from '../components/GuestBanner';
 
 let cachedCourses: CourseData[] | null = null;
 let cachedTenantId: string | null = null;
@@ -355,6 +356,7 @@ export const CourseListV2: React.FC = () => {
     <Routes>
       <Route path="/" element={
         <div className="w-full min-h-[80vh] relative rounded-3xl overflow-hidden shadow-2xl transition-colors duration-300" dir="rtl" style={{ background: 'var(--surface-primary)' }}>
+          <GuestBanner />
           <div className="ambient-glow-1" /><div className="ambient-glow-2" />
 
           <main className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-8 relative z-10 space-y-4 sm:space-y-6">

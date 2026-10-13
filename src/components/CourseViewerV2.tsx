@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { BookOpen, Loader2, Menu, ChevronLeft, ChevronRight, LayoutGrid, Share2, Users } from 'lucide-react';
+import { BookOpen, Loader2, Menu, ChevronLeft, ChevronRight, LayoutGrid, Share2, Users, Lock, UserPlus } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useAppContext } from '../context/AppContext';
 import { CourseSidebar } from '../components/CourseSidebar';
 import { CourseOverview } from '../components/CourseOverview';
@@ -20,6 +21,8 @@ import { CreateLessonShareModal } from './Share/CreateLessonShareModal';
 import { StudyParty } from './StudyParty';
 import { useFeature } from '../features';
 import { cleanUnitCode, cleanLessonCode } from '../lib/utils';
+import { GuestLockModal } from './Subscription/GuestLockModal';
+import { GuestBanner } from './GuestBanner';
 
 export const CourseViewerV2: React.FC = () => {
   const navigate = useNavigate();
@@ -50,6 +53,15 @@ export const CourseViewerV2: React.FC = () => {
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isStudyPartyOpen, setIsStudyPartyOpen] = useState(false);
   const { isEnabled: isStudyPartyEnabled } = useFeature('study-party');
+
+  const { isGuest } = useAuth();
+  const [guestLockModal, setGuestLockModal] = useState<{ isOpen: boolean; title?: string; description?: string; lessonName?: string; unitName?: string } | null>(null);
+
+  const isCurrentLessonLockedForGuest = useMemo(() => {
+    if (!isGuest) return false;
+    // Guest can only access Unit 0, Lesson 0
+    return !(selectedUnitIdx === 0 && selectedLessonIdx === 0) || showingUnitQuiz;
+  }, [isGuest, selectedUnitIdx, selectedLessonIdx, showingUnitQuiz]);
 
   // Parse remaining URL path for deep-linked unit/lesson codes
   // URL: /courses-v2/:courseSlug/:unitCode?/:lessonCode?
@@ -324,6 +336,15 @@ export const CourseViewerV2: React.FC = () => {
   }, [selectedLessonIdx, selectedUnitIdx, units, handleSelectLesson]);
 
   const handleNextLesson = useCallback(() => {
+    if (isGuest && selectedUnitIdx === 0 && selectedLessonIdx === 0) {
+      setGuestLockModal({
+        isOpen: true,
+        title: 'الدروس التالية متاحة للطلاب المسجلين',
+        description: 'لقد استمتعت بالدرس الأول مجاناً! أنشئ حسابك المجاني في ثوانٍ لمتابعة جميع دروس ووحدات المقرر.',
+        unitName: currentUnit?.unit_name
+      });
+      return;
+    }
     const currentLessons = units[selectedUnitIdx]?.lessons || [];
     if (selectedLessonIdx < currentLessons.length - 1) {
       handleSelectLesson(selectedUnitIdx, selectedLessonIdx + 1);
@@ -334,7 +355,7 @@ export const CourseViewerV2: React.FC = () => {
         handleSelectLesson(nextUIdx, 0);
       }
     }
-  }, [selectedLessonIdx, selectedUnitIdx, units, handleSelectLesson]);
+  }, [isGuest, selectedLessonIdx, selectedUnitIdx, units, handleSelectLesson, currentUnit]);
 
   const lessonMastery = currentLessonSummary?.lesson_code 
     ? getLessonMastery(currentLessonSummary.lesson_code) 
@@ -453,6 +474,9 @@ export const CourseViewerV2: React.FC = () => {
       {/* ═══ Main Workspace (Dedicated Lesson Viewer) ═══ */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         
+        {/* Guest Banner */}
+        <GuestBanner />
+
         {/* Focused Lesson Navigation Bar - Hidden on mobile for cleaner view */}
         <div className="hidden md:flex shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 bg-slate-900/80 backdrop-blur-md border-b border-white/5 items-center justify-between gap-2 z-10">
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
@@ -565,7 +589,43 @@ export const CourseViewerV2: React.FC = () => {
         {/* Main Content Area */}
         <div className="flex-1 flex min-h-0 relative">
           <div className="flex-1 min-w-0 overflow-y-auto custom-scrollbar">
-            {loadingLesson && !showingUnitQuiz ? (
+            {isCurrentLessonLockedForGuest ? (
+              <div className="flex-1 flex items-center justify-center min-h-[480px] p-6 text-center" dir="rtl">
+                <div className="max-w-md w-full bg-slate-900/80 border border-amber-500/30 rounded-3xl p-8 backdrop-blur-xl shadow-2xl relative overflow-hidden">
+                  <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mx-auto mb-4 shadow-inner">
+                    <Lock className="w-8 h-8" />
+                  </div>
+                  <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 mb-3">
+                    محتوى متاح للطلاب المسجلين
+                  </span>
+                  <h3 className="text-lg font-black text-white mb-2">
+                    {showingUnitQuiz ? 'اختبار الوحدة متاح للطلاب المسجلين' : 'هذا الدرس متاح للطلاب المسجلين'}
+                  </h3>
+                  <p className="text-xs text-slate-300 leading-relaxed mb-6">
+                    في وضع الطالب الزائر، يمكنك تجربة الدرس الأول فقط من كل مقرر مجاناً. سجّل حسابك المجاني في ثوانٍ لمتابعة جميع دروس ووحدات المنهج وحفظ تقدمك.
+                  </p>
+                  <div className="space-y-3">
+                    <button
+                      onClick={() => {
+                        const currentPath = window.location.pathname + window.location.search;
+                        navigate(`/auth?mode=signup&redirect=${encodeURIComponent(currentPath)}`);
+                      }}
+                      className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
+                    >
+                      <UserPlus className="w-4 h-4" />
+                      <span>إنشاء حساب مجاني للمتابعة 🚀</span>
+                    </button>
+                    <button
+                      onClick={() => handleSelectLesson(0, 0)}
+                      className="w-full py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white font-bold text-xs flex items-center justify-center gap-2 border border-white/5 transition-colors cursor-pointer"
+                    >
+                      <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>العودة إلى الدرس الأول المجاني</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : loadingLesson && !showingUnitQuiz ? (
               <div className="flex-1 flex items-center justify-center h-full min-h-[400px] text-slate-400">
                 <div className="text-center p-8 bg-slate-900/40 rounded-3xl border border-white/5 backdrop-blur-md max-w-sm mx-auto">
                   <Loader2 className="w-10 h-10 text-emerald-400 animate-spin mx-auto mb-4" />
@@ -633,6 +693,20 @@ export const CourseViewerV2: React.FC = () => {
             />
           </div>
         </div>
+      )}
+      {/* Guest Lock Modal */}
+      {guestLockModal && (
+        <GuestLockModal
+          isOpen={guestLockModal.isOpen}
+          onClose={() => setGuestLockModal(null)}
+          title={guestLockModal.title}
+          description={guestLockModal.description}
+          lessonName={guestLockModal.lessonName}
+          unitName={guestLockModal.unitName}
+          onGoToFirstLesson={() => {
+            handleSelectLesson(0, 0);
+          }}
+        />
       )}
     </div>
   );

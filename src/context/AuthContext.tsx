@@ -14,12 +14,53 @@ interface AuthContextType {
   progress: Record<string, boolean>;
   setProgress: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
   loading: boolean;
+  isGuest: boolean;
+  loginAsGuest: (grade?: string) => void;
+  exitGuestMode: () => void;
   signOut: () => Promise<void>;
   refreshData: () => Promise<void>;
   fetchEnrollments: (userId: string, tenantId: string) => Promise<void>;
 }
 
 export const DEFAULT_ADMINS = ['lms_yemen@outlook.com', 'halmontaser1@gmail.com'];
+export const GUEST_USER_ID = 'guest-student-session';
+export const GUEST_SESSION_KEY = 'lms_guest_session';
+
+function createSyntheticGuestUser(grade: string = '10'): User {
+  return {
+    id: GUEST_USER_ID,
+    app_metadata: { provider: 'guest' },
+    user_metadata: {
+      full_name: 'طالب زائر',
+      role: 'student',
+      is_guest: true,
+      grade
+    },
+    aud: 'authenticated',
+    created_at: new Date().toISOString(),
+    email: 'guest@lms-yemen.local',
+    phone: '',
+    role: 'authenticated',
+    updated_at: new Date().toISOString()
+  } as User;
+}
+
+function createSyntheticGuestProfile(grade: string = '10'): Profile {
+  return {
+    id: GUEST_USER_ID,
+    full_name: 'طالب زائر',
+    username: 'guest_student',
+    avatar_url: null,
+    phone: null,
+    whatsapp: null,
+    role: 'student',
+    grade,
+    city: null,
+    address: null,
+    school_name: null,
+    parent_id: null
+  } as Profile;
+}
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -32,6 +73,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [enrollments, setEnrollments] = useState<Record<string, boolean>>({});
   const [progress, setProgress] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
+  const [isGuest, setIsGuest] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' && !!localStorage.getItem(GUEST_SESSION_KEY);
+    } catch {
+      return false;
+    }
+  });
   const fetchingRef = useRef(false);
 
   const refreshData = async () => {
@@ -97,7 +145,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    if (user && activeTenant) {
+    if (user && user.id !== GUEST_USER_ID && activeTenant) {
       fetchEnrollments(user.id, activeTenant.id);
 
       const nonce = Math.random().toString(36).substring(7);
@@ -163,26 +211,72 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [user?.id, activeTenant?.id]);
 
+  const loginAsGuest = (grade: string = '10') => {
+    try {
+      localStorage.setItem(GUEST_SESSION_KEY, JSON.stringify({ grade, timestamp: Date.now() }));
+    } catch (_) {}
+    setIsGuest(true);
+    const guestUser = createSyntheticGuestUser(grade);
+    const guestProfile = createSyntheticGuestProfile(grade);
+    const guestTenant: Tenant = {
+      id: 'general-tenant-id',
+      name: 'المنهج العام',
+      slug: 'general',
+      owner_id: 'guest-admin',
+      created_at: new Date().toISOString()
+    };
+    const guestMembership: Membership = {
+      id: 'guest-membership',
+      user_id: GUEST_USER_ID,
+      tenant_id: 'general-tenant-id',
+      role: 'student',
+      tenants: guestTenant
+    };
+    setUser(guestUser);
+    setProfile(guestProfile);
+    setMemberships([guestMembership]);
+    setActiveTenant(guestTenant);
+    setLoading(false);
+  };
+
+  const exitGuestMode = () => {
+    try {
+      localStorage.removeItem(GUEST_SESSION_KEY);
+    } catch (_) {}
+    setIsGuest(false);
+    setUser(null);
+    setProfile(null);
+    setMemberships([]);
+    setActiveTenant(null);
+    setEnrollments({});
+    setProgress({});
+  };
+
   useEffect(() => {
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       console.log('Auth state change event:', event, 'Session:', !!session);
       
-      // Only update if session actually changed to avoid loops
-      setSession(prev => {
-        if (prev?.access_token === session?.access_token) return prev;
-        return session;
-      });
-      
-      setUser(prev => {
-        if (prev?.id === session?.user?.id) return prev;
-        return session?.user ?? null;
-      });
-      
-      if (!session) {
+      if (session) {
+        setIsGuest(false);
+        try { localStorage.removeItem(GUEST_SESSION_KEY); } catch (_) {}
+        setSession(prev => (prev?.access_token === session?.access_token ? prev : session));
+        setUser(prev => (prev?.id === session?.user?.id ? prev : session?.user ?? null));
+      } else {
+        const storedGuest = typeof window !== 'undefined' ? localStorage.getItem(GUEST_SESSION_KEY) : null;
+        if (storedGuest) {
+          try {
+            const parsed = JSON.parse(storedGuest);
+            loginAsGuest(parsed.grade || '10');
+            return;
+          } catch (_) {}
+        }
+        setSession(null);
+        setUser(null);
         setProfile(null);
         setMemberships([]);
         setActiveTenant(null);
+        setIsGuest(false);
         setLoading(false);
       }
     });
@@ -191,7 +285,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
-    if (user) {
+    if (user && user.id !== GUEST_USER_ID) {
       fetchUserData(user.id);
     }
   }, [user?.id]);
@@ -323,6 +417,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signOut = async () => {
     try {
       fetchingRef.current = false;
+      try { localStorage.removeItem(GUEST_SESSION_KEY); } catch (_) {}
+      setIsGuest(false);
       await supabase.auth.signOut();
     } catch (err) {
       console.warn("Error in supabase.auth.signOut():", err);
@@ -334,7 +430,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setActiveTenant(null);
       setEnrollments({});
       setProgress({});
+      setIsGuest(false);
       try {
+        localStorage.removeItem(GUEST_SESSION_KEY);
         localStorage.removeItem('preferred_tenant_id');
         for (let i = localStorage.length - 1; i >= 0; i--) {
           const key = localStorage.key(i);
@@ -359,7 +457,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       progress,
       setProgress,
       fetchEnrollments,
-      loading, 
+      loading,
+      isGuest,
+      loginAsGuest,
+      exitGuestMode,
       signOut, 
       refreshData 
     }}>

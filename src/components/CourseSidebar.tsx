@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAppContext } from '../context/AppContext';
 import { useSubscription } from '../hooks/useSubscription';
 import { LessonUnlockModal } from './Subscription/LessonUnlockModal';
+import { GuestLockModal } from './Subscription/GuestLockModal';
 
 interface CourseSidebarProps {
   data: any;
@@ -27,8 +28,9 @@ export function CourseSidebar({
 }: CourseSidebarProps) {
   const { progress: authProgress } = useAuth();
   const { getLessonMastery } = useAppContext();
-  const { isSubscribed, canAccessLesson, gemsBalance, redeemFeature } = useSubscription();
+  const { isSubscribed, canAccessLesson, canAccessLessonByCoords, canAccessUnit, isGuest, gemsBalance, redeemFeature } = useSubscription();
   const [unlockTarget, setUnlockTarget] = useState<{ lesson: any; uIdx: number; lIdx: number } | null>(null);
+  const [guestLockModal, setGuestLockModal] = useState<{ isOpen: boolean; title?: string; description?: string; lessonName?: string; unitName?: string } | null>(null);
   const [iconMappings, setIconMappings] = useState<Record<string, string>>({});
 
   // Course settings for locking
@@ -84,23 +86,44 @@ export function CourseSidebar({
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 px-1">
               {units.map((unit: any, uIdx: number) => {
                 const isCurrent = selectedUnitIdx === uIdx;
-                const isUnitLocked = lockedUnits[unit.unit_name] || lockedUnits[unit.unit_code];
+                const isTeacherLocked = lockedUnits[unit.unit_name] || lockedUnits[unit.unit_code];
+                const isGuestUnitLocked = isGuest && uIdx > 0;
+                const isUnitLocked = (isTeacherLocked && userRole === 'student') || isGuestUnitLocked;
                 
                 return (
                   <button
                     key={uIdx}
-                    disabled={isUnitLocked && userRole === 'student'}
-                    onClick={() => { if (!isCurrent) onSelectLesson(uIdx, 0); }}
-                    title={unit.unit_name}
-                    className={`min-w-[32px] h-[32px] rounded-lg text-xs font-black transition-all border flex items-center justify-center shrink-0 ${
+                    disabled={isTeacherLocked && userRole === 'student'}
+                    onClick={() => {
+                      if (isGuestUnitLocked) {
+                        setGuestLockModal({
+                          isOpen: true,
+                          title: 'هذه الوحدة متاحة للطلاب المسجلين',
+                          description: 'لقد قمت بتجربة الدرس الأول مجاناً! أنشئ حسابك المجاني في ثوانٍ لفتح جميع وحدات المقرر ومتابعة دراستك.',
+                          unitName: unit.unit_name
+                        });
+                        return;
+                      }
+                      if (!isCurrent) onSelectLesson(uIdx, 0);
+                    }}
+                    title={isGuestUnitLocked ? `${unit.unit_name} (مغلق للزوار)` : unit.unit_name}
+                    className={`min-w-[32px] h-[32px] rounded-lg text-xs font-black transition-all border flex items-center justify-center shrink-0 cursor-pointer ${
                       isCurrent
                         ? 'bg-gradient-to-br from-[var(--color-ksa-green)] to-emerald-600 border-[var(--color-ksa-green-light)] text-white shadow-md shadow-[var(--color-ksa-green)]/20'
+                        : isGuestUnitLocked
+                        ? 'bg-slate-900/70 border-amber-500/30 text-amber-400 hover:border-amber-400/50'
                         : isUnitLocked && userRole === 'student'
                         ? 'bg-slate-900/50 border-red-500/20 text-slate-600 opacity-50'
                         : 'bg-slate-900 border-white/5 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
                     }`}
                   >
-                    {isUnitLocked && userRole === 'student' ? <Lock className="w-3.5 h-3.5 text-red-500/50" /> : (uIdx + 1)}
+                    {isGuestUnitLocked ? (
+                      <Lock className="w-3.5 h-3.5 text-amber-400" />
+                    ) : isUnitLocked && userRole === 'student' ? (
+                      <Lock className="w-3.5 h-3.5 text-red-500/50" />
+                    ) : (
+                      (uIdx + 1)
+                    )}
                   </button>
                 );
               })}
@@ -159,8 +182,9 @@ export function CourseSidebar({
                 <div className="space-y-2">
                   {unit.lessons?.map((lesson: any, lIdx: number) => {
                     const isSelected = selectedLessonIdx === lIdx;
-                    const isLessonLocked = lockedLessons[lesson.lesson_name] || lockedLessons[lesson.lesson_code];
-                    const isPointLocked = userRole === 'student' && !canAccessLesson(lesson.id || lesson.lesson_code, lIdx);
+                    const isTeacherLocked = lockedLessons[lesson.lesson_name] || lockedLessons[lesson.lesson_code];
+                    const isGuestLessonLocked = isGuest && !(selectedUnitIdx === 0 && lIdx === 0);
+                    const isPointLocked = !isGuest && userRole === 'student' && !canAccessLesson(lesson.id || lesson.lesson_code, lIdx);
                     const mappedLessonName = iconMappings[lesson.lesson_code];
                     const LessonIcon = resolveLessonIcon(lesson, mappedLessonName, lIdx);
                     const isDone = authProgress?.[lesson.id] || authProgress?.[lesson.lesson_code] || getLessonMastery(lesson.lesson_code || lesson.id) >= 80;
@@ -168,8 +192,18 @@ export function CourseSidebar({
                     return (
                       <button
                         key={lIdx}
-                        disabled={isLessonLocked && userRole === 'student'}
+                        disabled={isTeacherLocked && userRole === 'student'}
                         onClick={() => {
+                          if (isGuestLessonLocked) {
+                            setGuestLockModal({
+                              isOpen: true,
+                              title: 'هذا الدرس متاح للطلاب المسجلين',
+                              description: 'لقد قمت بتجربة الدرس الأول مجاناً! أنشئ حسابك المجاني في ثوانٍ لمتابعة جميع دروس ووحدات المقرر.',
+                              lessonName: lesson.lesson_name,
+                              unitName: unit.unit_name
+                            });
+                            return;
+                          }
                           if (isPointLocked) {
                             setUnlockTarget({ lesson, uIdx: selectedUnitIdx, lIdx });
                             return;
@@ -178,17 +212,23 @@ export function CourseSidebar({
                           if (window.innerWidth < 1024) onClose();
                         }}
                         className={`w-full text-right min-h-[48px] p-3 rounded-xl transition-all duration-200 flex items-center gap-3 border ${
-                          isLessonLocked && userRole === 'student'
+                          isTeacherLocked && userRole === 'student'
                             ? 'opacity-40 cursor-not-allowed border-dashed border-red-500/30 bg-slate-900/30'
+                            : isGuestLessonLocked
+                            ? 'bg-amber-950/20 border-amber-500/30 text-slate-300 hover:bg-amber-950/40 hover:border-amber-500/50 cursor-pointer'
                             : isPointLocked
                             ? 'bg-amber-950/20 border-amber-500/30 text-slate-300 hover:bg-amber-950/40 hover:border-amber-500/50'
                             : isSelected
                             ? 'bg-gradient-to-r from-[var(--color-ksa-green)]/20 to-[var(--color-ksa-green)]/5 border-[var(--color-ksa-green)]/40 text-white shadow-[0_0_15px_rgba(0,143,69,0.1)]'
-                            : 'bg-slate-900/60 border-white/5 text-slate-300 hover:bg-slate-800 hover:border-white/10 hover:shadow-md'
+                            : 'bg-slate-900/60 border-white/5 text-slate-300 hover:bg-slate-800 hover:border-white/10 hover:shadow-md cursor-pointer'
                         }`}
                       >
-                        {isLessonLocked && userRole === 'student' ? (
+                        {isTeacherLocked && userRole === 'student' ? (
                           <Lock className="w-4 h-4 text-red-500/70 shrink-0" />
+                        ) : isGuestLessonLocked ? (
+                          <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0 text-amber-400">
+                            <Lock className="w-3.5 h-3.5" />
+                          </div>
                         ) : isPointLocked ? (
                           <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0 text-amber-400">
                             <Lock className="w-3.5 h-3.5" />
@@ -203,7 +243,12 @@ export function CourseSidebar({
                             {lesson.lesson_name}
                           </span>
                         </div>
-                        {isPointLocked ? (
+                        {isGuestLessonLocked ? (
+                          <span className="text-[10px] font-bold text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
+                            <Lock className="w-2.5 h-2.5" />
+                            تسجيل
+                          </span>
+                        ) : isPointLocked ? (
                           <span className="text-[10px] font-black text-amber-400 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
                             <Gem className="w-3 h-3 text-cyan-400" />
                             25 نقطة
@@ -224,17 +269,40 @@ export function CourseSidebar({
                   <div className="pt-2 mt-2 border-t border-white/5">
                     <button
                       onClick={() => {
+                        if (isGuest) {
+                          setGuestLockModal({
+                            isOpen: true,
+                            title: 'اختبار الوحدة متاح للطلاب المسجلين',
+                            description: 'سجّل حسابك المجاني في ثوانٍ لخوض اختبار الوحدة الشامل، قياس مستواك، وحفظ درجاتك.',
+                            unitName: unit.unit_name
+                          });
+                          return;
+                        }
                         if (onSelectUnitQuiz) onSelectUnitQuiz(selectedUnitIdx);
                         if (window.innerWidth < 1024) onClose();
                       }}
-                      className={`w-full text-right min-h-[48px] p-3 rounded-xl transition-all duration-200 flex items-center gap-3 border bg-indigo-900/40 border-indigo-500/30 text-indigo-300 hover:bg-indigo-900/60 hover:border-indigo-400/50 hover:shadow-md hover:text-indigo-200`}
+                      className={`w-full text-right min-h-[48px] p-3 rounded-xl transition-all duration-200 flex items-center gap-3 border ${
+                        isGuest
+                          ? 'bg-amber-950/20 border-amber-500/30 text-amber-300 hover:bg-amber-950/40'
+                          : 'bg-indigo-900/40 border-indigo-500/30 text-indigo-300 hover:bg-indigo-900/60 hover:border-indigo-400/50 hover:shadow-md hover:text-indigo-200'
+                      } cursor-pointer`}
                     >
-                      <CheckCircle2 className="w-5 h-5 shrink-0 text-indigo-400" />
+                      {isGuest ? (
+                        <Lock className="w-5 h-5 shrink-0 text-amber-400" />
+                      ) : (
+                        <CheckCircle2 className="w-5 h-5 shrink-0 text-indigo-400" />
+                      )}
                       <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                         <span className="text-xs sm:text-sm font-bold leading-snug line-clamp-1 truncate">
                           اختبار الوحدة الشامل
                         </span>
                       </div>
+                      {isGuest && (
+                        <span className="text-[10px] font-bold text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
+                          <Lock className="w-2.5 h-2.5" />
+                          تسجيل
+                        </span>
+                      )}
                     </button>
                   </div>
                 </div>
@@ -262,6 +330,21 @@ export function CourseSidebar({
             if (window.innerWidth < 1024) onClose();
           }}
           redeemFeature={redeemFeature}
+        />
+      )}
+
+      {/* Guest Lock Modal */}
+      {guestLockModal && (
+        <GuestLockModal
+          isOpen={guestLockModal.isOpen}
+          onClose={() => setGuestLockModal(null)}
+          title={guestLockModal.title}
+          description={guestLockModal.description}
+          lessonName={guestLockModal.lessonName}
+          unitName={guestLockModal.unitName}
+          onGoToFirstLesson={() => {
+            onSelectLesson(0, 0);
+          }}
         />
       )}
     </>
