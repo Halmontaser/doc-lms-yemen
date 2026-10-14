@@ -30,7 +30,7 @@ export const GuestBanner: React.FC<GuestBannerProps> = ({ className = '' }) => {
         </span>
         <p className="truncate text-[11px] sm:text-xs">
           <span className="font-bold text-emerald-300">وضع الطالب الزائر: </span>
-          <span className="text-slate-300">الدرس الأول في كل وحدة متاح مجاناً للمعاينة والتجربة.</span>
+          <span className="text-slate-300">الدرس الأول متاح مجاناً للمعاينة والتجربة.</span>
         </p>
       </div>
 

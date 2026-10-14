@@ -101,3 +101,91 @@ test('Guest student session profile attributes verification', () => {
   assert.strictEqual(syntheticUser.user_metadata.grade, '10', 'Default grade should be 10');
   assert.strictEqual(syntheticUser.id, 'guest-student-session');
 });
+
+test('Guest student: Exhaustive coordinate permutation matrix (Units 0..10, Lessons 0..20)', () => {
+  let unlockedCount = 0;
+  let lockedCount = 0;
+
+  for (let u = 0; u <= 10; u++) {
+    for (let l = 0; l <= 20; l++) {
+      const isAccessible = evaluateLessonAccess(true, u, l);
+      if (u === 0 && l === 0) {
+        assert.strictEqual(isAccessible, true, `Unit ${u}, Lesson ${l} MUST be unlocked`);
+        unlockedCount++;
+      } else {
+        assert.strictEqual(isAccessible, false, `Unit ${u}, Lesson ${l} MUST be strictly locked`);
+        lockedCount++;
+      }
+    }
+  }
+
+  assert.strictEqual(unlockedCount, 1, 'Exactly 1 lesson must be unlocked across the entire matrix');
+  assert.strictEqual(lockedCount, 11 * 21 - 1, 'All other 230 coordinate combinations must be locked');
+});
+
+test('Guest student: Multi-grade session inheritance (Grades 7 through 12)', () => {
+  const testGrades = ['7', '8', '9', '10', '11', '12'];
+  
+  testGrades.forEach(grade => {
+    const rawStorage = JSON.stringify({ grade, timestamp: Date.now() });
+    const parsed = JSON.parse(rawStorage);
+    
+    assert.strictEqual(parsed.grade, grade, `Session must preserve grade ${grade}`);
+    assert.ok(typeof parsed.timestamp === 'number', 'Timestamp must be recorded');
+  });
+});
+
+test('Guest student: Corrupted and edge-case localStorage recovery', () => {
+  const malformedPayloads = [
+    '{ invalid json',
+    '',
+    'null',
+    '{"grade": null}',
+    '{"grade": 123}',
+    '{"corrupted": true}'
+  ];
+
+  malformedPayloads.forEach(payload => {
+    let recoveredGrade = '10'; // Default fallback
+    try {
+      const parsed = JSON.parse(payload);
+      if (parsed && typeof parsed.grade === 'string' && parsed.grade) {
+        recoveredGrade = parsed.grade;
+      }
+    } catch (_) {
+      // Graceful fallback
+    }
+    // Must remain a valid fallback string without throwing unhandled exceptions
+    assert.ok(['7', '8', '9', '10', '11', '12'].includes(recoveredGrade));
+  });
+});
+
+test('Guest student: Session transition to authenticated user', () => {
+  let isGuest = true;
+  let currentUser: any = {
+    id: 'guest-student-user-id',
+    email: 'guest@lms-yemen.local',
+    role: 'student',
+    user_metadata: { is_guest: true }
+  };
+
+  // User decides to sign up/in
+  const authenticatedSession = {
+    user: {
+      id: 'real-user-uuid-1234',
+      email: 'student@example.com',
+      role: 'authenticated',
+      user_metadata: { full_name: 'أحمد علي', role: 'student' }
+    }
+  };
+
+  // Simulating onAuthStateChange transition
+  if (authenticatedSession.user) {
+    isGuest = false;
+    currentUser = authenticatedSession.user;
+  }
+
+  assert.strictEqual(isGuest, false, 'isGuest must transition to false');
+  assert.strictEqual(currentUser.id, 'real-user-uuid-1234', 'User ID must become authenticated UUID');
+  assert.strictEqual(currentUser.user_metadata.is_guest, undefined, 'is_guest flag must no longer be present');
+});

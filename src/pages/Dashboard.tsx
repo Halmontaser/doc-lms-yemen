@@ -38,7 +38,8 @@ import {
   Video,
   FileText,
   Library,
-  Crown
+  Crown,
+  UserPlus
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation, Routes, Route, Navigate } from 'react-router-dom';
@@ -79,6 +80,8 @@ const SchoolAdminDashboard = lazy(() => import('../components/SchoolAdmin/School
 const SuperAdminDashboard = lazy(() => import('../components/SuperAdmin/SuperAdminDashboard').then(m => ({ default: m.SuperAdminDashboard })));
 import { ClassroomViewer } from '../components/ActivityRenderers';
 import { useParams } from 'react-router-dom';
+import { GuestLockModal } from '../components/Subscription/GuestLockModal';
+import { GuestLockedFeatureTeaser } from '../components/Subscription/GuestLockedFeatureTeaser';
 
 const ClassroomTest: React.FC = () => {
   const { id } = useParams();
@@ -91,10 +94,11 @@ const ClassroomTest: React.FC = () => {
 
 
 export const Dashboard: React.FC = () => {
-  const { user, profile, activeTenant, memberships, setActiveTenant, signOut } = useAuth();
+  const { user, profile, activeTenant, memberships, setActiveTenant, signOut, isGuest, exitGuestMode } = useAuth();
   const { themeMode, toggleTheme } = useAppContext();
   const navigate = useNavigate();
   const location = useLocation();
+  const [guestLockModal, setGuestLockModal] = useState<{ isOpen: boolean; title?: string; description?: string } | null>(null);
 
   const isDefaultAdmin = ['lms_yemen@outlook.com', 'halmontaser1@gmail.com'].includes(user?.email || '');
   const isSuperAdmin = isDefaultAdmin 
@@ -467,19 +471,42 @@ export const Dashboard: React.FC = () => {
                 icon={Zap} 
                 label="المعلم الذكي DeepTutor" 
                 active={activeTab === 'deeptutor'} 
-                onClick={() => handleTabChange('deeptutor')}
+                lockBadge={isGuest ? '🔒' : undefined}
+                onClick={() => {
+                  if (isGuest) {
+                    setGuestLockModal({
+                      isOpen: true,
+                      title: 'المعلم الذكي DeepTutor متاح للطلاب المسجلين',
+                      description: 'معلمك الخصوصي بالذكاء الاصطناعي متاح على مدار 24 ساعة للإجابة عن أسئلتك وحل المسائل خطوة بخطوة. أنشئ حسابك المجاني في ثوانٍ لتفعيله!'
+                    });
+                    return;
+                  }
+                  handleTabChange('deeptutor');
+                }}
               />
               <SidebarItem 
                 icon={Trophy} 
                 label="تقدمي الدراسي" 
                 active={activeTab === 'progress'} 
-                onClick={() => handleTabChange('progress')}
+                lockBadge={isGuest ? '🔒' : undefined}
+                onClick={() => {
+                  if (isGuest) {
+                    setGuestLockModal({
+                      isOpen: true,
+                      title: 'سجل التقدم الدراسي متاح للطلاب المسجلين',
+                      description: 'سجّل حسابك المجاني في ثوانٍ لحفظ نسب إتقان كل درس، كسب نقاط وجواهر التفوق، وإصدار شهادات الإنجاز.'
+                    });
+                    return;
+                  }
+                  handleTabChange('progress');
+                }}
               />
               {isStudyPartyEnabled && (
                 <SidebarItem 
                   icon={Users} 
                   label="جلسة المذاكرة والتحدي" 
                   active={activeTab === 'study-party'} 
+                  badgeText={isGuest ? 'مشاهدة 👁️' : undefined}
                   onClick={() => handleTabChange('study-party')}
                 />
               )}
@@ -488,6 +515,7 @@ export const Dashboard: React.FC = () => {
                   icon={MessageSquare} 
                   label="عالم الأصدقاء" 
                   active={activeTab === 'social'} 
+                  badgeText={isGuest ? 'مشاهدة 👁️' : undefined}
                   onClick={() => handleTabChange('social')}
                 />
               )}
@@ -495,7 +523,18 @@ export const Dashboard: React.FC = () => {
                 icon={CreditCard} 
                 label="الاشتراك" 
                 active={activeTab === 'subscriptions'} 
-                onClick={() => handleTabChange('subscriptions')}
+                lockBadge={isGuest ? '🔒' : undefined}
+                onClick={() => {
+                  if (isGuest) {
+                    setGuestLockModal({
+                      isOpen: true,
+                      title: 'خطط الاشتراكات متاحة للطلاب المسجلين',
+                      description: 'سجّل حسابك المجاني واستمتع بفترة إطلاق ترويجية مجانية بالكامل لكافة المناهج الدراسية.'
+                    });
+                    return;
+                  }
+                  handleTabChange('subscriptions');
+                }}
               />
             </>
           ) : activeRole === 'teacher' ? (
@@ -654,9 +693,43 @@ export const Dashboard: React.FC = () => {
             icon={SettingsIcon} 
             label="الإعدادات" 
             active={activeTab === 'settings'} 
-            onClick={() => handleTabChange('settings')}
+            lockBadge={isGuest ? '🔒' : undefined}
+            onClick={() => {
+              if (isGuest) {
+                setGuestLockModal({
+                  isOpen: true,
+                  title: 'إعدادات الحساب متاحة للطلاب المسجلين',
+                  description: 'سجّل حسابك المجاني لتخصيص بياناتك، ربط مدرستك، وتحديد خيارات التعلم المفضلة.'
+                });
+                return;
+              }
+              handleTabChange('settings');
+            }}
           />
         </nav>
+
+        {/* Guest Registration Promo Card in Sidebar */}
+        {isGuest && (
+          <div className="p-3.5 m-3 bg-gradient-to-br from-emerald-950/40 via-slate-900 to-teal-950/40 border border-emerald-500/30 rounded-2xl space-y-2.5 text-right shadow-lg">
+            <div className="flex items-center gap-1.5 text-xs font-black text-emerald-300">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-400 animate-spin" />
+              <span>ارتقِ بتجربتك التعليمية 🚀</span>
+            </div>
+            <p className="text-[11px] text-slate-300 leading-snug">
+              أنشئ حسابك المجاني في ثوانٍ لفتح جميع وحدات المنهج، تفعيل المعلم الذكي DeepTutor، والتفاعل الكامل!
+            </p>
+            <button
+              onClick={() => {
+                const currentPath = window.location.pathname + window.location.search;
+                navigate(`/auth?mode=signup&redirect=${encodeURIComponent(currentPath)}`);
+              }}
+              className="w-full py-2 px-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>إنشاء حساب مجاني</span>
+            </button>
+          </div>
+        )}
 
         <div className="p-4 border-t border-slate-900">
           <button 
@@ -664,7 +737,7 @@ export const Dashboard: React.FC = () => {
             className="flex items-center gap-3 w-full p-3 text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-xl transition-all duration-200 font-bold"
           >
             <LogOut className="w-5 h-5" />
-            <span>تسجيل الخروج</span>
+            <span>{isGuest ? 'الخروج من وضع الزائر' : 'تسجيل الخروج'}</span>
           </button>
         </div>
       </aside>
@@ -1125,21 +1198,21 @@ export const Dashboard: React.FC = () => {
               <Route path="/school-settings" element={<SchoolSettings />} />
               <Route path="/courses/*" element={<CourseList />} />
               <Route path="/courses-v2/*" element={<CourseListV2 />} />
-              <Route path="/deeptutor/*" element={<DeepTutorPage />} />
+              <Route path="/deeptutor/*" element={isGuest ? <GuestLockedFeatureTeaser feature="deeptutor" /> : <DeepTutorPage />} />
               <Route path="/my-courses/*" element={<CourseList onlyEnrolled />} />
               <Route path="/simulators" element={<SimulatorLab />} />
               <Route path="/members" element={<MemberList />} />
               <Route path="/user-management" element={<UserManagement />} />
-              <Route path="/progress" element={<ProgressTracker />} />
+              <Route path="/progress" element={isGuest ? <GuestLockedFeatureTeaser feature="progress" /> : <ProgressTracker />} />
               <Route path="/children" element={<ManagedUsers />} />
-              <Route path="/subscriptions" element={<SubscriptionManagement />} />
+              <Route path="/subscriptions" element={isGuest ? <GuestLockedFeatureTeaser feature="subscriptions" /> : <SubscriptionManagement />} />
               <Route path="/integrations" element={<IntegrationManager />} />
               <Route path="/asset-sync" element={<GDriveAssetSync />} />
               <Route path="/system-users" element={<GlobalUserManagement />} />
               <Route path="/social" element={<FeatureGuard feature="social-hub"><SocialHub /></FeatureGuard>} />
               <Route path="/study-party" element={<FeatureGuard feature="study-party"><StudyParty /></FeatureGuard>} />
               <Route path="/demo" element={<LearningContentDemo />} />
-              <Route path="/settings" element={<Settings />} />
+              <Route path="/settings" element={isGuest ? <GuestLockedFeatureTeaser feature="settings" /> : <Settings />} />
               <Route path="/teacher-dashboard/*" element={<TeacherDashboard />} />
               <Route path="/super-admin/*" element={<SuperAdminDashboard />} />
               <Route path="/admin" element={<Navigate to="/super-admin" replace />} />
@@ -1227,7 +1300,17 @@ export const Dashboard: React.FC = () => {
                 icon={Zap} 
                 label="المعلم الذكي" 
                 active={activeTab === 'deeptutor'} 
-                onClick={() => handleTabChange('deeptutor')}
+                onClick={() => {
+                  if (isGuest) {
+                    setGuestLockModal({
+                      isOpen: true,
+                      title: 'المعلم الذكي DeepTutor متاح للطلاب المسجلين',
+                      description: 'معلمك الخصوصي بالذكاء الاصطناعي متاح على مدار 24 ساعة للإجابة عن أسئلتك وحل المسائل خطوة بخطوة. أنشئ حسابك المجاني في ثوانٍ لتفعيله!'
+                    });
+                    return;
+                  }
+                  handleTabChange('deeptutor');
+                }}
               />
             )}
             {activeRole === 'parent' ? (
@@ -1251,7 +1334,17 @@ export const Dashboard: React.FC = () => {
                 icon={Trophy} 
                 label="تقدمي" 
                 active={activeTab === 'progress'} 
-                onClick={() => handleTabChange('progress')}
+                onClick={() => {
+                  if (isGuest) {
+                    setGuestLockModal({
+                      isOpen: true,
+                      title: 'سجل التقدم الدراسي متاح للطلاب المسجلين',
+                      description: 'سجّل حسابك المجاني في ثوانٍ لحفظ نسب إتقان كل درس، كسب نقاط وجواهر التفوق، وإصدار شهادات الإنجاز.'
+                    });
+                    return;
+                  }
+                  handleTabChange('progress');
+                }}
               />
             ) : activeRole === 'teacher' ? (
               <BottomNavItem 
@@ -1278,6 +1371,16 @@ export const Dashboard: React.FC = () => {
             )}
           </div>
         </div>
+      )}
+
+      {/* Guest Lock Modal */}
+      {guestLockModal && (
+        <GuestLockModal
+          isOpen={guestLockModal.isOpen}
+          onClose={() => setGuestLockModal(null)}
+          title={guestLockModal.title}
+          description={guestLockModal.description}
+        />
       )}
     </div>
   );
@@ -1310,17 +1413,43 @@ const BottomNavItem = ({ icon: Icon, label, active = false, onClick }: { icon: a
   </button>
 );
 
-const SidebarItem = ({ icon: Icon, label, active = false, onClick }: { icon: any, label: string, active?: boolean, onClick?: () => void }) => (
+const SidebarItem = ({ 
+  icon: Icon, 
+  label, 
+  active = false, 
+  lockBadge,
+  badgeText,
+  onClick 
+}: { 
+  icon: any, 
+  label: string, 
+  active?: boolean, 
+  lockBadge?: string,
+  badgeText?: string,
+  onClick?: () => void 
+}) => (
   <button 
     onClick={onClick}
     className={cn(
-      "flex items-center gap-3 w-full p-3 rounded-xl font-bold transition-all duration-200 relative overflow-hidden",
+      "flex items-center justify-between w-full p-3 rounded-xl font-bold transition-all duration-200 relative overflow-hidden cursor-pointer",
       active 
         ? "bg-gradient-to-r from-sky-500/15 to-indigo-500/15 text-sky-400 border-r-4 border-sky-500 shadow-md shadow-sky-500/5" 
         : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
     )}
   >
-    <Icon className={cn("w-5 h-5 transition-transform duration-200", active ? "scale-110 text-sky-400" : "text-slate-400")} />
-    <span className="text-sm">{label}</span>
+    <div className="flex items-center gap-3 min-w-0">
+      <Icon className={cn("w-5 h-5 shrink-0 transition-transform duration-200", active ? "scale-110 text-sky-400" : "text-slate-400")} />
+      <span className="text-sm truncate">{label}</span>
+    </div>
+    {lockBadge && (
+      <span className="text-[10px] text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full flex items-center gap-1 font-bold shrink-0">
+        {lockBadge}
+      </span>
+    )}
+    {badgeText && (
+      <span className="text-[10px] text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full flex items-center gap-1 font-bold shrink-0">
+        {badgeText}
+      </span>
+    )}
   </button>
 );

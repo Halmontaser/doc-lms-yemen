@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { motion } from 'motion/react';
-import { ChevronLeft, Layers, BookOpen, Lock, Star, Settings, Sparkles, Users, Monitor, FileText, CheckCircle2 } from 'lucide-react';
+import { ChevronLeft, Layers, BookOpen, Settings, FlaskConical, Sparkles, GraduationCap } from 'lucide-react';
 import { generateImageUrl } from '../lib/utils';
 import { getSubjectMeta, formatGrade, formatTerm } from '../lib/subjectIcons';
+import { useAuth } from '../context/AuthContext';
 
 // ─── Types ────────────────────────────────────────────────────────
 export interface CourseFeatures {
@@ -39,36 +40,94 @@ interface CourseCardProps {
   onOpenSettings?: (course: CourseData) => void;
 }
 
+/**
+ * Strips technical boilerplate, repeated subject names, raw codes, and noisy database artifacts.
+ */
+export function cleanCourseTitle(title: string, subjectMetaName: string = '', subjectCode?: string): string {
+  if (!title) return '';
+  let clean = title.trim();
+
+  // Normalize raw database codes into proper human titles only when title is a code
+  const isRawCodeTitle = /^[a-z]+\d+(?:p\d+)?(?:_final)?$/i.test(clean);
+  if (isRawCodeTitle) {
+    const raw = clean.toLowerCase();
+    if (/^eng/i.test(raw)) return 'اللغة الإنجليزية (English Language)';
+    if (/^sci/i.test(raw)) return 'العلوم والحياة';
+    if (/^math/i.test(raw)) return 'الرياضيات';
+    if (/^qrn/i.test(raw)) return 'القرآن الكريم وعلومه';
+    if (/^islm/i.test(raw)) return 'التربية الإسلامية';
+    if (/^hst/i.test(raw)) return 'التاريخ';
+    if (/^geo/i.test(raw)) return 'الجغرافيا';
+    if (/^ar/i.test(raw)) return 'اللغة العربية';
+  }
+
+  // Remove technical suffixes like + NE7P1, + NE8P1, etc.
+  clean = clean.replace(/\s*\+\s*[A-Z0-9_]+$/i, '');
+
+  // Extract after colon if preceded by subject or boilerplate
+  // e.g. "اللغة العربية (منهج كامل شامل): الأدب والنصوص والبلاغة + النحو والصرف"
+  const colonIdx = clean.indexOf(':');
+  if (colonIdx !== -1) {
+    const afterColon = clean.substring(colonIdx + 1).trim();
+    if (afterColon.length > 2) {
+      clean = afterColon;
+    }
+  }
+
+  // Remove '(منهج كامل شامل)' if still anywhere in string
+  clean = clean.replace(/\(منهج كامل شامل\)/g, '').trim();
+
+  // If clean begins with the subject name and has sub-disciplines, strip the redundant subject name
+  if (subjectMetaName && clean.startsWith(subjectMetaName) && clean.length > subjectMetaName.length + 3) {
+    clean = clean.substring(subjectMetaName.length).trim();
+  }
+
+  // Replace '+' with a clean separator bullet
+  clean = clean.replace(/\s*\+\s*/g, ' • ');
+
+  return clean.trim() || title;
+}
+
 // ─── Component ────────────────────────────────────────────────────
 export function CourseCard({ course, userRole, onSelect, onOpenSettings }: CourseCardProps) {
+  const { isGuest } = useAuth();
   const [imgError, setImgError] = useState(false);
+  
   const subjectMeta = getSubjectMeta(course.subject, course.title);
   const termInfo = formatTerm(course.part);
   const gradeText = formatGrade(course.grade);
   const SubjectIcon = subjectMeta.icon;
 
+  const displayTitle = useMemo(() => {
+    return cleanCourseTitle(course.title, subjectMeta.name, course.subject_code);
+  }, [course.title, subjectMeta.name, course.subject_code]);
+
+  // Contextual high-value badges (only shown when relevant!)
+  const isSTEM = ['phy', 'chem', 'bio', 'science'].includes(subjectMeta.id) ||
+    /فيزياء|كيمياء|أحياء|علوم/i.test((course.title || '') + ' ' + (course.subject || ''));
+  
+  const isMinisterialExamGrade = course.grade === 9 || course.grade === 12;
+
   const baseImageUrl = import.meta.env.VITE_R2_IMAGE_PAGES_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
 
   return (
     <motion.div
-      whileTap={{ scale: 0.97 }}
+      whileTap={{ scale: 0.98 }}
       onClick={() => onSelect(`/api/courses/${course.filename}`)}
-      className="group cursor-pointer active:scale-[0.97] transition-transform"
+      className="group cursor-pointer active:scale-[0.98] transition-transform h-full"
     >
-      <div className="glass-surface rounded-2xl sm:rounded-3xl overflow-hidden h-full flex flex-col relative hover:border-emerald-500/30 transition-all duration-300 shadow-lg hover:shadow-xl">
+      <div className="glass-surface rounded-2xl sm:rounded-3xl overflow-hidden h-full flex flex-col relative border border-white/5 hover:border-emerald-500/40 transition-all duration-300 shadow-md hover:shadow-2xl hover:shadow-emerald-950/20 bg-slate-900/60 backdrop-blur-md">
 
-        {/* Cover — compact on mobile, taller on desktop */}
-        <div className="h-32 sm:h-40 lg:h-44 bg-slate-900 relative overflow-hidden flex items-center justify-center border-b border-white/5">
+        {/* Cover Section with Badges */}
+        <div className="h-32 sm:h-36 lg:h-40 bg-slate-950 relative overflow-hidden flex items-center justify-center border-b border-white/5">
           <img
             src={course.cover_image_url ? generateImageUrl(course.cover_image_url, baseImageUrl, { ...course, ...(course.cover_image_context || {}) }) : `/thumbnails/${course.subject_code}.webp`}
-            alt={course.title}
+            alt={displayTitle}
             onError={(e: any) => {
               if (!e.target.dataset.stage && course.subject_code) {
-                // Stage 1: Try R2 public bucket thumbnails directory
                 e.target.dataset.stage = '1';
                 e.target.src = `${baseImageUrl}/thumbnails/${course.subject_code}.webp`;
               } else if (e.target.dataset.stage === '1' && course.subject_code) {
-                // Stage 2: Try local /api/thumbnails endpoint
                 e.target.dataset.stage = '2';
                 e.target.src = `/api/thumbnails/${course.subject_code}`;
               } else {
@@ -85,96 +144,103 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings }: Cours
             style={{ display: (course.cover_image_url && !imgError) ? 'none' : 'flex' }}
             className={`absolute inset-0 bg-gradient-to-br ${subjectMeta.gradient} opacity-80 group-hover:opacity-95 transition-opacity duration-500 items-center justify-center p-4`}
           >
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shadow-xl group-hover:scale-110 transition-all duration-300">
-              <SubjectIcon className="w-6 h-6 sm:w-7 sm:h-7 text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]" />
+            <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shadow-xl group-hover:scale-110 transition-all duration-300">
+              <SubjectIcon className="w-6 h-6 text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]" />
             </div>
           </div>
+
+          {/* Floating Term Badge (Top Right) */}
+          <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5">
+            <span className={`text-[10px] font-black px-2 py-0.5 rounded-lg border backdrop-blur-md shadow-xs ${termInfo.badgeBg}`}>
+              {termInfo.label}
+            </span>
+          </div>
+
+          {/* Floating Subcourse/Branch tag (Top Left) */}
+          {course.parent_subject_code && (
+            <div className="absolute top-2.5 left-2.5 z-10">
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-lg bg-purple-500/20 backdrop-blur-md border border-purple-500/40 text-purple-200 flex items-center gap-1 shadow-xs">
+                <Layers className="w-3 h-3 text-purple-300" /> فرع
+              </span>
+            </div>
+          )}
         </div>
 
-        {/* Body — optimized layout */}
-        <div className="p-3 sm:p-4 lg:p-5 flex-1 flex flex-col bg-gradient-to-b from-slate-900/40 to-slate-950/60">
-
-          {/* Subject badge + Grade badge + master tag */}
-          <div className="flex items-center justify-between mb-2 gap-1.5 flex-wrap">
-            <div className="flex items-center gap-1.5">
-              <span className={`text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md border flex items-center gap-1 ${subjectMeta.badgeBg}`}>
-                <SubjectIcon className="w-3 h-3" />
-                {subjectMeta.name}
+        {/* Body Section */}
+        <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between">
+          
+          <div>
+            {/* Top Identity Row: Subject Name + Grade */}
+            <div className="flex items-center justify-between mb-2 gap-2">
+              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md border flex items-center gap-1.5 ${subjectMeta.badgeBg}`}>
+                <SubjectIcon className="w-3 h-3 shrink-0" />
+                <span className="truncate">{subjectMeta.name}</span>
               </span>
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-slate-900/80 border border-white/20 text-slate-300">
+
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800/90 border border-white/10 text-slate-300 shrink-0">
                 {gradeText}
               </span>
             </div>
 
-            {course.parent_subject_code ? (
-              <span className="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-purple-500/15 border border-purple-500/30 text-purple-300 flex items-center gap-1">
-                <Layers className="w-2.5 h-2.5 text-purple-400" /> فرع
-              </span>
-            ) : null}
+            {/* Clean Course Title (Focused on actual topics) */}
+            <h3 className="text-sm sm:text-base font-black text-slate-100 group-hover:text-emerald-400 transition-colors line-clamp-2 leading-snug mb-2" title={course.title}>
+              {displayTitle}
+            </h3>
+
+            {/* Contextual Value Badges (Only shown when true) */}
+            <div className="flex flex-wrap gap-1.5 mb-2.5">
+              {isSTEM && (
+                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 flex items-center gap-1 shadow-2xs">
+                  <FlaskConical className="w-2.5 h-2.5 text-cyan-400" />
+                  معمل تفاعلي PhET
+                </span>
+              )}
+              {isMinisterialExamGrade && (
+                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-300 flex items-center gap-1 shadow-2xs">
+                  <GraduationCap className="w-2.5 h-2.5 text-amber-400" />
+                  أتمتة وزارية
+                </span>
+              )}
+              {isGuest && (
+                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center gap-1 shadow-2xs">
+                  <Sparkles className="w-2.5 h-2.5 text-emerald-400" />
+                  الدرس 1 مجاناً
+                </span>
+              )}
+            </div>
           </div>
 
-          {/* Title */}
-          <h3 className="text-sm sm:text-base font-black text-slate-100 group-hover:text-[var(--color-ksa-green-light)] transition-colors line-clamp-2 leading-snug mb-2.5">
-            {course.title}
-          </h3>
+          {/* Stats & Footer Action Row */}
+          <div className="pt-2.5 border-t border-white/5 mt-auto flex items-center justify-between">
+            <div className="flex items-center gap-2 text-[11px] text-slate-400 font-medium">
+              <span className="flex items-center gap-1 font-bold text-slate-300">
+                <Layers className="w-3 h-3 text-sky-400" />
+                {course.units_count || 0} وحدات
+              </span>
+              <span>•</span>
+              <span className="flex items-center gap-1 font-bold text-slate-300">
+                <BookOpen className="w-3 h-3 text-emerald-400" />
+                {course.lessons_count || 0} درساً
+              </span>
+            </div>
 
-          {/* Stats */}
-          <div className="flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs text-slate-400 mb-2 sm:mb-3 bg-slate-900/50 p-1.5 sm:p-2 rounded-xl border border-white/5">
-            <span className="flex items-center gap-1 font-bold text-slate-300">
-              <Layers className="w-3 h-3 text-sky-400" />
-              {course.units_count || 0} وحدات
-            </span>
-            <span>•</span>
-            <span className="flex items-center gap-1 font-bold text-slate-300">
-              <BookOpen className="w-3 h-3 text-emerald-400" />
-              {course.lessons_count || 0} درساً
-            </span>
-          </div>
-
-          {/* Feature tags — horizontal scroll on mobile */}
-          <div className="flex flex-wrap gap-1 mb-2 sm:mb-3 mt-auto">
-            {course.features?.has_html && (
-              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 flex items-center gap-0.5">
-                <Monitor className="w-2.5 h-2.5" /> HTML
-              </span>
-            )}
-            {course.features?.has_classroom && (
-              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 flex items-center gap-0.5">
-                <Users className="w-2.5 h-2.5" /> افتراضي
-              </span>
-            )}
-            {course.features?.has_printed && (
-              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300 flex items-center gap-0.5">
-                <FileText className="w-2.5 h-2.5" /> مطبوع
-              </span>
-            )}
-            {course.features?.has_questions && (
-              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-300 flex items-center gap-0.5">
-                <CheckCircle2 className="w-2.5 h-2.5" /> تمارين
-              </span>
-            )}
-          </div>
-
-          {/* Footer — large tap targets */}
-          <div className="flex items-center justify-between pt-2 sm:pt-3 border-t border-white/5 mt-auto">
-            <span className="text-[10px] sm:text-xs font-bold text-slate-400 group-hover:text-slate-200 transition-colors">
-              استعراض المنهج
-            </span>
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1.5">
               {userRole === 'teacher' && onOpenSettings && (
                 <button
                   onClick={(e) => { e.stopPropagation(); onOpenSettings(course); }}
-                  className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-[var(--color-ksa-gold)] border border-slate-700/50 flex items-center justify-center transition-colors"
+                  className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-amber-300 border border-slate-700/60 flex items-center justify-center transition-colors cursor-pointer"
                   title="إعدادات المقرر"
                 >
-                  <Settings className="w-4 h-4" />
+                  <Settings className="w-3.5 h-3.5" />
                 </button>
               )}
-              <div className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-[var(--color-ksa-green)]/10 border border-[var(--color-ksa-green)]/30 text-[var(--color-ksa-green-light)] flex items-center justify-center group-hover:bg-gradient-to-br group-hover:from-[var(--color-ksa-green-light)] group-hover:to-[var(--color-ksa-green)] group-hover:text-white group-hover:shadow-[0_0_15px_rgba(0,143,69,0.5)] transition-all">
-                <ChevronLeft className="w-5 h-5" />
+              
+              <div className="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center group-hover:bg-emerald-500 group-hover:text-slate-950 transition-all shadow-xs">
+                <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
               </div>
             </div>
           </div>
+
         </div>
       </div>
     </motion.div>
