@@ -2,7 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import type { TeacherQuiz, TeacherQuizQuestion } from '../../services/teacherService';
 
-interface PrintableQuizPaperProps {
+export interface PrintableQuizPaperProps {
   quiz: TeacherQuiz | null;
   questions?: TeacherQuizQuestion[];
 }
