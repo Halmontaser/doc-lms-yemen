@@ -5,7 +5,7 @@ import {
   generateCloudflareHtmlViewerUrl,
   CLOUDFLARE_PAGES_BASE,
 } from '../../lib/utils';
-import { Loader2, RefreshCw, Maximize2, Minimize2, Printer, ExternalLink, Cloud } from 'lucide-react';
+import { Loader2, RefreshCw, Maximize2, Minimize2, Printer, ExternalLink, Cloud, MonitorPlay } from 'lucide-react';
 
 export interface HtmlLessonViewerProps {
   data?: any;
@@ -26,14 +26,13 @@ export function HtmlLessonViewer({
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const s = data?.subject_code;
   const pagesBase =
     customBuckets.html ||
     customBuckets.pages ||
     (typeof import.meta !== 'undefined' && import.meta.env?.VITE_CLOUDFLARE_PAGES_URL) ||
     CLOUDFLARE_PAGES_BASE;
 
-  const targetUrl = generateCloudflareHtmlViewerUrl(data, pagesBase) || `${pagesBase}/html`;
+  const targetUrl = data ? generateCloudflareHtmlViewerUrl(data, pagesBase) : '';
 
   // Track engagement
   useEffect(() => {
@@ -45,6 +44,20 @@ export function HtmlLessonViewer({
       });
     }
   }, [data?.lesson_code, onInteraction]);
+
+  if (!targetUrl || (!data?.lesson_html && !data?.html_file_enabled)) {
+    return (
+      <div
+        className="w-full flex-1 flex flex-col items-center justify-center p-12 text-center bg-slate-950 min-h-[450px]"
+        dir="rtl"
+      >
+        <MonitorPlay size={48} className="text-slate-500 mb-3" />
+        <h3 className="text-base font-bold text-slate-300">
+          لا توجد صفحة درس تفاعلية لهذا الدرس
+        </h3>
+      </div>
+    );
+  }
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {

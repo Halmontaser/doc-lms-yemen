@@ -119,9 +119,19 @@ export const SimulatorLab: React.FC = () => {
             <h1 className="text-4xl md:text-5xl font-black leading-tight">معمل المحاكيات الرقمي</h1>
             <p className="text-slate-300 text-lg max-w-2xl leading-relaxed">اكتشف المفاهيم المعقدة من خلال تجارب تفاعلية. تعلم، جرّب، وأبدع في بيئة افتراضية آمنة.</p>
           </div>
-          <div className="bg-white/10 backdrop-blur-md p-6 rounded-3xl border border-white/20 min-w-[160px] text-center">
-            <div className="text-4xl font-black text-cyan-300 mb-1">{sims.length}</div>
-            <div className="text-xs font-bold text-white/60">محاكاة متاحة</div>
+          <div className="flex flex-col items-center gap-2">
+            <div className="bg-white/10 backdrop-blur-md p-6 rounded-3xl border border-white/20 min-w-[160px] text-center">
+              <div className="text-4xl font-black text-cyan-300 mb-1">{sims.length}</div>
+              <div className="text-xs font-bold text-white/60">محاكاة متاحة</div>
+            </div>
+            <a
+              href="/lesson-simulations-manager.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full text-center px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-bold transition-all shadow-md flex items-center justify-center gap-1.5"
+            >
+              <span>لوحة ربط ومراجعة المحاكيات</span> ↗
+            </a>
           </div>
         </div>
       </section>

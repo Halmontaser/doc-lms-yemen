@@ -94,6 +94,20 @@ The LMS is a **partner app** of the external `engyup` project (interactive Engli
 - Storage URLs go through `resolveUrl`/`resolveR2DirectUrl`; external `http(s)` sims/iframes are loaded directly.
 - Migrations are timestamped `supabase/migrations/YYYYMMDDHHMMSS_name.sql`.
 
+## MoE Official Printable Documents Architecture (A4 Standard)
+
+All printable sheets, lesson preparation documents, certificates, and supervisory forms must conform to the official Republic of Yemen Ministry of Education (MoE) standard:
+- **Auto-Portal**: Components must use `createPortal(..., document.body)` so hiding `#root` during print never blanks the document.
+- **Symmetrical 3-Column Header**: Top-right `/yemen-emblem.svg` (Coat of Arms), Center Basmala + Document Title, Top-left `/moe-yemen-logo.png` (Ministry Seal).
+- **3-Tier Flex Frame (`min-h-[272mm]` & `mt-auto`)**: The page fills standard A4 printable height (`272mm`). The middle dynamic content has `flex-1`, and the footer has `mt-auto shrink-0`, guaranteeing the footer remains pinned to the bottom border regardless of content length.
+- **Fixed-Position Approval & Inspection Footer**:
+  - Column 1: Teacher preparation & signature + date.
+  - Column 2: Supervisor review with evaluation checkmarks + date.
+  - Column 3: Official Ministerial Approval Stamp (`★ مــُعــتــَمــَد رسميــاً ★`) + administration signature + date.
+  - Verification strip at the bottom (`MOE-YE-2026-APPRV`).
+- **Indivisible Sections**: All boxes and tables must have `break-inside-avoid`.
+- **Reference**: See `.agents/rules/moe_printable_documents_standard.md` and `.agents/skills/moe-print-architecture/SKILL.md`.
+
 ## Gotchas
 
 - **DB host only resolves on the dev's machine.** `db.okpruwomwojoshrbdewg.supabase.co` has no DNS record from sandboxed/CI environments; the HTTP REST endpoint (`https://okpruwomwojoshrbdewg.supabase.co/rest/v1`) works but PostgREST can't run DDL. Run migrations/seeds locally, not in a sandbox.

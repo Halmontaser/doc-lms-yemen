@@ -13,12 +13,25 @@ import {
 import type { LessonActivityData } from '../components/LessonActivityViewer';
 
 export function useLessonPlanAssets(lessonData: LessonActivityData) {
-  const { user, profile } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const { userRole } = useAppContext();
 
+  const isActualTeacher = useMemo(() => {
+    const metaRole = user?.user_metadata?.role as string | undefined;
+    return !!(
+      profile?.role === 'teacher' ||
+      profile?.role === 'super_admin' ||
+      profile?.role === 'school_admin' ||
+      metaRole === 'teacher' ||
+      metaRole === 'super_admin' ||
+      metaRole === 'school_admin'
+    );
+  }, [profile?.role, user?.user_metadata?.role]);
+
   const isTeacher = useMemo(() => {
-    return profile?.role === 'teacher' || userRole === 'teacher' || profile?.role === 'super_admin';
-  }, [profile?.role, userRole]);
+    // Only allow teacher perspective if user is actually authorized
+    return isActualTeacher && userRole === 'teacher';
+  }, [isActualTeacher, userRole]);
 
   const [plan, setPlan] = useState<LessonPlan | null>(null);
   const [loading, setLoading] = useState(true);
@@ -120,9 +133,62 @@ export function useLessonPlanAssets(lessonData: LessonActivityData) {
     };
   }, [plan?.custom_activities]);
 
+  const activityVisibility = useMemo(() => {
+    return plan?.custom_activities?.activity_visibility || {};
+  }, [plan?.custom_activities?.activity_visibility]);
+
+  const teacherAnnouncement = useMemo(() => {
+    return plan?.custom_activities?.teacher_announcement || '';
+  }, [plan?.custom_activities?.teacher_announcement]);
+
+  const activityOrder = useMemo(() => {
+    return plan?.custom_activities?.activity_order || [];
+  }, [plan?.custom_activities?.activity_order]);
+
+  const phaseDurations = useMemo(() => {
+    return plan?.custom_activities?.phase_durations || {};
+  }, [plan?.custom_activities?.phase_durations]);
+
+  const recommendedActivity = useMemo(() => {
+    return plan?.custom_activities?.recommended_activity || null;
+  }, [plan?.custom_activities?.recommended_activity]);
+
+  const toggleActivityVisibility = useCallback(async (activityId: string, visible: boolean) => {
+    if (!plan) return;
+    const currentVis = { ...(plan.custom_activities?.activity_visibility || {}) };
+    currentVis[activityId] = visible;
+    return await saveCustomPlan({
+      custom_activities: {
+        ...(plan.custom_activities || {}),
+        activity_visibility: currentVis
+      }
+    });
+  }, [plan, saveCustomPlan]);
+
+  const setTeacherAnnouncement = useCallback(async (announcement: string) => {
+    if (!plan) return;
+    return await saveCustomPlan({
+      custom_activities: {
+        ...(plan.custom_activities || {}),
+        teacher_announcement: announcement.trim()
+      }
+    });
+  }, [plan, saveCustomPlan]);
+
+  const setRecommendedActivity = useCallback(async (activityId: string | null) => {
+    if (!plan) return;
+    return await saveCustomPlan({
+      custom_activities: {
+        ...(plan.custom_activities || {}),
+        recommended_activity: activityId || undefined
+      }
+    });
+  }, [plan, saveCustomPlan]);
+
   const isMaster = plan?.is_master ?? true;
 
   return {
+    isActualTeacher,
     isTeacher,
     plan,
     isMaster,
@@ -131,6 +197,14 @@ export function useLessonPlanAssets(lessonData: LessonActivityData) {
     effectiveQuestions,
     effectiveYoutube,
     customCounts,
+    activityVisibility,
+    teacherAnnouncement,
+    activityOrder,
+    phaseDurations,
+    recommendedActivity,
+    toggleActivityVisibility,
+    setTeacherAnnouncement,
+    setRecommendedActivity,
     saveCustomPlan,
     refreshPlan: loadPlan
   };

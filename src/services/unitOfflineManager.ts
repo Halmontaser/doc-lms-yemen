@@ -1,0 +1,358 @@
+/**
+ * Unit-Level Offline Cache Manager
+ * Allows students to download and cache only the lessons, icons, and assets
+ * for a specific initiated unit without burdening device storage.
+ * 
+ * Rules:
+ * 1. Downloaded icons & Cloudflare classroom manifests are stored in IndexedDB + CacheStorage.
+ * 2. Strictly EXCLUDES foreign streaming resources (YouTube videos, foreign simulators).
+ */
+
+import { fetchLessonData, type CourseStructureData, type UnitStructureSummary } from './courseApi';
+import { generatePageImageUrl, generateHtmlCandidates, generateCloudflareClassroomUrl, generateClassroomUrl } from '../lib/utils';
+
+export const OFFLINE_MEDIA_CACHE_NAME = 'lms-unit-media-cache-v1';
+const IDB_NAME = 'lms-offline-db';
+const IDB_VERSION = 1;
+const STORE_ICONS = 'icons';
+const STORE_CLASSROOMS = 'classrooms';
+
+export interface UnitDownloadProgress {
+  unitCode: string;
+  totalLessons: number;
+  completedLessons: number;
+  percent: number;
+  status: 'idle' | 'downloading' | 'completed' | 'error';
+  error?: string;
+}
+
+// ══════════════════════════════════════════════════════════════
+// IndexedDB Persistence for Icons and Cloudflare Classrooms
+// ══════════════════════════════════════════════════════════════
+
+function openOfflineDB(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_ICONS)) {
+          db.createObjectStore(STORE_ICONS, { keyPath: 'id' });
+        }
+        if (!db.objectStoreNames.contains(STORE_CLASSROOMS)) {
+          db.createObjectStore(STORE_CLASSROOMS, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+export async function saveOfflineRecord(storeName: 'icons' | 'classrooms', item: { id: string; [key: string]: any }): Promise<void> {
+  const db = await openOfflineDB();
+  if (!db) return;
+  try {
+    const tx = db.transaction(storeName, 'readwrite');
+    tx.objectStore(storeName).put(item);
+  } catch (e) {
+    console.warn(`[unitOfflineManager] Failed to save to IDB ${storeName}:`, e);
+  }
+}
+
+export async function getOfflineRecord(storeName: 'icons' | 'classrooms', id: string): Promise<any | null> {
+  const db = await openOfflineDB();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(storeName, 'readonly');
+      const req = tx.objectStore(storeName).get(id);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+// Foreign Resources Exclusion Checker
+// ══════════════════════════════════════════════════════════════
+
+const FOREIGN_DOMAINS = [
+  'youtube.com',
+  'youtu.be',
+  'phet.colorado.edu',
+  'geogebra.org',
+  'desmos.com',
+  'labxchange.org',
+  'vimeo.com',
+  'khanacademy.org',
+];
+
+/**
+ * Checks if a resource is hosted on an external/foreign provider
+ * (such as YouTube videos or external simulation sites).
+ * These must remain online-streaming only and NEVER downloaded offline.
+ */
+export function isForeignResource(urlOrId?: string): boolean {
+  if (!urlOrId || typeof urlOrId !== 'string') return false;
+  const lower = urlOrId.toLowerCase();
+  return FOREIGN_DOMAINS.some(domain => lower.includes(domain));
+}
+
+// ══════════════════════════════════════════════════════════════
+// Unit Download Status Helpers
+// ══════════════════════════════════════════════════════════════
+
+function getStorageKey(courseSlug: string, unitCode: string): string {
+  return `offline_unit_${courseSlug.toLowerCase()}_${unitCode.toLowerCase()}`;
+}
+
+export function isUnitDownloaded(courseSlug: string, unitCode: string): boolean {
+  if (typeof localStorage === 'undefined') return false;
+  return localStorage.getItem(getStorageKey(courseSlug, unitCode)) === 'true';
+}
+
+export function getDownloadedUnits(courseSlug: string): Set<string> {
+  const downloaded = new Set<string>();
+  if (typeof localStorage === 'undefined') return downloaded;
+  const prefix = `offline_unit_${courseSlug.toLowerCase()}_`;
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith(prefix) && localStorage.getItem(key) === 'true') {
+      const uCode = key.replace(prefix, '');
+      downloaded.add(uCode);
+    }
+  }
+  return downloaded;
+}
+
+// ══════════════════════════════════════════════════════════════
+// Helper to Cache an Asset Safely
+// ══════════════════════════════════════════════════════════════
+
+async function cacheAssetUrl(cache: Cache | null, url: string): Promise<boolean> {
+  if (!cache || !url || isForeignResource(url)) return false;
+  try {
+    const matched = await cache.match(url);
+    if (!matched) {
+      const res = await fetch(url, { mode: 'no-cors' }).catch(() => null);
+      if (res && (res.ok || res.type === 'opaque')) {
+        await cache.put(url, res);
+        return true;
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// Main Download Unit Routine
+// ══════════════════════════════════════════════════════════════
+
+export async function downloadUnit(
+  courseData: CourseStructureData,
+  unit: UnitStructureSummary,
+  onProgress?: (progress: UnitDownloadProgress) => void
+): Promise<void> {
+  const courseSlug = courseData.slug || courseData.id;
+  const lessons = unit.lessons || [];
+  const total = lessons.length;
+
+  if (total === 0) {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(getStorageKey(courseSlug, unit.unit_code), 'true');
+    }
+    onProgress?.({
+      unitCode: unit.unit_code,
+      totalLessons: 0,
+      completedLessons: 0,
+      percent: 100,
+      status: 'completed',
+    });
+    return;
+  }
+
+  onProgress?.({
+    unitCode: unit.unit_code,
+    totalLessons: total,
+    completedLessons: 0,
+    percent: 0,
+    status: 'downloading',
+  });
+
+  const cache = typeof window !== 'undefined' && 'caches' in window
+    ? await caches.open(OFFLINE_MEDIA_CACHE_NAME)
+    : null;
+
+  // 1. Cache course and unit icons
+  try {
+    const courseIconUrl = courseData.metadata?.img_url || (courseData as any).img_url || courseData.metadata?.icon;
+    if (courseIconUrl && typeof courseIconUrl === 'string' && !isForeignResource(courseIconUrl)) {
+      await cacheAssetUrl(cache, courseIconUrl);
+      await saveOfflineRecord(STORE_ICONS, {
+        id: `course_${courseSlug}`,
+        type: 'course_icon',
+        url: courseIconUrl,
+        cachedAt: Date.now(),
+      });
+    }
+
+    const unitIconUrl = unit.icon;
+    if (unitIconUrl && typeof unitIconUrl === 'string' && !isForeignResource(unitIconUrl)) {
+      await cacheAssetUrl(cache, unitIconUrl);
+      await saveOfflineRecord(STORE_ICONS, {
+        id: `unit_${courseSlug}_${unit.unit_code}`,
+        type: 'unit_icon',
+        url: unitIconUrl,
+        cachedAt: Date.now(),
+      });
+    }
+  } catch (e) {
+    console.warn('[unitOfflineManager] Error caching course/unit icons:', e);
+  }
+
+  const context = {
+    subject_code: courseData.subject_code,
+    subject_name: courseData.subject || courseData.title,
+    unit_code: unit.unit_code,
+    unit_name: unit.unit_name,
+    course_slug: courseSlug,
+    htmlfolder: courseData.metadata?.htmlfolder || courseData.subject_code || '',
+  };
+
+  let completed = 0;
+
+  for (const lesson of lessons) {
+    try {
+      // 1. Fetch & persistently cache lesson activity data
+      const lessonData = await fetchLessonData(lesson.id, context);
+
+      if (cache && lessonData) {
+        // 2. Cache lesson icon / thumbnail in IndexedDB and CacheStorage
+        const lessonIconUrl = lesson.icon || (lessonData as any).icon || (lessonData as any).thumbnail || (lessonData as any).cover_image;
+        if (lessonIconUrl && typeof lessonIconUrl === 'string' && !isForeignResource(lessonIconUrl)) {
+          await cacheAssetUrl(cache, lessonIconUrl);
+          await saveOfflineRecord(STORE_ICONS, {
+            id: `lesson_${lesson.id || lesson.lesson_code}`,
+            type: 'lesson_icon',
+            url: lessonIconUrl,
+            cachedAt: Date.now(),
+          });
+        }
+
+        // 3. Cloudflare Classrooms Pre-Caching:
+        // Identify any classroom session attached to this lesson and cache player manifest/URL
+        const classrooms = lessonData.classrooms || (lessonData as any).classroomsid || (lessonData as any).classroom_id || (lessonData as any).classroom;
+        if (classrooms) {
+          const classroomItems = Array.isArray(classrooms) ? classrooms : [classrooms];
+          for (const item of classroomItems) {
+            try {
+              const cfPlayerUrl = generateCloudflareClassroomUrl(item, lessonData);
+              const r2ClassdataUrl = generateClassroomUrl(item, lessonData);
+
+              const cfCache = typeof window !== 'undefined' && 'caches' in window 
+                ? await caches.open('classrooms-player-cache') 
+                : cache;
+
+              if (cfPlayerUrl && !isForeignResource(cfPlayerUrl)) {
+                await cacheAssetUrl(cfCache, cfPlayerUrl);
+              }
+              if (r2ClassdataUrl && !isForeignResource(r2ClassdataUrl)) {
+                await cacheAssetUrl(cfCache, r2ClassdataUrl);
+              }
+
+              const classroomId = typeof item === 'string' ? item : (item?.classroom_id || item?.id || 'cf-class');
+              await saveOfflineRecord(STORE_CLASSROOMS, {
+                id: `classroom_${lesson.lesson_code}_${classroomId}`,
+                lessonCode: lesson.lesson_code,
+                classroomId,
+                cfPlayerUrl,
+                r2ClassdataUrl,
+                cachedAt: Date.now(),
+              });
+            } catch (cfErr) {
+              console.warn(`[unitOfflineManager] Failed to cache classroom for lesson ${lesson.lesson_code}:`, cfErr);
+            }
+          }
+        }
+
+        // 4. Pre-cache page images for printed pages (start_page to end_page)
+        const start = lessonData.start_page || lesson.start_page || 1;
+        const end = lessonData.end_page || lesson.end_page || start;
+        const sCode = courseData.subject_code || lessonData.subject_code;
+
+        if (sCode && unit.unit_code && lesson.lesson_code) {
+          const imagePromises: Promise<any>[] = [];
+          for (let p = start; p <= end; p++) {
+            const pageUrl = generatePageImageUrl(sCode, unit.unit_code, lesson.lesson_code, p);
+            imagePromises.push(cacheAssetUrl(cache, pageUrl));
+          }
+          await Promise.allSettled(imagePromises);
+        }
+
+        // 5. Pre-cache HTML lesson candidate if present (strictly internal only)
+        if (lessonData.lesson_html || lesson.html_url) {
+          const candidates = generateHtmlCandidates({
+            ...lessonData,
+            ...context,
+            unit_code: unit.unit_code,
+            lesson_code: lesson.lesson_code,
+          });
+          if (candidates.length > 0) {
+            const firstUrl = candidates[0];
+            if (!isForeignResource(firstUrl)) {
+              await cacheAssetUrl(cache, firstUrl);
+            }
+          }
+        }
+        
+        // Note: YouTube resources and foreign simulators are strictly excluded and stay streaming only.
+      }
+
+      completed++;
+      const percent = Math.round((completed / total) * 100);
+      onProgress?.({
+        unitCode: unit.unit_code,
+        totalLessons: total,
+        completedLessons: completed,
+        percent,
+        status: completed === total ? 'completed' : 'downloading',
+      });
+    } catch (err: any) {
+      console.warn(`[unitOfflineManager] Failed to offline lesson ${lesson.lesson_code}:`, err);
+      completed++;
+      onProgress?.({
+        unitCode: unit.unit_code,
+        totalLessons: total,
+        completedLessons: completed,
+        percent: Math.round((completed / total) * 100),
+        status: completed === total ? 'completed' : 'downloading',
+      });
+    }
+  }
+
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(getStorageKey(courseSlug, unit.unit_code), 'true');
+  }
+
+  onProgress?.({
+    unitCode: unit.unit_code,
+    totalLessons: total,
+    completedLessons: total,
+    percent: 100,
+    status: 'completed',
+  });
+}
+
+export async function removeUnitOffline(courseSlug: string, unitCode: string): Promise<void> {
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem(getStorageKey(courseSlug, unitCode));
+  }
+}

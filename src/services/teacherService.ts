@@ -64,6 +64,11 @@ export interface CustomActivityAssets {
   flashcards?: CustomFlashcard[];
   questions?: CustomQuestion[];
   youtube_resources?: CustomYoutubeResource[];
+  activity_visibility?: Record<string, boolean>;
+  activity_order?: string[];
+  teacher_announcement?: string;
+  phase_durations?: Record<string, number>;
+  recommended_activity?: string;
 }
 
 export interface LessonPlan {
@@ -131,6 +136,11 @@ export interface TeacherQuizQuestion {
   feedback?: string;
   difficulty?: 'easy' | 'medium' | 'hard';
   points?: number;
+  is_template?: boolean;
+  unit_code?: string;
+  unit_name?: string;
+  lesson_code?: string;
+  lesson_name?: string;
 }
 
 export interface TeacherQuiz {
@@ -143,6 +153,14 @@ export interface TeacherQuiz {
   target_type: 'course' | 'unit' | 'lesson' | 'general';
   target_id?: string;
   course_name?: string;
+  course_slug?: string;
+  unit_code?: string;
+  unit_name?: string;
+  lesson_code?: string;
+  lesson_name?: string;
+  selected_unit_codes?: string[];
+  selected_lesson_codes?: string[];
+  scope_summary?: string;
   passing_score: number;
   time_limit_minutes?: number;
   difficulty?: 'easy' | 'medium' | 'hard';
@@ -235,6 +253,8 @@ export interface ClassSession {
   teacher_name?: string;
   subject?: string;
   grade?: string;
+  course_id?: string;
+  course_slug?: string;
   title: string;
   description?: string;
   scheduled_at: string;
@@ -251,11 +271,16 @@ export interface ClassSession {
 
 // Fallback in-memory / localStorage storage key
 const STORAGE_PREFIX = 'lms_teacher_';
+const memoryStore = new Map<string, string>();
 
 function getLocal<T>(key: string, defaultVal: T): T {
   try {
-    const raw = localStorage.getItem(STORAGE_PREFIX + key);
-    return raw ? JSON.parse(raw) : defaultVal;
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(STORAGE_PREFIX + key);
+      return raw ? JSON.parse(raw) : defaultVal;
+    }
+    const mem = memoryStore.get(STORAGE_PREFIX + key);
+    return mem ? JSON.parse(mem) : defaultVal;
   } catch {
     return defaultVal;
   }
@@ -263,7 +288,12 @@ function getLocal<T>(key: string, defaultVal: T): T {
 
 function setLocal<T>(key: string, val: T): void {
   try {
-    localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(val));
+    const serialized = JSON.stringify(val);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(STORAGE_PREFIX + key, serialized);
+    } else {
+      memoryStore.set(STORAGE_PREFIX + key, serialized);
+    }
   } catch (e) {
     console.warn('localStorage save failed', e);
   }
@@ -376,7 +406,7 @@ export const teacherService = {
    */
   async updateTeacherProfile(userId: string, data: Partial<TeacherProfile>): Promise<TeacherProfile> {
     try {
-      const upsertPayload: any = {
+      const rawPayload: Record<string, unknown> = {
         id: userId,
         specialization: data.specialization,
         grades_taught: data.grades_taught,
@@ -385,11 +415,15 @@ export const teacherService = {
         school_name: data.school_name,
         whatsapp_number: data.whatsapp_number,
         slug: data.slug,
+        stage_tier: data.stage_tier,
         updated_at: new Date().toISOString()
       };
-      if (data.stage_tier) {
-        upsertPayload.stage_tier = data.stage_tier;
-      }
+      const upsertPayload: Record<string, unknown> = {};
+      Object.keys(rawPayload).forEach(key => {
+        if (rawPayload[key] !== undefined) {
+          upsertPayload[key] = rawPayload[key];
+        }
+      });
       await supabase.from('teacher_profiles').upsert(upsertPayload);
 
       if (data.full_name || data.whatsapp_number || data.school_name) {
@@ -713,34 +747,98 @@ export const teacherService = {
   },
 
   /**
-   * Fetch teacher quizzes and exams
+   * Fetch teacher quizzes and exams.
+   *
+   * Uses the canonical schema (`quizzes.quiz_id` / `quiz_title`, `quiz_questions`)
+   * that 20240402010000_rename_tables established. Attempt statistics are the REAL
+   * aggregates from `quiz_submissions` — never placeholder numbers.
    */
   async getQuizzes(teacherId: string): Promise<TeacherQuiz[]> {
     try {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('quizzes')
-        .select('*, questions(*)')
+        .select('*, quiz_questions(*)')
+        .eq('teacher_id', teacherId)
         .order('created_at', { ascending: false });
 
+      // Fallback if relational join fails (e.g., PostgREST schema cache or missing foreign key)
+      if (error) {
+        const flatRes = await supabase
+          .from('quizzes')
+          .select('*')
+          .eq('teacher_id', teacherId)
+          .order('created_at', { ascending: false });
+        data = flatRes.data;
+        error = flatRes.error;
+      }
+
       if (!error && data && data.length > 0) {
-        return data.map((q: any) => ({
-          id: q.id,
-          title: q.title,
-          description: q.description,
-          target_type: q.target_type,
-          target_id: q.target_id,
-          passing_score: q.passing_score || 70,
-          created_at: q.created_at,
-          questions: q.questions || [],
-          attempts_count: 35,
-          average_score: 82,
-          is_ministerial_style: true
-        }));
+        // One query for every attempt across this teacher's quizzes, then aggregate.
+        const stats = new Map<string, { attempts: number; total: number; sum: number }>();
+        try {
+          const { data: subs } = await supabase
+            .from('quiz_submissions')
+            .select('quiz_id, score, percentage')
+            .eq('quiz_owner_id', teacherId);
+
+          (subs || []).forEach((s: any) => {
+            const entry = stats.get(s.quiz_id) || { attempts: 0, total: 0, sum: 0 };
+            entry.attempts += 1;
+            entry.sum += Number(s.percentage ?? 0);
+            entry.total += 1;
+            stats.set(s.quiz_id, entry);
+          });
+        } catch (e) {
+          console.warn('Quiz attempt aggregation failed (non-fatal):', e);
+        }
+
+        return data.map((q: any) => {
+          const stat = stats.get(q.quiz_id);
+          const rawQuestions = Array.isArray(q.quiz_questions) ? q.quiz_questions : [];
+          const questions = rawQuestions.map((qq: any) => ({
+            id: qq.question_id,
+            question_text: qq.question_text,
+            question_type: qq.question_type,
+            options: qq.options || [],
+            correct_answer: qq.correct_answer,
+            explanation: qq.explanation,
+            feedback: qq.feedback,
+            difficulty: qq.difficulty,
+            points: qq.points ?? 1,
+            is_template: qq.is_template ?? false
+          }));
+
+          return {
+            id: q.quiz_id,
+            teacher_id: q.teacher_id,
+            title: q.quiz_title,
+            description: q.description,
+            subject: q.subject || 'عام',
+            grade: q.grade || '',
+            target_type: q.lesson_code ? 'lesson' : q.unit_code ? 'unit' : q.course_slug ? 'course' : 'general',
+            target_id: q.lesson_id,
+            course_slug: q.course_slug,
+            unit_code: q.unit_code,
+            lesson_code: q.lesson_code,
+            scope_summary: q.scope_summary,
+            passing_score: q.passing_score || 70,
+            time_limit_minutes: q.time_limit_minutes || undefined,
+            difficulty: q.difficulty || 'medium',
+            is_ministerial_style: q.is_ministerial_style ?? true,
+            is_public: q.is_public ?? false,
+            created_at: q.created_at,
+            questions,
+            attempts_count: stat?.attempts ?? 0,
+            average_score: stat && stat.total > 0 ? Math.round(stat.sum / stat.total) : 0
+          } as TeacherQuiz;
+        });
       }
     } catch (e) {
       console.warn('DB quizzes fetch fallback:', e);
     }
 
+    // Offline / first-run fallback: sample quizzes, clearly zero-attempt so the UI
+    // never presents invented engagement numbers as real data.
     const local = getLocal<TeacherQuiz[]>(`quizzes_${teacherId}`, [
       {
         id: 'quiz-1',
@@ -754,8 +852,8 @@ export const teacherService = {
         difficulty: 'medium',
         is_ministerial_style: true,
         is_public: true,
-        attempts_count: 84,
-        average_score: 86,
+        attempts_count: 0,
+        average_score: 0,
         questions: [
           {
             id: 'q-1',
@@ -804,8 +902,8 @@ export const teacherService = {
         difficulty: 'hard',
         is_ministerial_style: true,
         is_public: false,
-        attempts_count: 26,
-        average_score: 79,
+        attempts_count: 0,
+        average_score: 0,
         questions: [
           {
             id: 'q-201',
@@ -825,7 +923,11 @@ export const teacherService = {
   },
 
   /**
-   * Save a newly created quiz with its questions
+   * Save a newly created quiz with its questions.
+   *
+   * Writes the canonical `quizzes` / `quiz_questions` columns so the quiz is really
+   * persisted (and therefore shareable and submittable). Throws on DB failure so the
+   * authoring UI can surface the problem instead of silently losing the quiz.
    */
   async createQuiz(teacherId: string, quizData: Partial<TeacherQuiz>): Promise<TeacherQuiz> {
     const isIdUuid = quizData.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(quizData.id);
@@ -839,6 +941,15 @@ export const teacherService = {
       grade: quizData.grade || '10',
       target_type: quizData.target_type || 'general',
       target_id: quizData.target_id,
+      course_name: quizData.course_name,
+      course_slug: quizData.course_slug,
+      unit_code: quizData.unit_code,
+      unit_name: quizData.unit_name,
+      lesson_code: quizData.lesson_code,
+      lesson_name: quizData.lesson_name,
+      selected_unit_codes: quizData.selected_unit_codes,
+      selected_lesson_codes: quizData.selected_lesson_codes,
+      scope_summary: quizData.scope_summary,
       passing_score: quizData.passing_score || 70,
       time_limit_minutes: quizData.time_limit_minutes || 20,
       difficulty: quizData.difficulty || 'medium',
@@ -850,36 +961,58 @@ export const teacherService = {
       average_score: 0
     };
 
-    try {
-      // 1. Insert into quizzes table
-      await supabase.from('quizzes').insert({
-        id,
-        title: newQuiz.title,
-        description: newQuiz.description,
-        target_type: newQuiz.target_type,
-        target_id: newQuiz.target_id || id,
-        passing_score: newQuiz.passing_score
-      });
+    // 1. Insert the quiz row using the canonical column names.
+    const { error: quizError } = await supabase.from('quizzes').insert({
+      quiz_id: id,
+      quiz_title: newQuiz.title,
+      description: newQuiz.description,
+      lesson_id: newQuiz.target_id || null,
+      passing_score: newQuiz.passing_score,
+      teacher_id: teacherId,
+      subject: newQuiz.subject,
+      grade: newQuiz.grade,
+      difficulty: newQuiz.difficulty,
+      is_public: newQuiz.is_public,
+      is_ministerial_style: newQuiz.is_ministerial_style,
+      scope_summary: newQuiz.scope_summary,
+      course_slug: newQuiz.course_slug,
+      unit_code: newQuiz.unit_code,
+      lesson_code: newQuiz.lesson_code,
+      time_limit_minutes: newQuiz.time_limit_minutes
+    });
 
-      // 2. Insert questions
-      if (newQuiz.questions && newQuiz.questions.length > 0) {
-        const qRows = newQuiz.questions.map((q, idx) => ({
-          quiz_id: id,
-          question_text: q.question_text,
-          question_type: q.question_type,
-          options: q.options,
-          correct_answer: q.correct_answer,
-          explanation: q.explanation,
-          order_index: idx
-        }));
-        await supabase.from('questions').insert(qRows);
+    if (quizError) {
+      console.error('Failed to persist quiz:', quizError);
+      throw new Error('تعذّر حفظ الاختبار في قاعدة البيانات. تحقق من اتصالك ثم أعد المحاولة.');
+    }
+
+    // 2. Insert the questions.
+    if (newQuiz.questions && newQuiz.questions.length > 0) {
+      const qRows = newQuiz.questions.map((q, idx) => ({
+        quiz_id: id,
+        question_text: q.question_text,
+        question_type: q.question_type,
+        options: q.options || [],
+        correct_answer: q.correct_answer,
+        explanation: q.explanation || null,
+        feedback: q.feedback || null,
+        difficulty: q.difficulty || 'medium',
+        is_template: q.is_template ?? false,
+        points: q.points ?? 1,
+        order_index: idx
+      }));
+
+      const { error: qError } = await supabase.from('quiz_questions').insert(qRows);
+      if (qError) {
+        console.error('Failed to persist quiz questions:', qError);
+        // Roll the quiz back so we never leave an empty shell that is shareable.
+        await supabase.from('quizzes').delete().eq('quiz_id', id);
+        throw new Error('تعذّر حفظ أسئلة الاختبار. لم يتم إنشاء الاختبار.');
       }
-    } catch (e) {
-      console.warn('DB create quiz fallback:', e);
     }
 
     const current = await this.getQuizzes(teacherId);
-    const updated = [newQuiz, ...current];
+    const updated = [newQuiz, ...current.filter((q) => q.id !== id)];
     setLocal(`quizzes_${teacherId}`, updated);
     return newQuiz;
   },
@@ -889,7 +1022,7 @@ export const teacherService = {
    */
   async deleteQuiz(teacherId: string, quizId: string): Promise<void> {
     try {
-      await supabase.from('quizzes').delete().eq('id', quizId);
+      await supabase.from('quizzes').delete().eq('quiz_id', quizId);
     } catch (e) {
       console.warn('DB delete quiz fallback:', e);
     }
@@ -1634,15 +1767,20 @@ export const teacherService = {
    * Create an interactive ClassSession
    */
   async createClassSession(data: Partial<ClassSession>): Promise<ClassSession> {
-    const isIdUuid = data.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.id);
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const isIdUuid = data.id && uuidRegex.test(data.id);
     const id = isIdUuid ? data.id! : crypto.randomUUID();
     const token = data.share_token || Math.random().toString(36).substring(2, 10);
     const newSession: ClassSession = {
       id,
-      class_course_id: (data.class_course_id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.class_course_id)) ? data.class_course_id : crypto.randomUUID(),
+      class_course_id: (data.class_course_id && uuidRegex.test(data.class_course_id)) ? data.class_course_id : crypto.randomUUID(),
       class_title: data.class_title,
-      teacher_id: (data.teacher_id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.teacher_id)) ? data.teacher_id : crypto.randomUUID(),
+      teacher_id: (data.teacher_id && uuidRegex.test(data.teacher_id)) ? data.teacher_id : crypto.randomUUID(),
       teacher_name: data.teacher_name,
+      subject: data.subject,
+      grade: data.grade,
+      course_id: data.course_id,
+      course_slug: data.course_slug,
       title: data.title || 'حصة تفاعلية جديدة',
       description: data.description,
       scheduled_at: data.scheduled_at || new Date().toISOString(),
@@ -1665,6 +1803,7 @@ export const teacherService = {
     const current = await this.getClassSessions(newSession.class_course_id);
     const updated = [newSession, ...current];
     setLocal(`class_sess_${newSession.class_course_id}`, updated);
+    setLocal(`session_token_${token}`, newSession);
     return newSession;
   },
 
@@ -1686,11 +1825,20 @@ export const teacherService = {
       console.warn('DB get session by token fallback:', e);
     }
 
+    const cached = getLocal<ClassSession | null>(`session_token_${token}`, null);
+    if (cached) {
+      return cached;
+    }
+
     return {
       id: `token-${token}`,
       class_course_id: 'class-1',
       teacher_id: 'teacher-main',
       teacher_name: 'أ. عبد الله الحميري',
+      subject: 'الفيزياء',
+      grade: '10',
+      course_slug: 'phy10p1',
+      course_id: 'phy10p1',
       title: 'الحصة التفاعلية المباشرة للمنهج اليمني 🇾🇪',
       description: 'جلسة مذاكرة وتحدي أسئلة مؤتمتة مباشرة عبر شبكة خفيفة ومحاكاة تفاعلية.',
       scheduled_at: new Date().toISOString(),

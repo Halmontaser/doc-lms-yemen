@@ -289,351 +289,33 @@ export const COURSE_FOLDERS: Record<string, string> = {
   ne8p1: 'ne8p1',
   ne9p1: 'ne9p1',
 };
-
 /**
- * Generate prioritized candidate URLs for rendering HTML lessons.
- * Tries local files in /courses/ first so copied files in public work immediately,
- * followed by /static-courses/, remote R2 bucket CDN, and backend API endpoints.
+ * Helper to determine if HTML interactive activity is explicitly disabled.
+ * Handles boolean false, string "false", number 0, and string "0".
  */
-export function generateHtmlCandidates(data: any, customBaseUrl?: string): string[] {
-  const subject = (data?.subject_code || data?.course_slug || data?.course || '').toLowerCase().trim();
-  const u = cleanUnitCode(data?.unit_code || data?.unit_id);
-  const l = cleanLessonCode(data?.lesson_code || data?.lesson_id);
-  const rawLesson = String(data?.lesson_code || '').trim();
-
-  const isLiterature = subject.includes('adb') || subject.includes('adab') || subject.includes('adeb');
-  const mappedFolder = data?.htmlfolder || COURSE_FOLDERS[subject] || COURSE_FOLDERS[data?.course_slug] || subject;
-  
-  const folders = [...new Set([
-    mappedFolder,
-    data?.htmlfolder,
-    COURSE_FOLDERS[subject],
-    COURSE_FOLDERS[data?.course_slug],
-    ...(isLiterature ? ['adeb', 'adab10', 'adab11', 'adab12p1', 'adab'] : []),
-    subject,
-    data?.course_slug,
-    subject.startsWith('mth') ? subject.replace(/^mth/, 'math') : null,
-    subject.startsWith('math') ? subject.replace(/^math/, 'mth') : null,
-    subject.startsWith('nhw') ? subject.replace(/^nhw/, 'nahw') : null,
-    subject.startsWith('ar') && !subject.startsWith('ara') ? subject.replace(/^ar/, 'ara') : null,
-    subject.startsWith('ara') ? subject.replace(/^ara/, 'ar') : null,
-    subject.startsWith('hst') ? subject.replace(/^hst/, 'hist') : null,
-    subject.startsWith('chm') ? subject.replace(/^chm/, 'chem') : null,
-    subject.startsWith('bio') ? subject.replace(/^bio/, 'bioearth') : null,
-    subject.startsWith('fkh') ? subject.replace(/^fkh/, 'fiqh') : null,
-    subject.startsWith('hdth') ? subject.replace(/^hdth/, 'hadith') : null,
-    subject.startsWith('qrn') ? subject.replace(/^qrn/, 'quran') : null,
-    subject.startsWith('rd') ? subject.replace(/^rd/, 'read') : null,
-  ].filter(Boolean))] as string[];
-
-  const uNum = u.replace(/\D+/g, '') || '1';
-  const lNum = l.replace(/\D+/g, '') || '1';
-
-  const relativePaths: string[] = [];
-
-  // 1. Explicit DB / metadata paths (e.g. lesson_html, html_url)
-  const explicit = data?.lesson_html || data?.html_url;
-  if (explicit) {
-    if (explicit.startsWith('http://') || explicit.startsWith('https://')) {
-      return [explicit];
-    }
-    const cleanPath = explicit.replace(/\\/g, '/').replace(/^\/?(courses\/|course\/|dataof\/subcourses\/|subcourses\/)/i, '').replace(/^\/+/, '');
-    relativePaths.push(cleanPath);
-  }
-
-  // 2. Standard pattern variations for all candidate folders
-  for (const f of folders) {
-    // If math or mth, prioritize units/unitX/lessonY.html
-    if (f.startsWith('math') || f.startsWith('mth')) {
-      relativePaths.push(`${f}/units/unit${uNum}/lesson${lNum}.html`);
-      relativePaths.push(`${f}/units/unit${uNum}/lesson_${lNum}.html`);
-      relativePaths.push(`${f}/unit${uNum}/lesson${lNum}.html`);
-      relativePaths.push(`${f}/units/${u}/${l}.html`);
-    }
-
-    relativePaths.push(`${f}/${f}_${u}${l}.html`);
-    relativePaths.push(`${f}/${f}${u}${l}.html`);
-    relativePaths.push(`${f}/${u}${l}.html`);
-    relativePaths.push(`${f}/${f}_${u}.html`);
-    relativePaths.push(`${f}/${f}${u}.html`);
-    relativePaths.push(`${f}/${f}_u${uNum}l${lNum}-lesson.html`);
-    relativePaths.push(`${f}/${f}_${u}${l}_premium.html`);
-
-    // Nested unit subfolders (e.g. math10p1/units/unit1/lesson1.html, sci8p2/html/u10l1.html)
-    relativePaths.push(`${f}/units/unit${uNum}/lesson${lNum}.html`);
-    relativePaths.push(`${f}/units/unit${uNum}/lesson_${lNum}.html`);
-    relativePaths.push(`${f}/units/${u}/${l}.html`);
-    relativePaths.push(`${f}/unit${uNum}/lesson${lNum}.html`);
-    relativePaths.push(`${f}/html/${u}${l}.html`);
-    relativePaths.push(`${f}/html/${f}_${u}${l}.html`);
-    relativePaths.push(`${f}/lesson-output/unit${uNum}/lesson${lNum}.html`);
-
-    if (rawLesson && rawLesson !== l && rawLesson !== `${u}${l}`) {
-      relativePaths.push(`${f}/${rawLesson}.html`);
-      relativePaths.push(`${f}/${f}_${rawLesson}.html`);
-      relativePaths.push(`${f}/units/unit${uNum}/${rawLesson}.html`);
-      if (rawLesson.startsWith(f)) {
-        relativePaths.push(`${f}/${rawLesson}.html`);
-      }
-    }
-  }
-  const uniqueRelative = [...new Set(relativePaths.filter(Boolean))];
-
-  const isLocalDev = typeof window !== 'undefined' && (
-    window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1' ||
-    window.location.hostname.endsWith('.local')
-  );
-
-  const candidates: string[] = [];
-  if (isLocalDev) {
-    // Local dev: try /courses/ first (Vite serves from public dir)
-    for (const rel of uniqueRelative) {
-      candidates.push(`/courses/${rel}`);
-      candidates.push(`/course/${rel}`);
-    }
-  }
-
-  // Remote R2 base (always add as candidates)
-  const r2Base = (R2_HTML_BASE || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev').replace(/\/$/, '');
-  for (const rel of uniqueRelative) {
-    candidates.push(`${r2Base}/${rel}`);
-  }
-
-  // Remote customBase fallback candidates
-  if (customBaseUrl) {
-    const customBase = customBaseUrl.replace(/\/$/, '');
-    for (const rel of uniqueRelative) {
-      candidates.push(`${customBase}/${rel}`);
-      candidates.push(`${customBase}/courses/${rel}`);
-    }
-  }
-
-  return [...new Set(candidates)];
-}
-
-// Global in-memory cache for validated HTML lesson URLs
-// Maps cacheKey ('subject_unit_lesson_customBase') -> resolvedUrl | null
-const htmlResolvedCache = new Map<string, string | null>();
-
-/**
- * Inspects returned HTML content to determine if it is a single-page application fallback (e.g. Vercel index.html).
- */
-export function isSpaFallbackHtml(text: string): boolean {
-  if (!text || typeof text !== 'string') return true;
-  const sample = text.slice(0, 15000);
-  if (
-    sample.includes('<div id="root">') ||
-    sample.includes('id="splash-preloader"') ||
-    sample.includes('المدرسة الرقمية الذكية') ||
-    sample.includes('Smart Digital School') ||
-    sample.includes('/src/main.tsx') ||
-    sample.includes('name="description" content="LMS') ||
-    sample.includes('تسجيل الدخول')
-  ) {
-    return true;
-  }
-  // Must contain minimal HTML structure
-  if (!sample.includes('<') || (!sample.includes('<html') && !sample.includes('<!DOCTYPE') && !sample.includes('<body') && !sample.includes('<div'))) {
-    return true;
-  }
-  return false;
+export function isHtmlDisabled(val: any): boolean {
+  return val === false || val === 'false' || val === 0 || val === '0';
 }
 
 /**
- * High-performance resolver for HTML course lessons.
- * Caches positive & negative probe results in-memory (0ms hits on subsequent checks).
- * Prioritizes local files in public/courses and public/course before any remote probing.
+ * Helper to determine if HTML interactive activity is explicitly enabled.
+ * Handles boolean true, string "true", number 1, and string "1".
  */
-export async function resolveValidHtmlUrl(
-  data: any,
-  customBaseUrl?: string,
-  signal?: AbortSignal
-): Promise<string | null> {
-  const subject = (data?.subject_code || data?.course_slug || data?.course || '').toLowerCase().trim();
-  const u = cleanUnitCode(data?.unit_code || data?.unit_id);
-  const l = cleanLessonCode(data?.lesson_code || data?.lesson_id);
-  const rawLesson = String(data?.lesson_code || '').trim();
-  const customBase = (customBaseUrl || data?.htmlbaseurl || data?.html_base_url || '').replace(/\/$/, '');
-
-  const cacheKey = `${subject}_${u}_${l}_${rawLesson}_${customBase}`;
-  if (htmlResolvedCache.has(cacheKey)) {
-    return htmlResolvedCache.get(cacheKey) ?? null;
-  }
-
-  // Explicit full URL in data
-  if (data?.lesson_html || data?.html_url) {
-    const explicit = String(data.lesson_html || data.html_url).trim();
-    if (explicit.startsWith('http://') || explicit.startsWith('https://')) {
-      htmlResolvedCache.set(cacheKey, explicit);
-      return explicit;
-    }
-  }
-
-  // Scoped folder candidates
-  const isLiterature = subject.includes('adb') || subject.includes('adab') || subject.includes('adeb');
-  const mappedFolder = data?.htmlfolder || COURSE_FOLDERS[subject] || COURSE_FOLDERS[data?.course_slug] || subject;
-  
-  const folders = [...new Set([
-    mappedFolder,
-    data?.htmlfolder,
-    COURSE_FOLDERS[subject],
-    COURSE_FOLDERS[data?.course_slug],
-    ...(isLiterature ? ['adeb', 'adab10', 'adab11', 'adab12p1', 'adab'] : []),
-    subject,
-    data?.course_slug,
-    subject.startsWith('mth') ? subject.replace(/^mth/, 'math') : null,
-    subject.startsWith('math') ? subject.replace(/^math/, 'mth') : null,
-    subject.startsWith('nhw') ? subject.replace(/^nhw/, 'nahw') : null,
-    subject.startsWith('ar') && !subject.startsWith('ara') ? subject.replace(/^ar/, 'ara') : null,
-    subject.startsWith('ara') ? subject.replace(/^ara/, 'ar') : null,
-    subject.startsWith('hst') ? subject.replace(/^hst/, 'hist') : null,
-    subject.startsWith('chm') ? subject.replace(/^chm/, 'chem') : null,
-    subject.startsWith('bio') ? subject.replace(/^bio/, 'bioearth') : null,
-    subject.startsWith('fkh') ? subject.replace(/^fkh/, 'fiqh') : null,
-    subject.startsWith('hdth') ? subject.replace(/^hdth/, 'hadith') : null,
-    subject.startsWith('qrn') ? subject.replace(/^qrn/, 'quran') : null,
-    subject.startsWith('rd') ? subject.replace(/^rd/, 'read') : null,
-  ].filter(Boolean))] as string[];
-
-  const uNum = u.replace(/\D+/g, '') || '1';
-  const lNum = l.replace(/\D+/g, '') || '1';
-
-  // Highly prioritized candidate list covering all local courses naming schemes
-  const relativePaths: string[] = [];
-  if (data?.lesson_html || data?.html_url) {
-    const clean = String(data.lesson_html || data.html_url)
-      .replace(/\\/g, '/')
-      .replace(/^\/+/, '')
-      .replace(/^(courses|course|dataof\/subcourses|subcourses)\//i, '');
-    relativePaths.push(clean);
-  }
-
-  for (const f of folders) {
-    // Direct lesson files in course folder
-    relativePaths.push(`${f}/${f}_${u}${l}.html`);
-    relativePaths.push(`${f}/${f}${u}${l}.html`);
-    relativePaths.push(`${f}/${u}${l}.html`);
-    relativePaths.push(`${f}/${f}_${u}.html`);
-    relativePaths.push(`${f}/${f}${u}.html`);
-    relativePaths.push(`${f}/${f}_u${uNum}l${lNum}-lesson.html`);
-    relativePaths.push(`${f}/${f}_${u}${l}_premium.html`);
-
-    // Nested unit subfolders (e.g. math10p1/units/unit1/lesson1.html, sci8p2/html/u10l1.html)
-    relativePaths.push(`${f}/units/unit${uNum}/lesson${lNum}.html`);
-    relativePaths.push(`${f}/units/unit${uNum}/lesson_${lNum}.html`);
-    relativePaths.push(`${f}/units/${u}/${l}.html`);
-    relativePaths.push(`${f}/unit${uNum}/lesson${lNum}.html`);
-    relativePaths.push(`${f}/html/${u}${l}.html`);
-    relativePaths.push(`${f}/html/${f}_${u}${l}.html`);
-    relativePaths.push(`${f}/lesson-output/unit${uNum}/lesson${lNum}.html`);
-
-    if (rawLesson && rawLesson !== l && rawLesson !== `${u}${l}`) {
-      relativePaths.push(`${f}/${rawLesson}.html`);
-      relativePaths.push(`${f}/${f}_${rawLesson}.html`);
-      relativePaths.push(`${f}/units/unit${uNum}/${rawLesson}.html`);
-      if (rawLesson.startsWith(f)) {
-        relativePaths.push(`${f}/${rawLesson}.html`);
-      }
-    }
-  }
-  const uniqueRelative = [...new Set(relativePaths.filter(Boolean))];
-
-  const isLocalDev = typeof window !== 'undefined' && (
-    window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1' ||
-    window.location.hostname.endsWith('.local')
-  );
-
-  // 1. Local /courses/ candidates — only in dev (skip in production to avoid SPA fallback noise)
-  const localCandidateUrls: string[] = [];
-  if (isLocalDev) {
-    for (const rel of uniqueRelative) {
-      localCandidateUrls.push(`/courses/${rel}`);
-    }
-    for (const rel of uniqueRelative) {
-      localCandidateUrls.push(`/course/${rel}`);
-    }
-  }
-
-  async function probeCandidateUrl(url: string): Promise<boolean> {
-    try {
-      const res = await fetch(url, { method: 'HEAD', signal });
-      if (!res.ok) return false;
-      const cType = res.headers.get('content-type') || '';
-      if (cType.includes('text/html') || cType === '') {
-        const getRes = await fetch(url, { method: 'GET', signal });
-        if (!getRes.ok) return false;
-        const text = await getRes.text();
-        return !isSpaFallbackHtml(text);
-      }
-      return true;
-    } catch (e: any) {
-      if (e?.name === 'AbortError') throw e;
-      return false;
-    }
-  }
-
-  // Probe local candidate URLs in fast parallel batches of 5
-  const BATCH_SIZE = 5;
-  for (let i = 0; i < localCandidateUrls.length; i += BATCH_SIZE) {
-    if (signal?.aborted) return null;
-    const batch = localCandidateUrls.slice(i, i + BATCH_SIZE);
-    try {
-      const results = await Promise.all(
-        batch.map(async (url) => {
-          const ok = await probeCandidateUrl(url);
-          return ok ? url : null;
-        })
-      );
-      const found = results.find(Boolean);
-      if (found) {
-        htmlResolvedCache.set(cacheKey, found);
-        return found;
-      }
-    } catch (e: any) {
-      if (e?.name === 'AbortError') return null;
-    }
-  }
-
-  // 2. Remote candidates (customBase or default Cloudflare R2 CDN)
-  const remoteBase = customBase || R2_HTML_BASE;
-  if (remoteBase) {
-    const remoteCandidateUrls: string[] = [];
-    for (const rel of uniqueRelative) {
-      remoteCandidateUrls.push(`${remoteBase}/${rel}`);
-      remoteCandidateUrls.push(`${remoteBase}/courses/${rel}`);
-    }
-
-    const prioritizedRemote = [...new Set(remoteCandidateUrls)].slice(0, 15);
-    for (let i = 0; i < prioritizedRemote.length; i += BATCH_SIZE) {
-      if (signal?.aborted) return null;
-      const batch = prioritizedRemote.slice(i, i + BATCH_SIZE);
-      try {
-        const results = await Promise.all(
-          batch.map(async (url) => {
-            const ok = await probeCandidateUrl(url);
-            return ok ? url : null;
-          })
-        );
-        const found = results.find(Boolean);
-        if (found) {
-          htmlResolvedCache.set(cacheKey, found);
-          return found;
-        }
-      } catch (e: any) {
-        if (e?.name === 'AbortError') return null;
-      }
-    }
-  }
-
-  // Not found
-  htmlResolvedCache.set(cacheKey, null);
-  return null;
+export function isHtmlEnabled(val: any): boolean {
+  return val === true || val === 'true' || val === 1 || val === '1';
 }
 
 // Generate URL for HTML Lessons
 export function generateHtmlUrl(data: any, customBaseUrl?: string, token?: string): string {
+  if (!data) return "";
+  if (isHtmlDisabled(data.html_file_enabled)) return "";
+
+  const explicit = data.lesson_html || data.html_url;
+  const isEnabled = isHtmlEnabled(data.html_file_enabled);
+  if (!explicit && !isEnabled) {
+    return "";
+  }
+
   const isLocalDev = typeof window !== 'undefined' && (
     window.location.hostname === 'localhost' ||
     window.location.hostname === '127.0.0.1' ||
@@ -645,7 +327,6 @@ export function generateHtmlUrl(data: any, customBaseUrl?: string, token?: strin
   const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : '';
 
   // 1. Explicit DB field
-  const explicit = data?.lesson_html || data?.html_url;
   if (explicit) {
     if (explicit.startsWith('http://') || explicit.startsWith('https://')) {
       return explicit + (token ? (explicit.includes('?') ? `&token=${encodeURIComponent(token)}` : tokenQuery) : '');
@@ -681,8 +362,26 @@ export function generateHtmlUrl(data: any, customBaseUrl?: string, token?: strin
   return `${base}/${folder}/${folder}_${u}${l}.html${tokenQuery}`;
 }
 
+/**
+ * Backward compatibility wrapper for callers requesting HTML candidates.
+ * Strictly resolves to verified generateHtmlUrl without speculative probing.
+ */
+export function generateHtmlCandidates(data: any, customBaseUrl?: string): string[] {
+  const url = generateHtmlUrl(data, customBaseUrl);
+  return url ? [url] : [];
+}
+
 // Generate URL for Cloudflare Pages HTML Lesson Viewer (Public & Clean)
 export function generateCloudflareHtmlViewerUrl(data: any, customPagesUrl?: string, token?: string): string {
+  if (!data) return '';
+  if (isHtmlDisabled(data.html_file_enabled)) return '';
+
+  const explicit = data.lesson_html || data.html_url;
+  const isEnabled = isHtmlEnabled(data.html_file_enabled);
+  if (!explicit && !isEnabled) {
+    return '';
+  }
+
   const base = (customPagesUrl || CLOUDFLARE_PAGES_BASE).replace(/\/$/, '');
   const subject = (data?.subject_code || data?.course_slug || data?.course || '').toLowerCase().trim();
   if (!subject) return '';

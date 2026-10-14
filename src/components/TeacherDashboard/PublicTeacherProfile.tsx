@@ -23,7 +23,9 @@ import {
   Download,
   Plus,
   X,
-  Link as LinkIcon
+  Link as LinkIcon,
+  Edit3,
+  CheckCircle2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { TeacherProfile, TeacherQuiz, TeacherSession, TeacherReview, teacherService } from '../../services/teacherService';
@@ -73,6 +75,14 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
   const [isFollowing, setIsFollowing] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
+
+  const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => {
+      setToast(prev => (prev?.message === message ? null : prev));
+    }, 3200);
+  };
 
   // Filter Modal State
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
@@ -115,6 +125,64 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
   const [newResType, setNewResType] = useState('ملخص دراسي ذهبي');
   const [newResContent, setNewResContent] = useState('');
   const [newResLink, setNewResLink] = useState('');
+
+  // Promotion Profile Edit Modal State
+  const [isEditPromoModalOpen, setIsEditPromoModalOpen] = useState(false);
+  const [promoFullName, setPromoFullName] = useState(initialProfile?.full_name || '');
+  const [promoSlug, setPromoSlug] = useState(initialProfile?.slug || '');
+  const [promoSpecialization, setPromoSpecialization] = useState(initialProfile?.specialization || 'الفيزياء');
+  const [promoStageTier, setPromoStageTier] = useState<StageTier>(initialProfile?.stage_tier || 'secondary');
+  const [promoWhatsapp, setPromoWhatsapp] = useState(initialProfile?.whatsapp_number || '');
+  const [promoSchoolName, setPromoSchoolName] = useState(initialProfile?.school_name || '');
+  const [promoGovernorate, setPromoGovernorate] = useState(initialProfile?.governorate || 'صنعاء');
+  const [promoBio, setPromoBio] = useState(initialProfile?.bio || '');
+  const [savingPromo, setSavingPromo] = useState(false);
+
+  const handleOpenEditPromo = () => {
+    if (!profile) return;
+    setPromoFullName(profile.full_name || '');
+    setPromoSlug(profile.slug || '');
+    setPromoSpecialization(profile.specialization || 'الفيزياء');
+    setPromoStageTier(profile.stage_tier || 'secondary');
+    setPromoWhatsapp(profile.whatsapp_number || '');
+    setPromoSchoolName(profile.school_name || '');
+    setPromoGovernorate(profile.governorate || 'صنعاء');
+    setPromoBio(profile.bio || '');
+    setIsEditPromoModalOpen(true);
+  };
+
+  const handleSavePromo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profile) return;
+    setSavingPromo(true);
+    try {
+      const stageGrades = getGradesForStage(promoStageTier);
+      const cleanSlug = promoSlug.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+      const updated = await teacherService.updateTeacherProfile(profile.id, {
+        full_name: promoFullName.trim(),
+        slug: cleanSlug || profile.slug,
+        specialization: promoSpecialization.trim(),
+        stage_tier: promoStageTier,
+        grades_taught: stageGrades,
+        whatsapp_number: promoWhatsapp.trim(),
+        school_name: promoSchoolName.trim(),
+        governorate: promoGovernorate.trim(),
+        bio: promoBio.trim()
+      });
+      setProfile(updated);
+      if (onProfileUpdate) {
+        onProfileUpdate(updated);
+      }
+      setSaveSuccessMsg('تم حفظ وتحديث الملف الترويجي والصفحة العامة بنجاح!');
+      setIsEditPromoModalOpen(false);
+      setTimeout(() => setSaveSuccessMsg(null), 4000);
+    } catch (err) {
+      console.error('Save promo error:', err);
+      showToast('حدث خطأ أثناء حفظ وتحديث الملف الترويجي.', 'error');
+    } finally {
+      setSavingPromo(false);
+    }
+  };
 
   const handleStageTierChange = async (newStage: StageTier) => {
     if (!profile) return;
@@ -223,7 +291,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
   const handleToggleFollow = () => {
     setIsFollowing(!isFollowing);
     if (!isFollowing) {
-      alert(`أنت الآن تتابع الأستاذ ${profile.full_name}! ستصلك تنبيهات عند نشر اختبارات أو حصص مباشرة.`);
+      showToast(`أنت الآن تتابع الأستاذ ${profile.full_name}!`, 'success');
     }
   };
 
@@ -246,13 +314,13 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
     setReviews([rev, ...reviews]);
     setNewComment('');
     setSubmittingReview(false);
-    alert('شكراً لك! تم إضافة تقييمك بنجاح.');
+    showToast('شكراً لك! تم إضافة تقييمك بنجاح.', 'success');
   };
 
   const handlePublishResource = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newResTitle.trim() || !newResContent.trim()) {
-      alert('يرجى إدخال عنوان ووصف المورد التعليمي.');
+      showToast('يرجى إدخال عنوان ووصف المورد التعليمي.', 'error');
       return;
     }
 
@@ -291,7 +359,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
     setNewResTitle('');
     setNewResContent('');
     setNewResLink('');
-    alert('تم نشر المورد التعليمي في ملفك بنجاح!');
+    showToast('تم نشر المورد التعليمي في ملفك بنجاح!', 'success');
   };
 
   const handleLikeResource = (resId: string) => {
@@ -414,6 +482,13 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
               <span className="text-emerald-400 text-xs font-bold animate-pulse">{saveSuccessMsg}</span>
             )}
             <button
+              onClick={handleOpenEditPromo}
+              className="px-3.5 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-black transition-all shadow-md shadow-purple-600/30 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>تعديل الملف الترويجي ✏️</span>
+            </button>
+            <button
               onClick={() => setIsFilterModalOpen(true)}
               className="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/20 flex items-center gap-1.5 cursor-pointer"
             >
@@ -530,7 +605,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                 <div className="pt-3 border-t border-slate-800 flex items-center justify-between">
                   <span className="text-[11px] text-slate-400">{quiz.questions?.length || 0} أسئلة أتمتة</span>
                   <a
-                    href={`/demo?quizId=${quiz.id}`}
+                    href={`/quiz/${quiz.id}`}
                     target="_blank"
                     rel="noreferrer"
                     className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5"
@@ -649,7 +724,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                     <button
                       onClick={() => {
                         navigator.clipboard.writeText(`${res.title}\n${res.content}\n${res.linkUrl || profileUrl}`);
-                        alert('تم نسخ تفاصيل المورد التعليمي.');
+                        showToast('تم نسخ تفاصيل المورد التعليمي إلى الحافظة.', 'info');
                       }}
                       className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition-colors cursor-pointer"
                       title="نسخ المحتوى"
@@ -861,6 +936,182 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
               </form>
             </motion.div>
           </div>
+        )}
+      </AnimatePresence>
+
+      {/* EDIT PROMOTION PROFILE MODAL */}
+      <AnimatePresence>
+        {isEditPromoModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="w-full max-w-2xl bg-slate-900 border border-purple-500/40 rounded-3xl p-5 sm:p-6 shadow-2xl text-right my-6 max-h-[92vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+                <button
+                  type="button"
+                  onClick={() => setIsEditPromoModalOpen(false)}
+                  className="p-1.5 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm sm:text-base font-black text-white">تعديل الملف الترويجي والتعريفي العام للمعلم</h3>
+                  <Sparkles className="w-4 h-4 text-purple-400" />
+                </div>
+              </div>
+
+              <p className="text-xs text-slate-400 mb-4 leading-relaxed">
+                هذه البيانات تظهر في صفحتك العامة لجميع الطلاب وأولياء الأمور في الجمهورية اليمنية. سيتم تحديث رابط ملفك الترويجي وبياناتك فور الحفظ.
+              </p>
+
+              <form onSubmit={handleSavePromo} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-300 mb-1">الاسم الكامل المعروض للجمهور *</label>
+                    <input
+                      type="text"
+                      required
+                      value={promoFullName}
+                      onChange={(e) => setPromoFullName(e.target.value)}
+                      placeholder="مثال: أ. أحمد محمد الوصابي"
+                      className="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none focus:border-purple-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-300 mb-1">المعرف والرابط العام (Slug) *</label>
+                    <input
+                      type="text"
+                      required
+                      value={promoSlug}
+                      onChange={(e) => setPromoSlug(e.target.value.toLowerCase().replace(/\s+/g, '-'))}
+                      placeholder="مثال: ahmed-physics"
+                      className="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-mono font-bold outline-none focus:border-purple-500"
+                    />
+                    <span className="text-[10px] text-purple-400 block mt-1">
+                      الرابط: lms-yemen.com/teacher/{promoSlug || 'slug'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-300 mb-1">مادة التخصص *</label>
+                    <input
+                      type="text"
+                      required
+                      value={promoSpecialization}
+                      onChange={(e) => setPromoSpecialization(e.target.value)}
+                      placeholder="مثال: الفيزياء، الرياضيات..."
+                      className="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none focus:border-purple-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-300 mb-1">المرحلة التعليمية</label>
+                    <select
+                      value={promoStageTier}
+                      onChange={(e) => setPromoStageTier(e.target.value as StageTier)}
+                      className="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
+                    >
+                      <option value="secondary">المرحلة الثانوية (10 - 12)</option>
+                      <option value="middle">المرحلة الأساسية الإعدادية (7 - 9)</option>
+                      <option value="primary">المرحلة الأساسية الابتدائية (1 - 6)</option>
+                      <option value="all">كافة المراحل التعليمية</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-300 mb-1">رقم الواتساب للتواصل مع الطلاب *</label>
+                    <input
+                      type="text"
+                      required
+                      value={promoWhatsapp}
+                      onChange={(e) => setPromoWhatsapp(e.target.value)}
+                      placeholder="مثال: 967771234567"
+                      className="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none focus:border-purple-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-300 mb-1">المدرسة</label>
+                    <input
+                      type="text"
+                      value={promoSchoolName}
+                      onChange={(e) => setPromoSchoolName(e.target.value)}
+                      placeholder="اسم المدرسة أو المجمع التربوي..."
+                      className="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none focus:border-purple-500"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-slate-300 mb-1">المحافظة</label>
+                    <input
+                      type="text"
+                      value={promoGovernorate}
+                      onChange={(e) => setPromoGovernorate(e.target.value)}
+                      placeholder="مثال: صنعاء، عدن، تعز، إب، حضرموت..."
+                      className="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none focus:border-purple-500"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-slate-300 mb-1">النبذة التعريفية والرسالة التربوية (Bio)</label>
+                    <textarea
+                      rows={3}
+                      value={promoBio}
+                      onChange={(e) => setPromoBio(e.target.value)}
+                      placeholder="نبذة عن خبراتك التدريسية، أسلوبك في تبسيط المادة، وتوجيهاتك للطلاب..."
+                      className="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs outline-none resize-none focus:border-purple-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditPromoModalOpen(false)}
+                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    إلغاء
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingPromo}
+                    className="px-6 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-black transition-all shadow-md shadow-purple-600/30 cursor-pointer disabled:opacity-50"
+                  >
+                    {savingPromo ? 'جاري الحفظ...' : 'حفظ وتحديث الملف الترويجي'}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Floating Toast Notification */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: 15, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 15, scale: 0.95 }}
+            className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2.5 rounded-2xl shadow-2xl text-xs font-bold backdrop-blur-md border ${
+              toast.type === 'error'
+                ? 'bg-rose-950/90 text-rose-200 border-rose-500/40'
+                : toast.type === 'info'
+                  ? 'bg-slate-900/90 text-cyan-200 border-cyan-500/40'
+                  : 'bg-slate-900/90 text-emerald-300 border-emerald-500/40'
+            }`}
+          >
+            {toast.type === 'error' ? (
+              <X className="w-4 h-4 text-rose-400" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            )}
+            <span>{toast.message}</span>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

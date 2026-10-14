@@ -22,73 +22,76 @@ export const PrintableLessonPlan: React.FC<PrintableLessonPlanProps> = ({ plan }
       className="fixed inset-0 z-[999999] bg-white text-slate-950 p-0 overflow-y-auto hidden print:block font-serif text-right"
       dir="rtl"
     >
-      <div className="w-full max-w-[210mm] mx-auto border-2 border-slate-950 p-3 sm:p-4 rounded-none space-y-2 bg-white text-slate-950 shadow-none moe-page-container">
-        {/* MoE Official Header with Dual Logos */}
-        <div className="border-b-2 border-slate-950 pb-2 break-inside-avoid">
-          <div className="flex justify-between items-center gap-3">
-            {/* Right: Yemen Emblem & Republic */}
-            <div className="flex flex-col items-center w-24 shrink-0 text-center">
-              <img
-                src="/yemen-emblem.svg"
-                alt="شعار الجمهورية اليمنية"
-                className="h-9 w-auto max-w-[60px] object-contain mb-0.5 mx-auto"
-                loading="eager"
-              />
-              <span className="text-[10px] font-black text-slate-950 leading-tight block">الجمهورية اليمنية</span>
-            </div>
+      <div className="w-full max-w-[210mm] min-h-[272mm] mx-auto border-2 border-slate-950 p-3 sm:p-4 rounded-none bg-white text-slate-950 shadow-none moe-page-container flex flex-col justify-between">
+        {/* TOP TIER: Official Header & Metadata */}
+        <div className="shrink-0 space-y-2">
+          {/* MoE Official Header with Dual Logos */}
+          <div className="border-b-2 border-slate-950 pb-2 break-inside-avoid">
+            <div className="flex justify-between items-center gap-3">
+              {/* Right: Yemen Emblem & Republic */}
+              <div className="flex flex-col items-center w-24 shrink-0 text-center">
+                <img
+                  src="/yemen-emblem.svg"
+                  alt="شعار الجمهورية اليمنية"
+                  className="h-9 w-auto max-w-[60px] object-contain mb-0.5 mx-auto"
+                  loading="eager"
+                />
+                <span className="text-[10px] font-black text-slate-950 leading-tight block">الجمهورية اليمنية</span>
+              </div>
 
-            {/* Center: Basmala and Document Title */}
-            <div className="flex-1 text-center space-y-0.5">
-              <span className="text-[11px] font-bold block text-slate-800 leading-tight">بسم الله الرحمن الرحيم</span>
-              <h2 className="text-base font-black tracking-wide text-slate-950 leading-snug">
-                دفتر التحضير والتدريس النموذجي اليومي للمعلم
-              </h2>
-              <div className="text-[10px] font-semibold text-slate-700 leading-tight">
-                وفق معايير التوجيه التربوي والتقويم المعتمدة 🇾🇪
+              {/* Center: Basmala and Document Title */}
+              <div className="flex-1 text-center space-y-0.5">
+                <span className="text-[11px] font-bold block text-slate-800 leading-tight">بسم الله الرحمن الرحيم</span>
+                <h2 className="text-base font-black tracking-wide text-slate-950 leading-snug">
+                  دفتر التحضير والتدريس النموذجي اليومي للمعلم
+                </h2>
+                <div className="text-[10px] font-semibold text-slate-700 leading-tight">
+                  وفق معايير التوجيه التربوي والتقويم المعتمدة 🇾🇪
+                </div>
+              </div>
+
+              {/* Left: Ministry of Education Logo & Ministry Name */}
+              <div className="flex flex-col items-center w-24 shrink-0 text-center">
+                <img
+                  src="/moe-yemen-logo.png"
+                  alt="شعار وزارة التربية والتعليم"
+                  className="h-9 w-9 object-contain mb-0.5 mx-auto"
+                  loading="eager"
+                />
+                <span className="text-[10px] font-black text-slate-950 leading-tight block">وزارة التربية والتعليم</span>
               </div>
             </div>
-
-            {/* Left: Ministry of Education Logo & Ministry Name */}
-            <div className="flex flex-col items-center w-24 shrink-0 text-center">
-              <img
-                src="/moe-yemen-logo.png"
-                alt="شعار وزارة التربية والتعليم"
-                className="h-9 w-9 object-contain mb-0.5 mx-auto"
-                loading="eager"
-              />
-              <span className="text-[10px] font-black text-slate-950 leading-tight block">وزارة التربية والتعليم</span>
-            </div>
           </div>
+
+          {/* Administrative Metadata Grid */}
+          <table className="w-full border-collapse border border-slate-950 text-[11px] break-inside-avoid">
+            <tbody>
+              <tr>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100 w-20">المادة:</td>
+                <td className="border border-slate-950 p-1.5">{plan.subject || 'المنهاج الوزاري'}</td>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100 w-24">الصف والشعبة:</td>
+                <td className="border border-slate-950 p-1.5">الصف {plan.grade || '—'} / شعبة (أ)</td>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100 w-20">الحصة:</td>
+                <td className="border border-slate-950 p-1.5">الحصة الثالثة</td>
+              </tr>
+              <tr>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100">عنوان الدرس:</td>
+                <td className="border border-slate-950 p-1.5 font-bold" colSpan={3}>{plan.title}</td>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100">الزمن:</td>
+                <td className="border border-slate-950 p-1.5">{plan.duration_minutes || 45} دقيقة</td>
+              </tr>
+              <tr>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100">اليوم والتاريخ:</td>
+                <td className="border border-slate-950 p-1.5" colSpan={3}>____ / ____ / 1448هـ  الموافق  ____ / ____ / 2026م</td>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100">الوسائل:</td>
+                <td className="border border-slate-950 p-1.5">{teachingAids}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
-        {/* Administrative Metadata Grid */}
-        <table className="w-full border-collapse border border-slate-950 text-[11px] break-inside-avoid">
-          <tbody>
-            <tr>
-              <td className="border border-slate-950 p-1.5 font-bold bg-slate-100 w-20">المادة:</td>
-              <td className="border border-slate-950 p-1.5">{plan.subject || 'المنهاج الوزاري'}</td>
-              <td className="border border-slate-950 p-1.5 font-bold bg-slate-100 w-24">الصف والشعبة:</td>
-              <td className="border border-slate-950 p-1.5">الصف {plan.grade || '—'} / شعبة (أ)</td>
-              <td className="border border-slate-950 p-1.5 font-bold bg-slate-100 w-20">الحصة:</td>
-              <td className="border border-slate-950 p-1.5">الحصة الثالثة</td>
-            </tr>
-            <tr>
-              <td className="border border-slate-950 p-1.5 font-bold bg-slate-100">عنوان الدرس:</td>
-              <td className="border border-slate-950 p-1.5 font-bold" colSpan={3}>{plan.title}</td>
-              <td className="border border-slate-950 p-1.5 font-bold bg-slate-100">الزمن:</td>
-              <td className="border border-slate-950 p-1.5">{plan.duration_minutes || 45} دقيقة</td>
-            </tr>
-            <tr>
-              <td className="border border-slate-950 p-1.5 font-bold bg-slate-100">اليوم والتاريخ:</td>
-              <td className="border border-slate-950 p-1.5" colSpan={3}>____ / ____ / 1448هـ  الموافق  ____ / ____ / 2026م</td>
-              <td className="border border-slate-950 p-1.5 font-bold bg-slate-100">الوسائل:</td>
-              <td className="border border-slate-950 p-1.5">{teachingAids}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        {/* Core Instructional Plan Flow */}
-        <div className="space-y-2 text-[11px] leading-snug">
+        {/* MIDDLE TIER: Core Instructional Plan Flow (Expands vertically) */}
+        <div className="flex-1 space-y-2 my-1.5 text-[11px] leading-snug">
           <div className="border border-slate-950 p-2 break-inside-avoid">
             <span className="font-black block text-xs border-b border-slate-300 pb-0.5 mb-1 text-slate-900">
               الأهداف السلوكية الإجرائية (معرفي / مهاري / وجداني):
@@ -141,83 +144,86 @@ export const PrintableLessonPlan: React.FC<PrintableLessonPlanProps> = ({ plan }
           </div>
         </div>
 
-        {/* Official Inspection Signatures & Approval Stamp */}
-        <div className="grid grid-cols-3 gap-2.5 pt-2 border-t-2 border-slate-950 text-[10px] text-center font-bold break-inside-avoid">
-          {/* Column 1: Teacher Preparation & Signature */}
-          <div className="flex flex-col justify-between border border-slate-950 p-2 rounded bg-slate-50/60">
-            <div>
-              <span className="block text-[11px] font-black text-slate-900 border-b border-slate-300 pb-0.5 mb-1">
-                إعداد المعلم المعتمد
-              </span>
-              <p className="text-[10px] text-slate-700 font-semibold text-right pr-1">
-                المادة: {plan.subject || 'المنهاج الوزاري'}
-              </p>
-            </div>
-            <div className="mt-2 pt-1 border-t border-dashed border-slate-400 text-[10px] text-slate-800">
-              <div className="flex justify-between items-center text-[9px] px-0.5">
-                <span>التوقيع: ....................</span>
-                <span>التاريخ: ___ / ___ / 2026م</span>
+        {/* BOTTOM TIER: Fixed Position Official Approval, Signatures & Accreditation */}
+        <div className="shrink-0 mt-auto pt-2 space-y-1 moe-printable-footer break-inside-avoid">
+          {/* Official Inspection Signatures & Approval Stamp */}
+          <div className="grid grid-cols-3 gap-2.5 pt-2 border-t-2 border-slate-950 text-[10px] text-center font-bold break-inside-avoid">
+            {/* Column 1: Teacher Preparation & Signature */}
+            <div className="flex flex-col justify-between border border-slate-950 p-2 rounded bg-slate-50/60">
+              <div>
+                <span className="block text-[11px] font-black text-slate-900 border-b border-slate-300 pb-0.5 mb-1">
+                  إعداد المعلم المعتمد
+                </span>
+                <p className="text-[10px] text-slate-700 font-semibold text-right pr-1">
+                  المادة: {plan.subject || 'المنهاج الوزاري'}
+                </p>
               </div>
-            </div>
-          </div>
-
-          {/* Column 2: Educational Supervisor Review */}
-          <div className="flex flex-col justify-between border border-slate-950 p-2 rounded bg-slate-50/60">
-            <div>
-              <span className="block text-[11px] font-black text-slate-900 border-b border-slate-300 pb-0.5 mb-1">
-                التوجيه والرقابة التربوية
-              </span>
-              <div className="flex items-center justify-center gap-1.5 text-[9px] font-bold text-slate-800 my-0.5">
-                <span>التقويم:</span>
-                <span>[  ] ممتاز</span>
-                <span>[  ] جيد جداً</span>
-                <span>[  ] معتمد</span>
-              </div>
-            </div>
-            <div className="mt-2 pt-1 border-t border-dashed border-slate-400 text-[10px] text-slate-800">
-              <div className="flex justify-between items-center text-[9px] px-0.5">
-                <span>توقيع الموجه: ....................</span>
-                <span>التاريخ: ___ / ___ / 2026م</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Column 3: Official Approval Seal & Endorsement */}
-          <div className="flex flex-col justify-between border-2 border-emerald-950 p-2 rounded bg-emerald-50/40 relative">
-            <div>
-              <span className="block text-[11px] font-black text-emerald-950 border-b border-emerald-900/30 pb-0.5 mb-1">
-                المصادقة والاعتماد الرسمي
-              </span>
-              
-              {/* Authentic Official Approval Stamp Badge */}
-              <div className="my-0.5 border border-dashed border-emerald-800/80 rounded px-1.5 py-0.5 bg-white text-center shadow-xs">
-                <div className="text-[8.5px] font-bold text-emerald-900 leading-tight">الجمهورية اليمنية • وزارة التربية والتعليم</div>
-                <div className="flex items-center justify-center gap-1 my-0.5">
-                  <span className="text-emerald-700 text-[10px]">★</span>
-                  <span className="text-[11px] font-black tracking-wider text-emerald-950 border-y border-emerald-900/40 px-1.5 py-0.2">
-                    مــُعــتــَمــَد رسميــاً
-                  </span>
-                  <span className="text-emerald-700 text-[10px]">★</span>
-                </div>
-                <div className="text-[8.5px] font-black text-emerald-800 leading-tight">
-                  [✓] مصادق ومستوفٍ للمعايير التوجيهية
+              <div className="mt-2 pt-1 border-t border-dashed border-slate-400 text-[10px] text-slate-800">
+                <div className="flex justify-between items-center text-[9px] px-0.5">
+                  <span>التوقيع: ....................</span>
+                  <span>التاريخ: ___ / ___ / 2026م</span>
                 </div>
               </div>
             </div>
 
-            <div className="mt-1 pt-1 border-t border-dashed border-emerald-900/40 text-[9px] text-emerald-950 font-bold">
-              <div className="flex justify-between items-center px-0.5">
-                <span>ختم وتوقيع الإدارة: ...............</span>
-                <span>___ / ___ / 2026م</span>
+            {/* Column 2: Educational Supervisor Review */}
+            <div className="flex flex-col justify-between border border-slate-950 p-2 rounded bg-slate-50/60">
+              <div>
+                <span className="block text-[11px] font-black text-slate-900 border-b border-slate-300 pb-0.5 mb-1">
+                  التوجيه والرقابة التربوية
+                </span>
+                <div className="flex items-center justify-center gap-1.5 text-[9px] font-bold text-slate-800 my-0.5">
+                  <span>التقويم:</span>
+                  <span>[  ] ممتاز</span>
+                  <span>[  ] جيد جداً</span>
+                  <span>[  ] معتمد</span>
+                </div>
+              </div>
+              <div className="mt-2 pt-1 border-t border-dashed border-slate-400 text-[10px] text-slate-800">
+                <div className="flex justify-between items-center text-[9px] px-0.5">
+                  <span>توقيع الموجه: ....................</span>
+                  <span>التاريخ: ___ / ___ / 2026م</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Column 3: Official Approval Seal & Endorsement */}
+            <div className="flex flex-col justify-between border-2 border-emerald-950 p-2 rounded bg-emerald-50/40 relative">
+              <div>
+                <span className="block text-[11px] font-black text-emerald-950 border-b border-emerald-900/30 pb-0.5 mb-1">
+                  المصادقة والاعتماد الرسمي
+                </span>
+                
+                {/* Authentic Official Approval Stamp Badge */}
+                <div className="my-0.5 border border-dashed border-emerald-800/80 rounded px-1.5 py-0.5 bg-white text-center shadow-xs">
+                  <div className="text-[8.5px] font-bold text-emerald-900 leading-tight">الجمهورية اليمنية • وزارة التربية والتعليم</div>
+                  <div className="flex items-center justify-center gap-1 my-0.5">
+                    <span className="text-emerald-700 text-[10px]">★</span>
+                    <span className="text-[11px] font-black tracking-wider text-emerald-950 border-y border-emerald-900/40 px-1.5 py-0.2">
+                      مــُعــتــَمــَد رسميــاً
+                    </span>
+                    <span className="text-emerald-700 text-[10px]">★</span>
+                  </div>
+                  <div className="text-[8.5px] font-black text-emerald-800 leading-tight">
+                    [✓] مصادق ومستوفٍ للمعايير التوجيهية
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-1 pt-1 border-t border-dashed border-emerald-900/40 text-[9px] text-emerald-950 font-bold">
+                <div className="flex justify-between items-center px-0.5">
+                  <span>ختم وتوقيع الإدارة: ...............</span>
+                  <span>___ / ___ / 2026م</span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Accreditation Footer Strip */}
-        <div className="pt-1 border-t border-slate-300 flex justify-between items-center text-[8.5px] font-semibold text-slate-500 break-inside-avoid">
-          <span>🇾🇪 وثيقة تحضير وتدريس رسمية معتمدة وفق المعايير الوزارية للجمهورية اليمنية</span>
-          <span>منصة مدرستي اليمنية الذكية • رمز الاعتماد: MOE-YE-2026-APPRV</span>
+          {/* Accreditation Footer Strip */}
+          <div className="pt-1 border-t border-slate-300 flex justify-between items-center text-[8.5px] font-semibold text-slate-500 break-inside-avoid">
+            <span>🇾🇪 وثيقة تحضير وتدريس رسمية معتمدة وفق المعايير الوزارية للجمهورية اليمنية</span>
+            <span>منصة مدرستي اليمنية الذكية • رمز الاعتماد: MOE-YE-2026-APPRV</span>
+          </div>
         </div>
       </div>
     </div>,

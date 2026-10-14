@@ -93,7 +93,12 @@ export function sanitizeCustomAssets(
   return {
     flashcards: sanitizedFlashcards,
     questions: sanitizedQuestions,
-    youtube_resources: sanitizedYoutube
+    youtube_resources: sanitizedYoutube,
+    activity_visibility: assets.activity_visibility,
+    activity_order: assets.activity_order,
+    teacher_announcement: assets.teacher_announcement?.trim(),
+    phase_durations: assets.phase_durations,
+    recommended_activity: assets.recommended_activity
   };
 }
 

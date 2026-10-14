@@ -51,7 +51,21 @@ export function HtmlLessonIframeViewer({
     }
   }, [data?.lesson_code, onInteraction]);
 
-  if (!s && !data?.lesson_html) {
+  // Resolve direct HTML URL
+  const isLocalDev = typeof window !== 'undefined' && (
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1' ||
+    window.location.hostname.endsWith('.local')
+  );
+  const pagesBase =
+    customBuckets.html ||
+    customBuckets.htmlBaseUrl ||
+    customBuckets.htmlbaseurl ||
+    (isLocalDev ? '/courses' : R2_COURSES_BASE);
+
+  const targetUrl = data ? generateHtmlUrl(data, pagesBase) : '';
+
+  if (!targetUrl || (!data?.lesson_html && !data?.html_file_enabled)) {
     return (
       <div
         className="w-full flex-1 flex flex-col items-center justify-center p-12 text-center bg-slate-950 min-h-[450px]"
@@ -63,30 +77,6 @@ export function HtmlLessonIframeViewer({
         </h3>
       </div>
     );
-  }
-
-  // Resolve direct HTML URL
-  // Default to /courses (rewritten to R2 in prod, local in dev) or R2_COURSES_BASE
-  const isLocalDev = typeof window !== 'undefined' && (
-    window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1' ||
-    window.location.hostname.endsWith('.local')
-  );
-  const pagesBase =
-    customBuckets.html ||
-    customBuckets.htmlBaseUrl ||
-    customBuckets.htmlbaseurl ||
-    (isLocalDev ? '/courses' : R2_COURSES_BASE);
-  let targetUrl = '';
-  if (data?.lesson_html) {
-    if (data.lesson_html.startsWith('http://') || data.lesson_html.startsWith('https://')) {
-      targetUrl = data.lesson_html;
-    } else {
-      const cleanPath = data.lesson_html.replace(/^\/?(courses\/|course\/)/i, '').replace(/^\/+/, '');
-      targetUrl = `${pagesBase.replace(/\/$/, '')}/${cleanPath}`;
-    }
-  } else if (data) {
-    targetUrl = generateHtmlUrl(data, pagesBase);
   }
 
   const toggleFullscreen = () => {

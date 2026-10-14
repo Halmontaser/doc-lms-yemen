@@ -1,0 +1,192 @@
+import React from 'react';
+import { createPortal } from 'react-dom';
+import type { TeacherQuiz, TeacherQuizQuestion } from '../../services/teacherService';
+
+interface PrintableQuizPaperProps {
+  quiz: TeacherQuiz | null;
+  questions?: TeacherQuizQuestion[];
+}
+
+export const PrintableQuizPaper: React.FC<PrintableQuizPaperProps> = ({ quiz, questions }) => {
+  if (!quiz) return null;
+  const quizQuestions = questions && questions.length > 0 ? questions : (quiz.questions || []);
+  const totalScore = quizQuestions.reduce((acc, q) => acc + (q.points || 1), 0);
+  const arabicLetters = ['أ', 'ب', 'ج', 'د'];
+
+  const paperContent = (
+    <div
+      id="moe-printable-quiz-paper"
+      className="fixed inset-0 z-[999999] bg-white text-slate-950 p-0 overflow-y-auto hidden print:block font-serif text-right"
+      dir="rtl"
+    >
+      <div className="w-full max-w-[210mm] min-h-[272mm] mx-auto border-2 border-slate-950 p-3 sm:p-4 rounded-none bg-white text-slate-950 shadow-none moe-page-container flex flex-col justify-between">
+        {/* TOP TIER: MoE Dual-Logo Header */}
+        <div className="shrink-0 space-y-2">
+          <div className="border-b-2 border-slate-950 pb-2 break-inside-avoid">
+            <div className="flex justify-between items-center gap-3">
+              {/* Right: Yemen Coat of Arms */}
+              <div className="flex flex-col items-center w-24 shrink-0 text-center">
+                <img
+                  src="/yemen-emblem.svg"
+                  alt="شعار الجمهورية اليمنية"
+                  className="h-9 w-auto max-w-[60px] object-contain mb-0.5 mx-auto"
+                  loading="eager"
+                />
+                <span className="text-[10px] font-black text-slate-950 leading-tight block">الجمهورية اليمنية</span>
+              </div>
+
+              {/* Center: Title & Basmala */}
+              <div className="flex-1 text-center space-y-0.5">
+                <span className="text-[11px] font-bold block text-slate-800 leading-tight">بسم الله الرحمن الرحيم</span>
+                <h2 className="text-base font-black tracking-wide text-slate-950 leading-snug">
+                  ورقة أسئلة الاختبار التفاعلي المؤتمت
+                </h2>
+                <div className="text-[10px] font-semibold text-slate-700 leading-tight">
+                  وفق معايير وضوابط الأتمتة الوزارية 🇾🇪
+                </div>
+              </div>
+
+              {/* Left: Ministry of Education Logo */}
+              <div className="flex flex-col items-center w-24 shrink-0 text-center">
+                <img
+                  src="/moe-yemen-logo.png"
+                  alt="شعار وزارة التربية والتعليم"
+                  className="h-9 w-9 object-contain mb-0.5 mx-auto"
+                  loading="eager"
+                />
+                <span className="text-[10px] font-black text-slate-950 leading-tight block">وزارة التربية والتعليم</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Metadata Table */}
+          <table className="w-full border-collapse border border-slate-950 text-[11px] break-inside-avoid">
+            <tbody>
+              <tr>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100 w-20">المادة:</td>
+                <td className="border border-slate-950 p-1.5">{quiz.subject || 'المنهاج الوزاري'}</td>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100 w-24">الصف:</td>
+                <td className="border border-slate-950 p-1.5">الصف {quiz.grade || '—'}</td>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100 w-20">الزمن:</td>
+                <td className="border border-slate-950 p-1.5">{quiz.time_limit_minutes || 20} دقيقة</td>
+              </tr>
+              <tr>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100">عنوان الاختبار:</td>
+                <td className="border border-slate-950 p-1.5 font-bold" colSpan={3}>{quiz.title}</td>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100">مجموع الدرجات:</td>
+                <td className="border border-slate-950 p-1.5 font-bold text-center">{totalScore} درجات</td>
+              </tr>
+              {(quiz.scope_summary || quiz.unit_name || quiz.lesson_name) && (
+                <tr>
+                  <td className="border border-slate-950 p-1.5 font-bold bg-slate-100">نطاق المنهاج:</td>
+                  <td className="border border-slate-950 p-1.5 font-medium" colSpan={5}>
+                    {quiz.scope_summary || (quiz.lesson_name ? `الدرس: ${quiz.lesson_name} (${quiz.unit_name || 'الوحدة'})` : `الوحدة: ${quiz.unit_name}`)}
+                  </td>
+                </tr>
+              )}
+              <tr>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100">اسم الطالب:</td>
+                <td className="border border-slate-950 p-1.5" colSpan={3}>________________________________________________</td>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100">رقم الجلوس:</td>
+                <td className="border border-slate-950 p-1.5">___________</td>
+              </tr>
+            </tbody>
+          </table>
+
+          {quiz.description && (
+            <div className="p-1.5 bg-slate-50 border border-slate-300 text-[10px] text-slate-700 font-semibold rounded">
+              تعليمات: {quiz.description}
+            </div>
+          )}
+        </div>
+
+        {/* MIDDLE TIER: Questions */}
+        <div className="flex-1 space-y-3 my-2 text-[11px] leading-relaxed">
+          {quizQuestions.map((q, qIdx) => {
+            const hasLongOption = (q.options || []).some(o => o.length > 32);
+            return (
+              <div key={qIdx} className="border border-slate-950 p-2.5 break-inside-avoid moe-question-block">
+                <div className="flex items-start justify-between gap-2 mb-1.5">
+                  <span className="font-black text-xs text-slate-950">
+                    السؤال ({qIdx + 1}): {q.question_text}
+                  </span>
+                  <span className="text-[10px] font-bold text-slate-700 bg-slate-100 border border-slate-400 px-1.5 py-0.5 rounded shrink-0">
+                    [{q.points || 1} {q.points === 2 ? 'درجتان' : (q.points || 1) > 2 ? 'درجات' : 'درجة'}]
+                  </span>
+                </div>
+
+                {q.question_type === 'true_false' ? (
+                  <div className="flex items-center gap-6 pr-4 pt-1">
+                    <span className="inline-flex items-center gap-1.5 cursor-pointer">
+                      <span className="inline-block w-4 h-4 border border-slate-950 rounded-full text-center leading-3 font-bold text-[10px]"></span>
+                      <span>( أ ) صح</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 cursor-pointer">
+                      <span className="inline-block w-4 h-4 border border-slate-950 rounded-full text-center leading-3 font-bold text-[10px]"></span>
+                      <span>( ب ) خطأ</span>
+                    </span>
+                  </div>
+                ) : (
+                  <div className={`grid ${hasLongOption ? 'grid-cols-1' : 'grid-cols-2'} gap-2 pr-2 pt-1`}>
+                    {(q.options || []).map((opt, optIdx) => (
+                      <div key={optIdx} className="flex items-center gap-1.5 text-[11px]">
+                        <span className="inline-block w-4 h-4 border border-slate-950 rounded-full text-center leading-3 font-bold text-[10px] shrink-0"></span>
+                        <span>( {arabicLetters[optIdx] || optIdx + 1} ) {opt}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* BOTTOM TIER: Evaluation & Signatures */}
+        <div className="shrink-0 mt-auto pt-2 space-y-1 moe-printable-footer break-inside-avoid">
+          <table className="w-full border-collapse border border-slate-950 text-center text-[10px]">
+            <thead>
+              <tr className="bg-slate-100 font-bold">
+                <th className="border border-slate-950 p-1 w-1/4">معلم المادة</th>
+                <th className="border border-slate-950 p-1 w-1/4">لجنة الكنترول والتصحيح</th>
+                <th className="border border-slate-950 p-1 w-1/4">مدير المدرسة</th>
+                <th className="border border-slate-950 p-1 w-1/4">الدرجة النهائية</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="border border-slate-950 p-2.5">
+                  <div className="font-semibold text-slate-800">الأستاذ المعتمد</div>
+                  <div className="text-[9px] text-slate-500 mt-1">التوقيع: _____________</div>
+                </td>
+                <td className="border border-slate-950 p-2.5">
+                  <div className="text-slate-800">لجنة المراجعة والتدقيق</div>
+                  <div className="text-[9px] text-slate-500 mt-1">التوقيع: _____________</div>
+                </td>
+                <td className="border border-slate-950 p-2.5">
+                  <div className="text-slate-800">ختم وتوقيع الإدارة</div>
+                  <div className="text-[9px] text-slate-500 mt-1">التوقيع: _____________</div>
+                </td>
+                <td className="border border-slate-950 p-2.5 bg-slate-50">
+                  <div className="text-base font-black text-slate-950">
+                    ______ / {totalScore}
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div className="text-[9px] text-slate-500 flex justify-between items-center pt-1 border-t border-slate-300">
+            <span>منصة مدرستي الذكية - الجمهورية اليمنية 🇾🇪</span>
+            <span>وثيقة اختبار رسمي مؤتمتة رقمياً</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (typeof document === 'undefined' || !document?.body) {
+    return paperContent;
+  }
+
+  return createPortal(paperContent, document.body);
+};

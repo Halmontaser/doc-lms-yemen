@@ -86,17 +86,7 @@ export function HtmlViewer({
     customBuckets?.htmlbaseurl ||
     (isLocalDev ? '/courses' : R2_COURSES_BASE);
 
-  let directUrl = '';
-  if (data?.lesson_html) {
-    if (data.lesson_html.startsWith('http://') || data.lesson_html.startsWith('https://')) {
-      directUrl = data.lesson_html;
-    } else {
-      const cleanPath = data.lesson_html.replace(/^\/?(courses\/|course\/)/i, '').replace(/^\/+/, '');
-      directUrl = `${pagesBase.replace(/\/$/, '')}/${cleanPath}`;
-    }
-  } else if (data) {
-    directUrl = generateHtmlUrl(data, pagesBase);
-  }
+  const directUrl = data ? generateHtmlUrl(data, pagesBase) : '';
 
   // Cloudflare Pages Player URL
   const cfPagesBase =
@@ -106,7 +96,7 @@ export function HtmlViewer({
     CLOUDFLARE_PAGES_BASE;
 
   const cloudflareUrl = data
-    ? generateCloudflareHtmlViewerUrl(data, cfPagesBase) || `${cfPagesBase}/html`
+    ? generateCloudflareHtmlViewerUrl(data, cfPagesBase)
     : '';
 
   const currentUrl = activeEngine === 'cloudflare' ? cloudflareUrl : directUrl;
@@ -117,7 +107,7 @@ export function HtmlViewer({
     setLoading(true);
   }, [lessonKey]);
 
-  if (!s && !data?.lesson_html) {
+  if (!currentUrl || (!data?.lesson_html && !data?.html_file_enabled)) {
     return (
       <div
         className="w-full flex-1 flex flex-col items-center justify-center p-12 text-center bg-slate-950 min-h-[450px]"

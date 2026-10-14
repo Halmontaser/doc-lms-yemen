@@ -93,6 +93,15 @@ const ClassroomTest: React.FC = () => {
 };
 
 
+const getGreetingFirstName = (name?: string | null): string => {
+  if (!name) return 'المستخدم';
+  const parts = name.trim().split(/\s+/);
+  if (parts.length > 1 && ['أ.', 'د.', 'م.', 'أ/د', 'الاستاذ', 'الأستاذ', 'الدكتور', 'المهندس'].includes(parts[0])) {
+    return `${parts[0]} ${parts[1]}`;
+  }
+  return parts[0];
+};
+
 export const Dashboard: React.FC = () => {
   const { user, profile, activeTenant, memberships, setActiveTenant, signOut, isGuest, exitGuestMode } = useAuth();
   const { themeMode, toggleTheme } = useAppContext();
@@ -142,7 +151,7 @@ export const Dashboard: React.FC = () => {
       }
     } else if (activeRole === 'teacher') {
       const isExplicitBrowse = location.search.includes('browse=true') || location.pathname.split('/').filter(Boolean).length > 1;
-      if ((location.pathname === '/' || location.pathname === '/courses-v2' || location.pathname === '/courses-v2/') && !isExplicitBrowse) {
+      if ((location.pathname === '/' || location.pathname === '/dashboard' || location.pathname === '/courses-v2' || location.pathname === '/courses-v2/') && !isExplicitBrowse) {
         navigate('/teacher-dashboard', { replace: true });
       } else if (
         location.pathname.startsWith('/deeptutor') ||
@@ -155,14 +164,14 @@ export const Dashboard: React.FC = () => {
     }
   }, [activeRole, isSuperAdmin, location.pathname, location.search, navigate]);
 
-  // Determine active tab from URL (for school_admin default is school-admin, parent/admin default is dashboard, student default is courses-v2)
+  // Determine active tab from URL (for school_admin default is school-admin, teacher default is teacher-dashboard, parent/admin default is dashboard, student default is courses-v2)
   const getActiveTab = (): string => {
     const path = location.pathname;
     if (path.startsWith('/super-admin') || path.startsWith('/admin')) return 'super-admin';
-    if (path === '/') return isSuperAdmin ? 'super-admin' : activeRole === 'school_admin' ? 'school-admin' : isParentOrAdmin ? 'dashboard' : (activeRole === 'teacher' ? 'teacher-dashboard' : 'courses-v2');
+    if (path === '/') return isSuperAdmin ? 'super-admin' : activeRole === 'school_admin' ? 'school-admin' : activeRole === 'teacher' ? 'teacher-dashboard' : isParentOrAdmin ? 'dashboard' : 'courses-v2';
     if (path.startsWith('/school-admin')) return 'school-admin';
     if (path.startsWith('/courses-v2')) return 'courses-v2';
-    if (path.startsWith('/dashboard')) return 'dashboard';
+    if (path.startsWith('/dashboard')) return activeRole === 'teacher' ? 'teacher-dashboard' : 'dashboard';
     if (path.startsWith('/deeptutor')) return 'deeptutor';
     if (path.startsWith('/courses')) return 'courses';
     if (path.startsWith('/my-courses')) return 'my-courses';
@@ -184,7 +193,7 @@ export const Dashboard: React.FC = () => {
     if (path.startsWith('/demo')) return 'demo';
     if (path.startsWith('/simulators')) return 'simulators';
     if (path.startsWith('/teacher-dashboard')) return 'teacher-dashboard';
-    return isSuperAdmin ? 'super-admin' : activeRole === 'school_admin' ? 'school-admin' : isParentOrAdmin ? 'dashboard' : 'courses-v2';
+    return isSuperAdmin ? 'super-admin' : activeRole === 'school_admin' ? 'school-admin' : activeRole === 'teacher' ? 'teacher-dashboard' : isParentOrAdmin ? 'dashboard' : 'courses-v2';
   };
 
   const activeTab = getActiveTab();
@@ -196,9 +205,10 @@ export const Dashboard: React.FC = () => {
   const { isEnabled: isStudyPartyEnabled } = useFeature('study-party');
   const { isEnabled: isSocialHubEnabled } = useFeature('social-hub');
 
-  // Immersive mode for courses
+  // Immersive mode for courses and dedicated teacher portal (all-in-one executive cockpit)
   const pathParts = location.pathname.split('/').filter(Boolean);
-  const isLearningMode = ((activeTab === 'courses' || activeTab === 'my-courses' || activeTab === 'courses-v2') && pathParts.length > 1) || activeTab === 'deeptutor';
+  const isTeacherPortal = activeTab === 'teacher-dashboard' || location.pathname.startsWith('/teacher-dashboard');
+  const isLearningMode = ((activeTab === 'courses' || activeTab === 'my-courses' || activeTab === 'courses-v2') && pathParts.length > 1) || activeTab === 'deeptutor' || isTeacherPortal;
 
   const [dashboardStats, setDashboardStats] = useState({ courses: 0, members: 0, progress: 0, enrolledCourses: 0, completedLessons: 0 });
   const [recentCourses, setRecentCourses] = useState<any[]>([]);
@@ -755,10 +765,10 @@ export const Dashboard: React.FC = () => {
               <Menu className="w-6 h-6" />
             </button>
             {/* Title — right side */}
-            <h2 className="text-lg md:text-2xl font-black text-white truncate max-w-[150px] sm:max-w-xs md:max-w-none tracking-tight flex items-center gap-2">
+            <h2 className="text-base sm:text-lg md:text-2xl font-black text-white truncate max-w-[220px] sm:max-w-xs md:max-w-none tracking-tight flex items-center gap-2">
               {activeTab === 'super-admin' ? 'مركز القيادة والتحكم الوطني 👑' :
                activeTab === 'school-admin' ? 'لوحة إدارة المدرسة المتكاملة 🏫' :
-               activeTab === 'dashboard' ? `مرحباً بك، ${profile?.full_name?.split(' ')[0] || 'المستخدم'}!` : 
+               activeTab === 'dashboard' ? `مرحباً بك، ${getGreetingFirstName(profile?.full_name)}!` : 
                activeTab === 'courses-v2' ? 'المدرسة الرقمية الذكية' :
                activeTab === 'courses' ? 'المناهج الدراسية' :
                activeTab === 'deeptutor' ? 'المعلم الذكي DeepTutor' :
@@ -776,7 +786,7 @@ export const Dashboard: React.FC = () => {
           {/* Left side: School + Role · Notification · Avatar */}
           <div className="flex items-center gap-2 md:gap-3">
             {/* School + Role tenant switcher */}
-            <div className="relative">
+            <div className="relative hidden md:block">
               <button 
                 onClick={() => setIsTenantMenuOpen(!isTenantMenuOpen)}
                 className="flex items-center gap-2 text-right group"
@@ -841,29 +851,31 @@ export const Dashboard: React.FC = () => {
             </div>
 
             {/* Points & Subscription Floating Pill */}
-            <PointsHeaderWidget />
+            <div className="hidden sm:block">
+              <PointsHeaderWidget />
+            </div>
 
             {/* App Download Page Link */}
             <button
               onClick={() => navigate('/download')}
-              className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500/20 to-indigo-500/20 hover:from-sky-500/30 hover:to-indigo-500/30 border border-sky-400/30 text-sky-300 hover:text-white flex items-center gap-1.5 transition-all duration-300 shadow-sm text-xs font-bold"
+              className="hidden sm:flex px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500/20 to-indigo-500/20 hover:from-sky-500/30 hover:to-indigo-500/30 border border-sky-400/30 text-sky-300 hover:text-white items-center gap-1.5 transition-all duration-300 shadow-sm text-xs font-bold"
               title="تحميل تطبيق الهاتف (iOS & Android)"
             >
               <Smartphone className="w-3.5 h-3.5 text-sky-400" />
-              <span className="hidden sm:inline">تحميل التطبيق</span>
+              <span>تحميل التطبيق</span>
             </button>
 
             {/* Theme Mode Toggle Button (Dark / Normal) */}
             <button
               onClick={toggleTheme}
-              className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-amber-300 hover:text-white flex items-center justify-center transition-all duration-300 shadow-sm"
+              className="hidden sm:flex w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-amber-300 hover:text-white items-center justify-center transition-all duration-300 shadow-sm"
               title={themeMode === 'dark' ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي الفاخر'}
             >
               {themeMode === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-cyan-400" />}
             </button>
 
             {/* Notification */}
-            <div className="p-1 text-slate-300">
+            <div className="p-0.5 sm:p-1 text-slate-300">
               <NotificationSystem />
             </div>
 
@@ -1026,6 +1038,26 @@ export const Dashboard: React.FC = () => {
                           <div className="flex-1">
                             <div className="text-xs font-bold text-slate-200 group-hover:text-white">تطبيق الهواتف الذكية</div>
                             <div className="text-[10px] text-slate-400">تنزيل تطبيق iOS & Android</div>
+                          </div>
+                        </button>
+
+                        {/* Theme Mode Toggle inside User Dropdown */}
+                        <button
+                          onClick={() => {
+                            toggleTheme();
+                          }}
+                          className="w-full p-2.5 rounded-xl transition-all flex items-center gap-3 hover:bg-white/5 text-slate-200 hover:text-white group"
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center group-hover:bg-amber-500/20 transition-colors shrink-0">
+                            {themeMode === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-cyan-400" />}
+                          </div>
+                          <div className="flex-1">
+                            <div className="text-xs font-bold text-slate-200 group-hover:text-white">
+                              {themeMode === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي'}
+                            </div>
+                            <div className="text-[10px] text-slate-400">
+                              {themeMode === 'dark' ? 'التبديل إلى المظهر الفاتح' : 'التبديل إلى المظهر الداكن'}
+                            </div>
                           </div>
                         </button>
                       </div>

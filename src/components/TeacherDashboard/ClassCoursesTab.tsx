@@ -66,8 +66,16 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
   const [managingClass, setManagingClass] = useState<ClassCourse | null>(null);
   const [isManagingBatchesModal, setIsManagingBatchesModal] = useState(false);
   const [flyerClass, setFlyerClass] = useState<ClassCourse | null>(null);
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
+
+  const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => {
+      setToast(prev => (prev?.message === message ? null : prev));
+    }, 3200);
+  };
 
   // Curriculum courses from cache
   const [allCourses, setAllCourses] = useState<CourseData[]>([]);
@@ -206,14 +214,14 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
     setSaving(true);
     try {
       const res = await teacherService.enrollBatchInClassCourse(managingClass.id, batchId, teacherId);
-      alert(res.message);
+      showToast(res.message, 'success');
       const updated = await teacherService.getClassCourseEnrolledStudents(managingClass.id);
       setEnrolledStudents(updated);
       setStudentModalTab('roster');
       loadData();
     } catch (err) {
       console.error('Batch auto-enroll error:', err);
-      alert('حدث خطأ أثناء إضافة الدفعة.');
+      showToast('حدث خطأ أثناء إضافة الدفعة.', 'error');
     } finally {
       setSaving(false);
     }
@@ -231,7 +239,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
         selectedBatchForEnrollment || undefined,
         'roster_select'
       );
-      alert(`تمت إضافة ${selectedDirectoryStudentIds.length} طالب إلى الفصل بنجاح!`);
+      showToast(`تمت إضافة ${selectedDirectoryStudentIds.length} طالب إلى الفصل بنجاح!`, 'success');
       const updated = await teacherService.getClassCourseEnrolledStudents(managingClass.id);
       setEnrolledStudents(updated);
       setSelectedDirectoryStudentIds([]);
@@ -239,7 +247,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
       loadData();
     } catch (err) {
       console.error('Enroll selected error:', err);
-      alert('حدث خطأ أثناء إضافة الطلاب المحددين.');
+      showToast('حدث خطأ أثناء إضافة الطلاب المحددين.', 'error');
     } finally {
       setSaving(false);
     }
@@ -257,13 +265,14 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
         selectedBatchForEnrollment || undefined
       );
       setBulkFeedback(`تم استيراد ${res.addedCount} طالب بنجاح!`);
+      showToast(`تم استيراد ${res.addedCount} طالب بنجاح!`, 'success');
       setBulkText('');
       const updated = await teacherService.getClassCourseEnrolledStudents(managingClass.id);
       setEnrolledStudents(updated);
       loadData();
     } catch (err) {
       console.error('Bulk import error:', err);
-      alert('حدث خطأ أثناء استيراد الكشف.');
+      showToast('حدث خطأ أثناء استيراد الكشف.', 'error');
     } finally {
       setSaving(false);
     }
@@ -275,9 +284,11 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
     try {
       await teacherService.removeStudentFromClass(managingClass.id, studentId);
       setEnrolledStudents(prev => prev.filter(s => s.student_id !== studentId));
+      showToast('تمت إزالة الطالب من الفصل', 'info');
       loadData();
     } catch (err) {
       console.error('Remove student error:', err);
+      showToast('حدث خطأ أثناء إزالة الطالب', 'error');
     }
   };
 
@@ -285,7 +296,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
   const handleCreateClass = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!classTitle.trim()) {
-      alert('يرجى إدخال اسم الفصل.');
+      showToast('يرجى إدخال اسم الفصل.', 'error');
       return;
     }
 
@@ -318,7 +329,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
         await teacherService.enrollBatchInClassCourse(created.id, initialBatchId, teacherId);
       }
 
-      alert('تم إنشاء فصل المقرر بنجاح!');
+      showToast('تم إنشاء فصل المقرر بنجاح!', 'success');
       setIsCreatingClass(false);
       loadData();
       setClassTitle('');
@@ -327,7 +338,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
       setInitialBatchId('');
     } catch (err) {
       console.error('Create class error:', err);
-      alert('حدث خطأ أثناء إنشاء الفصل.');
+      showToast('حدث خطأ أثناء إنشاء الفصل.', 'error');
     } finally {
       setSaving(false);
     }
@@ -345,8 +356,12 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
         class_title: isCreatingSession.title,
         teacher_id: teacherId,
         teacher_name: teacherName || 'المعلم',
-        title: sessionTitle,
-        description: sessionDesc,
+        subject: isCreatingSession.subject || specialization || 'الفيزياء',
+        grade: isCreatingSession.grade || '10',
+        course_slug: isCreatingSession.course_slug,
+        course_id: isCreatingSession.course_id || isCreatingSession.course_slug,
+        title: sessionTitle.trim(),
+        description: sessionDesc?.trim(),
         duration_minutes: sessionDuration,
         session_type: 'study_party',
         is_private: false
@@ -358,7 +373,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
       navigate(`/session/${sess.share_token}`);
     } catch (err) {
       console.error('Launch session error:', err);
-      alert('حدث خطأ أثناء إطلاق الحصة.');
+      showToast('حدث خطأ أثناء إطلاق الحصة.', 'error');
     } finally {
       setSaving(false);
     }
@@ -408,22 +423,22 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
   return (
     <div className="space-y-6" dir="rtl">
       {/* Top Banner & Control Suite */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5">
-            <div className="p-2.5 rounded-2xl bg-blue-500/10 text-blue-400 border border-blue-500/20">
+            <div className="p-2.5 rounded-2xl bg-blue-500/10 text-blue-500 dark:text-blue-400 border border-blue-500/20">
               <BookOpen className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-white">
+              <h2 className="text-lg font-black text-slate-900 dark:text-white">
                 فصول المقررات وشُعب الطلاب (ClassCourses & Batches) 🏫
               </h2>
-              <span className="text-[11px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20">
+              <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20">
                 مرتبطة بمقررات المنهج اليمني المعتمدة
               </span>
             </div>
           </div>
-          <p className="text-xs text-slate-400 max-w-2xl leading-relaxed pt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-2xl leading-relaxed pt-1">
             أنشئ فصولاً دراسية مربوطة بمقرراتك المسندة ({specialization})، وأضف شُعب طلابك تلقائياً بنقرة زر واحدة أو بالرابط وكود الدعوة، واستضف حصصاً تفاعلية صوتية مباشرة.
           </p>
         </div>
@@ -431,9 +446,9 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
         <div className="flex items-center gap-2.5 flex-wrap shrink-0">
           <button
             onClick={() => setIsManagingBatchesModal(true)}
-            className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-bold transition-all border border-slate-700 flex items-center gap-2 cursor-pointer"
+            className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white rounded-xl text-xs font-bold transition-all border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer"
           >
-            <Users className="w-4 h-4 text-emerald-400" />
+            <Users className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
             <span>إدارة الشُعب ({batches.length})</span>
           </button>
 
@@ -450,8 +465,8 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
       {/* Course Filter Bar (Filter classes by Teacher Assigned Courses) */}
       <div className="flex items-center justify-between gap-3 overflow-x-auto pb-1 text-xs">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-slate-400 font-bold text-xs flex items-center gap-1 ml-1">
-            <Filter className="w-3.5 h-3.5 text-blue-400" />
+          <span className="text-slate-500 dark:text-slate-400 font-bold text-xs flex items-center gap-1 ml-1">
+            <Filter className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
             تصفية بالمقرر:
           </span>
 
@@ -461,7 +476,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               selectedCourseFilter === 'all'
                 ? 'bg-blue-600 text-white shadow-sm'
-                : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
+                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             جميع الفصول ({classes.length})
@@ -478,12 +493,12 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                   isSelected
                     ? 'bg-blue-600 text-white shadow-sm'
-                    : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
+                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <span>{c.title}</span>
                 {count > 0 && (
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isSelected ? 'bg-blue-800 text-white' : 'bg-slate-800 text-slate-300'}`}>
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isSelected ? 'bg-blue-800 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
                     {count}
                   </span>
                 )}
@@ -500,15 +515,15 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
           <span>جاري تحميل فصول المقررات والشُعب...</span>
         </div>
       ) : displayedClasses.length === 0 ? (
-        <div className="text-center py-16 bg-slate-900 border border-slate-800 rounded-3xl p-8 space-y-3">
-          <BookOpen className="w-12 h-12 text-slate-600 mx-auto" />
-          <h3 className="text-sm font-bold text-white">لا توجد فصول دراسية في هذا التصنيف</h3>
-          <p className="text-xs text-slate-400 max-w-sm mx-auto">
+        <div className="text-center py-16 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 space-y-3 shadow-sm">
+          <BookOpen className="w-12 h-12 text-slate-400 dark:text-slate-600 mx-auto" />
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">لا توجد فصول دراسية في هذا التصنيف</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
             أنشئ فصلاً دراسياً لمادتك لدعوة الطلاب أو إضافة شُعبتك تلقائياً، واستضافة الحصص التفاعلية.
           </p>
           <button
             onClick={() => setIsCreatingClass(true)}
-            className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-500 transition-colors cursor-pointer"
+            className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-500 transition-colors cursor-pointer shadow-md"
           >
             إنشاء أول فصل
           </button>
@@ -518,56 +533,56 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
           {displayedClasses.map(cls => (
             <div
               key={cls.id}
-              className="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-3xl p-5 shadow-sm transition-all flex flex-col justify-between"
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 rounded-3xl p-5 shadow-sm transition-all flex flex-col justify-between"
             >
               <div>
                 {/* Badges */}
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20">
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-300 border border-blue-500/20">
                       {cls.subject} • الصف {cls.grade}
                     </span>
                     {cls.course_title && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/20 truncate max-w-[150px]">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-300 border border-purple-500/20 truncate max-w-[150px]">
                         {cls.course_title}
                       </span>
                     )}
-                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20 flex items-center gap-1">
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-500/20 flex items-center gap-1">
                       <Clock className="w-3 h-3" />
                       متبقي {cls.days_remaining ?? 60} يوماً
                     </span>
                   </div>
                 </div>
 
-                <h3 className="font-bold text-white text-base mb-1.5">{cls.title}</h3>
+                <h3 className="font-bold text-slate-900 dark:text-white text-base mb-1.5">{cls.title}</h3>
                 {cls.description && (
-                  <p className="text-xs text-slate-300 line-clamp-2 mb-3 leading-relaxed">{cls.description}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 mb-3 leading-relaxed">{cls.description}</p>
                 )}
 
                 {/* Class Stats & Code Bar */}
-                <div className="p-3 bg-slate-800/60 rounded-2xl my-3 flex items-center justify-between text-xs">
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl my-3 flex items-center justify-between text-xs border border-slate-100 dark:border-slate-800/60">
                   <div className="flex items-center gap-4">
-                    <span className="text-slate-400">
-                      الطلاب: <strong className="text-white">{cls.students_count ?? 0} / {cls.max_students}</strong>
+                    <span className="text-slate-500 dark:text-slate-400">
+                      الطلاب: <strong className="text-slate-900 dark:text-white">{cls.students_count ?? 0} / {cls.max_students}</strong>
                     </span>
-                    <span className="text-slate-400">
-                      الحصص: <strong className="text-emerald-400">{cls.sessions_count ?? 0}</strong>
+                    <span className="text-slate-500 dark:text-slate-400">
+                      الحصص: <strong className="text-emerald-600 dark:text-emerald-400">{cls.sessions_count ?? 0}</strong>
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1 font-mono text-[11px] bg-slate-900 px-2.5 py-1 rounded-xl border border-slate-700">
-                    <span className="text-slate-400">كود:</span>
-                    <span className="text-blue-300 font-bold">{cls.invite_code}</span>
+                  <div className="flex items-center gap-1 font-mono text-[11px] bg-slate-100 dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <span className="text-slate-500 dark:text-slate-400">كود:</span>
+                    <span className="text-blue-600 dark:text-blue-300 font-bold">{cls.invite_code}</span>
                   </div>
                 </div>
               </div>
 
               {/* Action Suite */}
-              <div className="space-y-2 border-t border-slate-800/80 pt-3">
+              <div className="space-y-2 border-t border-slate-100 dark:border-slate-800/80 pt-3">
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={() => handleOpenStudentsModal(cls)}
-                    className="py-2.5 bg-slate-800 hover:bg-slate-700 text-blue-300 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-blue-500/30"
+                    className="py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-blue-500/20 dark:border-blue-500/30"
                   >
                     <Users className="w-4 h-4 text-blue-400" />
                     <span>إدارة الطلاب والشُعب ({cls.students_count ?? 0})</span>
@@ -1203,9 +1218,19 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                 </div>
               </div>
 
-              <p className="text-xs text-slate-400 mb-4">
-                الفصل: <strong className="text-white">{isCreatingSession.title}</strong>
-              </p>
+              <div className="flex items-center gap-2 mb-4 text-xs text-slate-400 flex-wrap">
+                <span>الفصل: <strong className="text-white">{isCreatingSession.title}</strong></span>
+                {isCreatingSession.subject && (
+                  <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">
+                    {isCreatingSession.subject}
+                  </span>
+                )}
+                {isCreatingSession.grade && (
+                  <span className="px-2.5 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-bold">
+                    الصف {isCreatingSession.grade}
+                  </span>
+                )}
+              </div>
 
               <form onSubmit={handleLaunchNewSession} className="space-y-4">
                 <div>
@@ -1368,6 +1393,31 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
           loadData();
         }}
       />
+
+      {/* Floating Toast Notification (inspired by code_artifact #toastBox) */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: 15, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 15, scale: 0.95 }}
+            className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2.5 rounded-2xl shadow-2xl text-xs font-bold backdrop-blur-md border ${
+              toast.type === 'error'
+                ? 'bg-rose-950/90 text-rose-200 border-rose-500/40'
+                : toast.type === 'info'
+                  ? 'bg-slate-900/90 text-cyan-200 border-cyan-500/40'
+                  : 'bg-slate-900/90 text-emerald-300 border-emerald-500/40'
+            }`}
+          >
+            {toast.type === 'error' ? (
+              <X className="w-4 h-4 text-rose-400" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            )}
+            <span>{toast.message}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

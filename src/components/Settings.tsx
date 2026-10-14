@@ -6,8 +6,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   User, Lock, MapPin, Phone, Building, Loader2, Save, Users, GraduationCap, 
   ChevronDown, Zap, Target, CheckCircle, Bell, School, Sparkles, BookOpen, 
-  Filter, Check, ArrowRight, Layers, Award, Calendar, HelpCircle
+  Filter, Check, ArrowRight, Layers, Award, Calendar, HelpCircle, ExternalLink
 } from 'lucide-react';
+import { teacherService } from '../services/teacherService';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { DynamicDropdown } from './DynamicDropdown';
@@ -329,6 +330,20 @@ export const Settings: React.FC = () => {
         }
       } else if (profile?.role === 'student' && !formData.parentId.trim()) {
         await supabase.from('profiles').update({ parent_id: null }).eq('id', user.id);
+      }
+
+      // Sync teacher profile if user is a teacher
+      if (profile?.role === 'teacher' || activeRole === 'teacher') {
+        try {
+          await teacherService.updateTeacherProfile(user.id, {
+            full_name: formData.fullName.trim(),
+            whatsapp_number: formData.whatsapp.trim(),
+            school_name: formData.schoolName.trim(),
+            governorate: formData.city.trim()
+          });
+        } catch (_tErr) {
+          console.warn('Sync teacher profile note:', _tErr);
+        }
       }
 
       setSuccess('تم تحديث بيانات الملف الشخصي بنجاح!');
@@ -879,13 +894,42 @@ export const Settings: React.FC = () => {
               exit={{ opacity: 0, y: -10 }}
               className="space-y-6"
             >
+              {/* Teacher Promotion Profile Spotlight Banner */}
+              {(profile?.role === 'teacher' || activeRole === 'teacher') && (
+                <div className="bg-gradient-to-r from-blue-950/80 via-indigo-950/60 to-slate-900 border border-blue-500/30 rounded-3xl p-5 md:p-6 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Sparkles className="w-4 h-4 text-blue-400" />
+                      <h4 className="text-sm font-black text-white">الملف الترويجي والتعريفي العام للمعلم 🎓</h4>
+                      <span className="text-[10px] bg-blue-500/20 text-blue-300 px-2.5 py-0.5 rounded-full font-bold border border-blue-400/30">
+                        متاح للطلاب والزوار
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-300 leading-relaxed max-w-2xl">
+                      النموذج بالأسفل مخصص لحسابك الداخلي وكلمة المرور. أما ملفك الترويجي العام فهو صفحتك العامة المنشورة للطلاب لعرض اختباراتك وتخصصك والتواصل معك عبر واتساب.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                    <button
+                      type="button"
+                      onClick={() => navigate('/teacher-dashboard?tab=public-profile')}
+                      className="w-full sm:w-auto px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 shadow-md shadow-blue-600/30 cursor-pointer"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>معاينة وتعديل الملف الترويجي</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div className="bg-slate-900/90 backdrop-blur-xl rounded-3xl border border-slate-800 shadow-2xl overflow-hidden">
                 <div className="p-6 md:p-8 border-b border-slate-800/80 bg-slate-950/40">
                   <h3 className="text-xl font-black text-white flex items-center gap-3">
                     <div className="w-10 h-10 bg-sky-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-sky-600/30">
                       <User className="w-5 h-5" />
                     </div>
-                    معلومات الملف الشخصي
+                    معلومات الملف الشخصي (الحساب الخاص)
                   </h3>
                 </div>
                 

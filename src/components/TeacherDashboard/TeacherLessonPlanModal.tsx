@@ -50,6 +50,17 @@ export const TeacherLessonPlanModal: React.FC<TeacherLessonPlanModalProps> = ({
   const [activeTab, setActiveTab] = useState<TabType>('pedagogy');
   const [saving, setSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isDirty, setIsDirty] = useState(false);
+
+  const handleCloseModal = () => {
+    if (isDirty) {
+      const confirmClose = window.confirm(
+        'لديك تعديلات غير محفوظة في خطة الدرس والأنشطة المخصصة. هل تريد بالتأكيد الخروج دون حفظ؟'
+      );
+      if (!confirmClose) return;
+    }
+    onClose();
+  };
 
   // Editable Pedagogy State
   const [title, setTitle] = useState(plan.title);
@@ -271,11 +282,21 @@ export const TeacherLessonPlanModal: React.FC<TeacherLessonPlanModalProps> = ({
               <FileText size={22} />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <h2 className="text-sm sm:text-base font-black text-white truncate">{title}</h2>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">
                   {subject} • الصف {grade}
                 </span>
+                {plan.lesson_code && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-950/60 text-cyan-300 border border-cyan-500/30">
+                    📖 الدرس: {plan.lesson_code}
+                  </span>
+                )}
+                {plan.course_slug && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-950/60 text-indigo-300 border border-indigo-500/30">
+                    المقرر: {plan.course_slug}
+                  </span>
+                )}
               </div>
               <p className="text-[11px] text-slate-400 mt-0.5">
                 {isMaster ? '✨ خطة نموذجية معتمدة جاهزة من المنهاج الوزاري' : '⭐ نسختك المخصصة والمعتمدة في دفتر التحضير'}

@@ -3349,8 +3349,9 @@ html.light .glass-card h4 {
     display: flex !important;
     flex-direction: column !important;
     justify-content: space-between !important;
-    page-break-after: avoid !important;
-    break-after: avoid !important;
+  }
+
+  .moe-question-block {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
