@@ -25,7 +25,6 @@ export const AuthPage: React.FC = () => {
   // Signup fields
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<'student' | 'parent' | 'teacher'>('student');
-  const [grade, setGrade] = useState('10');
   const [email, setEmail] = useState('');
   const [specialization, setSpecialization] = useState('الفيزياء');
   const [gradesTaught, setGradesTaught] = useState<string[]>(['10', '11', '12']);
@@ -124,7 +123,7 @@ export const AuthPage: React.FC = () => {
             data: {
               full_name: fullName.trim(),
               role: role,
-              grade: role === 'student' ? grade : null,
+              grade: null,
               specialization: role === 'teacher' ? specialization : null,
               grades_taught: role === 'teacher' ? gradesTaught : null,
               governorate: role === 'teacher' ? governorate : null,
@@ -242,11 +241,11 @@ export const AuthPage: React.FC = () => {
 
           <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 mb-2">
             <span>🇾🇪</span>
-            <span>المنهج اليمني التفاعلي المعتمد</span>
+            <span>المدرسة الرقمية الذكية - المنهج اليمني المعتمد</span>
           </div>
 
           <h1 className="text-xl sm:text-2xl font-black text-white">
-            المنهج التفاعلي الذكي
+            المدرسة الرقمية الذكية
           </h1>
           <p className="text-slate-400 text-xs mt-1">
             خفيف وسريع • يعمل على كافة الهواتف وباقات الإنترنت
@@ -423,24 +422,6 @@ export const AuthPage: React.FC = () => {
                   placeholder="مثال: أحمد عبد الله"
                 />
               </div>
-
-              {role === 'student' && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1 text-right">الصف الدراسي</label>
-                  <select
-                    value={grade}
-                    onChange={(e) => setGrade(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-950 border border-white/15 rounded-xl text-white text-xs font-bold focus:border-emerald-500 outline-none text-right cursor-pointer"
-                  >
-                    <option value="7">الصف السابع (الأول متوسط)</option>
-                    <option value="8">الصف الثامن (الثاني متوسط)</option>
-                    <option value="9">الصف التاسع (الشهادة الأساسية - وزاري)</option>
-                    <option value="10">الصف العاشر (الأول ثانوي)</option>
-                    <option value="11">الصف الحادي عشر (الثاني ثانوي)</option>
-                    <option value="12">الصف الثاني عشر (الشهادة الثانوية - وزاري)</option>
-                  </select>
-                </div>
-              )}
 
               <div>
                 <label className="block text-xs font-bold text-slate-300 mb-1 text-right">البريد الإلكتروني</label>

@@ -32,7 +32,7 @@ export default defineConfig(({ mode }) => {
           enabled: true
         },
         manifest: {
-          name: 'المنهج التفاعلي الذكي | Smart Interactive Curriculum',
+          name: 'المدرسة الرقمية الذكية | Smart Digital School',
           short_name: 'Nexus LMS',
           description: 'منصة تعليمية تفاعلية متكاملة',
           start_url: '/',

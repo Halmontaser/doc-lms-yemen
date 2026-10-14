@@ -131,13 +131,13 @@ export const SocialHub: React.FC = () => {
   const handleShare = async (post: Post) => {
     const url = `${window.location.origin}/social?post=${post.id}`;
     const shareText = post.type === 'resource' 
-      ? `📚 كنز تعليمي: ${post.metadata?.link_title || 'مادة تعليمية قيّمة'}\nعبر منصة المنهج التفاعلي اليمني:`
-      : `✨ شاهد ما نشره زميلنا ${post.author_name || 'طالب متميز'} عبر منصة المنهج التفاعلي:`;
+      ? `📚 كنز تعليمي: ${post.metadata?.link_title || 'مادة تعليمية قيّمة'}\nعبر المدرسة الرقمية الذكية:`
+      : `✨ شاهد ما نشره زميلنا ${post.author_name || 'طالب متميز'} عبر المدرسة الرقمية الذكية:`;
 
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'المنهج التفاعلي الذكي - المركز الاجتماعي',
+          title: 'المدرسة الرقمية الذكية - مجتمع الطلاب',
           text: shareText,
           url: url
         });

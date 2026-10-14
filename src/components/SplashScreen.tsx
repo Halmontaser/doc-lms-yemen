@@ -205,7 +205,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinished, isLoadin
               >
                 <img 
                   src="/logo.svg" 
-                  alt="المنهج التفاعلي الذكي" 
+                  alt="المدرسة الرقمية الذكية" 
                   style={{ 
                     width: 160, 
                     height: 160, 
@@ -239,7 +239,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinished, isLoadin
                   textShadow: '0 2px 20px rgba(14,165,233,0.3)',
                 }}
               >
-                المنهج التفاعلي الذكي
+                المدرسة الرقمية الذكية
               </h1>
               <motion.p
                 initial={{ opacity: 0 }}
@@ -255,7 +255,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinished, isLoadin
                   fontFamily: "'Inter', system-ui, sans-serif",
                 }}
               >
-                Smart Interactive Curriculum
+                Smart Digital School
               </motion.p>
             </motion.div>
           </motion.div>

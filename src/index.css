@@ -2,8 +2,8 @@
 @source "D:/projects/courseviewer/src";
 
 /* ══════════════════════════════════════════════════════
-   VISUAL IDENTITY — Smart Interactive Curriculum
-   المنهج التفاعلي الذكي
+   VISUAL IDENTITY — Smart Digital School
+   المدرسة الرقمية الذكية
    Brand Color Palette derived from logo:
    - Navy:     #000134 / #0a1628 / #0c2340
    - Ocean:    #0EA5E9 / #0284C7 / #0369A1
@@ -3307,19 +3307,24 @@ html.light .glass-card h4 {
   }
 
   body:has(#moe-printable-lesson-plan) #root,
-  body.printing-moe-plan #root {
+  body.printing-moe-plan #root,
+  body:has(#moe-printable-quiz-paper) #root,
+  body.printing-moe-quiz #root {
     display: none !important;
   }
 
   body:has(#moe-printable-lesson-plan),
-  body.printing-moe-plan {
+  body.printing-moe-plan,
+  body:has(#moe-printable-quiz-paper),
+  body.printing-moe-quiz {
     background: #ffffff !important;
     color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
   }
 
-  #moe-printable-lesson-plan {
+  #moe-printable-lesson-plan,
+  #moe-printable-quiz-paper {
     display: block !important;
     position: relative !important;
     width: 100% !important;
@@ -3333,14 +3338,25 @@ html.light .glass-card h4 {
     print-color-adjust: exact !important;
   }
 
-  #moe-printable-lesson-plan * {
+  #moe-printable-lesson-plan *,
+  #moe-printable-quiz-paper * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
   .moe-page-container {
+    min-height: 272mm !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
     page-break-after: avoid !important;
     break-after: avoid !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .moe-printable-footer {
+    margin-top: auto !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
