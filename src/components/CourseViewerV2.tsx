@@ -477,8 +477,8 @@ export const CourseViewerV2: React.FC = () => {
         {/* Guest Banner */}
         <GuestBanner />
 
-        {/* Focused Lesson Navigation Bar - Hidden on mobile for cleaner view */}
-        <div className="hidden md:flex shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 bg-slate-900/80 backdrop-blur-md border-b border-white/5 items-center justify-between gap-2 z-10">
+        {/* Focused Lesson Navigation Bar */}
+        <div className="flex shrink-0 px-2 sm:px-4 py-2 sm:py-2.5 bg-slate-900/80 backdrop-blur-md border-b border-white/5 items-center justify-between gap-1.5 sm:gap-2 z-10">
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             {/* Back to Course Overview */}
             <button

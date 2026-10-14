@@ -37,3 +37,22 @@ test('cleanCourseTitle preserves single-topic concise titles', () => {
   assert.strictEqual(cleanCourseTitle('الفيزياء', 'الفيزياء', 'phy10p1'), 'الفيزياء');
   assert.strictEqual(cleanCourseTitle('علم الأحياء وعلم الأرض', 'الأحياء والجيولوجيا', 'bio10p1'), 'علم الأحياء وعلم الأرض');
 });
+
+test('subject and title redundancy check correctly identifies repeated titles', () => {
+  const isRedundant = (subjectName: string, title: string) => {
+    const cleanSub = subjectName.trim().toLowerCase();
+    const cleanTitle = title.trim().toLowerCase();
+    return cleanTitle === cleanSub || cleanTitle.includes(cleanSub) || cleanSub.includes(cleanTitle);
+  };
+
+  // Identical subjects should be flagged as redundant
+  assert.strictEqual(isRedundant('الفيزياء', 'الفيزياء'), true);
+  assert.strictEqual(isRedundant('الكيمياء', 'الكيمياء'), true);
+  assert.strictEqual(isRedundant('القرآن الكريم وعلومه', 'القرآن الكريم وعلومه'), true);
+  assert.strictEqual(isRedundant('اللغة الإنجليزية', 'اللغة الإنجليزية (English Language)'), true);
+
+  // Distinct sub-disciplines should NOT be flagged as redundant
+  assert.strictEqual(isRedundant('اللغة العربية', 'الأدب والنصوص والبلاغة • النحو والصرف'), false);
+  assert.strictEqual(isRedundant('الدراسات الإسلامية', 'الفقه • الحديث والتهذيب • الإيمان • السيرة النبوية'), false);
+  assert.strictEqual(isRedundant('الأحياء والجيولوجيا', 'علم الأحياء وعلم الأرض'), false);
+});

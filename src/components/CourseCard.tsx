@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { motion } from 'motion/react';
-import { ChevronLeft, Layers, BookOpen, Settings, FlaskConical, Sparkles, GraduationCap } from 'lucide-react';
+import { ChevronLeft, Layers, Settings, FlaskConical, Sparkles, GraduationCap } from 'lucide-react';
 import { generateImageUrl } from '../lib/utils';
 import { getSubjectMeta, formatGrade, formatTerm } from '../lib/subjectIcons';
 import { useAuth } from '../context/AuthContext';
@@ -102,6 +102,12 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings }: Cours
     return cleanCourseTitle(course.title, subjectMeta.name, course.subject_code);
   }, [course.title, subjectMeta.name, course.subject_code]);
 
+  const isSubjectRedundant = useMemo(() => {
+    const cleanSub = subjectMeta.name.trim().toLowerCase();
+    const cleanTitle = displayTitle.trim().toLowerCase();
+    return cleanTitle === cleanSub || cleanTitle.includes(cleanSub) || cleanSub.includes(cleanTitle);
+  }, [subjectMeta.name, displayTitle]);
+
   // Contextual high-value badges (only shown when relevant!)
   const isSTEM = ['phy', 'chem', 'bio', 'science'].includes(subjectMeta.id) ||
     /فيزياء|كيمياء|أحياء|علوم/i.test((course.title || '') + ' ' + (course.subject || ''));
@@ -170,12 +176,20 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings }: Cours
         <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between">
           
           <div>
-            {/* Top Identity Row: Subject Name + Grade */}
+            {/* Top Identity Row: Subject Name (if distinct) + Grade */}
             <div className="flex items-center justify-between mb-2 gap-2">
-              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md border flex items-center gap-1.5 ${subjectMeta.badgeBg}`}>
-                <SubjectIcon className="w-3 h-3 shrink-0" />
-                <span className="truncate">{subjectMeta.name}</span>
-              </span>
+              {!isSubjectRedundant ? (
+                <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md border flex items-center gap-1.5 ${subjectMeta.badgeBg}`}>
+                  <SubjectIcon className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{subjectMeta.name}</span>
+                </span>
+              ) : (
+                <div className="flex items-center gap-1.5 text-slate-400">
+                  <div className="w-6 h-6 rounded-lg bg-slate-800/90 border border-white/10 flex items-center justify-center">
+                    <SubjectIcon className="w-3.5 h-3.5 text-emerald-400" />
+                  </div>
+                </div>
+              )}
 
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800/90 border border-white/10 text-slate-300 shrink-0">
                 {gradeText}
@@ -210,21 +224,13 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings }: Cours
             </div>
           </div>
 
-          {/* Stats & Footer Action Row */}
-          <div className="pt-2.5 border-t border-white/5 mt-auto flex items-center justify-between">
-            <div className="flex items-center gap-2 text-[11px] text-slate-400 font-medium">
-              <span className="flex items-center gap-1 font-bold text-slate-300">
-                <Layers className="w-3 h-3 text-sky-400" />
-                {course.units_count || 0} وحدات
-              </span>
-              <span>•</span>
-              <span className="flex items-center gap-1 font-bold text-slate-300">
-                <BookOpen className="w-3 h-3 text-emerald-400" />
-                {course.lessons_count || 0} درساً
-              </span>
+          {/* Footer Action Row (No noisy unit/lesson counts) */}
+          <div className="pt-2 border-t border-white/5 mt-auto flex items-center justify-between">
+            <div className="text-[11px] font-bold text-slate-400">
+              {/* Clean spacious footer */}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 mr-auto">
               {userRole === 'teacher' && onOpenSettings && (
                 <button
                   onClick={(e) => { e.stopPropagation(); onOpenSettings(course); }}
@@ -240,7 +246,6 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings }: Cours
               </div>
             </div>
           </div>
-
         </div>
       </div>
     </motion.div>

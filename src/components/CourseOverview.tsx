@@ -117,10 +117,6 @@ const MasterBranchCard: React.FC<MasterBranchCardProps> = ({
           ) : (
             <span />
           )}
-
-          <span className="px-2 py-0.5 rounded-full bg-slate-950/70 backdrop-blur-md text-[9px] font-bold text-slate-200 border border-white/10 shadow-xs">
-            {lessonsCount > 0 ? `${lessonsCount} درساً` : `${unitsCount} وحدات`}
-          </span>
         </div>
 
         {/* Bottom miniature progress bar */}
@@ -143,9 +139,7 @@ const MasterBranchCard: React.FC<MasterBranchCardProps> = ({
         </div>
 
         <div className="flex items-center justify-between text-[10px] font-bold pt-1 border-t border-white/5 w-full">
-          <span className="text-slate-400">
-            {unitsCount} وحدات
-          </span>
+          <span className="text-slate-400">الإنجاز</span>
           <span className={percent > 0 ? 'text-emerald-400 font-black' : 'text-slate-500'}>
             {percent}%
           </span>

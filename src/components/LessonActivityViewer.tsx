@@ -20,11 +20,12 @@ import {
 import { NoteSection } from './NoteSection';
 import { LMSQuizEmbed } from './LMSQuizEmbed';
 import { useLessonPlanAssets } from '../hooks/useLessonPlanAssets';
+import { TeacherLessonStudio } from './TeacherDashboard/TeacherLessonStudio';
 import { TeacherLessonActionBar } from './TeacherDashboard/TeacherLessonActionBar';
 import { TeacherLessonPlanModal } from './TeacherDashboard/TeacherLessonPlanModal';
 import { PrintableLessonPlan } from './TeacherDashboard/PrintableLessonPlan';
 import type { LessonPlan } from '../services/teacherService';
-import { cleanUnitCode, cleanLessonCode, COURSE_FOLDERS, resolveValidHtmlUrl, generateHtmlUrl, R2_HTML_BASE } from '../lib/utils';
+import { cleanUnitCode, cleanLessonCode, COURSE_FOLDERS, generateHtmlUrl, R2_HTML_BASE } from '../lib/utils';
 
 export interface LessonActivityData {
   id?: string;
@@ -72,7 +73,7 @@ export type CoreActivityType = ActivityType;
 
 export function LessonActivityViewer({ data, customBuckets = {} }: { data: LessonActivityData; customBuckets?: Record<string, string> }) {
   const appContext = useAppContext();
-  const { user, profile } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const userRole = appContext.userRole;
   const setUserRole = appContext.setUserRole;
   const markActivityVisited = appContext.markActivityVisited;
@@ -101,6 +102,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
 
   // Lesson Plan and Custom Activities integration (Scoped for Teacher and Students)
   const {
+    isActualTeacher,
     isTeacher,
     plan,
     isMaster,
@@ -108,8 +110,31 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
     effectiveQuestions,
     effectiveYoutube,
     customCounts,
+    activityVisibility,
+    teacherAnnouncement,
+    recommendedActivity,
     saveCustomPlan
   } = useLessonPlanAssets(data);
+
+  // Security Guard: Only when auth has finished loading, if unprivileged user, force role to student and block teacher access
+  useEffect(() => {
+    if (!authLoading && !isActualTeacher && userRole === 'teacher') {
+      setUserRole('student');
+    }
+  }, [authLoading, isActualTeacher, userRole, setUserRole]);
+
+  // When an actual teacher is logged in, default userRole to 'teacher' unless they explicitly switched
+  useEffect(() => {
+    if (!authLoading && isActualTeacher && (profile?.role === 'teacher' || profile?.role === 'super_admin')) {
+      const explicitChoice = localStorage.getItem('userRole_explicit_student');
+      if (!explicitChoice && userRole !== 'teacher') {
+        setUserRole('teacher');
+      }
+    }
+  }, [authLoading, isActualTeacher, profile?.role, userRole, setUserRole]);
+
+  // Perspective state for actual teachers: 'studio' (Teacher Studio Workspace) vs 'student_preview' (Student perspective preview)
+  const [teacherPerspective, setTeacherPerspective] = useState<'studio' | 'student_preview'>('studio');
 
   const [isTeacherPlanModalOpen, setIsTeacherPlanModalOpen] = useState(false);
   const [selectedPlanForPrint, setSelectedPlanForPrint] = useState<LessonPlan | null>(null);
@@ -174,17 +199,11 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
   const courseGrade = gradeMatch ? parseInt(gradeMatch[1], 10) : 0;
   const isPrimaryGrade = courseGrade >= 1 && courseGrade <= 6;
 
-  // Synchronous HTML availability check matching courseviewer
+  // Synchronous HTML availability check: single source of truth via generateHtmlUrl
   const hasHtml =
     !isPrimaryGrade &&
     !isEnglishCourse &&
-    !!(
-      data?.lesson_html ||
-      data?.htmlfolder ||
-      data?.html_file_enabled ||
-      data?.html_view_enabled ||
-      (data?.subject_code && data?.unit_code && data?.lesson_code)
-    );
+    Boolean(generateHtmlUrl(data));
 
   const hasPrinted = !!((data?.start_page && data?.end_page) || (data?.subject_code && data?.unit_code && data?.lesson_code));
   const hasVideos = !!(effectiveYoutube && effectiveYoutube.length > 0);
@@ -199,8 +218,8 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
   const hasTest = !!data?.test;
   const hasClassrooms = !!((data?.classrooms && data.classrooms.length > 0) || (data?.classroomsid && data.classroomsid.length > 0) || data?.classroom_id || data?.classroom);
 
-  // Hide HTML activity for primary grades (1-6) and English courses — no HTML content available
-  const effectiveHasHtml = hasHtml && !isPrimaryGrade && !isEnglishCourse;
+  // Hide HTML activity for primary grades (1-6), English courses, or lessons without verified HTML
+  const effectiveHasHtml = hasHtml;
   const hasEngyup = isEnglishCourse; // engyup activities are only for English courses
   const hasAlmotahib = true; // !!data?.almotahib; // FORCE ENABLED FOR UI TESTING
 
@@ -388,63 +407,65 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
       <motion.div animate={{ rotate: -360, scale: [1, 1.2, 1] }} transition={{ duration: 28, repeat: Infinity, ease: "linear" }} className="hidden md:block absolute bottom-[-15%] left-[-15%] w-[700px] h-[700px] bg-gradient-to-tr from-purple-500/15 via-pink-500/15 to-transparent rounded-full blur-[160px] pointer-events-none mix-blend-screen" />
 
       <div className={`${isMediaHeavyActivity ? 'max-w-full sm:max-w-6xl' : 'max-w-6xl'} mx-auto space-y-4 sm:space-y-6 relative z-10`}>
-        {/* Header bar - Hidden on mobile to avoid redundant header/bars and maximize screen space */}
-        <div className="hidden md:flex flex-col md:flex-row justify-between items-center gap-3 bg-slate-900/80 border border-white/10 backdrop-blur-2xl p-3 sm:px-6 rounded-3xl shadow-xl shadow-black/40">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-cyan-500 to-emerald-400 text-slate-950 flex items-center justify-center font-black shadow-lg shadow-cyan-500/20">
-              <GraduationCap size={22} />
-            </div>
-            <div>
-              <span className="text-cyan-300 font-black text-xs sm:text-sm bg-cyan-950/60 border border-cyan-500/30 px-3 py-1 rounded-full flex items-center gap-1.5 w-fit">
-                <Sparkles size={12} className="text-cyan-400 animate-pulse" />
-                {data.lesson_name || 'الدرس'}
-              </span>
-            </div>
-          </div>
 
-          {userRole === 'student' && (
-            <div className="flex items-center gap-3 bg-slate-950/60 px-4 py-1.5 rounded-2xl border border-white/10 shadow-inner">
-              <div className="relative w-11 h-11 flex items-center justify-center">
-                <svg className="w-11 h-11 -rotate-90" viewBox="0 0 48 48">
-                  <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeWidth="3.5" className="text-slate-800" />
-                  <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={2 * Math.PI * 20} strokeDashoffset={2 * Math.PI * 20 * (1 - lessonMastery / 100)} className={`transition-all duration-1000 ease-out ${lessonMastery >= 90 ? 'text-emerald-400' : lessonMastery >= 70 ? 'text-cyan-400' : lessonMastery >= 40 ? 'text-amber-400' : 'text-slate-500'}`} />
-                </svg>
-                <span className="absolute text-[10px] font-black text-white">{lessonMastery}%</span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[9px] font-bold text-slate-400">مستوى إتقان البطل</span>
-                <span className={`text-[11px] font-black ${getMasteryLevel(lessonMastery).color}`}>{getMasteryLevel(lessonMastery).label}</span>
-              </div>
-            </div>
-          )}
-
-          <div className="flex items-center gap-3">
+        {/* Streamlined Lesson Utilities Bar (No duplicate title or duplicate mastery wheel) */}
+        <div className="flex items-center justify-between gap-2 sm:gap-3 bg-slate-900/60 border border-white/10 backdrop-blur-md p-2.5 sm:px-4 rounded-2xl shadow-md">
+          <div className="flex items-center gap-2">
             <button 
               onClick={() => setIsNotesSidebarOpen(true)} 
-              className="flex items-center gap-2 bg-emerald-500/10 hover:bg-emerald-500/20 px-3.5 py-2 rounded-2xl border border-emerald-500/30 cursor-pointer shadow-md transition-all text-emerald-400 hover:text-emerald-300 active:scale-95 group"
+              className="flex items-center gap-2 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 rounded-xl border border-emerald-500/30 cursor-pointer shadow-xs transition-all text-emerald-400 hover:text-emerald-300 active:scale-95 group text-xs font-bold"
             >
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
               </span>
-              <MessageSquare size={16} className="group-hover:scale-110 transition-transform" />
-              <span className="text-xs font-black hidden sm:inline">النقاشات والملاحظات</span>
+              <MessageSquare size={15} className="group-hover:scale-110 transition-transform" />
+              <span>النقاشات والملاحظات</span>
             </button>
-            <div className="flex bg-slate-950 p-1 rounded-2xl border border-white/10 shadow-inner">
-              <button onClick={() => setUserRole('student')} className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1 ${userRole === 'student' ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md' : 'text-slate-400 hover:text-white'}`}>
-                <User size={13} />
-                <span>طالب</span>
-              </button>
-              <button onClick={() => setUserRole('teacher')} className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1 ${userRole === 'teacher' ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'}`}>
-                <Shield size={13} />
-                <span>معلم</span>
-              </button>
-            </div>
-            <div className="flex items-center gap-2 bg-slate-900/90 px-3 py-2 rounded-2xl border border-white/10 cursor-pointer shadow-md" onClick={() => setIsAdaptiveMode(!isAdaptiveMode)}>
-              <Navigation size={16} className={isAdaptiveMode ? 'text-emerald-400 animate-bounce' : 'text-slate-500'} />
+          </div>
+
+          <div className="flex items-center gap-2">
+            {isActualTeacher && (
+              <div className="flex bg-slate-950 p-1 rounded-xl border border-white/10 shadow-inner">
+                <button 
+                  onClick={() => {
+                    setUserRole('teacher');
+                    setTeacherPerspective('studio');
+                  }} 
+                  className={`px-2.5 py-1 rounded-lg text-xs font-black transition-all flex items-center gap-1 cursor-pointer ${
+                    userRole === 'teacher' && teacherPerspective === 'studio' 
+                      ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-md' 
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Shield size={12} />
+                  <span>وضع المعلم</span>
+                </button>
+                <button 
+                  onClick={() => {
+                    setUserRole('teacher');
+                    setTeacherPerspective('student_preview');
+                  }} 
+                  className={`px-2.5 py-1 rounded-lg text-xs font-black transition-all flex items-center gap-1 cursor-pointer ${
+                    userRole === 'teacher' && teacherPerspective === 'student_preview' 
+                      ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md' 
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Eye size={12} />
+                  <span>معاينة كطالب</span>
+                </button>
+              </div>
+            )}
+
+            <div 
+              className="flex items-center gap-2 bg-slate-950/70 hover:bg-slate-950 px-3 py-1.5 rounded-xl border border-white/10 cursor-pointer shadow-xs transition-colors" 
+              onClick={() => setIsAdaptiveMode(!isAdaptiveMode)}
+            >
+              <Navigation size={14} className={isAdaptiveMode ? 'text-emerald-400 animate-bounce' : 'text-slate-500'} />
               <span className="text-xs font-bold text-slate-300 hidden sm:inline">التوجيه الذكي</span>
-              <div className={`w-8 h-5 rounded-full transition-colors p-0.5 ${isAdaptiveMode ? 'bg-emerald-500' : 'bg-slate-700'}`}>
-                <div className={`w-4 h-4 rounded-full bg-white transition-transform ${isAdaptiveMode ? 'translate-x-3' : 'translate-x-0'}`} />
+              <div className={`w-7 h-4 rounded-full transition-colors p-0.5 ${isAdaptiveMode ? 'bg-emerald-500' : 'bg-slate-700'}`}>
+                <div className={`w-3 h-3 rounded-full bg-white transition-transform ${isAdaptiveMode ? 'translate-x-3' : 'translate-x-0'}`} />
               </div>
             </div>
           </div>
@@ -477,130 +498,205 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
           document.body
         )}
 
-        {/* Teacher Command Bar — Rendered EXCLUSIVELY for Teacher Role */}
-        {isTeacher && plan && (
-          <TeacherLessonActionBar
+        {/* TEACHER STUDIO MODE: Dedicated, attractive, handy workspace for verified teachers */}
+        {isTeacher && teacherPerspective === 'studio' && plan ? (
+          <TeacherLessonStudio
+            data={data}
             plan={plan}
             isMaster={isMaster}
+            effectiveFlashcards={effectiveFlashcards}
+            effectiveQuestions={effectiveQuestions}
+            effectiveYoutube={effectiveYoutube}
             customCounts={customCounts}
-            onOpenModal={() => setIsTeacherPlanModalOpen(true)}
-            onPrint={() => handlePrintLessonPlan(plan)}
+            activityVisibility={activityVisibility}
+            teacherAnnouncement={teacherAnnouncement}
+            recommendedActivity={recommendedActivity}
+            onPreviewAsStudent={() => setTeacherPerspective('student_preview')}
+            onLaunchActivity={(actId) => {
+              if (data.lesson_code) markActivityVisited(data.lesson_code, actId);
+              setActiveActivity(actId as ActivityType);
+              setIsActivityModalOpen(true);
+            }}
+            onPrintPlan={() => handlePrintLessonPlan(plan)}
+            onSavePlan={saveCustomPlan}
+            onStartLiveSession={() => {
+              if (data.lesson_code) markActivityVisited(data.lesson_code, 'classrooms');
+              setActiveActivity('classrooms');
+              setIsActivityModalOpen(true);
+            }}
           />
-        )}
-
-        {/* Phases Navigator Tabs (Steps) */}
-        <div className="flex overflow-x-auto gap-2 sm:gap-4 pb-2 pt-1 justify-start sm:justify-center no-scrollbar px-1">
-          {phases.map((phase) => {
-            const isActive = activePhase === phase.id;
-            const PhaseIcon = phase.Icon;
-            return (
-              <button
-                key={phase.id}
-                onClick={() => setActivePhase(phase.id)}
-                className={`flex items-center gap-1.5 sm:gap-2.5 px-3 sm:px-5 py-2 sm:py-3 rounded-xl sm:rounded-2xl font-black transition-all text-xs sm:text-sm border shadow-md shrink-0 active:scale-95 ${
-                  isActive
-                    ? `${phase.activeColor} text-white ${phase.shadowColor} scale-[1.02] sm:scale-105 -translate-y-0.5 ${phase.borderColor}`
-                    : 'bg-slate-900/80 border-white/10 text-slate-400 hover:bg-slate-800/90 hover:text-white'
-                }`}
-              >
-                <div className={`p-1 sm:p-1.5 rounded-lg sm:rounded-xl ${isActive ? 'bg-black/20 text-white' : 'bg-slate-800 text-slate-400'}`}>
-                  <PhaseIcon className="w-3.5 h-3.5 sm:w-5 sm:h-5" strokeWidth={2.5} />
-                </div>
-                <span>
-                  <span className="inline sm:hidden">{phase.shortLabel}</span>
-                  <span className="hidden sm:inline">{phase.label}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Activity Cards Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5 pb-10" dir="rtl">
-          {currentPhase?.activities.filter((act) => act.available).map((act) => {
-            const ActIcon = act.icon;
-            const isAvailable = act.available;
-            const iv = !!visitedActivities[`${data.lesson_code}_${act.id}`];
-            const vv = getViewCount(act.id);
-            const isRec = isAdaptiveMode && recommendedActivityId === act.id && isAvailable;
-
-            const clr: Record<string, any> = {
-              emerald: { bg: 'from-emerald-500/25 via-emerald-600/10 to-transparent', icon: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30', glow: 'from-emerald-400/40', ring: 'ring-emerald-500/30', text: 'group-hover:text-emerald-300' },
-              sky: { bg: 'from-sky-500/25 via-sky-600/10 to-transparent', icon: 'bg-sky-500/20 text-sky-300 border-sky-400/30', glow: 'from-sky-400/40', ring: 'ring-sky-500/30', text: 'group-hover:text-sky-300' },
-              cyan: { bg: 'from-cyan-500/25 via-cyan-600/10 to-transparent', icon: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30', glow: 'from-cyan-400/40', ring: 'ring-cyan-500/30', text: 'group-hover:text-cyan-300' },
-              amber: { bg: 'from-amber-500/25 via-amber-600/10 to-transparent', icon: 'bg-amber-500/20 text-amber-300 border-amber-400/30', glow: 'from-amber-400/40', ring: 'ring-amber-500/30', text: 'group-hover:text-amber-300' },
-              rose: { bg: 'from-rose-500/25 via-rose-600/10 to-transparent', icon: 'bg-rose-500/20 text-rose-300 border-rose-400/30', glow: 'from-rose-400/40', ring: 'ring-rose-500/30', text: 'group-hover:text-rose-300' },
-              purple: { bg: 'from-purple-500/25 via-purple-600/10 to-transparent', icon: 'bg-purple-500/20 text-purple-300 border-purple-400/30', glow: 'from-purple-400/40', ring: 'ring-purple-500/30', text: 'group-hover:text-purple-300' },
-              indigo: { bg: 'from-indigo-500/25 via-indigo-600/10 to-transparent', icon: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/30', glow: 'from-indigo-400/40', ring: 'ring-indigo-500/30', text: 'group-hover:text-indigo-300' },
-            };
-
-            const cc = clr[(act as any).color] || clr.emerald;
-            const isBig = act.id === 'classrooms';
-
-            return (
+        ) : (
+          /* STUDENT PERSPECTIVE VIEW: Rendered for students and teacher preview mode */
+          <div className="space-y-4 sm:space-y-6">
+            {/* Sticky Floating Return Banner for Teacher in Preview Mode */}
+            {isTeacher && teacherPerspective === 'student_preview' && (
               <motion.div
-                key={act.id}
-                whileHover={isAvailable ? { y: -6, scale: 1.05 } : {}}
-                whileTap={isAvailable ? { scale: 0.95 } : {}}
-                onClick={() => {
-                  if (!isAvailable) return;
-                  if (data.lesson_code) markActivityVisited(data.lesson_code, act.id);
-                  setActiveActivity(act.id as ActivityType);
-                  setIsActivityModalOpen(true);
-                }}
-                className={`group relative flex flex-col items-center gap-2 p-3 sm:p-5 rounded-2xl sm:rounded-[2rem] transition-all duration-300 ${isBig ? 'col-span-full max-w-md mx-auto sm:p-6' : ''} ${
-                  isAvailable
-                    ? `cursor-pointer bg-gradient-to-b ${cc.bg} border border-white/10 hover:border-white/20 shadow-lg sm:shadow-xl hover:shadow-2xl hover:shadow-black/50 ring-1 ring-inset ${cc.ring}`
-                    : 'cursor-not-allowed bg-slate-900/40 border border-white/5 opacity-40 grayscale-[40%]'
-                }`}
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="sticky top-2 z-[60] bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-white p-3 sm:px-5 rounded-2xl shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4 border border-emerald-400/40 backdrop-blur-xl"
               >
-                {isAvailable && (
-                  <div className={`absolute top-0 right-0 ${isBig ? 'w-32 h-32' : 'w-16 h-16 sm:w-20 sm:h-20'} bg-gradient-to-br ${cc.glow} to-transparent rounded-full blur-2xl pointer-events-none opacity-30 group-hover:opacity-70 transition-opacity`} />
-                )}
-                
-                <div className={`relative z-10 rounded-xl sm:rounded-2xl flex items-center justify-center border transition-all duration-300 shadow-md sm:shadow-lg ${isBig ? 'w-14 h-14 sm:w-20 sm:h-20' : 'w-10 h-10 sm:w-14 sm:h-14'} ${
-                  isAvailable ? `${cc.icon} group-hover:scale-110` : 'bg-slate-800/80 text-slate-500 border-white/5'
-                }`}>
-                  <ActIcon size={isBig ? 26 : 20} strokeWidth={2.2} />
+                <div className="flex items-center gap-2 self-start sm:self-center">
+                  <Eye size={18} className="text-white shrink-0 animate-pulse" />
+                  <span className="text-xs sm:text-sm font-black">
+                    أنت الآن في وضع المعاينة كطالب — تشاهد الدرس تماماً كما يظهر لطلابك
+                  </span>
                 </div>
-
-                <h4 className={`relative z-10 font-black text-center leading-tight transition-colors ${isBig ? 'text-sm sm:text-lg' : 'text-xs sm:text-sm'} ${
-                  isAvailable ? `text-white ${cc.text}` : 'text-slate-500'
-                }`}>
-                  <span className="inline sm:hidden">{act.shortLabel || act.label}</span>
-                  <span className="hidden sm:inline">{act.label}</span>
-                </h4>
-
-                <div className="relative z-10 flex items-center gap-1 sm:gap-1.5 text-[9px] sm:text-[10px] font-bold bg-slate-900/60 px-2 py-0.5 rounded-full border border-white/5 text-slate-400">
-                  <Eye size={10} className={isAvailable ? 'text-cyan-400' : 'text-slate-600'} />
-                  <span>{isAvailable ? `${vv} مشاهدة` : 'غير متوفر'}</span>
-                </div>
-
-                <div className="relative z-10 flex gap-1.5 flex-wrap justify-center mt-0.5">
-                  {isRec && (
-                    <span className="text-[8px] font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 flex items-center gap-1 shadow-lg shadow-amber-500/20">
-                      <Sparkles size={8} className="animate-spin" /> موصى به
-                    </span>
-                  )}
-                  {isAvailable ? (
-                    <span className={`text-[8px] font-black px-2 py-0.5 rounded-full border ${iv ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300' : 'bg-slate-800 border-white/10 text-slate-400'}`}>
-                      {iv ? '✓ تم الحل' : '✨ متاح'}
-                    </span>
-                  ) : (
-                    <span className="text-[8px] font-bold px-2 py-0.5 rounded-full bg-slate-800/80 border border-white/5 text-slate-500">
-                      قريباً
-                    </span>
-                  )}
-                </div>
+                <button
+                  onClick={() => setTeacherPerspective('studio')}
+                  className="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-950/90 hover:bg-slate-950 text-emerald-300 hover:text-white font-black text-xs flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95 cursor-pointer shrink-0"
+                >
+                  <Sparkles size={14} className="text-amber-400" />
+                  <span>العودة إلى استوديو المعلم 🛠️</span>
+                </button>
               </motion.div>
-            );
-          })}
-        </div>
+            )}
 
-        {/* Inline Discussion & Notes Section for Natural Scrolling */}
-        <div className="w-full mt-8 sm:mt-12 bg-slate-900/50 p-4 sm:p-7 rounded-2xl sm:rounded-3xl border border-white/10 shadow-xl backdrop-blur-xl">
-          <NoteSection targetId={data.id || data.lesson_code} targetType="lesson" inSidebar={false} />
-        </div>
+            {/* Teacher Guidance / Announcement Banner for Students */}
+            {teacherAnnouncement && (
+              <div className="bg-gradient-to-r from-indigo-950/90 via-slate-900 to-indigo-950/90 border border-indigo-500/40 p-4 sm:p-5 rounded-3xl shadow-xl space-y-1.5 text-right">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs sm:text-sm font-black text-indigo-300 flex items-center gap-2">
+                    <MessageSquare size={16} className="text-indigo-400" />
+                    <span>توجيهات أستاذ المادة للدرس</span>
+                  </span>
+                  <span className="text-[10px] font-bold text-indigo-400 bg-indigo-950 px-2.5 py-0.5 rounded-full border border-indigo-500/20">
+                    إرشاد تعليمي
+                  </span>
+                </div>
+                <p className="text-xs text-slate-200 leading-relaxed font-medium">
+                  {teacherAnnouncement}
+                </p>
+              </div>
+            )}
+
+            {/* Phases Navigator Tabs (Steps) */}
+            <div className="flex overflow-x-auto gap-2 sm:gap-4 pb-2 pt-1 justify-start sm:justify-center no-scrollbar px-1">
+              {phases.map((phase) => {
+                const isActive = activePhase === phase.id;
+                const PhaseIcon = phase.Icon;
+                return (
+                  <button
+                    key={phase.id}
+                    onClick={() => setActivePhase(phase.id)}
+                    className={`flex items-center gap-1.5 sm:gap-2.5 px-3 sm:px-5 py-2 sm:py-3 rounded-xl sm:rounded-2xl font-black transition-all text-xs sm:text-sm border shadow-md shrink-0 active:scale-95 ${
+                      isActive
+                        ? `${phase.activeColor} text-white ${phase.shadowColor} scale-[1.02] sm:scale-105 -translate-y-0.5 ${phase.borderColor}`
+                        : 'bg-slate-900/80 border-white/10 text-slate-400 hover:bg-slate-800/90 hover:text-white'
+                    }`}
+                  >
+                    <div className={`p-1 sm:p-1.5 rounded-lg sm:rounded-xl ${isActive ? 'bg-black/20 text-white' : 'bg-slate-800 text-slate-400'}`}>
+                      <PhaseIcon className="w-3.5 h-3.5 sm:w-5 sm:h-5" strokeWidth={2.5} />
+                    </div>
+                    <span>
+                      <span className="inline sm:hidden">{phase.shortLabel}</span>
+                      <span className="hidden sm:inline">{phase.label}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Activity Cards Grid with Visibility Filtering */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5 pb-10" dir="rtl">
+              {currentPhase?.activities.filter((act) => {
+                if (!act.available) return false;
+                // If ordinary student, respect teacher's visibility settings
+                if (!isActualTeacher && activityVisibility && activityVisibility[act.id] === false) {
+                  return false;
+                }
+                return true;
+              }).map((act) => {
+                const ActIcon = act.icon;
+                const isAvailable = act.available;
+                const iv = !!visitedActivities[`${data.lesson_code}_${act.id}`];
+                const vv = getViewCount(act.id);
+                const isTeacherRecommended = recommendedActivity === act.id;
+                const isRec = isTeacherRecommended || (isAdaptiveMode && recommendedActivityId === act.id && isAvailable);
+
+                const clr: Record<string, any> = {
+                  emerald: { bg: 'from-emerald-500/25 via-emerald-600/10 to-transparent', icon: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30', glow: 'from-emerald-400/40', ring: 'ring-emerald-500/30', text: 'group-hover:text-emerald-300' },
+                  sky: { bg: 'from-sky-500/25 via-sky-600/10 to-transparent', icon: 'bg-sky-500/20 text-sky-300 border-sky-400/30', glow: 'from-sky-400/40', ring: 'ring-sky-500/30', text: 'group-hover:text-sky-300' },
+                  cyan: { bg: 'from-cyan-500/25 via-cyan-600/10 to-transparent', icon: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30', glow: 'from-cyan-400/40', ring: 'ring-cyan-500/30', text: 'group-hover:text-cyan-300' },
+                  amber: { bg: 'from-amber-500/25 via-amber-600/10 to-transparent', icon: 'bg-amber-500/20 text-amber-300 border-amber-400/30', glow: 'from-amber-400/40', ring: 'ring-amber-500/30', text: 'group-hover:text-amber-300' },
+                  rose: { bg: 'from-rose-500/25 via-rose-600/10 to-transparent', icon: 'bg-rose-500/20 text-rose-300 border-rose-400/30', glow: 'from-rose-400/40', ring: 'ring-rose-500/30', text: 'group-hover:text-rose-300' },
+                  purple: { bg: 'from-purple-500/25 via-purple-600/10 to-transparent', icon: 'bg-purple-500/20 text-purple-300 border-purple-400/30', glow: 'from-purple-400/40', ring: 'ring-purple-500/30', text: 'group-hover:text-purple-300' },
+                  indigo: { bg: 'from-indigo-500/25 via-indigo-600/10 to-transparent', icon: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/30', glow: 'from-indigo-400/40', ring: 'ring-indigo-500/30', text: 'group-hover:text-indigo-300' },
+                };
+
+                const cc = clr[(act as any).color] || clr.emerald;
+                const isBig = act.id === 'classrooms';
+
+                return (
+                  <motion.div
+                    key={act.id}
+                    whileHover={isAvailable ? { y: -6, scale: 1.05 } : {}}
+                    whileTap={isAvailable ? { scale: 0.95 } : {}}
+                    onClick={() => {
+                      if (!isAvailable) return;
+                      if (data.lesson_code) markActivityVisited(data.lesson_code, act.id);
+                      setActiveActivity(act.id as ActivityType);
+                      setIsActivityModalOpen(true);
+                    }}
+                    className={`group relative flex flex-col items-center gap-2 p-3 sm:p-5 rounded-2xl sm:rounded-[2rem] transition-all duration-300 ${isBig ? 'col-span-full max-w-md mx-auto sm:p-6' : ''} ${
+                      isAvailable
+                        ? `cursor-pointer bg-gradient-to-b ${cc.bg} border border-white/10 hover:border-white/20 shadow-lg sm:shadow-xl hover:shadow-2xl hover:shadow-black/50 ring-1 ring-inset ${cc.ring}`
+                        : 'cursor-not-allowed bg-slate-900/40 border border-white/5 opacity-40 grayscale-[40%]'
+                    }`}
+                  >
+                    {isAvailable && (
+                      <div className={`absolute top-0 right-0 ${isBig ? 'w-32 h-32' : 'w-16 h-16 sm:w-20 sm:h-20'} bg-gradient-to-br ${cc.glow} to-transparent rounded-full blur-2xl pointer-events-none opacity-30 group-hover:opacity-70 transition-opacity`} />
+                    )}
+                    
+                    <div className={`relative z-10 rounded-xl sm:rounded-2xl flex items-center justify-center border transition-all duration-300 shadow-md sm:shadow-lg ${isBig ? 'w-14 h-14 sm:w-20 sm:h-20' : 'w-10 h-10 sm:w-14 sm:h-14'} ${
+                      isAvailable ? `${cc.icon} group-hover:scale-110` : 'bg-slate-800/80 text-slate-500 border-white/5'
+                    }`}>
+                      <ActIcon size={isBig ? 26 : 20} strokeWidth={2.2} />
+                    </div>
+
+                    <h4 className={`relative z-10 font-black text-center leading-tight transition-colors ${isBig ? 'text-sm sm:text-lg' : 'text-xs sm:text-sm'} ${
+                      isAvailable ? `text-white ${cc.text}` : 'text-slate-500'
+                    }`}>
+                      <span className="inline sm:hidden">{act.shortLabel || act.label}</span>
+                      <span className="hidden sm:inline">{act.label}</span>
+                    </h4>
+
+                    <div className="relative z-10 flex items-center gap-1 sm:gap-1.5 text-[9px] sm:text-[10px] font-bold bg-slate-900/60 px-2 py-0.5 rounded-full border border-white/5 text-slate-400">
+                      <Eye size={10} className={isAvailable ? 'text-cyan-400' : 'text-slate-600'} />
+                      <span>{isAvailable ? `${vv} مشاهدة` : 'غير متوفر'}</span>
+                    </div>
+
+                    <div className="relative z-10 flex gap-1.5 flex-wrap justify-center mt-0.5">
+                      {isTeacherRecommended ? (
+                        <span className="text-[8px] font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 flex items-center gap-1 shadow-lg shadow-amber-500/20">
+                          <Sparkles size={8} className="animate-spin" /> موصى به من المعلم
+                        </span>
+                      ) : isRec ? (
+                        <span className="text-[8px] font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 flex items-center gap-1 shadow-lg shadow-amber-500/20">
+                          <Sparkles size={8} className="animate-spin" /> موصى به
+                        </span>
+                      ) : null}
+
+                      {isAvailable ? (
+                        <span className={`text-[8px] font-black px-2 py-0.5 rounded-full border ${iv ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300' : 'bg-slate-800 border-white/10 text-slate-400'}`}>
+                          {iv ? '✓ تم الحل' : '✨ متاح'}
+                        </span>
+                      ) : (
+                        <span className="text-[8px] font-bold px-2 py-0.5 rounded-full bg-slate-800/80 border border-white/5 text-slate-500">
+                          قريباً
+                        </span>
+                      )}
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+
+            {/* Inline Discussion & Notes Section for Natural Scrolling */}
+            <div className="w-full mt-8 sm:mt-12 bg-slate-900/50 p-4 sm:p-7 rounded-2xl sm:rounded-3xl border border-white/10 shadow-xl backdrop-blur-xl">
+              <NoteSection targetId={data.id || data.lesson_code} targetType="lesson" inSidebar={false} />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Full-screen Dialogue / Modal for Activity viewing */}
