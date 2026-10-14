@@ -84,3 +84,9 @@ on print of test plan ,
 # i need to create user for supervisor which request the the modification for activiity or lesson this allow to authority to ask for review and modify the the content this , create announcement , 
 ## create vedios list  of educational channal which can run make it under construction which is similar to youtube vedio 
 
+# smart filter based on the context should consider in the teacher and student , list of the courses and also list of the lesson should be aware of the context
+
+# enhence the use pages 
+
+# create handbook to explain the context and  objective and feasablilty and and user interface logic tec which iwll be advocacy and user guide handbook 
+
