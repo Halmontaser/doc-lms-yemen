@@ -20,7 +20,7 @@ import {
   Video,
   Copy
 } from 'lucide-react';
-import { Modal, Button } from '../ui';
+import { Modal, Button, WhatsAppIcon } from '../ui';
 import { 
   TeacherProfile, 
   TeacherTutoringOffering, 
@@ -383,7 +383,7 @@ export const TeacherBookingsManagerModal: React.FC<TeacherBookingsManagerModalPr
                                 : 'bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border-emerald-500/30 cursor-pointer'
                             }`}
                           >
-                            <Send className="w-3.5 h-3.5" />
+                            <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
                             <span>{(order.student_phone || '').replace(/[^\d]/g, '').length >= 7 ? 'مراسلة واتساب' : 'الرقم غير متوفر'}</span>
                           </button>
 

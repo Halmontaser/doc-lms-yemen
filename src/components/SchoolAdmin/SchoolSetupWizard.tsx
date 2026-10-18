@@ -27,6 +27,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { schoolAdminService, SchoolProfile } from '../../services/schoolAdminService';
 import { cn } from '../../lib/utils';
+import { WhatsAppIcon } from '../ui';
 
 interface SchoolSetupWizardProps {
   tenantId: string;
@@ -430,7 +431,7 @@ export const SchoolSetupWizard: React.FC<SchoolSetupWizardProps> = ({
                       className="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black flex items-center gap-1.5 transition-all shadow-md shadow-emerald-600/20 shrink-0"
                       title="فتح محادثة واتساب تجريبية للتأكد من الرقم"
                     >
-                      <ExternalLink className="w-3.5 h-3.5" />
+                      <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
                       <span>اختبار واتساب</span>
                     </a>
                   </div>

@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { cn } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { AnimatedLogo } from '../components/AnimatedLogo';
+import { WhatsAppIcon } from '../components/ui';
 
 export const AuthPage: React.FC = () => {
   const { user, profile, memberships, loading: authLoading, loginAsGuest, isGuest } = useAuth();
@@ -14,7 +15,7 @@ export const AuthPage: React.FC = () => {
   const redirectPath = searchParams.get('redirect');
   const initialRef = searchParams.get('ref') || searchParams.get('invite') || '';
 
-  const [isLogin, setIsLogin] = useState(initialMode !== 'signup');
+  const [isLogin, setIsLogin] = useState(initialMode !== 'signup' && initialMode !== 'register');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -512,7 +513,7 @@ export const AuthPage: React.FC = () => {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-slate-400 hover:text-emerald-400 font-bold transition-colors"
           >
-            <MessageCircle className="w-3.5 h-3.5" />
+            <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
             <span>مساعدة عبر واتساب</span>
           </a>
         </div>

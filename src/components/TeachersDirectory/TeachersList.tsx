@@ -19,12 +19,13 @@ import {
   Check, 
   Plus, 
   Sparkles, 
-  Award,
-  Video
+  Video,
+  UserPlus,
+  UserCheck
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useAuth } from '../../context/AuthContext';
-import { Button, Badge, Modal } from '../ui';
+import { useAuth, GUEST_USER_ID } from '../../context/AuthContext';
+import { Button, Badge, Modal, WhatsAppIcon } from '../ui';
 import { teacherService, TeacherProfile } from '../../services/teacherService';
 import { VerifiedTeacherBadge } from './VerifiedTeacherBadge';
 import { TeacherVerificationModal } from './TeacherVerificationModal';
@@ -45,7 +46,7 @@ const KNOWN_SUBJECTS: SubjectMeta[] = [
 ];
 
 export const TeachersList: React.FC = () => {
-  const { user, profile: userProfile } = useAuth();
+  const { user, profile: userProfile, isGuest } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -90,7 +91,7 @@ export const TeachersList: React.FC = () => {
         if (isMounted) {
           setTeachers(teachersData);
 
-          if (user?.id) {
+          if (user?.id && !isGuest && user.id !== GUEST_USER_ID) {
             const followedIds = await teacherService.getFollowedTeacherIds(user.id);
             if (isMounted) {
               setFollowedTeacherIds(followedIds);
@@ -109,7 +110,7 @@ export const TeachersList: React.FC = () => {
 
     initData();
     return () => { isMounted = false; };
-  }, [user?.id]);
+  }, [user?.id, isGuest]);
 
   // Debounced URL search parameters sync
   useEffect(() => {
@@ -153,7 +154,7 @@ export const TeachersList: React.FC = () => {
 
   // Follow/unfollow toggle handler
   const handleToggleFollow = async (teacher: TeacherProfile) => {
-    if (!user || (userProfile as any)?.role === 'guest') {
+    if (!user || isGuest || user.id === GUEST_USER_ID || (userProfile as any)?.role === 'guest') {
       setIsGuestModalOpen(true);
       return;
     }
@@ -271,19 +272,19 @@ export const TeachersList: React.FC = () => {
       </section>
 
       {/* ── 1.1 Navigation Tabs (All vs Following) ────────────────────────────── */}
-      <div className="flex items-center gap-2 border-b border-white/10 pb-3">
+      <div className="flex items-center gap-2 border-b border-slate-200/80 dark:border-white/10 pb-3">
         <button
           type="button"
           onClick={() => setActiveTab('all')}
           className={`min-h-[44px] px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
             activeTab === 'all'
-              ? 'bg-sky-600 text-white shadow-md shadow-sky-600/30'
-              : 'bg-slate-900/80 text-slate-400 hover:text-white border border-white/5'
+              ? 'bg-sky-600 text-white shadow-md shadow-sky-600/30 font-black'
+              : 'bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-white/5'
           }`}
         >
           <Users className="w-4 h-4" />
           <span>جميع المعلمين</span>
-          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-black/30 text-white font-mono">
+          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-black/30 text-slate-700 dark:text-white font-mono font-bold">
             {teachers.filter(t => t.is_public !== false).length}
           </span>
         </button>
@@ -291,7 +292,7 @@ export const TeachersList: React.FC = () => {
         <button
           type="button"
           onClick={() => {
-            if (!user || (userProfile as any)?.role === 'guest') {
+            if (!user || isGuest || user?.id === GUEST_USER_ID || (userProfile as any)?.role === 'guest') {
               setIsGuestModalOpen(true);
               return;
             }
@@ -299,30 +300,30 @@ export const TeachersList: React.FC = () => {
           }}
           className={`min-h-[44px] px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
             activeTab === 'following'
-              ? 'bg-sky-600 text-white shadow-md shadow-sky-600/30'
-              : 'bg-slate-900/80 text-slate-400 hover:text-white border border-white/5'
+              ? 'bg-sky-600 text-white shadow-md shadow-sky-600/30 font-black'
+              : 'bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-white/5'
           }`}
         >
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+          <CheckCircle2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
           <span>المعلمون الذين أتابعهم</span>
-          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono">
+          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-mono font-bold">
             {followedTeacherIds.length}
           </span>
         </button>
       </div>
 
       {/* ── 2. Dynamic Filter Studio ────────────────────────────────────────── */}
-      <section className="glass-surface p-4 sm:p-6 rounded-3xl border border-white/10 shadow-lg space-y-4">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-3 border-b border-white/5">
-          <div className="flex items-center gap-2 text-sm font-bold text-white">
-            <Filter className="w-4 h-4 text-sky-400" />
+      <section className="bg-white/80 dark:bg-slate-900/70 backdrop-blur-xl p-4 sm:p-6 rounded-3xl border border-slate-200/80 dark:border-white/10 shadow-lg space-y-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/60 dark:border-white/5">
+          <div className="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white">
+            <Filter className="w-4 h-4 text-sky-500 dark:text-sky-400" />
             <span>تصفية المعلمين حسب التخصص والمحافظة:</span>
           </div>
 
           {hasActiveFilters && (
             <button
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold transition-all active:scale-95 cursor-pointer self-start sm:self-auto min-h-[36px]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-xs font-bold transition-all active:scale-95 cursor-pointer self-start sm:self-auto min-h-[36px]"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>إعادة ضبط التصفية</span>
@@ -334,8 +335,8 @@ export const TeachersList: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {/* A. Live Search */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-              <Search className="w-3.5 h-3.5 text-sky-400" />
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <Search className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
               <span>بحث سريع:</span>
             </label>
             <div className="relative">
@@ -344,13 +345,13 @@ export const TeachersList: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="اسم الأستاذ، المدرسة، أو المحافظة..."
-                className="w-full min-h-[44px] px-3.5 pr-3 pl-8 rounded-2xl bg-slate-900 border border-slate-700/80 text-white text-xs font-bold outline-none focus:ring-2 focus:ring-sky-500/50 placeholder:text-slate-500"
+                className="w-full min-h-[44px] px-3.5 pr-3 pl-8 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white text-xs font-bold outline-none focus:ring-2 focus:ring-sky-500/50 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white cursor-pointer"
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -360,18 +361,18 @@ export const TeachersList: React.FC = () => {
 
           {/* B. Subject Dropdown */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-              <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <BookOpen className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
               <span>المادة الدراسية:</span>
             </label>
             <div className="relative">
               <select
                 value={selectedSubject}
                 onChange={(e) => setSelectedSubject(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 pr-3 pl-8 rounded-2xl bg-slate-900 border border-slate-700/80 text-white text-xs font-bold outline-none focus:ring-2 focus:ring-sky-500/50 appearance-none cursor-pointer"
+                className="w-full min-h-[44px] px-3.5 pr-3 pl-8 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white text-xs font-bold outline-none focus:ring-2 focus:ring-sky-500/50 appearance-none cursor-pointer transition-colors"
               >
                 {dynamicSubjects.map(sub => (
-                  <option key={sub.id} value={sub.id}>
+                  <option key={sub.id} value={sub.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                     {sub.label} {sub.count !== undefined ? `(${sub.count})` : ''}
                   </option>
                 ))}
@@ -382,18 +383,18 @@ export const TeachersList: React.FC = () => {
 
           {/* C. Area / Governorate Dropdown */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-amber-400" />
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
               <span>المحافظة:</span>
             </label>
             <div className="relative">
               <select
                 value={selectedArea}
                 onChange={(e) => setSelectedArea(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 pr-3 pl-8 rounded-2xl bg-slate-900 border border-slate-700/80 text-white text-xs font-bold outline-none focus:ring-2 focus:ring-sky-500/50 appearance-none cursor-pointer"
+                className="w-full min-h-[44px] px-3.5 pr-3 pl-8 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white text-xs font-bold outline-none focus:ring-2 focus:ring-sky-500/50 appearance-none cursor-pointer transition-colors"
               >
                 {dynamicAreas.map(area => (
-                  <option key={area.id} value={area.id}>
+                  <option key={area.id} value={area.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                     {area.label} {area.count !== undefined ? `(${area.count})` : ''}
                   </option>
                 ))}
@@ -404,20 +405,20 @@ export const TeachersList: React.FC = () => {
         </div>
 
         {/* Subject Categories Quick Pills & Verified Quick Toggle */}
-        <div className="pt-2 border-t border-white/5 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <div className="pt-2 border-t border-slate-200/60 dark:border-white/5 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
           {/* Verified Quick-Toggle Pill */}
           <button
             type="button"
             onClick={() => setVerifiedOnly(prev => !prev)}
             className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
               verifiedOnly
-                ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/50 shadow-sm shadow-emerald-500/20 ring-1 ring-emerald-500/40'
-                : 'bg-slate-900/60 text-slate-300 hover:text-white border border-white/10'
+                ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/40 shadow-sm ring-1 ring-emerald-500/30'
+                : 'bg-slate-100 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-white/10'
             }`}
           >
-            <span className={`w-2 h-2 rounded-full ${verifiedOnly ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />
+            <span className={`w-2 h-2 rounded-full ${verifiedOnly ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
             <span>معتمدون فقط 🇾🇪</span>
-            <span className="mr-1 text-[10px] opacity-75">
+            <span className="mr-1 text-[10px] opacity-80">
               ({teachers.filter(t => t.is_public !== false && t.is_verified).length})
             </span>
           </button>
@@ -428,13 +429,13 @@ export const TeachersList: React.FC = () => {
               onClick={() => setSelectedSubject(cat.id)}
               className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                 selectedSubject === cat.id
-                  ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                  : 'bg-slate-900/50 text-slate-400 hover:text-slate-200 border border-white/5'
+                  ? 'bg-sky-500/20 text-sky-800 dark:text-sky-300 border border-sky-500/40 shadow-sm'
+                  : 'bg-slate-100 dark:bg-slate-900/50 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-slate-200 dark:border-white/5'
               }`}
             >
               {cat.label}
               {cat.count !== undefined && (
-                <span className="mr-1.5 text-[10px] opacity-75">({cat.count})</span>
+                <span className="mr-1.5 text-[10px] opacity-80">({cat.count})</span>
               )}
             </button>
           ))}
@@ -448,12 +449,12 @@ export const TeachersList: React.FC = () => {
           <p className="text-sm font-bold text-slate-400">جاري تحميل قائمة المعلمين المعتمدين...</p>
         </div>
       ) : filteredTeachers.length === 0 ? (
-        <div className="py-16 text-center glass-surface rounded-3xl p-8 border border-white/10 space-y-3">
-          <Users className="w-12 h-12 text-slate-600 mx-auto" />
-          <h3 className="text-base font-bold text-white">
+        <div className="py-16 text-center bg-white/80 dark:bg-slate-900/80 rounded-3xl p-8 border border-slate-200/80 dark:border-white/10 space-y-3 shadow-sm">
+          <Users className="w-12 h-12 text-slate-400 dark:text-slate-600 mx-auto" />
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">
             {activeTab === 'following' ? 'لم تقم بمتابعة أي معلم بعد' : 'لا يوجد معلمون مطابقون للشروط المحددة'}
           </h3>
-          <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+          <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed font-medium">
             {activeTab === 'following'
               ? 'تصفح قائمة جميع المعلمين وتابع معلمي موادك لتلقي تحديثات دروسهم واختباراتهم أولاً بأول.'
               : 'جرب اختيار مادة دراسية أخرى، أو محافظة أخرى، أو مسح نص البحث للعثور على المعلمين المطلوبين.'}
@@ -482,6 +483,7 @@ export const TeachersList: React.FC = () => {
               selectedSubject={selectedSubject}
               isFollowing={!!followingMap[teacher.id]}
               isFollowLoading={!!followLoadingMap[teacher.id]}
+              currentUserId={user?.id}
               onToggleFollow={handleToggleFollow}
               onOpenVerificationModal={(t) => setSelectedTeacherForVerification(t)}
             />
@@ -520,15 +522,21 @@ export const TeachersList: React.FC = () => {
               variant="primary"
               size="md"
               className="w-full font-bold min-h-[44px]"
-              onClick={() => navigate('/auth?mode=register')}
+              onClick={() => {
+                const currentPath = window.location.pathname + window.location.search;
+                navigate(`/auth?mode=signup&redirect=${encodeURIComponent(currentPath)}`);
+              }}
             >
-              إنشاء حساب جديد مجاناً
+              إنشاء حساب جديد مجاناً 🚀
             </Button>
             <Button
               variant="outline"
               size="md"
               className="w-full font-bold min-h-[44px]"
-              onClick={() => navigate('/auth?mode=login')}
+              onClick={() => {
+                const currentPath = window.location.pathname + window.location.search;
+                navigate(`/auth?mode=login&redirect=${encodeURIComponent(currentPath)}`);
+              }}
             >
               تسجيل الدخول
             </Button>
@@ -560,10 +568,21 @@ const TeacherCard: React.FC<{
   selectedSubject?: string;
   isFollowing: boolean;
   isFollowLoading: boolean;
+  currentUserId?: string | null;
   onToggleFollow: (teacher: TeacherProfile) => void;
   onOpenVerificationModal: (teacher: TeacherProfile) => void;
-}> = ({ teacher, selectedSubject, isFollowing, isFollowLoading, onToggleFollow, onOpenVerificationModal }) => {
+}> = ({ teacher, selectedSubject, isFollowing, isFollowLoading, currentUserId, onToggleFollow, onOpenVerificationModal }) => {
   const navigate = useNavigate();
+  const isOwnCard = Boolean(currentUserId && (currentUserId === teacher.id || currentUserId === teacher.user_id));
+
+  // Dynamic stage tier label
+  const stageLabel = useMemo(() => {
+    if (teacher.stage_tier === 'primary') return 'التعليم الأساسي (الابتدائي)';
+    if (teacher.stage_tier === 'middle') return 'التعليم الأساسي (الإعدادي)';
+    if (teacher.stage_tier === 'basic') return 'التعليم الأساسي';
+    if (teacher.stage_tier === 'all') return 'كافة المراحل التعليمية';
+    return 'المرحلة الثانوية';
+  }, [teacher.stage_tier]);
 
   // Create clean initials if no avatar
   const initials = useMemo(() => {
@@ -590,82 +609,81 @@ const TeacherCard: React.FC<{
     return `https://wa.me/${phone}?text=${text}`;
   }, [teacher.whatsapp_number, teacher.full_name]);
 
+  const teacherProfileUrl = `/t/${teacher.slug || teacher.id}${selectedSubject && selectedSubject !== 'all' ? `?subject=${encodeURIComponent(selectedSubject)}` : ''}`;
+
   return (
     <motion.div
       variants={{ hidden: { opacity: 0, y: 15 }, show: { opacity: 1, y: 0 } }}
-      className="bg-slate-900/80 hover:bg-slate-900 border border-white/10 hover:border-sky-500/30 rounded-3xl p-5 sm:p-6 transition-all duration-200 flex flex-col justify-between shadow-md hover:shadow-xl group"
+      onClick={() => navigate(teacherProfileUrl)}
+      className="relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-emerald-500 before:via-teal-400 before:to-sky-500 before:opacity-0 group-hover:before:opacity-100 before:transition-opacity bg-white dark:bg-slate-900/90 hover:bg-slate-50/90 dark:hover:bg-slate-850 border border-slate-200/90 dark:border-white/10 hover:border-emerald-500/50 dark:hover:border-emerald-500/40 rounded-3xl p-5 sm:p-6 transition-all duration-300 flex flex-col justify-between shadow-sm hover:shadow-xl hover:-translate-y-0.5 group cursor-pointer select-none"
     >
       <div className="space-y-4">
-        {/* Top: Avatar, Name & Verified Badge */}
+        {/* Top: Avatar, Name & Single High-Contrast Verified Badge */}
         <div className="flex items-start gap-3.5">
           <div className="relative shrink-0">
             {teacher.avatar_url ? (
               <img
                 src={teacher.avatar_url}
                 alt={teacher.full_name}
-                className="w-14 h-14 rounded-2xl object-cover border-2 border-sky-400/30 shadow-md"
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-emerald-500/30 dark:border-sky-400/30 shadow-md group-hover:scale-105 transition-transform duration-300"
               />
             ) : (
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-sky-600 via-indigo-600 to-purple-600 text-white font-black text-lg flex items-center justify-center border border-white/15 shadow-md">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-sky-600 via-teal-600 to-emerald-600 text-white font-black text-xl flex items-center justify-center border border-white/20 shadow-md select-none group-hover:scale-105 transition-transform duration-300">
                 {initials}
               </div>
-            )}
-            {teacher.is_verified && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                  onOpenVerificationModal(teacher);
-                }}
-                className="absolute -bottom-1 -left-1 rounded-full cursor-pointer focus:outline-none transition-transform hover:scale-110 active:scale-95"
-                title="معلم معتمد رسمياً - انقر لعرض شهادة التوثيق والاعتماد الوزاري"
-              >
-                <VerifiedTeacherBadge
-                  teacher={teacher}
-                  size="xs"
-                  interactive={false}
-                />
-              </button>
             )}
           </div>
 
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center justify-between gap-1">
               <div className="flex items-center gap-1.5 min-w-0 truncate">
-                <Link to={`/teacher/${teacher.slug || teacher.id}`}>
-                  <h3 className="font-black text-sm sm:text-base text-white truncate group-hover:text-sky-300 transition-colors">
-                    {teacher.full_name}
-                  </h3>
-                </Link>
+                <h3 className="font-black text-sm sm:text-base text-slate-900 dark:text-white truncate group-hover:text-emerald-600 dark:group-hover:text-sky-300 transition-colors">
+                  {teacher.full_name}
+                </h3>
                 {teacher.is_verified && (
                   <VerifiedTeacherBadge
                     teacher={teacher}
                     size="sm"
                     interactive
-                    onClick={() => onOpenVerificationModal(teacher)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenVerificationModal(teacher);
+                    }}
                   />
                 )}
               </div>
-              <div className="flex items-center gap-1 text-amber-400 text-xs font-black shrink-0">
-                <Star className="w-3.5 h-3.5 fill-current" />
-                <span>{teacher.rating || 4.9}</span>
-                <span className="text-[10px] text-slate-400 font-normal">({teacher.reviews_count || 18})</span>
+              <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs font-black shrink-0">
+                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                <span>{Number(teacher.rating || 5.0).toFixed(1)}</span>
+                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({teacher.reviews_count || 0})</span>
               </div>
             </div>
 
-            <p className="text-xs font-bold text-sky-400 truncate">
-              {teacher.specialization}
+            <p className="text-xs font-bold text-sky-600 dark:text-sky-400 truncate flex items-center gap-1">
+              <Sparkles className="w-3 h-3 text-sky-500 shrink-0" />
+              <span>{teacher.specialization}</span>
             </p>
 
-            <div className="flex items-center gap-2 text-[11px] text-slate-400 truncate">
+            {/* Stage Tier & Grades Badges */}
+            <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                {stageLabel}
+              </span>
+              {teacher.grades_taught && teacher.grades_taught.length > 0 && (
+                <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 rounded-full border border-slate-200/60 dark:border-slate-700/60">
+                  الصفوف: {teacher.grades_taught.join('، ')}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 truncate pt-0.5">
               <span className="flex items-center gap-1 truncate">
-                <School className="w-3 h-3 text-slate-500 shrink-0" />
+                <School className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <span className="truncate">{teacher.school_name || 'مدرسة معتمدة'}</span>
               </span>
               <span>•</span>
               <span className="flex items-center gap-1 shrink-0">
-                <MapPin className="w-3 h-3 text-slate-500 shrink-0" />
+                <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <span>{teacher.governorate || 'اليمن'}</span>
               </span>
             </div>
@@ -674,74 +692,69 @@ const TeacherCard: React.FC<{
 
         {/* Bio */}
         {teacher.bio && (
-          <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed font-normal bg-slate-950/40 p-2.5 rounded-xl border border-white/5">
+          <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed font-normal bg-slate-50/90 dark:bg-slate-950/40 p-2.5 rounded-xl border border-slate-200/80 dark:border-white/5">
             {teacher.bio}
           </p>
         )}
 
         {/* Metric Badges Grid */}
-        <div className="grid grid-cols-3 gap-1.5 py-2 px-3 bg-slate-950/40 rounded-xl border border-white/5 text-center">
+        <div className="grid grid-cols-3 gap-2 py-2.5 px-3 bg-slate-50 dark:bg-slate-950/40 rounded-2xl border border-slate-200/80 dark:border-white/5 text-center">
           <div>
-            <span className="text-[10px] text-slate-400 block font-medium">المتابعون</span>
-            <span className="text-xs font-black text-white flex items-center justify-center gap-0.5 mt-0.5">
-              <Users className="w-3 h-3 text-emerald-400" />
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-bold">المتابعون</span>
+            <span className="text-xs font-black text-slate-900 dark:text-white flex items-center justify-center gap-1 mt-0.5">
+              <Users className="w-3.5 h-3.5 text-emerald-500" />
               {teacher.followers_count || 0}
             </span>
           </div>
           <div>
-            <span className="text-[10px] text-slate-400 block font-medium">الاختبارات</span>
-            <span className="text-xs font-black text-white flex items-center justify-center gap-0.5 mt-0.5">
-              <BookOpen className="w-3 h-3 text-sky-400" />
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-bold">الاختبارات</span>
+            <span className="text-xs font-black text-slate-900 dark:text-white flex items-center justify-center gap-1 mt-0.5">
+              <BookOpen className="w-3.5 h-3.5 text-sky-500" />
               {teacher.quizzes_count || 0}
             </span>
           </div>
           <div>
-            <span className="text-[10px] text-slate-400 block font-medium">الحصص</span>
-            <span className="text-xs font-black text-white flex items-center justify-center gap-0.5 mt-0.5">
-              <Video className="w-3 h-3 text-amber-400" />
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-bold">الحصص</span>
+            <span className="text-xs font-black text-slate-900 dark:text-white flex items-center justify-center gap-1 mt-0.5">
+              <Video className="w-3.5 h-3.5 text-amber-500" />
               {teacher.sessions_count || 0}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Bottom Action Hub with Follow button, Profile button, WhatsApp */}
-      <div className="pt-4 mt-4 border-t border-white/5 flex items-center gap-2">
-        {/* Follow/Unfollow Button */}
-        <Button
-          variant={isFollowing ? 'secondary' : 'primary'}
-          size="sm"
-          isLoading={isFollowLoading}
-          onClick={() => onToggleFollow(teacher)}
-          className="flex-1 font-bold min-h-[44px]"
-        >
-          {isFollowing ? (
-            <>
-              <Check className="w-3.5 h-3.5 ml-1 text-emerald-400" />
-              <span>✓ تتابع</span>
-            </>
-          ) : (
-            <>
-              <Plus className="w-3.5 h-3.5 ml-1" />
-              <span>+ متابعة</span>
-            </>
-          )}
-        </Button>
-
-        {/* View Profile */}
-        <button
-          type="button"
-          onClick={() => {
-            const url = selectedSubject && selectedSubject !== 'all'
-              ? `/t/${teacher.slug || teacher.id}?subject=${encodeURIComponent(selectedSubject)}`
-              : `/t/${teacher.slug || teacher.id}`;
-            navigate(url);
-          }}
-          className="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 border border-white/10 cursor-pointer shrink-0"
-        >
-          <span>الملف</span>
-          <ExternalLink className="w-3.5 h-3.5 text-slate-300" />
-        </button>
+      {/* Bottom Action Hub with Follow button & WhatsApp Contact */}
+      <div 
+        className="pt-4 mt-4 border-t border-slate-100 dark:border-white/5 flex items-center gap-2.5"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Follow/Unfollow Button OR Own Profile Badge */}
+        {isOwnCard ? (
+          <div className="flex-1 min-h-[44px] px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-bold text-xs flex items-center justify-center gap-1.5 select-none cursor-default shadow-sm">
+            <ShieldCheck className="w-4 h-4 text-emerald-500" />
+            <span>حسابك كمعلم</span>
+          </div>
+        ) : (
+          <Button
+            variant={isFollowing ? 'secondary' : 'primary'}
+            size="sm"
+            isLoading={isFollowLoading}
+            onClick={() => onToggleFollow(teacher)}
+            className="flex-1 font-bold min-h-[44px]"
+          >
+            {isFollowing ? (
+              <>
+                <UserCheck className="w-4 h-4 ml-1.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
+                <span>✓ تتابع</span>
+              </>
+            ) : (
+              <>
+                <UserPlus className="w-4 h-4 ml-1.5 shrink-0" />
+                <span>متابعة</span>
+              </>
+            )}
+          </Button>
+        )}
 
         {/* WhatsApp Contact */}
         {whatsappUrl && (
@@ -749,11 +762,12 @@ const TeacherCard: React.FC<{
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 font-bold text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0"
+            onClick={(e) => e.stopPropagation()}
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0"
             title="تواصل مباشر عبر واتساب"
           >
-            <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="hidden sm:inline">واتساب</span>
+            <WhatsAppIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span>واتساب</span>
           </a>
         )}
       </div>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Share2, Clock, Copy, Check, Send, Sparkles, X, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { WhatsAppIcon } from '../ui';
 import { subscriptionService } from '../../services/subscriptionService';
 
 interface CreateLessonShareModalProps {
@@ -135,7 +136,7 @@ export const CreateLessonShareModal: React.FC<CreateLessonShareModalProps> = ({
                     onClick={handleWhatsAppShare}
                     className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5"
                   >
-                    <Send className="w-4 h-4" />
+                    <WhatsAppIcon className="w-4 h-4 shrink-0" />
                     <span>مشاركة عبر واتساب</span>
                   </button>
                 </div>

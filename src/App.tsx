@@ -149,8 +149,8 @@ function AppContent() {
       <Route path="/share/:token" element={<PublicSharedLesson />} />
       {/* Public teacher quiz: open to registered students AND guests. */}
       <Route path="/quiz/:quizId" element={<PublicQuizPage />} />
-      <Route path="/teacher/:slug" element={<div className="min-h-screen bg-slate-950 p-4 md:p-8"><PublicTeacherProfile /></div>} />
-      <Route path="/t/:slug" element={<div className="min-h-screen bg-slate-950 p-4 md:p-8"><PublicTeacherProfile /></div>} />
+      <Route path="/teacher/:slug" element={<div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 p-4 md:p-8"><PublicTeacherProfile /></div>} />
+      <Route path="/t/:slug" element={<div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 p-4 md:p-8"><PublicTeacherProfile /></div>} />
       <Route path="/session/:token" element={<ClassSessionRoom />} />
       <Route path="/join-class/:code" element={<JoinClassCoursePage />} />
       <Route path="/school/:slug" element={<PublicSchoolPage />} />

@@ -486,7 +486,17 @@ export const CourseViewerV2: React.FC = () => {
             {/* Study Party for this Lesson Button (Desktop & Tablet) */}
             {isStudyPartyEnabled && (
               <button
-                onClick={() => setIsStudyPartyOpen(true)}
+                onClick={() => {
+                  if (isGuest) {
+                    setGuestLockModal({
+                      isOpen: true,
+                      title: 'سهرات المذاكرة متاحة للطلاب المسجلين',
+                      description: 'سجّل حسابك المجاني في ثوانٍ لبدء سهرات مذاكرة تفاعلية مع زملائك بالصوت والفيديو ومراجعة الدروس سوياً.'
+                    });
+                    return;
+                  }
+                  setIsStudyPartyOpen(true);
+                }}
                 aria-label="بدء سهرة مذاكرة تفاعلية"
                 className="hidden md:flex min-h-[40px] px-2.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 items-center gap-1.5 text-xs font-bold transition-all shadow-sm active:scale-95 shrink-0 cursor-pointer"
                 title="بدء سهرة مذاكرة تفاعلية بالصوت أو الفيديو لهذا الدرس مع الزملاء"

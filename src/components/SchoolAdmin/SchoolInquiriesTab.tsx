@@ -12,6 +12,7 @@ import {
   GraduationCap
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { WhatsAppIcon } from '../ui';
 import { schoolAdminService, AdmissionInquiry } from '../../services/schoolAdminService';
 import { cn } from '../../lib/utils';
 
@@ -163,7 +164,7 @@ export const SchoolInquiriesTab: React.FC<SchoolInquiriesTabProps> = ({ tenantId
                         rel="noreferrer"
                         className="text-[11px] text-emerald-400 font-mono font-bold hover:underline flex items-center gap-1 mt-0.5"
                       >
-                        <Phone className="w-3 h-3" />
+                        <WhatsAppIcon className="w-3 h-3 shrink-0" />
                         <span className="dir-ltr">{inq.parent_phone}</span>
                       </a>
                     </td>

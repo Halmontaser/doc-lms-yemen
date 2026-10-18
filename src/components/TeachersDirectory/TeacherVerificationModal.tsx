@@ -12,7 +12,7 @@ import {
   Calendar,
   ExternalLink
 } from 'lucide-react';
-import { Modal, Button } from '../ui';
+import { Modal, Button, WhatsAppIcon } from '../ui';
 import { TeacherProfile } from '../../services/teacherService';
 import { VerifiedTeacherBadge } from './VerifiedTeacherBadge';
 
@@ -102,7 +102,7 @@ export const TeacherVerificationModal: React.FC<TeacherVerificationModalProps> =
                 {(teacher.full_name || 'أ')[0]}
               </div>
             )}
-            <div className="absolute -bottom-1 -left-1">
+            <div className="absolute -bottom-1 -right-1 z-10 bg-white dark:bg-slate-900 rounded-full p-0.5 shadow-md border border-slate-100 dark:border-slate-800">
               <VerifiedTeacherBadge tier={teacher.badge_tier} size="sm" interactive={false} />
             </div>
           </div>
@@ -217,7 +217,7 @@ export const TeacherVerificationModal: React.FC<TeacherVerificationModalProps> =
               variant="outline"
               size="sm"
               onClick={handleWhatsAppShare}
-              leftIcon={<Share2 className="w-3.5 h-3.5 text-emerald-500" />}
+              leftIcon={<WhatsAppIcon className="w-3.5 h-3.5 text-emerald-500 shrink-0" />}
               className="text-xs font-bold text-emerald-600 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
             >
               مشاركة عبر واتساب

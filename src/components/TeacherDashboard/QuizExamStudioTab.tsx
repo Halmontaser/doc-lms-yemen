@@ -37,6 +37,7 @@ import {
   BarChart3
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { WhatsAppIcon } from '../ui';
 import { TeacherQuiz, TeacherQuizQuestion, TeacherProfile, teacherService } from '../../services/teacherService';
 import { CourseData } from '../CourseCard';
 import { loadCsvCache, getCsvCacheSync } from '../../data/courses-cache';
@@ -1920,7 +1921,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                       onClick={() => handleWhatsAppShare(quiz)}
                       className="flex-1 min-h-[40px] py-1.5 bg-emerald-600/15 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-300 hover:text-white rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1 cursor-pointer border border-emerald-500/30"
                     >
-                      <Send className="w-3 h-3" />
+                      <WhatsAppIcon className="w-3 h-3 shrink-0" />
                       واتساب
                     </button>
 

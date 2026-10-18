@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Gem, Gift, Sparkles, Share2, Copy, Check, ArrowRight, ChevronDown, Ticket, Zap } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { WhatsAppIcon } from '../ui';
 import { useSubscription } from '../../hooks/useSubscription';
 import { PointsGiftModal } from './PointsGiftModal';
 import { RedeemPointVoucherModal } from './RedeemPointVoucherModal';
@@ -218,7 +219,7 @@ export const PointsHeaderWidget: React.FC = () => {
                       className="py-1.5 px-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition-all flex items-center gap-1 cursor-pointer"
                       title="مشاركة عبر واتساب"
                     >
-                      <Share2 className="w-3.5 h-3.5" />
+                      <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
                       <span>واتساب</span>
                     </button>
                   </div>

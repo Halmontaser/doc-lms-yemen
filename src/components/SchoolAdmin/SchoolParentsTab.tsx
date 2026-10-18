@@ -24,6 +24,7 @@ import {
   WHATSAPP_ANNOUNCEMENT_TEMPLATES
 } from '../../services/schoolAdminService';
 import { cn } from '../../lib/utils';
+import { WhatsAppIcon } from '../ui';
 
 interface SchoolParentsTabProps {
   tenantId: string;
@@ -262,7 +263,7 @@ export const SchoolParentsTab: React.FC<SchoolParentsTabProps> = ({ tenantId }) 
                   rel="noreferrer"
                   className="py-2 px-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all text-center"
                 >
-                  <MessageSquare className="w-3.5 h-3.5" />
+                  <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
                   <span>تقرير الإنجاز</span>
                 </a>
               </div>
@@ -453,7 +454,7 @@ export const SchoolParentsTab: React.FC<SchoolParentsTabProps> = ({ tenantId }) 
                               rel="noreferrer"
                               className="px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 text-[11px] font-bold flex items-center gap-1.5 transition-all"
                             >
-                              <Send className="w-3 h-3" />
+                              <WhatsAppIcon className="w-3 h-3 shrink-0" />
                               <span>إرسال واتساب</span>
                             </a>
                           </div>

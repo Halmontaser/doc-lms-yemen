@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Gift, Copy, Check, Send, Users, Sparkles, Share2 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { WhatsAppIcon } from '../ui';
 
 interface ReferralRewardsCardProps {
   referralCode?: string;
@@ -83,7 +84,7 @@ export const ReferralRewardsCard: React.FC<ReferralRewardsCardProps> = ({ referr
               onClick={handleWhatsAppShare}
               className="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black transition-all shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2"
             >
-              <Send className="w-4 h-4" />
+              <WhatsAppIcon className="w-4 h-4 shrink-0" />
               <span>مشاركة عبر واتساب</span>
             </button>
           </div>

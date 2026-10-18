@@ -310,22 +310,14 @@ describe('Certified Teachers Directory & Course Filtering Suite', () => {
       assert.ok(fs.existsSync(filePath), 'PublicTeacherProfile.tsx must exist');
       const content = fs.readFileSync(filePath, 'utf-8');
 
-      // Assert that teacher action callbacks are guarded by isOwner
-      assert.ok(
-        content.includes('onSelectCourseForPlan={isOwner ?'),
-        'PublicTeacherProfile must guard onSelectCourseForPlan with isOwner'
-      );
-      assert.ok(
-        content.includes('onSelectCourseForQuiz={isOwner ?'),
-        'PublicTeacherProfile must guard onSelectCourseForQuiz with isOwner'
-      );
-      assert.ok(
-        content.includes('onSelectCourseForSession={isOwner ?'),
-        'PublicTeacherProfile must guard onSelectCourseForSession with isOwner'
-      );
+      // Assert that owner management tools and controls are guarded by isOwner
+      assert.ok(content.includes('isOwner ? ('), 'PublicTeacherProfile must conditionally render management actions for owner');
+      assert.ok(content.includes('setIsStoreManagerOpen(true)'), 'PublicTeacherProfile must allow owner to manage tutoring store');
+      assert.ok(content.includes('setIsFilterModalOpen(true)'), 'PublicTeacherProfile must allow owner to configure stage and specialization');
+      assert.ok(content.includes('handleOpenEditPromo'), 'PublicTeacherProfile must allow owner to edit promotional profile');
     });
 
-    test('PublicTeacherProfile.tsx preserves cross-page subject context and filters courses, quizzes & sessions', () => {
+    test('PublicTeacherProfile.tsx preserves cross-page subject context and filters quizzes & sessions without cluttered course list', () => {
       const filePath = path.resolve(process.cwd(), 'src/components/TeacherDashboard/PublicTeacherProfile.tsx');
       const content = fs.readFileSync(filePath, 'utf-8');
 
@@ -337,11 +329,8 @@ describe('Certified Teachers Directory & Course Filtering Suite', () => {
       assert.ok(content.includes('urlSubject && ('), 'Must render subject context banner when urlSubject is present');
       assert.ok(content.includes('عرض جميع المواد'), 'Must provide button to reset subject filter in profile');
 
-      // Assert filtered course passing
-      assert.ok(
-        content.includes('selectedSpecialization={urlSubject || profile.specialization}'),
-        'Must pass urlSubject as active specialization to TeacherAssignedCoursesTable'
-      );
+      // Assert raw course list is removed from public profile
+      assert.ok(!content.includes('TeacherAssignedCoursesTable'), 'Raw courses list table must be removed from public teacher profile');
 
       // Assert filtered quizzes and sessions
       assert.ok(content.includes('filteredQuizzes = useMemo('), 'Must compute filteredQuizzes based on urlSubject');

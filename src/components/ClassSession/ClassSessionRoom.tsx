@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { WhatsAppIcon } from '../ui';
 import { 
   Radio, 
   Mic, 
@@ -601,7 +602,7 @@ export const ClassSessionRoom: React.FC = () => {
             onClick={handleShareWhatsApp}
             className="px-3 py-2 min-h-[44px] bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm shadow-emerald-600/20"
           >
-            <Share2 className="w-4 h-4" />
+            <WhatsAppIcon className="w-4 h-4 shrink-0" />
             <span className="hidden sm:inline">واتساب</span>
           </button>
 

@@ -19,6 +19,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { schoolAdminService, SchoolStudent } from '../../services/schoolAdminService';
 import { cn } from '../../lib/utils';
+import { WhatsAppIcon } from '../ui';
 
 interface SchoolStudentsTabProps {
   tenantId: string;
@@ -306,7 +307,7 @@ export const SchoolStudentsTab: React.FC<SchoolStudentsTabProps> = ({ tenantId }
                       rel="noreferrer"
                       className="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black text-center flex items-center justify-center gap-2"
                     >
-                      <Phone className="w-3.5 h-3.5" />
+                      <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
                       <span>إرسال البيانات لولي الأمر عبر واتساب</span>
                     </a>
                     <button

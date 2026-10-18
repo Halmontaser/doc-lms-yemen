@@ -43,6 +43,7 @@ import { loadCsvCache, getCsvCacheSync } from '../../data/courses-cache';
 import { filterCoursesByStageAndSpecialization, StageTier } from '../../utils/curriculumTaxonomy';
 import { BatchManagementModal } from './BatchManagementModal';
 import { TeacherBookingsManagerModal } from '../TeachersDirectory/TeacherBookingsManagerModal';
+import { WhatsAppIcon } from '../ui';
 
 interface ClassCoursesTabProps {
   teacherId: string;
@@ -669,7 +670,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                     className="min-h-[40px] py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer border border-emerald-500/20"
                     title="مشاركة عبر واتساب"
                   >
-                    <Send className="w-3.5 h-3.5" />
+                    <WhatsAppIcon className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>واتساب</span>
                   </button>
 
@@ -1251,7 +1252,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                       onClick={() => handleWhatsAppClassInvite(managingClass)}
                       className="py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold transition-all flex items-center justify-center gap-1.5"
                     >
-                      <Send className="w-4 h-4" />
+                      <WhatsAppIcon className="w-4 h-4 shrink-0" />
                       <span>مشاركة واتساب</span>
                     </button>
                     <button
@@ -1462,7 +1463,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                   onClick={() => handleWhatsAppClassInvite(flyerClass)}
                   className="py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-lg shadow-emerald-600/20"
                 >
-                  <Send className="w-4 h-4" />
+                  <WhatsAppIcon className="w-4 h-4 shrink-0" />
                   <span>مشاركة واتساب</span>
                 </button>
               </div>

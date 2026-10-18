@@ -17,7 +17,7 @@ import {
   FileText,
   AlertCircle
 } from 'lucide-react';
-import { Modal, Button } from '../ui';
+import { Modal, Button, WhatsAppIcon } from '../ui';
 import { 
   TeacherProfile, 
   TeacherTutoringOffering, 
@@ -25,7 +25,7 @@ import {
   TeacherBookingOrder, 
   teacherService 
 } from '../../services/teacherService';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth, GUEST_USER_ID } from '../../context/AuthContext';
 import { useSubscription } from '../../hooks/useSubscription';
 
 export interface TeacherBookingModalProps {
@@ -57,7 +57,7 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
   onOrderCreated,
   onBookingSuccess
 }) => {
-  const { user, profile: userProfile } = useAuth();
+  const { user, profile: userProfile, isGuest } = useAuth();
   const { gemsBalance } = useSubscription();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
@@ -155,6 +155,17 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
   const hasEnoughPoints = gemsBalance >= currentPricePoints;
 
   const handleConfirmOrder = async () => {
+    if (!user || isGuest || user?.id === GUEST_USER_ID) {
+      const currentPath = window.location.pathname + window.location.search;
+      window.location.href = `/auth?mode=signup&redirect=${encodeURIComponent(currentPath)}`;
+      return;
+    }
+
+    if (userProfile?.role === 'teacher') {
+      setSubmitError('حجز الجلسات التعليمية متاح لحسابات الطلاب فقط. حسابك مسجل كمعلم.');
+      return;
+    }
+
     if (!studentName.trim() || !studentPhone.trim()) return;
 
     setSubmitting(true);
@@ -255,6 +266,29 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
               </span>
             </div>
             <span className="text-[11px] text-slate-400 font-medium">الخطوة {step} من 4</span>
+          </div>
+        )}
+
+        {/* Guest Lock Banner */}
+        {(!user || isGuest || user?.id === GUEST_USER_ID) && (
+          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300">
+              <span className="text-base">🔒</span>
+              <div>
+                <p className="font-bold">حجز الجلسات الخصوصية متاح للطلاب المسجلين</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">سجّل حسابك لحفظ مواعيدك مع الأستاذ {teacher.full_name}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const currentPath = window.location.pathname + window.location.search;
+                window.location.href = `/auth?mode=signup&redirect=${encodeURIComponent(currentPath)}`;
+              }}
+              className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shrink-0 cursor-pointer shadow-sm transition-all"
+            >
+              تسجيل حساب مجاني 🚀
+            </button>
           </div>
         )}
 
@@ -614,6 +648,13 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
               </div>
             </div>
 
+            {userProfile?.role === 'teacher' && (
+              <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-amber-500" />
+                <span>حسابك مسجل كمعلم. حجز الجلسات التعليمية والدروس الخصوصية مخصص للطلاب وأولياء الأمور فقط.</span>
+              </div>
+            )}
+
             {submitError && (
               <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
@@ -631,6 +672,7 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
                 size="md"
                 onClick={handleConfirmOrder}
                 isLoading={submitting}
+                disabled={userProfile?.role === 'teacher'}
                 className="font-bold min-h-[44px]"
               >
                 <Zap className="w-4 h-4 ml-1.5 text-amber-300" />
@@ -684,7 +726,7 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
                     : 'bg-slate-400 dark:bg-slate-700 cursor-not-allowed opacity-60'
                 }`}
               >
-                <Send className="w-4 h-4" />
+                <WhatsAppIcon className="w-4 h-4 shrink-0" />
                 <span>{hasValidTeacherPhone ? 'إرسال تفاصيل الحجز للأستاذ عبر واتساب 📱' : 'رقم واتساب الأستاذ غير متوفر'}</span>
               </button>
 

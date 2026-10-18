@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CreditCard, Copy, Check, Send, ShieldCheck, HelpCircle, PhoneCall, Sparkles } from 'lucide-react';
 import { motion } from 'motion/react';
+import { WhatsAppIcon } from '../ui';
 
 export const YemenPaymentGuideCard: React.FC = () => {
   const [copiedAccount, setCopiedAccount] = useState<string | null>(null);
@@ -61,7 +62,7 @@ export const YemenPaymentGuideCard: React.FC = () => {
           onClick={handleWhatsAppConfirm}
           className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2"
         >
-          <Send className="w-4 h-4" />
+          <WhatsAppIcon className="w-4 h-4 shrink-0" />
           <span>تأكيد الحوالة عبر واتساب</span>
         </button>
       </div>

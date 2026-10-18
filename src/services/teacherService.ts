@@ -642,33 +642,46 @@ export const teacherService = {
     let teachers: TeacherProfile[] = [];
 
     try {
-      const { data: dbTeachers, error } = await supabase
-        .from('teacher_profiles')
-        .select(`
-          id,
-          specialization,
-          grades_taught,
-          stage_tier,
-          assigned_course_ids,
-          bio,
-          governorate,
-          school_name,
-          whatsapp_number,
-          reputation_points,
-          badge_tier,
-          is_verified,
-          verification_status,
-          verified_at,
-          accreditation_number,
-          is_public,
-          slug,
-          profiles (
-            full_name,
-            avatar_url
-          )
-        `);
+      // Query both teacher_profiles and profiles where role = 'teacher' in parallel
+      const [tpRes, roleTeachersRes] = await Promise.allSettled([
+        supabase
+          .from('teacher_profiles')
+          .select(`
+            id,
+            specialization,
+            grades_taught,
+            stage_tier,
+            assigned_course_ids,
+            bio,
+            governorate,
+            school_name,
+            whatsapp_number,
+            reputation_points,
+            badge_tier,
+            is_verified,
+            verification_status,
+            verified_at,
+            accreditation_number,
+            is_public,
+            slug,
+            profiles (
+              full_name,
+              avatar_url,
+              school_name,
+              whatsapp,
+              role
+            )
+          `),
+        supabase
+          .from('profiles')
+          .select('id, full_name, username, avatar_url, phone, whatsapp, role, grade, city, address, school_name')
+          .eq('role', 'teacher')
+      ]);
 
-      if (!error && dbTeachers && dbTeachers.length > 0) {
+      const dbTeachers = tpRes.status === 'fulfilled' && !tpRes.value.error ? tpRes.value.data : null;
+      const roleTeachers = roleTeachersRes.status === 'fulfilled' && !roleTeachersRes.value.error ? roleTeachersRes.value.data : null;
+
+      if (dbTeachers && dbTeachers.length > 0) {
         teachers = dbTeachers.map((t: any) => ({
           id: t.id,
           full_name: t.profiles?.full_name || 'أستاذ معتمد',
@@ -679,8 +692,8 @@ export const teacherService = {
           assigned_course_ids: t.assigned_course_ids || [],
           bio: t.bio || 'معلم معتمد في منصة المدرسة الرقمية الذكية بالجمهورية اليمنية.',
           governorate: t.governorate || 'صنعاء',
-          school_name: t.school_name || 'مدرسة معتمدة',
-          whatsapp_number: t.whatsapp_number || '',
+          school_name: t.school_name || t.profiles?.school_name || 'مدرسة معتمدة',
+          whatsapp_number: t.whatsapp_number || t.profiles?.whatsapp || '',
           reputation_points: t.reputation_points || 250,
           badge_tier: t.badge_tier || 'verified',
           is_verified: t.is_verified ?? true,
@@ -695,6 +708,44 @@ export const teacherService = {
           sessions_count: 4,
           followers_count: 30
         }));
+      }
+
+      // Merge real teachers from profiles where role === 'teacher'
+      if (roleTeachers && roleTeachers.length > 0) {
+        const existingIds = new Set(teachers.map(t => t.id));
+        for (const p of roleTeachers) {
+          if (!existingIds.has(p.id)) {
+            teachers.push({
+              id: p.id,
+              user_id: p.id,
+              full_name: p.full_name || p.username || 'أستاذ معتمد',
+              avatar_url: p.avatar_url || '',
+              specialization: p.grade ? `معلم الصف ${p.grade}` : 'المرحلة الثانوية والأساسية',
+              grades_taught: p.grade ? [String(p.grade)] : ['10', '11', '12'],
+              stage_tier: (p.grade && Number(p.grade) <= 9) ? 'basic' : 'secondary',
+              assigned_course_ids: [],
+              bio: 'معلم معتمد في منصة المدرسة الرقمية الذكية بالجمهورية اليمنية.',
+              governorate: p.city || 'صنعاء',
+              school_name: p.school_name || 'مدارس الجمهورية اليمنية',
+              school_slug: 'al-rowad',
+              whatsapp_number: p.whatsapp || p.phone || '',
+              reputation_points: 250,
+              badge_tier: 'verified',
+              is_verified: true,
+              verification_status: 'verified',
+              verified_at: '2025-09-01T00:00:00Z',
+              accreditation_number: `MOE-YE-2026-${p.id.slice(0, 8).toUpperCase()}`,
+              is_public: true,
+              slug: p.username || `teacher-${p.id.slice(0, 6)}`,
+              rating: 5.0,
+              reviews_count: 0,
+              quizzes_count: 0,
+              sessions_count: 0,
+              followers_count: 0
+            });
+            existingIds.add(p.id);
+          }
+        }
       }
     } catch (err) {
       console.warn('DB public teachers fetch note:', err);
@@ -800,29 +851,30 @@ export const teacherService = {
         const ratings = reviewRes.data?.map((r: any) => r.rating) || [];
         const avgRating = ratings.length ? Number((ratings.reduce((a: number, b: number) => a + b, 0) / ratings.length).toFixed(1)) : 4.9;
 
-        if (teacherData) {
+        if (teacherData || baseProfile?.role === 'teacher') {
+          const t = teacherData || {};
           return {
             id: resolvedUserId,
-            full_name: baseProfile.full_name || 'الأستاذ المتميز',
-            avatar_url: baseProfile.avatar_url || '',
-            specialization: teacherData.specialization || 'المرحلة الثانوية',
-            grades_taught: teacherData.grades_taught || ['10', '11', '12'],
-            stage_tier: teacherData.stage_tier || 'secondary',
-            bio: teacherData.bio || 'معلم خبير في المنهاج اليمني والأتمتة الوزارية الحديثة.',
-            governorate: teacherData.governorate || 'صنعاء',
-            school_name: teacherData.school_name || baseProfile.school_name || 'ثانوية المتفوقين',
-            school_slug: 'al-rowad',
-            whatsapp_number: teacherData.whatsapp_number || baseProfile.whatsapp || '',
-            reputation_points: teacherData.reputation_points || 250,
-            badge_tier: teacherData.badge_tier || 'verified',
-            is_verified: teacherData.is_verified ?? true,
-            is_public: teacherData.is_public ?? true,
-            slug: teacherData.slug || (baseProfile.username || `teacher-${resolvedUserId.slice(0, 6)}`),
+            full_name: baseProfile.full_name || t.full_name || 'الأستاذ المتميز',
+            avatar_url: baseProfile.avatar_url || t.avatar_url || '',
+            specialization: t.specialization || (baseProfile.grade ? `معلم الصف ${baseProfile.grade}` : 'المرحلة الثانوية والأساسية'),
+            grades_taught: t.grades_taught || (baseProfile.grade ? [String(baseProfile.grade)] : ['10', '11', '12']),
+            stage_tier: t.stage_tier || ((baseProfile.grade && Number(baseProfile.grade) <= 9) ? 'basic' : 'secondary'),
+            bio: t.bio || 'معلم خبير في المنهاج اليمني والأتمتة الوزارية الحديثة.',
+            governorate: t.governorate || baseProfile.city || 'صنعاء',
+            school_name: t.school_name || baseProfile.school_name || 'مدارس الجمهورية اليمنية',
+            school_slug: t.school_slug || 'al-rowad',
+            whatsapp_number: t.whatsapp_number || baseProfile.whatsapp || baseProfile.phone || '',
+            reputation_points: t.reputation_points || 250,
+            badge_tier: t.badge_tier || 'verified',
+            is_verified: t.is_verified ?? true,
+            is_public: t.is_public ?? true,
+            slug: t.slug || (baseProfile.username || `teacher-${resolvedUserId.slice(0, 6)}`),
             followers_count: followerRes.count ?? 0,
             quizzes_count: quizRes.count ?? 0,
             sessions_count: sessionRes.count ?? 0,
             rating: avgRating,
-            reviews_count: ratings.length || 18
+            reviews_count: ratings.length || (teacherData ? 18 : 0)
           };
         }
       }
@@ -2501,7 +2553,8 @@ export const teacherService = {
             full_name,
             avatar_url,
             school_name,
-            whatsapp
+            whatsapp,
+            role
           )
         `)
         .eq('is_public', true);
@@ -2514,9 +2567,18 @@ export const teacherService = {
         query = query.eq('stage_tier', filters.stage_tier);
       }
 
-      const { data, error } = await query;
+      const [tpRes, roleTeachersRes] = await Promise.allSettled([
+        query,
+        supabase
+          .from('profiles')
+          .select('id, full_name, username, avatar_url, phone, whatsapp, role, grade, city, address, school_name')
+          .eq('role', 'teacher')
+      ]);
 
-      if (!error && data && data.length > 0) {
+      const data = tpRes.status === 'fulfilled' && !tpRes.value.error ? tpRes.value.data : null;
+      const roleTeachers = roleTeachersRes.status === 'fulfilled' && !roleTeachersRes.value.error ? roleTeachersRes.value.data : null;
+
+      if (data && data.length > 0) {
         teachers = data.map((t: any) => {
           const profile = t.profiles || {};
           return {
@@ -2545,6 +2607,53 @@ export const teacherService = {
             reviews_count: 10
           };
         });
+      }
+
+      // Merge real teachers from profiles where role === 'teacher'
+      if (roleTeachers && roleTeachers.length > 0) {
+        const existingIds = new Set(teachers.map(t => t.id));
+        for (const p of roleTeachers) {
+          if (!existingIds.has(p.id)) {
+            const gov = p.city || 'صنعاء';
+            const tier: StageTier = (p.grade && Number(p.grade) <= 9) ? 'basic' : 'secondary';
+            
+            // Respect governorate & stage_tier filters if active
+            if (filters?.governorate && filters.governorate !== 'all' && gov !== filters.governorate) {
+              continue;
+            }
+            if (filters?.stage_tier && filters.stage_tier !== 'all' && tier !== filters.stage_tier) {
+              continue;
+            }
+
+            teachers.push({
+              id: p.id,
+              user_id: p.id,
+              full_name: p.full_name || p.username || 'أستاذ معتمد',
+              avatar_url: p.avatar_url || '',
+              specialization: p.grade ? `معلم الصف ${p.grade}` : 'المرحلة الثانوية والأساسية',
+              grades_taught: p.grade ? [String(p.grade)] : ['10', '11', '12'],
+              stage_tier: tier,
+              assigned_course_ids: [],
+              bio: 'معلم معتمد في منصة المدرسة الرقمية الذكية بالجمهورية اليمنية.',
+              governorate: gov,
+              school_name: p.school_name || 'مدارس الجمهورية اليمنية',
+              school_slug: 'al-rowad',
+              whatsapp_number: p.whatsapp || p.phone || '',
+              reputation_points: 250,
+              badge_tier: 'verified',
+              is_verified: true,
+              is_public: true,
+              slug: p.username || `teacher-${p.id.slice(0, 6)}`,
+              followers_count: 0,
+              quizzes_count: 0,
+              sessions_count: 0,
+              rating: 5.0,
+              reviews_count: 0
+            });
+            existingIds.add(p.id);
+          }
+        }
+      }
 
         // Enrich with real follower counts and quizzes counts in parallel
         await Promise.all(
@@ -2561,7 +2670,6 @@ export const teacherService = {
             } catch (_) {}
           })
         );
-      }
     } catch (e) {
       console.warn('DB getPublicTeachers fallback:', e);
     }
@@ -2668,7 +2776,7 @@ export const teacherService = {
     teacherId: string, 
     studentId: string
   ): Promise<{ success: boolean; followersCount: number }> {
-    if (!teacherId || !studentId) {
+    if (!teacherId || !studentId || studentId === 'guest-student-session' || studentId.startsWith('guest-')) {
       return { success: false, followersCount: 0 };
     }
 
@@ -2715,7 +2823,7 @@ export const teacherService = {
     teacherId: string, 
     studentId: string
   ): Promise<{ success: boolean; followersCount: number }> {
-    if (!teacherId || !studentId) {
+    if (!teacherId || !studentId || studentId === 'guest-student-session' || studentId.startsWith('guest-')) {
       return { success: false, followersCount: 0 };
     }
 
@@ -2756,7 +2864,7 @@ export const teacherService = {
    * Get list of teacher IDs followed by a student
    */
   async getFollowedTeacherIds(studentId: string): Promise<string[]> {
-    if (!studentId) return [];
+    if (!studentId || studentId === 'guest-student-session' || studentId.startsWith('guest-')) return [];
 
     try {
       const { data, error } = await supabase

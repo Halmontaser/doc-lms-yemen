@@ -14,6 +14,7 @@ import {
   MessageCircle,
   Loader2
 } from 'lucide-react';
+import { WhatsAppIcon } from '../ui';
 import { superAdminService, NationalUserItem } from '../../services/superAdminService';
 
 export const NationalUsersTab: React.FC = () => {
@@ -267,7 +268,7 @@ export const NationalUsersTab: React.FC = () => {
                                 className="p-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 rounded-lg transition-all"
                                 title="محادثة واتساب"
                               >
-                                <MessageCircle className="w-4 h-4" />
+                                <WhatsAppIcon className="w-4 h-4 shrink-0" />
                               </a>
                             )}
                             <button

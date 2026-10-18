@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { SchoolProfile, schoolAdminService } from '../../services/schoolAdminService';
 import { cn } from '../../lib/utils';
+import { WhatsAppIcon } from '../ui';
 
 interface SchoolSettingsTabProps {
   tenantId: string;
@@ -288,7 +289,7 @@ export const SchoolSettingsTab: React.FC<SchoolSettingsTabProps> = ({
                   rel="noreferrer"
                   className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold flex items-center gap-1 shrink-0"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
                   <span>اختبار</span>
                 </a>
               </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Gift, Send, Copy, Check, Users, Sparkles, Gem, AlertCircle, CheckCircle2, X } from 'lucide-react';
 import ReactDOM from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
+import { WhatsAppIcon } from '../ui';
 import confetti from 'canvas-confetti';
 
 interface PointsGiftModalProps {
@@ -311,7 +312,7 @@ export const PointsGiftModal: React.FC<PointsGiftModalProps> = ({
                       onClick={handleWhatsAppVoucher}
                       className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5"
                     >
-                      <Send className="w-4 h-4" />
+                      <WhatsAppIcon className="w-4 h-4 shrink-0" />
                       <span>إرسال عبر واتساب</span>
                     </button>
                   </div>

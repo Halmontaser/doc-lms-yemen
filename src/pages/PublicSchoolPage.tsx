@@ -22,6 +22,7 @@ import {
   Flame
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { WhatsAppIcon } from '../components/ui';
 import { schoolAdminService } from '../services/schoolAdminService';
 import { cn } from '../lib/utils';
 
@@ -150,7 +151,7 @@ export const PublicSchoolPage: React.FC = () => {
               rel="noreferrer"
               className="px-3.5 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 text-xs font-black flex items-center gap-1.5 transition-all"
             >
-              <Phone className="w-3.5 h-3.5" />
+              <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">واتساب الإدارة</span>
             </a>
 
@@ -219,7 +220,7 @@ export const PublicSchoolPage: React.FC = () => {
               rel="noreferrer"
               className="px-6 py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl text-sm border border-slate-800 transition-all flex items-center gap-2"
             >
-              <Phone className="w-4 h-4 text-emerald-400" />
+              <WhatsAppIcon className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>محادثة الإدارة عبر واتساب</span>
             </a>
 
@@ -386,7 +387,7 @@ export const PublicSchoolPage: React.FC = () => {
                     rel="noreferrer"
                     className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all shadow-md shadow-emerald-600/25"
                   >
-                    <MessageSquare className="w-4 h-4" />
+                    <WhatsAppIcon className="w-4 h-4 shrink-0" />
                     <span>متابعة الطلب عبر واتساب الإدارة</span>
                   </a>
 

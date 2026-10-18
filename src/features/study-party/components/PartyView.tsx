@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../../lib/utils';
+import { WhatsAppIcon } from '../../../components/ui';
 import { Message, NetworkProfile, Peer, SubjectType, VideoProvider } from '../types';
 import { NativeVoiceRoom } from './NativeVoiceRoom';
 import { StudyToolsSidebar } from './StudyTools/StudyToolsSidebar';
@@ -200,7 +201,7 @@ export const PartyView: React.FC<PartyViewProps> = ({
             className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
             title="مشاركة في واتساب"
           >
-            <Share2 className="w-3.5 h-3.5" />
+            <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden sm:inline">واتساب</span>
           </button>
 

@@ -7,7 +7,11 @@ import { TeachersList } from '../components/TeachersDirectory/TeachersList';
  * Wraps the Design System adapted TeachersList component.
  */
 export const TeachersDirectoryPage: React.FC = () => {
-  return <TeachersList />;
+  return (
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-6 px-3 sm:px-6">
+      <TeachersList />
+    </div>
+  );
 };
 
 export default TeachersDirectoryPage;

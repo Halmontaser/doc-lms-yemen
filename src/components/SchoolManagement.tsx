@@ -31,6 +31,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { superAdminService, NationalSchoolItem } from '../services/superAdminService';
 import { cn } from '../lib/utils';
+import { WhatsAppIcon } from './ui';
 
 export const SchoolManagement: React.FC = () => {
   const navigate = useNavigate();
@@ -530,7 +531,7 @@ export const SchoolManagement: React.FC = () => {
                           title="مراسلة المدير عبر واتساب"
                           dir="ltr"
                         >
-                          <Phone className="w-3 h-3 text-emerald-400" />
+                          <WhatsAppIcon className="w-3 h-3 text-emerald-400 shrink-0" />
                           <span>{school.manager_phone}</span>
                         </a>
                       )}

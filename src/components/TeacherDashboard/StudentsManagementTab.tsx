@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { teacherService, TeacherProfile } from '../../services/teacherService';
 import { BatchManagementModal } from './BatchManagementModal';
+import { WhatsAppIcon } from '../ui';
 
 interface StudentsManagementTabProps {
   teacherId: string;
@@ -90,7 +91,7 @@ export const StudentsManagementTab: React.FC<StudentsManagementTabProps> = ({
             onClick={handleWhatsAppInvite}
             className="px-3.5 py-2.5 min-h-[40px] bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-emerald-600/20 flex items-center gap-1.5 cursor-pointer"
           >
-            <Send className="w-3.5 h-3.5" />
+            <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
             <span>دعوة واتساب</span>
           </button>
           <button
