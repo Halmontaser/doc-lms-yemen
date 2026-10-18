@@ -12,7 +12,9 @@ import { teacherService } from '../services/teacherService';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { DynamicDropdown } from './DynamicDropdown';
+import { GradeSelector } from './GradeSelector';
 import { subjectCategories } from '../lib/subjectIcons';
+
 
 export const Settings: React.FC = () => {
   const { user, profile, refreshData, activeTenant, memberships } = useAuth();
@@ -627,32 +629,17 @@ export const Settings: React.FC = () => {
 
                       {/* 2. Grade Selection */}
                       <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <label className="block text-xs font-black text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                            <GraduationCap className="w-4 h-4 text-sky-400" />
-                            الصف الدراسي للطالب (تصفية المناهج الافتراضية)
-                          </label>
-                          <span className="text-[11px] font-bold text-sky-400 bg-sky-500/10 px-2.5 py-1 rounded-full border border-sky-500/20">
-                            الصف المختار: {gradesList.find(g => g.id === localGrade)?.name || `الصف ${localGrade}`}
-                          </span>
-                        </div>
-
-                        <select
-                          value={localGrade}
-                          onChange={(e) => {
-                            setLocalGrade(e.target.value);
-                            setSelectedGrade(e.target.value);
+                        <GradeSelector
+                          label="الصف الدراسي للطالب (تصفية المناهج الافتراضية)"
+                          country="YE"
+                          theme="dark"
+                          value={localGrade ? parseInt(localGrade, 10) : 10}
+                          filterStage={localStage === 'all' ? undefined : localStage}
+                          onChange={(val: number) => {
+                            setLocalGrade(String(val));
+                            setSelectedGrade(String(val));
                           }}
-                          className="w-full pr-10 pl-4 py-3 bg-slate-950/50 border border-slate-800/80 rounded-2xl text-slate-200 text-sm font-bold focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500 outline-none transition-all text-right appearance-none"
-                        >
-                          {gradesList
-                            .filter(g => localStage === 'all' || g.stage === localStage)
-                            .map((grade) => (
-                              <option key={grade.id} value={grade.id}>
-                                {grade.name} (الصف {grade.id})
-                              </option>
-                            ))}
-                        </select>
+                        />
                       </div>
 
                       {/* 3. Term Selection */}

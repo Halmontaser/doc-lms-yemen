@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  Filter, X, Calendar, GraduationCap, BookOpen, RotateCcw, Check
+  Filter, X, Calendar, BookOpen, RotateCcw, Check
 } from 'lucide-react';
 import { formatGrade, subjectCategories } from '../lib/subjectIcons';
 
@@ -10,19 +10,19 @@ export function shortGradeLabel(gNum: number): string {
 }
 
 interface FilterBarProps {
-  searchTerm: string;
+  searchTerm?: string;
   selectedTerm: string;
-  selectedStage: string;
-  selectedGrade: string;
+  selectedStage?: string;
+  selectedGrade?: string;
   selectedSubject: string;
   setSelectedTerm: (v: string) => void;
-  setSelectedStage: (v: string) => void;
-  setSelectedGrade: (v: string) => void;
+  setSelectedStage?: (v: string) => void;
+  setSelectedGrade?: (v: string) => void;
   setSelectedSubject: (v: string) => void;
-  availableGradesMap: Map<number, number>;
+  availableGradesMap?: Map<number, number>;
   availableSubjectsMap: Map<string, number>;
-  filteredCount: number;
-  totalCount: number;
+  filteredCount?: number;
+  totalCount?: number;
   userRole?: string;
   /** Optional academic-year selector, rendered above the term filter. */
   yearSelector?: React.ReactNode;
@@ -31,11 +31,12 @@ interface FilterBarProps {
 }
 
 export function FilterBar({
-  selectedTerm, selectedStage, selectedGrade, selectedSubject,
-  setSelectedTerm, setSelectedStage, setSelectedGrade, setSelectedSubject,
-  availableGradesMap, availableSubjectsMap,
-  filteredCount, totalCount, userRole, yearSelector, onClose, onReset
+  selectedTerm, selectedStage = 'all', selectedGrade = 'all', selectedSubject,
+  setSelectedTerm, setSelectedSubject,
+  availableSubjectsMap,
+  filteredCount = 0, userRole, yearSelector, onClose, onReset
 }: FilterBarProps) {
+
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4" dir="rtl">
       <motion.div
@@ -56,7 +57,7 @@ export function FilterBar({
             </div>
             <div>
               <h3 className="text-base sm:text-xl font-bold text-white">تصفية المناهج</h3>
-              <p className="text-slate-400 text-[10px] sm:text-xs">اختر الفصل، الصف، والمادة</p>
+              <p className="text-slate-400 text-[10px] sm:text-xs">اختر الفصل الدراسي والمادة</p>
             </div>
           </div>
           <button onClick={onClose} className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors text-slate-400 hover:text-white">
@@ -96,78 +97,6 @@ export function FilterBar({
             </div>
           </div>
 
-          {/* 2. Stage & Grade */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <h4 className="text-xs font-bold text-slate-300 flex items-center gap-2">
-                <GraduationCap className="w-4 h-4 text-sky-400" />
-                الصف والمرحلة
-              </h4>
-              {selectedGrade !== 'all' && (
-                <span className="text-[11px] font-bold text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded-full border border-sky-500/20">
-                  {formatGrade(parseInt(selectedGrade, 10))}
-                </span>
-              )}
-            </div>
-
-            {/* Stage tabs */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-slate-950/60 border border-white/5 rounded-2xl mb-3">
-              {[
-                { id: 'all', label: 'كافة المراحل' },
-                { id: 'primary', label: 'الابتدائية (1-6)' },
-                { id: 'middle', label: 'المتوسطة (7-9)' },
-                { id: 'high', label: 'الثانوية (10-12)' }
-              ].filter(s => userRole === 'teacher' || s.id !== 'all').map(s => (
-                <button
-                  key={s.id}
-                  onClick={() => { 
-                    setSelectedStage(s.id); 
-                    if (userRole === 'teacher' || s.id === 'all') {
-                      setSelectedGrade('all'); 
-                    } else if (s.id === 'primary') {
-                      setSelectedGrade('1');
-                    } else if (s.id === 'middle') {
-                      setSelectedGrade('7');
-                    } else if (s.id === 'high') {
-                      setSelectedGrade('10');
-                    }
-                  }}
-                  className={`min-h-[38px] py-1.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all text-center ${
-                    (selectedStage === s.id && (selectedGrade === 'all' || userRole !== 'teacher')) || (userRole === 'teacher' && selectedStage === s.id && selectedGrade === 'all')
-                      ? 'bg-sky-500 text-white shadow-md font-black'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800/60 active:bg-slate-700'
-                  }`}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Grade dropdown */}
-            <div className="mb-2">
-              <select
-                value={selectedGrade}
-                onChange={(e) => setSelectedGrade(e.target.value)}
-                className="w-full px-4 py-3 bg-slate-950/50 border border-slate-800/80 rounded-2xl text-slate-200 text-sm font-bold focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500 outline-none transition-all appearance-none"
-              >
-                {userRole === 'teacher' && <option value="all">الكل</option>}
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(gNum => {
-                  if (selectedStage === 'primary' && (gNum < 1 || gNum > 6)) return null;
-                  if (selectedStage === 'middle' && (gNum < 7 || gNum > 9)) return null;
-                  if (selectedStage === 'high' && (gNum < 10 || gNum > 12)) return null;
-
-                  const courseCount = availableGradesMap.get(gNum) || 0;
-                  const label = `${formatGrade(gNum)} ${courseCount > 0 ? `(${courseCount})` : ''}`;
-
-                  return (
-                    <option key={gNum} value={gNum} disabled={courseCount === 0}>
-                      {label}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-          </div>
 
           {/* 3. Subject */}
           <div>

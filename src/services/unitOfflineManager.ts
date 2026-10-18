@@ -10,6 +10,8 @@
 
 import { fetchLessonData, type CourseStructureData, type UnitStructureSummary } from './courseApi';
 import { generatePageImageUrl, generateHtmlCandidates, generateCloudflareClassroomUrl, generateClassroomUrl } from '../lib/utils';
+import { contentProtectionEnabled, requestDownloadLicense } from './contentProtectionService';
+import { unwrapContentKey, encryptAsset, decryptAsset, type EncryptedBlob } from '../lib/contentCrypto';
 
 export const OFFLINE_MEDIA_CACHE_NAME = 'lms-unit-media-cache-v1';
 const IDB_NAME = 'lms-offline-db';
@@ -164,6 +166,11 @@ export async function downloadUnit(
   const courseSlug = courseData.slug || courseData.id;
   const lessons = unit.lessons || [];
   const total = lessons.length;
+
+  // Encrypted, quota-limited, device-bound path (production protection mode).
+  if (contentProtectionEnabled()) {
+    return downloadUnitProtected(courseData, unit, onProgress);
+  }
 
   if (total === 0) {
     if (typeof localStorage !== 'undefined') {
@@ -355,4 +362,300 @@ export async function removeUnitOffline(courseSlug: string, unitCode: string): P
   if (typeof localStorage !== 'undefined') {
     localStorage.removeItem(getStorageKey(courseSlug, unitCode));
   }
+  await clearEncryptedUnit(courseSlug, unitCode);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// Encrypted, quota-limited, device-bound offline downloads (protection mode)
+// ────────────────────────────────────────────────────────────────────
+// At rest, ONLY ciphertext + a non-exportable device key are stored. The
+// plaintext content key is wrapped to the device's ECDH public key by the
+// server; the client can unwrap it only with the non-extractable private key
+// that never leaves IndexedDB (and is destroyed on site-data clear).
+// ══════════════════════════════════════════════════════════════════
+
+const ENC_DB = 'lms-offline-encrypted';
+const ENC_DB_VERSION = 1;
+const STORE_ASSETS = 'assets';
+const STORE_LICENSES = 'licenses';
+const STORE_KEYS = 'keys';
+
+function openEncryptedDb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(ENC_DB, ENC_DB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_ASSETS)) db.createObjectStore(STORE_ASSETS, { keyPath: 'url' });
+        if (!db.objectStoreNames.contains(STORE_LICENSES)) db.createObjectStore(STORE_LICENSES);
+        if (!db.objectStoreNames.contains(STORE_KEYS)) db.createObjectStore(STORE_KEYS);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+function encUnitKey(courseSlug: string, unitCode: string): string {
+  return `${courseSlug.toLowerCase()}_${unitCode.toLowerCase()}`;
+}
+
+async function saveEncryptedAsset(url: string, mime: string, blob: EncryptedBlob): Promise<void> {
+  const db = await openEncryptedDb();
+  if (!db) return;
+  try {
+    const tx = db.transaction(STORE_ASSETS, 'readwrite');
+    tx.objectStore(STORE_ASSETS).put({ url, mime, iv: blob.iv, data: blob.data });
+  } catch (_e) {}
+}
+
+async function getEncryptedAsset(url: string): Promise<{ mime: string; iv: string; data: string } | null> {
+  const db = await openEncryptedDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_ASSETS, 'readonly');
+      const req = tx.objectStore(STORE_ASSETS).get(url);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function saveOfflineContentKey(courseSlug: string, unitCode: string, key: CryptoKey): Promise<void> {
+  const db = await openEncryptedDb();
+  if (!db) return;
+  try {
+    const tx = db.transaction(STORE_KEYS, 'readwrite');
+    tx.objectStore(STORE_KEYS).put(key, encUnitKey(courseSlug, unitCode));
+  } catch (_e) {}
+}
+
+async function getOfflineContentKey(courseSlug: string, unitCode: string): Promise<CryptoKey | null> {
+  const db = await openEncryptedDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_KEYS, 'readonly');
+      const req = tx.objectStore(STORE_KEYS).get(encUnitKey(courseSlug, unitCode));
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function saveOfflineLicense(courseSlug: string, unitCode: string, license: any): Promise<void> {
+  const db = await openEncryptedDb();
+  if (!db) return;
+  try {
+    const tx = db.transaction(STORE_LICENSES, 'readwrite');
+    tx.objectStore(STORE_LICENSES).put(license, encUnitKey(courseSlug, unitCode));
+  } catch (_e) {}
+}
+
+async function getOfflineLicense(courseSlug: string, unitCode: string): Promise<any | null> {
+  const db = await openEncryptedDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_LICENSES, 'readonly');
+      const req = tx.objectStore(STORE_LICENSES).get(encUnitKey(courseSlug, unitCode));
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function clearEncryptedUnit(courseSlug: string, unitCode: string): Promise<void> {
+  const db = await openEncryptedDb();
+  if (!db) return;
+  const key = encUnitKey(courseSlug, unitCode);
+  try {
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction([STORE_LICENSES, STORE_KEYS], 'readwrite');
+      tx.objectStore(STORE_LICENSES).delete(key);
+      tx.objectStore(STORE_KEYS).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    });
+  } catch (_e) {}
+}
+
+/** Fetch raw bytes for an asset (direct, then same-origin proxy fallback). */
+async function fetchAssetBytes(url: string): Promise<ArrayBuffer | null> {
+  try {
+    const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
+    if (res.ok) return await res.arrayBuffer();
+  } catch (_e) {}
+  try {
+    const res = await fetch(`/api/proxy?url=${encodeURIComponent(url)}`);
+    if (res.ok) return await res.arrayBuffer();
+  } catch (_e) {}
+  return null;
+}
+
+async function encryptAndStore(url: string, mime: string, contentKey: CryptoKey): Promise<void> {
+  if (!url || isForeignResource(url)) return;
+  const bytes = await fetchAssetBytes(url);
+  if (!bytes) return;
+  try {
+    const enc = await encryptAsset(contentKey, bytes);
+    await saveEncryptedAsset(url, mime, enc);
+  } catch (_e) {}
+}
+
+async function downloadUnitProtected(
+  courseData: CourseStructureData,
+  unit: UnitStructureSummary,
+  onProgress?: (progress: UnitDownloadProgress) => void
+): Promise<void> {
+  const courseSlug = (courseData.slug || courseData.id).toLowerCase();
+  const lessons = unit.lessons || [];
+  const total = lessons.length;
+
+  onProgress?.({
+    unitCode: unit.unit_code,
+    totalLessons: total,
+    completedLessons: 0,
+    percent: 0,
+    status: 'downloading',
+  });
+
+  // 1. Server issues a device-bound license (enforces weekly quota server-side).
+  //    Throws QuotaExceededError when the weekly limit is reached.
+  const { license } = await requestDownloadLicense({
+    module_id: unit.id || null,
+    unit_code: unit.unit_code,
+    course_id: courseData.id || null,
+    academic_year: (courseData as any).academic_year ?? null,
+  });
+
+  // 2. Unwrap the content key with the non-extractable device private key.
+  const contentKey = await unwrapContentKey({
+    kid: license.content_key_kid,
+    epk: license.epk_jwk,
+    wrappedKey: license.wrapped_key,
+    wrapIv: license.wrap_iv,
+    wrapInfo: license.wrap_info,
+  });
+
+  await saveOfflineContentKey(courseSlug, unit.unit_code, contentKey);
+  await saveOfflineLicense(courseSlug, unit.unit_code, license);
+
+  const context = {
+    subject_code: courseData.subject_code,
+    subject_name: courseData.subject || courseData.title,
+    unit_code: unit.unit_code,
+    unit_name: unit.unit_name,
+    course_slug: courseSlug,
+    htmlfolder: courseData.metadata?.htmlfolder || courseData.subject_code || '',
+  };
+
+  let completed = 0;
+  for (const lesson of lessons) {
+    try {
+      const lessonData = await fetchLessonData(lesson.id, context);
+
+      const start = lessonData.start_page || lesson.start_page || 1;
+      const end = lessonData.end_page || lesson.end_page || start;
+      const sCode = courseData.subject_code || lessonData.subject_code;
+
+      // 3a. Encrypt textbook page images.
+      if (sCode && unit.unit_code && lesson.lesson_code) {
+        for (let p = start; p <= end; p++) {
+          const pageUrl = generatePageImageUrl(sCode, unit.unit_code, lesson.lesson_code, p);
+          await encryptAndStore(pageUrl, 'image/webp', contentKey);
+        }
+      }
+
+      // 3b. Encrypt the interactive HTML lesson.
+      if (lessonData.lesson_html || lesson.html_url) {
+        const candidates = generateHtmlCandidates({
+          ...lessonData,
+          ...context,
+          unit_code: unit.unit_code,
+          lesson_code: lesson.lesson_code,
+        });
+        if (candidates.length > 0) {
+          await encryptAndStore(candidates[0], 'text/html', contentKey);
+        }
+      }
+    } catch (err: any) {
+      console.warn(`[unitOfflineManager] Failed to offline-encrypt lesson ${lesson.lesson_code}:`, err);
+    }
+
+    completed++;
+    onProgress?.({
+      unitCode: unit.unit_code,
+      totalLessons: total,
+      completedLessons: completed,
+      percent: Math.round((completed / total) * 100),
+      status: completed === total ? 'completed' : 'downloading',
+    });
+  }
+
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(getStorageKey(courseSlug, unit.unit_code), 'true');
+  }
+
+  onProgress?.({
+    unitCode: unit.unit_code,
+    totalLessons: total,
+    completedLessons: total,
+    percent: 100,
+    status: 'completed',
+  });
+}
+
+// ── Offline playback helpers (decrypt-on-render, no plaintext on disk) ──
+export async function getOfflineContentKeyFor(courseSlug: string, unitCode: string): Promise<CryptoKey | null> {
+  return getOfflineContentKey(courseSlug, unitCode);
+}
+
+export async function getOfflineLicenseFor(courseSlug: string, unitCode: string): Promise<any | null> {
+  return getOfflineLicense(courseSlug, unitCode);
+}
+
+/** Decrypt a cached offline asset to an in-memory Blob URL (never persisted). */
+export async function decryptOfflineAssetToBlob(
+  courseSlug: string,
+  unitCode: string,
+  url: string
+): Promise<Blob | null> {
+  const key = await getOfflineContentKey(courseSlug, unitCode);
+  if (!key) return null;
+  const asset = await getEncryptedAsset(url);
+  if (!asset) return null;
+  try {
+    const buf = await decryptAsset(key, { iv: asset.iv, data: asset.data });
+    return new Blob([buf], { type: asset.mime || 'application/octet-stream' });
+  } catch {
+    return null;
+  }
+}
+
+/** List the asset URLs cached (encrypted) for a unit. */
+export async function getOfflineAssetUrls(courseSlug: string, unitCode: string): Promise<string[]> {
+  const db = await openEncryptedDb();
+  if (!db) return [];
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_ASSETS, 'readonly');
+      const req = tx.objectStore(STORE_ASSETS).getAll();
+      req.onsuccess = () => resolve((req.result || []).map((a: any) => a.url));
+      req.onerror = () => resolve([]);
+    } catch {
+      resolve([]);
+    }
+  });
 }

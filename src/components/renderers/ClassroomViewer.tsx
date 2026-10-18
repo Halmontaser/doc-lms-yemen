@@ -1,16 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Users, Loader2, Minimize2, Maximize2 } from 'lucide-react';
+import { MonitorPlay, Users, Loader2, Minimize2, Maximize2 } from 'lucide-react';
 import { generateCloudflareClassroomUrl, CLOUDFLARE_PAGES_BASE } from '../../lib/utils';
 import { supabase } from '../../lib/supabase';
 import { EmptyState } from './EmptyState';
+import { useContentToken } from '../../hooks/useContentToken';
 
-// ─── Classroom Viewer ─────────────────────────────────────────────
+// ─── OpenMAIC Lesson Simulator Viewer ─────────────────────────────
+// NOTE: This component is dedicated strictly to rendering OpenMAIC automated interactive
+// lesson simulations via Cloudflare Pages iframe. It is completely independent of:
+// 1) School Classes / Cohorts (CourseClass / ClassCoursesTab)
+// 2) Live Interactive Tutoring Rooms (ClassSession / /session/:token)
 export function ClassroomViewer({ data, customBuckets = {} }: { data: any; customBuckets?: Record<string, string> }) {
   const [selectedVersionIdx, setSelectedVersionIdx] = useState(0);
   const [mid, setMid] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const token = useContentToken(data?.subject_code || data?.course_slug || data?.course);
 
   useEffect(() => {
     let isMounted = true;
@@ -52,9 +58,9 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
   const activeItem = list[selectedVersionIdx] || list[0];
   const id = activeItem ? (typeof activeItem === 'string' ? activeItem : (activeItem?.classroom_id || activeItem?.id)) : mid;
   const pagesBase = customBuckets.classrooms || customBuckets.classroom || CLOUDFLARE_PAGES_BASE || 'https://courseviewer.lms-yemen.com';
-  const url = generateCloudflareClassroomUrl(activeItem || id, data, pagesBase);
+  const url = generateCloudflareClassroomUrl(activeItem || id, data, pagesBase, token || undefined);
 
-  if (!url) return <EmptyState icon={Users} message="لا توجد أنشطة فصل تفاعلية لهذا الدرس" color="text-slate-400" />;
+  if (!url) return <EmptyState icon={Users} message="لا توجد أنشطة قاعة OpenMAIC الذكية لهذا الدرس" color="text-slate-400" />;
 
   const toggleFullscreen = () => {
     if (!containerRef.current) return;
@@ -76,7 +82,7 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
       <div className="absolute top-4 right-4 z-30 bg-slate-900/90 px-4 py-2 rounded-2xl text-slate-200 font-bold text-sm border border-white/10 flex items-center gap-3 shadow-lg backdrop-blur-md">
         <div className="flex items-center gap-2">
           <Users size={16} className="text-emerald-400" />
-          <span>غرفة صفية افتراضية</span>
+          <span>قاعة OpenMAIC الذكية (محاكاة الدرس)</span>
         </div>
         {list.length > 1 && (
           <div className="flex items-center gap-1.5 border-r border-white/10 pr-3 mr-1">

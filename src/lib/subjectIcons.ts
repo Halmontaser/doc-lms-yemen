@@ -50,8 +50,13 @@ export function getSubjectMeta(subjectName: string = '', title: string = ''): Su
   if (text.includes('حديث')) return { id: 'islamic', name: 'الحديث الشريف', icon: Quote, gradient: 'from-emerald-600/90 via-green-800/90 to-slate-950/90', textColor: 'text-emerald-400', badgeBg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' };
   if (text.includes('قرآن')) return { id: 'islamic', name: 'القرآن الكريم', icon: Sparkles, gradient: 'from-amber-500/90 via-emerald-800/90 to-green-950/90', textColor: 'text-amber-300', badgeBg: 'bg-amber-500/15 border-amber-500/30 text-amber-300' };
   if (text.includes('نحو') || text.includes('صرف')) return { id: 'arabic', name: 'النحو والصرف', icon: FileText, gradient: 'from-orange-600/90 via-amber-800/90 to-slate-950/90', textColor: 'text-orange-400', badgeBg: 'bg-orange-500/15 border-orange-500/30 text-orange-300' };
+  if (text.includes('رياضيات') || text.includes('math')) {
+    if (text.includes('علمي')) return { id: 'math', name: 'الرياضيات (علمي)', icon: Calculator, gradient: 'from-blue-600/90 via-indigo-800/90 to-slate-950/90', textColor: 'text-blue-400', badgeBg: 'bg-blue-500/10 border-blue-500/20 text-blue-300' };
+    if (text.includes('أدبي') || text.includes('أدب')) return { id: 'math', name: 'الرياضيات (أدبي)', icon: Calculator, gradient: 'from-blue-600/90 via-indigo-800/90 to-slate-950/90', textColor: 'text-blue-400', badgeBg: 'bg-blue-500/10 border-blue-500/20 text-blue-300' };
+    return { id: 'math', name: 'الرياضيات', icon: Calculator, gradient: 'from-blue-600/90 via-indigo-800/90 to-slate-950/90', textColor: 'text-blue-400', badgeBg: 'bg-blue-500/10 border-blue-500/20 text-blue-300' };
+  }
   if (text.includes('أدب') || text.includes('بلاغة')) return { id: 'arabic', name: 'الأدب والبلاغة', icon: Feather, gradient: 'from-rose-600/90 via-pink-800/90 to-slate-950/90', textColor: 'text-pink-400', badgeBg: 'bg-pink-500/15 border-pink-500/30 text-pink-300' };
-  if (text.includes('رياضيات') || text.includes('math')) return { id: 'math', name: 'الرياضيات', icon: Calculator, gradient: 'from-blue-600/90 via-indigo-800/90 to-slate-950/90', textColor: 'text-blue-400', badgeBg: 'bg-blue-500/10 border-blue-500/20 text-blue-300' };
+  if (text.includes('إنجليز') || text.includes('english') || text.includes('eng')) return { id: 'english', name: 'اللغة الإنجليزية', icon: Globe, gradient: 'from-sky-600/90 via-blue-800/90 to-slate-950/90', textColor: 'text-sky-400', badgeBg: 'bg-sky-500/10 border-sky-500/20 text-sky-300' };
   if (text.includes('كيمياء') || text.includes('chem')) return { id: 'chem', name: 'الكيمياء', icon: FlaskConical, gradient: 'from-purple-600/90 via-pink-800/90 to-slate-950/90', textColor: 'text-purple-400', badgeBg: 'bg-purple-500/10 border-purple-500/20 text-purple-300' };
   if (text.includes('فيزياء') || text.includes('phy')) return { id: 'phy', name: 'الفيزياء', icon: Atom, gradient: 'from-cyan-600/90 via-blue-800/90 to-slate-950/90', textColor: 'text-cyan-400', badgeBg: 'bg-cyan-500/10 border-cyan-500/20 text-cyan-300' };
   if (text.includes('أحياء') || text.includes('أرض') || text.includes('bio')) return { id: 'bio', name: 'الأحياء والجيولوجيا', icon: Dna, gradient: 'from-emerald-600/90 via-teal-800/90 to-slate-950/90', textColor: 'text-emerald-400', badgeBg: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300' };
@@ -62,11 +67,10 @@ export function getSubjectMeta(subjectName: string = '', title: string = ''): Su
   if (text.includes('حاسوب') || text.includes('تقنية') || text.includes('برمج')) return { id: 'tech', name: 'الحاسوب والتقنية', icon: Gamepad2, gradient: 'from-violet-600/90 via-indigo-900/90 to-slate-950/90', textColor: 'text-violet-400', badgeBg: 'bg-violet-500/10 border-violet-500/20 text-violet-300' };
   return { id: 'other', name: 'مواد متنوعة', icon: Book, gradient: 'from-slate-700/90 via-slate-800/90 to-slate-950/90', textColor: 'text-slate-400', badgeBg: 'bg-slate-800 border-slate-700 text-slate-300' };
 }
+import { formatGradeLabel } from '../utils/gradeTaxonomy';
 
-export function formatGrade(grade?: number | null): string {
-  if (grade === null || grade === undefined) return 'عام';
-  const grades = ['', 'الصف 1 الابتدائي','الصف 2 الابتدائي','الصف 3 الابتدائي','الصف 4 الابتدائي','الصف 5 الابتدائي','الصف 6 الابتدائي','الصف 7 (الأول متوسط)','الصف 8 (الثاني متوسط)','الصف 9 (الثالث متوسط)','الصف 10 (الأول ثانوي)','الصف 11 (الثاني ثانوي)','الصف 12 (الثالث ثانوي)'];
-  return grades[grade] || `الصف ${grade}`;
+export function formatGrade(grade?: number | null, country = 'YE'): string {
+  return formatGradeLabel(grade, country, 'full');
 }
 
 export function formatTerm(part?: number | null) {
@@ -79,6 +83,7 @@ export function formatTerm(part?: number | null) {
 export const subjectCategories = [
   { id: 'all', name: 'جميع المواد', icon: Layers },
   { id: 'arabic', name: 'اللغة العربية', icon: BookOpen },
+  { id: 'english', name: 'اللغة الإنجليزية', icon: Globe },
   { id: 'math', name: 'الرياضيات', icon: Calculator },
   { id: 'science', name: 'العلوم العامة', icon: Flame },
   { id: 'chem', name: 'الكيمياء', icon: FlaskConical },
@@ -88,3 +93,49 @@ export const subjectCategories = [
   { id: 'social', name: 'الدراسات الاجتماعية', icon: Globe },
   { id: 'tech', name: 'الحاسوب والتقنية', icon: Gamepad2 }
 ];
+
+export function normalizeCourseTitleAndSubject(rawTitle: string = '', slug: string = ''): { title: string; subject: string } {
+  const s = (slug || '').toLowerCase().trim();
+  const t = (rawTitle || '').trim();
+
+  // 1. Math Scientific vs Literary differentiation (Grades 11 & 12)
+  if (s.startsWith('mathl11') || s.startsWith('mathl12')) {
+    return { title: 'الرياضيات (القسم الأدبي)', subject: 'الرياضيات (أدبي)' };
+  }
+  if (s.startsWith('math11') || s.startsWith('math12')) {
+    return { title: 'الرياضيات (القسم العلمي)', subject: 'الرياضيات (علمي)' };
+  }
+  if (s.startsWith('math') || t.includes('رياضيات') || t.toLowerCase().includes('math')) {
+    return { title: 'الرياضيات', subject: 'الرياضيات' };
+  }
+
+  // 2. Quran
+  if (s.startsWith('qrn10') || s.startsWith('qrn11') || s.startsWith('qrn12')) {
+    return { title: 'القرآن الكريم وعلومه', subject: 'القرآن الكريم وعلومه' };
+  }
+  if (s.startsWith('qrn') || t.includes('قرآن')) {
+    return { title: 'القرآن الكريم', subject: 'القرآن الكريم' };
+  }
+
+  // 3. English
+  if (s.startsWith('eng') || t.includes('إنجليز') || t.toLowerCase().includes('eng')) {
+    return { title: 'اللغة الإنجليزية', subject: 'اللغة الإنجليزية' };
+  }
+
+  // 4. Islamic Studies
+  if (s.startsWith('islm') || t.includes('إسلامية')) {
+    return { title: 'التربية الإسلامية', subject: 'التربية الإسلامية' };
+  }
+
+  // 5. Science
+  if (s.startsWith('sci') || t.includes('علوم')) {
+    return { title: 'العلوم', subject: 'العلوم' };
+  }
+
+  // 6. History
+  if (s.startsWith('hst') || t.includes('تاريخ')) {
+    return { title: 'تاريخ', subject: 'تاريخ' };
+  }
+
+  return { title: t || slug, subject: t || slug };
+}

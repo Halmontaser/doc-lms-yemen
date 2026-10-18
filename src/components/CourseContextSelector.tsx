@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { subjectCategories, formatGrade } from '../lib/subjectIcons';
 import { useAppContext } from '../context/AppContext';
+import { GradeGrid } from './common/GradeGrid';
 
 // ─── Types ────────────────────────────────────────────────────────
 
@@ -429,33 +430,17 @@ export function CourseContextSelector({
             {/* ── STEP 1: Grade ─────────────────────────────────────── */}
             {!loading && step === 'grade' && (
               <div className="space-y-3">
-                <div className="grid grid-cols-3 gap-2">
-                  {GRADES.map(g => {
-                    const available = availableGrades.includes(g);
-                    return (
-                      <button
-                        key={g}
-                        disabled={!available}
-                        onClick={() => available && handleGradeSelect(g.toString())}
-                        className={`min-h-[56px] p-3 rounded-2xl text-sm font-bold transition-all border flex flex-col items-center justify-center gap-0.5 ${
-                          available
-                            ? 'bg-slate-800/60 border-slate-700/60 text-slate-200 hover:bg-slate-700 hover:border-cyan-500/30 active:bg-cyan-500/10 active:text-cyan-300'
-                            : 'bg-slate-900/20 border-white/5 text-slate-600 cursor-not-allowed opacity-30'
-                        }`}
-                      >
-                        <GraduationCap className={`w-5 h-5 ${available ? 'text-sky-400' : 'text-slate-700'}`} />
-                        {formatGrade(g)}
-                      </button>
-                    );
-                  })}
-                </div>
-                <button
-                  onClick={() => handleGradeSelect('all')}
-                  className="w-full min-h-[48px] p-3 rounded-2xl text-sm font-bold bg-slate-800/40 border border-slate-700/50 text-slate-300 hover:bg-slate-700 transition-colors flex items-center justify-center gap-2"
-                >
-                  <Layers className="w-4 h-4 text-slate-400" />
-                  عرض جميع الصفوف
-                </button>
+                <GradeGrid
+                  value={selectedGrade === 'all' ? null : parseInt(selectedGrade, 10)}
+                  onChange={(g: number) => handleGradeSelect(g.toString())}
+                  country="YE"
+                  theme="dark"
+                  availableGrades={availableGrades}
+                  showAllOption={true}
+                  isAllSelected={selectedGrade === 'all'}
+                  onSelectAll={() => handleGradeSelect('all')}
+                  size="md"
+                />
               </div>
             )}
 

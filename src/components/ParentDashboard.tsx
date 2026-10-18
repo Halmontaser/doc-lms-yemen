@@ -14,7 +14,9 @@ import { LinkChildModal } from './Parent/LinkChildModal';
 import { RewardChildModal } from './Parent/RewardChildModal';
 import { SetChildGoalsModal } from './Parent/SetChildGoalsModal';
 import { formatGrade, getSubjectMeta } from '../lib/subjectIcons';
+import { GradeSelector } from './GradeSelector';
 import { schoolAdminService, SchoolAnnouncement } from '../services/schoolAdminService';
+
 
 interface Student {
   id: string;
@@ -1078,19 +1080,14 @@ https://lms-yemen.com/dashboard
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">الصف الدراسي *</label>
-                    <select
-                      value={newChild.grade}
-                      onChange={(e) => setNewChild({ ...newChild, grade: e.target.value })}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
-                    >
-                      <option value="7">الصف السابع (الأول إعدادي)</option>
-                      <option value="8">الصف الثامن (الثاني إعدادي)</option>
-                      <option value="9">الصف التاسع الأساسي (الشهادة الأساسية)</option>
-                      <option value="10">الصف العاشر (الأول ثانوي)</option>
-                      <option value="11">الصف الحادي عشر (الثاني ثانوي)</option>
-                      <option value="12">الصف الثاني عشر (الثالث ثانوي - الشهادة العامة)</option>
-                    </select>
+                    <GradeSelector
+                      label="الصف الدراسي"
+                      country="YE"
+                      theme="auto"
+                      value={newChild.grade ? parseInt(newChild.grade, 10) : 10}
+                      onChange={(val: number) => setNewChild({ ...newChild, grade: String(val) })}
+                      required
+                    />
                   </div>
                 </div>
 

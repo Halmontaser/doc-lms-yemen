@@ -29,3 +29,6 @@ expo-lms-yemen/
 
 # Local ad-hoc DB probe / debug scripts (not part of the app)
 /scratch/
+test-results/
+*.tmp
+

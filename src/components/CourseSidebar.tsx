@@ -73,17 +73,19 @@ export function CourseSidebar({
         </div>
 
 
-        {/* Units switcher (Fast Navigation) */}
+        {/* Units switcher (Fast Navigation Chips) */}
         {units.length > 1 && (
-          <div className="px-3 py-2 bg-slate-950/60 border-b border-white/5 shrink-0">
-            <div className="flex items-center justify-between mb-1.5 px-1">
-              <p className="text-[10px] font-bold text-slate-400 flex items-center gap-1">
-                <Layers className="w-3 h-3 text-[var(--color-ksa-gold)]" />
-                الوحدات:
+          <div className="px-3 py-2 bg-slate-950/70 border-b border-white/10 shrink-0">
+            <div className="flex items-center justify-between mb-1.5 px-0.5">
+              <p className="text-[10px] font-bold text-slate-400 flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-sky-400" />
+                <span>الوحدات الدراسية</span>
               </p>
-              <span className="text-[9px] text-slate-500 font-bold">{selectedUnitIdx + 1} من {units.length}</span>
+              <span className="text-[10px] text-slate-400 font-bold bg-white/5 px-2 py-0.5 rounded-md">
+                {selectedUnitIdx + 1} / {units.length}
+              </span>
             </div>
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 px-1">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
               {units.map((unit: any, uIdx: number) => {
                 const isCurrent = selectedUnitIdx === uIdx;
                 const isTeacherLocked = lockedUnits[unit.unit_name] || lockedUnits[unit.unit_code];
@@ -106,23 +108,24 @@ export function CourseSidebar({
                       }
                       if (!isCurrent) onSelectLesson(uIdx, 0);
                     }}
+                    aria-label={`الوحدة ${uIdx + 1}: ${unit.unit_name}`}
                     title={isGuestUnitLocked ? `${unit.unit_name} (مغلق للزوار)` : unit.unit_name}
-                    className={`min-w-[32px] h-[32px] rounded-lg text-xs font-black transition-all border flex items-center justify-center shrink-0 cursor-pointer ${
+                    className={`min-w-[36px] h-[36px] rounded-xl text-xs font-bold transition-all border flex items-center justify-center shrink-0 cursor-pointer active:scale-95 ${
                       isCurrent
-                        ? 'bg-gradient-to-br from-[var(--color-ksa-green)] to-emerald-600 border-[var(--color-ksa-green-light)] text-white shadow-md shadow-[var(--color-ksa-green)]/20'
+                        ? 'bg-gradient-to-r from-sky-500 to-blue-600 border-sky-400/40 text-white shadow-md shadow-sky-500/25'
                         : isGuestUnitLocked
-                        ? 'bg-slate-900/70 border-amber-500/30 text-amber-400 hover:border-amber-400/50'
+                        ? 'bg-slate-900/80 border-amber-500/30 text-amber-400 hover:border-amber-400/50'
                         : isUnitLocked && userRole === 'student'
-                        ? 'bg-slate-900/50 border-red-500/20 text-slate-600 opacity-50'
-                        : 'bg-slate-900 border-white/5 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                        ? 'bg-slate-900/50 border-rose-500/20 text-slate-600 opacity-50'
+                        : 'bg-slate-900/90 border-white/5 text-slate-300 hover:text-white hover:bg-slate-800 hover:border-white/15'
                     }`}
                   >
                     {isGuestUnitLocked ? (
                       <Lock className="w-3.5 h-3.5 text-amber-400" />
                     ) : isUnitLocked && userRole === 'student' ? (
-                      <Lock className="w-3.5 h-3.5 text-red-500/50" />
+                      <Lock className="w-3.5 h-3.5 text-rose-500/50" />
                     ) : (
-                      (uIdx + 1)
+                      <span>و{uIdx + 1}</span>
                     )}
                   </button>
                 );
@@ -211,20 +214,20 @@ export function CourseSidebar({
                           onSelectLesson(selectedUnitIdx, lIdx);
                           if (window.innerWidth < 1024) onClose();
                         }}
-                        className={`w-full text-right min-h-[48px] p-3 rounded-xl transition-all duration-200 flex items-center gap-3 border ${
+                        className={`w-full text-right min-h-[48px] px-3.5 py-2.5 rounded-xl transition-all duration-200 flex items-center gap-3 border ${
                           isTeacherLocked && userRole === 'student'
-                            ? 'opacity-40 cursor-not-allowed border-dashed border-red-500/30 bg-slate-900/30'
+                            ? 'opacity-40 cursor-not-allowed border-dashed border-rose-500/30 bg-slate-900/30'
                             : isGuestLessonLocked
-                            ? 'bg-amber-950/20 border-amber-500/30 text-slate-300 hover:bg-amber-950/40 hover:border-amber-500/50 cursor-pointer'
+                            ? 'bg-amber-950/20 border-amber-500/30 text-slate-300 hover:bg-amber-950/40 hover:border-amber-400/50 cursor-pointer'
                             : isPointLocked
-                            ? 'bg-amber-950/20 border-amber-500/30 text-slate-300 hover:bg-amber-950/40 hover:border-amber-500/50'
+                            ? 'bg-amber-950/20 border-amber-500/30 text-slate-300 hover:bg-amber-950/40 hover:border-amber-400/50'
                             : isSelected
-                            ? 'bg-gradient-to-r from-[var(--color-ksa-green)]/20 to-[var(--color-ksa-green)]/5 border-[var(--color-ksa-green)]/40 text-white shadow-[0_0_15px_rgba(0,143,69,0.1)]'
-                            : 'bg-slate-900/60 border-white/5 text-slate-300 hover:bg-slate-800 hover:border-white/10 hover:shadow-md cursor-pointer'
+                            ? 'bg-gradient-to-r from-sky-500/20 via-sky-600/10 to-transparent border-sky-400/50 text-white shadow-md shadow-sky-500/10 font-bold'
+                            : 'bg-slate-900/60 border-white/5 text-slate-300 hover:bg-slate-800/80 hover:border-white/10 hover:text-white cursor-pointer'
                         }`}
                       >
                         {isTeacherLocked && userRole === 'student' ? (
-                          <Lock className="w-4 h-4 text-red-500/70 shrink-0" />
+                          <Lock className="w-4 h-4 text-rose-500/70 shrink-0" />
                         ) : isGuestLessonLocked ? (
                           <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0 text-amber-400">
                             <Lock className="w-3.5 h-3.5" />
@@ -234,28 +237,26 @@ export function CourseSidebar({
                             <Lock className="w-3.5 h-3.5" />
                           </div>
                         ) : isDone ? (
-                          <CheckCircle2 className={`w-4 h-4 shrink-0 ${isSelected ? 'text-[var(--color-ksa-gold)]' : 'text-emerald-400'}`} />
+                          <CheckCircle2 className={`w-4 h-4 shrink-0 ${isSelected ? 'text-sky-400' : 'text-emerald-400'}`} />
                         ) : (
-                          <LessonIcon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-[var(--color-ksa-gold)]' : 'text-slate-500'}`} />
+                          <LessonIcon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-sky-400' : 'text-slate-500'}`} />
                         )}
-                        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-                          <span className={`text-xs sm:text-sm font-bold leading-snug line-clamp-1 truncate ${isDone && !isSelected ? 'text-slate-400' : ''}`}>
+                        <div className="flex-1 min-w-0">
+                          <span className={`text-xs sm:text-sm font-semibold leading-snug line-clamp-1 truncate block ${isDone && !isSelected ? 'text-slate-400' : ''}`}>
                             {lesson.lesson_name}
                           </span>
                         </div>
                         {isGuestLessonLocked ? (
-                          <span className="text-[10px] font-bold text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
+                          <span className="text-[10px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/25 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
                             <Lock className="w-2.5 h-2.5" />
                             تسجيل
                           </span>
                         ) : isPointLocked ? (
-                          <span className="text-[10px] font-black text-amber-400 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
+                          <span className="text-[10px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/25 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
                             <Gem className="w-3 h-3 text-cyan-400" />
                             25 نقطة
                           </span>
-                        ) : isDone && !isSelected && (
-                          <span className="text-[9px] font-black text-emerald-500/50 shrink-0">مكتمل</span>
-                        )}
+                        ) : null}
                       </button>
                     );
                   })}

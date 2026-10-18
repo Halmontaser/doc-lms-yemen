@@ -42,10 +42,8 @@ import {
   UserPlus
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useNavigate, useLocation, Routes, Route, Navigate } from 'react-router-dom';
+import { useNavigate, useLocation, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
-import { CourseList } from '../components/CourseList';
-import { CourseListV2 } from './CourseListV2';
 import { GamificationWidget } from '../components/GamificationWidget';
 import { GlobalLeaderboard } from '../components/GlobalLeaderboard';
 import { GamificationOverlay } from '../components/GamificationOverlay';
@@ -58,6 +56,9 @@ import { formatRelativeTime } from '../lib/utils';
 import { FeatureGuard, useFeature } from '../features';
 
 // Lazy loaded route modules for high performance & ultra-fast initial bundle
+const CourseList = lazy(() => import('../components/CourseList').then(m => ({ default: m.CourseList })));
+const CourseListV2 = lazy(() => import('./CourseListV2').then(m => ({ default: m.CourseListV2 })));
+const ClassroomViewer = lazy(() => import('../components/ActivityRenderers').then(m => ({ default: m.ClassroomViewer })));
 const SchoolManagement = lazy(() => import('../components/SchoolManagement').then(m => ({ default: m.SchoolManagement })));
 const SchoolSettings = lazy(() => import('../components/SchoolSettings').then(m => ({ default: m.SchoolSettings })));
 const DeepTutorPage = lazy(() => import('./DeepTutorPage').then(m => ({ default: m.DeepTutorPage })));
@@ -78,8 +79,7 @@ const Settings = lazy(() => import('../components/Settings').then(m => ({ defaul
 const TeacherDashboard = lazy(() => import('../components/TeacherDashboard').then(m => ({ default: m.TeacherDashboard })));
 const SchoolAdminDashboard = lazy(() => import('../components/SchoolAdmin/SchoolAdminDashboard').then(m => ({ default: m.SchoolAdminDashboard })));
 const SuperAdminDashboard = lazy(() => import('../components/SuperAdmin/SuperAdminDashboard').then(m => ({ default: m.SuperAdminDashboard })));
-import { ClassroomViewer } from '../components/ActivityRenderers';
-import { useParams } from 'react-router-dom';
+const TeachersList = lazy(() => import('../components/TeachersDirectory/TeachersList').then(m => ({ default: m.TeachersList })));
 import { GuestLockModal } from '../components/Subscription/GuestLockModal';
 import { GuestLockedFeatureTeaser } from '../components/Subscription/GuestLockedFeatureTeaser';
 
@@ -193,6 +193,7 @@ export const Dashboard: React.FC = () => {
     if (path.startsWith('/demo')) return 'demo';
     if (path.startsWith('/simulators')) return 'simulators';
     if (path.startsWith('/teacher-dashboard')) return 'teacher-dashboard';
+    if (path.startsWith('/teachers')) return 'teachers';
     return isSuperAdmin ? 'super-admin' : activeRole === 'school_admin' ? 'school-admin' : activeRole === 'teacher' ? 'teacher-dashboard' : isParentOrAdmin ? 'dashboard' : 'courses-v2';
   };
 
@@ -205,10 +206,9 @@ export const Dashboard: React.FC = () => {
   const { isEnabled: isStudyPartyEnabled } = useFeature('study-party');
   const { isEnabled: isSocialHubEnabled } = useFeature('social-hub');
 
-  // Immersive mode for courses and dedicated teacher portal (all-in-one executive cockpit)
+  // Immersive mode for courses (when course viewer is active) and deeptutor
   const pathParts = location.pathname.split('/').filter(Boolean);
-  const isTeacherPortal = activeTab === 'teacher-dashboard' || location.pathname.startsWith('/teacher-dashboard');
-  const isLearningMode = ((activeTab === 'courses' || activeTab === 'my-courses' || activeTab === 'courses-v2') && pathParts.length > 1) || activeTab === 'deeptutor' || isTeacherPortal;
+  const isLearningMode = ((activeTab === 'courses' || activeTab === 'my-courses' || activeTab === 'courses-v2') && pathParts.length > 1) || activeTab === 'deeptutor';
 
   const [dashboardStats, setDashboardStats] = useState({ courses: 0, members: 0, progress: 0, enrolledCourses: 0, completedLessons: 0 });
   const [recentCourses, setRecentCourses] = useState<any[]>([]);
@@ -338,7 +338,7 @@ export const Dashboard: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex selection:bg-emerald-500/30 selection:text-emerald-200" dir="rtl">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex selection:bg-emerald-500/30 selection:text-emerald-800 dark:selection:text-emerald-200 transition-colors duration-200" dir="rtl">
       {/* Mobile Menu Overlay */}
       {isMobileMenuOpen && (
         <div 
@@ -350,16 +350,16 @@ export const Dashboard: React.FC = () => {
       {/* Sidebar */}
       {!isLearningMode && (
         <aside className={cn(
-          "fixed inset-y-0 right-0 z-50 w-64 bg-slate-950 border-l border-slate-900 flex flex-col transform transition-transform duration-300 ease-in-out md:relative md:translate-x-0",
+          "fixed inset-y-0 right-0 z-50 w-64 bg-white dark:bg-slate-950 border-l border-slate-200 dark:border-slate-900 flex flex-col transform transition-transform duration-300 ease-in-out md:relative md:translate-x-0 shadow-sm md:shadow-none",
           isMobileMenuOpen ? "translate-x-0" : "translate-x-full"
         )}>
-        <div className="p-6 border-b border-slate-900 flex items-center justify-between">
+        <div className="p-6 border-b border-slate-100 dark:border-slate-900 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img src="/logo.svg" alt="Logo" className="w-9 h-9 object-contain filter drop-shadow-[0_0_12px_rgba(14,165,233,0.35)]" />
-            <span className="font-black text-[13px] text-white leading-tight">المدرسة الرقمية الذكية</span>
+            <span className="font-black text-[13px] text-slate-900 dark:text-white leading-tight">المدرسة الرقمية الذكية</span>
           </div>
           <button 
-            className="md:hidden text-slate-400 hover:bg-white/5 hover:text-white p-2 rounded-lg transition-colors"
+            className="md:hidden text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white p-2 rounded-lg transition-colors cursor-pointer"
             onClick={() => setIsMobileMenuOpen(false)}
           >
             <X className="w-5 h-5" />
@@ -511,6 +511,12 @@ export const Dashboard: React.FC = () => {
                   handleTabChange('progress');
                 }}
               />
+              <SidebarItem 
+                icon={GraduationCap} 
+                label="دليل المعلمين" 
+                active={activeTab === 'teachers'} 
+                onClick={() => handleTabChange('teachers')} 
+              />
               {isStudyPartyEnabled && (
                 <SidebarItem 
                   icon={Users} 
@@ -552,7 +558,7 @@ export const Dashboard: React.FC = () => {
               <SidebarItem 
                 icon={ClipboardCheck} 
                 label="لوحة المعلم" 
-                active={activeTab === 'teacher-dashboard' && (!location.search || location.search.includes('tab=overview'))} 
+                active={activeTab === 'teacher-dashboard' && (!location.search || location.search.includes('tab=overview') || location.search.includes('tab=dashboard'))} 
                 onClick={() => {
                   navigate('/teacher-dashboard?tab=overview');
                   setIsMobileMenuOpen(false);
@@ -579,7 +585,7 @@ export const Dashboard: React.FC = () => {
               <SidebarItem 
                 icon={Sparkles} 
                 label="استوديو الاختبارات" 
-                active={activeTab === 'teacher-dashboard' && location.search.includes('tab=quiz-studio')} 
+                active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=quiz-studio') || location.search.includes('tab=exams'))} 
                 onClick={() => {
                   navigate('/teacher-dashboard?tab=quiz-studio');
                   setIsMobileMenuOpen(false);
@@ -588,7 +594,7 @@ export const Dashboard: React.FC = () => {
               <SidebarItem 
                 icon={FileText} 
                 label="دفتر التحضير" 
-                active={activeTab === 'teacher-dashboard' && location.search.includes('tab=lesson-planner')} 
+                active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=lesson-planner') || location.search.includes('tab=preparation'))} 
                 onClick={() => {
                   navigate('/teacher-dashboard?tab=lesson-planner');
                   setIsMobileMenuOpen(false);
@@ -606,7 +612,7 @@ export const Dashboard: React.FC = () => {
               <SidebarItem 
                 icon={User} 
                 label="ملفي التعريفي والموارد" 
-                active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=public-profile') || location.search.includes('tab=resources'))} 
+                active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=public-profile') || location.search.includes('tab=profile') || location.search.includes('tab=resources'))} 
                 onClick={() => {
                   navigate('/teacher-dashboard?tab=public-profile');
                   setIsMobileMenuOpen(false);
@@ -626,6 +632,12 @@ export const Dashboard: React.FC = () => {
                 label="المناهج الدراسية V2" 
                 active={activeTab === 'courses-v2'} 
                 onClick={() => handleTabChange('courses-v2')}
+              />
+              <SidebarItem 
+                icon={GraduationCap} 
+                label="دليل المعلمين" 
+                active={activeTab === 'teachers'} 
+                onClick={() => handleTabChange('teachers')}
               />
               <SidebarItem 
                 icon={Zap} 
@@ -741,10 +753,10 @@ export const Dashboard: React.FC = () => {
           </div>
         )}
 
-        <div className="p-4 border-t border-slate-900">
+        <div className="p-4 border-t border-slate-100 dark:border-slate-900">
           <button 
             onClick={handleSignOut}
-            className="flex items-center gap-3 w-full p-3 text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-xl transition-all duration-200 font-bold"
+            className="flex items-center gap-3 w-full p-3 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-xl transition-all duration-200 font-bold cursor-pointer"
           >
             <LogOut className="w-5 h-5" />
             <span>{isGuest ? 'الخروج من وضع الزائر' : 'تسجيل الخروج'}</span>
@@ -756,16 +768,16 @@ export const Dashboard: React.FC = () => {
       {/* Main Content */}
       <main className={cn("w-full flex-1", isLearningMode ? "h-screen overflow-hidden p-0 m-0" : "overflow-y-auto")}>
         {!isLearningMode && (
-          <header className="bg-slate-900/90 backdrop-blur-xl border-b border-white/10 p-4 md:p-5 flex items-center justify-between sticky top-0 z-30 shadow-2xl transition-all duration-300">
+          <header className="bg-white/95 dark:bg-slate-900/90 backdrop-blur-xl border-b border-slate-200 dark:border-white/10 p-4 md:p-5 flex items-center justify-between sticky top-0 z-30 shadow-xs dark:shadow-2xl transition-all duration-300">
           <div className="flex items-center gap-3">
             <button 
-              className="md:hidden p-2 text-slate-300 hover:text-white hover:bg-white/10 rounded-xl transition-colors"
+              className="md:hidden p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl transition-colors cursor-pointer"
               onClick={() => setIsMobileMenuOpen(true)}
             >
               <Menu className="w-6 h-6" />
             </button>
             {/* Title — right side */}
-            <h2 className="text-base sm:text-lg md:text-2xl font-black text-white truncate max-w-[220px] sm:max-w-xs md:max-w-none tracking-tight flex items-center gap-2">
+            <h2 className="text-base sm:text-lg md:text-2xl font-black text-slate-900 dark:text-white truncate max-w-[220px] sm:max-w-xs md:max-w-none tracking-tight flex items-center gap-2">
               {activeTab === 'super-admin' ? 'مركز القيادة والتحكم الوطني 👑' :
                activeTab === 'school-admin' ? 'لوحة إدارة المدرسة المتكاملة 🏫' :
                activeTab === 'dashboard' ? `مرحباً بك، ${getGreetingFirstName(profile?.full_name)}!` : 
@@ -776,8 +788,9 @@ export const Dashboard: React.FC = () => {
                activeTab === 'progress' ? 'التقدم الدراسي' :
                activeTab === 'study-party' ? 'جلسة المذاكرة والتحدي المشترك' :
                activeTab === 'teacher-dashboard' ? 'بوابة المعلم الذكية 🎓' :
+               activeTab === 'teachers' ? 'دليل المعلمين المتميزين 🇾🇪' :
                activeTab === 'schools' ? 'إدارة المدارس' : 'لوحة التحكم'}
-              <span className="hidden sm:inline-block text-[9px] font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-mono">
+              <span className="hidden sm:inline-block text-[9px] font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-mono">
                 SMART LMS
               </span>
             </h2>
@@ -789,32 +802,33 @@ export const Dashboard: React.FC = () => {
             <div className="relative hidden md:block">
               <button 
                 onClick={() => setIsTenantMenuOpen(!isTenantMenuOpen)}
-                className="flex items-center gap-2 text-right group"
+                className="flex items-center gap-2 text-right group cursor-pointer"
               >
                 <div className="flex items-center gap-1.5">
-                  <div className="flex items-center gap-1.5 bg-white/30 backdrop-blur-md px-2.5 py-1.5 rounded-xl border border-white/20 shadow-sm text-[#000080] text-xs md:text-sm font-bold">
-                    <School className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                  <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-white/15 backdrop-blur-md px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/20 shadow-xs text-slate-800 dark:text-slate-200 text-xs md:text-sm font-bold">
+                    <School className="w-3.5 h-3.5 md:w-4 md:h-4 text-sky-600 dark:text-sky-400" />
                     <span className="truncate max-w-[80px] sm:max-w-[120px]">{activeTenant?.name || 'لم يتم اختيار مدرسة'}</span>
                   </div>
-                  <span className="hidden sm:inline-flex items-center justify-center px-2.5 py-1.5 bg-[#000080] text-white rounded-xl text-[10px] md:text-xs font-black uppercase tracking-wider shadow-md shadow-[#000080]/20 border border-[#000080]/50">
+                  <span className="hidden sm:inline-flex items-center justify-center px-2.5 py-1.5 bg-sky-600 dark:bg-[#000080] text-white rounded-xl text-[10px] md:text-xs font-black uppercase tracking-wider shadow-sm border border-sky-500/50 dark:border-[#000080]/50">
                     {activeRole === 'super_admin' ? 'مدير عام' : activeRole === 'school_admin' ? 'مدير مدرسة' : activeRole === 'teacher' ? 'معلم' : activeRole === 'student' ? 'طالب' : activeRole === 'parent' ? 'ولي أمر' : 'زائر'}
                   </span>
-                  <ChevronDown className={cn("w-3.5 h-3.5 md:w-4 md:h-4 text-[#000080] transition-transform", isTenantMenuOpen && "rotate-180")} />
+                  <ChevronDown className={cn("w-3.5 h-3.5 md:w-4 md:h-4 text-slate-600 dark:text-slate-300 transition-transform", isTenantMenuOpen && "rotate-180")} />
                 </div>
               </button>
 
               <AnimatePresence>
                 {isTenantMenuOpen && (
                   <>
-                    <div className="fixed inset-0 z-10" onClick={() => setIsTenantMenuOpen(false)} />
+                    <div className="fixed inset-0 z-40" onClick={() => setIsTenantMenuOpen(false)} />
                     <motion.div
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 10 }}
-                      className="absolute left-0 mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl z-20 overflow-hidden"
+                      onClick={(e) => e.stopPropagation()}
+                      className="absolute left-0 mt-2 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 overflow-hidden"
                     >
-                      <div className="p-3 border-b border-slate-100">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-3">تبديل المدرسة</span>
+                      <div className="p-3 border-b border-slate-100 dark:border-slate-800">
+                        <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest px-3">تبديل المدرسة</span>
                       </div>
                       <div className="p-2 space-y-1">
                         {memberships.map((membership) => (
@@ -825,8 +839,8 @@ export const Dashboard: React.FC = () => {
                               setIsTenantMenuOpen(false);
                             }}
                             className={cn(
-                              "w-full text-left p-3 rounded-xl transition-all flex items-center justify-between group",
-                              activeTenant?.id === membership.tenant_id ? "bg-sky-50 text-sky-600" : "hover:bg-slate-50 text-slate-700"
+                              "w-full text-left p-3 rounded-xl transition-all flex items-center justify-between group cursor-pointer",
+                              activeTenant?.id === membership.tenant_id ? "bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 font-bold" : "hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-200"
                             )}
                           >
                             <div>
@@ -858,20 +872,20 @@ export const Dashboard: React.FC = () => {
             {/* App Download Page Link */}
             <button
               onClick={() => navigate('/download')}
-              className="hidden sm:flex px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500/20 to-indigo-500/20 hover:from-sky-500/30 hover:to-indigo-500/30 border border-sky-400/30 text-sky-300 hover:text-white items-center gap-1.5 transition-all duration-300 shadow-sm text-xs font-bold"
+              className="hidden sm:flex px-2.5 sm:px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-gradient-to-r dark:from-sky-500/20 dark:to-indigo-500/20 hover:bg-sky-100 dark:hover:from-sky-500/30 dark:hover:to-indigo-500/30 border border-sky-200 dark:border-sky-400/30 text-sky-700 dark:text-sky-300 hover:text-sky-900 dark:hover:text-white items-center gap-1.5 transition-all duration-300 shadow-xs text-xs font-bold cursor-pointer"
               title="تحميل تطبيق الهاتف (iOS & Android)"
             >
-              <Smartphone className="w-3.5 h-3.5 text-sky-400" />
+              <Smartphone className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
               <span>تحميل التطبيق</span>
             </button>
 
             {/* Theme Mode Toggle Button (Dark / Normal) */}
             <button
               onClick={toggleTheme}
-              className="hidden sm:flex w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-amber-300 hover:text-white items-center justify-center transition-all duration-300 shadow-sm"
+              className="hidden sm:flex w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-amber-300 hover:text-slate-900 dark:hover:text-white items-center justify-center transition-all duration-300 shadow-xs cursor-pointer"
               title={themeMode === 'dark' ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي الفاخر'}
             >
-              {themeMode === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-cyan-400" />}
+              {themeMode === 'dark' ? <Sun className="w-4 h-4 text-amber-500 dark:text-amber-400" /> : <Moon className="w-4 h-4 text-sky-600 dark:text-cyan-400" />}
             </button>
 
             {/* Notification */}
@@ -907,6 +921,7 @@ export const Dashboard: React.FC = () => {
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 10, scale: 0.96 }}
                       transition={{ duration: 0.15 }}
+                      onClick={(e) => e.stopPropagation()}
                       className="absolute left-0 mt-2.5 w-72 bg-slate-900/95 backdrop-blur-2xl border border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden text-right"
                     >
                       {/* User Info Header */}
@@ -1230,6 +1245,7 @@ export const Dashboard: React.FC = () => {
               <Route path="/school-settings" element={<SchoolSettings />} />
               <Route path="/courses/*" element={<CourseList />} />
               <Route path="/courses-v2/*" element={<CourseListV2 />} />
+              <Route path="/teachers" element={<TeachersList />} />
               <Route path="/deeptutor/*" element={isGuest ? <GuestLockedFeatureTeaser feature="deeptutor" /> : <DeepTutorPage />} />
               <Route path="/my-courses/*" element={<CourseList onlyEnrolled />} />
               <Route path="/simulators" element={<SimulatorLab />} />
@@ -1382,7 +1398,7 @@ export const Dashboard: React.FC = () => {
               <BottomNavItem 
                 icon={Sparkles} 
                 label="الاختبارات" 
-                active={activeTab === 'teacher-dashboard' && location.search.includes('tab=quiz-studio')} 
+                active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=quiz-studio') || location.search.includes('tab=exams'))} 
                 onClick={() => navigate('/teacher-dashboard?tab=quiz-studio')}
               />
             ) : (
@@ -1465,12 +1481,12 @@ const SidebarItem = ({
     className={cn(
       "flex items-center justify-between w-full p-3 rounded-xl font-bold transition-all duration-200 relative overflow-hidden cursor-pointer",
       active 
-        ? "bg-gradient-to-r from-sky-500/15 to-indigo-500/15 text-sky-400 border-r-4 border-sky-500 shadow-md shadow-sky-500/5" 
-        : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
+        ? "bg-sky-50 dark:bg-gradient-to-r dark:from-sky-500/15 dark:to-indigo-500/15 text-sky-700 dark:text-sky-400 border-r-4 border-sky-600 dark:border-sky-500 shadow-xs dark:shadow-md dark:shadow-sky-500/5 font-black" 
+        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5"
     )}
   >
     <div className="flex items-center gap-3 min-w-0">
-      <Icon className={cn("w-5 h-5 shrink-0 transition-transform duration-200", active ? "scale-110 text-sky-400" : "text-slate-400")} />
+      <Icon className={cn("w-5 h-5 shrink-0 transition-transform duration-200", active ? "scale-110 text-sky-600 dark:text-sky-400" : "text-slate-500 dark:text-slate-400")} />
       <span className="text-sm truncate">{label}</span>
     </div>
     {lockBadge && (

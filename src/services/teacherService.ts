@@ -2,6 +2,8 @@ import { supabase } from '../lib/supabase';
 
 export interface TeacherProfile {
   id: string;
+  user_id?: string;
+  email?: string;
   full_name?: string;
   avatar_url?: string;
   specialization: string;
@@ -16,12 +18,33 @@ export interface TeacherProfile {
   reputation_points: number;
   badge_tier: 'novice' | 'verified' | 'master' | 'pioneer';
   is_verified: boolean;
+  verification_status?: 'verified' | 'pending' | 'unverified';
+  verified_at?: string;
+  accreditation_number?: string;
   slug: string;
+  is_public?: boolean;
   followers_count?: number;
   quizzes_count?: number;
   sessions_count?: number;
   rating?: number;
   reviews_count?: number;
+  cover_url?: string;
+  cover_theme?: 'ocean' | 'midnight' | 'emerald' | 'sunset' | 'royal';
+  intro_video_url?: string;
+  intro_video_title?: string;
+  telegram_channel?: string;
+  youtube_channel?: string;
+  facebook_page?: string;
+}
+
+export interface TeacherFilterOptions {
+  search?: string;
+  specialization?: string;
+  governorate?: string;
+  stage_tier?: 'secondary' | 'middle' | 'primary' | 'all';
+  sortBy?: 'followers' | 'rating' | 'recent' | 'reputation';
+  onlyFollowedByStudentId?: string;
+  verifiedOnly?: boolean;
 }
 
 export interface CustomFlashcard {
@@ -177,9 +200,11 @@ export interface TeacherReview {
   teacher_id: string;
   student_id: string;
   student_name?: string;
+  student_avatar?: string;
   rating: number;
   review_text: string;
   created_at: string;
+  updated_at?: string;
 }
 
 export interface StudentBatch {
@@ -269,6 +294,93 @@ export interface ClassSession {
   created_at?: string;
 }
 
+// ── Teacher Tutoring Store & Bookings Interfaces ────────────────────────────────
+export interface TeacherTutoringOffering {
+  id: string;
+  teacher_id: string;
+  title: string;
+  description: string;
+  session_type: 'one_on_one' | 'small_group' | 'exam_workshop';
+  offering_type?: 'one_on_one' | 'small_group' | 'exam_workshop';
+  subject: string;
+  grade?: string;
+  duration_minutes: number;
+  price_yer: number;
+  price_points: number;
+  max_students: number;
+  features: string[];
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface TeacherAvailabilitySlot {
+  id: string;
+  teacher_id: string;
+  day_of_week: 'saturday' | 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday';
+  start_time: string;
+  end_time: string;
+  slot_type?: 'any' | 'one_on_one' | 'small_group';
+  slot_label?: string;
+  is_active: boolean;
+  created_at?: string;
+}
+
+export interface TeacherBookingOrder {
+  id: string;
+  order_code: string;
+  teacher_id: string;
+  student_id: string;
+  student_name: string;
+  student_phone: string;
+  student_avatar?: string;
+  offering_id?: string;
+  offering_title: string;
+  session_type: 'one_on_one' | 'small_group' | 'exam_workshop';
+  offering_type?: 'one_on_one' | 'small_group' | 'exam_workshop';
+  subject: string;
+  grade?: string;
+  topic_description?: string;
+  booking_date: string;
+  booking_time: string;
+  duration_minutes: number;
+  number_of_students: number;
+  pricing_type: 'yer' | 'points' | 'free';
+  amount_yer: number;
+  amount_points: number;
+  status: 'pending' | 'confirmed' | 'rescheduled' | 'completed' | 'cancelled' | 'declined';
+  payment_status: 'unpaid' | 'points_deducted' | 'cash_arranged' | 'hawala_pending' | 'paid';
+  payment_method?: string;
+  meeting_link?: string;
+  session_room_url?: string;
+  teacher_notes?: string;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface CreateBookingOrderPayload {
+  teacher_id: string;
+  student_id: string;
+  student_name: string;
+  student_phone: string;
+  student_avatar?: string;
+  offering_id?: string;
+  offering_title: string;
+  session_type?: 'one_on_one' | 'small_group' | 'exam_workshop';
+  offering_type?: 'one_on_one' | 'small_group' | 'exam_workshop';
+  subject?: string;
+  grade?: string;
+  topic_description?: string;
+  booking_date: string;
+  booking_time: string;
+  duration_minutes?: number;
+  number_of_students?: number;
+  pricing_type: 'yer' | 'points' | 'free';
+  amount_yer?: number;
+  amount_points?: number;
+  payment_method?: string;
+}
+
 // Fallback in-memory / localStorage storage key
 const STORAGE_PREFIX = 'lms_teacher_';
 const memoryStore = new Map<string, string>();
@@ -299,7 +411,349 @@ function setLocal<T>(key: string, val: T): void {
   }
 }
 
+export const DEFAULT_CERTIFIED_TEACHERS: TeacherProfile[] = [
+  {
+    id: 't_phy_01',
+    full_name: 'أ. سامي الشرجبي',
+    specialization: 'الفيزياء والمعمل الافتراضي',
+    grades_taught: ['10', '11', '12'],
+    stage_tier: 'secondary',
+    assigned_course_ids: ['phy10p1', 'phy10p2', 'phy11p1', 'phy11p2', 'phy12p1', 'phy12p2'],
+    bio: 'معلم خبير في إعداد نماذج الاختبارات الوزارية المؤتمتة وشرح التجارب التفاعلية والمعمل الافتراضي.',
+    governorate: 'تعز',
+    school_name: 'ثانوية المتفوقين',
+    school_slug: 'al-motafawqeen',
+    whatsapp_number: '+967733445566',
+    reputation_points: 480,
+    badge_tier: 'pioneer',
+    is_verified: true,
+    slug: 'sami-alsharjabi',
+    followers_count: 85,
+    quizzes_count: 14,
+    sessions_count: 12,
+    rating: 5.0,
+    reviews_count: 36
+  },
+  {
+    id: 't_math_02',
+    full_name: 'أ. طه الحكيمي',
+    specialization: 'الرياضيات والجبر والهندسة',
+    grades_taught: ['10', '11', '12'],
+    stage_tier: 'secondary',
+    assigned_course_ids: ['math10p1', 'math10p2', 'math11p1', 'math11p2', 'math12p1', 'math12p2'],
+    bio: 'مدرس أول في الرياضيات والتفاضل والتكامل، خبير في تبسيط المسائل الرياضية وطرق الحل السريعة.',
+    governorate: 'صنعاء',
+    school_name: 'مدارس الرواد النموذجية',
+    school_slug: 'al-rowad',
+    whatsapp_number: '+967771122334',
+    reputation_points: 430,
+    badge_tier: 'master',
+    is_verified: true,
+    slug: 'taha-alhakimi',
+    followers_count: 64,
+    quizzes_count: 11,
+    sessions_count: 9,
+    rating: 4.9,
+    reviews_count: 28
+  },
+  {
+    id: 't_chm_03',
+    full_name: 'أ. بشرى المخلافي',
+    specialization: 'الكيمياء العامة والعضوية',
+    grades_taught: ['10', '11', '12'],
+    stage_tier: 'secondary',
+    assigned_course_ids: ['chm10p1', 'chm10p2', 'chm11p1', 'chm11p2', 'chm12p1', 'chm12p2'],
+    bio: 'معلمة متميزة في مادة الكيمياء مع التركيز على الكيمياء العضوية ومعادلات الأكسدة والاختزال.',
+    governorate: 'صنعاء',
+    school_name: 'مدارس الأمل الحديثة',
+    school_slug: 'al-amal',
+    whatsapp_number: '+967711998877',
+    reputation_points: 390,
+    badge_tier: 'master',
+    is_verified: true,
+    slug: 'bushra-almekhlafi',
+    followers_count: 52,
+    quizzes_count: 9,
+    sessions_count: 8,
+    rating: 4.9,
+    reviews_count: 22
+  },
+  {
+    id: 't_ara_04',
+    full_name: 'أ. ناصر الوصابي',
+    specialization: 'اللغة العربية والنحو والصرف',
+    grades_taught: ['9', '10', '11', '12'],
+    stage_tier: 'all',
+    assigned_course_ids: ['nhw10p1', 'nhw10p2', 'nhw11p1', 'nhw11p2', 'nhw12p1', 'nhw12p2', 'ar9p1'],
+    bio: 'أستاذ الأدب العربي والنحو والصرف والبلاغة، ميسر قواعد الإعراب لطلاب الشهادة الأساسية والثانوية العامة.',
+    governorate: 'إب',
+    school_name: 'مجمع النهضة التعليمي',
+    school_slug: 'al-nahda',
+    whatsapp_number: '+967772345678',
+    reputation_points: 360,
+    badge_tier: 'verified',
+    is_verified: true,
+    slug: 'nasser-alwesabi',
+    followers_count: 48,
+    quizzes_count: 8,
+    sessions_count: 6,
+    rating: 4.8,
+    reviews_count: 19
+  },
+  {
+    id: 't_eng_05',
+    full_name: 'أ. خديجة باوزير',
+    specialization: 'اللغة الإنجليزية (منهج Crescent)',
+    grades_taught: ['9', '10', '11', '12'],
+    stage_tier: 'all',
+    assigned_course_ids: ['eng10p1', 'eng10p2', 'eng11p1', 'eng11p2', 'eng12p1', 'eng12p2', 'eng9p1'],
+    bio: 'خبرة طويلة في تدريس سلسلة Crescent English للمرحلتين الأساسية والثانوية مع بنوك أسئلة تفاعلية.',
+    governorate: 'حضرموت',
+    school_name: 'مدارس المكلا الأهلية',
+    school_slug: 'al-mukalla',
+    whatsapp_number: '+967701234567',
+    reputation_points: 350,
+    badge_tier: 'verified',
+    is_verified: true,
+    slug: 'khadija-bawazeer',
+    followers_count: 44,
+    quizzes_count: 7,
+    sessions_count: 6,
+    rating: 4.8,
+    reviews_count: 16
+  },
+  {
+    id: 't_bio_06',
+    full_name: 'أ. عصام العديني',
+    specialization: 'الأحياء والعلوم الطبيعية',
+    grades_taught: ['9', '10', '11', '12'],
+    stage_tier: 'all',
+    assigned_course_ids: ['bio10p1', 'bio10p2', 'bio11p1', 'bio11p2', 'bio12p1', 'bio12p2', 'sci9p1'],
+    bio: 'متخصص في الوراثة والبيولوجيا الجزيئية وأجهزة جسم الإنسان مع دعم الرسوم التوضيحية ثلاثية الأبعاد.',
+    governorate: 'عدن',
+    school_name: 'ثانوية البيحاني النموذجية',
+    school_slug: 'al-bayhani',
+    whatsapp_number: '+967735678901',
+    reputation_points: 330,
+    badge_tier: 'verified',
+    is_verified: true,
+    slug: 'essam-alodaini',
+    followers_count: 39,
+    quizzes_count: 6,
+    sessions_count: 5,
+    rating: 4.7,
+    reviews_count: 15
+  },
+  {
+    id: 't_isl_07',
+    full_name: 'أ. وفاء سنان',
+    specialization: 'القرآن الكريم والتربية الإسلامية',
+    grades_taught: ['7', '8', '9', '10', '11', '12'],
+    stage_tier: 'all',
+    assigned_course_ids: ['isl10p1', 'isl10p2', 'isl11p1', 'isl11p2', 'isl12p1', 'isl12p2', 'qur10p1', 'qur11p1', 'qur12p1', 'isl9p1', 'qur9p1'],
+    bio: 'معلمة علوم القرآن وأحكام التجويد والفقه والحديث الشريف بأسلوب شيق ووسائط صوتية مساندة.',
+    governorate: 'ذمار',
+    school_name: 'مجمع الزهراء للبنات',
+    school_slug: 'al-zahraa',
+    whatsapp_number: '+967773456789',
+    reputation_points: 310,
+    badge_tier: 'verified',
+    is_verified: true,
+    slug: 'wafaa-sinan',
+    followers_count: 35,
+    quizzes_count: 6,
+    sessions_count: 4,
+    rating: 4.9,
+    reviews_count: 14
+  }
+];
+
+export function isTeacherMatchingCourse(
+  teacher: TeacherProfile, 
+  courseId: string, 
+  courseInfo?: { subject?: string; grade?: string | number; title?: string }
+): boolean {
+  if (!courseId || courseId === 'all') return true;
+  const cleanId = courseId.trim().toLowerCase();
+  
+  // 1. Direct assignment match
+  if (teacher.assigned_course_ids && teacher.assigned_course_ids.length > 0) {
+    if (teacher.assigned_course_ids.some(id => id.trim().toLowerCase() === cleanId)) {
+      return true;
+    }
+  }
+
+  // 2. Grade & Subject Prefix Heuristics (e.g. phy10p1 -> prefix 'phy', grade '10')
+  const match = cleanId.match(/^([a-z]+)(\d{1,2})/i);
+  if (match) {
+    const [, prefix, gradeNum] = match;
+    const gradeMatch = !teacher.grades_taught || teacher.grades_taught.length === 0 || teacher.grades_taught.includes(gradeNum);
+    
+    // Check if teacher specialization matches prefix
+    const spec = (teacher.specialization || '').toLowerCase();
+    const prefixKeywords: Record<string, string[]> = {
+      phy: ['فيزياء', 'physics'],
+      math: ['رياضيات', 'جبر', 'تفاضل', 'تكامل', 'هندسة', 'math'],
+      mathl: ['رياضيات', 'جبر', 'تفاضل', 'math'],
+      chm: ['كيمياء', 'chemistry'],
+      bio: ['أحياء', 'احياء', 'علوم', 'biology'],
+      sci: ['علوم', 'science', 'أحياء', 'فيزياء'],
+      nhw: ['نحو', 'عربي', 'لغة عربية', 'صرف', 'بلاغة'],
+      ar: ['عربي', 'لغة عربية', 'قراءة', 'أدب'],
+      eng: ['إنجليزي', 'انجليزي', 'english', 'crescent'],
+      isl: ['إسلامية', 'اسلامية', 'قرآن', 'دين', 'توحيد', 'فقه'],
+      qur: ['قرآن', 'تجويد', 'إسلامية']
+    };
+
+    const keywords = prefixKeywords[prefix.toLowerCase()] || [];
+    const specMatch = keywords.some(k => spec.includes(k));
+
+    if (gradeMatch && specMatch) {
+      return true;
+    }
+  }
+
+  // 3. Match by provided courseInfo
+  if (courseInfo) {
+    const gradeStr = String(courseInfo.grade || '');
+    const gradeMatch = !gradeStr || !teacher.grades_taught || teacher.grades_taught.includes(gradeStr);
+    const subject = (courseInfo.subject || '').toLowerCase();
+    const spec = (teacher.specialization || '').toLowerCase();
+    if (gradeMatch && (spec.includes(subject) || subject.includes(spec))) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 export const teacherService = {
+  /**
+   * Fetch certified public teachers list for student directory with resilient fallback
+   */
+  async getPublicTeachersList(filter?: {
+    courseId?: string;
+    grade?: string;
+    subject?: string;
+    governorate?: string;
+    search?: string;
+    verifiedOnly?: boolean;
+  }): Promise<TeacherProfile[]> {
+    let teachers: TeacherProfile[] = [];
+
+    try {
+      const { data: dbTeachers, error } = await supabase
+        .from('teacher_profiles')
+        .select(`
+          id,
+          specialization,
+          grades_taught,
+          stage_tier,
+          assigned_course_ids,
+          bio,
+          governorate,
+          school_name,
+          whatsapp_number,
+          reputation_points,
+          badge_tier,
+          is_verified,
+          verification_status,
+          verified_at,
+          accreditation_number,
+          is_public,
+          slug,
+          profiles (
+            full_name,
+            avatar_url
+          )
+        `);
+
+      if (!error && dbTeachers && dbTeachers.length > 0) {
+        teachers = dbTeachers.map((t: any) => ({
+          id: t.id,
+          full_name: t.profiles?.full_name || 'أستاذ معتمد',
+          avatar_url: t.profiles?.avatar_url || '',
+          specialization: t.specialization || 'المرحلة الثانوية',
+          grades_taught: t.grades_taught || ['10', '11', '12'],
+          stage_tier: t.stage_tier || 'secondary',
+          assigned_course_ids: t.assigned_course_ids || [],
+          bio: t.bio || 'معلم معتمد في منصة المدرسة الرقمية الذكية بالجمهورية اليمنية.',
+          governorate: t.governorate || 'صنعاء',
+          school_name: t.school_name || 'مدرسة معتمدة',
+          whatsapp_number: t.whatsapp_number || '',
+          reputation_points: t.reputation_points || 250,
+          badge_tier: t.badge_tier || 'verified',
+          is_verified: t.is_verified ?? true,
+          verification_status: t.verification_status || (t.is_verified ? 'verified' : 'unverified'),
+          verified_at: t.verified_at || (t.is_verified ? '2025-09-01T00:00:00Z' : undefined),
+          accreditation_number: t.accreditation_number || (t.is_verified ? `MOE-YE-2026-${(t.slug || t.id.slice(0, 8)).toUpperCase()}` : undefined),
+          is_public: t.is_public ?? true,
+          slug: t.slug || `teacher-${t.id.slice(0, 6)}`,
+          rating: 4.9,
+          reviews_count: 18,
+          quizzes_count: 6,
+          sessions_count: 4,
+          followers_count: 30
+        }));
+      }
+    } catch (err) {
+      console.warn('DB public teachers fetch note:', err);
+    }
+
+    // Merge or fallback to DEFAULT_CERTIFIED_TEACHERS
+    if (!teachers.length) {
+      const local = getLocal<TeacherProfile[] | null>('public_teachers_directory', null);
+      teachers = local || DEFAULT_CERTIFIED_TEACHERS;
+    } else {
+      // Merge with default dataset to ensure full subject coverage in dev/demo
+      const existingIds = new Set(teachers.map(t => t.id));
+      for (const def of DEFAULT_CERTIFIED_TEACHERS) {
+        if (!existingIds.has(def.id)) {
+          teachers.push(def);
+        }
+      }
+    }
+
+    setLocal('public_teachers_directory', teachers);
+
+    // Apply filtering if provided (strictly exclude teachers who disabled public profile)
+    let result = teachers.filter(t => t.is_public !== false);
+
+    if (filter?.verifiedOnly) {
+      result = result.filter(t => t.is_verified === true);
+    }
+
+    if (filter?.courseId && filter.courseId !== 'all') {
+      result = result.filter(t => isTeacherMatchingCourse(t, filter.courseId!));
+    }
+
+    if (filter?.grade && filter.grade !== 'all') {
+      result = result.filter(t => !t.grades_taught || t.grades_taught.includes(filter.grade!));
+    }
+
+    if (filter?.subject && filter.subject !== 'all') {
+      const s = filter.subject.trim().toLowerCase();
+      result = result.filter(t => (t.specialization || '').toLowerCase().includes(s));
+    }
+
+    if (filter?.governorate && filter.governorate !== 'all') {
+      const g = filter.governorate.trim().toLowerCase();
+      result = result.filter(t => (t.governorate || '').toLowerCase().includes(g));
+    }
+
+    if (filter?.search) {
+      const q = filter.search.trim().toLowerCase();
+      result = result.filter(t => 
+        (t.full_name || '').toLowerCase().includes(q) ||
+        (t.specialization || '').toLowerCase().includes(q) ||
+        (t.school_name || '').toLowerCase().includes(q) ||
+        (t.governorate || '').toLowerCase().includes(q)
+      );
+    }
+
+    return result;
+  },
+
   /**
    * Fetch teacher profile by user ID with fallback
    */
@@ -330,12 +784,13 @@ export const teacherService = {
       const isValidTargetUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(resolvedUserId);
 
       if (isValidTargetUuid) {
-        const [profileRes, teacherRes, followerRes, sessionRes, reviewRes] = await Promise.all([
+        const [profileRes, teacherRes, followerRes, sessionRes, reviewRes, quizRes] = await Promise.all([
           supabase.from('profiles').select('*').eq('id', resolvedUserId).maybeSingle(),
           initialTeacherData ? Promise.resolve({ data: initialTeacherData }) : supabase.from('teacher_profiles').select('*').eq('id', resolvedUserId).maybeSingle(),
           supabase.from('teacher_followers').select('*', { count: 'exact', head: true }).eq('teacher_id', resolvedUserId),
           supabase.from('teacher_sessions').select('*', { count: 'exact', head: true }).eq('teacher_id', resolvedUserId),
-          supabase.from('teacher_reviews').select('rating').eq('teacher_id', resolvedUserId)
+          supabase.from('teacher_reviews').select('rating').eq('teacher_id', resolvedUserId),
+          supabase.from('quizzes').select('*', { count: 'exact', head: true }).eq('teacher_id', resolvedUserId)
         ]);
 
         const baseProfile = profileRes.data || {};
@@ -361,10 +816,11 @@ export const teacherService = {
             reputation_points: teacherData.reputation_points || 250,
             badge_tier: teacherData.badge_tier || 'verified',
             is_verified: teacherData.is_verified ?? true,
+            is_public: teacherData.is_public ?? true,
             slug: teacherData.slug || (baseProfile.username || `teacher-${resolvedUserId.slice(0, 6)}`),
-            followers_count: followerRes.count || 24,
-            quizzes_count: 6,
-            sessions_count: sessionRes.count || 4,
+            followers_count: followerRes.count ?? 0,
+            quizzes_count: quizRes.count ?? 0,
+            sessions_count: sessionRes.count ?? 0,
             rating: avgRating,
             reviews_count: ratings.length || 18
           };
@@ -392,6 +848,7 @@ export const teacherService = {
       reputation_points: 320,
       badge_tier: 'verified',
       is_verified: true,
+      is_public: true,
       slug: `teacher-${userId.slice(0, 6)}`,
       followers_count: 38,
       quizzes_count: 8,
@@ -416,6 +873,7 @@ export const teacherService = {
         whatsapp_number: data.whatsapp_number,
         slug: data.slug,
         stage_tier: data.stage_tier,
+        is_public: data.is_public,
         updated_at: new Date().toISOString()
       };
       const upsertPayload: Record<string, unknown> = {};
@@ -1045,29 +1503,76 @@ export const teacherService = {
   },
 
   /**
-   * Fetch public reviews for a teacher
+   * Fetch public reviews for a teacher (Supabase + localStorage cache fallback)
    */
   async getReviews(teacherId: string): Promise<TeacherReview[]> {
+    const localKey = `teacher_reviews_${teacherId}`;
     try {
+      // 1. Attempt join with profiles to get up-to-date student name and avatar
       const { data, error } = await supabase
         .from('teacher_reviews')
-        .select('*')
+        .select('*, student:profiles!student_id(full_name, avatar_url, username)')
         .eq('teacher_id', teacherId)
         .order('created_at', { ascending: false });
 
       if (!error && data && data.length > 0) {
-        return data;
+        const formatted: TeacherReview[] = data.map((r: any) => ({
+          id: r.id,
+          teacher_id: r.teacher_id,
+          student_id: r.student_id,
+          student_name: r.student?.full_name || r.student_name || 'طالب متميز',
+          student_avatar: r.student?.avatar_url || r.student_avatar || '',
+          rating: r.rating,
+          review_text: r.review_text,
+          created_at: r.created_at,
+          updated_at: r.updated_at
+        }));
+        setLocal(localKey, formatted);
+        return formatted;
+      }
+
+      // If join fails or returns no data, try simple select
+      if (error) {
+        const simpleRes = await supabase
+          .from('teacher_reviews')
+          .select('*')
+          .eq('teacher_id', teacherId)
+          .order('created_at', { ascending: false });
+
+        if (!simpleRes.error && simpleRes.data && simpleRes.data.length > 0) {
+          const simpleFormatted: TeacherReview[] = simpleRes.data.map((r: any) => ({
+            id: r.id,
+            teacher_id: r.teacher_id,
+            student_id: r.student_id,
+            student_name: r.student_name || 'طالب متميز',
+            student_avatar: r.student_avatar || '',
+            rating: r.rating,
+            review_text: r.review_text,
+            created_at: r.created_at,
+            updated_at: r.updated_at
+          }));
+          setLocal(localKey, simpleFormatted);
+          return simpleFormatted;
+        }
       }
     } catch (e) {
-      console.warn('DB reviews error:', e);
+      console.warn('DB reviews error, checking local cache:', e);
     }
 
-    return [
+    // 2. Check localStorage cache
+    const cached = getLocal<TeacherReview[] | null>(localKey, null);
+    if (cached && cached.length > 0) {
+      return cached;
+    }
+
+    // 3. Fallback mock seed reviews
+    const seeds: TeacherReview[] = [
       {
         id: 'rev-1',
         teacher_id: teacherId,
         student_id: 's-1',
         student_name: 'أحمد صالح (طالب أول ثانوي)',
+        student_avatar: '',
         rating: 5,
         review_text: 'أفضل أستاذ يشرح الفيزياء بأسلوب مبسط ومحاكاة عملية! نماذج الاختبارات الوزارية التي ينشرها أفادتني جداً.',
         created_at: new Date(Date.now() - 86400000 * 3).toISOString()
@@ -1077,27 +1582,155 @@ export const teacherService = {
         teacher_id: teacherId,
         student_id: 's-2',
         student_name: 'سارة عبد الله (طالبة ثاني ثانوي)',
+        student_avatar: '',
         rating: 5,
         review_text: 'حضور الجلسات التفاعلية المباشرة غير فهمي للمادة تماماً، شكراً يا أستاذ على هذا العطاء والاهتمام.',
         created_at: new Date(Date.now() - 86400000 * 7).toISOString()
       }
     ];
+    setLocal(localKey, seeds);
+    return seeds;
   },
 
   /**
-   * Submit student review for a teacher
+   * Submit student review for a teacher (Create / Upsert)
    */
-  async submitReview(review: Omit<TeacherReview, 'id' | 'created_at'>): Promise<void> {
+  async submitReview(review: Omit<TeacherReview, 'id' | 'created_at'> & { id?: string }): Promise<TeacherReview> {
+    const localKey = `teacher_reviews_${review.teacher_id}`;
+    const newId = review.id || `rev-${Date.now()}`;
+    const nowIso = new Date().toISOString();
+    
+    const newReview: TeacherReview = {
+      id: newId,
+      teacher_id: review.teacher_id,
+      student_id: review.student_id,
+      student_name: review.student_name || 'طالب متميز',
+      student_avatar: review.student_avatar || '',
+      rating: review.rating,
+      review_text: review.review_text,
+      created_at: nowIso,
+      updated_at: undefined
+    };
+
+    // 1. Persist to Supabase
     try {
-      await supabase.from('teacher_reviews').upsert({
-        teacher_id: review.teacher_id,
-        student_id: review.student_id,
-        rating: review.rating,
-        review_text: review.review_text
-      });
+      const { data, error } = await supabase
+        .from('teacher_reviews')
+        .upsert({
+          teacher_id: review.teacher_id,
+          student_id: review.student_id,
+          rating: review.rating,
+          review_text: review.review_text,
+          student_name: review.student_name,
+          student_avatar: review.student_avatar
+        }, { onConflict: 'teacher_id,student_id' })
+        .select()
+        .maybeSingle();
+
+      if (!error && data) {
+        newReview.id = data.id || newId;
+        newReview.created_at = data.created_at || nowIso;
+      }
     } catch (e) {
       console.warn('DB submit review fallback:', e);
     }
+
+    // 2. Update local storage cache
+    const current = getLocal<TeacherReview[]>(localKey, []);
+    const existingIndex = current.findIndex(r => r.student_id === review.student_id || r.id === newReview.id);
+    let updatedList: TeacherReview[];
+    if (existingIndex >= 0) {
+      updatedList = [...current];
+      updatedList[existingIndex] = newReview;
+    } else {
+      updatedList = [newReview, ...current];
+    }
+    setLocal(localKey, updatedList);
+
+    return newReview;
+  },
+
+  /**
+   * Update student review for a teacher (Update)
+   */
+  async updateReview(
+    reviewId: string, 
+    updates: { rating?: number; review_text: string }, 
+    studentId: string, 
+    teacherId: string
+  ): Promise<TeacherReview | null> {
+    const localKey = `teacher_reviews_${teacherId}`;
+    const nowIso = new Date().toISOString();
+
+    // 1. Update in Supabase
+    try {
+      await supabase
+        .from('teacher_reviews')
+        .update({
+          ...(updates.rating !== undefined ? { rating: updates.rating } : {}),
+          review_text: updates.review_text,
+          updated_at: nowIso
+        })
+        .eq('id', reviewId)
+        .eq('student_id', studentId);
+    } catch (e) {
+      console.warn('DB update review fallback:', e);
+    }
+
+    // 2. Update in localStorage cache
+    const current = getLocal<TeacherReview[]>(localKey, []);
+    const idx = current.findIndex(r => r.id === reviewId || (r.student_id === studentId && r.teacher_id === teacherId));
+    if (idx >= 0) {
+      const updatedItem: TeacherReview = {
+        ...current[idx],
+        rating: updates.rating !== undefined ? updates.rating : current[idx].rating,
+        review_text: updates.review_text,
+        updated_at: nowIso
+      };
+      current[idx] = updatedItem;
+      setLocal(localKey, current);
+      return updatedItem;
+    }
+
+    return null;
+  },
+
+  /**
+   * Delete review (Delete - Author or Teacher Owner)
+   */
+  async deleteReview(reviewId: string, _studentId: string, teacherId: string): Promise<boolean> {
+    const localKey = `teacher_reviews_${teacherId}`;
+
+    // 1. Delete in Supabase
+    try {
+      await supabase
+        .from('teacher_reviews')
+        .delete()
+        .eq('id', reviewId);
+    } catch (e) {
+      console.warn('DB delete review fallback:', e);
+    }
+
+    // 2. Remove from localStorage cache
+    const current = getLocal<TeacherReview[]>(localKey, []);
+    const filtered = current.filter(r => r.id !== reviewId);
+    setLocal(localKey, filtered);
+    return true;
+  },
+
+  /**
+   * Calculate aggregated teacher rating from a list of reviews
+   */
+  calculateTeacherRating(reviews: TeacherReview[]): { rating: number; reviews_count: number } {
+    if (!reviews || reviews.length === 0) {
+      return { rating: 5.0, reviews_count: 0 };
+    }
+    const sum = reviews.reduce((acc, r) => acc + (Number(r.rating) || 5), 0);
+    const avg = Number((sum / reviews.length).toFixed(1));
+    return {
+      rating: Math.min(5, Math.max(1, avg)),
+      reviews_count: reviews.length
+    };
   },
 
   /**
@@ -1850,5 +2483,846 @@ export const teacherService = {
       status: 'live',
       active_peers_count: 18
     };
+  },
+
+  /**
+   * Fetch all teachers whose profiles are public (is_public = true)
+   * Supports search query, specialization, governorate, stage tier, and sorting
+   */
+  async getPublicTeachers(filters?: TeacherFilterOptions): Promise<TeacherProfile[]> {
+    let teachers: TeacherProfile[] = [];
+
+    try {
+      let query = supabase
+        .from('teacher_profiles')
+        .select(`
+          *,
+          profiles:id (
+            full_name,
+            avatar_url,
+            school_name,
+            whatsapp
+          )
+        `)
+        .eq('is_public', true);
+
+      if (filters?.governorate && filters.governorate !== 'all') {
+        query = query.eq('governorate', filters.governorate);
+      }
+
+      if (filters?.stage_tier && filters.stage_tier !== 'all') {
+        query = query.eq('stage_tier', filters.stage_tier);
+      }
+
+      const { data, error } = await query;
+
+      if (!error && data && data.length > 0) {
+        teachers = data.map((t: any) => {
+          const profile = t.profiles || {};
+          return {
+            id: t.id,
+            user_id: t.id,
+            full_name: profile.full_name || t.full_name || 'أستاذ المادة',
+            avatar_url: profile.avatar_url || t.avatar_url || '',
+            specialization: t.specialization || 'عام',
+            grades_taught: t.grades_taught || ['10', '11', '12'],
+            stage_tier: t.stage_tier || 'secondary',
+            assigned_course_ids: t.assigned_course_ids || [],
+            bio: t.bio || 'معلم خبير في المنهاج اليمني والأتمتة الوزارية الحديثة.',
+            governorate: t.governorate || 'صنعاء',
+            school_name: t.school_name || profile.school_name || 'مدارس الجمهورية اليمنية',
+            school_slug: t.school_slug || 'al-rowad',
+            whatsapp_number: t.whatsapp_number || profile.whatsapp || '',
+            reputation_points: t.reputation_points || 200,
+            badge_tier: t.badge_tier || 'verified',
+            is_verified: t.is_verified ?? true,
+            is_public: t.is_public ?? true,
+            slug: t.slug || `teacher-${t.id.slice(0, 6)}`,
+            followers_count: 0,
+            quizzes_count: 0,
+            sessions_count: 0,
+            rating: 4.9,
+            reviews_count: 10
+          };
+        });
+
+        // Enrich with real follower counts and quizzes counts in parallel
+        await Promise.all(
+          teachers.map(async (teacher) => {
+            try {
+              const [followerRes, quizRes, sessionRes] = await Promise.all([
+                supabase.from('teacher_followers').select('*', { count: 'exact', head: true }).eq('teacher_id', teacher.id),
+                supabase.from('quizzes').select('*', { count: 'exact', head: true }).eq('teacher_id', teacher.id),
+                supabase.from('teacher_sessions').select('*', { count: 'exact', head: true }).eq('teacher_id', teacher.id)
+              ]);
+              teacher.followers_count = followerRes.count ?? 0;
+              teacher.quizzes_count = quizRes.count ?? 0;
+              teacher.sessions_count = sessionRes.count ?? 0;
+            } catch (_) {}
+          })
+        );
+      }
+    } catch (e) {
+      console.warn('DB getPublicTeachers fallback:', e);
+    }
+
+    // Merge with certified offline / fallback catalog if DB is empty or offline
+    if (teachers.length === 0) {
+      const publicDefaults = DEFAULT_CERTIFIED_TEACHERS.map(t => ({
+        ...t,
+        is_public: t.is_public ?? true
+      }));
+      teachers = [...publicDefaults];
+    } else {
+      // Deduplicate and append any default certified teachers not present in DB
+      DEFAULT_CERTIFIED_TEACHERS.forEach(dt => {
+        if (!teachers.some(t => t.id === dt.id || t.slug === dt.slug)) {
+          teachers.push({ ...dt, is_public: dt.is_public ?? true });
+        }
+      });
+    }
+
+    // Filter only public
+    teachers = teachers.filter(t => t.is_public !== false);
+
+    // Apply Client-side / local filters
+    if (filters?.onlyFollowedByStudentId) {
+      const followedIds = await this.getFollowedTeacherIds(filters.onlyFollowedByStudentId);
+      teachers = teachers.filter(t => followedIds.includes(t.id));
+    }
+
+    if (filters?.search && filters.search.trim()) {
+      const q = filters.search.trim().toLowerCase();
+      teachers = teachers.filter(t => 
+        (t.full_name && t.full_name.toLowerCase().includes(q)) ||
+        (t.specialization && t.specialization.toLowerCase().includes(q)) ||
+        (t.school_name && t.school_name.toLowerCase().includes(q)) ||
+        (t.governorate && t.governorate.toLowerCase().includes(q)) ||
+        (t.bio && t.bio.toLowerCase().includes(q))
+      );
+    }
+
+    if (filters?.specialization && filters.specialization !== 'all') {
+      const s = filters.specialization.trim().toLowerCase();
+      teachers = teachers.filter(t => t.specialization.toLowerCase().includes(s));
+    }
+
+    if (filters?.governorate && filters.governorate !== 'all') {
+      teachers = teachers.filter(t => t.governorate === filters.governorate);
+    }
+
+    if (filters?.stage_tier && filters.stage_tier !== 'all') {
+      teachers = teachers.filter(t => t.stage_tier === filters.stage_tier || t.stage_tier === 'all');
+    }
+
+    // Sorting
+    const sort = filters?.sortBy || 'followers';
+    teachers.sort((a, b) => {
+      if (sort === 'followers') return (b.followers_count || 0) - (a.followers_count || 0);
+      if (sort === 'rating') return (b.rating || 0) - (a.rating || 0);
+      if (sort === 'reputation') return (b.reputation_points || 0) - (a.reputation_points || 0);
+      return (b.quizzes_count || 0) - (a.quizzes_count || 0);
+    });
+
+    return teachers;
+  },
+
+  /**
+   * Check if a student is following a specific teacher
+   */
+  async isFollowingTeacher(teacherId: string, studentId: string): Promise<boolean> {
+    if (!teacherId || !studentId) return false;
+
+    // Check localStorage cache first
+    const cached = getLocal<boolean | null>(`following_${teacherId}_${studentId}`, null);
+    if (cached !== null) {
+      return cached;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('teacher_followers')
+        .select('id')
+        .eq('teacher_id', teacherId)
+        .eq('student_id', studentId)
+        .maybeSingle();
+
+      if (!error && data) {
+        setLocal(`following_${teacherId}_${studentId}`, true);
+        return true;
+      }
+    } catch (e) {
+      console.warn('DB isFollowingTeacher note:', e);
+    }
+
+    const followedList = getLocal<string[]>(`student_followed_${studentId}`, []);
+    const isLocalFollow = followedList.includes(teacherId);
+    setLocal(`following_${teacherId}_${studentId}`, isLocalFollow);
+    return isLocalFollow;
+  },
+
+  /**
+   * Student follows a teacher profile
+   */
+  async followTeacher(
+    teacherId: string, 
+    studentId: string
+  ): Promise<{ success: boolean; followersCount: number }> {
+    if (!teacherId || !studentId) {
+      return { success: false, followersCount: 0 };
+    }
+
+    try {
+      await supabase
+        .from('teacher_followers')
+        .upsert(
+          { teacher_id: teacherId, student_id: studentId },
+          { onConflict: 'teacher_id, student_id' }
+        );
+    } catch (e) {
+      console.warn('DB followTeacher fallback:', e);
+    }
+
+    // Update caches
+    setLocal(`following_${teacherId}_${studentId}`, true);
+    const followedList = getLocal<string[]>(`student_followed_${studentId}`, []);
+    if (!followedList.includes(teacherId)) {
+      setLocal(`student_followed_${studentId}`, [...followedList, teacherId]);
+    }
+
+    // Determine updated follower count
+    let count = 1;
+    try {
+      const { count: dbCount } = await supabase
+        .from('teacher_followers')
+        .select('*', { count: 'exact', head: true })
+        .eq('teacher_id', teacherId);
+      if (typeof dbCount === 'number') {
+        count = dbCount;
+      }
+    } catch (_) {
+      const teacher = await this.getTeacherProfile(teacherId);
+      count = (teacher.followers_count || 0) + 1;
+    }
+
+    return { success: true, followersCount: count };
+  },
+
+  /**
+   * Student unfollows a teacher profile
+   */
+  async unfollowTeacher(
+    teacherId: string, 
+    studentId: string
+  ): Promise<{ success: boolean; followersCount: number }> {
+    if (!teacherId || !studentId) {
+      return { success: false, followersCount: 0 };
+    }
+
+    try {
+      await supabase
+        .from('teacher_followers')
+        .delete()
+        .eq('teacher_id', teacherId)
+        .eq('student_id', studentId);
+    } catch (e) {
+      console.warn('DB unfollowTeacher fallback:', e);
+    }
+
+    // Update caches
+    setLocal(`following_${teacherId}_${studentId}`, false);
+    const followedList = getLocal<string[]>(`student_followed_${studentId}`, []);
+    setLocal(`student_followed_${studentId}`, followedList.filter(id => id !== teacherId));
+
+    // Determine updated follower count
+    let count = 0;
+    try {
+      const { count: dbCount } = await supabase
+        .from('teacher_followers')
+        .select('*', { count: 'exact', head: true })
+        .eq('teacher_id', teacherId);
+      if (typeof dbCount === 'number') {
+        count = dbCount;
+      }
+    } catch (_) {
+      const teacher = await this.getTeacherProfile(teacherId);
+      count = Math.max(0, (teacher.followers_count || 1) - 1);
+    }
+
+    return { success: true, followersCount: count };
+  },
+
+  /**
+   * Get list of teacher IDs followed by a student
+   */
+  async getFollowedTeacherIds(studentId: string): Promise<string[]> {
+    if (!studentId) return [];
+
+    try {
+      const { data, error } = await supabase
+        .from('teacher_followers')
+        .select('teacher_id')
+        .eq('student_id', studentId);
+
+      if (!error && data) {
+        const ids = data.map((d: any) => d.teacher_id);
+        setLocal(`student_followed_${studentId}`, ids);
+        return ids;
+      }
+    } catch (e) {
+      console.warn('DB getFollowedTeacherIds fallback:', e);
+    }
+
+    return getLocal<string[]>(`student_followed_${studentId}`, []);
+  },
+
+  /**
+   * Submit an official teacher verification request
+   */
+  async requestVerification(teacherId: string, applicationData: {
+    fullName: string;
+    nationalIdOrLicense: string;
+    schoolName: string;
+    governorate: string;
+    specialization: string;
+    qualificationNote?: string;
+  }): Promise<{ success: boolean; status: 'pending'; teacherId: string; data: typeof applicationData; requestedAt: string }> {
+    try {
+      await supabase
+        .from('teacher_profiles')
+        .update({
+          verification_status: 'pending'
+        })
+        .eq('id', teacherId);
+    } catch (e) {
+      console.warn('DB request verification note:', e);
+    }
+
+    const requestedAt = new Date().toISOString();
+
+    // Store in localStorage requests registry
+    const requests = getLocal<Record<string, any>>('teacher_verification_requests', {});
+    requests[teacherId] = {
+      teacherId,
+      data: applicationData,
+      status: 'pending',
+      requestedAt
+    };
+    setLocal('teacher_verification_requests', requests);
+
+    // Update local profile cache
+    const current = getLocal<TeacherProfile | null>(`profile_${teacherId}`, null);
+    if (current) {
+      const updated: TeacherProfile = {
+        ...current,
+        verification_status: 'pending',
+        full_name: applicationData.fullName || current.full_name,
+        school_name: applicationData.schoolName || current.school_name,
+        governorate: applicationData.governorate || current.governorate
+      };
+      setLocal(`profile_${teacherId}`, updated);
+    }
+
+    // Also update directory cache if present
+    const dir = getLocal<TeacherProfile[]>('public_teachers_directory', []);
+    const idx = dir.findIndex(t => t.id === teacherId);
+    if (idx >= 0) {
+      dir[idx].verification_status = 'pending';
+      setLocal('public_teachers_directory', dir);
+    }
+
+    return {
+      success: true,
+      status: 'pending',
+      teacherId,
+      data: applicationData,
+      requestedAt
+    };
+  },
+
+  /**
+   * 1-Click Teacher Verification Accreditation (Superadmin & Ministry Oversight)
+   */
+  async verifyTeacher(teacherId: string, isVerified: boolean, tier: 'verified' | 'master' | 'pioneer' = 'verified'): Promise<TeacherProfile> {
+    const accreditationCode = `MOE-YE-2026-${teacherId.slice(0, 8).toUpperCase()}`;
+    const verifiedAt = new Date().toISOString();
+
+    try {
+      await supabase
+        .from('teacher_profiles')
+        .update({
+          is_verified: isVerified,
+          badge_tier: tier,
+          verification_status: isVerified ? 'verified' : 'unverified',
+          verified_at: isVerified ? verifiedAt : null,
+          accreditation_number: isVerified ? accreditationCode : null
+        })
+        .eq('id', teacherId);
+    } catch (e) {
+      console.warn('DB verify teacher note:', e);
+    }
+
+    // Update local cache
+    const current = getLocal<TeacherProfile | null>(`profile_${teacherId}`, null) || {
+      id: teacherId,
+      full_name: 'أستاذ معتمد',
+      specialization: 'المرحلة الثانوية',
+      grades_taught: ['10', '11', '12'],
+      stage_tier: 'secondary' as const,
+      bio: 'معلم معتمد في منصة المدرسة الرقمية الذكية بالجمهورية اليمنية.',
+      governorate: 'صنعاء',
+      school_name: 'مدرسة معتمدة',
+      whatsapp_number: '',
+      reputation_points: 250,
+      badge_tier: tier,
+      is_verified: isVerified,
+      slug: `teacher-${teacherId.slice(0, 6)}`,
+      is_public: true
+    };
+
+    const updated: TeacherProfile = {
+      ...current,
+      is_verified: isVerified,
+      badge_tier: tier,
+      verification_status: isVerified ? 'verified' : 'unverified',
+      verified_at: isVerified ? verifiedAt : undefined,
+      accreditation_number: isVerified ? accreditationCode : undefined
+    };
+    setLocal(`profile_${teacherId}`, updated);
+
+    const dir = getLocal<TeacherProfile[]>('public_teachers_directory', []);
+    const idx = dir.findIndex(t => t.id === teacherId);
+    if (idx >= 0) {
+      dir[idx].is_verified = isVerified;
+      dir[idx].badge_tier = tier;
+      dir[idx].verification_status = isVerified ? 'verified' : 'unverified';
+      dir[idx].verified_at = isVerified ? verifiedAt : undefined;
+      dir[idx].accreditation_number = isVerified ? accreditationCode : undefined;
+      setLocal('public_teachers_directory', dir);
+    }
+
+    return updated;
+  },
+
+  // ── 1. Tutoring Offerings / Service Store ────────────────────────────────────
+  async getTeacherOfferings(teacherId: string): Promise<TeacherTutoringOffering[]> {
+    try {
+      const { data, error } = await supabase
+        .from('teacher_tutoring_offerings')
+        .select('*')
+        .eq('teacher_id', teacherId)
+        .eq('is_active', true)
+        .order('price_yer', { ascending: true });
+
+      if (!error && data && data.length > 0) {
+        return data as TeacherTutoringOffering[];
+      }
+    } catch (e) {
+      console.warn('DB getTeacherOfferings note:', e);
+    }
+
+    // LocalStorage fallback or default offerings tailored to teacher
+    const local = getLocal<TeacherTutoringOffering[] | null>(`tutoring_offerings_${teacherId}`, null);
+    if (local && local.length > 0) return local;
+
+    // Default template offerings
+    const defaults: TeacherTutoringOffering[] = [
+      {
+        id: `off-${teacherId}-1`,
+        teacher_id: teacherId,
+        title: 'جلسة تدريس خصوصية مركزة (1-on-1)',
+        description: 'مراجعة فردية مخصصة تشمل شرح المفاهيم الصعبة، حل مسائل الكتاب المدرسي، ونماذج أتمتة وزارية مخصصة للطالب.',
+        session_type: 'one_on_one',
+        offering_type: 'one_on_one',
+        subject: 'الفيزياء',
+        grade: '12',
+        duration_minutes: 60,
+        price_yer: 4000,
+        price_points: 60,
+        max_students: 1,
+        features: [
+          'تركيز كامل ومباشر مع الأستاذ 1-on-1',
+          'حل وتدريب على 20 سؤال أتمتة وزاري',
+          'تسجيل الحصة والسبورة متاح للطالب لاحقاً',
+          'إمكانية الاستفسار والمتابعة عبر واتساب'
+        ],
+        is_active: true
+      },
+      {
+        id: `off-${teacherId}-2`,
+        teacher_id: teacherId,
+        title: 'حصة تفاعلية جماعية (مجموعات صغيرة)',
+        description: 'جلسة تشاركية تفاعلية لمجموعة من 2 إلى 6 طلاب للمذاكرة وحل مسائل امتحانات سابقة ومسابقات التحدي التفاعلية.',
+        session_type: 'small_group',
+        offering_type: 'small_group',
+        subject: 'الفيزياء',
+        grade: '12',
+        duration_minutes: 75,
+        price_yer: 2000,
+        price_points: 35,
+        max_students: 6,
+        features: [
+          'نقاش جماعي وتبادل حلول المسائل',
+          'تحدي أتمتة تنافسي مباشر عبر المنصة',
+          'سعر مخفض واقتصادي لكل طالب',
+          'مشاركة السبورة الذكية ومحاكاة PhET'
+        ],
+        is_active: true
+      },
+      {
+        id: `off-${teacherId}-3`,
+        teacher_id: teacherId,
+        title: 'ورشة المراجعة الوزارية المكثفة وحل الأتمتة',
+        description: 'ورشة مراجعة شاملة للوحدات الدراسية مع التركيز على استراتيجيات استبعاد الإجابات الخاطئة وسرعة الإجابة.',
+        session_type: 'exam_workshop',
+        offering_type: 'exam_workshop',
+        subject: 'الفيزياء',
+        grade: '12',
+        duration_minutes: 90,
+        price_yer: 1500,
+        price_points: 25,
+        max_students: 25,
+        features: [
+          'تغطية شاملة لأسئلة اختبارات الأعوام السابقة',
+          'استراتيجيات الحل السريع لاختبارات الأتمتة الوزارية',
+          'ملخص بصري ذهبي بصيغة PDF لجميع القوانين',
+          'شهادة إتمام ومراجعة معتمدة'
+        ],
+        is_active: true
+      }
+    ];
+
+    setLocal(`tutoring_offerings_${teacherId}`, defaults);
+    return defaults;
+  },
+
+  async saveTeacherOffering(
+    teacherIdOrOffering: string | Partial<TeacherTutoringOffering>, 
+    maybeOffering?: Partial<TeacherTutoringOffering>
+  ): Promise<TeacherTutoringOffering> {
+    let teacherId: string;
+    let offering: Partial<TeacherTutoringOffering>;
+
+    if (typeof teacherIdOrOffering === 'string') {
+      teacherId = teacherIdOrOffering;
+      offering = maybeOffering || {};
+    } else {
+      offering = teacherIdOrOffering || {};
+      teacherId = offering.teacher_id || '';
+    }
+
+    const id = offering.id || `off-${teacherId}-${Date.now()}`;
+    const session_type = offering.session_type || offering.offering_type || 'one_on_one';
+    const fullOffering: TeacherTutoringOffering = {
+      id,
+      teacher_id: teacherId,
+      title: offering.title || 'جلسة تدريس خصوصية',
+      description: offering.description || '',
+      session_type,
+      offering_type: session_type,
+      subject: offering.subject || 'الفيزياء',
+      grade: offering.grade || '12',
+      duration_minutes: offering.duration_minutes || 60,
+      price_yer: Number(offering.price_yer) || 0,
+      price_points: Number(offering.price_points) || 0,
+      max_students: Number(offering.max_students) || 1,
+      features: offering.features || [],
+      is_active: offering.is_active ?? true,
+      updated_at: new Date().toISOString()
+    };
+
+    try {
+      await supabase
+        .from('teacher_tutoring_offerings')
+        .upsert(fullOffering);
+    } catch (e) {
+      console.warn('DB saveTeacherOffering note:', e);
+    }
+
+    const current = await this.getTeacherOfferings(teacherId);
+    const updated = current.filter(o => o.id !== id);
+    updated.unshift(fullOffering);
+    setLocal(`tutoring_offerings_${teacherId}`, updated);
+    return fullOffering;
+  },
+
+  async deleteTeacherOffering(offeringId: string, teacherId?: string): Promise<boolean> {
+    try {
+      await supabase
+        .from('teacher_tutoring_offerings')
+        .update({ is_active: false })
+        .eq('id', offeringId);
+    } catch (e) {
+      console.warn('DB deleteTeacherOffering note:', e);
+    }
+
+    if (teacherId) {
+      const list = getLocal<TeacherTutoringOffering[]>(`tutoring_offerings_${teacherId}`, []);
+      const next = list.filter(o => o.id !== offeringId);
+      setLocal(`tutoring_offerings_${teacherId}`, next);
+      return true;
+    }
+
+    // Fallback: scan local storage only when teacherId was not provided
+    if (typeof localStorage !== 'undefined') {
+      const keys = Object.keys(localStorage);
+      for (const k of keys) {
+        if (k.includes('tutoring_offerings_')) {
+          const rawKey = k.startsWith(STORAGE_PREFIX) ? k.slice(STORAGE_PREFIX.length) : k;
+          const list = getLocal<TeacherTutoringOffering[]>(rawKey, []);
+          const next = list.filter(o => o.id !== offeringId);
+          setLocal(rawKey, next);
+        }
+      }
+    }
+    return true;
+  },
+
+  // ── 2. Teacher Availability & Weekly Schedule ───────────────────────────────
+  async getTeacherAvailability(teacherId: string): Promise<TeacherAvailabilitySlot[]> {
+    try {
+      const { data, error } = await supabase
+        .from('teacher_availability_slots')
+        .select('*')
+        .eq('teacher_id', teacherId)
+        .eq('is_active', true);
+
+      if (!error && data && data.length > 0) {
+        return data as TeacherAvailabilitySlot[];
+      }
+    } catch (e) {
+      console.warn('DB getTeacherAvailability note:', e);
+    }
+
+    const local = getLocal<TeacherAvailabilitySlot[] | null>(`availability_${teacherId}`, null);
+    if (local && local.length > 0) return local;
+
+    const defaults: TeacherAvailabilitySlot[] = [
+      { id: `slot-${teacherId}-1`, teacher_id: teacherId, day_of_week: 'saturday', start_time: '16:00', end_time: '18:00', slot_type: 'any', is_active: true },
+      { id: `slot-${teacherId}-2`, teacher_id: teacherId, day_of_week: 'monday', start_time: '17:00', end_time: '19:00', slot_type: 'any', is_active: true },
+      { id: `slot-${teacherId}-3`, teacher_id: teacherId, day_of_week: 'wednesday', start_time: '16:30', end_time: '18:30', slot_type: 'any', is_active: true },
+      { id: `slot-${teacherId}-4`, teacher_id: teacherId, day_of_week: 'friday', start_time: '14:00', end_time: '16:00', slot_type: 'any', is_active: true }
+    ];
+
+    setLocal(`availability_${teacherId}`, defaults);
+    return defaults;
+  },
+
+  async saveTeacherAvailability(teacherId: string, slots: TeacherAvailabilitySlot[]): Promise<TeacherAvailabilitySlot[]> {
+    try {
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (uuidRegex.test(teacherId)) {
+        // Soft-deactivate previous slots
+        await supabase
+          .from('teacher_availability_slots')
+          .update({ is_active: false })
+          .eq('teacher_id', teacherId);
+
+        if (slots.length > 0) {
+          const dbSlots = slots
+            .filter(s => s.id && uuidRegex.test(s.id))
+            .map(s => ({ ...s, teacher_id: teacherId, is_active: true }));
+
+          if (dbSlots.length > 0) {
+            await supabase
+              .from('teacher_availability_slots')
+              .upsert(dbSlots, { onConflict: 'id' });
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('DB saveTeacherAvailability note:', e);
+    }
+
+    setLocal(`availability_${teacherId}`, slots);
+    return slots;
+  },
+
+  // ── 3. Booking Orders & Tutoring Appointments Lifecycle ────────────────────
+  async createBookingOrder(payload: CreateBookingOrderPayload): Promise<TeacherBookingOrder> {
+    const randomEntropy = (Date.now().toString(36) + Math.random().toString(36).substring(2, 5)).slice(-7).toUpperCase();
+    const order_code = `ORD-YE-2026-${randomEntropy}`;
+    const id = `order-${Date.now()}-${randomEntropy}`;
+    const now = new Date().toISOString();
+    const session_type = payload.session_type || payload.offering_type || 'one_on_one';
+    const newOrder: TeacherBookingOrder = {
+      id,
+      order_code,
+      teacher_id: payload.teacher_id,
+      student_id: payload.student_id,
+      student_name: payload.student_name,
+      student_phone: payload.student_phone,
+      student_avatar: payload.student_avatar,
+      offering_id: payload.offering_id,
+      offering_title: payload.offering_title,
+      session_type,
+      offering_type: session_type,
+      subject: payload.subject || 'الفيزياء',
+      grade: payload.grade || '12',
+      topic_description: payload.topic_description || '',
+      booking_date: payload.booking_date,
+      booking_time: payload.booking_time,
+      duration_minutes: payload.duration_minutes || 60,
+      number_of_students: payload.number_of_students || 1,
+      pricing_type: payload.pricing_type,
+      amount_yer: payload.amount_yer || 0,
+      amount_points: payload.amount_points || 0,
+      status: 'pending',
+      payment_status: payload.pricing_type === 'free' ? 'paid' : payload.pricing_type === 'points' ? 'points_deducted' : 'unpaid',
+      payment_method: payload.payment_method || (payload.pricing_type === 'points' ? 'points' : 'cash_arranged'),
+      created_at: now,
+      updated_at: now
+    };
+
+    try {
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (uuidRegex.test(newOrder.teacher_id) && uuidRegex.test(newOrder.student_id)) {
+        await supabase
+          .from('teacher_booking_orders')
+          .insert({
+            ...newOrder,
+            id: uuidRegex.test(newOrder.id) ? newOrder.id : undefined,
+            offering_id: (newOrder.offering_id && uuidRegex.test(newOrder.offering_id)) ? newOrder.offering_id : null
+          });
+      }
+    } catch (e) {
+      console.warn('DB createBookingOrder note:', e);
+    }
+
+    // Persist in teacher's orders cache
+    const teacherOrders = getLocal<TeacherBookingOrder[]>(`booking_orders_${payload.teacher_id}`, []);
+    teacherOrders.unshift(newOrder);
+    setLocal(`booking_orders_${payload.teacher_id}`, teacherOrders);
+
+    // Persist in student's orders cache
+    const studentOrders = getLocal<TeacherBookingOrder[]>(`student_booking_orders_${payload.student_id}`, []);
+    studentOrders.unshift(newOrder);
+    setLocal(`student_booking_orders_${payload.student_id}`, studentOrders);
+
+    return newOrder;
+  },
+
+  async getTeacherBookingOrders(teacherId: string, filter?: { status?: string }): Promise<TeacherBookingOrder[]> {
+    try {
+      let query = supabase
+        .from('teacher_booking_orders')
+        .select('*')
+        .eq('teacher_id', teacherId)
+        .order('created_at', { ascending: false });
+
+      if (filter?.status && filter.status !== 'all') {
+        query = query.eq('status', filter.status);
+      }
+
+      const { data, error } = await query;
+      if (!error && data) {
+        return data as TeacherBookingOrder[];
+      }
+    } catch (e) {
+      console.warn('DB getTeacherBookingOrders note:', e);
+    }
+
+    const local = getLocal<TeacherBookingOrder[]>(`booking_orders_${teacherId}`, []);
+    if (filter?.status && filter.status !== 'all') {
+      return local.filter(o => o.status === filter.status);
+    }
+    return local;
+  },
+
+  async getStudentBookingOrders(studentId: string): Promise<TeacherBookingOrder[]> {
+    try {
+      const { data, error } = await supabase
+        .from('teacher_booking_orders')
+        .select('*')
+        .eq('student_id', studentId)
+        .order('created_at', { ascending: false });
+
+      if (!error && data) {
+        return data as TeacherBookingOrder[];
+      }
+    } catch (e) {
+      console.warn('DB getStudentBookingOrders note:', e);
+    }
+
+    return getLocal<TeacherBookingOrder[]>(`student_booking_orders_${studentId}`, []);
+  },
+
+  async updateBookingOrderStatus(
+    orderId: string, 
+    status: TeacherBookingOrder['status'], 
+    extra?: { meetingLink?: string; teacherNotes?: string }
+  ): Promise<TeacherBookingOrder> {
+    const meetingLink = extra?.meetingLink || (status === 'confirmed' ? `/session/tutoring-${Math.random().toString(36).substring(2, 9)}` : undefined);
+    const now = new Date().toISOString();
+
+    const patch: Partial<TeacherBookingOrder> = {
+      status,
+      updated_at: now
+    };
+    if (meetingLink) {
+      patch.meeting_link = meetingLink;
+      patch.session_room_url = meetingLink;
+    }
+    if (extra?.teacherNotes) patch.teacher_notes = extra.teacherNotes;
+    if (status === 'confirmed') patch.payment_status = 'cash_arranged';
+
+    try {
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (uuidRegex.test(orderId)) {
+        await supabase
+          .from('teacher_booking_orders')
+          .update(patch)
+          .eq('id', orderId);
+      }
+    } catch (e) {
+      console.warn('DB updateBookingOrderStatus note:', e);
+    }
+
+    // Update in local caches
+    let updatedOrder: TeacherBookingOrder | null = null;
+    if (typeof localStorage !== 'undefined') {
+      const keys = Object.keys(localStorage);
+      for (const k of keys) {
+        if (k.includes('booking_orders_')) {
+          const cleanKey = k.replace(STORAGE_PREFIX, '');
+          const orders = getLocal<TeacherBookingOrder[]>(cleanKey, []);
+          const idx = orders.findIndex(o => o.id === orderId || o.order_code === orderId);
+          if (idx >= 0) {
+            orders[idx] = { ...orders[idx], ...patch };
+            if (!updatedOrder) updatedOrder = orders[idx];
+            setLocal(cleanKey, orders);
+          }
+        }
+      }
+    }
+
+    if (!updatedOrder) {
+      updatedOrder = {
+        id: orderId,
+        order_code: `ORD-YE-2026-${orderId.slice(0, 5).toUpperCase()}`,
+        teacher_id: 'default',
+        student_id: 'default',
+        student_name: 'طالب متميز',
+        student_phone: '+967771234567',
+        offering_title: 'جلسة تدريس خصوصية',
+        session_type: 'one_on_one',
+        subject: 'الفيزياء',
+        booking_date: new Date().toISOString().slice(0, 10),
+        booking_time: '17:00',
+        duration_minutes: 60,
+        number_of_students: 1,
+        pricing_type: 'yer',
+        amount_yer: 4000,
+        amount_points: 60,
+        status,
+        payment_status: 'cash_arranged',
+        meeting_link: meetingLink,
+        created_at: now,
+        updated_at: now,
+        ...patch
+      };
+    }
+
+    return updatedOrder;
   }
 };

@@ -37,7 +37,8 @@ async function runMigrations() {
       '20240402013000_notification_preferences.sql',
       '20240402014000_tenant_activation.sql',
       '20260429000001_add_simulator_activities.sql',
-      '20260912060000_fix_english_subject_code.sql'
+      '20260912060000_fix_english_subject_code.sql',
+      '20261010000000_public_quiz_results_and_analytics.sql'
     ];
 
     for (const file of filesToRun) {

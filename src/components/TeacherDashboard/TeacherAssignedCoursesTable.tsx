@@ -81,6 +81,7 @@ export const TeacherAssignedCoursesTable: React.FC<TeacherAssignedCoursesTablePr
   }, [externalCourses]);
 
   const coursesList = externalCourses && externalCourses.length > 0 ? externalCourses : internalCourses;
+  const hasTeacherTools = Boolean(onSelectCourseForPlan || onSelectCourseForQuiz || onSelectCourseForSession);
 
   // Filter courses based on stage, specialization, scopeMode, and search query
   const assignedCourses = useMemo(() => {
@@ -120,52 +121,53 @@ export const TeacherAssignedCoursesTable: React.FC<TeacherAssignedCoursesTablePr
     <div className="space-y-4" dir="rtl">
       {/* Table Content */}
       {loading ? (
-        <div className="text-center py-16 bg-slate-900 border border-slate-800 rounded-2xl text-slate-400 text-xs flex flex-col items-center gap-2">
-          <div className="w-7 h-7 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-          <span>جاري تحميل المقررات الدراسية...</span>
+        <div className="text-center py-16 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-700 dark:text-slate-300 text-xs flex flex-col items-center gap-2">
+          <div className="w-7 h-7 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />
+          <span className="font-bold">جاري تحميل المقررات الدراسية...</span>
         </div>
       ) : assignedCourses.length === 0 ? (
-        <div className="text-center py-12 bg-slate-900 border border-slate-800 rounded-2xl text-slate-400 text-xs space-y-3">
-          <GraduationCap className="w-8 h-8 text-slate-600 mx-auto" />
-          <p className="font-bold text-slate-300">
+        <div className="text-center py-12 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-800 dark:text-slate-200 text-xs space-y-3">
+          <GraduationCap className="w-8 h-8 text-slate-500 dark:text-slate-400 mx-auto" />
+          <p className="font-black text-slate-900 dark:text-white text-sm">
             {scopeMode === 'assigned'
               ? `لا توجد مقررات مسندة في ${currentStageInfo.title} لمادة (${activeSpecialization}).`
               : `لا توجد مقررات في ${currentStageInfo.title}.`}
           </p>
-          <p className="text-[11px] text-slate-500 max-w-md mx-auto">
-            يمكنك النقر على زر &quot;تصفية المرحلة والتخصص&quot; لتعديل خيارات البحث أو تصفح مقررات مرحلة أخرى.
+          <p className="text-xs text-slate-600 dark:text-slate-300 max-w-md mx-auto leading-relaxed">
+            يمكنك النقر على زر &quot;تعديل المرحلة والتخصص&quot; لتحديث تخصصك أو استعراض مقررات المراحل التعليمية الأخرى.
           </p>
           {onOpenFilterModal && (
             <button
+              type="button"
               onClick={onOpenFilterModal}
-              className="mt-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/20 inline-flex items-center gap-1.5 cursor-pointer"
+              className="mt-2 px-4 py-2.5 min-h-[40px] bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-black transition-all shadow-md shadow-sky-600/20 inline-flex items-center gap-1.5 cursor-pointer active:scale-95"
             >
-              <Filter className="w-3.5 h-3.5" />
-              <span>فتح نافذة التصفية</span>
+              <Filter className="w-4 h-4" />
+              <span>فتح نافذة التصفية والإسناد</span>
             </button>
           )}
         </div>
       ) : (
         <div className="space-y-4">
           {/* Desktop Table View */}
-          <div className="hidden md:block overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-sm">
+          <div className="hidden md:block overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
             <table className="w-full text-right text-xs">
-              <thead className="bg-slate-800/80 text-slate-300 font-bold border-b border-slate-700/60">
+              <thead className="bg-slate-100/90 dark:bg-slate-800/90 text-slate-800 dark:text-slate-200 font-black border-b border-slate-200 dark:border-slate-700/80">
                 <tr>
                   <th className="py-3 px-4">المقرر الدراسي الرسمي</th>
                   <th className="py-3 px-3">الصف والمرحلة</th>
                   <th className="py-3 px-3">الوحدات والدروس</th>
                   <th className="py-3 px-3">الميزات التفاعلية المعتمدة</th>
-                  <th className="py-3 px-4 text-center">الروابط والإجراءات المباشرة</th>
+                  <th className="py-3 px-4 text-center">{hasTeacherTools ? 'الروابط والإجراءات المباشرة' : 'تصفح المقرر'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/80">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                 {assignedCourses.map(course => {
                   const meta = getSubjectMeta(course.subject || course.subject_code || '', course.title || '');
                   const Icon = meta.icon;
 
                   return (
-                    <tr key={course.id || course.subject_code} className="hover:bg-slate-800/40 transition-colors group">
+                    <tr key={course.id || course.subject_code} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors group">
                       {/* Course info */}
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
@@ -173,12 +175,12 @@ export const TeacherAssignedCoursesTable: React.FC<TeacherAssignedCoursesTablePr
                             <Icon className="w-5 h-5" />
                           </div>
                           <div>
-                            <div className="font-bold text-white group-hover:text-blue-300 transition-colors">
+                            <div className="font-black text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-300 transition-colors text-xs sm:text-sm">
                               {course.title}
                             </div>
-                            <div className="text-[10px] text-slate-400 mt-0.5">
-                              {course.part ? `الفصل الدراسي ${course.part} • ` : 'منهج كامل • '}
-                              كود: <span className="font-mono text-slate-300">{course.subject_code}</span>
+                            <div className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 font-medium flex items-center gap-1.5">
+                              <span>{course.part ? `الفصل الدراسي ${course.part} • ` : 'منهج كامل • '}</span>
+                              <span className="text-sky-700 dark:text-sky-300 font-bold">{course.subject || 'منهاج رسمي معتمد'}</span>
                             </div>
                           </div>
                         </div>
@@ -186,20 +188,20 @@ export const TeacherAssignedCoursesTable: React.FC<TeacherAssignedCoursesTablePr
 
                       {/* Grade & Stage */}
                       <td className="py-3.5 px-3">
-                        <span className="font-bold text-blue-300 bg-blue-500/10 border border-blue-500/20 px-2.5 py-1 rounded-lg text-[11px] inline-block">
+                        <span className="font-black text-sky-800 dark:text-sky-200 bg-sky-50 dark:bg-sky-950/60 border border-sky-300 dark:border-sky-800 px-2.5 py-1 rounded-lg text-xs inline-block">
                           الصف {course.grade || '10'}
                         </span>
-                        <div className="text-[10px] text-slate-400 mt-0.5">
+                        <div className="text-[11px] text-slate-600 dark:text-slate-300 font-medium mt-0.5">
                           {Number(course.grade) >= 10 ? 'المرحلة الثانوية' : Number(course.grade) >= 7 ? 'المرحلة الإعدادية' : 'المرحلة الابتدائية'}
                         </div>
                       </td>
 
                       {/* Content stats */}
                       <td className="py-3.5 px-3">
-                        <div className="font-bold text-slate-200">
+                        <div className="font-bold text-slate-900 dark:text-slate-100">
                           {course.units_count || 6} وحدات تعليمية
                         </div>
-                        <div className="text-[10px] text-slate-400 mt-0.5">
+                        <div className="text-[11px] text-slate-600 dark:text-slate-300 font-medium mt-0.5">
                           {course.lessons_count || 32} درساً وزارياً
                         </div>
                       </td>
@@ -208,21 +210,21 @@ export const TeacherAssignedCoursesTable: React.FC<TeacherAssignedCoursesTablePr
                       <td className="py-3.5 px-3">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           {course.features?.has_questions && (
-                            <span className="text-[9px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30 px-1.5 py-0.5 rounded-md flex items-center gap-0.5" title="بنك أتمتة وزارية">
+                            <span className="text-[10px] font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 border border-purple-300 dark:border-purple-700 px-2 py-0.5 rounded-md flex items-center gap-0.5" title="بنك أتمتة وزارية">
                               📝 أتمتة
                             </span>
                           )}
                           {course.features?.has_classroom && (
-                            <span className="text-[9px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-md flex items-center gap-0.5" title="فصول تفاعلية">
+                            <span className="text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 px-2 py-0.5 rounded-md flex items-center gap-0.5" title="فصول تفاعلية">
                               🧪 محاكاة
                             </span>
                           )}
                           {course.features?.has_printed && (
-                            <span className="text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded-md flex items-center gap-0.5" title="كتاب مطبوع رسمي">
+                            <span className="text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700 px-2 py-0.5 rounded-md flex items-center gap-0.5" title="كتاب مطبوع رسمي">
                               📖 كتاب معتمد
                             </span>
                           )}
-                          <span className="text-[9px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30 px-1.5 py-0.5 rounded-md flex items-center gap-0.5" title="متوافق مع أوفلاين">
+                          <span className="text-[10px] font-bold bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-200 border border-sky-300 dark:border-sky-700 px-2 py-0.5 rounded-md flex items-center gap-0.5" title="متوافق مع أوفلاين">
                             ⚡ PWA
                           </span>
                         </div>
@@ -232,49 +234,61 @@ export const TeacherAssignedCoursesTable: React.FC<TeacherAssignedCoursesTablePr
                       <td className="py-3.5 px-4">
                         <div className="flex items-center justify-center gap-1.5">
                           <button
+                            type="button"
                             onClick={() => navigate(`/courses-v2/${course.subject_code || course.id}`)}
-                            className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-lg text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer"
+                            className={`min-h-[38px] font-bold rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 ${
+                              hasTeacherTools
+                                ? 'px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700'
+                                : 'px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white shadow-sm shadow-sky-600/20'
+                            }`}
                             title="تصفح المقرر والدروس"
                           >
-                            <Eye className="w-3.5 h-3.5 text-blue-400" />
-                            <span>تصفح</span>
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>تصفح المقرر</span>
                           </button>
 
-                          <button
-                            onClick={() => {
-                              if (onSelectCourseForPlan) onSelectCourseForPlan(course);
-                              else navigate(`/teacher-dashboard?tab=lesson-planner&courseSlug=${course.subject_code}`);
-                            }}
-                            className="px-2.5 py-1.5 bg-blue-600/15 hover:bg-blue-600 text-blue-300 hover:text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer border border-blue-500/30"
-                            title="تحضير درس لهذا المقرر"
-                          >
-                            <FileText className="w-3.5 h-3.5" />
-                            <span>تحضير</span>
-                          </button>
+                          {hasTeacherTools && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (onSelectCourseForPlan) onSelectCourseForPlan(course);
+                                  else navigate(`/teacher-dashboard?tab=lesson-planner&courseSlug=${course.subject_code}`);
+                                }}
+                                className="px-3 py-2 min-h-[38px] bg-violet-50 dark:bg-violet-950/60 hover:bg-violet-100 dark:hover:bg-violet-900/60 text-violet-800 dark:text-violet-200 font-black rounded-xl text-xs transition-all flex items-center gap-1 cursor-pointer border border-violet-300 dark:border-violet-700 active:scale-95"
+                                title="تحضير درس لهذا المقرر"
+                              >
+                                <FileText className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
+                                <span>تحضير</span>
+                              </button>
 
-                          <button
-                            onClick={() => {
-                              if (onSelectCourseForQuiz) onSelectCourseForQuiz(course);
-                              else navigate(`/teacher-dashboard?tab=quiz-studio&courseSlug=${course.subject_code}`);
-                            }}
-                            className="px-2.5 py-1.5 bg-purple-600/15 hover:bg-purple-600 text-purple-300 hover:text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer border border-purple-500/30"
-                            title="إنشاء اختبار لهذا المقرر"
-                          >
-                            <Sparkles className="w-3.5 h-3.5" />
-                            <span>اختبار</span>
-                          </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (onSelectCourseForQuiz) onSelectCourseForQuiz(course);
+                                  else navigate(`/teacher-dashboard?tab=quiz-studio&courseSlug=${course.subject_code}`);
+                                }}
+                                className="px-3 py-2 min-h-[38px] bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-sky-800 dark:text-sky-200 font-black rounded-xl text-xs transition-all flex items-center gap-1 cursor-pointer border border-sky-300 dark:border-sky-700 active:scale-95"
+                                title="إنشاء اختبار لهذا المقرر"
+                              >
+                                <Sparkles className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                                <span>اختبار</span>
+                              </button>
 
-                          <button
-                            onClick={() => {
-                              if (onSelectCourseForSession) onSelectCourseForSession(course);
-                              else navigate(`/teacher-dashboard?tab=classes&courseSlug=${course.subject_code}`);
-                            }}
-                            className="px-2.5 py-1.5 bg-emerald-600/15 hover:bg-emerald-600 text-emerald-300 hover:text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer border border-emerald-500/30"
-                            title="فتح حصة مباشرة"
-                          >
-                            <Video className="w-3.5 h-3.5" />
-                            <span>حصة</span>
-                          </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (onSelectCourseForSession) onSelectCourseForSession(course);
+                                  else navigate(`/teacher-dashboard?tab=classes&courseSlug=${course.subject_code}`);
+                                }}
+                                className="px-3 py-2 min-h-[38px] bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 font-black rounded-xl text-xs transition-all flex items-center gap-1 cursor-pointer border border-emerald-300 dark:border-emerald-700 active:scale-95"
+                                title="فتح حصة مباشرة"
+                              >
+                                <Video className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                                <span>حصة</span>
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -292,8 +306,8 @@ export const TeacherAssignedCoursesTable: React.FC<TeacherAssignedCoursesTablePr
 
               return (
                 <div
-                  key={course.id || course.subject_code}
-                  className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3"
+                  key={course.id || `${course.subject_code}-${course.part || 1}`}
+                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-sm"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2.5">
@@ -301,48 +315,65 @@ export const TeacherAssignedCoursesTable: React.FC<TeacherAssignedCoursesTablePr
                         <Icon className="w-5 h-5" />
                       </div>
                       <div>
-                        <h4 className="font-bold text-white text-xs">{course.title}</h4>
-                        <span className="text-[10px] text-blue-400 font-bold">
+                        <h4 className="font-black text-slate-900 dark:text-white text-xs sm:text-sm">{course.title}</h4>
+                        <span className="text-xs text-sky-700 dark:text-sky-300 font-black">
                           الصف {course.grade} {course.part ? `• الفصل ${course.part}` : ''}
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-800">
-                    <button
-                      onClick={() => navigate(`/courses-v2/${course.subject_code || course.id}`)}
-                      className="py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-[11px] font-bold text-center"
-                    >
-                      تصفح
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (onSelectCourseForPlan) onSelectCourseForPlan(course);
-                        else navigate(`/teacher-dashboard?tab=lesson-planner&courseSlug=${course.subject_code}`);
-                      }}
-                      className="py-1.5 bg-blue-600/20 text-blue-300 rounded-lg text-[11px] font-bold text-center border border-blue-500/30"
-                    >
-                      تحضير
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (onSelectCourseForQuiz) onSelectCourseForQuiz(course);
-                        else navigate(`/teacher-dashboard?tab=quiz-studio&courseSlug=${course.subject_code}`);
-                      }}
-                      className="py-1.5 bg-purple-600/20 text-purple-300 rounded-lg text-[11px] font-bold text-center border border-purple-500/30"
-                    >
-                      اختبار
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (onSelectCourseForSession) onSelectCourseForSession(course);
-                        else navigate(`/teacher-dashboard?tab=classes&courseSlug=${course.subject_code}`);
-                      }}
-                      className="py-1.5 bg-emerald-600/20 text-emerald-300 rounded-lg text-[11px] font-bold text-center border border-emerald-500/30"
-                    >
-                      حصة
-                    </button>
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                    {hasTeacherTools ? (
+                      <div className="grid grid-cols-4 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/courses-v2/${course.subject_code || course.id}`)}
+                          className="py-2.5 min-h-[40px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-bold text-center border border-slate-300 dark:border-slate-700 transition-colors cursor-pointer"
+                        >
+                          تصفح
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (onSelectCourseForPlan) onSelectCourseForPlan(course);
+                            else navigate(`/teacher-dashboard?tab=lesson-planner&courseSlug=${course.subject_code}`);
+                          }}
+                          className="py-2.5 min-h-[40px] bg-violet-50 dark:bg-violet-950/60 hover:bg-violet-100 text-violet-800 dark:text-violet-200 rounded-xl text-xs font-black text-center border border-violet-300 dark:border-violet-700 transition-colors cursor-pointer"
+                        >
+                          تحضير
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (onSelectCourseForQuiz) onSelectCourseForQuiz(course);
+                            else navigate(`/teacher-dashboard?tab=quiz-studio&courseSlug=${course.subject_code}`);
+                          }}
+                          className="py-2.5 min-h-[40px] bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-800 dark:text-sky-200 rounded-xl text-xs font-black text-center border border-sky-300 dark:border-sky-700 transition-colors cursor-pointer"
+                        >
+                          اختبار
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (onSelectCourseForSession) onSelectCourseForSession(course);
+                            else navigate(`/teacher-dashboard?tab=classes&courseSlug=${course.subject_code}`);
+                          }}
+                          className="py-2.5 min-h-[40px] bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-200 rounded-xl text-xs font-black text-center border border-emerald-300 dark:border-emerald-700 transition-colors cursor-pointer"
+                        >
+                          حصة
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/courses-v2/${course.subject_code || course.id}`)}
+                        className="w-full py-2.5 min-h-[40px] bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm shadow-sky-600/20 active:scale-95"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>تصفح المقرر والدروس</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               );

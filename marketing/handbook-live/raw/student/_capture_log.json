@@ -1,0 +1,143 @@
+{
+  "account": {
+    "email": "student11@lms.com",
+    "role": "student",
+    "label": "student11",
+    "password": "yasmin81"
+  },
+  "base": "http://localhost:3000",
+  "records": [
+    {
+      "id": "01-courses-catalog",
+      "note": "فهرس المقررات للطالب (الصف 10)",
+      "url": "http://localhost:3000/courses-v2?grade=10&term=1",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 905864,
+      "textSample": "المدرسة الرقمية الذكية\nلوحة التحكم (المناهج)\nالمعلم الذكي DeepTutor\nتقدمي الدراسي\nجلسة المذاكرة والتحدي\nعالم الأصدقاء\nالاشتراك\nالإعدادات\nتسجيل الخروج\nالمدرسة الرقمية الذكية\nLMS YEMEN\nGeneral\nطالب\n120 XP\n3d\nتحميل التطبيق\n2\nط\nالمنصة الوطنية للتعليم التفاعلي الذكي — الجمهورية اليمنية\nالمدرسة الرقمية الذكية Smart Digital School\n\nمنهاج اليمن التفاعلي المطور: كتب رقمية ذكية، فصول افتراضية، واختبارات معي",
+      "cappedFile": "01-courses-catalog-capped.png"
+    },
+    {
+      "id": "05-my-courses",
+      "note": "مقرراتي",
+      "url": "http://localhost:3000/my-courses",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 80873,
+      "textSample": "المدرسة الرقمية الذكية\nلوحة التحكم (المناهج)\nالمعلم الذكي DeepTutor\nتقدمي الدراسي\nجلسة المذاكرة والتحدي\nعالم الأصدقاء\nالاشتراك\nالإعدادات\nتسجيل الخروج\nلوحة التحكم\nLMS YEMEN\nGeneral\nطالب\n120 XP\n3d\nتحميل التطبيق\n2\nط\nدوراتي التعليمية\nتسجيل في دورات\n📚 جميع الصفوف\n📖 جميع المواد\nلم تقم بالتسجيل في أي دورات بعد\n\nتصفح مكتبة الدورات لاكتشاف ما يناسبك وبدء رحلة التعلم.\n\nتصفح الدورات",
+      "cappedFile": null
+    },
+    {
+      "id": "06-progress",
+      "note": "سجل التقدم الدراسي",
+      "url": "http://localhost:3000/progress",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 71017,
+      "textSample": "المدرسة الرقمية الذكية\nلوحة التحكم (المناهج)\nالمعلم الذكي DeepTutor\nتقدمي الدراسي\nجلسة المذاكرة والتحدي\nعالم الأصدقاء\nالاشتراك\nالإعدادات\nتسجيل الخروج\nالتقدم الدراسي\nLMS YEMEN\nGeneral\nطالب\n120 XP\n3d\nتحميل التطبيق\n2\nط\nمستوى تقدمي\nلا توجد مسارات تعليمية نشطة\n\nلم تبدأ بأي دورات بعد. انطلق الآن واختر دورتك الأولى لتبدأ في تتبع تقدمك وجمع النقاط!\n\nتصفح الدورات المتاحة",
+      "cappedFile": null
+    },
+    {
+      "id": "07-social",
+      "note": "عالم الأصدقاء والمرح",
+      "url": "http://localhost:3000/social",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 115959,
+      "textSample": "المدرسة الرقمية الذكية\nلوحة التحكم (المناهج)\nالمعلم الذكي DeepTutor\nتقدمي الدراسي\nجلسة المذاكرة والتحدي\nعالم الأصدقاء\nالاشتراك\nالإعدادات\nتسجيل الخروج\nلوحة التحكم\nLMS YEMEN\nGeneral\nطالب\n120 XP\n3d\nتحميل التطبيق\n2\nط\n✨ عالم الأصدقاء والمرح ✨\n\nتواصل مع أصدقائك، شارك إنجازاتك التعليمية، واكتشف أشياء مذهلة جديدة! 🚀\n\nمشاركة إنجاز جديد 🌟\nمغامرات الأصدقاء 🎈\nكنوز المعرفة 📚\nأخبار مشوقة 📣\nفريق الأبطال 🦸‍",
+      "cappedFile": null
+    },
+    {
+      "id": "08-study-party",
+      "note": "جلسة المذاكرة",
+      "url": "http://localhost:3000/study-party",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 188455,
+      "textSample": "المدرسة الرقمية الذكية\nلوحة التحكم (المناهج)\nالمعلم الذكي DeepTutor\nتقدمي الدراسي\nجلسة المذاكرة والتحدي\nعالم الأصدقاء\nالاشتراك\nالإعدادات\nتسجيل الخروج\nجلسة المذاكرة والتحدي المشترك\nLMS YEMEN\nGeneral\nطالب\n120 XP\n3d\nتحميل التطبيق\n2\nط\nنظام المجموعات التفاعلي\nسهرة الدراسة & تحدي الأقران\n\nانضم لغرفة دراسية تفاعلية أو تحدى زملاءك في مسابقة معلومات حية لربح الجوائز والأوسمة!\n\nبدء جلسة مذاكرة جماعية\nالطلاب",
+      "cappedFile": null
+    },
+    {
+      "id": "09-deeptutor",
+      "note": "المعلم الذكي DeepTutor",
+      "url": "http://localhost:3000/deeptutor",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 40159,
+      "textSample": "العودة للمناهج\nDeepTutor Space - بيئة التعلم التفاعلية الذكية\nالصف 10 (الأول ثانوي)\nتحديد المنهج والوحدات\nالمعلم الذكي - DeepTutor\n\nمستعد للإجابة على جميع استفساراتك\n\nأهلاً بك! أنا معلمك الذكي (DeepTutor). كيف يمكنني مساعدتك اليوم في فهم درس المنهج الدراسي؟",
+      "cappedFile": null
+    },
+    {
+      "id": "10-simulators",
+      "note": "مختبر المحاكيات",
+      "url": "http://localhost:3000/simulators",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 1389730,
+      "textSample": "المدرسة الرقمية الذكية\nلوحة التحكم (المناهج)\nالمعلم الذكي DeepTutor\nتقدمي الدراسي\nجلسة المذاكرة والتحدي\nعالم الأصدقاء\nالاشتراك\nالإعدادات\nتسجيل الخروج\nلوحة التحكم\nLMS YEMEN\nGeneral\nطالب\n120 XP\n3d\nتحميل التطبيق\n2\nط\nLAB & SIMULATIONS PLATFORM\nمعمل المحاكيات الرقمي\n\nاكتشف المفاهيم المعقدة من خلال تجارب تفاعلية. تعلم، جرّب، وأبدع في بيئة افتراضية آمنة.\n\n119\nمحاكاة متاحة\nالكل\nفيزياء\nكيمياء\nأحياء\nرياضيات",
+      "cappedFile": "10-simulators-capped.png"
+    },
+    {
+      "id": "11-subscriptions",
+      "note": "الاشتراك",
+      "url": "http://localhost:3000/subscriptions",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 252796,
+      "textSample": "المدرسة الرقمية الذكية\nلوحة التحكم (المناهج)\nالمعلم الذكي DeepTutor\nتقدمي الدراسي\nجلسة المذاكرة والتحدي\nعالم الأصدقاء\nالاشتراك\nالإعدادات\nتسجيل الخروج\nلوحة التحكم\nLMS YEMEN\nGeneral\nطالب\n120 XP\n3d\nتحميل التطبيق\n2\nط\nباقات التفوق والاشتراكات التعليمية\nإدارة الاشتراكات ومحفظة النقاط\nريال يمني (YER)\nدولار (USD)\nعضوية الرواد الأوائل (Pioneer)\n\nأنت من أوائل مستخدمي المنصة المتميزين، تتمتع بجميع الميزات مج",
+      "cappedFile": null
+    },
+    {
+      "id": "12-settings",
+      "note": "الإعدادات",
+      "url": "http://localhost:3000/settings",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 210328,
+      "textSample": "المدرسة الرقمية الذكية\nلوحة التحكم (المناهج)\nالمعلم الذكي DeepTutor\nتقدمي الدراسي\nجلسة المذاكرة والتحدي\nعالم الأصدقاء\nالاشتراك\nالإعدادات\nتسجيل الخروج\nلوحة التحكم\nLMS YEMEN\nGeneral\nطالب\n120 XP\n3d\nتحميل التطبيق\n2\nط\nإعدادات الحساب والبيانات التعليمية\n\nتخصيص البيانات الشخصية، الصف والمرحلة الدراسية، المواد المسندة، وتفضيلات النظام الذكية.\n\nالمناهج الدراسية V2\nالبيانات الأكاديمية والتصنيف\nديناميكي\nالمل",
+      "cappedFile": null
+    },
+    {
+      "id": "13-home",
+      "note": "الصفحة الرئيسية بعد الدخول",
+      "url": "http://localhost:3000/courses-v2?grade=10&term=1",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 904147,
+      "textSample": "المدرسة الرقمية الذكية\nلوحة التحكم (المناهج)\nالمعلم الذكي DeepTutor\nتقدمي الدراسي\nجلسة المذاكرة والتحدي\nعالم الأصدقاء\nالاشتراك\nالإعدادات\nتسجيل الخروج\nالمدرسة الرقمية الذكية\nLMS YEMEN\nGeneral\nطالب\n120 XP\n3d\nتحميل التطبيق\n2\nط\nالمنصة الوطنية للتعليم التفاعلي الذكي — الجمهورية اليمنية\nالمدرسة الرقمية الذكية Smart Digital School\n\nمنهاج اليمن التفاعلي المطور: كتب رقمية ذكية، فصول افتراضية، واختبارات معي",
+      "cappedFile": "13-home-capped.png"
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

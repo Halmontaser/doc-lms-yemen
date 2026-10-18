@@ -35,15 +35,31 @@ import {
 } from '../../services/schoolAdminService';
 import { cn } from '../../lib/utils';
 
-// Sub Tabs
-import { SchoolSetupWizard } from './SchoolSetupWizard';
-import { SchoolTeachersTab } from './SchoolTeachersTab';
-import { SchoolStudentsTab } from './SchoolStudentsTab';
-import { SchoolEnrollmentsTab } from './SchoolEnrollmentsTab';
-import { SchoolParentsTab } from './SchoolParentsTab';
-import { SchoolInquiriesTab } from './SchoolInquiriesTab';
-import { SchoolPrintCenter } from './SchoolPrintCenter';
-import { SchoolSettingsTab } from './SchoolSettingsTab';
+// Sub Tabs (Lazy Loaded for ultra-fast initial portal rendering)
+const SchoolSetupWizard = React.lazy(() => 
+  import('./SchoolSetupWizard').then(m => ({ default: m.SchoolSetupWizard }))
+);
+const SchoolTeachersTab = React.lazy(() => 
+  import('./SchoolTeachersTab').then(m => ({ default: m.SchoolTeachersTab }))
+);
+const SchoolStudentsTab = React.lazy(() => 
+  import('./SchoolStudentsTab').then(m => ({ default: m.SchoolStudentsTab }))
+);
+const SchoolEnrollmentsTab = React.lazy(() => 
+  import('./SchoolEnrollmentsTab').then(m => ({ default: m.SchoolEnrollmentsTab }))
+);
+const SchoolParentsTab = React.lazy(() => 
+  import('./SchoolParentsTab').then(m => ({ default: m.SchoolParentsTab }))
+);
+const SchoolInquiriesTab = React.lazy(() => 
+  import('./SchoolInquiriesTab').then(m => ({ default: m.SchoolInquiriesTab }))
+);
+const SchoolPrintCenter = React.lazy(() => 
+  import('./SchoolPrintCenter').then(m => ({ default: m.SchoolPrintCenter }))
+);
+const SchoolSettingsTab = React.lazy(() => 
+  import('./SchoolSettingsTab').then(m => ({ default: m.SchoolSettingsTab }))
+);
 
 export const SchoolAdminDashboard: React.FC = () => {
   const { activeTenant, user } = useAuth();
@@ -408,60 +424,67 @@ export const SchoolAdminDashboard: React.FC = () => {
           </div>
         )}
 
-        {/* TAB: WIZARD */}
-        {activeTab === 'wizard' && (
-          <SchoolSetupWizard
-            tenantId={tenantId}
-            initialProfile={profile}
-            onComplete={() => {
-              loadAllSchoolData();
-              setActiveTab('overview');
-            }}
-          />
-        )}
+        <React.Suspense fallback={
+          <div className="flex flex-col items-center justify-center p-12 text-slate-400">
+            <Loader2 className="w-8 h-8 text-sky-400 animate-spin mb-2" />
+            <p className="text-xs font-bold">جاري تحميل لوحة التحكم...</p>
+          </div>
+        }>
+          {/* TAB: WIZARD */}
+          {activeTab === 'wizard' && (
+            <SchoolSetupWizard
+              tenantId={tenantId}
+              initialProfile={profile}
+              onComplete={() => {
+                loadAllSchoolData();
+                setActiveTab('overview');
+              }}
+            />
+          )}
 
-        {/* TAB: INQUIRIES */}
-        {activeTab === 'inquiries' && (
-          <SchoolInquiriesTab
-            tenantId={tenantId}
-            onStudentAdmitted={loadAllSchoolData}
-          />
-        )}
+          {/* TAB: INQUIRIES */}
+          {activeTab === 'inquiries' && (
+            <SchoolInquiriesTab
+              tenantId={tenantId}
+              onStudentAdmitted={loadAllSchoolData}
+            />
+          )}
 
-        {/* TAB: TEACHERS */}
-        {activeTab === 'teachers' && (
-          <SchoolTeachersTab tenantId={tenantId} />
-        )}
+          {/* TAB: TEACHERS */}
+          {activeTab === 'teachers' && (
+            <SchoolTeachersTab tenantId={tenantId} />
+          )}
 
-        {/* TAB: STUDENTS */}
-        {activeTab === 'students' && (
-          <SchoolStudentsTab tenantId={tenantId} />
-        )}
+          {/* TAB: STUDENTS */}
+          {activeTab === 'students' && (
+            <SchoolStudentsTab tenantId={tenantId} />
+          )}
 
-        {/* TAB: ENROLLMENTS */}
-        {activeTab === 'enrollments' && (
-          <SchoolEnrollmentsTab tenantId={tenantId} />
-        )}
+          {/* TAB: ENROLLMENTS */}
+          {activeTab === 'enrollments' && (
+            <SchoolEnrollmentsTab tenantId={tenantId} />
+          )}
 
-        {/* TAB: PARENTS */}
-        {activeTab === 'parents' && (
-          <SchoolParentsTab tenantId={tenantId} />
-        )}
+          {/* TAB: PARENTS */}
+          {activeTab === 'parents' && (
+            <SchoolParentsTab tenantId={tenantId} />
+          )}
 
-        {/* TAB: PRINT CENTER */}
-        {activeTab === 'print-center' && (
-          <SchoolPrintCenter profile={profile} students={students} />
-        )}
+          {/* TAB: PRINT CENTER */}
+          {activeTab === 'print-center' && (
+            <SchoolPrintCenter profile={profile} students={students} />
+          )}
 
-        {/* TAB: SETTINGS */}
-        {activeTab === 'settings' && (
-          <SchoolSettingsTab
-            tenantId={tenantId}
-            profile={profile}
-            onUpdate={updated => setProfile(updated)}
-            onLaunchWizard={() => setActiveTab('wizard')}
-          />
-        )}
+          {/* TAB: SETTINGS */}
+          {activeTab === 'settings' && (
+            <SchoolSettingsTab
+              tenantId={tenantId}
+              profile={profile}
+              onUpdate={updated => setProfile(updated)}
+              onLaunchWizard={() => setActiveTab('wizard')}
+            />
+          )}
+        </React.Suspense>
       </div>
     </div>
   );

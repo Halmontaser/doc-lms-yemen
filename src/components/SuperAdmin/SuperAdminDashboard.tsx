@@ -22,12 +22,25 @@ import { superAdminService, NationalStats, NationalSchoolItem } from '../../serv
 
 // Sub Tabs
 import { NationalOverviewTab } from './NationalOverviewTab';
-import { SchoolsGovernanceTab } from './SchoolsGovernanceTab';
-import { NationalUsersTab } from './NationalUsersTab';
-import { CurriculumOversightTab } from './CurriculumOversightTab';
-import { NationalBroadcastsTab } from './NationalBroadcastsTab';
-import { SystemHealthTab } from './SystemHealthTab';
-import { SuperadminPlansStudio } from '../Subscription/SuperadminPlansStudio';
+
+const SchoolsGovernanceTab = React.lazy(() => 
+  import('./SchoolsGovernanceTab').then(m => ({ default: m.SchoolsGovernanceTab }))
+);
+const NationalUsersTab = React.lazy(() => 
+  import('./NationalUsersTab').then(m => ({ default: m.NationalUsersTab }))
+);
+const CurriculumOversightTab = React.lazy(() => 
+  import('./CurriculumOversightTab').then(m => ({ default: m.CurriculumOversightTab }))
+);
+const NationalBroadcastsTab = React.lazy(() => 
+  import('./NationalBroadcastsTab').then(m => ({ default: m.NationalBroadcastsTab }))
+);
+const SystemHealthTab = React.lazy(() => 
+  import('./SystemHealthTab').then(m => ({ default: m.SystemHealthTab }))
+);
+const SuperadminPlansStudio = React.lazy(() => 
+  import('../Subscription/SuperadminPlansStudio').then(m => ({ default: m.SuperadminPlansStudio }))
+);
 
 export const SuperAdminDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -172,41 +185,48 @@ export const SuperAdminDashboard: React.FC = () => {
 
       {/* ── Tab Panels Content ─────────────────────────────────────────────── */}
       <div className="pt-2">
-        {activeTab === 'overview' && (
-          <NationalOverviewTab 
-            stats={stats} 
-            onNavigateToTab={(tab) => setActiveTab(tab as any)} 
-          />
-        )}
-
-        {activeTab === 'schools' && (
-          <SchoolsGovernanceTab 
-            schools={schools} 
-            onRefresh={handleRefresh} 
-          />
-        )}
-
-        {activeTab === 'users' && (
-          <NationalUsersTab />
-        )}
-
-        {activeTab === 'curriculum' && (
-          <CurriculumOversightTab />
-        )}
-
-        {activeTab === 'economics' && (
-          <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 md:p-6 shadow-sm">
-            <SuperadminPlansStudio />
+        <React.Suspense fallback={
+          <div className="flex flex-col items-center justify-center p-12 text-slate-400">
+            <Loader2 className="w-8 h-8 text-amber-400 animate-spin mb-2" />
+            <p className="text-xs font-bold">جاري تحميل قطاع الحوكمة...</p>
           </div>
-        )}
+        }>
+          {activeTab === 'overview' && (
+            <NationalOverviewTab 
+              stats={stats} 
+              onNavigateToTab={(tab) => setActiveTab(tab as any)} 
+            />
+          )}
 
-        {activeTab === 'broadcasts' && (
-          <NationalBroadcastsTab />
-        )}
+          {activeTab === 'schools' && (
+            <SchoolsGovernanceTab 
+              schools={schools} 
+              onRefresh={handleRefresh} 
+            />
+          )}
 
-        {activeTab === 'health' && (
-          <SystemHealthTab />
-        )}
+          {activeTab === 'users' && (
+            <NationalUsersTab />
+          )}
+
+          {activeTab === 'curriculum' && (
+            <CurriculumOversightTab />
+          )}
+
+          {activeTab === 'economics' && (
+            <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 md:p-6 shadow-sm">
+              <SuperadminPlansStudio />
+            </div>
+          )}
+
+          {activeTab === 'broadcasts' && (
+            <NationalBroadcastsTab />
+          )}
+
+          {activeTab === 'health' && (
+            <SystemHealthTab />
+          )}
+        </React.Suspense>
       </div>
     </div>
   );

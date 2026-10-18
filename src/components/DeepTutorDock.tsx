@@ -1,8 +1,21 @@
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Brain, X, ChevronLeft, Minus, Maximize2, Minimize2, MoreVertical, Sparkles, SlidersHorizontal } from 'lucide-react';
-import { DeepTutorPlugin } from './DeepTutor';
+import { Brain, X, ChevronLeft, Minus, Maximize2, Minimize2, MoreVertical, Sparkles, SlidersHorizontal, Loader2 } from 'lucide-react';
 import type { CourseLessonContext } from './DeepTutor/deeptutor-types';
+
+const DeepTutorPlugin = lazy(() => 
+  import('./DeepTutor').then(m => ({ default: m.DeepTutorPlugin }))
+);
+
+const DeepTutorLoading = () => (
+  <div className="flex flex-col items-center justify-center h-full p-6 text-center">
+    <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center text-white mb-3 shadow-lg shadow-sky-500/20 animate-pulse">
+      <Brain className="w-6 h-6 animate-pulse" />
+    </div>
+    <p className="text-xs font-bold text-sky-300 animate-pulse">جاري تحميل المعلم الذكي DeepTutor...</p>
+    <p className="text-[10px] text-slate-400 mt-1">تحميل عند الطلب لتوفير استهلاك البيانات</p>
+  </div>
+);
 
 interface DeepTutorDockProps {
   courseData?: CourseLessonContext;
@@ -20,19 +33,21 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
   if (dockState === 'hidden') {
     return (
       <>
-        {/* Desktop: hidden — show floating restore button */}
+        {/* Desktop: restore button */}
         <button
           onClick={() => setDockState('expanded')}
-          className="hidden lg:flex fixed left-4 bottom-4 z-[9999] w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 text-white items-center justify-center shadow-2xl shadow-cyan-500/30 hover:scale-110 active:scale-95 transition-all border border-white/20"
+          aria-label="إعادة فتح معلم DeepTutor"
+          className="hidden lg:flex fixed left-4 bottom-4 z-[9999] w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 text-white items-center justify-center shadow-2xl shadow-cyan-500/30 hover:scale-110 active:scale-95 transition-all border border-white/20 cursor-pointer"
           title="إعادة فتح معلم DeepTutor"
         >
           <Brain className="w-6 h-6 animate-pulse" />
         </button>
 
-        {/* Mobile: floating launcher button */}
+        {/* Mobile: clean floating launcher button with accessible touch target */}
         <button
           onClick={() => setIsMobileSheetOpen(true)}
-          className="lg:hidden fixed left-4 bottom-4 z-[9999] w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-2xl shadow-cyan-500/30 active:scale-95 transition-all border border-white/20"
+          aria-label="فتح المعلم الذكي DeepTutor"
+          className="lg:hidden fixed left-4 bottom-5 z-40 min-w-[44px] min-h-[44px] w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-500 via-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-xl shadow-cyan-500/25 active:scale-95 transition-all border border-white/25 cursor-pointer"
         >
           <Brain className="w-6 h-6 animate-pulse" />
         </button>
@@ -171,11 +186,13 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
 
               {/* Plugin content */}
               <div className="flex-1 min-h-0 overflow-hidden bg-slate-950/40">
-                <DeepTutorPlugin
-                  courseData={courseData}
-                  mode={isFullScreen ? 'fullscreen' : 'sidebar'}
-                  isOpen={true}
-                />
+                <Suspense fallback={<DeepTutorLoading />}>
+                  <DeepTutorPlugin
+                    courseData={courseData}
+                    mode={isFullScreen ? 'fullscreen' : 'sidebar'}
+                    isOpen={true}
+                  />
+                </Suspense>
               </div>
             </>
           )}
@@ -185,7 +202,8 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
       {/* ═══ Mobile: floating launcher + bottom sheet ═══ */}
       <button
         onClick={() => setIsMobileSheetOpen(true)}
-        className="lg:hidden fixed left-4 bottom-4 z-40 w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-2xl shadow-cyan-500/30 active:scale-95 transition-transform border border-white/20"
+        aria-label="فتح المعلم الذكي DeepTutor"
+        className="lg:hidden fixed left-4 bottom-5 z-40 min-w-[44px] min-h-[44px] w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-500 via-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-xl shadow-cyan-500/25 active:scale-95 transition-all border border-white/25 cursor-pointer"
       >
         <Brain className="w-6 h-6 animate-pulse" />
       </button>
@@ -199,7 +217,7 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
   );
 }
 
-// ─── Mobile Bottom Sheet with Fullscreen & Dropdown ─────────────────
+// ─── Mobile Bottom Sheet: Clean, focused, decluttered ─────────────────
 function MobileDeepTutorSheet({ courseData, onClose }: { courseData?: CourseLessonContext; onClose: () => void }) {
   const [isFullScreen, setIsFullScreen] = useState(false);
 
@@ -210,38 +228,49 @@ function MobileDeepTutorSheet({ courseData, onClose }: { courseData?: CourseLess
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
-        className="fixed inset-0 bg-black/75 z-50 backdrop-blur-sm"
+        className="fixed inset-0 bg-black/80 z-50 backdrop-blur-md"
       />
       <motion.div
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
         exit={{ y: '100%' }}
-        transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-        className={`fixed bottom-0 left-0 right-0 z-50 bg-slate-900 border-t border-cyan-500/30 rounded-t-3xl flex flex-col overflow-hidden ${isFullScreen ? 'h-screen max-h-screen rounded-none border-t-0' : 'h-[88vh] max-h-[88vh]'}`}
+        transition={{ type: 'spring', damping: 28, stiffness: 240 }}
+        className={`fixed bottom-0 left-0 right-0 z-50 bg-slate-900 border-t border-sky-500/30 rounded-t-3xl flex flex-col overflow-hidden shadow-2xl ${
+          isFullScreen ? 'h-screen max-h-screen rounded-none border-t-0' : 'h-[88vh] max-h-[88vh]'
+        }`}
       >
-        {/* Drag Handle */}
-        {!isFullScreen && <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto my-2 shrink-0" />}
+        {/* Subtle Drag Handle */}
+        {!isFullScreen && (
+          <div className="w-10 h-1 bg-white/20 rounded-full mx-auto my-2.5 shrink-0" />
+        )}
 
-        {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 bg-slate-950/80 border-b border-white/10 shrink-0" dir="rtl">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-md">
-              <Brain className="w-4.5 h-4.5" />
+        {/* Clean, decluttered Header Bar */}
+        <div className="flex items-center justify-between px-4 py-2.5 bg-slate-950/90 border-b border-white/10 shrink-0" dir="rtl">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 text-white flex items-center justify-center shadow-md shrink-0">
+              <Brain className="w-4 h-4" />
             </div>
-            <div>
-              <h3 className="text-xs font-black text-white">DeepTutor AI</h3>
-              <p className="text-[10px] text-slate-400 truncate max-w-[180px]">{courseData?.lesson_name || 'الشرح والتفاعل'}</p>
+            <div className="min-w-0">
+              <h3 className="text-xs font-bold text-white leading-tight">المعلم الذكي DeepTutor</h3>
+              <p className="text-[10px] text-slate-400 truncate max-w-[200px]">
+                {courseData?.lesson_name || 'مساعد المذاكرة والشرح'}
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               onClick={() => setIsFullScreen(!isFullScreen)}
-              className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white border border-white/10"
+              aria-label={isFullScreen ? 'تصغير الشاشة' : 'تكبير الشاشة'}
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-slate-800/80 text-slate-300 hover:text-white border border-white/10 active:scale-95 transition-all"
             >
               {isFullScreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
             </button>
-            <button onClick={onClose} className="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white border border-white/10">
+            <button
+              onClick={onClose}
+              aria-label="إغلاق المعلم الذكي"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-slate-800/80 text-slate-300 hover:text-rose-400 border border-white/10 active:scale-95 transition-all"
+            >
               <X size={16} />
             </button>
           </div>
@@ -249,12 +278,14 @@ function MobileDeepTutorSheet({ courseData, onClose }: { courseData?: CourseLess
 
         {/* Plugin Container */}
         <div className="flex-1 min-h-0 overflow-hidden bg-slate-950/50">
-          <DeepTutorPlugin
-            courseData={courseData}
-            mode="fullscreen"
-            isOpen={true}
-            onClose={onClose}
-          />
+          <Suspense fallback={<DeepTutorLoading />}>
+            <DeepTutorPlugin
+              courseData={courseData}
+              mode="fullscreen"
+              isOpen={true}
+              onClose={onClose}
+            />
+          </Suspense>
         </div>
       </motion.div>
     </>

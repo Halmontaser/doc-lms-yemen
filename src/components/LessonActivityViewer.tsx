@@ -20,10 +20,17 @@ import {
 import { NoteSection } from './NoteSection';
 import { LMSQuizEmbed } from './LMSQuizEmbed';
 import { useLessonPlanAssets } from '../hooks/useLessonPlanAssets';
-import { TeacherLessonStudio } from './TeacherDashboard/TeacherLessonStudio';
 import { TeacherLessonActionBar } from './TeacherDashboard/TeacherLessonActionBar';
-import { TeacherLessonPlanModal } from './TeacherDashboard/TeacherLessonPlanModal';
-import { PrintableLessonPlan } from './TeacherDashboard/PrintableLessonPlan';
+
+const TeacherLessonStudio = React.lazy(() => 
+  import('./TeacherDashboard/TeacherLessonStudio').then(m => ({ default: m.TeacherLessonStudio }))
+);
+const TeacherLessonPlanModal = React.lazy(() => 
+  import('./TeacherDashboard/TeacherLessonPlanModal').then(m => ({ default: m.TeacherLessonPlanModal }))
+);
+const PrintableLessonPlan = React.lazy(() => 
+  import('./TeacherDashboard/PrintableLessonPlan').then(m => ({ default: m.PrintableLessonPlan }))
+);
 import type { LessonPlan } from '../services/teacherService';
 import { cleanUnitCode, cleanLessonCode, COURSE_FOLDERS, generateHtmlUrl, R2_HTML_BASE } from '../lib/utils';
 
@@ -234,7 +241,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
       borderColor: 'border-emerald-400/40',
       textColor: 'text-emerald-400',
       activities: [
-        { id: 'classrooms', label: 'الحصة الافتراضية التفاعلية', shortLabel: 'فصل تفاعلي', icon: Users, color: 'emerald', available: hasClassrooms },
+        { id: 'classrooms', label: 'استوديو محاكاة الدرس OpenMAIC', shortLabel: 'محاكاة OpenMAIC', icon: MonitorPlay, color: 'emerald', available: hasClassrooms },
         { id: 'printed', label: 'صفحات الكتاب المطبوع', shortLabel: 'الكتاب', icon: BookOpen, color: 'emerald', available: hasPrinted },
         { id: 'html_file', label: 'الدرس التفاعلي HTML', shortLabel: 'درس تفاعلي', icon: MonitorPlay, color: 'sky', available: effectiveHasHtml },
         { id: 'videos', label: 'فيديوهات شروحات', shortLabel: 'فيديوهات', icon: Video, color: 'rose', available: hasVideos },
@@ -306,9 +313,9 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
               <div className="w-16 h-16 rounded-2xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center mx-auto text-purple-400">
                 <Lock className="w-8 h-8" />
               </div>
-              <h3 className="text-lg font-black text-white">الفصل الافتراضي التفاعلي (OpenMAIC)</h3>
+              <h3 className="text-lg font-black text-white">استوديو محاكاة الدرس الذكي (OpenMAIC Studio)</h3>
               <p className="text-xs text-slate-300 leading-relaxed">
-                عيش تجربة الفصل التفاعلي مع السبورة الذكية والشروحات الصوتية الحية. يمكنك فتح الفصل لهذا الدرس بـ 100 نقطة إنجاز أو الاشتراك في الباقة لفتح كافة الفصول!
+                عيش تجربة محاكاة الدرس التفاعلية في استوديو OpenMAIC الذكي مع السبورة التوضيحية والشروحات الصوتية المتزامنة. يمكنك فتح الاستوديو لهذا الدرس بـ 100 نقطة إنجاز أو الاشتراك في الباقة لفتح كافة المحاكيات!
               </p>
               <div className="bg-slate-950/70 p-3.5 rounded-2xl border border-white/5 flex items-center justify-between text-xs">
                 <span className="text-slate-400">رصيدك الحالي:</span>
@@ -330,7 +337,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                 className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 text-white font-black text-xs shadow-lg shadow-purple-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
               >
                 <Unlock className="w-4 h-4" />
-                {unlockingFeature === 'classroom' ? 'جارٍ الفتح...' : gemsBalance < 100 ? 'نقاطك غير كافية (المطلوب 100 نقطة)' : 'فتح الفصل التفاعلي بـ 100 نقطة'}
+                {unlockingFeature === 'classroom' ? 'جارٍ الفتح...' : gemsBalance < 100 ? 'نقاطك غير كافية (المطلوب 100 نقطة)' : 'فتح استوديو محاكاة OpenMAIC بـ 100 نقطة'}
               </button>
             </div>
           );
@@ -500,31 +507,38 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
 
         {/* TEACHER STUDIO MODE: Dedicated, attractive, handy workspace for verified teachers */}
         {isTeacher && teacherPerspective === 'studio' && plan ? (
-          <TeacherLessonStudio
-            data={data}
-            plan={plan}
-            isMaster={isMaster}
-            effectiveFlashcards={effectiveFlashcards}
-            effectiveQuestions={effectiveQuestions}
-            effectiveYoutube={effectiveYoutube}
-            customCounts={customCounts}
-            activityVisibility={activityVisibility}
-            teacherAnnouncement={teacherAnnouncement}
-            recommendedActivity={recommendedActivity}
-            onPreviewAsStudent={() => setTeacherPerspective('student_preview')}
-            onLaunchActivity={(actId) => {
-              if (data.lesson_code) markActivityVisited(data.lesson_code, actId);
-              setActiveActivity(actId as ActivityType);
-              setIsActivityModalOpen(true);
-            }}
-            onPrintPlan={() => handlePrintLessonPlan(plan)}
-            onSavePlan={saveCustomPlan}
-            onStartLiveSession={() => {
-              if (data.lesson_code) markActivityVisited(data.lesson_code, 'classrooms');
-              setActiveActivity('classrooms');
-              setIsActivityModalOpen(true);
-            }}
-          />
+          <React.Suspense fallback={
+            <div className="flex flex-col items-center justify-center p-12 text-slate-400">
+              <Loader2 className="w-8 h-8 text-emerald-400 animate-spin mb-2" />
+              <p className="text-xs font-bold">جاري تحميل استوديو تحضير المعلم...</p>
+            </div>
+          }>
+            <TeacherLessonStudio
+              data={data}
+              plan={plan}
+              isMaster={isMaster}
+              effectiveFlashcards={effectiveFlashcards}
+              effectiveQuestions={effectiveQuestions}
+              effectiveYoutube={effectiveYoutube}
+              customCounts={customCounts}
+              activityVisibility={activityVisibility}
+              teacherAnnouncement={teacherAnnouncement}
+              recommendedActivity={recommendedActivity}
+              onPreviewAsStudent={() => setTeacherPerspective('student_preview')}
+              onLaunchActivity={(actId) => {
+                if (data.lesson_code) markActivityVisited(data.lesson_code, actId);
+                setActiveActivity(actId as ActivityType);
+                setIsActivityModalOpen(true);
+              }}
+              onPrintPlan={() => handlePrintLessonPlan(plan)}
+              onSavePlan={saveCustomPlan}
+              onStartLiveSession={() => {
+                if (data.lesson_code) markActivityVisited(data.lesson_code, 'classrooms');
+                setActiveActivity('classrooms');
+                setIsActivityModalOpen(true);
+              }}
+            />
+          </React.Suspense>
         ) : (
           /* STUDENT PERSPECTIVE VIEW: Rendered for students and teacher preview mode */
           <div className="space-y-4 sm:space-y-6">
@@ -660,28 +674,29 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                       <span className="hidden sm:inline">{act.label}</span>
                     </h4>
 
-                    <div className="relative z-10 flex items-center gap-1 sm:gap-1.5 text-[9px] sm:text-[10px] font-bold bg-slate-900/60 px-2 py-0.5 rounded-full border border-white/5 text-slate-400">
-                      <Eye size={10} className={isAvailable ? 'text-cyan-400' : 'text-slate-600'} />
+                    {/* Discreet View Count (Desktop only) */}
+                    <div className="relative z-10 hidden sm:flex items-center gap-1.5 text-[10px] font-medium bg-slate-900/60 px-2 py-0.5 rounded-full border border-white/5 text-slate-400">
+                      <Eye size={10} className={isAvailable ? 'text-sky-400' : 'text-slate-600'} />
                       <span>{isAvailable ? `${vv} مشاهدة` : 'غير متوفر'}</span>
                     </div>
 
-                    <div className="relative z-10 flex gap-1.5 flex-wrap justify-center mt-0.5">
-                      {isTeacherRecommended ? (
-                        <span className="text-[8px] font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 flex items-center gap-1 shadow-lg shadow-amber-500/20">
-                          <Sparkles size={8} className="animate-spin" /> موصى به من المعلم
+                    {/* Single Unified High-Signal Status Chip */}
+                    <div className="relative z-10 flex justify-center mt-0.5">
+                      {isTeacherRecommended || isRec ? (
+                        <span className="text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 flex items-center gap-1 shadow-sm shadow-amber-500/20">
+                          <Sparkles size={9} />
+                          <span>موصى به</span>
                         </span>
-                      ) : isRec ? (
-                        <span className="text-[8px] font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 flex items-center gap-1 shadow-lg shadow-amber-500/20">
-                          <Sparkles size={8} className="animate-spin" /> موصى به
+                      ) : iv ? (
+                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
+                          ✓ مكتمل
                         </span>
-                      ) : null}
-
-                      {isAvailable ? (
-                        <span className={`text-[8px] font-black px-2 py-0.5 rounded-full border ${iv ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300' : 'bg-slate-800 border-white/10 text-slate-400'}`}>
-                          {iv ? '✓ تم الحل' : '✨ متاح'}
+                      ) : isAvailable ? (
+                        <span className="text-[9px] font-medium px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300">
+                          جاهز للبدء
                         </span>
                       ) : (
-                        <span className="text-[8px] font-bold px-2 py-0.5 rounded-full bg-slate-800/80 border border-white/5 text-slate-500">
+                        <span className="text-[9px] font-medium px-2 py-0.5 rounded-full bg-slate-800/80 border border-white/5 text-slate-500">
                           قريباً
                         </span>
                       )}
@@ -763,18 +778,22 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
 
       {/* Teacher Lesson Plan & Custom Assets Modal — Teacher Only */}
       {isTeacher && plan && isTeacherPlanModalOpen && (
-        <TeacherLessonPlanModal
-          plan={plan}
-          isMaster={isMaster}
-          isOpen={isTeacherPlanModalOpen}
-          onClose={() => setIsTeacherPlanModalOpen(false)}
-          onSave={saveCustomPlan}
-          onPrint={handlePrintLessonPlan}
-        />
+        <React.Suspense fallback={null}>
+          <TeacherLessonPlanModal
+            plan={plan}
+            isMaster={isMaster}
+            isOpen={isTeacherPlanModalOpen}
+            onClose={() => setIsTeacherPlanModalOpen(false)}
+            onSave={saveCustomPlan}
+            onPrint={handlePrintLessonPlan}
+          />
+        </React.Suspense>
       )}
 
       {/* Official MoE Lesson Plan Printable Sheet */}
-      <PrintableLessonPlan plan={selectedPlanForPrint} />
+      <React.Suspense fallback={null}>
+        <PrintableLessonPlan plan={selectedPlanForPrint} />
+      </React.Suspense>
     </div>
   );
 }

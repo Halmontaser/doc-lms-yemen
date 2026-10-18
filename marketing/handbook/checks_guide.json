@@ -1,0 +1,170 @@
+{
+  "format": "docx",
+  "verdict": "pass",
+  "checks": [
+    {
+      "id": "package",
+      "status": "pass"
+    },
+    {
+      "id": "contains",
+      "status": "pass",
+      "text": "\u0627\u0644\u0623\u0646\u0634\u0637\u0629 \u0627\u0644\u0633\u0628\u0639\u0629"
+    },
+    {
+      "id": "contains",
+      "status": "pass",
+      "text": "\u0635\u0641\u062d\u0627\u062a \u0627\u0644\u0643\u062a\u0627\u0628 \u0627\u0644\u0645\u0637\u0628\u0648\u0639"
+    }
+  ],
+  "summary": {
+    "paragraphs": 671,
+    "tables": [
+      {
+        "rows": 1,
+        "columns": 1
+      },
+      {
+        "rows": 6,
+        "columns": 2
+      },
+      {
+        "rows": 1,
+        "columns": 1
+      },
+      {
+        "rows": 4,
+        "columns": 3
+      },
+      {
+        "rows": 8,
+        "columns": 2
+      },
+      {
+        "rows": 1,
+        "columns": 1
+      },
+      {
+        "rows": 2,
+        "columns": 2
+      },
+      {
+        "rows": 1,
+        "columns": 1
+      },
+      {
+        "rows": 6,
+        "columns": 3
+      },
+      {
+        "rows": 1,
+        "columns": 1
+      },
+      {
+        "rows": 1,
+        "columns": 1
+      },
+      {
+        "rows": 6,
+        "columns": 2
+      },
+      {
+        "rows": 4,
+        "columns": 2
+      },
+      {
+        "rows": 1,
+        "columns": 1
+      },
+      {
+        "rows": 7,
+        "columns": 2
+      },
+      {
+        "rows": 1,
+        "columns": 1
+      },
+      {
+        "rows": 7,
+        "columns": 2
+      },
+      {
+        "rows": 5,
+        "columns": 3
+      },
+      {
+        "rows": 1,
+        "columns": 1
+      },
+      {
+        "rows": 7,
+        "columns": 2
+      },
+      {
+        "rows": 1,
+        "columns": 1
+      },
+      {
+        "rows": 1,
+        "columns": 1
+      },
+      {
+        "rows": 7,
+        "columns": 2
+      },
+      {
+        "rows": 5,
+        "columns": 2
+      },
+      {
+        "rows": 1,
+        "columns": 1
+      },
+      {
+        "rows": 7,
+        "columns": 2
+      },
+      {
+        "rows": 1,
+        "columns": 1
+      },
+      {
+        "rows": 8,
+        "columns": 6
+      },
+      {
+        "rows": 10,
+        "columns": 3
+      },
+      {
+        "rows": 9,
+        "columns": 3
+      },
+      {
+        "rows": 1,
+        "columns": 1
+      },
+      {
+        "rows": 25,
+        "columns": 6
+      }
+    ],
+    "sections": [
+      {
+        "page_twips": {
+          "w": "11906",
+          "h": "16838"
+        },
+        "margins_twips": {
+          "top": "794",
+          "right": "680",
+          "bottom": "737",
+          "left": "680",
+          "header": "720",
+          "footer": "720",
+          "gutter": "0"
+        }
+      }
+    ]
+  }
+}

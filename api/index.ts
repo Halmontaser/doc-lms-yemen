@@ -8,6 +8,8 @@ import fsPromises from 'fs/promises';
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 import { resolveAcademicYear, resolveYearContext, parseYearParam, resolveCourseForYear, listAvailableYears, listCourseVersions, invalidateActiveYearCache, DEFAULT_ACADEMIC_YEAR } from '../src/lib/academicYear';
+import { registerContentProtectionRoutes } from './_lib/content_protection_router';
+import { createRateLimiter } from '../src/services/contentProtection';
 
 dotenv.config();
 
@@ -123,6 +125,15 @@ const authenticateUser = async (req: any, res: any, next: any) => {
   next();
 };
 
+// Anti-scraping: blunt public content endpoints while remaining open to guests.
+// O(1) map lookup per request (~µs); ceiling is deliberately high to avoid
+// false positives behind shared/NAT egress IPs (common in Yemen). Real scraping
+// protection is enforced at the edge (private R2 + signed URLs + WAF).
+const contentReadLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: Number(process.env.CONTENT_RATE_LIMIT_MAX || 1000),
+});
+
 // API Routes
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
@@ -130,6 +141,7 @@ app.get('/api/health', (req, res) => {
 
 registerSchoolAdminRoutes(app, getSupabaseAdmin, authenticateUser);
 registerSuperAdminRoutes(app, getSupabaseAdmin, authenticateUser);
+registerContentProtectionRoutes(app, getSupabaseAdmin, authenticateUser);
 
 app.post('/api/lms/embed-token', async (req: any, res: any) => {
   try {
@@ -2444,7 +2456,7 @@ app.get("/api/courses-full/:slug", authenticateUser, async (req, res) => {
 });
 
 // ── Course V2 Lightweight Structure API ──
-app.get("/api/course-v2/:slug/structure", async (req: any, res: any) => {
+app.get("/api/course-v2/:slug/structure", contentReadLimiter, async (req: any, res: any) => {
   const { slug } = req.params;
   try {
     const supabaseAdmin = getSupabaseAdmin();
@@ -2691,7 +2703,7 @@ app.post('/api/course-v2/:slug/fork', authenticateUser, async (req: any, res: an
 });
 
 // ── Course V2 Single Lesson Data API (On-Demand) ──
-app.get(["/api/course-v2/lessons/:id", "/api/lessons/:id/data"], async (req: any, res: any) => {
+app.get(["/api/course-v2/lessons/:id", "/api/lessons/:id/data"], contentReadLimiter, async (req: any, res: any) => {
   const { id } = req.params;
   try {
     const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);

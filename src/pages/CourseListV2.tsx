@@ -2,11 +2,15 @@ import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate, Routes, Route, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
-import { Search, X, Loader2, RotateCcw, Download, Filter, ChevronDown, Check, Sparkles, Gift, ArrowRight, Gem, CalendarDays, Archive } from 'lucide-react';
+import { Search, X, Loader2, RotateCcw, Download, Filter, ChevronDown, Check, Sparkles, Gift, ArrowRight, Gem, CalendarDays, Archive, GraduationCap } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CourseCard, type CourseData } from '../components/CourseCard';
-import { CourseViewerV2 } from '../components/CourseViewerV2';
 import { FilterBar } from '../components/FilterBar';
+import { GradeSelector } from '../components/GradeSelector';
+
+const CourseViewerV2 = React.lazy(() => 
+  import('../components/CourseViewerV2').then(m => ({ default: m.CourseViewerV2 }))
+);
 import { getSubjectMeta, subjectCategories } from '../lib/subjectIcons';
 import { loadCsvCache, getCsvCacheSync } from '../data/courses-cache';
 import { useAppContext } from '../context/AppContext';
@@ -126,7 +130,8 @@ export const CourseListV2: React.FC = () => {
   const [search, setSearch] = useState(() => searchParams.get('q') || cachedSearch);
   const [showEnrolledOnly, setShowEnrolledOnly] = useState(() => searchParams.get('enrolled') === 'true');
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [gradeDropdownOpen, setGradeDropdownOpen] = useState(false);
+  const getTeachersUrl = (subject?: string | null): string => 
+    subject && subject !== 'all' ? `/teachers?subject=${encodeURIComponent(subject)}` : '/teachers';
 
   // 1. Read initial filter state from URL search params on mount
   useEffect(() => {
@@ -417,84 +422,24 @@ export const CourseListV2: React.FC = () => {
                   {search && <button onClick={() => setSearch('')} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"><X size={16} /></button>}
                 </div>
 
-                {/* Grade selector — in the middle, strictly shows the active single grade */}
+                {/* Grade selector — standardized across the platform */}
                 <div className="relative">
-                  <button
-                    onClick={() => setGradeDropdownOpen(!gradeDropdownOpen)}
-                    className="min-h-[44px] px-4 py-2 rounded-2xl text-sm font-black transition-all flex items-center gap-2 border backdrop-blur-md bg-sky-500/15 border-sky-400/40 text-sky-300 shadow-[0_0_12px_rgba(14,165,233,0.15)] hover:bg-sky-500/20"
-                  >
-                    <span className="text-base">📋</span>
-                    <span>{selectedGrade === 'all' ? 'جميع الصفوف' : `الصف ${selectedGrade}`}</span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-400/20 text-sky-300 font-black">
-                      {selectedGrade === 'all' ? rootCoursesCount : (availableGradesMap.get(parseInt(selectedGrade, 10)) || 0)}
-                    </span>
-                    <ChevronDown className={`w-3.5 h-3.5 text-sky-400 transition-transform ${gradeDropdownOpen ? 'rotate-180' : ''}`} />
-                  </button>
-
-                  {/* Grade popover */}
-                  <AnimatePresence>
-                    {gradeDropdownOpen && (
-                      <>
-                        <div className="fixed inset-0 z-40" onClick={() => setGradeDropdownOpen(false)} />
-                        <motion.div
-                          initial={{ opacity: 0, y: -8, scale: 0.96 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: -8, scale: 0.96 }}
-                          transition={{ duration: 0.15 }}
-                          className="absolute top-full mt-2 right-0 z-50 w-72 bg-slate-900 border border-white/10 rounded-2xl shadow-2xl shadow-black/50 backdrop-blur-xl p-3 overflow-hidden"
-                        >
-                          <div className="mb-2 px-1 flex items-center justify-between">
-                            <span className="text-[11px] font-bold text-slate-400">اختر الصف</span>
-                            {userRole === 'teacher' && (
-                              <button
-                                onClick={() => {
-                                  setSelectedGrade('all');
-                                  setGradeDropdownOpen(false);
-                                }}
-                                className={`text-[10px] px-2 py-0.5 rounded-lg font-bold border transition-colors ${
-                                  selectedGrade === 'all'
-                                    ? 'bg-sky-500/30 border-sky-400/50 text-sky-300'
-                                    : 'bg-slate-800 border-white/10 text-slate-400 hover:text-white'
-                                }`}
-                              >
-                                الكل ({rootCoursesCount})
-                              </button>
-                            )}
-                          </div>
-                          <div className="grid grid-cols-4 gap-1.5">
-                            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(gNum => {
-                              const count = availableGradesMap.get(gNum) || 0;
-                              const isActive = selectedGrade === gNum.toString();
-                              return (
-                                <button
-                                  key={gNum}
-                                  disabled={count === 0}
-                                  onClick={() => {
-                                    setSelectedGrade(gNum.toString());
-                                    setGradeDropdownOpen(false);
-                                  }}
-                                  className={`min-h-[38px] rounded-xl text-xs font-bold transition-all flex flex-col items-center justify-center gap-0.5 border ${
-                                    isActive
-                                      ? 'bg-sky-500/25 border-sky-400/50 text-sky-300 shadow-[0_0_10px_rgba(14,165,233,0.2)]'
-                                      : count === 0
-                                      ? 'bg-slate-950/30 border-white/5 text-slate-600 cursor-not-allowed opacity-30'
-                                      : 'bg-slate-950/50 border-white/5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 hover:border-white/10'
-                                  }`}
-                                >
-                                  <span className="text-sm font-black">{gNum}</span>
-                                  {count > 0 && (
-                                    <span className={`text-[9px] font-bold ${isActive ? 'text-sky-400' : 'text-slate-500'}`}>
-                                      {count}
-                                    </span>
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </motion.div>
-                      </>
-                    )}
-                  </AnimatePresence>
+                  <GradeSelector
+                    value={selectedGrade === 'all' ? null : parseInt(selectedGrade, 10)}
+                    onChange={(val: number) => setSelectedGrade(String(val))}
+                    country="YE"
+                    theme="dark"
+                    size="sm"
+                    counts={Object.fromEntries(availableGradesMap)}
+                    countUnit="مقرر"
+                    showAllOption={userRole === 'teacher'}
+                    isAllSelected={selectedGrade === 'all'}
+                    onSelectAll={() => setSelectedGrade('all')}
+                    allCount={rootCoursesCount}
+                    placeholder="اختر الصف"
+                    className="w-auto"
+                    triggerClassName="min-h-[44px] px-3.5 py-2 rounded-2xl text-sm font-black bg-sky-500/15 border-sky-400/40 text-sky-300 shadow-[0_0_12px_rgba(14,165,233,0.15)] hover:bg-sky-500/20"
+                  />
                 </div>
 
                 {/* Term toggles — binary selection between Term 1 and Term 2 */}
@@ -576,6 +521,16 @@ export const CourseListV2: React.FC = () => {
                   )}
 
                   <button
+                    onClick={() => navigate(getTeachersUrl(selectedSubject))}
+                    className="min-h-[44px] px-3 py-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 hover:bg-indigo-500/25 text-indigo-300 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all backdrop-blur-md shadow-[0_0_12px_rgba(99,102,241,0.15)]"
+                    title="دليل المعلمين المعتمدين"
+                    aria-label="دليل المعلمين المعتمدين"
+                  >
+                    <GraduationCap className="w-3.5 h-3.5 text-indigo-400" />
+                    <span className="hidden sm:inline">دليل المعلمين</span>
+                  </button>
+
+                  <button
                     onClick={exportCSV}
                     className="min-h-[44px] px-3 py-2.5 rounded-2xl bg-slate-800/60 border border-white/10 hover:bg-slate-700/70 text-slate-300 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all backdrop-blur-md"
                     title="تصدير CSV"
@@ -640,9 +595,19 @@ export const CourseListV2: React.FC = () => {
                   <div className="col-span-full py-16 text-center glass-surface rounded-3xl p-8">
                     <Search className="w-10 h-10 text-slate-500 mx-auto mb-3" />
                     <p className="text-slate-400 font-bold mb-4">لم يتم العثور على مناهج</p>
-                    <button onClick={resetFilters} className="px-4 py-2 bg-emerald-500/20 text-emerald-400 rounded-xl text-sm font-bold border border-emerald-500/30 hover:bg-emerald-500/30 transition-colors">
-                      مسح التصفية
-                    </button>
+                    <div className="flex flex-wrap items-center justify-center gap-3">
+                      <button onClick={resetFilters} className="px-4 py-2 bg-emerald-500/20 text-emerald-400 rounded-xl text-sm font-bold border border-emerald-500/30 hover:bg-emerald-500/30 transition-colors">
+                        مسح التصفية
+                      </button>
+                      <button 
+                        onClick={() => navigate(getTeachersUrl(selectedSubject))} 
+                        className="px-4 py-2 bg-indigo-500/20 text-indigo-300 rounded-xl text-sm font-bold border border-indigo-500/30 hover:bg-indigo-500/30 transition-colors flex items-center gap-2"
+                        aria-label="تصفح معلمي هذه المادة"
+                      >
+                        <GraduationCap className="w-4 h-4" />
+                        <span>تصفح معلمي هذه المادة</span>
+                      </button>
+                    </div>
                   </div>
                 )}
               </motion.div>
@@ -693,7 +658,19 @@ export const CourseListV2: React.FC = () => {
           </AnimatePresence>
         </div>
       } />
-      <Route path="/:courseSlug/*" element={<CourseViewerV2 />} />
+      <Route 
+        path="/:courseSlug/*" 
+        element={
+          <React.Suspense fallback={
+            <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4">
+              <Loader2 className="w-10 h-10 text-emerald-400 animate-spin mb-3" />
+              <p className="text-emerald-300 font-bold text-sm animate-pulse">جاري تجهيز بيئة التعلم...</p>
+            </div>
+          }>
+            <CourseViewerV2 />
+          </React.Suspense>
+        } 
+      />
     </Routes>
   );
 };

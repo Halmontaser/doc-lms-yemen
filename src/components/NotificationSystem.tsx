@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { supabase, Notification } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { 
@@ -63,7 +63,43 @@ export const NotificationSystem: React.FC = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [showSettings, setShowSettings] = useState(false);
-  
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  // Close when clicking outside or pressing Escape
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (
+        popoverRef.current &&
+        !popoverRef.current.contains(target) &&
+        !triggerRef.current?.contains(target)
+      ) {
+        setIsOpen(false);
+        setShowSettings(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+        setShowSettings(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown, { passive: true });
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
+
   // WhatsApp notification recipient phone (parent or student phone)
   const [whatsappPhone, setWhatsappPhone] = useState<string>(() => {
     return localStorage.getItem('lms_whatsapp_notify_phone') || profile?.whatsapp || profile?.phone || '';
@@ -258,6 +294,7 @@ export const NotificationSystem: React.FC = () => {
     <div className="relative" dir="rtl">
       {/* Bell Button */}
       <button
+        ref={triggerRef}
         onClick={() => setIsOpen(!isOpen)}
         className="relative p-2 text-slate-300 hover:text-white hover:bg-white/10 rounded-xl transition-all cursor-pointer"
         title="التنبيهات والإشعارات"
@@ -279,16 +316,22 @@ export const NotificationSystem: React.FC = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-40"
+              className="fixed inset-0 z-40 bg-black/10 dark:bg-black/30 backdrop-blur-[1px]"
+              onMouseDown={() => {
+                setIsOpen(false);
+                setShowSettings(false);
+              }}
               onClick={() => {
                 setIsOpen(false);
                 setShowSettings(false);
               }}
             />
             <motion.div
+              ref={popoverRef}
               initial={{ opacity: 0, y: 10, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.96 }}
+              onClick={(e) => e.stopPropagation()}
               className="absolute left-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 z-50 overflow-hidden text-right"
             >
               {/* Popover Header */}

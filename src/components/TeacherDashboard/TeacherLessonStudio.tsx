@@ -252,13 +252,13 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
     },
     {
       id: 'classrooms',
-      title: 'الفصل الافتراضي التفاعلي',
-      icon: Users,
+      title: 'استوديو محاكاة الدرس OpenMAIC',
+      icon: MonitorPlay,
       available: hasClassrooms,
       category: 'learn',
-      badge: hasClassrooms ? 'فصل OpenMAIC' : 'متاح بالطلب',
+      badge: hasClassrooms ? 'محاكاة OpenMAIC' : 'متاح بالطلب',
       color: 'purple',
-      description: 'فصل رقمي مع سبورة ذكية وشروحات صوتية متزامنة'
+      description: 'محاكاة تفاعلية ذكية للدرس مع سبورة توضيحية وشروحات صوتية متزامنة'
     },
     {
       id: 'flashcards',

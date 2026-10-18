@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { BookOpen, RotateCcw, Maximize2, Minimize2, Loader2 } from 'lucide-react';
 import { generatePrintedPagesUrl, CLOUDFLARE_PAGES_BASE } from '../../lib/utils';
 import { EmptyState } from './EmptyState';
+import { useContentToken } from '../../hooks/useContentToken';
 
 // ─── Enhanced Printed Pages Viewer ────────────────────────────────
 // Renders the interactive textbook pages inside a Cloudflare Pages iframe player
@@ -12,7 +13,8 @@ export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; cu
   const containerRef = useRef<HTMLDivElement>(null);
 
   const cfBase = customBuckets?.pages || customBuckets?.cloudflare || CLOUDFLARE_PAGES_BASE || 'https://courseviewer.lms-yemen.com';
-  const url = generatePrintedPagesUrl(data, cfBase);
+  const token = useContentToken(data?.subject_code || data?.course_slug || data?.course);
+  const url = generatePrintedPagesUrl(data, cfBase, token || undefined);
 
   const toggleFullscreen = () => {
     if (!containerRef.current) return;

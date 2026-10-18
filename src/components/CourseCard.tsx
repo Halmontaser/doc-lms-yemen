@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { motion } from 'motion/react';
-import { ChevronLeft, Layers, Settings, FlaskConical, Sparkles, GraduationCap, Video } from 'lucide-react';
+import { ChevronLeft, Layers, Settings, FlaskConical, Sparkles, GraduationCap, Video, FileText } from 'lucide-react';
 import { generateImageUrl } from '../lib/utils';
 import { getSubjectMeta, formatTerm } from '../lib/subjectIcons';
 import { useAuth } from '../context/AuthContext';
@@ -38,6 +38,11 @@ interface CourseCardProps {
   userRole: 'student' | 'teacher';
   onSelect: (courseUrl: string) => void;
   onOpenSettings?: (course: CourseData) => void;
+  teacherActions?: {
+    onPlan?: (course: CourseData) => void;
+    onQuiz?: (course: CourseData) => void;
+    onSession?: (course: CourseData) => void;
+  };
 }
 
 /**
@@ -89,7 +94,7 @@ export function cleanCourseTitle(title: string, subjectMetaName: string = '', su
 }
 
 // ─── Component ────────────────────────────────────────────────────
-export function CourseCard({ course, userRole, onSelect, onOpenSettings }: CourseCardProps) {
+export function CourseCard({ course, userRole, onSelect, onOpenSettings, teacherActions }: CourseCardProps) {
   const { isGuest } = useAuth();
   const [imgError, setImgError] = useState(false);
   
@@ -121,10 +126,10 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings }: Cours
       onClick={() => onSelect(`/api/courses/${course.filename}`)}
       className="group cursor-pointer active:scale-[0.98] transition-transform h-full"
     >
-      <div className="glass-surface rounded-2xl sm:rounded-3xl overflow-hidden h-full flex flex-col relative border border-white/5 hover:border-emerald-500/40 transition-all duration-300 shadow-md hover:shadow-2xl hover:shadow-emerald-950/20 bg-slate-900/60 backdrop-blur-md">
+      <div className="glass-surface rounded-2xl sm:rounded-3xl overflow-hidden h-full flex flex-col relative border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 dark:hover:border-emerald-500/40 transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-emerald-950/10 dark:hover:shadow-emerald-950/20 bg-white dark:bg-slate-900/60 backdrop-blur-md">
 
         {/* Cover Section with Badges */}
-        <div className="h-32 sm:h-36 lg:h-40 bg-slate-950 relative overflow-hidden flex items-center justify-center border-b border-white/5">
+        <div className="h-32 sm:h-36 lg:h-40 bg-slate-100 dark:bg-slate-950 relative overflow-hidden flex items-center justify-center border-b border-slate-200 dark:border-white/5">
           <img
             src={course.cover_image_url ? generateImageUrl(course.cover_image_url, baseImageUrl, { ...course, ...(course.cover_image_context || {}) }) : `/thumbnails/${course.subject_code}.webp`}
             alt={displayTitle}
@@ -140,14 +145,14 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings }: Cours
               }
             }}
             style={{ display: imgError ? 'none' : 'block' }}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80 group-hover:opacity-100"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90 group-hover:opacity-100"
             loading="lazy"
           />
 
           {/* Fallback gradient + icon */}
           <div
             style={{ display: (course.cover_image_url && !imgError) ? 'none' : 'flex' }}
-            className={`absolute inset-0 bg-gradient-to-br ${subjectMeta.gradient} opacity-80 group-hover:opacity-95 transition-opacity duration-500 items-center justify-center p-4`}
+            className={`absolute inset-0 bg-gradient-to-br ${subjectMeta.gradient} opacity-85 group-hover:opacity-95 transition-opacity duration-500 items-center justify-center p-4`}
           >
             <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shadow-xl group-hover:scale-110 transition-all duration-300">
               <SubjectIcon className="w-6 h-6 text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]" />
@@ -161,14 +166,19 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings }: Cours
             </span>
           </div>
 
-          {/* Floating Subcourse/Branch tag (Top Left) */}
-          {course.parent_subject_code && (
-            <div className="absolute top-2.5 left-2.5 z-10">
+          {/* Floating Grade & Subcourse/Branch tag (Top Left) */}
+          <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5">
+            {course.grade && (
+              <span className="text-[10px] font-black px-2 py-0.5 rounded-lg bg-slate-900/85 text-white border border-white/20 backdrop-blur-md shadow-xs">
+                الصف {course.grade}
+              </span>
+            )}
+            {course.parent_subject_code && (
               <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-lg bg-purple-500/20 backdrop-blur-md border border-purple-500/40 text-purple-200 flex items-center gap-1 shadow-xs">
                 <Layers className="w-3 h-3 text-purple-300" /> فرع
               </span>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {/* Body Section */}
@@ -183,72 +193,127 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings }: Cours
                   <span className="truncate">{subjectMeta.name}</span>
                 </span>
               ) : (
-                <div className="flex items-center gap-1.5 text-slate-400">
-                  <div className="w-7 h-7 rounded-lg bg-slate-800/90 border border-white/10 flex items-center justify-center">
-                    <SubjectIcon className="w-4 h-4 text-emerald-400" />
+                <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                  <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-white/10 flex items-center justify-center">
+                    <SubjectIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   </div>
                 </div>
               )}
 
               {/* Feature Modality Micro-Icons (Replacing redundant grade text) */}
-              <div className="flex items-center gap-1 bg-slate-950/70 px-1.5 py-0.5 rounded-lg border border-white/10 shadow-inner">
+              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-950/70 px-1.5 py-0.5 rounded-lg border border-slate-200 dark:border-white/10 shadow-inner">
                 {isSTEM && (
-                  <div className="w-5 h-5 rounded-md bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400" title="معمل تجارب ومحاكاة PhET">
+                  <div className="w-5 h-5 rounded-md bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-600 dark:text-cyan-400" title="معمل تجارب ومحاكاة PhET">
                     <FlaskConical className="w-3 h-3" />
                   </div>
                 )}
                 {isMinisterialExamGrade && (
-                  <div className="w-5 h-5 rounded-md bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400" title="أتمتة واختبارات وزارية">
+                  <div className="w-5 h-5 rounded-md bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400" title="أتمتة واختبارات وزارية">
                     <GraduationCap className="w-3 h-3" />
                   </div>
                 )}
-                <div className="w-5 h-5 rounded-md bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400" title="شروحات وفيديوهات مرئية">
+                <div className="w-5 h-5 rounded-md bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-600 dark:text-rose-400" title="شروحات وفيديوهات مرئية">
                   <Video className="w-3 h-3" />
                 </div>
-                <div className="w-5 h-5 rounded-md bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400" title="مقرر رقمي تفاعلي">
+                <div className="w-5 h-5 rounded-md bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400" title="مقرر رقمي تفاعلي">
                   <Sparkles className="w-3 h-3" />
                 </div>
               </div>
             </div>
 
             {/* Clean Course Title (Focused on actual topics) */}
-            <h3 className="text-sm sm:text-base font-black text-slate-100 group-hover:text-emerald-400 transition-colors line-clamp-2 leading-snug mb-2" title={course.title}>
+            <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-slate-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors line-clamp-2 leading-snug mb-2" title={course.title}>
               {displayTitle}
             </h3>
 
             {/* Contextual Value Badges */}
             {isGuest && (
               <div className="flex flex-wrap gap-1.5 mb-2.5">
-                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center gap-1 shadow-2xs">
-                  <Sparkles className="w-2.5 h-2.5 text-emerald-400" />
+                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 flex items-center gap-1 shadow-2xs">
+                  <Sparkles className="w-2.5 h-2.5 text-emerald-500" />
                   الدرس 1 مجاناً
                 </span>
               </div>
             )}
           </div>
 
-          {/* Footer Action Row (No noisy unit/lesson counts) */}
-          <div className="pt-2 border-t border-white/5 mt-auto flex items-center justify-between">
-            <div className="text-[11px] font-bold text-slate-400">
-              {/* Clean spacious footer */}
-            </div>
+          {/* Footer Action Row */}
+          {teacherActions ? (
+            <div className="pt-2.5 border-t border-slate-100 dark:border-white/5 mt-auto space-y-2" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {teacherActions.onPlan && (
+                  <button
+                    type="button"
+                    onClick={() => teacherActions.onPlan!(course)}
+                    className="flex-1 min-h-[38px] sm:min-h-[36px] px-2 py-1 bg-violet-500/10 hover:bg-violet-600 text-violet-700 dark:text-violet-300 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer border border-violet-500/20 active:scale-95"
+                    title="تحضير خطة درس"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>تحضير</span>
+                  </button>
+                )}
+                {teacherActions.onQuiz && (
+                  <button
+                    type="button"
+                    onClick={() => teacherActions.onQuiz!(course)}
+                    className="flex-1 min-h-[38px] sm:min-h-[36px] px-2 py-1 bg-sky-500/10 hover:bg-sky-600 text-sky-700 dark:text-sky-300 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer border border-sky-500/20 active:scale-95"
+                    title="إنشاء اختبار مؤتمت"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>اختبار</span>
+                  </button>
+                )}
+                {teacherActions.onSession && (
+                  <button
+                    type="button"
+                    onClick={() => teacherActions.onSession!(course)}
+                    className="flex-1 min-h-[38px] sm:min-h-[36px] px-2 py-1 bg-emerald-500/10 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-300 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer border border-emerald-500/20 active:scale-95"
+                    title="بدء حصة تفاعلية"
+                  >
+                    <Video className="w-3.5 h-3.5" />
+                    <span>حصة</span>
+                  </button>
+                )}
+              </div>
 
-            <div className="flex items-center gap-1.5 mr-auto">
-              {userRole === 'teacher' && onOpenSettings && (
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                  {course.subject || 'منهاج رسمي'}
+                </span>
+
                 <button
-                  onClick={(e) => { e.stopPropagation(); onOpenSettings(course); }}
-                  className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-amber-300 border border-slate-700/60 flex items-center justify-center transition-colors cursor-pointer"
-                  title="إعدادات المقرر"
+                  type="button"
+                  onClick={() => onSelect(`/api/courses/${course.filename}`)}
+                  className="min-h-[38px] sm:min-h-[34px] px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500 text-emerald-700 dark:text-emerald-300 hover:text-white text-xs font-bold flex items-center gap-1 border border-emerald-500/20 transition-all cursor-pointer active:scale-95"
                 >
-                  <Settings className="w-3.5 h-3.5" />
+                  <span>تصفح المقرر</span>
+                  <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-              )}
-              
-              <div className="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center group-hover:bg-emerald-500 group-hover:text-slate-950 transition-all shadow-xs">
-                <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
               </div>
             </div>
-          </div>
+          ) : (
+            <div className="pt-2 border-t border-slate-100 dark:border-white/5 mt-auto flex items-center justify-between">
+              <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                {/* Clean spacious footer */}
+              </div>
+
+              <div className="flex items-center gap-1.5 mr-auto">
+                {userRole === 'teacher' && onOpenSettings && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); onOpenSettings(course); }}
+                    className="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 hover:text-amber-600 dark:text-slate-300 dark:hover:text-amber-300 border border-slate-200 dark:border-slate-700/60 flex items-center justify-center transition-colors cursor-pointer"
+                    title="إعدادات المقرر"
+                  >
+                    <Settings className="w-4 h-4" />
+                  </button>
+                )}
+                
+                <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:bg-emerald-500 group-hover:text-white dark:group-hover:text-slate-950 transition-all shadow-xs">
+                  <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </motion.div>

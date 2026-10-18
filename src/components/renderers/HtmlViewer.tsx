@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { HtmlLessonIframeViewer } from './HtmlLessonIframeViewer';
 import { HtmlLessonViewer } from './HtmlLessonViewer';
+import { useContentToken } from '../../hooks/useContentToken';
 
 export { HtmlLessonIframeViewer, HtmlLessonViewer };
 
@@ -55,6 +56,7 @@ export function HtmlViewer({
   const u = cleanUnitCode(data?.unit_code || data?.unit_id);
   const l = cleanLessonCode(data?.lesson_code || data?.lesson_id);
   const folder = data?.htmlfolder || (s ? COURSE_FOLDERS[s] : undefined) || s;
+  const contentToken = useContentToken(s);
 
   // Track user engagement safely without causing re-render loops
   const onInteractionRef = useRef(onInteraction);
@@ -96,7 +98,7 @@ export function HtmlViewer({
     CLOUDFLARE_PAGES_BASE;
 
   const cloudflareUrl = data
-    ? generateCloudflareHtmlViewerUrl(data, cfPagesBase)
+    ? generateCloudflareHtmlViewerUrl(data, cfPagesBase, contentToken || undefined)
     : '';
 
   const currentUrl = activeEngine === 'cloudflare' ? cloudflareUrl : directUrl;

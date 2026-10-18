@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Gem, Gift, Sparkles, Share2, Copy, Check, ArrowRight, ChevronDown, Ticket, Zap } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -28,6 +28,41 @@ export const PointsHeaderWidget: React.FC = () => {
   const [isReferralModalOpen, setIsReferralModalOpen] = useState(false);
   const [copiedReferral, setCopiedReferral] = useState(false);
 
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  // Close when clicking outside or pressing Escape
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (
+        popoverRef.current &&
+        !popoverRef.current.contains(target) &&
+        !triggerRef.current?.contains(target)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown, { passive: true });
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
+
   const referralCode = entitlements?.referralCode || 'LMS-HERO';
   const referralUrl = `${window.location.origin}/auth?ref=${encodeURIComponent(referralCode)}`;
 
@@ -49,6 +84,7 @@ export const PointsHeaderWidget: React.FC = () => {
       <div className="relative" dir="rtl">
         {/* Floating Pill Trigger */}
         <motion.button
+          ref={triggerRef}
           whileHover={{ scale: 1.03 }}
           whileTap={{ scale: 0.97 }}
           onClick={() => setIsOpen(!isOpen)}
@@ -89,10 +125,12 @@ export const PointsHeaderWidget: React.FC = () => {
             <>
               <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
               <motion.div
+                ref={popoverRef}
                 initial={{ opacity: 0, y: 10, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
                 transition={{ duration: 0.18 }}
+                onClick={(e) => e.stopPropagation()}
                 className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-[300px] sm:w-88 bg-slate-900/95 backdrop-blur-2xl border border-white/10 rounded-3xl shadow-2xl z-50 overflow-hidden text-right p-5 space-y-4"
               >
                 {/* Header */}

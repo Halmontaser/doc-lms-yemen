@@ -193,28 +193,28 @@ export const QuizAnalyticsPanel: React.FC<QuizAnalyticsPanelProps> = ({ quiz, on
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               <Kpi
                 icon={<Users className="w-4 h-4" />}
-                tone="bg-cyan-500/15 border-cyan-500/30 text-cyan-300"
+                tone="bg-cyan-500/10 dark:bg-cyan-500/15 border-cyan-500/20 dark:border-cyan-500/30 text-cyan-700 dark:text-cyan-300"
                 label="إجمالي المحاولات"
                 value={summary.total_attempts}
                 hint={`${summary.unique_participants} مشارك فريد`}
               />
               <Kpi
                 icon={<UserRound className="w-4 h-4" />}
-                tone="bg-purple-500/15 border-purple-500/30 text-purple-300"
+                tone="bg-purple-500/10 dark:bg-purple-500/15 border-purple-500/20 dark:border-purple-500/30 text-purple-700 dark:text-purple-300"
                 label="زوار / طلاب"
                 value={`${summary.guest_attempts} / ${summary.registered_attempts}`}
                 hint="محاولات الزوار مقابل المسجلين"
               />
               <Kpi
                 icon={<TrendingUp className="w-4 h-4" />}
-                tone="bg-emerald-500/15 border-emerald-500/30 text-emerald-300"
+                tone="bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/20 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
                 label="متوسط النسبة"
                 value={`${summary.avg_percentage}%`}
                 hint={`أعلى ${summary.best_percentage}% • أدنى ${summary.lowest_percentage}%`}
               />
               <Kpi
                 icon={<Trophy className="w-4 h-4" />}
-                tone="bg-amber-500/15 border-amber-500/30 text-amber-300"
+                tone="bg-amber-500/10 dark:bg-amber-500/15 border-amber-500/20 dark:border-amber-500/30 text-amber-800 dark:text-amber-300"
                 label="نسبة النجاح"
                 value={`${summary.pass_rate}%`}
                 hint={`متوسط الزمن ${formatDuration(summary.avg_time_taken)}`}
@@ -477,12 +477,12 @@ const Kpi: React.FC<{
   value: React.ReactNode;
   hint: string;
 }> = ({ icon, tone, label, value, hint }) => (
-  <div className="bg-slate-900/70 border border-white/10 rounded-2xl p-3.5">
+  <div className="bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-white/10 rounded-2xl p-3.5 shadow-sm">
     <div className="flex items-center gap-2">
       <span className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 ${tone}`}>{icon}</span>
-      <span className="text-[10px] font-bold text-slate-400 truncate">{label}</span>
+      <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 truncate">{label}</span>
     </div>
-    <div className="text-xl font-black text-white mt-2">{value}</div>
-    <div className="text-[10px] text-slate-500 truncate mt-0.5">{hint}</div>
+    <div className="text-xl font-black text-slate-900 dark:text-white mt-2">{value}</div>
+    <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{hint}</div>
   </div>
 );

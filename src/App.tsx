@@ -43,6 +43,9 @@ const JoinClassCoursePage = lazy(() =>
 const PublicSchoolPage = lazy(() =>
   import('./pages/PublicSchoolPage').then((m) => ({ default: m.PublicSchoolPage }))
 );
+const TeachersDirectoryPage = lazy(() =>
+  import('./pages/TeachersDirectoryPage').then((m) => ({ default: m.TeachersDirectoryPage }))
+);
 
 /** Shown only while a route chunk streams in — matches the app's dark shell. */
 function RouteFallback() {
@@ -152,6 +155,8 @@ function AppContent() {
       <Route path="/join-class/:code" element={<JoinClassCoursePage />} />
       <Route path="/school/:slug" element={<PublicSchoolPage />} />
       <Route path="/s/:slug" element={<PublicSchoolPage />} />
+      <Route path="/teachers" element={<TeachersDirectoryPage />} />
+      <Route path="/teachers-directory" element={<TeachersDirectoryPage />} />
 
       <Route 
         path="/*" 

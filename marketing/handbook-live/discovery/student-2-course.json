@@ -1,0 +1,138 @@
+{
+  "url": "http://localhost:3000/courses-v2?grade=10&term=1",
+  "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+  "items": [
+    {
+      "tag": "button",
+      "text": "لوحة التحكم (المناهج)",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "المعلم الذكي DeepTutor",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "تقدمي الدراسي",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "جلسة المذاكرة والتحدي",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "عالم الأصدقاء",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "الاشتراك",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "الإعدادات",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "تسجيل الخروج",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "General طالب",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "تحميل التطبيق",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "2",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "ط",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "منحة الرواد ومحفظة النقاط",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "الصف 10 14",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "الفصل الأول",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "الفصل الثاني",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "مناهجي",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "تصفية",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "CSV",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "لوحة التحكم",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "المعلم الذكي",
+      "href": "",
+      "onclick": ""
+    },
+    {
+      "tag": "button",
+      "text": "تقدمي",
+      "href": "",
+      "onclick": ""
+    }
+  ]
+}

@@ -16,10 +16,17 @@ import {
   type LessonStructureSummary 
 } from '../services/courseApi';
 import { DeepTutorDock } from './DeepTutorDock';
-import { OfficialQuizViewer } from '../../.agents/plugins/data-migration/ui';
-import { CreateLessonShareModal } from './Share/CreateLessonShareModal';
-import { StudyParty } from './StudyParty';
 import { useFeature } from '../features';
+
+const OfficialQuizViewer = React.lazy(() => 
+  import('../../.agents/plugins/data-migration/ui').then(m => ({ default: m.OfficialQuizViewer }))
+);
+const CreateLessonShareModal = React.lazy(() => 
+  import('./Share/CreateLessonShareModal').then(m => ({ default: m.CreateLessonShareModal }))
+);
+const StudyParty = React.lazy(() => 
+  import('./StudyParty').then(m => ({ default: m.StudyParty }))
+);
 import { cleanUnitCode, cleanLessonCode } from '../lib/utils';
 import { GuestLockModal } from './Subscription/GuestLockModal';
 import { GuestBanner } from './GuestBanner';
@@ -314,49 +321,6 @@ export const CourseViewerV2: React.FC = () => {
     navigate(`/courses-v2/${slug}`);
   }, [navigate]);
 
-  const canPrevLesson = useMemo(() => {
-    return selectedLessonIdx > 0 || selectedUnitIdx > 0;
-  }, [selectedLessonIdx, selectedUnitIdx]);
-
-  const canNextLesson = useMemo(() => {
-    const currentLessons = units[selectedUnitIdx]?.lessons || [];
-    return selectedLessonIdx < currentLessons.length - 1 || selectedUnitIdx < units.length - 1;
-  }, [selectedLessonIdx, selectedUnitIdx, units]);
-
-  const handlePrevLesson = useCallback(() => {
-    if (selectedLessonIdx > 0) {
-      handleSelectLesson(selectedUnitIdx, selectedLessonIdx - 1);
-    } else if (selectedUnitIdx > 0) {
-      const prevUIdx = selectedUnitIdx - 1;
-      const prevLessons = units[prevUIdx]?.lessons || [];
-      if (prevLessons.length > 0) {
-        handleSelectLesson(prevUIdx, prevLessons.length - 1);
-      }
-    }
-  }, [selectedLessonIdx, selectedUnitIdx, units, handleSelectLesson]);
-
-  const handleNextLesson = useCallback(() => {
-    if (isGuest && selectedUnitIdx === 0 && selectedLessonIdx === 0) {
-      setGuestLockModal({
-        isOpen: true,
-        title: 'الدروس التالية متاحة للطلاب المسجلين',
-        description: 'لقد استمتعت بالدرس الأول مجاناً! أنشئ حسابك المجاني في ثوانٍ لمتابعة جميع دروس ووحدات المقرر.',
-        unitName: currentUnit?.unit_name
-      });
-      return;
-    }
-    const currentLessons = units[selectedUnitIdx]?.lessons || [];
-    if (selectedLessonIdx < currentLessons.length - 1) {
-      handleSelectLesson(selectedUnitIdx, selectedLessonIdx + 1);
-    } else if (selectedUnitIdx < units.length - 1) {
-      const nextUIdx = selectedUnitIdx + 1;
-      const nextLessons = units[nextUIdx]?.lessons || [];
-      if (nextLessons.length > 0) {
-        handleSelectLesson(nextUIdx, 0);
-      }
-    }
-  }, [isGuest, selectedLessonIdx, selectedUnitIdx, units, handleSelectLesson, currentUnit]);
-
   const lessonMastery = currentLessonSummary?.lesson_code 
     ? getLessonMastery(currentLessonSummary.lesson_code) 
     : 0;
@@ -477,108 +441,81 @@ export const CourseViewerV2: React.FC = () => {
         {/* Guest Banner */}
         <GuestBanner />
 
-        {/* Focused Lesson Navigation Bar */}
-        <div className="flex shrink-0 px-2 sm:px-4 py-2 sm:py-2.5 bg-slate-900/80 backdrop-blur-md border-b border-white/5 items-center justify-between gap-1.5 sm:gap-2 z-10">
-          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+        {/* Focused Lesson Navigation Bar — Decluttered for Mobile-First */}
+        <div className="flex shrink-0 px-2.5 sm:px-4 py-2 sm:py-2.5 bg-slate-900/90 backdrop-blur-xl border-b border-white/10 items-center justify-between gap-1.5 sm:gap-2 z-10">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
             {/* Back to Course Overview */}
             <button
               onClick={handleBackToOverview}
-              className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-white/10 flex items-center gap-1 sm:gap-1.5 font-bold transition-all shadow-md shrink-0 active:scale-95"
+              aria-label="العودة لنظرة المنهج العامة"
+              className="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white border border-white/10 flex items-center gap-1.5 font-bold transition-all shadow-sm shrink-0 active:scale-95 cursor-pointer"
               title="العودة لنظرة المنهج العامة"
             >
-              <LayoutGrid className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="inline sm:hidden text-[10px]">المنهج</span>
+              <LayoutGrid className="w-4 h-4 text-sky-400" />
               <span className="hidden sm:inline text-xs">نظرة المنهج</span>
             </button>
 
             {/* Quick in-lesson syllabus toggle */}
             <button
               onClick={() => setIsSidebarOpen(true)}
-              className="w-8 h-8 sm:w-9 sm:h-9 min-w-[32px] min-h-[32px] sm:min-w-[36px] sm:min-h-[36px] rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white transition-colors shrink-0"
+              aria-label="فتح فهرس الوحدات والدروس"
+              className="min-h-[40px] min-w-[40px] rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white border border-white/10 transition-colors shrink-0 cursor-pointer active:scale-95"
               title="فهرس الدروس"
             >
-              <Menu className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <Menu className="w-4 h-4" />
             </button>
 
-            <div className="h-4 w-px bg-white/10 mx-0.5 shrink-0" />
+            <div className="hidden sm:block h-4 w-px bg-white/10 mx-0.5 shrink-0" />
 
-            {/* Breadcrumb: Unit and Lesson */}
-            <div className="min-w-0">
-              <p className="text-[9px] sm:text-[10px] text-slate-400 font-bold flex items-center gap-1 truncate">
-                <span className="text-emerald-400">{currentUnit?.unit_name || 'الوحدة'}</span>
-                <span className="text-slate-600">•</span>
-                {showingUnitQuiz ? (
-                  <span className="text-indigo-400">اختبار الوحدة</span>
-                ) : (
-                  <span className="text-slate-400">الدرس {selectedLessonIdx + 1}</span>
-                )}
+            {/* Breadcrumb: Unit & Lesson Title */}
+            <div className="min-w-0 pr-1">
+              <p className="text-[10px] text-slate-400 font-bold flex items-center gap-1 truncate">
+                <span className="text-sky-400 shrink-0">
+                  {showingUnitQuiz ? 'اختبار' : `و${selectedUnitIdx + 1} • د${selectedLessonIdx + 1}`}
+                </span>
+                <span className="text-slate-600 hidden sm:inline">•</span>
+                <span className="hidden sm:inline text-slate-400 truncate">{currentUnit?.unit_name}</span>
               </p>
-              <h2 className="text-[11px] sm:text-sm font-black text-white truncate max-w-[130px] sm:max-w-md">
+              <h2 className="text-xs sm:text-sm font-bold text-white truncate max-w-[140px] sm:max-w-md leading-tight">
                 {showingUnitQuiz ? 'اختبار الوحدة الشامل' : (currentLessonSummary?.lesson_name || 'الدرس')}
               </h2>
             </div>
           </div>
           
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            {/* Previous Lesson */}
-            <button
-              onClick={handlePrevLesson}
-              disabled={!canPrevLesson}
-              className={`px-2 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1 border transition-all ${
-                canPrevLesson
-                  ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border-white/10 shadow-sm active:scale-95'
-                  : 'bg-slate-900/50 text-slate-600 border-white/5 cursor-not-allowed opacity-50'
-              }`}
-              title="الدرس السابق"
-            >
-              <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" />
-              <span className="hidden sm:inline">السابق</span>
-            </button>
-
-            {/* Next Lesson */}
-            <button
-              onClick={handleNextLesson}
-              disabled={!canNextLesson}
-              className={`px-2 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1 border transition-all ${
-                canNextLesson
-                  ? 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border-emerald-500/30 shadow-sm active:scale-95'
-                  : 'bg-slate-900/50 text-slate-600 border-white/5 cursor-not-allowed opacity-50'
-              }`}
-              title="الدرس التالي"
-            >
-              <span className="hidden sm:inline">التالي</span>
-              <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" />
-            </button>
-
-            {/* Study Party for this Lesson Button */}
+            {/* Study Party for this Lesson Button (Desktop & Tablet) */}
             {isStudyPartyEnabled && (
               <button
                 onClick={() => setIsStudyPartyOpen(true)}
-                className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs font-bold transition-all shadow-sm active:scale-95 shrink-0"
+                aria-label="بدء سهرة مذاكرة تفاعلية"
+                className="hidden md:flex min-h-[40px] px-2.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 items-center gap-1.5 text-xs font-bold transition-all shadow-sm active:scale-95 shrink-0 cursor-pointer"
                 title="بدء سهرة مذاكرة تفاعلية بالصوت أو الفيديو لهذا الدرس مع الزملاء"
               >
-                <Users className="w-3.5 h-3.5 text-indigo-400" />
-                <span className="hidden md:inline">سهرة مذاكرة</span>
-                <span className="inline md:hidden">سهرة</span>
+                <Users className="w-4 h-4 text-indigo-400" />
+                <span>سهرة مذاكرة</span>
               </button>
             )}
 
-            {/* Share Lesson Button */}
+            {/* Share Lesson Button (Desktop & Tablet) */}
             <button
               onClick={() => setIsShareModalOpen(true)}
-              className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30 flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs font-bold transition-all shadow-sm active:scale-95 shrink-0"
+              aria-label="مشاركة الدرس"
+              className="hidden sm:flex min-h-[40px] px-2.5 py-1.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30 items-center gap-1.5 text-xs font-bold transition-all shadow-sm active:scale-95 shrink-0 cursor-pointer"
               title="مشاركة ترويجية للدرس برابط مؤقت ومشفر"
             >
-              <Share2 className="w-3.5 h-3.5 text-purple-400" />
-              <span className="hidden md:inline">مشاركة الدرس</span>
+              <Share2 className="w-4 h-4 text-purple-400" />
+              <span className="hidden md:inline">مشاركة</span>
             </button>
 
             {/* Mastery indicator */}
             {userRole === 'student' && currentLessonSummary && (
-              <div className="relative w-8 h-8 flex items-center justify-center shrink-0 mr-1">
+              <div
+                className="relative w-8 h-8 flex items-center justify-center shrink-0 mr-0.5"
+                title={`نسبة إتقان الدرس: ${lessonMastery}%`}
+              >
                 <svg className="w-8 h-8 -rotate-90" viewBox="0 0 44 44">
                   <circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" strokeWidth="3" className="text-slate-800" />
-                  <circle cx="22" cy="22" r="18" fill="none" stroke="#10b981" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={113} strokeDashoffset={113 * (1 - lessonMastery / 100)} className="transition-all duration-700" />
+                  <circle cx="22" cy="22" r="18" fill="none" stroke="#0ea5e9" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={113} strokeDashoffset={113 * (1 - lessonMastery / 100)} className="transition-all duration-700" />
                 </svg>
                 <span className="absolute inset-0 flex items-center justify-center text-[9px] font-black text-white">{lessonMastery}%</span>
               </div>
@@ -635,11 +572,18 @@ export const CourseViewerV2: React.FC = () => {
               </div>
             ) : showingUnitQuiz ? (
               <div className="p-4 sm:p-8 max-w-4xl mx-auto w-full">
-                <OfficialQuizViewer 
-                  targetId={currentUnit?.id || currentUnit?.unit_code || ''} 
-                  targetType="unit" 
-                  onExit={() => handleSelectLesson(selectedUnitIdx, 0)} 
-                />
+                <React.Suspense fallback={
+                  <div className="p-8 text-center text-slate-400">
+                    <Loader2 className="w-8 h-8 text-amber-400 animate-spin mx-auto mb-2" />
+                    <p className="text-xs font-bold">جاري تحميل الاختبار الرسمي...</p>
+                  </div>
+                }>
+                  <OfficialQuizViewer 
+                    targetId={currentUnit?.id || currentUnit?.unit_code || ''} 
+                    targetType="unit" 
+                    onExit={() => handleSelectLesson(selectedUnitIdx, 0)} 
+                  />
+                </React.Suspense>
               </div>
             ) : viewerLessonData ? (
               <LessonActivityViewer
@@ -671,26 +615,35 @@ export const CourseViewerV2: React.FC = () => {
 
       {/* Public Encrypted Share Modal */}
       {isShareModalOpen && (
-        <CreateLessonShareModal
-          isOpen={isShareModalOpen}
-          onClose={() => setIsShareModalOpen(false)}
-          lessonId={currentLessonSummary?.id || currentLessonSummary?.lesson_code || activeLessonData?.id || ''}
-          lessonTitle={currentLessonSummary?.lesson_name || activeLessonData?.lesson_name || 'الدرس'}
-          unitCode={currentUnit?.unit_code || activeLessonData?.unit_code}
-          courseSlug={courseData.slug || courseSlug}
-        />
+        <React.Suspense fallback={null}>
+          <CreateLessonShareModal
+            isOpen={isShareModalOpen}
+            onClose={() => setIsShareModalOpen(false)}
+            lessonId={currentLessonSummary?.id || currentLessonSummary?.lesson_code || activeLessonData?.id || ''}
+            lessonTitle={currentLessonSummary?.lesson_name || activeLessonData?.lesson_name || 'الدرس'}
+            unitCode={currentUnit?.unit_code || activeLessonData?.unit_code}
+            courseSlug={courseData.slug || courseSlug}
+          />
+        </React.Suspense>
       )}
 
       {/* Subject & Lesson Study Party Modal */}
       {isStudyPartyOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
           <div className="w-full max-w-7xl max-h-[96vh] overflow-y-auto rounded-[2.5rem] shadow-2xl border border-slate-800 bg-slate-900">
-            <StudyParty
-              initialSubject={studyPartySubject}
-              initialTitle={studyPartyTitle}
-              onClose={() => setIsStudyPartyOpen(false)}
-              isModal={true}
-            />
+            <React.Suspense fallback={
+              <div className="p-12 text-center text-slate-400">
+                <Loader2 className="w-8 h-8 text-sky-400 animate-spin mx-auto mb-2" />
+                <p className="text-xs font-bold">جاري فتح ساحة المذاكرة الجماعية...</p>
+              </div>
+            }>
+              <StudyParty
+                initialSubject={studyPartySubject}
+                initialTitle={studyPartyTitle}
+                onClose={() => setIsStudyPartyOpen(false)}
+                isModal={true}
+              />
+            </React.Suspense>
           </div>
         </div>
       )}

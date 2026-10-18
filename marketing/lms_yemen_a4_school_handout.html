@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>المطوية المدرسية ودليل الطالب وولي الأمر - lms-yemen.com - مقاس A4</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900;1000&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 6mm;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: #1e293b;
+      padding: 20px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    .screen-controls {
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(12px);
+      padding: 10px 24px;
+      border-radius: 40px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      position: sticky;
+      top: 15px;
+      z-index: 9999;
+    }
+
+    .screen-controls button {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 8px 20px;
+      border: none;
+      border-radius: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .screen-controls .info {
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* A4 HANDOUT: 210mm x 297mm */
+    .a4-sheet {
+      width: 210mm;
+      height: 297mm;
+      max-width: 210mm;
+      max-height: 297mm;
+      background: #ffffff;
+      padding: 6mm 8mm;
+      display: flex;
+      flex-direction: column;
+      border: 2mm solid #0e2a47;
+      outline: 1mm solid #f59e0b;
+      outline-offset: -1.8mm;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.5);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .header-handout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 4px;
+      margin-bottom: 6px;
+    }
+
+    .h-logo {
+      height: 38px;
+      object-fit: contain;
+    }
+
+    .h-center {
+      text-align: center;
+    }
+
+    .h-center h1 {
+      font-size: 17px;
+      font-weight: 1000;
+      color: #0e2a47;
+      line-height: 1.15;
+    }
+
+    .h-center p {
+      font-size: 10px;
+      font-weight: 800;
+      color: #059669;
+    }
+
+    /* Hero Strip */
+    .handout-hero {
+      background: linear-gradient(135deg, #091a2d, #0e2a47);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1.5px solid #d4af37;
+      margin-bottom: 8px;
+    }
+
+    .hh-text h2 {
+      font-size: 16px;
+      font-weight: 900;
+      color: #fbbf24;
+      line-height: 1.2;
+    }
+
+    .hh-text p {
+      font-size: 10.5px;
+      color: #e2e8f0;
+      line-height: 1.35;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .hh-badge {
+      background: #dc2626;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* 6 Pillars in Handout */
+    .handout-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .hg-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 8px;
+      background: #f8fafc;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .hg-card.featured {
+      background: #fffbeb;
+      border-color: #f59e0b;
+    }
+
+    .hg-icon {
+      font-size: 20px;
+      line-height: 1;
+      margin-top: 2px;
+    }
+
+    .hg-info h4 {
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #0e2a47;
+      margin-bottom: 1px;
+    }
+
+    .hg-info p {
+      font-size: 9.5px;
+      color: #475569;
+      line-height: 1.3;
+      font-weight: 600;
+    }
+
+    /* For Parents & Teachers Box */
+    .parents-teachers-box {
+      background: #ecfdf5;
+      border: 1px solid #10b981;
+      border-radius: 8px;
+      padding: 6px 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .pt-item {
+      flex: 1;
+    }
+
+    .pt-item h5 {
+      font-size: 11px;
+      font-weight: 900;
+      color: #065f46;
+      margin-bottom: 2px;
+    }
+
+    .pt-item p {
+      font-size: 9.2px;
+      color: #0f172a;
+      line-height: 1.3;
+      font-weight: 600;
+    }
+
+    /* Steps Bar */
+    .steps-bar {
+      background: #f1f5f9;
+      border-radius: 6px;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      margin-bottom: 8px;
+    }
+
+    .steps-bar h4 {
+      font-size: 11px;
+      font-weight: 900;
+      color: #0e2a47;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .steps-flow {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sf-step {
+      flex: 1;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      padding: 4px 6px;
+      text-align: center;
+    }
+
+    .sf-step .n {
+      font-size: 9px;
+      font-weight: 900;
+      background: #f59e0b;
+      color: #000;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 2px;
+    }
+
+    .sf-step .t {
+      font-size: 9.2px;
+      font-weight: 800;
+      color: #0e2a47;
+      display: block;
+    }
+
+    /* Handout Bottom Scan */
+    .handout-footer-scan {
+      margin-top: auto;
+      background: linear-gradient(135deg, #0e2a47, #1e3a5f);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1.5px solid #f59e0b;
+    }
+
+    .hfs-qr {
+      background: #ffffff;
+      padding: 4px;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hfs-qr svg {
+      width: 60px;
+      height: 60px;
+    }
+
+    .hfs-qr span {
+      font-size: 7.5px;
+      font-weight: 900;
+      color: #0e2a47;
+      margin-top: 1px;
+    }
+
+    .hfs-text {
+      flex: 1;
+      padding-right: 12px;
+    }
+
+    .hfs-text h3 {
+      font-size: 15px;
+      font-weight: 1000;
+      color: #fbbf24;
+      line-height: 1.15;
+    }
+
+    .hfs-text .domain {
+      font-size: 17px;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+      margin: 2px 0;
+    }
+
+    .hfs-text p {
+      font-size: 9.5px;
+      color: #cbd5e1;
+      line-height: 1.3;
+      font-weight: 600;
+    }
+
+    @media print {
+      body {
+        background: transparent !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .a4-sheet {
+        box-shadow: none !important;
+        border-width: 1.5mm !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="screen-controls no-print">
+    <button onclick="window.print()">
+      <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2m-10 0v4h8v-4M8 14h.01M12 14h.01M16 14h.01"></path></svg>
+      طباعة المطوية المدرسية (A4)
+    </button>
+    <div class="info">
+      📄 ورقة A4 مطوية توزع باليد للطلاب وأولياء الأمور ورواد المكتبات العامة 🇾🇪
+    </div>
+  </div>
+
+  <main class="a4-sheet">
+
+    <!-- Header -->
+    <header class="header-handout">
+      <img src="assets/yemen-emblem.svg" alt="شعار اليمن" class="h-logo">
+      
+      <div class="h-center">
+        <h1>الجمهورية اليمنية - وزارة التربية والتعليم</h1>
+        <p>دليل الطالب وولي الأمر للمذاكرة الرقمية المعتمدة: lms-yemen.com</p>
+      </div>
+
+      <img src="assets/moe-yemen-logo.png" alt="ختم الوزارة" class="h-logo">
+    </header>
+
+    <!-- Hero Strip -->
+    <div class="handout-hero">
+      <div class="hh-text">
+        <h2>مَنهجُك فِي جَيبِك.. ومَعملُك بَينَ يَدَيك!</h2>
+        <p>
+          المنصة اليمنية الأولى الشاملة لجميع صفوف المنهج (أساسي وثانوي) • تفتح بسرعة على أي هاتف وبأقل باقة نت.
+        </p>
+      </div>
+      <div class="hh-badge">التسجيل مجاني 100%</div>
+    </div>
+
+    <!-- 6 Feature Cards Grid -->
+    <div class="handout-grid">
+      
+      <div class="hg-card featured">
+        <div class="hg-icon">🧪</div>
+        <div class="hg-info">
+          <h4>المعمل الافتراضي (PhET 3D)</h4>
+          <p>أجرِ تجارب الكيمياء، محاكاة الدوائر الكهربائية، وتركيب الخلية بنفسك ثلاثي الأبعاد بلمسة إصبع وبأمان تام.</p>
+        </div>
+      </div>
+
+      <div class="hg-card featured">
+        <div class="hg-icon">📝</div>
+        <div class="hg-info">
+          <h4>بنك أسئلة الأتمتة الوزاري</h4>
+          <p>تدرّب على آلاف نماذج أسئلة الامتحانات الوزارية المؤتمتة (تاسع وثالث ثانوي) مع الحل النموذجي والتعليل.</p>
+        </div>
+      </div>
+
+      <div class="hg-card">
+        <div class="hg-icon">👨‍🏫</div>
+        <div class="hg-info">
+          <h4>المعلم الذكي التفاعلي 24/7</h4>
+          <p>أستاذك الخصوصي يشرح لك على السبورة الذكية (DeepTutor & OpenMAIC) ويجيب على أصعب المسائل دون ملل.</p>
+        </div>
+      </div>
+
+      <div class="hg-card">
+        <div class="hg-icon">📖</div>
+        <div class="hg-info">
+          <h4>كتب الوزارة والملخصات</h4>
+          <p>نسخة رسمية نقية من كتب المنهج، مع ملخصات HTML سريعة الفتح، وبطاقات استذكار Flashcards للمراجعة في 5 دقائق.</p>
+        </div>
+      </div>
+
+      <div class="hg-card">
+        <div class="hg-icon">🎥</div>
+        <div class="hg-info">
+          <h4>شروحات يوتيوب منتقاة</h4>
+          <p>أفضل مقاطع شرح لكبار مدرسي اليمن لكل درس، مجمعة بعناية لحمايتك من التشتت وتوفير رصيد الباقة.</p>
+        </div>
+      </div>
+
+      <div class="hg-card">
+        <div class="hg-icon">🏆</div>
+        <div class="hg-info">
+          <h4>نقاط وأوسمة وتحديات</h4>
+          <p>كل درس تنجزه يمنحك نقاطاً تصعد بك في لوحة المتصدرين وتنافس زملاءك في المدرسة والمحافظة.</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- For Parents & Teachers -->
+    <div class="parents-teachers-box">
+      <div class="pt-item">
+        <h5>👨‍👩‍👧‍👦 إلى أولياء الأمور الكرام:</h5>
+        <p>بديل حقيقي وآمن للدروس الخصوصية المرهقة مادياً؛ تتيح لكم المنصة متابعة مستوى تحصيل وفهم أبنائكم يومياً من الهاتف بضمان المنهج المعتمد.</p>
+      </div>
+      <div class="pt-item" style="border-right: 1px solid #a7f3d0; padding-right: 10px;">
+        <h5>🏫 إلى المعلمين وإدارات المدارس:</h5>
+        <p>أداة العرض التفاعلي المثالية في الحصة المدرسية؛ اعرضوا التجارب العلمية والمجسمات لطلابكم واختصروا وقت التحضير والملخصات.</p>
+      </div>
+    </div>
+
+    <!-- 3-Step Guide -->
+    <div class="steps-bar">
+      <h4>كيف تبدأ المذاكرة في 3 خطوات بسيطة؟</h4>
+      <div class="steps-flow">
+        <div class="sf-step">
+          <span class="n">1</span>
+          <span class="t">امسح الكود بكاميرا هاتفك</span>
+        </div>
+        <div class="sf-step">
+          <span class="n">2</span>
+          <span class="t">اختر صفك الدراسي والمادة</span>
+        </div>
+        <div class="sf-step">
+          <span class="n">3</span>
+          <span class="t">ابدأ التجارب والامتحانات مجاناً</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Scan Zone -->
+    <footer class="handout-footer-scan">
+      <div class="hfs-text">
+        <h3>انضم الآن إلى أكثر من 10,000 طالب ومعلم في اليمن</h3>
+        <div class="domain">🌐 lms-yemen.com</div>
+        <p>
+          افتح متصفح هاتفك واكتب الرابط مباشرة • يفتح فوراً بدون الحاجة لتنزيل تطبيقات ثقيلة!
+        </p>
+      </div>
+
+      <div class="hfs-qr">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" fill="#ffffff" />
+          <path d="M 6 6 h 24 v 24 h -24 z M 10 10 v 16 h 16 v -16 z M 14 14 h 8 v 8 h -8 z" fill="#0e2a47" />
+          <path d="M 70 6 h 24 v 24 h -24 z M 74 10 v 16 h 16 v -16 z M 78 14 h 8 v 8 h -8 z" fill="#0e2a47" />
+          <path d="M 6 70 h 24 v 24 h -24 z M 10 74 v 16 h 16 v -16 z M 14 78 h 8 v 8 h -8 z" fill="#0e2a47" />
+          <path d="M 68 68 h 16 v 16 h -16 z M 72 72 v 8 h 8 v -8 z M 74 74 h 4 v 4 h -4 z" fill="#0e2a47" />
+          <path d="M 34 8 h 4 v 4 h -4 z M 42 8 h 4 v 4 h -4 z M 50 8 h 4 v 4 h -4 z M 58 8 h 4 v 4 h -4 z M 66 8 h 4 v 4 h -4 z" fill="#0e2a47" />
+          <path d="M 8 34 h 4 v 4 h -4 z M 8 42 h 4 v 4 h -4 z M 8 50 h 4 v 4 h -4 z M 8 58 h 4 v 4 h -4 z M 8 66 h 4 v 4 h -4 z" fill="#0e2a47" />
+          <path d="
+            M 34 16 h 8 v 4 h -8 z M 46 16 h 4 v 4 h -4 z M 54 16 h 12 v 4 h -12 z
+            M 34 24 h 4 v 4 h -4 z M 42 24 h 8 v 4 h -8 z M 54 24 h 4 v 4 h -4 z M 62 24 h 4 v 4 h -4 z
+            M 34 32 h 8 v 4 h -8 z M 46 32 h 8 v 4 h -8 z M 58 32 h 8 v 4 h -8 z M 70 32 h 4 v 4 h -4 z M 82 32 h 8 v 4 h -8 z
+            M 16 38 h 4 v 4 h -4 z M 24 38 h 8 v 4 h -8 z M 36 38 h 8 v 4 h -8 z M 48 38 h 4 v 4 h -4 z M 56 38 h 12 v 4 h -12 z M 72 38 h 4 v 4 h -4 z M 84 38 h 8 v 4 h -8 z
+            M 16 46 h 8 v 4 h -8 z M 28 46 h 4 v 4 h -4 z M 36 46 h 12 v 4 h -12 z M 52 46 h 8 v 4 h -8 z M 64 46 h 4 v 4 h -4 z M 76 46 h 8 v 4 h -8 z M 88 46 h 6 v 4 h -6 z
+            M 20 54 h 4 v 4 h -4 z M 28 54 h 8 v 4 h -8 z M 40 54 h 4 v 4 h -4 z M 48 54 h 8 v 4 h -8 z M 60 54 h 4 v 4 h -4 z M 68 54 h 12 v 4 h -12 z M 84 54 h 8 v 4 h -8 z
+            M 16 62 h 8 v 4 h -8 z M 28 62 h 4 v 4 h -4 z M 36 62 h 8 v 4 h -8 z M 48 62 h 4 v 4 h -4 z M 56 62 h 12 v 4 h -12 z M 72 62 h 4 v 4 h -4 z M 80 62 h 14 v 4 h -14 z
+            M 34 70 h 8 v 4 h -8 z M 46 70 h 4 v 4 h -4 z M 54 70 h 8 v 4 h -8 z
+            M 34 78 h 4 v 4 h -4 z M 42 78 h 12 v 4 h -12 z M 58 78 h 4 v 4 h -4 z
+            M 34 86 h 8 v 4 h -8 z M 46 86 h 8 v 4 h -8 z M 58 86 h 8 v 4 h -8 z
+          " fill="#0e2a47" />
+          <rect x="41" y="41" width="18" height="18" rx="4" fill="#ffffff" stroke="#d4af37" stroke-width="1.5" />
+          <text x="50" y="53" font-size="8" font-family="'Cairo', sans-serif" font-weight="900" fill="#0e2a47" text-anchor="middle">🇾🇪</text>
+        </svg>
+        <span>📷 امسح وابدأ</span>
+      </div>
+    </footer>
+
+  </main>
+
+</body>
+</html>

@@ -97,10 +97,11 @@ export const CurriculumCoursePicker: React.FC<CurriculumCoursePickerProps> = ({
   }, [selectedCourseSlug, filteredCourses, onSelectCourse]);
 
   const handleScopeChange = (newMode: 'assigned' | 'all') => {
+    if (disabled) return;
     setUserScopeSelection(newMode);
     if (newMode === 'assigned' && teacherAssignedCourses.length > 0) {
       const isInAssigned = teacherAssignedCourses.some(
-        c => (c.subject_code || c.filename || '').toLowerCase() === selectedCourseSlug.toLowerCase()
+        c => (c.subject_code || c.filename || '').toLowerCase() === (selectedCourseSlug || '').toLowerCase()
       );
       if (!isInAssigned) {
         const firstSlug = teacherAssignedCourses[0].subject_code || teacherAssignedCourses[0].filename;
@@ -144,39 +145,43 @@ export const CurriculumCoursePicker: React.FC<CurriculumCoursePickerProps> = ({
   return (
     <div className={`space-y-1.5 text-right ${className}`} dir="rtl">
       {/* Clean Single Label Row with Compact Scope Switch */}
-      <div className="flex items-center justify-between gap-2">
-        <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-          <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+          <BookOpen className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
           <span>{label}</span>
         </label>
 
         {showQuickFilters && hasSpecialization && (
-          <div className="inline-flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-xs">
+          <div className="inline-flex items-center bg-slate-100 dark:bg-slate-900/90 p-1 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
             <button
               type="button"
+              disabled={disabled}
+              aria-pressed={scopeMode === 'assigned'}
               onClick={() => handleScopeChange('assigned')}
-              className={`px-3 py-1.5 min-h-[36px] rounded-lg font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 min-h-[36px] rounded-lg font-bold transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed ${
                 scopeMode === 'assigned'
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-sky-600 text-white shadow-sm font-black'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
               title={`مقررات تخصصك المسجلة في الإعدادات (${teacherProfile?.specialization})`}
             >
-              <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
+              <Sparkles className={`w-3.5 h-3.5 shrink-0 ${scopeMode === 'assigned' ? 'text-sky-200' : 'text-sky-600 dark:text-sky-400'}`} />
               <span>مقرراتي ({teacherAssignedCourses.length})</span>
             </button>
 
             <button
               type="button"
+              disabled={disabled}
+              aria-pressed={scopeMode === 'all'}
               onClick={() => handleScopeChange('all')}
-              className={`px-3 py-1.5 min-h-[36px] rounded-lg font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 min-h-[36px] rounded-lg font-bold transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed ${
                 scopeMode === 'all'
-                  ? 'bg-slate-700 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-slate-800 dark:bg-slate-700 text-white shadow-sm font-black'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
               title="عرض كافة مناهج اليمن"
             >
-              <Globe className="w-3.5 h-3.5" />
+              <Globe className="w-3.5 h-3.5 shrink-0" />
               <span>كافة المناهج</span>
             </button>
           </div>

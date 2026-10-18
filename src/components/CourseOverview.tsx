@@ -33,6 +33,7 @@ import {
   getDownloadedUnits,
   type UnitDownloadProgress 
 } from '../services/unitOfflineManager';
+import { QuotaExceededError } from '../services/contentProtectionService';
 
 const baseImageUrl = import.meta.env.VITE_R2_IMAGE_PAGES_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
 
@@ -250,6 +251,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
   const [downloadedUnits, setDownloadedUnits] = useState<Set<string>>(() => 
     getDownloadedUnits(activeSubcourseSlug || courseData.slug || courseData.id)
   );
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   // ═══ Flashcards State ═══
   const [flashcardFilter, setFlashcardFilter] = useState<'completed' | 'all'>('completed');
@@ -537,12 +539,22 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
     
     if (downloadProgress[uCode]?.status === 'downloading') return;
 
-    await downloadUnit(courseData, unit, (prog) => {
-      setDownloadProgress(prev => ({ ...prev, [uCode]: prog }));
-      if (prog.status === 'completed') {
-        setDownloadedUnits(prev => new Set(prev).add(uCode.toLowerCase()));
+    setDownloadError(null);
+    try {
+      await downloadUnit(courseData, unit, (prog) => {
+        setDownloadProgress(prev => ({ ...prev, [uCode]: prog }));
+        if (prog.status === 'completed') {
+          setDownloadedUnits(prev => new Set(prev).add(uCode.toLowerCase()));
+        }
+      });
+    } catch (err) {
+      setDownloadProgress(prev => ({ ...prev, [uCode]: { unitCode: uCode, totalLessons: unit.lessons?.length || 0, completedLessons: 0, percent: 0, status: 'error', error: (err as Error).message } }));
+      if (err instanceof QuotaExceededError) {
+        setDownloadError(err.message || 'لا يمكنك تنزيل أكثر من وحدة واحدة في الأسبوع');
+      } else {
+        setDownloadError((err as Error)?.message || 'تعذر تنزيل الوحدة');
       }
-    });
+    }
   };
 
   // Download all units of the current course / term
@@ -563,6 +575,10 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
             });
           } catch (unitErr) {
             console.warn(`[handleDownloadAllUnits] Failed to download unit ${uCode}:`, unitErr);
+            if (unitErr instanceof QuotaExceededError) {
+              setDownloadError((unitErr as Error).message || 'لا يمكنك تنزيل أكثر من وحدة واحدة في الأسبوع');
+              break; // quota reached — stop trying further units
+            }
           }
         }
       }
@@ -923,6 +939,17 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
         {/* ─── 1. UNITS & LESSONS TAB (ENHANCED TOC) ─── */}
         {activeTab === 'units' && (
           <div className="space-y-4">
+            {downloadError && (
+              <div className="flex items-center justify-between gap-3 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-3">
+                <div className="flex items-center gap-2 text-amber-300 text-sm font-bold">
+                  <Lock className="w-4 h-4 shrink-0" />
+                  <span>{downloadError}</span>
+                </div>
+                <button onClick={() => setDownloadError(null)} className="text-slate-400 hover:text-white transition-colors">
+                  <XCircle className="w-4 h-4" />
+                </button>
+              </div>
+            )}
             {/* Units & Lessons Accordion List */}
             <div className="space-y-3.5">
               {units.map((unit, uIdx) => {

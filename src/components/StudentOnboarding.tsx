@@ -1,15 +1,48 @@
 import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
-import { Loader2, GraduationCap, MapPin, School, User } from 'lucide-react';
+import { Loader2, GraduationCap, MapPin, School, User, ChevronDown } from 'lucide-react';
 import { motion } from 'motion/react';
+import { GradeSelector } from './GradeSelector';
+
+const YEMEN_CITIES = [
+  { value: 'صنعاء', label: 'صنعاء (أمانة العاصمة)' },
+  { value: 'عدن', label: 'عدن' },
+  { value: 'تعز', label: 'تعز' },
+  { value: 'الحديدة', label: 'الحديدة' },
+  { value: 'إب', label: 'إب' },
+  { value: 'حضرموت', label: 'حضرموت (المكلا / سيئون)' },
+  { value: 'ذمار', label: 'ذمار' },
+  { value: 'مأرب', label: 'مأرب' },
+  { value: 'صعدة', label: 'صعدة' },
+  { value: 'حجة', label: 'حجة' },
+  { value: 'عمران', label: 'عمران' },
+  { value: 'البيضاء', label: 'البيضاء' },
+  { value: 'لحج', label: 'لحج' },
+  { value: 'أبين', label: 'أبين' },
+  { value: 'شبوة', label: 'شبوة' },
+  { value: 'المهرة', label: 'المهرة' },
+  { value: 'الضالع', label: 'الضالع' },
+  { value: 'الجوف', label: 'الجوف' },
+  { value: 'ريمة', label: 'ريمة' },
+  { value: 'المحويت', label: 'المحويت' },
+  { value: 'سقطرى', label: 'أرخبيل سقطرى' }
+];
+
 
 export const StudentOnboarding: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
   const { profile, refreshData } = useAuth();
   const [loading, setLoading] = useState(false);
   const [selectedRole, setSelectedRole] = useState<'student' | 'parent' | null>(profile?.role as any || null);
-  const [grade, setGrade] = useState('');
+  const [selectedGrade, setSelectedGrade] = useState<number | string>(() => {
+    if (profile?.grade) {
+      const parsed = parseInt(String(profile.grade), 10);
+      return isNaN(parsed) ? 10 : parsed;
+    }
+    return 10;
+  });
   const [city, setCity] = useState('');
+
   const [schoolName, setSchoolName] = useState('');
   const [parentId, setParentId] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +108,7 @@ export const StudentOnboarding: React.FC<{ onComplete: () => void }> = ({ onComp
         .from('profiles')
         .update({
           role: 'student',
-          grade,
+          grade: String(selectedGrade || profile.grade || '10'),
           city,
           school_name: schoolName.trim() || null,
           parent_id: parentId.trim() || null,
@@ -186,44 +219,36 @@ export const StudentOnboarding: React.FC<{ onComplete: () => void }> = ({ onComp
           {selectedRole === 'student' && (
             <>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">* المرحلة الدراسية</label>
-                <div className="relative">
-                  <GraduationCap className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                  <select
-                    required
-                    value={grade}
-                    onChange={(e) => setGrade(e.target.value)}
-                    className="w-full pr-10 pl-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 appearance-none text-slate-700"
-                  >
-                    <option value="" disabled>اختر المرحلة الدراسية</option>
-                    <option value="1">الصف الأول الابتدائي</option>
-                    <option value="2">الصف الثاني الابتدائي</option>
-                    <option value="3">الصف الثالث الابتدائي</option>
-                    <option value="4">الصف الرابع الابتدائي</option>
-                    <option value="5">الصف الخامس الابتدائي</option>
-                    <option value="6">الصف السادس الابتدائي</option>
-                    <option value="7">الصف السابع (الأول متوسط)</option>
-                    <option value="8">الصف الثامن (الثاني متوسط)</option>
-                    <option value="9">الصف التاسع (الثالث متوسط)</option>
-                    <option value="10">الصف العاشر (الأول ثانوي)</option>
-                    <option value="11">الصف الحادي عشر (الثاني ثانوي)</option>
-                    <option value="12">الصف الثاني عشر (الثالث ثانوي)</option>
-                  </select>
-                </div>
+                <GradeSelector
+                  value={selectedGrade}
+                  onChange={(val: number) => setSelectedGrade(val)}
+                  label="الصف الدراسي *"
+                  placeholder="اختر صفك الدراسي في اليمن..."
+                  country="YE"
+                  theme="light"
+                  required
+                  enableTracks={true}
+                />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">* المدينة</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">* المدينة / المحافظة</label>
                 <div className="relative">
-                  <MapPin className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                  <input
-                    type="text"
+                  <MapPin className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
+                  <select
                     required
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    placeholder="مثال: صنعاء"
-                    className="w-full pr-10 pl-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 placeholder-slate-500 text-slate-800"
-                  />
+                    className="w-full pr-10 pl-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 appearance-none text-slate-800 text-sm font-medium transition-all cursor-pointer"
+                  >
+                    <option value="" disabled>اختر المدينة / المحافظة في اليمن</option>
+                    {YEMEN_CITIES.map(c => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                 </div>
               </div>
 
@@ -260,8 +285,8 @@ export const StudentOnboarding: React.FC<{ onComplete: () => void }> = ({ onComp
 
           <button
             type="submit"
-            disabled={loading || !selectedRole || (selectedRole === 'student' && (!grade || !city))}
-            className="w-full py-3 mt-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition-all flex items-center justify-center gap-2 disabled:opacity-70"
+            disabled={loading || !selectedRole || (selectedRole === 'student' && (!city || !selectedGrade))}
+            className="w-full py-3 mt-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition-all flex items-center justify-center gap-2 disabled:opacity-70 cursor-pointer"
           >
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'إكمال الإعداد'}
           </button>

@@ -34,6 +34,7 @@ import {
   ClassSession, 
   ClassStudent, 
   StudentBatch, 
+  TeacherProfile,
   teacherService 
 } from '../../services/teacherService';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -41,6 +42,7 @@ import { CourseData } from '../CourseCard';
 import { loadCsvCache, getCsvCacheSync } from '../../data/courses-cache';
 import { filterCoursesByStageAndSpecialization, StageTier } from '../../utils/curriculumTaxonomy';
 import { BatchManagementModal } from './BatchManagementModal';
+import { TeacherBookingsManagerModal } from '../TeachersDirectory/TeacherBookingsManagerModal';
 
 interface ClassCoursesTabProps {
   teacherId: string;
@@ -116,6 +118,40 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
   const [sessionTitle, setSessionTitle] = useState('');
   const [sessionDesc, setSessionDesc] = useState('');
   const [sessionDuration, setSessionDuration] = useState(60);
+
+  // Tutoring Store Manager State
+  const [isTutoringStoreOpen, setIsTutoringStoreOpen] = useState(false);
+  const [teacherProfileObj, setTeacherProfileObj] = useState<TeacherProfile | null>(null);
+
+  useEffect(() => {
+    if (teacherId) {
+      teacherService.getTeacherProfile(teacherId).then(p => {
+        if (p) setTeacherProfileObj(p);
+        else {
+          setTeacherProfileObj({
+            id: teacherId,
+            user_id: teacherId,
+            full_name: teacherName || 'الأستاذ',
+            slug: teacherId,
+            specialization: specialization,
+            bio: 'معلم معتمد في منصة مدرستي اليمن',
+            school_name: 'مدارس الجمهورية اليمنية',
+            governorate: 'صنعاء',
+            stage_tier: stageTier || 'secondary',
+            grades_taught: ['10', '11', '12'],
+            rating: 5.0,
+            reviews_count: 0,
+            followers_count: 0,
+            is_verified: false,
+            is_public: true,
+            whatsapp_number: '',
+            reputation_points: 250,
+            badge_tier: 'pioneer'
+          });
+        }
+      });
+    }
+  }, [teacherId, teacherName, specialization]);
 
   // 1. Load Classes, Batches, and Curriculum Courses
   const loadData = async () => {
@@ -433,28 +469,37 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
               <h2 className="text-lg font-black text-slate-900 dark:text-white">
                 فصول المقررات وشُعب الطلاب (ClassCourses & Batches) 🏫
               </h2>
-              <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20">
+              <span className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20">
                 مرتبطة بمقررات المنهج اليمني المعتمدة
               </span>
             </div>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-2xl leading-relaxed pt-1">
+          <p className="text-xs text-slate-700 dark:text-slate-300 max-w-2xl leading-relaxed pt-1">
             أنشئ فصولاً دراسية مربوطة بمقرراتك المسندة ({specialization})، وأضف شُعب طلابك تلقائياً بنقرة زر واحدة أو بالرابط وكود الدعوة، واستضف حصصاً تفاعلية صوتية مباشرة.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap shrink-0">
           <button
-            onClick={() => setIsManagingBatchesModal(true)}
-            className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white rounded-xl text-xs font-bold transition-all border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer"
+            onClick={() => setIsTutoringStoreOpen(true)}
+            className="px-3.5 py-2.5 min-h-[40px] bg-amber-500/10 hover:bg-amber-500/20 text-amber-900 dark:text-amber-200 rounded-xl text-xs font-bold transition-all border border-amber-500/30 flex items-center gap-2 cursor-pointer shadow-sm"
+            title="إدارة متجر الحصص التفاعلية، عروض التقوية، وجدول الحجوزات الواردة"
           >
-            <Users className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
+            <Calendar className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <span>متجر الحصص والحجوزات 🛒</span>
+          </button>
+
+          <button
+            onClick={() => setIsManagingBatchesModal(true)}
+            className="px-3.5 py-2.5 min-h-[40px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white rounded-xl text-xs font-bold transition-all border border-slate-300 dark:border-slate-700 flex items-center gap-2 cursor-pointer"
+          >
+            <Users className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>إدارة الشُعب ({batches.length})</span>
           </button>
 
           <button
             onClick={() => setIsCreatingClass(true)}
-            className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-blue-600/30 flex items-center gap-2 cursor-pointer"
+            className="px-4 py-2.5 min-h-[40px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-blue-600/30 flex items-center gap-2 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>إنشاء فصل مقرر جديد</span>
@@ -462,21 +507,42 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
         </div>
       </div>
 
+      {/* Terminology Disambiguation Note */}
+      <div className="bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-3.5 text-xs text-slate-700 dark:text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="p-1 rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold">ℹ️</span>
+          <span className="font-bold text-slate-900 dark:text-white">دليل مصطلحات منصة LMS اليمن:</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-[11px]">
+          <span className="flex items-center gap-1 font-medium">
+            <strong className="text-slate-900 dark:text-white">🏫 الفصول المدرسية:</strong> الشعب المقيدة والمقررات
+          </span>
+          <span className="text-slate-400">|</span>
+          <span className="flex items-center gap-1 font-medium">
+            <strong className="text-slate-900 dark:text-white">🎙️ قاعة الجلسة التفاعلية:</strong> غرف الاستذكار والتقوية المباشرة
+          </span>
+          <span className="text-slate-400">|</span>
+          <span className="flex items-center gap-1 font-medium">
+            <strong className="text-slate-900 dark:text-white">🤖 استوديو محاكاة الدرس OpenMAIC:</strong> المحاكاة التفاعلية الذكية للدروس
+          </span>
+        </div>
+      </div>
+
       {/* Course Filter Bar (Filter classes by Teacher Assigned Courses) */}
       <div className="flex items-center justify-between gap-3 overflow-x-auto pb-1 text-xs">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-slate-500 dark:text-slate-400 font-bold text-xs flex items-center gap-1 ml-1">
-            <Filter className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
+          <span className="text-slate-700 dark:text-slate-300 font-bold text-xs flex items-center gap-1 ml-1">
+            <Filter className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
             تصفية بالمقرر:
           </span>
 
           <button
             type="button"
             onClick={() => setSelectedCourseFilter('all')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer min-h-[36px] ${
               selectedCourseFilter === 'all'
                 ? 'bg-blue-600 text-white shadow-sm'
-                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                : 'bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             جميع الفصول ({classes.length})
@@ -490,15 +556,15 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                 key={c.subject_code}
                 type="button"
                 onClick={() => setSelectedCourseFilter(c.subject_code)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer min-h-[36px] flex items-center gap-1.5 ${
                   isSelected
                     ? 'bg-blue-600 text-white shadow-sm'
-                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    : 'bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <span>{c.title}</span>
                 {count > 0 && (
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isSelected ? 'bg-blue-800 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isSelected ? 'bg-blue-800 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'}`}>
                     {count}
                   </span>
                 )}
@@ -510,20 +576,20 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
 
       {/* ClassCourses Grid */}
       {loading ? (
-        <div className="text-center py-20 text-slate-400 text-xs flex flex-col items-center gap-2">
+        <div className="text-center py-20 text-slate-600 dark:text-slate-300 text-xs flex flex-col items-center gap-2">
           <div className="w-7 h-7 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-          <span>جاري تحميل فصول المقررات والشُعب...</span>
+          <span className="font-bold">جاري تحميل فصول المقررات والشُعب...</span>
         </div>
       ) : displayedClasses.length === 0 ? (
         <div className="text-center py-16 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 space-y-3 shadow-sm">
-          <BookOpen className="w-12 h-12 text-slate-400 dark:text-slate-600 mx-auto" />
+          <BookOpen className="w-12 h-12 text-slate-400 dark:text-slate-500 mx-auto" />
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">لا توجد فصول دراسية في هذا التصنيف</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+          <p className="text-xs text-slate-600 dark:text-slate-300 max-w-sm mx-auto font-medium">
             أنشئ فصلاً دراسياً لمادتك لدعوة الطلاب أو إضافة شُعبتك تلقائياً، واستضافة الحصص التفاعلية.
           </p>
           <button
             onClick={() => setIsCreatingClass(true)}
-            className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-500 transition-colors cursor-pointer shadow-md"
+            className="px-4 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-500 transition-colors cursor-pointer shadow-md min-h-[40px]"
           >
             إنشاء أول فصل
           </button>
@@ -560,18 +626,18 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                 )}
 
                 {/* Class Stats & Code Bar */}
-                <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl my-3 flex items-center justify-between text-xs border border-slate-100 dark:border-slate-800/60">
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl my-3 flex items-center justify-between text-xs border border-slate-200 dark:border-slate-800/60">
                   <div className="flex items-center gap-4">
-                    <span className="text-slate-500 dark:text-slate-400">
-                      الطلاب: <strong className="text-slate-900 dark:text-white">{cls.students_count ?? 0} / {cls.max_students}</strong>
+                    <span className="text-slate-700 dark:text-slate-300 font-medium">
+                      الطلاب: <strong className="text-slate-900 dark:text-white font-bold">{cls.students_count ?? 0} / {cls.max_students}</strong>
                     </span>
-                    <span className="text-slate-500 dark:text-slate-400">
-                      الحصص: <strong className="text-emerald-600 dark:text-emerald-400">{cls.sessions_count ?? 0}</strong>
+                    <span className="text-slate-700 dark:text-slate-300 font-medium">
+                      الحصص: <strong className="text-emerald-700 dark:text-emerald-400 font-bold">{cls.sessions_count ?? 0}</strong>
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1 font-mono text-[11px] bg-slate-100 dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700">
-                    <span className="text-slate-500 dark:text-slate-400">كود:</span>
+                  <div className="flex items-center gap-1 font-mono text-xs bg-slate-100 dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-slate-300 dark:border-slate-700">
+                    <span className="text-slate-700 dark:text-slate-300 font-medium">كود:</span>
                     <span className="text-blue-600 dark:text-blue-300 font-bold">{cls.invite_code}</span>
                   </div>
                 </div>
@@ -600,7 +666,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                 <div className="grid grid-cols-4 gap-2 pt-1">
                   <button
                     onClick={() => handleWhatsAppClassInvite(cls)}
-                    className="py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer border border-emerald-500/20"
+                    className="min-h-[40px] py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer border border-emerald-500/20"
                     title="مشاركة عبر واتساب"
                   >
                     <Send className="w-3.5 h-3.5" />
@@ -609,7 +675,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
 
                   <button
                     onClick={() => handleTelegramClassInvite(cls)}
-                    className="py-1.5 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer border border-sky-500/20"
+                    className="min-h-[40px] py-1.5 bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer border border-sky-500/20"
                     title="مشاركة عبر تيليجرام"
                   >
                     <Share2 className="w-3.5 h-3.5" />
@@ -618,7 +684,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
 
                   <button
                     onClick={() => setFlyerClass(cls)}
-                    className="py-1.5 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer border border-purple-500/20"
+                    className="min-h-[40px] py-1.5 bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer border border-purple-500/20"
                     title="بطاقة إعلان الفصل للطباعة والنشر"
                   >
                     <QrCode className="w-3.5 h-3.5" />
@@ -627,10 +693,10 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
 
                   <button
                     onClick={() => handleCopyInviteCode(cls)}
-                    className="py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                    className="min-h-[40px] py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer border border-slate-200 dark:border-slate-700"
                     title="نسخ رابط الفصل"
                   >
-                    {copiedCode === cls.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedCode === cls.id ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>الرابط</span>
                   </button>
                 </div>
@@ -653,7 +719,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
               <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-5">
                 <button
                   onClick={() => setIsCreatingClass(false)}
-                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                  className="p-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -679,7 +745,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                         className={`px-2 py-0.5 rounded-lg font-bold cursor-pointer transition-all ${
                           courseFilterMode === 'assigned'
                             ? 'bg-blue-600 text-white'
-                            : 'text-slate-400 hover:text-white'
+                            : 'text-slate-300 hover:text-white'
                         }`}
                       >
                         مقرراتي المسندة ({teacherAssignedCourses.length})
@@ -690,7 +756,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                         className={`px-2 py-0.5 rounded-lg font-bold cursor-pointer transition-all ${
                           courseFilterMode === 'all'
                             ? 'bg-blue-600 text-white'
-                            : 'text-slate-400 hover:text-white'
+                            : 'text-slate-300 hover:text-white'
                         }`}
                       >
                         كافة المناهج
@@ -715,19 +781,19 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                 {/* Title and Section */}
                 <div className="grid grid-cols-3 gap-3">
                   <div className="col-span-2">
-                    <label className="block text-xs font-bold text-slate-300 mb-1">عنوان الفصل الدراسي</label>
+                    <label className="block text-xs font-bold text-slate-200 mb-1">عنوان الفصل الدراسي</label>
                     <input
                       type="text"
                       required
                       value={classTitle}
                       onChange={(e) => setClassTitle(e.target.value)}
                       placeholder="مثال: فيزياء الصف العاشر - شعبة النخبة"
-                      className="w-full px-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-medium focus:ring-2 focus:ring-blue-500/30 outline-none"
+                      className="w-full px-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-400 text-xs font-medium focus:ring-2 focus:ring-blue-500/30 outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">اسم الشعبة</label>
+                    <label className="block text-xs font-bold text-slate-200 mb-1">اسم الشعبة</label>
                     <input
                       type="text"
                       value={sectionSuffix}
@@ -739,7 +805,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                         }
                       }}
                       placeholder="شعبة أ"
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-medium outline-none"
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-400 text-xs font-medium outline-none"
                     />
                   </div>
                 </div>
@@ -767,7 +833,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">مدة الفصل (فترة محددة)</label>
+                    <label className="block text-xs font-bold text-slate-200 mb-1">مدة الفصل (فترة محددة)</label>
                     <select
                       value={durationMonths}
                       onChange={(e) => setDurationMonths(Number(e.target.value))}
@@ -780,7 +846,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">الحد الأقصى للطلاب</label>
+                    <label className="block text-xs font-bold text-slate-200 mb-1">الحد الأقصى للطلاب</label>
                     <input
                       type="number"
                       min={10}
@@ -793,13 +859,13 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">وصف الفصل وخطة الدراسة</label>
+                  <label className="block text-xs font-bold text-slate-200 mb-1">وصف الفصل وخطة الدراسة</label>
                   <textarea
                     rows={2}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="نبذة عن محتوى الفصل ومواعيد الحصص التفاعلية..."
-                    className="w-full p-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs outline-none"
+                    className="w-full p-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-400 text-xs outline-none"
                   />
                 </div>
 
@@ -834,12 +900,20 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
       {/* STUDENT & BATCH MANAGEMENT MODAL */}
       <AnimatePresence>
         {managingClass && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+          <div 
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto cursor-pointer"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setManagingClass(null);
+              }
+            }}
+          >
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-right my-8 space-y-4"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-right my-8 space-y-4 cursor-default"
             >
               {/* Header */}
               <div className="flex items-center justify-between pb-3 border-b border-slate-800">
@@ -849,7 +923,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                   </div>
                   <div>
                     <h3 className="text-base font-black text-white">{managingClass.title}</h3>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-slate-300">
                       إدارة الطلاب والشُعب والتسجيل المزدوج (التلقائي والانضمام بالرابط)
                     </p>
                   </div>
@@ -857,7 +931,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
 
                 <button
                   onClick={() => setManagingClass(null)}
-                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                  className="p-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -868,10 +942,10 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setStudentModalTab('roster')}
-                  className={`px-3 py-1.5 rounded-xl cursor-pointer transition-all flex items-center gap-1.5 shrink-0 ${
+                  className={`px-3 py-1.5 rounded-xl cursor-pointer transition-all flex items-center gap-1.5 shrink-0 min-h-[36px] ${
                     studentModalTab === 'roster'
                       ? 'bg-blue-600 text-white font-black'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
                   }`}
                 >
                   <Users className="w-3.5 h-3.5" />
@@ -881,10 +955,10 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setStudentModalTab('batch_auto')}
-                  className={`px-3 py-1.5 rounded-xl cursor-pointer transition-all flex items-center gap-1.5 shrink-0 ${
+                  className={`px-3 py-1.5 rounded-xl cursor-pointer transition-all flex items-center gap-1.5 shrink-0 min-h-[36px] ${
                     studentModalTab === 'batch_auto'
                       ? 'bg-blue-600 text-white font-black'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
                   }`}
                 >
                   <Layers className="w-3.5 h-3.5 text-emerald-400" />
@@ -894,10 +968,10 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setStudentModalTab('roster_select')}
-                  className={`px-3 py-1.5 rounded-xl cursor-pointer transition-all flex items-center gap-1.5 shrink-0 ${
+                  className={`px-3 py-1.5 rounded-xl cursor-pointer transition-all flex items-center gap-1.5 shrink-0 min-h-[36px] ${
                     studentModalTab === 'roster_select'
                       ? 'bg-blue-600 text-white font-black'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
                   }`}
                 >
                   <UserPlus className="w-3.5 h-3.5 text-blue-400" />
@@ -907,10 +981,10 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setStudentModalTab('bulk_text')}
-                  className={`px-3 py-1.5 rounded-xl cursor-pointer transition-all flex items-center gap-1.5 shrink-0 ${
+                  className={`px-3 py-1.5 rounded-xl cursor-pointer transition-all flex items-center gap-1.5 shrink-0 min-h-[36px] ${
                     studentModalTab === 'bulk_text'
                       ? 'bg-blue-600 text-white font-black'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
                   }`}
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5 text-purple-400" />
@@ -920,10 +994,10 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setStudentModalTab('share')}
-                  className={`px-3 py-1.5 rounded-xl cursor-pointer transition-all flex items-center gap-1.5 shrink-0 ${
+                  className={`px-3 py-1.5 rounded-xl cursor-pointer transition-all flex items-center gap-1.5 shrink-0 min-h-[36px] ${
                     studentModalTab === 'share'
                       ? 'bg-blue-600 text-white font-black'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
                   }`}
                 >
                   <Share2 className="w-3.5 h-3.5 text-amber-400" />
@@ -936,24 +1010,24 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <div className="relative flex-1">
-                      <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                      <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
                       <input
                         type="text"
                         value={studentSearch}
                         onChange={(e) => setStudentSearch(e.target.value)}
                         placeholder="بحث في طلاب الفصل المسجلين..."
-                        className="w-full pr-9 pl-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs outline-none focus:border-blue-500"
+                        className="w-full pr-9 pl-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-400 text-xs font-bold outline-none focus:border-blue-500 min-h-[40px]"
                       />
                     </div>
                   </div>
 
                   {loadingEnrolled ? (
-                    <div className="text-center py-10 text-xs text-slate-500">جاري تحميل الطلاب...</div>
+                    <div className="text-center py-10 text-xs text-slate-300 font-bold">جاري تحميل الطلاب...</div>
                   ) : enrolledStudents.length === 0 ? (
                     <div className="text-center py-12 bg-slate-800/30 rounded-2xl border border-slate-800 space-y-2">
-                      <Users className="w-8 h-8 text-slate-600 mx-auto" />
-                      <p className="text-xs font-bold text-slate-400">لا يوجد طلاب مسجلون في هذا الفصل بعد</p>
-                      <p className="text-[11px] text-slate-500">
+                      <Users className="w-8 h-8 text-slate-500 mx-auto" />
+                      <p className="text-xs font-bold text-slate-300">لا يوجد طلاب مسجلون في هذا الفصل بعد</p>
+                      <p className="text-xs text-slate-300 font-medium">
                         استخدم التبويبات أعلاه لإضافة طلاب دفعة كاملة تلقائياً أو مشاركة رابط الانضمام.
                       </p>
                     </div>
@@ -972,10 +1046,10 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                                   </span>
                                 )}
                               </div>
-                              <div className="text-[10px] text-slate-400">
+                              <div className="text-xs text-slate-300">
                                 {s.school_name ? `${s.school_name} • ` : ''}
                                 طريقة الانضمام:{' '}
-                                <span className="text-slate-300 font-bold">
+                                <span className="text-white font-bold">
                                   {s.enrollment_type === 'batch_auto' ? 'إضافة تلقائية بالدفعة' : s.enrollment_type === 'roster_select' ? 'إضافة من كشف المعلم' : s.enrollment_type === 'csv_import' ? 'استيراد كشف' : 'انضمام بالرابط'}
                                 </span>
                               </div>
@@ -983,7 +1057,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
 
                             <button
                               onClick={() => handleRemoveStudent(s.student_id)}
-                              className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
+                              className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
                               title="إزالة الطالب من الفصل"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -1001,7 +1075,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                   <div className="flex items-center justify-between">
                     <div>
                       <h4 className="font-bold text-white text-xs">إضافة كامل طلاب الشعبة تلقائياً بنقرة واحدة ⚡</h4>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
+                      <p className="text-xs text-slate-300 mt-0.5 font-medium">
                         سيتم تسجيل كافة طلاب الشعبة المحددة في هذا الفصل فوراً دون الحاجة لمطالبتهم بالانضمام يدوياً.
                       </p>
                     </div>
@@ -1016,7 +1090,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                   </div>
 
                   {batches.length === 0 ? (
-                    <div className="text-center py-6 text-xs text-slate-400">
+                    <div className="text-center py-6 text-xs text-slate-300 font-medium">
                       ليس لديك شُعب محفوظة بعد. أنشئ شعبة أولاً لتتمكن من إضافتها دفعة واحدة.
                     </div>
                   ) : (
@@ -1198,12 +1272,20 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
       {/* LAUNCH SESSION MODAL */}
       <AnimatePresence>
         {isCreatingSession && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
+          <div 
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto cursor-pointer"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setIsCreatingSession(null);
+              }
+            }}
+          >
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-right my-8"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-right my-8 cursor-default"
             >
               <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-4">
                 <button
@@ -1234,30 +1316,30 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
 
               <form onSubmit={handleLaunchNewSession} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">موضوع وعنوان الحصة</label>
+                  <label className="block text-xs font-bold text-slate-200 mb-1">موضوع وعنوان الحصة</label>
                   <input
                     type="text"
                     required
                     value={sessionTitle}
                     onChange={(e) => setSessionTitle(e.target.value)}
                     placeholder="مثال: مراجعة نهائية وحل نماذج أسئلة الأتمتة الوزارية"
-                    className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-medium focus:ring-2 focus:ring-emerald-500/30 outline-none"
+                    className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-400 text-xs font-medium focus:ring-2 focus:ring-emerald-500/30 outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">وصف سريع وملاحظات للطلاب</label>
+                  <label className="block text-xs font-bold text-slate-200 mb-1">وصف سريع وملاحظات للطلاب</label>
                   <textarea
                     rows={2}
                     value={sessionDesc}
                     onChange={(e) => setSessionDesc(e.target.value)}
                     placeholder="سنناقش في هذه الحصة المسائل الوزارية الأكثر تكراراً..."
-                    className="w-full p-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs outline-none"
+                    className="w-full p-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-400 text-xs outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">مدة الحصة التقديرية</label>
+                  <label className="block text-xs font-bold text-slate-200 mb-1">مدة الحصة التقديرية</label>
                   <select
                     value={sessionDuration}
                     onChange={(e) => setSessionDuration(Number(e.target.value))}
@@ -1295,12 +1377,20 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
       {/* CLASS FLYER MODAL */}
       <AnimatePresence>
         {flyerClass && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+          <div 
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto cursor-pointer"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setFlyerClass(null);
+              }
+            }}
+          >
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-center space-y-4 my-8"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-center space-y-4 my-8 cursor-default"
             >
               <div className="flex items-center justify-between pb-3 border-b border-slate-800">
                 <button
@@ -1393,6 +1483,15 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
           loadData();
         }}
       />
+
+      {/* Teacher Tutoring Store & Bookings Management Modal */}
+      {teacherProfileObj && (
+        <TeacherBookingsManagerModal
+          teacher={teacherProfileObj}
+          isOpen={isTutoringStoreOpen}
+          onClose={() => setIsTutoringStoreOpen(false)}
+        />
+      )}
 
       {/* Floating Toast Notification (inspired by code_artifact #toastBox) */}
       <AnimatePresence>

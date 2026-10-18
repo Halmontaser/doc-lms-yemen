@@ -1,0 +1,134 @@
+{
+  "account": {
+    "email": "hossam@lms.com",
+    "role": "teacher",
+    "label": "hossam",
+    "password": "harby2026"
+  },
+  "base": "http://localhost:3000",
+  "records": [
+    {
+      "id": "01-teacher-dashboard",
+      "note": "لوحة المعلم",
+      "url": "http://localhost:3000/teacher-dashboard",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 230953,
+      "textSample": "المدرسة الرقمية الذكية\nلوحة المعلم\nالمقررات والمناهج\nفصول المقررات والحصص\nاستوديو الاختبارات\nدفتر التحضير\nطلابي ودعوة الصف\nملفي التعريفي والموارد\nالإعدادات\nتسجيل الخروج\nبوابة المعلم الذكية\nLMS YEMEN\nGeneral\nمعلم\n120 XP\n3d\nتحميل التطبيق\n2\nH\nنظرة عامة\nالمقررات والمناهج\nفصول المقررات والحصص\nاستوديو الاختبارات\nدفتر التحضير\nطلابي ودعوة الصف\nملفي التعريفي والموارد\nH\nHossam hammed\nمعلم معتمد 🇾🇪\n🎓 المر",
+      "cappedFile": null
+    },
+    {
+      "id": "02-teacher-courses",
+      "note": "المقررات والمناهج المسندة",
+      "url": "http://localhost:3000/teacher-dashboard/courses",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 230883,
+      "textSample": "المدرسة الرقمية الذكية\nلوحة المعلم\nالمقررات والمناهج\nفصول المقررات والحصص\nاستوديو الاختبارات\nدفتر التحضير\nطلابي ودعوة الصف\nملفي التعريفي والموارد\nالإعدادات\nتسجيل الخروج\nبوابة المعلم الذكية\nLMS YEMEN\nGeneral\nمعلم\n120 XP\n3d\nتحميل التطبيق\n2\nH\nنظرة عامة\nالمقررات والمناهج\nفصول المقررات والحصص\nاستوديو الاختبارات\nدفتر التحضير\nطلابي ودعوة الصف\nملفي التعريفي والموارد\nH\nHossam hammed\nمعلم معتمد 🇾🇪\n🎓 المر",
+      "cappedFile": null
+    },
+    {
+      "id": "03-teacher-planner",
+      "note": "دفتر التحضير",
+      "url": "http://localhost:3000/teacher-dashboard/planner",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 230867,
+      "textSample": "المدرسة الرقمية الذكية\nلوحة المعلم\nالمقررات والمناهج\nفصول المقررات والحصص\nاستوديو الاختبارات\nدفتر التحضير\nطلابي ودعوة الصف\nملفي التعريفي والموارد\nالإعدادات\nتسجيل الخروج\nبوابة المعلم الذكية\nLMS YEMEN\nGeneral\nمعلم\n120 XP\n3d\nتحميل التطبيق\n2\nH\nنظرة عامة\nالمقررات والمناهج\nفصول المقررات والحصص\nاستوديو الاختبارات\nدفتر التحضير\nطلابي ودعوة الصف\nملفي التعريفي والموارد\nH\nHossam hammed\nمعلم معتمد 🇾🇪\n🎓 المر",
+      "cappedFile": null
+    },
+    {
+      "id": "04-teacher-exams",
+      "note": "استوديو الاختبارات",
+      "url": "http://localhost:3000/teacher-dashboard/exams",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 230906,
+      "textSample": "المدرسة الرقمية الذكية\nلوحة المعلم\nالمقررات والمناهج\nفصول المقررات والحصص\nاستوديو الاختبارات\nدفتر التحضير\nطلابي ودعوة الصف\nملفي التعريفي والموارد\nالإعدادات\nتسجيل الخروج\nبوابة المعلم الذكية\nLMS YEMEN\nGeneral\nمعلم\n120 XP\n3d\nتحميل التطبيق\n2\nH\nنظرة عامة\nالمقررات والمناهج\nفصول المقررات والحصص\nاستوديو الاختبارات\nدفتر التحضير\nطلابي ودعوة الصف\nملفي التعريفي والموارد\nH\nHossam hammed\nمعلم معتمد 🇾🇪\n🎓 المر",
+      "cappedFile": null
+    },
+    {
+      "id": "05-teacher-classes",
+      "note": "الفصول الدراسية",
+      "url": "http://localhost:3000/teacher-dashboard/classes",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 230874,
+      "textSample": "المدرسة الرقمية الذكية\nلوحة المعلم\nالمقررات والمناهج\nفصول المقررات والحصص\nاستوديو الاختبارات\nدفتر التحضير\nطلابي ودعوة الصف\nملفي التعريفي والموارد\nالإعدادات\nتسجيل الخروج\nبوابة المعلم الذكية\nLMS YEMEN\nGeneral\nمعلم\n120 XP\n3d\nتحميل التطبيق\n2\nH\nنظرة عامة\nالمقررات والمناهج\nفصول المقررات والحصص\nاستوديو الاختبارات\nدفتر التحضير\nطلابي ودعوة الصف\nملفي التعريفي والموارد\nH\nHossam hammed\nمعلم معتمد 🇾🇪\n🎓 المر",
+      "cappedFile": null
+    },
+    {
+      "id": "06-teacher-students",
+      "note": "طلابي والمتابعون",
+      "url": "http://localhost:3000/teacher-dashboard/students",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 230858,
+      "textSample": "المدرسة الرقمية الذكية\nلوحة المعلم\nالمقررات والمناهج\nفصول المقررات والحصص\nاستوديو الاختبارات\nدفتر التحضير\nطلابي ودعوة الصف\nملفي التعريفي والموارد\nالإعدادات\nتسجيل الخروج\nبوابة المعلم الذكية\nLMS YEMEN\nGeneral\nمعلم\n120 XP\n3d\nتحميل التطبيق\n2\nH\nنظرة عامة\nالمقررات والمناهج\nفصول المقررات والحصص\nاستوديو الاختبارات\nدفتر التحضير\nطلابي ودعوة الصف\nملفي التعريفي والموارد\nH\nHossam hammed\nمعلم معتمد 🇾🇪\n🎓 المر",
+      "cappedFile": null
+    },
+    {
+      "id": "07-teacher-profile",
+      "note": "الملف والموارد",
+      "url": "http://localhost:3000/teacher-dashboard/profile",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 230965,
+      "textSample": "المدرسة الرقمية الذكية\nلوحة المعلم\nالمقررات والمناهج\nفصول المقررات والحصص\nاستوديو الاختبارات\nدفتر التحضير\nطلابي ودعوة الصف\nملفي التعريفي والموارد\nالإعدادات\nتسجيل الخروج\nبوابة المعلم الذكية\nLMS YEMEN\nGeneral\nمعلم\n120 XP\n3d\nتحميل التطبيق\n2\nH\nنظرة عامة\nالمقررات والمناهج\nفصول المقررات والحصص\nاستوديو الاختبارات\nدفتر التحضير\nطلابي ودعوة الصف\nملفي التعريفي والموارد\nH\nHossam hammed\nمعلم معتمد 🇾🇪\n🎓 المر",
+      "cappedFile": null
+    },
+    {
+      "id": "08-teacher-catalog",
+      "note": "فهرس المقررات",
+      "url": "http://localhost:3000/teacher-dashboard",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 230945,
+      "textSample": "المدرسة الرقمية الذكية\nلوحة المعلم\nالمقررات والمناهج\nفصول المقررات والحصص\nاستوديو الاختبارات\nدفتر التحضير\nطلابي ودعوة الصف\nملفي التعريفي والموارد\nالإعدادات\nتسجيل الخروج\nبوابة المعلم الذكية\nLMS YEMEN\nGeneral\nمعلم\n120 XP\n3d\nتحميل التطبيق\n2\nH\nنظرة عامة\nالمقررات والمناهج\nفصول المقررات والحصص\nاستوديو الاختبارات\nدفتر التحضير\nطلابي ودعوة الصف\nملفي التعريفي والموارد\nH\nHossam hammed\nمعلم معتمد 🇾🇪\n🎓 المر",
+      "cappedFile": null
+    },
+    {
+      "id": "10-teacher-social",
+      "note": "المجتمع التعليمي",
+      "url": "http://localhost:3000/social",
+      "title": "المدرسة الرقمية الذكية | Smart Digital School PRO",
+      "bytes": 111066,
+      "textSample": "المدرسة الرقمية الذكية\nلوحة المعلم\nالمقررات والمناهج\nفصول المقررات والحصص\nاستوديو الاختبارات\nدفتر التحضير\nطلابي ودعوة الصف\nملفي التعريفي والموارد\nالإعدادات\nتسجيل الخروج\nلوحة التحكم\nLMS YEMEN\nGeneral\nمعلم\n120 XP\n3d\nتحميل التطبيق\n2\nH\n✨ عالم الأصدقاء والمرح ✨\n\nتواصل مع أصدقائك، شارك إنجازاتك التعليمية، واكتشف أشياء مذهلة جديدة! 🚀\n\nمشاركة إنجاز جديد 🌟\nمغامرات الأصدقاء 🎈\nكنوز المعرفة 📚\nأخبار مشوقة ",
+      "cappedFile": null
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 400 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 400 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 400 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 400 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 400 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 400 ()"
+  ]
+}

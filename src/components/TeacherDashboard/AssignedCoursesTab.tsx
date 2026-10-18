@@ -11,10 +11,9 @@ import {
   LayoutGrid, 
   Table as TableIcon,
   Filter,
-  CheckCircle2,
-  Layers
+  CheckCircle2
 } from 'lucide-react';
-import { CourseData } from '../CourseCard';
+import { CourseCard, CourseData } from '../CourseCard';
 import { loadCsvCache, getCsvCacheSync } from '../../data/courses-cache';
 import { getSubjectMeta } from '../../lib/subjectIcons';
 import { useNavigate } from 'react-router-dom';
@@ -109,33 +108,33 @@ export const AssignedCoursesTab: React.FC<AssignedCoursesTabProps> = ({
   return (
     <div className="space-y-6" dir="rtl">
       {/* Top Banner & Unified Filter Controls */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 md:p-6 shadow-sm space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 md:p-6 shadow-sm space-y-4">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xl">{stageInfo.icon}</span>
-              <h2 className="text-lg font-black text-white">
+              <h2 className="text-lg font-black text-slate-900 dark:text-white">
                 مقرراتي والمناهج الدراسية 🎯
               </h2>
               {/* Badges */}
               <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${stageInfo.badgeBg}`}>
                 {stageInfo.title}
               </span>
-              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/20">
                 {selectedSpecialization}
               </span>
               <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
                 scopeMode === 'assigned'
-                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                  : 'bg-purple-500/10 text-purple-400 border-purple-500/20'
+                  ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/20'
+                  : 'bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-500/20'
               }`}>
                 {scopeMode === 'assigned' ? 'مقررات تخصصي' : 'كافة المناهج'}
               </span>
-              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                 {displayedCourses.length} مقرر
               </span>
             </div>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">
               المناهج والمقررات الرسمية لوزارة التربية والتعليم المتاحة للتحضير وإعداد الاختبارات وإطلاق الحصص.
             </p>
           </div>
@@ -144,37 +143,37 @@ export const AssignedCoursesTab: React.FC<AssignedCoursesTabProps> = ({
           <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={() => setIsFilterModalOpen(true)}
-              className="px-4 py-2.5 bg-blue-600/15 hover:bg-blue-600 text-blue-300 hover:text-white border border-blue-500/30 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shadow-sm"
+              className="px-4 py-2.5 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white dark:bg-blue-600/15 dark:hover:bg-blue-600 dark:text-blue-300 dark:hover:text-white border border-blue-200 dark:border-blue-500/30 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shadow-sm min-h-[40px]"
               title="تصفية المرحلة والتخصص الدراسي"
             >
-              <Filter className="w-4 h-4 text-blue-400" />
+              <Filter className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               <span>تصفية وتحديد المرحلة ⚙️</span>
             </button>
           </div>
         </div>
 
         {/* Search & View Switcher */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800/80">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800/80">
           {/* Single Unified Search */}
           <div className="relative w-full md:w-80">
-            <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="ابحث بالاسم أو رمز المقرر أو المادة..."
-              className="w-full pr-10 pl-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-400 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all text-right"
+              className="w-full pr-10 pl-4 py-2 min-h-[40px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all text-right"
             />
           </div>
 
           {/* View Mode Toggle */}
-          <div className="flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700/80">
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200 dark:border-slate-700/80">
             <button
               onClick={() => setViewMode('table')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                 viewMode === 'table'
                   ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <TableIcon className="w-3.5 h-3.5" />
@@ -182,10 +181,10 @@ export const AssignedCoursesTab: React.FC<AssignedCoursesTabProps> = ({
             </button>
             <button
               onClick={() => setViewMode('cards')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                 viewMode === 'cards'
                   ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
@@ -212,101 +211,39 @@ export const AssignedCoursesTab: React.FC<AssignedCoursesTabProps> = ({
       ) : (
         /* Cards Grid View */
         loading ? (
-          <div className="text-center py-20 text-slate-400 text-xs flex flex-col items-center gap-3">
+          <div className="text-center py-20 text-slate-600 dark:text-slate-400 text-xs flex flex-col items-center gap-3">
             <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-            <span>جاري تحميل المقررات...</span>
+            <span className="font-bold">جاري تحميل المقررات...</span>
           </div>
         ) : displayedCourses.length === 0 ? (
-          <div className="text-center py-16 bg-slate-900 border border-slate-800 rounded-3xl text-slate-400 text-xs space-y-3">
-            <GraduationCap className="w-10 h-10 text-slate-600 mx-auto" />
-            <p className="font-bold text-slate-300 text-sm">
+          <div className="text-center py-16 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl text-slate-600 dark:text-slate-400 text-xs space-y-3">
+            <GraduationCap className="w-10 h-10 text-slate-400 dark:text-slate-600 mx-auto" />
+            <p className="font-bold text-slate-900 dark:text-slate-200 text-sm">
               لا توجد مقررات تطابق خيارات التصفية الحالية.
             </p>
             <button
               onClick={() => setIsFilterModalOpen(true)}
-              className="mt-3 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/20 inline-flex items-center gap-1.5 cursor-pointer"
+              className="mt-3 px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/20 inline-flex items-center gap-1.5 cursor-pointer min-h-[40px]"
             >
-              <Filter className="w-3.5 h-3.5" />
+              <Filter className="w-4 h-4" />
               <span>تعديل التصفية والمرحلة</span>
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {displayedCourses.map(course => {
-              const meta = getSubjectMeta(course.subject_code || course.subject);
-              const courseSlug = course.filename || course.subject_code || course.id;
-              return (
-                <div
-                  key={course.id || course.subject_code}
-                  className="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${stageInfo.badgeBg}`}>
-                        الصف {course.grade || 'العام'}
-                      </span>
-                      {course.part && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
-                          {course.part === 1 ? 'الجزء الأول' : 'الجزء الثاني'}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center shrink-0 border border-slate-700 group-hover:border-blue-500/40 transition-colors">
-                        <BookOpen className="w-5 h-5 text-blue-400" />
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-white text-sm group-hover:text-blue-400 transition-colors line-clamp-1">
-                          {course.title || course.subject}
-                        </h4>
-                        <span className="text-[11px] text-slate-400 block mt-0.5">
-                          رمز المنهج: <code className="text-slate-300 font-mono">{course.subject_code}</code>
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="pt-4 mt-4 border-t border-slate-800/80 flex items-center gap-2">
-                    <button
-                      onClick={() => navigate(`/courses-v2/${courseSlug}`)}
-                      className="flex-1 py-1.5 bg-blue-600/10 hover:bg-blue-600 text-blue-400 hover:text-white border border-blue-500/20 hover:border-blue-600 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                      <span>تصفح</span>
-                    </button>
-                    {onSelectCourseForPlan && (
-                      <button
-                        onClick={() => onSelectCourseForPlan(course)}
-                        className="p-1.5 bg-slate-800 hover:bg-emerald-600 text-slate-300 hover:text-white border border-slate-700 hover:border-emerald-600 rounded-xl transition-all cursor-pointer"
-                        title="تحضير درس لهذا المقرر"
-                      >
-                        <FileText className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                    {onSelectCourseForQuiz && (
-                      <button
-                        onClick={() => onSelectCourseForQuiz(course)}
-                        className="p-1.5 bg-slate-800 hover:bg-amber-600 text-slate-300 hover:text-white border border-slate-700 hover:border-amber-600 rounded-xl transition-all cursor-pointer"
-                        title="إنشاء اختبار مؤتمت لهذا المقرر"
-                      >
-                        <Sparkles className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                    {onSelectCourseForSession && (
-                      <button
-                        onClick={() => onSelectCourseForSession(course)}
-                        className="p-1.5 bg-slate-800 hover:bg-purple-600 text-slate-300 hover:text-white border border-slate-700 hover:border-purple-600 rounded-xl transition-all cursor-pointer"
-                        title="بدء حصة تفاعلية لهذا المقرر"
-                      >
-                        <Video className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-5">
+            {displayedCourses.map(course => (
+              <CourseCard
+                key={course.id || course.subject_code}
+                course={course}
+                userRole="teacher"
+                onSelect={() => navigate(`/courses-v2/${course.filename || course.subject_code || course.id}`)}
+                teacherActions={{
+                  onPlan: onSelectCourseForPlan,
+                  onQuiz: onSelectCourseForQuiz,
+                  onSession: onSelectCourseForSession,
+                }}
+              />
+            ))}
           </div>
         )
       )}

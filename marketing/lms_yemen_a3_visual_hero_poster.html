@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ملصق بوابة المدرسة الخارجي - تفوق في امتحانات الأتمتة lms-yemen.com - مقاس A3</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900;1000&family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet">
+  
+  <style>
+    @page {
+      size: A3 portrait;
+      margin: 0;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+      background-color: #1e293b;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px 0;
+      -webkit-font-smoothing: antialiased;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    .screen-controls {
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(12px);
+      padding: 12px 26px;
+      border-radius: 50px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      position: sticky;
+      top: 15px;
+      z-index: 9999;
+    }
+
+    .screen-controls button {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      font-family: 'Cairo', sans-serif;
+      font-weight: 800;
+      font-size: 15px;
+      padding: 10px 24px;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+    }
+
+    .screen-controls button:hover {
+      transform: translateY(-2px);
+      background: linear-gradient(135deg, #34d399, #10b981);
+    }
+
+    .screen-controls .info-text {
+      color: #e2e8f0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* A3 POSTER: 297mm x 420mm */
+    .a3-poster {
+      width: 297mm;
+      height: 420mm;
+      max-width: 297mm;
+      max-height: 420mm;
+      background: #091a2d;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+      page-break-inside: avoid;
+      page-break-after: avoid;
+      color: #ffffff;
+    }
+
+    .poster-inner {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 10mm 12mm 6mm 12mm;
+      border: 4mm solid #1e3a5f;
+      outline: 2mm solid #f59e0b;
+      outline-offset: -3.5mm;
+    }
+
+    /* HEADER */
+    .top-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid rgba(255,255,255,0.15);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+
+    .top-logo-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .top-logo-group img {
+      height: 44px;
+      object-fit: contain;
+    }
+
+    .top-brand-badge {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #000;
+      font-weight: 900;
+      font-size: 12px;
+      padding: 4px 14px;
+      border-radius: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* HERO SPLIT */
+    .hero-split {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .hero-left-text {
+      flex: 1.2;
+    }
+
+    .hero-right-img {
+      flex: 0.9;
+      height: 160px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 3px solid #f59e0b;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+      position: relative;
+    }
+
+    .hero-right-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .img-tag-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(transparent, rgba(0,0,0,0.85));
+      color: #fbbf24;
+      font-size: 10px;
+      font-weight: 800;
+      text-align: center;
+      padding: 6px 0 2px 0;
+    }
+
+    .hero-main-title {
+      font-size: 32px;
+      font-weight: 1000;
+      line-height: 1.15;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .hero-main-title span.highlight-yellow {
+      color: #fbbf24;
+      text-shadow: 0 0 20px rgba(251, 191, 36, 0.4);
+    }
+
+    .hero-main-title span.highlight-green {
+      color: #34d399;
+    }
+
+    .hero-punchline {
+      font-size: 14px;
+      font-weight: 700;
+      color: #cbd5e1;
+      line-height: 1.4;
+      margin-bottom: 10px;
+    }
+
+    .hero-chips-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hero-chip {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 3px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* 4 GIANT PILLARS (STREET VISIBILITY) */
+    .pillars-section-title {
+      text-align: center;
+      font-size: 16px;
+      font-weight: 900;
+      color: #fbbf24;
+      margin-bottom: 8px;
+      background: rgba(251, 191, 36, 0.1);
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid rgba(251, 191, 36, 0.3);
+    }
+
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .pillar-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      backdrop-filter: blur(8px);
+    }
+
+    .pillar-card.gold-card {
+      border-color: #f59e0b;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(255, 255, 255, 0.04));
+    }
+
+    .pillar-card.emerald-card {
+      border-color: #10b981;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(255, 255, 255, 0.04));
+    }
+
+    .pillar-icon-box {
+      font-size: 30px;
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.1);
+      flex-shrink: 0;
+    }
+
+    .pillar-info h4 {
+      font-size: 14.5px;
+      font-weight: 900;
+      color: #ffffff;
+      margin-bottom: 2px;
+    }
+
+    .pillar-info p {
+      font-size: 11px;
+      color: #cbd5e1;
+      line-height: 1.35;
+      font-weight: 600;
+    }
+
+    .pillar-info strong {
+      color: #fde047;
+    }
+
+    /* AUDIENCE TARGET STRIP */
+    .audience-highlight-strip {
+      background: linear-gradient(90deg, #1e3a5f 0%, #172554 100%);
+      border: 1px solid #3b82f6;
+      border-radius: 10px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .aud-box {
+      flex: 1;
+      text-align: center;
+    }
+
+    .aud-box h6 {
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #93c5fd;
+      margin-bottom: 2px;
+    }
+
+    .aud-box p {
+      font-size: 9.8px;
+      color: #e2e8f0;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .aud-sep {
+      width: 1px;
+      height: 34px;
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* MASSIVE GATE SCAN ZONE (STREET SCANNER) */
+    .gate-scan-zone {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      border: 3px solid #f59e0b;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      margin-bottom: 10px;
+    }
+
+    .gate-qr-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      border: 2px solid #0e2a47;
+      border-radius: 10px;
+      padding: 6px;
+      background: #f8fafc;
+      flex-shrink: 0;
+    }
+
+    .gate-qr-svg {
+      width: 115px;
+      height: 115px;
+      image-rendering: pixelated;
+    }
+
+    .gate-qr-label {
+      font-size: 10px;
+      font-weight: 900;
+      color: #0e2a47;
+      margin-top: 3px;
+    }
+
+    .gate-scan-text {
+      flex: 1;
+    }
+
+    .gate-scan-text .badge-free {
+      background: #dc2626;
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 900;
+      padding: 3px 12px;
+      border-radius: 6px;
+      display: inline-block;
+      margin-bottom: 4px;
+    }
+
+    .gate-domain-big {
+      font-size: 28px;
+      font-weight: 1000;
+      color: #0e2a47;
+      line-height: 1.15;
+      letter-spacing: 0.5px;
+    }
+
+    .gate-instructions {
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+
+    .gate-perks-strip {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .gate-perk {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    /* TEAR OFF SLIPS AT BOTTOM */
+    .bottom-tear-zone {
+      margin-top: auto;
+      border-top: 2px dashed rgba(255, 255, 255, 0.4);
+      padding-top: 6px;
+    }
+
+    .cut-label {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 800;
+      color: #fbbf24;
+      margin-bottom: 4px;
+    }
+
+    .tear-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      height: 68px;
+    }
+
+    .tear-tab {
+      background: rgba(255, 255, 255, 0.95);
+      color: #091a2d;
+      border: 1px dashed #cbd5e1;
+      border-radius: 4px;
+      padding: 3px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+    }
+
+    .tear-tab .url {
+      font-size: 8px;
+      font-weight: 900;
+      direction: ltr;
+    }
+
+    .tear-tab .lbl {
+      font-size: 7px;
+      font-weight: 800;
+      color: #059669;
+    }
+
+    .tear-tab svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    @media print {
+      body {
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .a3-poster {
+        box-shadow: none !important;
+        margin: 0 !important;
+        border: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="screen-controls no-print">
+    <button onclick="window.print()">
+      <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2m-10 0v4h8v-4M8 14h.01M12 14h.01M16 14h.01"></path>
+      </svg>
+      طباعة البوستر بصيغة A3 (حفظ كـ PDF)
+    </button>
+    <div class="info-text">
+      📍 نسخة البوابات المدرسية الخارجية والمكتبات • مقاس A3 (297 × 420 مم) 🇾🇪
+    </div>
+  </div>
+
+  <main class="a3-poster">
+    <div class="poster-inner">
+
+      <!-- TOP BRAND STRIP -->
+      <header class="top-strip">
+        <div class="top-logo-group">
+          <img src="assets/yemen-emblem.svg" alt="شعار الجمهورية اليمنية">
+          <div>
+            <div style="font-size: 13px; font-weight: 900;">الجمهورية اليمنية</div>
+            <div style="font-size: 10px; color: #94a3b8;">وزارة التربية والتعليم</div>
+          </div>
+        </div>
+
+        <div class="top-brand-badge">
+          <span>★</span> معتمد ومطابق للمنهج الدراسي اليمني <span>★</span>
+        </div>
+
+        <div class="top-logo-group" style="justify-content: flex-end;">
+          <div style="text-align: left;">
+            <div style="font-size: 13px; font-weight: 900; color: #fbbf24;">LMS-YEMEN.COM</div>
+            <div style="font-size: 10px; color: #94a3b8;">بوابة التفوق الرقمي</div>
+          </div>
+          <img src="assets/moe-yemen-logo.png" alt="ختم وزارة التربية">
+        </div>
+      </header>
+
+      <!-- HERO SPLIT -->
+      <section class="hero-split">
+        <div class="hero-left-text">
+          <div class="hero-main-title">
+            خَايِف مِن <span class="highlight-yellow">الأَتْمَتَة الوِزَارِيَّة؟</span><br>
+            مَدرَسَتَك <span class="highlight-green">بِدُون مَعمَل؟</span>
+          </div>
+
+          <p class="hero-punchline">
+            الحل بين يديك الآن مجاناً! المنصة اليمنية المتكاملة لجميع دروس المنهج المدرسي (أساسي وثانوي) مع معمل علوم ثلاثي الأبعاد وأستاذ خصوصي 24 ساعة.
+          </p>
+
+          <div class="hero-chips-row">
+            <div class="hero-chip" style="background: rgba(220, 38, 38, 0.3); border-color: #ef4444; color: #fca5a5;">
+              🔥 نماذج تاسع وثالث ثانوي كاملة
+            </div>
+            <div class="hero-chip" style="background: rgba(16, 185, 129, 0.3); border-color: #10b981; color: #6ee7b7;">
+              ⚡ خفيفة على باقة النت وتعمل على أي هاتف
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-right-img">
+          <img src="yemen_student_virtual_lab_1788560491036.jpg" alt="طالب يمني ومعمل العلوم الافتراضي">
+          <div class="img-tag-bottom">معملك في جيبك • تجارب حية بلمسة يدك</div>
+        </div>
+      </section>
+
+      <!-- 4 GIANT PILLARS -->
+      <div class="pillars-section-title">
+        ✨ 4 ركائز حصرية تجعل lms-yemen.com رفيق تفوقك الدراسي اليومي:
+      </div>
+
+      <div class="pillars-grid">
+        
+        <div class="pillar-card gold-card">
+          <div class="pillar-icon-box">🧪</div>
+          <div class="pillar-info">
+            <h4>المعمل الافتراضي ومحاكيات العلوم PhET</h4>
+            <p>
+              أجرِ بيدك <strong>تجارب الكيمياء، الدوائر الكهربائية، وانكسار الضوء، والتركيب الذري</strong> ثلاثي الأبعاد دون الحاجة لمعمل مدرسي!
+            </p>
+          </div>
+        </div>
+
+        <div class="pillar-card gold-card">
+          <div class="pillar-icon-box">📝</div>
+          <div class="pillar-info">
+            <h4>بنك أسئلة الأتمتة الوزاري المحلول</h4>
+            <p>
+              تدرّب على <strong>نماذج الامتحانات الوزارية المؤتمتة الحقيقية</strong> مع الحل النموذجي والتعليل خطوة بخطوة للوصول إلى الدرجة النهائية.
+            </p>
+          </div>
+        </div>
+
+        <div class="pillar-card emerald-card">
+          <div class="pillar-icon-box">👨‍🏫</div>
+          <div class="pillar-info">
+            <h4>المعلم التفاعلي الذكي 24/7 (DeepTutor)</h4>
+            <p>
+              استفسر عن أي مسألة صعبة في أي وقت؛ <strong>يشرح لك على السبورة الذكية</strong> كأن أفضل مدرس خصوصي جالس بجوارك مجاناً!
+            </p>
+          </div>
+        </div>
+
+        <div class="pillar-card emerald-card">
+          <div class="pillar-icon-box">📖</div>
+          <div class="pillar-info">
+            <h4>كتب الوزارة + ملخصات HTML الذكية</h4>
+            <p>
+              تصفح الكتاب بجودة فائقة، مع <strong>ملخصات سريعة التصفح</strong> وبطاقات استذكار Flashcards للمراجعة في 5 دقائق قبل الامتحان.
+            </p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- AUDIENCE TAILORED STRIP -->
+      <div class="audience-highlight-strip">
+        <div class="aud-box">
+          <h6>🏫 لإدارات المدارس والمعلمين:</h6>
+          <p>اعرض التجارب العلمية والمجسمات لطلابك مباشرة من هاتفك داخل الفصل الدراسي ووفر وقتك.</p>
+        </div>
+        <div class="aud-sep"></div>
+        <div class="aud-box">
+          <h6>📚 لرواد المكتبة العامة:</h6>
+          <p>مرجع تفاعلي مفتوح لمراجعة المناهج والبحوث العلمية بضغطة زر وبدون قيود.</p>
+        </div>
+        <div class="aud-sep"></div>
+        <div class="aud-box">
+          <h6>👨‍👩‍👧‍👦 لأولياء الأمور:</h6>
+          <p>وداعاً لمصاريف المدرسين الخصوصيين المرهقة؛ وتابع مستوى تحصيل ابنك يومياً بأمان تام.</p>
+        </div>
+      </div>
+
+      <!-- GATE SCAN ZONE -->
+      <section class="gate-scan-zone">
+        
+        <div class="gate-qr-box">
+          <svg class="gate-qr-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <rect width="100" height="100" fill="#ffffff" />
+            <path d="M 6 6 h 24 v 24 h -24 z M 10 10 v 16 h 16 v -16 z M 14 14 h 8 v 8 h -8 z" fill="#0e2a47" />
+            <path d="M 70 6 h 24 v 24 h -24 z M 74 10 v 16 h 16 v -16 z M 78 14 h 8 v 8 h -8 z" fill="#0e2a47" />
+            <path d="M 6 70 h 24 v 24 h -24 z M 10 74 v 16 h 16 v -16 z M 14 78 h 8 v 8 h -8 z" fill="#0e2a47" />
+            <path d="M 68 68 h 16 v 16 h -16 z M 72 72 v 8 h 8 v -8 z M 74 74 h 4 v 4 h -4 z" fill="#0e2a47" />
+            <path d="M 34 8 h 4 v 4 h -4 z M 42 8 h 4 v 4 h -4 z M 50 8 h 4 v 4 h -4 z M 58 8 h 4 v 4 h -4 z M 66 8 h 4 v 4 h -4 z" fill="#0e2a47" />
+            <path d="M 8 34 h 4 v 4 h -4 z M 8 42 h 4 v 4 h -4 z M 8 50 h 4 v 4 h -4 z M 8 58 h 4 v 4 h -4 z M 8 66 h 4 v 4 h -4 z" fill="#0e2a47" />
+            <path d="
+              M 34 16 h 8 v 4 h -8 z M 46 16 h 4 v 4 h -4 z M 54 16 h 12 v 4 h -12 z
+              M 34 24 h 4 v 4 h -4 z M 42 24 h 8 v 4 h -8 z M 54 24 h 4 v 4 h -4 z M 62 24 h 4 v 4 h -4 z
+              M 34 32 h 8 v 4 h -8 z M 46 32 h 8 v 4 h -8 z M 58 32 h 8 v 4 h -8 z M 70 32 h 4 v 4 h -4 z M 82 32 h 8 v 4 h -8 z
+              M 16 38 h 4 v 4 h -4 z M 24 38 h 8 v 4 h -8 z M 36 38 h 8 v 4 h -8 z M 48 38 h 4 v 4 h -4 z M 56 38 h 12 v 4 h -12 z M 72 38 h 4 v 4 h -4 z M 84 38 h 8 v 4 h -8 z
+              M 16 46 h 8 v 4 h -8 z M 28 46 h 4 v 4 h -4 z M 36 46 h 12 v 4 h -12 z M 52 46 h 8 v 4 h -8 z M 64 46 h 4 v 4 h -4 z M 76 46 h 8 v 4 h -8 z M 88 46 h 6 v 4 h -6 z
+              M 20 54 h 4 v 4 h -4 z M 28 54 h 8 v 4 h -8 z M 40 54 h 4 v 4 h -4 z M 48 54 h 8 v 4 h -8 z M 60 54 h 4 v 4 h -4 z M 68 54 h 12 v 4 h -12 z M 84 54 h 8 v 4 h -8 z
+              M 16 62 h 8 v 4 h -8 z M 28 62 h 4 v 4 h -4 z M 36 62 h 8 v 4 h -8 z M 48 62 h 4 v 4 h -4 z M 56 62 h 12 v 4 h -12 z M 72 62 h 4 v 4 h -4 z M 80 62 h 14 v 4 h -14 z
+              M 34 70 h 8 v 4 h -8 z M 46 70 h 4 v 4 h -4 z M 54 70 h 8 v 4 h -8 z
+              M 34 78 h 4 v 4 h -4 z M 42 78 h 12 v 4 h -12 z M 58 78 h 4 v 4 h -4 z
+              M 34 86 h 8 v 4 h -8 z M 46 86 h 8 v 4 h -8 z M 58 86 h 8 v 4 h -8 z
+            " fill="#0e2a47" />
+            <rect x="41" y="41" width="18" height="18" rx="4" fill="#ffffff" stroke="#d4af37" stroke-width="1.5" />
+            <circle cx="50" cy="50" r="6" fill="#0e2a47" />
+            <text x="50" y="53" font-size="8" font-family="'Cairo', sans-serif" font-weight="900" fill="#fbbf24" text-anchor="middle">🇾🇪</text>
+          </svg>
+          <div class="gate-qr-label">📷 امسح الرمز وابدأ فوراً</div>
+        </div>
+
+        <div class="gate-scan-text">
+          <div class="badge-free">★ التسجيل مجاني للجميع • بدون أي رسوم ★</div>
+          <div class="gate-domain-big">🌐 lms-yemen.com</div>
+          <p class="gate-instructions">
+            افتح متصفح هاتفك واكتب الرابط مباشرة أو وجّه كاميرا الهاتف للـ QR.<br>
+            تفتح فوراً دون الحاجة لتنزيل تطبيقات أو إشغال ذاكرة الهاتف!
+          </p>
+          <div class="gate-perks-strip">
+            <span class="gate-perk">✔ تفتح بأقل شبكة</span>
+            <span class="gate-perk">✔ بدون إعلانات مزعجة</span>
+            <span class="gate-perk">✔ تغطية شاملة للمنهج</span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- BOTTOM TEAR STRIPS -->
+      <footer class="bottom-tear-zone">
+        <div class="cut-label">
+          ✂ قص قسيمة واحتفظ بالرابط في جيبك لمذاكرة اليوم ✂
+        </div>
+
+        <div class="tear-grid">
+          
+          <div class="tear-tab">
+            <div class="lbl">مجاناً 🇾🇪</div>
+            <svg viewBox="0 0 30 30"><rect width="30" height="30" fill="#fff"/><path d="M2 2h8v8H2zm2 2v4h4V4zm8-2h8v8h-8zm2 2v4h4V4zM2 12h8v8H2zm2 2v4h4v-4zm8 2h4v4h-4zm4 0h4v4h-4z" fill="#0e2a47"/></svg>
+            <div class="url">lms-yemen.com</div>
+          </div>
+
+          <div class="tear-tab">
+            <div class="lbl">تجارب PhET</div>
+            <svg viewBox="0 0 30 30"><rect width="30" height="30" fill="#fff"/><path d="M2 2h8v8H2zm2 2v4h4V4zm8-2h8v8h-8zm2 2v4h4V4zM2 12h8v8H2zm2 2v4h4v-4zm8 2h4v4h-4zm4 0h4v4h-4z" fill="#0e2a47"/></svg>
+            <div class="url">lms-yemen.com</div>
+          </div>
+
+          <div class="tear-tab">
+            <div class="lbl">أسئلة الأتمتة</div>
+            <svg viewBox="0 0 30 30"><rect width="30" height="30" fill="#fff"/><path d="M2 2h8v8H2zm2 2v4h4V4zm8-2h8v8h-8zm2 2v4h4V4zM2 12h8v8H2zm2 2v4h4v-4zm8 2h4v4h-4zm4 0h4v4h-4z" fill="#0e2a47"/></svg>
+            <div class="url">lms-yemen.com</div>
+          </div>
+
+          <div class="tear-tab" style="background: #fef3c7; border-color: #f59e0b;">
+            <div class="lbl" style="color: #92400e;">★ تفوقك يبدأ هنا</div>
+            <svg viewBox="0 0 30 30"><rect width="30" height="30" fill="#fff"/><path d="M2 2h8v8H2zm2 2v4h4V4zm8-2h8v8h-8zm2 2v4h4V4zM2 12h8v8H2zm2 2v4h4v-4zm8 2h4v4h-4zm4 0h4v4h-4z" fill="#d97706"/></svg>
+            <div class="url" style="color: #b45309;">lms-yemen.com</div>
+          </div>
+
+          <div class="tear-tab">
+            <div class="lbl">معلمك 24/7</div>
+            <svg viewBox="0 0 30 30"><rect width="30" height="30" fill="#fff"/><path d="M2 2h8v8H2zm2 2v4h4V4zm8-2h8v8h-8zm2 2v4h4V4zM2 12h8v8H2zm2 2v4h4v-4zm8 2h4v4h-4zm4 0h4v4h-4z" fill="#0e2a47"/></svg>
+            <div class="url">lms-yemen.com</div>
+          </div>
+
+          <div class="tear-tab">
+            <div class="lbl">ثالث ثانوي</div>
+            <svg viewBox="0 0 30 30"><rect width="30" height="30" fill="#fff"/><path d="M2 2h8v8H2zm2 2v4h4V4zm8-2h8v8h-8zm2 2v4h4V4zM2 12h8v8H2zm2 2v4h4v-4zm8 2h4v4h-4zm4 0h4v4h-4z" fill="#0e2a47"/></svg>
+            <div class="url">lms-yemen.com</div>
+          </div>
+
+          <div class="tear-tab">
+            <div class="lbl">الصف التاسع</div>
+            <svg viewBox="0 0 30 30"><rect width="30" height="30" fill="#fff"/><path d="M2 2h8v8H2zm2 2v4h4V4zm8-2h8v8h-8zm2 2v4h4V4zM2 12h8v8H2zm2 2v4h4v-4zm8 2h4v4h-4zm4 0h4v4h-4z" fill="#0e2a47"/></svg>
+            <div class="url">lms-yemen.com</div>
+          </div>
+
+          <div class="tear-tab">
+            <div class="lbl">مجاناً 🇾🇪</div>
+            <svg viewBox="0 0 30 30"><rect width="30" height="30" fill="#fff"/><path d="M2 2h8v8H2zm2 2v4h4V4zm8-2h8v8h-8zm2 2v4h4V4zM2 12h8v8H2zm2 2v4h4v-4zm8 2h4v4h-4zm4 0h4v4h-4z" fill="#0e2a47"/></svg>
+            <div class="url">lms-yemen.com</div>
+          </div>
+
+        </div>
+      </footer>
+
+    </div>
+  </main>
+
+</body>
+</html>

@@ -1653,44 +1653,6 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
           )}
         </AnimatePresence>
 
-        {/* ── Lesson Navigation Buttons ──────────────────────────────── */}
-        {lesson && allLessons.length > 1 && (
-          <div className="mv-nav-buttons">
-            <button
-              className="mv-nav-btn mv-nav-btn--secondary"
-              onClick={() => {
-                const idx = allLessons.findIndex(({ lesson: l }) => l.id === lesson.id);
-                if (idx > 0) {
-                  const { lesson: prevLesson, module: prevModule, subCourse: prevSubCourse } = allLessons[idx - 1];
-                  onLessonSelect(prevLesson, prevModule, prevSubCourse);
-                }
-              }}
-              disabled={allLessons.findIndex(({ lesson: l }) => l.id === lesson.id) === 0}
-            >
-              <ChevronRight size={16} />
-              <span>السابق</span>
-            </button>
-
-            <div className="mv-nav-progress">
-              <ProgressRing progress={animatedProgress} size={36} strokeWidth={3} />
-            </div>
-
-            <button
-              className="mv-nav-btn mv-nav-btn--primary"
-              onClick={() => {
-                const idx = allLessons.findIndex(({ lesson: l }) => l.id === lesson.id);
-                if (idx < allLessons.length - 1) {
-                  const { lesson: nextLesson, module: nextModule, subCourse: nextSubCourse } = allLessons[idx + 1];
-                  onLessonSelect(nextLesson, nextModule, nextSubCourse);
-                }
-              }}
-              disabled={allLessons.findIndex(({ lesson: l }) => l.id === lesson.id) === allLessons.length - 1}
-            >
-              <span>التالي</span>
-              <ChevronLeft size={16} />
-            </button>
-          </div>
-        )}
 
         {/* ── Comments Section (Persistent at bottom) ── */}
         <section className="mv-comments-persistent-section">

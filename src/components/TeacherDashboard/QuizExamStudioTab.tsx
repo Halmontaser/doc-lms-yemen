@@ -1225,7 +1225,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 sm:px-3 sm:py-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
+              className="p-2 sm:px-3 sm:py-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 min-h-[40px]"
               title={isDraft ? 'العودة إلى محرر الأسئلة' : 'إغلاق المعاينة'}
             >
               {isDraft ? (
@@ -1240,7 +1240,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
             <button
               type="button"
               onClick={() => handlePrintQuiz(previewQuiz, previewQuestions)}
-              className="p-2 bg-slate-800 hover:bg-slate-700 text-blue-400 rounded-xl transition-colors cursor-pointer flex items-center gap-1"
+              className="p-2 bg-slate-800 hover:bg-slate-700 text-blue-300 hover:text-white rounded-xl transition-colors cursor-pointer flex items-center gap-1 min-h-[40px]"
               title="طباعة نموذج الاختبار A4"
             >
               <Printer className="w-4 h-4" />
@@ -1251,7 +1251,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                 type="button"
                 onClick={() => handleSaveQuiz()}
                 disabled={saving}
-                className="px-3.5 py-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-black transition-all shadow-md shadow-purple-600/30 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-3.5 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-black transition-all shadow-md shadow-purple-600/30 flex items-center gap-1.5 cursor-pointer disabled:opacity-50 min-h-[40px]"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>{saving ? 'جاري الحفظ...' : 'حفظ ونشر الاختبار الآن ✓'}</span>
@@ -1263,11 +1263,11 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
             <div>
               <h3 className="text-xs sm:text-sm font-black text-white flex items-center gap-1.5 justify-end">
                 <span>{isDraft ? 'مراجعة ومعاينة الاختبار كطالب' : 'معاينة الاختبار كطالب'}</span>
-                <span className="text-[10px] bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-full font-bold">
+                <span className="text-xs bg-purple-500/20 text-purple-200 border border-purple-500/30 px-2 py-0.5 rounded-full font-bold">
                   {isDraft ? 'مسودة قيد الإعداد 🛡️' : 'اختبار محفوظ 📄'}
                 </span>
               </h3>
-              <p className="text-[10px] text-slate-400">
+              <p className="text-xs text-slate-300 font-medium">
                 {previewQuiz.subject} • الصف {previewQuiz.grade} • زمن الاختبار: {previewQuiz.time_limit_minutes || 20} دقيقة
               </p>
             </div>
@@ -1289,7 +1289,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-2.5 py-1 bg-purple-600/40 hover:bg-purple-600/60 text-purple-200 rounded-lg text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+              className="px-2.5 py-1.5 bg-purple-600/40 hover:bg-purple-600/60 text-purple-200 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 min-h-[36px]"
             >
               العودة للتعديل ✏️
             </button>
@@ -1305,10 +1305,10 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                 setPreviewMode('practice');
                 setPreviewSubmitted(false);
               }}
-              className={`px-3 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer min-h-[36px] ${
                 previewMode === 'practice'
                   ? 'bg-purple-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               تدريب تفاعلي فوري 💡
@@ -1319,10 +1319,10 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                 setPreviewMode('exam');
                 setPreviewExamTimeLeft((previewQuiz?.time_limit_minutes || 20) * 60);
               }}
-              className={`px-3 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer min-h-[36px] ${
                 previewMode === 'exam'
                   ? 'bg-purple-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               محاكاة وزارية مؤتمتة ⏱️
@@ -1332,7 +1332,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
           <div className="flex items-center gap-2.5">
             {previewMode === 'exam' && !previewSubmitted && (
               <div 
-                className={`px-2.5 py-1 rounded-xl border text-[11px] font-mono font-black flex items-center gap-1.5 transition-colors ${
+                className={`px-2.5 py-1 rounded-xl border text-xs font-mono font-black flex items-center gap-1.5 transition-colors ${
                   previewExamTimeLeft < 300 
                     ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse' 
                     : 'bg-slate-950 text-purple-300 border-purple-500/30'
@@ -1343,7 +1343,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                 <span>{formatExamTimer(previewExamTimeLeft)}</span>
               </div>
             )}
-            <div className="text-[11px] font-bold text-slate-300">
+            <div className="text-xs font-bold text-slate-300">
               السؤال {previewCurrentIdx + 1} من {previewQuestions.length}
             </div>
           </div>
@@ -1359,17 +1359,17 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                 </div>
                 <div>
                   <h4 className="text-base sm:text-lg font-black text-white">نتيجة الاختبار التجريبي المؤتمت</h4>
-                  <p className="text-xs text-slate-400 mt-1">محاكاة وزارية تجريبية غير مسجلة في سجل الدرجات</p>
+                  <p className="text-xs text-slate-300 mt-1 font-medium">محاكاة وزارية تجريبية غير مسجلة في سجل الدرجات</p>
                 </div>
 
                 <div className="flex items-center justify-center gap-6 py-3 border-y border-slate-800">
                   <div>
                     <div className="text-3xl font-black text-emerald-400">{previewPercentage}%</div>
-                    <div className="text-[11px] text-slate-400">النسبة المئوية</div>
+                    <div className="text-xs text-slate-300 font-medium">النسبة المئوية</div>
                   </div>
                   <div className="border-r border-slate-800 pr-6">
                     <div className="text-3xl font-black text-white">{previewScore} / {previewTotalPossible}</div>
-                    <div className="text-[11px] text-slate-400">الدرجة المحققة</div>
+                    <div className="text-xs text-slate-300 font-medium">الدرجة المحققة</div>
                   </div>
                 </div>
 
@@ -1396,14 +1396,14 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                           {isAnsCorrect ? `+${q.points || 1}` : '0'} درجات
                         </span>
                       </div>
-                      <div className="flex items-center gap-3 text-[11px]">
-                        <span className="text-slate-400">إجابتك: <strong className={isAnsCorrect ? 'text-emerald-300' : 'text-rose-300'}>{userAns || 'لم تتم الإجابة'}</strong></span>
+                      <div className="flex items-center gap-3 text-xs">
+                        <span className="text-slate-300">إجابتك: <strong className={isAnsCorrect ? 'text-emerald-300' : 'text-rose-300'}>{userAns || 'لم تتم الإجابة'}</strong></span>
                         {!isAnsCorrect && (
-                          <span className="text-slate-400">الإجابة الصحيحة: <strong className="text-emerald-300">{q.correct_answer}</strong></span>
+                          <span className="text-slate-300">الإجابة الصحيحة: <strong className="text-emerald-300">{q.correct_answer}</strong></span>
                         )}
                       </div>
                       {q.explanation && (
-                        <p className="text-[10px] text-slate-400 border-t border-slate-800 pt-1">
+                        <p className="text-xs text-slate-300 border-t border-slate-800 pt-1">
                           <span className="text-amber-300 font-bold ml-1">تفسير الحل:</span>
                           {q.explanation}
                         </p>
@@ -1429,25 +1429,25 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
             return (
               <div className="space-y-4">
                 {/* Question Text Box */}
-                <div className="p-4 bg-slate-800/60 border border-slate-700 rounded-2xl">
+                <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl">
                   <div className="flex items-start justify-between gap-2 mb-2 flex-wrap">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300">
+                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-500/10 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/20 dark:border-purple-500/30">
                         سؤال ({previewCurrentIdx + 1}) • {q.points || 1} درجات
                       </span>
                       {(q.lesson_name || q.unit_name) && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 flex items-center gap-1">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-500/20 dark:border-blue-500/30 flex items-center gap-1">
                           📖 {q.lesson_name ? `الدرس: ${q.lesson_name}` : `الوحدة: ${q.unit_name}`}
                         </span>
                       )}
                     </div>
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      q.difficulty === 'easy' ? 'bg-emerald-500/10 text-emerald-400' : q.difficulty === 'hard' ? 'bg-rose-500/10 text-rose-400' : 'bg-amber-500/10 text-amber-400'
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                      q.difficulty === 'easy' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20' : q.difficulty === 'hard' ? 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20' : 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/20'
                     }`}>
                       {q.difficulty === 'easy' ? 'مستوى سهل' : q.difficulty === 'hard' ? 'مستوى صعب' : 'مستوى متوسط'}
                     </span>
                   </div>
-                  <h4 className="text-sm sm:text-base font-black text-white leading-relaxed">
+                  <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-relaxed">
                     {q.question_text}
                   </h4>
                 </div>
@@ -1459,13 +1459,13 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                       {['صح', 'خطأ'].map(opt => {
                         const isSelected = chosenAnswer === opt;
                         const isOptCorrect = opt === q.correct_answer;
-                        let borderClass = 'border-slate-700 bg-slate-900 text-slate-200';
+                        let borderClass = 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200';
 
                         if (previewMode === 'practice' && hasAnswered) {
-                          if (isOptCorrect) borderClass = 'border-emerald-500 bg-emerald-950/40 text-emerald-300 ring-2 ring-emerald-500/30';
-                          else if (isSelected && !isOptCorrect) borderClass = 'border-rose-500 bg-rose-950/40 text-rose-300 ring-2 ring-rose-500/30';
+                          if (isOptCorrect) borderClass = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 ring-2 ring-emerald-500/30';
+                          else if (isSelected && !isOptCorrect) borderClass = 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 ring-2 ring-rose-500/30';
                         } else if (isSelected) {
-                          borderClass = 'border-purple-500 bg-purple-950/40 text-purple-200 ring-2 ring-purple-500/30';
+                          borderClass = 'border-purple-500 bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 ring-2 ring-purple-500/30';
                         }
 
                         return (
@@ -1475,11 +1475,11 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                             onClick={() => {
                               setPreviewAnswers(prev => ({ ...prev, [previewCurrentIdx]: opt }));
                             }}
-                            className={`p-4 rounded-2xl border-2 font-black text-sm sm:text-base transition-all flex items-center justify-center gap-2 cursor-pointer ${borderClass}`}
+                            className={`p-4 rounded-2xl border-2 font-black text-sm sm:text-base transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs ${borderClass}`}
                           >
                             <span>{opt}</span>
                             {previewMode === 'practice' && hasAnswered && isOptCorrect && (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                              <CheckCircle2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
                             )}
                           </button>
                         );
@@ -1491,13 +1491,13 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                         const isSelected = chosenAnswer === opt;
                         const isOptCorrect = opt === q.correct_answer;
                         const letter = mcqLetters[oIdx];
-                        let borderClass = 'border-slate-700 bg-slate-900 text-slate-200';
+                        let borderClass = 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200';
 
                         if (previewMode === 'practice' && hasAnswered) {
-                          if (isOptCorrect) borderClass = 'border-emerald-500 bg-emerald-950/40 text-emerald-300 ring-2 ring-emerald-500/30';
-                          else if (isSelected && !isOptCorrect) borderClass = 'border-rose-500 bg-rose-950/40 text-rose-300 ring-2 ring-rose-500/30';
+                          if (isOptCorrect) borderClass = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 ring-2 ring-emerald-500/30';
+                          else if (isSelected && !isOptCorrect) borderClass = 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 ring-2 ring-rose-500/30';
                         } else if (isSelected) {
-                          borderClass = 'border-purple-500 bg-purple-950/40 text-purple-200 ring-2 ring-purple-500/30';
+                          borderClass = 'border-purple-500 bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 ring-2 ring-purple-500/30';
                         }
 
                         return (
@@ -1507,9 +1507,9 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                             onClick={() => {
                               setPreviewAnswers(prev => ({ ...prev, [previewCurrentIdx]: opt }));
                             }}
-                            className={`p-3 rounded-2xl border text-right transition-all flex items-center gap-2.5 cursor-pointer ${borderClass}`}
+                            className={`p-3 rounded-2xl border text-right transition-all flex items-center gap-2.5 cursor-pointer shadow-xs ${borderClass}`}
                           >
-                            <span className="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center text-xs font-black shrink-0">
+                            <span className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-black shrink-0">
                               {letter}
                             </span>
                             <span className="text-xs sm:text-sm font-semibold flex-1 leading-snug">{opt}</span>
@@ -1843,33 +1843,33 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
 
                   <h3 className="font-bold text-slate-900 dark:text-white text-sm mb-1 leading-snug">{quiz.title}</h3>
                   {quiz.description && (
-                    <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mb-3">{quiz.description}</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 font-medium line-clamp-2 mb-3">{quiz.description}</p>
                   )}
 
                   {/* Question breakdown info */}
-                  <div className="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400 font-bold mb-3 flex-wrap">
-                    <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md">
+                  <div className="flex items-center gap-1.5 text-[10px] text-slate-600 dark:text-slate-300 font-bold mb-3 flex-wrap">
+                    <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2 py-0.5 rounded-md">
                       {mcqCount} اختيار
                     </span>
-                    <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md">
+                    <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2 py-0.5 rounded-md">
                       {tfCount} صح/خطأ
                     </span>
-                    <span className="bg-purple-500/10 dark:bg-purple-950/60 text-purple-600 dark:text-purple-300 px-2 py-0.5 rounded-md border border-purple-500/20 dark:border-purple-800/40">
+                    <span className="bg-purple-500/10 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 px-2 py-0.5 rounded-md border border-purple-500/20 dark:border-purple-800/40">
                       مجموع الدرجات: {totalPoints}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 py-2 px-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl my-2 text-center text-xs border border-slate-100 dark:border-slate-800/50">
+                  <div className="grid grid-cols-3 gap-2 py-2 px-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl my-2 text-center text-xs border border-slate-200 dark:border-slate-800/50">
                     <div>
-                      <div className="text-[10px] text-slate-400">الأسئلة</div>
+                      <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400">الأسئلة</div>
                       <div className="text-xs font-black text-slate-900 dark:text-white">{quiz.questions?.length || 0}</div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-slate-400">محاولات الحل</div>
+                      <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400">محاولات الحل</div>
                       <div className="text-xs font-black text-blue-600 dark:text-blue-400">{quiz.attempts_count || 0}</div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-slate-400">متوسط الدرجة</div>
+                      <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400">متوسط الدرجة</div>
                       <div className="text-xs font-black text-emerald-600 dark:text-emerald-400">{quiz.average_score ?? 0}%</div>
                     </div>
                   </div>
@@ -1881,7 +1881,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                     <button
                       type="button"
                       onClick={() => handleOpenSavedQuizPreview(quiz)}
-                      className="flex-1 min-h-[44px] py-2 bg-purple-600/15 hover:bg-purple-600 text-purple-600 dark:text-purple-300 hover:text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-purple-500/30"
+                      className="flex-1 min-h-[44px] py-2 bg-purple-600/15 hover:bg-purple-600 text-purple-700 dark:text-purple-300 hover:text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-purple-500/30"
                       title="معاينة تفاعلية للاختبار دون أي تسجيل"
                     >
                       <Eye className="w-3.5 h-3.5" />
@@ -1892,7 +1892,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                     <button
                       type="button"
                       onClick={() => setAnalyticsQuiz(quiz)}
-                      className="flex-1 min-h-[44px] py-2 bg-cyan-600/15 hover:bg-cyan-600 text-cyan-600 dark:text-cyan-300 hover:text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-cyan-500/30"
+                      className="flex-1 min-h-[44px] py-2 bg-cyan-600/15 hover:bg-cyan-600 text-cyan-700 dark:text-cyan-300 hover:text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-cyan-500/30"
                       title="تحليلات إجابات الطلاب والزوار"
                     >
                       <BarChart3 className="w-3.5 h-3.5" />
@@ -1908,7 +1908,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                     <button
                       type="button"
                       onClick={() => handlePrintQuiz(quiz)}
-                      className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white rounded-xl text-xs font-bold transition-colors cursor-pointer border border-slate-200 dark:border-slate-700"
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white rounded-xl text-xs font-bold transition-colors cursor-pointer border border-slate-200 dark:border-slate-700"
                       title="طباعة ورقة الاختبار A4"
                     >
                       <Printer className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
@@ -1918,7 +1918,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                   <div className="flex items-center gap-1.5">
                     <button
                       onClick={() => handleWhatsAppShare(quiz)}
-                      className="flex-1 py-1.5 bg-emerald-600/15 hover:bg-emerald-600 text-emerald-600 dark:text-emerald-300 hover:text-white rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1 cursor-pointer border border-emerald-500/30"
+                      className="flex-1 min-h-[40px] py-1.5 bg-emerald-600/15 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-300 hover:text-white rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1 cursor-pointer border border-emerald-500/30"
                     >
                       <Send className="w-3 h-3" />
                       واتساب
@@ -1926,7 +1926,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
 
                     <button
                       onClick={() => handleCopyLink(quiz)}
-                      className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl text-[11px] font-bold transition-colors flex items-center gap-1 cursor-pointer border border-slate-200 dark:border-slate-700"
+                      className="min-h-[40px] px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-[11px] font-bold transition-colors flex items-center gap-1 cursor-pointer border border-slate-200 dark:border-slate-700"
                       title="نسخ الرابط المباشر"
                     >
                       {copiedLink ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
@@ -1952,7 +1952,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 shadow-2xl text-right my-4 sm:my-8 max-h-[92vh] overflow-y-auto"
+              className="w-full max-w-4xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-6 shadow-2xl text-right my-4 sm:my-8 max-h-[92vh] overflow-y-auto text-slate-900 dark:text-white"
             >
               {createView === 'range_selector' ? (
                 <CourseRangeSelector
@@ -1973,11 +1973,11 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
               ) : (
                 <>
                   {/* Top Modal Bar */}
-                  <div className="flex items-center justify-between pb-3 sm:pb-4 border-b border-slate-800 mb-4 sm:mb-5 sticky -top-4 bg-slate-900/95 backdrop-blur-sm z-10 pt-1">
+                  <div className="flex items-center justify-between pb-3 sm:pb-4 border-b border-slate-200 dark:border-slate-800 mb-4 sm:mb-5 sticky -top-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm z-10 pt-1">
                     <button
                       type="button"
                       onClick={handleSafelyCloseCreate}
-                      className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer min-w-[40px] min-h-[40px] flex items-center justify-center"
+                      className="p-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer min-w-[40px] min-h-[40px] flex items-center justify-center"
                       title="إغلاق النافذة"
                     >
                       <X className="w-5 h-5" />
@@ -1987,13 +1987,13 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                       <button
                         type="button"
                         onClick={handleOpenDraftPreview}
-                        className="px-2.5 sm:px-3 py-1.5 bg-purple-500/15 hover:bg-purple-500/30 text-purple-300 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 border border-purple-500/30 cursor-pointer shadow-sm min-h-[36px]"
+                        className="px-2.5 sm:px-3 py-1.5 bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 border border-purple-500/30 cursor-pointer shadow-sm min-h-[36px]"
                       >
-                        <Eye className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                        <Eye className="w-3.5 h-3.5 text-purple-500 dark:text-purple-400 shrink-0" />
                         <span className="hidden sm:inline">مراجعة ومعاينة المسودة ({questions.length} أسئلة) 👁️</span>
                         <span className="sm:hidden">معاينة ({questions.length}) 👁️</span>
                       </button>
-                      <h3 className="text-xs sm:text-base font-black text-white truncate max-w-[150px] sm:max-w-none">
+                      <h3 className="text-xs sm:text-base font-black text-slate-900 dark:text-white truncate max-w-[150px] sm:max-w-none">
                         إنشاء اختبار جديد
                       </h3>
                     </div>
@@ -2001,9 +2001,9 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
 
                   {/* In-Form Draft Recovery Banner */}
                   {hasDraftToRestore && (
-                    <div className="mb-4 p-3 sm:p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+                    <div className="mb-4 p-3 sm:p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
                       <div className="flex items-center gap-2">
-                        <History className="w-4 h-4 text-amber-400 shrink-0" />
+                        <History className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" />
                         <span>
                           تم العثور على مسودة سابقة محفوظة تلقائياً
                           {draftSavedAt ? ` (${new Date(draftSavedAt).toLocaleTimeString('ar-YE')})` : ''}
@@ -2021,7 +2021,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                         <button
                           type="button"
                           onClick={handleDiscardDraft}
-                          className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 font-bold rounded-xl text-xs transition-colors cursor-pointer"
+                          className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-bold rounded-xl text-xs transition-colors cursor-pointer border border-slate-200 dark:border-transparent"
                         >
                           تجاهل وحذف
                         </button>
@@ -2038,10 +2038,10 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                     exit={{ opacity: 0, y: -8 }}
                     className={`mb-4 p-3 rounded-2xl border text-xs font-bold flex items-center justify-between gap-2 shadow-sm ${
                       statusBanner.type === 'success'
-                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
                         : statusBanner.type === 'error'
-                        ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
-                        : 'bg-blue-500/15 border-blue-500/40 text-blue-300'
+                        ? 'bg-rose-500/15 border-rose-500/40 text-rose-700 dark:text-rose-300'
+                        : 'bg-blue-500/15 border-blue-500/40 text-blue-700 dark:text-blue-300'
                     }`}
                   >
                     <div className="flex items-center gap-2">
@@ -2051,7 +2051,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                     <button
                       type="button"
                       onClick={() => setStatusBanner(null)}
-                      className="p-1 hover:bg-black/20 rounded-lg text-current cursor-pointer transition-colors"
+                      className="p-1 hover:bg-black/10 dark:hover:bg-black/20 rounded-lg text-current cursor-pointer transition-colors"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -2061,17 +2061,17 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
 
               <form onSubmit={handleSaveQuiz} className="space-y-6">
                 {/* 1. CURRICULUM, UNIT & LESSON LINKAGE SECTION */}
-                <div className="bg-slate-950/60 border border-purple-500/20 rounded-2xl p-4 sm:p-5 space-y-4">
+                <div className="bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200 dark:border-purple-500/20 rounded-2xl p-4 sm:p-5 space-y-4">
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-purple-400">
+                      <div className="w-8 h-8 rounded-xl bg-purple-600/15 dark:bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-purple-600 dark:text-purple-400">
                         <FolderTree className="w-4 h-4" />
                       </div>
                       <div>
-                        <h4 className="text-xs sm:text-sm font-black text-white flex items-center gap-1.5">
+                        <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                           نطاق الاختبار المنهاجي (Course Range Selection)
                         </h4>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-[10px] text-slate-600 dark:text-slate-300 font-medium">
                           حدد المقررات والوحدات والدروس المشمولة في الاختبار بدقة متناهية.
                         </p>
                       </div>
@@ -2090,15 +2090,15 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
 
                   {/* ACTIVE MULTI-SELECT RANGE DISPLAY */}
                   {selectedLessonCodes.length > 0 ? (
-                    <div className="p-3.5 bg-slate-900/90 rounded-2xl border border-purple-500/30 space-y-3">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
+                    <div className="p-3.5 bg-white dark:bg-slate-900/90 rounded-2xl border border-purple-200 dark:border-purple-500/30 space-y-3 shadow-sm">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800/80 pb-2.5">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-[10px] bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-full font-bold">
+                          <span className="text-[10px] bg-purple-500/10 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-full font-bold">
                             {selectedCourse?.title || selectedCourseSlug}
                           </span>
-                          <span className="text-xs font-black text-white flex items-center gap-1">
+                          <span className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1">
                             <span>النطاق المعتمد:</span>
-                            <span className="text-purple-300 font-bold">{scopeSummary || `${selectedLessonCodes.length} دروس`}</span>
+                            <span className="text-purple-700 dark:text-purple-300 font-bold">{scopeSummary || `${selectedLessonCodes.length} دروس`}</span>
                           </span>
                         </div>
 
@@ -2108,10 +2108,10 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                             type="button"
                             onClick={handleImportCurriculumQuestions}
                             disabled={importingQuestions}
-                            className="px-3 py-1 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            className="px-3 py-1 bg-emerald-500/10 dark:bg-emerald-600/20 hover:bg-emerald-500/20 dark:hover:bg-emerald-600/30 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer disabled:opacity-50"
                             title="استيراد الأسئلة الرسمية للدروس المختارة من المنهاج مباشرة"
                           >
-                            <Download className="w-3 h-3 text-emerald-400" />
+                            <Download className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                             <span>{importingQuestions ? 'جاري الاستيراد...' : 'استيراد أسئلة المنهاج 📥'}</span>
                           </button>
 
@@ -2124,7 +2124,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                               setScopeSummary('');
                               setSelectedLessonsDetails([]);
                             }}
-                            className="p-1 text-slate-400 hover:text-rose-400 rounded-lg transition-colors cursor-pointer text-[10px]"
+                            className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg transition-colors cursor-pointer text-[10px]"
                             title="إلغاء النطاق المخصص"
                           >
                             <X className="w-4 h-4" />
@@ -2134,9 +2134,9 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
 
                       {/* Selected Lessons Chips with Quick Remove */}
                       <div className="space-y-1.5">
-                        <div className="text-[10px] text-slate-400 font-bold flex items-center justify-between">
+                        <div className="text-[10px] text-slate-600 dark:text-slate-300 font-bold flex items-center justify-between">
                           <span>الدروس المشمولة ({selectedLessonCodes.length} دروس):</span>
-                          <span className="text-slate-500 font-mono">انقر على (✕) لاستبعاد درس مفرد</span>
+                          <span className="text-slate-500 dark:text-slate-400 font-mono">انقر على (✕) لاستبعاد درس مفرد</span>
                         </div>
 
                         <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
@@ -2144,14 +2144,14 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                             selectedLessonsDetails.map(item => (
                               <span
                                 key={item.lesson_code}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-800 text-slate-200 border border-slate-700 hover:border-slate-600 rounded-lg text-[11px] font-medium transition-colors"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 rounded-lg text-[11px] font-medium transition-colors"
                               >
-                                <span className="font-bold text-white">{item.lesson_name}</span>
-                                <span className="text-[9px] text-slate-400">({item.unit_name})</span>
+                                <span className="font-bold text-slate-900 dark:text-white">{item.lesson_name}</span>
+                                <span className="text-[9px] text-slate-500 dark:text-slate-300">({item.unit_name})</span>
                                 <button
                                   type="button"
                                   onClick={() => handleRemoveLessonFromRange(item.lesson_code)}
-                                  className="text-slate-500 hover:text-rose-400 transition-colors cursor-pointer"
+                                  className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 transition-colors cursor-pointer"
                                   title="استبعاد من الاختبار"
                                 >
                                   <X className="w-3 h-3" />
@@ -2162,13 +2162,13 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                             selectedLessonCodes.map(code => (
                               <span
                                 key={code}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-800 text-slate-200 border border-slate-700 rounded-lg text-[11px]"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px]"
                               >
                                 <span>{code}</span>
                                 <button
                                   type="button"
                                   onClick={() => handleRemoveLessonFromRange(code)}
-                                  className="text-slate-500 hover:text-rose-400"
+                                  className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400"
                                 >
                                   <X className="w-3 h-3" />
                                 </button>
@@ -2203,7 +2203,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                         showQuickFilters={true}
                       />
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800/60">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200 dark:border-slate-800/60">
                         {/* Unit Selection */}
                         <div>
                           <SearchableDropdown
@@ -2266,13 +2266,13 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                     <button
                       type="button"
                       onClick={handleAutoSuggestTitle}
-                      className="text-[11px] text-purple-300 hover:text-purple-200 font-bold flex items-center gap-1 cursor-pointer"
+                      className="text-[11px] text-purple-700 dark:text-purple-300 hover:text-purple-800 dark:hover:text-purple-200 font-bold flex items-center gap-1 cursor-pointer"
                     >
-                      <Sparkles className="w-3 h-3 text-purple-400" />
+                      <Sparkles className="w-3 h-3 text-purple-600 dark:text-purple-400" />
                       اقتراح عنوان ذكي وفق النطاق المنهاجي المحدد
                     </button>
                     {(scopeSummary || selectedLessonCode || selectedUnitCode) && (
-                      <span className="text-[10px] text-slate-400 font-bold">
+                      <span className="text-[10px] text-slate-600 dark:text-slate-300 font-bold">
                         {scopeSummary ? `النطاق: ${scopeSummary}` : selectedLesson ? `الدرس: ${selectedLesson.lesson_name}` : `الوحدة: ${selectedUnit?.unit_name}`}
                       </span>
                     )}
@@ -2282,24 +2282,24 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                 {/* 2. BASIC QUIZ DETAILS */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                   <div className="sm:col-span-2 md:col-span-3">
-                    <label className="block text-xs font-bold text-slate-300 mb-1">عنوان الاختبار *</label>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">عنوان الاختبار *</label>
                     <input
                       type="text"
                       required
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
                       placeholder="مثال: الاختبار الشامل: قوانين نيوتن والجاذبية الأرضية (وزاري)"
-                      className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-medium focus:ring-2 focus:ring-purple-500/30 outline-none"
+                      className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs font-medium focus:ring-2 focus:ring-purple-500/30 outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">المادة الدراسية</label>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">المادة الدراسية</label>
                     <input
                       type="text"
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
+                      className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none"
                     />
                   </div>
 
@@ -2317,8 +2317,8 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">مستوى صعوبة الاختبار</label>
-                    <div className="grid grid-cols-3 gap-1 p-1 bg-slate-800 rounded-xl border border-slate-700">
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">مستوى صعوبة الاختبار</label>
+                    <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
                       {(['easy', 'medium', 'hard'] as const).map(diff => (
                         <button
                           key={diff}
@@ -2327,11 +2327,11 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                           className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
                             difficulty === diff
                               ? diff === 'easy'
-                                ? 'bg-emerald-600 text-white'
+                                ? 'bg-emerald-600 text-white shadow-sm'
                                 : diff === 'hard'
-                                ? 'bg-rose-600 text-white'
-                                : 'bg-amber-600 text-white'
-                              : 'text-slate-400 hover:text-white'
+                                ? 'bg-rose-600 text-white shadow-sm'
+                                : 'bg-amber-600 text-white shadow-sm'
+                              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                           }`}
                         >
                           {diff === 'easy' ? '🟢 سهل' : diff === 'hard' ? '🔴 صعب' : '🟡 متوسط'}
@@ -2341,96 +2341,96 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">نسبة النجاح (%)</label>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">نسبة النجاح (%)</label>
                     <input
                       type="number"
                       min={40}
                       max={100}
                       value={passingScore}
                       onChange={(e) => setPassingScore(Number(e.target.value))}
-                      className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
+                      className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">مدة الاختبار (بالدقائق)</label>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">مدة الاختبار (بالدقائق)</label>
                     <input
                       type="number"
                       min={5}
                       max={180}
                       value={timeLimit}
                       onChange={(e) => setTimeLimit(Number(e.target.value))}
-                      className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
+                      className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none"
                     />
                   </div>
 
                   <div className="sm:col-span-2 md:col-span-3">
-                    <label className="block text-xs font-bold text-slate-300 mb-1">وصف الاختبار أو إرشادات للطلاب</label>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">وصف الاختبار أو إرشادات للطلاب</label>
                     <input
                       type="text"
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="تعليمات الاختبار، الفصول المشمولة، وأهم التوجيهات الوزارية..."
-                      className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-medium outline-none"
+                      className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs font-medium outline-none"
                     />
                   </div>
                 </div>
 
                 {/* Toggles */}
-                <div className="flex flex-wrap items-center gap-4 sm:gap-6 p-3 bg-slate-800/60 rounded-xl border border-slate-700/60">
-                  <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-200">
+                <div className="flex flex-wrap items-center gap-4 sm:gap-6 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700/60">
+                  <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-200">
                     <input
                       type="checkbox"
                       checked={isMinisterial}
                       onChange={(e) => setIsMinisterial(e.target.checked)}
-                      className="w-4 h-4 rounded text-purple-600 bg-slate-700 border-slate-600"
+                      className="w-4 h-4 rounded text-purple-600 bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 focus:ring-purple-500"
                     />
                     <span>نمط الأتمتة الوزارية اليمني (تصحيح فوري وعرض خطوات الحل)</span>
                   </label>
 
-                  <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-200">
+                  <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-200">
                     <input
                       type="checkbox"
                       checked={isPublic}
                       onChange={(e) => setIsPublic(e.target.checked)}
-                      className="w-4 h-4 rounded text-purple-600 bg-slate-700 border-slate-600"
+                      className="w-4 h-4 rounded text-purple-600 bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 focus:ring-purple-500"
                     />
                     <span>نشر عام (يظهر في ملفك الترويجي لجميع الطلاب)</span>
                   </label>
                 </div>
 
                 {/* 3. QUESTIONS SECTION */}
-                <div className="space-y-4 border-t border-slate-800 pt-5">
+                <div className="space-y-4 border-t border-slate-200 dark:border-slate-800 pt-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs text-purple-300 font-bold bg-purple-500/10 px-3 py-1 rounded-full border border-purple-500/20">
+                    <span className="text-xs text-purple-700 dark:text-purple-300 font-bold bg-purple-500/10 px-3 py-1 rounded-full border border-purple-500/20">
                       {questions.length} أسئلة مضافة • مجموع الدرجات: {questions.reduce((acc, q) => acc + (q.points || 1), 0)}
                     </span>
-                    <h4 className="text-sm font-black text-white flex items-center gap-2">
-                      <FileCheck className="w-4 h-4 text-purple-400" />
+                    <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                      <FileCheck className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                       بنك الأسئلة والخيارات التفاعلية
                     </h4>
                   </div>
 
                   {questions.map((q, qIdx) => (
                     <div
-                      key={qIdx}
-                      className="p-4 sm:p-5 bg-slate-800/50 border border-slate-700/80 rounded-2xl space-y-4 shadow-sm"
+                      key={q.id || `quiz-q-${qIdx}-${q.question_text?.slice(0, 10) || ''}`}
+                      className="p-4 sm:p-5 bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 rounded-2xl space-y-4 shadow-sm"
                     >
                       {/* Top Row: Number, Type Toggle, Difficulty, Points, Delete */}
-                      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-slate-700/60">
+                      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-slate-200 dark:border-slate-700/60">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="w-7 h-7 rounded-xl bg-purple-600 text-white flex items-center justify-center text-xs font-black shadow-md shadow-purple-600/30 shrink-0">
                             {qIdx + 1}
                           </span>
 
-                          <div className="flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-700">
+                          <div className="flex items-center bg-slate-100 dark:bg-slate-900/90 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
                             <button
                               type="button"
                               onClick={() => handleQuestionTypeChange(qIdx, 'multiple_choice')}
                               className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                                 q.question_type === 'multiple_choice'
-                                  ? 'bg-purple-600 text-white shadow-sm'
-                                  : 'text-slate-400 hover:text-white'
+                                    ? 'bg-purple-600 text-white shadow-sm'
+                                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                               }`}
                             >
                               اختيار من متعدد
@@ -2441,14 +2441,14 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                               className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                                 q.question_type === 'true_false'
                                   ? 'bg-purple-600 text-white shadow-sm'
-                                  : 'text-slate-400 hover:text-white'
+                                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                               }`}
                             >
                               صح أو خطأ
                             </button>
                           </div>
 
-                          <div className="flex items-center gap-1 bg-slate-900/80 px-2 py-1 rounded-xl border border-slate-700">
+                          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900/80 px-2 py-1 rounded-xl border border-slate-200 dark:border-slate-700">
                             {(['easy', 'medium', 'hard'] as const).map(diff => (
                               <button
                                 key={diff}
@@ -2457,11 +2457,11 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                                 className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
                                   (q.difficulty || 'medium') === diff
                                     ? diff === 'easy'
-                                      ? 'bg-emerald-600 text-white'
+                                      ? 'bg-emerald-600 text-white shadow-sm'
                                       : diff === 'hard'
-                                      ? 'bg-rose-600 text-white'
-                                      : 'bg-amber-600 text-white'
-                                    : 'text-slate-400 hover:text-white'
+                                      ? 'bg-rose-600 text-white shadow-sm'
+                                      : 'bg-amber-600 text-white shadow-sm'
+                                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                                 }`}
                               >
                                 {diff === 'easy' ? 'سهل' : diff === 'hard' ? 'صعب' : 'متوسط'}
@@ -2471,7 +2471,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <div className="flex items-center gap-1 text-xs text-slate-300">
+                          <div className="flex items-center gap-1 text-xs text-slate-700 dark:text-slate-200">
                             <span className="font-bold text-[11px]">الدرجات:</span>
                             <input
                               type="number"
@@ -2479,7 +2479,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                               max={10}
                               value={q.points || 1}
                               onChange={(e) => handleUpdateQuestion(qIdx, 'points', Number(e.target.value))}
-                              className="w-12 px-2 py-1 bg-slate-900 border border-slate-700 rounded-lg text-center text-xs font-black text-amber-400 outline-none"
+                              className="w-12 px-2 py-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-center text-xs font-black text-amber-600 dark:text-amber-400 outline-none"
                             />
                           </div>
 
@@ -2487,7 +2487,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                             <button
                               type="button"
                               onClick={() => handleRemoveQuestion(qIdx)}
-                              className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg text-xs transition-colors cursor-pointer"
+                              className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 rounded-lg text-xs transition-colors cursor-pointer"
                               title="حذف السؤال"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -2498,27 +2498,27 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
 
                       {/* Question Text */}
                       <div>
-                        <label className="block text-xs font-bold text-slate-300 mb-1">نص السؤال *</label>
+                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">نص السؤال *</label>
                         <textarea
                           required
                           rows={2}
                           value={q.question_text}
                           onChange={(e) => handleUpdateQuestion(qIdx, 'question_text', e.target.value)}
                           placeholder="اكتب نص السؤال بدقة وصيغة واضحة وفق معايير الأتمتة الوزارية..."
-                          className="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs font-medium focus:ring-2 focus:ring-purple-500/30 outline-none transition-all resize-none"
+                          className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs font-medium focus:ring-2 focus:ring-purple-500/30 outline-none transition-all resize-none"
                         />
                       </div>
 
                       {/* Per-Question Curriculum Linker with SearchableDropdown */}
                       {allLessonsDropdownOptions.length > 0 && (
-                        <div className="p-3 bg-slate-900/80 rounded-2xl border border-slate-700/60 space-y-2">
+                        <div className="p-3 bg-slate-50 dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-700/60 space-y-2">
                           <div className="flex items-center justify-between flex-wrap gap-2">
-                            <span className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
-                              <BookOpen className="w-3.5 h-3.5 text-purple-400" />
+                            <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                              <BookOpen className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
                               <span>ربط السؤال بدرس منهجي محدد (توجيه الطلاب والتقارير الوزارية)</span>
                             </span>
                             {q.lesson_name && (
-                              <span className="text-[10px] text-purple-300 bg-purple-500/10 px-2.5 py-0.5 rounded-full border border-purple-500/20 font-bold truncate max-w-[240px]">
+                              <span className="text-[10px] text-purple-700 dark:text-purple-300 bg-purple-500/10 px-2.5 py-0.5 rounded-full border border-purple-500/20 font-bold truncate max-w-[240px]">
                                 📖 {q.lesson_name}
                               </span>
                             )}
@@ -2548,14 +2548,14 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
 
                       {/* Options */}
                       <div>
-                        <label className="block text-xs font-bold text-slate-300 mb-2 flex items-center justify-between">
+                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-2 flex items-center justify-between">
                           <span>
                             {q.question_type === 'true_false' 
                               ? 'حدد الإجابة النموذجية:' 
                               : 'الخيارات الأربعة (حدد الإجابة الصحيحة بالنقر عليها):'}
                           </span>
                           {q.correct_answer && (
-                            <span className="text-[11px] font-bold text-emerald-400 flex items-center gap-1 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                            <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
                               <CheckCircle2 className="w-3 h-3" />
                               تم الاختيار: ({q.correct_answer})
                             </span>
@@ -2577,15 +2577,15 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                                   onClick={() => handleUpdateQuestion(qIdx, 'correct_answer', tf.label)}
                                   className={`p-3 sm:p-4 rounded-2xl border-2 transition-all flex flex-col items-center justify-center gap-1.5 cursor-pointer ${
                                     isSelected
-                                      ? 'border-emerald-500 bg-emerald-950/30 text-emerald-300 ring-2 ring-emerald-500/20'
-                                      : 'border-slate-700/80 bg-slate-900 text-slate-400 hover:border-slate-600'
+                                      ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 ring-2 ring-emerald-500/20'
+                                      : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-500'
                                   }`}
                                 >
                                   <div className="flex items-center gap-2">
-                                    <Icon className={`w-4 h-4 sm:w-5 sm:h-5 ${isSelected ? 'text-emerald-400' : 'text-slate-500'}`} />
+                                    <Icon className={`w-4 h-4 sm:w-5 sm:h-5 ${isSelected ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}`} />
                                     <span className="text-sm sm:text-base font-black">{tf.label}</span>
                                   </div>
-                                  <span className="text-[10px] sm:text-[11px]">{tf.sub}</span>
+                                  <span className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-300">{tf.sub}</span>
                                 </button>
                               );
                             })}
@@ -2601,8 +2601,8 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                                   key={optIdx}
                                   className={`flex items-center gap-2 px-3 py-2 rounded-2xl border transition-all ${
                                     isSelected
-                                      ? 'border-emerald-500 bg-emerald-950/20 ring-1 ring-emerald-500/40'
-                                      : 'border-slate-700 bg-slate-900 hover:border-slate-600'
+                                      ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/20 ring-1 ring-emerald-500/40'
+                                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-600'
                                   }`}
                                 >
                                   <button
@@ -2611,13 +2611,13 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                                       if (opt.trim()) {
                                         handleUpdateQuestion(qIdx, 'correct_answer', opt);
                                       } else {
-                                        alert('يرجى كتابة نص الخيار أولاً قبل تحديده كإجابة صحيحة.');
+                                        showBanner('error', 'يرجى كتابة نص الخيار أولاً قبل تحديده كإجابة صحيحة.', 3500);
                                       }
                                     }}
                                     className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-black shrink-0 transition-all cursor-pointer ${
                                       isSelected
-                                        ? 'bg-emerald-500 text-slate-950 font-black shadow-md shadow-emerald-500/30'
-                                        : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                                        ? 'bg-emerald-600 text-white font-black shadow-md shadow-emerald-500/30'
+                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                                     }`}
                                     title="تحديد كإجابة صحيحة"
                                   >
@@ -2630,7 +2630,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                                     value={opt}
                                     onChange={(e) => handleOptionChange(qIdx, optIdx, e.target.value)}
                                     placeholder={`نص الخيار (${letter})...`}
-                                    className="w-full bg-transparent text-xs text-white outline-none font-medium"
+                                    className="w-full bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none font-medium"
                                   />
                                 </div>
                               );
@@ -2642,8 +2642,8 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                       {/* Explanation & Feedback */}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-300 mb-1 flex items-center gap-1.5">
-                            <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
+                          <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1 flex items-center gap-1.5">
+                            <Lightbulb className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
                             <span>خطوات الحل والتفسير النموذجي</span>
                           </label>
                           <textarea
@@ -2651,13 +2651,13 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                             value={q.explanation || ''}
                             onChange={(e) => handleUpdateQuestion(qIdx, 'explanation', e.target.value)}
                             placeholder="تفسير الإجابة وخطوات الحل العلمي..."
-                            className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-slate-300 text-[11px] outline-none resize-none focus:border-slate-700"
+                            className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-[11px] outline-none resize-none focus:border-purple-500"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-300 mb-1 flex items-center gap-1.5">
-                            <MessageSquare className="w-3.5 h-3.5 text-purple-400" />
+                          <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1 flex items-center gap-1.5">
+                            <MessageSquare className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
                             <span>التغذية الراجعة والتوجيه الوزاري</span>
                           </label>
                           <textarea
@@ -2665,7 +2665,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                             value={q.feedback || ''}
                             onChange={(e) => handleUpdateQuestion(qIdx, 'feedback', e.target.value)}
                             placeholder="توجيه أو نصيحة للطالب لتجنب الوقوع في فخاخ الأسئلة..."
-                            className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-slate-300 text-[11px] outline-none resize-none focus:border-slate-700"
+                            className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-[11px] outline-none resize-none focus:border-purple-500"
                           />
                         </div>
                       </div>
@@ -2675,7 +2675,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                   <button
                     type="button"
                     onClick={handleAddQuestion}
-                    className="w-full py-3.5 border border-dashed border-purple-500/40 hover:border-purple-500 text-purple-300 hover:text-purple-200 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer bg-purple-500/5 hover:bg-purple-500/10 shadow-sm"
+                    className="w-full py-3.5 border border-dashed border-purple-300 dark:border-purple-500/40 hover:border-purple-500 text-purple-700 dark:text-purple-300 hover:text-purple-800 dark:hover:text-purple-200 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer bg-purple-50/50 dark:bg-purple-500/5 hover:bg-purple-100/50 dark:hover:bg-purple-500/10 shadow-sm"
                   >
                     <Plus className="w-4 h-4" />
                     إضافة سؤال جديد إلى الاختبار
@@ -2683,13 +2683,13 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                 </div>
 
                 {/* Bottom Actions Toolbar */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-5 border-t border-slate-800">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-5 border-t border-slate-200 dark:border-slate-800">
                   <button
                     type="button"
                     onClick={handleOpenDraftPreview}
-                    className="w-full sm:w-auto px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-purple-300 hover:text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-purple-500/30 min-h-[44px]"
+                    className="w-full sm:w-auto px-5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-purple-500/30 min-h-[44px]"
                   >
-                    <Eye className="w-4 h-4 text-purple-400" />
+                    <Eye className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                     <span>مراجعة ومعاينة المسودة ({questions.length} أسئلة) 👁️</span>
                   </button>
 
@@ -2697,7 +2697,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                     <button
                       type="button"
                       onClick={handleSafelyCloseCreate}
-                      className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-colors cursor-pointer min-h-[44px]"
+                      className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent rounded-xl text-xs font-bold transition-colors cursor-pointer min-h-[44px]"
                     >
                       إلغاء
                     </button>
@@ -2734,7 +2734,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-3xl bg-slate-900 border border-purple-500/30 rounded-3xl p-4 sm:p-6 shadow-2xl text-right my-4 sm:my-8 max-h-[94vh] flex flex-col justify-between overflow-hidden"
+              className="w-full max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-purple-500/30 rounded-3xl p-4 sm:p-6 shadow-2xl text-right my-4 sm:my-8 max-h-[94vh] flex flex-col justify-between overflow-hidden text-slate-900 dark:text-white"
             >
               {renderPreviewContent(() => setIsPreviewOpen(false), false)}
             </motion.div>

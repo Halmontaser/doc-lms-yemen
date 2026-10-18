@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "backend": "native",
+  "rasterEngine": "pdfium",
+  "source": "saved",
+  "inputPath": "E:\\Books\\lms_yemen\\marketing\\handbook\\LESSON_SEVEN_ACTIVITIES_DEEP_GUIDE.pdf",
+  "sourceSha256": "84b04b7be4cfaa525b9de50aaf5a39a4117fd3a2843777be3b4303d0fa2ae055",
+  "dpi": 100,
+  "pageCount": 21,
+  "images": [
+    {
+      "index": 1,
+      "page": 2,
+      "path": "E:\\Books\\lms_yemen\\marketing\\handbook\\qa-guide\\page-0001.png",
+      "width": 827,
+      "height": 1170,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.7333333333333,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 183531
+    },
+    {
+      "index": 2,
+      "page": 6,
+      "path": "E:\\Books\\lms_yemen\\marketing\\handbook\\qa-guide\\page-0002.png",
+      "width": 827,
+      "height": 1170,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.7333333333333,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 108592
+    },
+    {
+      "index": 3,
+      "page": 10,
+      "path": "E:\\Books\\lms_yemen\\marketing\\handbook\\qa-guide\\page-0003.png",
+      "width": 827,
+      "height": 1170,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.7333333333333,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 140362
+    },
+    {
+      "index": 4,
+      "page": 15,
+      "path": "E:\\Books\\lms_yemen\\marketing\\handbook\\qa-guide\\page-0004.png",
+      "width": 827,
+      "height": 1170,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.7333333333333,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 114618
+    }
+  ],
+  "missingFonts": []
+}

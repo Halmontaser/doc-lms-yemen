@@ -429,11 +429,11 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
   const content = (
     <div className="w-full space-y-4 flex flex-col justify-between text-right" dir="rtl">
       {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-slate-800 shrink-0">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800 shrink-0">
         <button
           type="button"
           onClick={onClose}
-          className="p-2 sm:px-3 sm:py-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
+          className="p-2 sm:px-3 sm:py-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 min-h-[38px]"
           title="إغلاق والعودة"
         >
           {embedded ? (
@@ -449,18 +449,18 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
         <div className="flex items-center gap-2.5">
           <div className="text-right">
             <div className="flex items-center gap-2 justify-end">
-              <span className="text-[10px] bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-full font-bold">
+              <span className="text-[10px] bg-purple-500/10 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/20 dark:border-purple-500/30 px-2 py-0.5 rounded-full font-bold">
                 نطاق متعدد هرمي 🌳
               </span>
-              <h3 className="text-sm sm:text-base font-black text-white">
+              <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                 محدد نطاق المقرر والدروس (Course Range Selector)
               </h3>
             </div>
-            <p className="text-[11px] text-slate-400 mt-0.5">
+            <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
               حدد الوحدات والدروس المشمولة في نموذج الاختبار بأتمتة هرمية ذكية وشاملة.
             </p>
           </div>
-          <div className="w-9 h-9 rounded-2xl bg-purple-600/20 border border-purple-500/30 text-purple-400 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-2xl bg-purple-600/15 dark:bg-purple-600/20 border border-purple-500/20 dark:border-purple-500/30 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
             <FolderTree className="w-5 h-5" />
           </div>
         </div>
@@ -490,21 +490,21 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
 
           {/* Search Filter */}
           <div>
-            <label className="block text-[11px] font-bold text-slate-300 mb-1">بحث وتصفية في الوحدات والدروس:</label>
+            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">بحث وتصفية في الوحدات والدروس:</label>
             <div className="relative">
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="ابحث بالاسم أو رمز الدرس..."
-                className="w-full pr-9 pl-8 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white text-xs outline-none focus:border-purple-500"
+                className="w-full pr-9 pl-8 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs outline-none focus:border-purple-500 transition-colors"
               />
-              <Search className="w-4 h-4 text-slate-400 absolute right-3 top-2.5 pointer-events-none" />
+              <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute right-3 top-2.5 pointer-events-none" />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute left-2.5 top-2.5 text-slate-400 hover:text-white"
+                  className="absolute left-2.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-white"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -514,12 +514,12 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
         </div>
 
         {/* Quick Actions Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/60">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200 dark:border-slate-800/60">
           <div className="flex items-center gap-1.5 flex-wrap">
             <button
               type="button"
               onClick={handleSelectAll}
-              className="px-2.5 py-1 bg-purple-600/15 hover:bg-purple-600/25 text-purple-300 rounded-lg text-[11px] font-bold transition-all border border-purple-500/30 flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1.5 min-h-[36px] bg-purple-500/10 dark:bg-purple-600/15 hover:bg-purple-500/20 dark:hover:bg-purple-600/25 text-purple-700 dark:text-purple-300 rounded-lg text-[11px] font-bold transition-all border border-purple-500/20 dark:border-purple-500/30 flex items-center gap-1 cursor-pointer"
             >
               <CheckSquare className="w-3.5 h-3.5" />
               <span>تحديد كامل المقرر</span>
@@ -529,7 +529,7 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
               <button
                 type="button"
                 onClick={handleSelectSearchResults}
-                className="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 rounded-lg text-[11px] font-bold transition-all border border-amber-500/30 flex items-center gap-1 cursor-pointer shadow-sm"
+                className="px-2.5 py-1.5 min-h-[36px] bg-amber-500/10 dark:bg-amber-500/20 hover:bg-amber-500/20 dark:hover:bg-amber-500/30 text-amber-800 dark:text-amber-300 rounded-lg text-[11px] font-bold transition-all border border-amber-500/20 dark:border-amber-500/30 flex items-center gap-1 cursor-pointer shadow-sm"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>تحديد نتائج البحث ({matchingLessonCodes.length}) 🎯</span>
@@ -539,18 +539,18 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
             <button
               type="button"
               onClick={handleDeselectAll}
-              className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1.5 min-h-[36px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer border border-slate-200 dark:border-slate-700/60"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>إلغاء التحديد</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-bold">
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 font-bold">
             <button
               type="button"
               onClick={handleExpandAll}
-              className="hover:text-purple-300 transition-colors cursor-pointer"
+              className="hover:text-purple-700 dark:hover:text-purple-300 transition-colors cursor-pointer"
             >
               توسيع الكل
             </button>
@@ -558,7 +558,7 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
             <button
               type="button"
               onClick={handleCollapseAll}
-              className="hover:text-purple-300 transition-colors cursor-pointer"
+              className="hover:text-purple-700 dark:hover:text-purple-300 transition-colors cursor-pointer"
             >
               طي الكل
             </button>
@@ -570,14 +570,14 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
       <div className="flex-1 overflow-y-auto space-y-3 pr-1 py-1 min-h-[240px] max-h-[50vh] sm:max-h-[55vh]">
         {loadingStructure ? (
           <div className="py-16 text-center space-y-3">
-            <Sparkles className="w-8 h-8 text-purple-400 animate-spin mx-auto" />
-            <p className="text-xs text-slate-400 font-bold">جاري تحميل هيكل المنهاج والوحدات والدروس...</p>
+            <Sparkles className="w-8 h-8 text-purple-600 dark:text-purple-400 animate-spin mx-auto" />
+            <p className="text-xs text-slate-600 dark:text-slate-400 font-bold">جاري تحميل هيكل المنهاج والوحدات والدروس...</p>
           </div>
         ) : filteredUnits.length === 0 ? (
-          <div className="py-12 text-center space-y-2 bg-slate-950/40 rounded-2xl border border-slate-800">
-            <BookOpen className="w-10 h-10 text-slate-600 mx-auto" />
-            <h4 className="text-xs font-bold text-white">لا توجد دروس أو وحدات مطابقة</h4>
-            <p className="text-[11px] text-slate-400">
+          <div className="py-12 text-center space-y-2 bg-slate-50 dark:bg-slate-950/40 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <BookOpen className="w-10 h-10 text-slate-400 dark:text-slate-600 mx-auto" />
+            <h4 className="text-xs font-bold text-slate-900 dark:text-white">لا توجد دروس أو وحدات مطابقة</h4>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
               {searchQuery ? 'جرّب البحث بكلمة أخرى أو امسح شريط البحث.' : 'لم يتم العثور على وحدات لهذا المقرر.'}
             </p>
           </div>
@@ -591,10 +591,10 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
             return (
               <div 
                 key={unit.unit_code || unit.id || uIdx}
-                className="bg-slate-950/70 border border-slate-800 rounded-2xl overflow-hidden transition-all"
+                className="bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden transition-all shadow-sm"
               >
                 {/* Unit Level Row */}
-                <div className="p-3 bg-slate-900/80 flex items-center justify-between gap-2.5 border-b border-slate-800/60">
+                <div className="p-3 bg-slate-50 dark:bg-slate-900/80 flex items-center justify-between gap-2.5 border-b border-slate-200 dark:border-slate-800/60">
                   <div className="flex items-center gap-2.5 flex-1 min-w-0">
                     {/* Parent Tri-State Checkbox */}
                     <button
@@ -604,8 +604,8 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
                         unitState === 'all'
                           ? 'bg-purple-600 border-purple-500 text-white shadow-sm'
                           : unitState === 'some'
-                          ? 'bg-purple-950 border-purple-500/80 text-purple-300'
-                          : 'bg-slate-900 border-slate-700 text-transparent hover:border-slate-500'
+                          ? 'bg-purple-100 dark:bg-purple-950 border-purple-500/80 text-purple-700 dark:text-purple-300'
+                          : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-transparent hover:border-slate-400 dark:hover:border-slate-500'
                       }`}
                       title={unitState === 'all' ? 'إلغاء تحديد الوحدة' : 'تحديد جميع دروس الوحدة'}
                     >
@@ -618,10 +618,10 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
                       onClick={() => toggleUnitExpand(unit.unit_code)}
                       className="flex items-center gap-2 cursor-pointer flex-1 min-w-0 text-right"
                     >
-                      <span className="text-[10px] font-mono font-bold bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded shrink-0">
+                      <span className="text-[10px] font-mono font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-1.5 py-0.5 rounded shrink-0 border border-slate-300 dark:border-slate-700">
                         وحدة {uIdx + 1}
                       </span>
-                      <span className="text-xs font-black text-white truncate">
+                      <span className="text-xs font-black text-slate-900 dark:text-white truncate">
                         {unit.unit_name}
                       </span>
                     </div>
@@ -631,8 +631,8 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
                   <div className="flex items-center gap-2 shrink-0">
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                       selectedInThisUnit > 0
-                        ? 'bg-purple-500/20 text-purple-300 border-purple-500/30'
-                        : 'bg-slate-800 text-slate-400 border-slate-700'
+                        ? 'bg-purple-500/10 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border-purple-500/20 dark:border-purple-500/30'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
                     }`}>
                       {selectedInThisUnit} / {unitLessons.length} دروس
                     </span>
@@ -640,7 +640,7 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
                     <button
                       type="button"
                       onClick={() => toggleUnitExpand(unit.unit_code)}
-                      className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
+                      className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                     >
                       {isExpanded ? (
                         <ChevronDown className="w-4 h-4" />
@@ -658,7 +658,7 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
-                      className="p-2 space-y-1.5 bg-slate-950/40"
+                      className="p-2 space-y-1.5 bg-slate-50/50 dark:bg-slate-950/40"
                     >
                       {unitLessons.map((lesson, lIdx) => {
                         const isLessonSelected = selectedLessonCodes.includes(lesson.lesson_code);
@@ -667,14 +667,14 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
                           <div
                             key={lesson.lesson_code || lesson.id || lIdx}
                             onClick={() => handleToggleLesson(unit, lesson.lesson_code)}
-                            className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl transition-all cursor-pointer border pr-5 relative min-h-[44px] ${
+                            className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl transition-all cursor-pointer border pr-5 rtl:pr-5 ltr:pl-5 relative min-h-[44px] ${
                               isLessonSelected
-                                ? 'bg-purple-950/30 border-purple-500/40 text-purple-200 ring-1 ring-purple-500/20'
-                                : 'bg-slate-900/60 border-slate-800/80 hover:border-slate-700 text-slate-300'
+                                ? 'bg-purple-50 dark:bg-purple-950/30 border-purple-300 dark:border-purple-500/40 text-purple-900 dark:text-purple-200 ring-1 ring-purple-500/20'
+                                : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300'
                             }`}
                           >
                             {/* Hierarchy Tree Branch Guide */}
-                            <div className="absolute right-2 top-0 bottom-0 w-0.5 bg-slate-800" />
+                            <div className="absolute right-2 rtl:right-2 ltr:left-2 top-0 bottom-0 w-0.5 bg-slate-200 dark:bg-slate-800" />
 
                             <div className="flex items-center gap-2.5 min-w-0 flex-1">
                               {/* Lesson Checkbox */}
@@ -682,17 +682,17 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
                                 className={`w-4 h-4 rounded-md flex items-center justify-center transition-all shrink-0 border ${
                                   isLessonSelected
                                     ? 'bg-purple-600 border-purple-500 text-white'
-                                    : 'bg-slate-900 border-slate-700 text-transparent'
+                                    : 'bg-slate-100 dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-transparent'
                                 }`}
                               >
                                 {isLessonSelected && <Check className="w-3 h-3 stroke-[3]" />}
                               </div>
 
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                                <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 shrink-0">
                                   {lIdx + 1}.
                                 </span>
-                                <span className="text-xs font-bold text-white truncate">
+                                <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
                                   {lesson.lesson_name}
                                 </span>
                               </div>
@@ -700,7 +700,7 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
 
                             {/* Lesson Page Numbers */}
                             {lesson.start_page && lesson.end_page && (
-                              <span className="text-[10px] text-slate-400 bg-slate-800 px-2 py-0.5 rounded-md shrink-0 font-mono">
+                              <span className="text-[10px] text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 px-2 py-0.5 rounded-md shrink-0 font-mono">
                                 ص {lesson.start_page} - {lesson.end_page}
                               </span>
                             )}
@@ -717,21 +717,21 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
       </div>
 
       {/* Footer Selection Summary & Actions */}
-      <div className="pt-3 border-t border-slate-800 shrink-0 space-y-3">
+      <div className="pt-3 border-t border-slate-200 dark:border-slate-800 shrink-0 space-y-3">
         {/* Live Scope Preview Bar */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-slate-950/80 p-2.5 rounded-2xl border border-slate-800 text-xs">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-slate-50 dark:bg-slate-950/80 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[11px] font-bold text-slate-400">النطاق المختار:</span>
-            <span className="px-2 py-0.5 bg-purple-500/10 text-purple-300 font-bold rounded-md border border-purple-500/20 text-[11px]">
+            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">النطاق المختار:</span>
+            <span className="px-2 py-0.5 bg-purple-500/10 text-purple-700 dark:text-purple-300 font-bold rounded-md border border-purple-500/20 text-[11px]">
               {selectedLessonCodes.length} دروس مختارة
             </span>
-            <span className="px-2 py-0.5 bg-blue-500/10 text-blue-300 font-bold rounded-md border border-blue-500/20 text-[11px]">
+            <span className="px-2 py-0.5 bg-blue-500/10 text-blue-700 dark:text-blue-300 font-bold rounded-md border border-blue-500/20 text-[11px]">
               {selectedUnitCodes.length} وحدات كاملة
             </span>
           </div>
 
           {scopeSummary && (
-            <div className="text-[11px] text-slate-300 font-semibold truncate max-w-md">
+            <div className="text-[11px] text-slate-700 dark:text-slate-300 font-semibold truncate max-w-md">
               {scopeSummary}
             </div>
           )}
@@ -739,8 +739,8 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
 
         {/* Validation Error Banner */}
         {validationError && (
-          <div className="bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs px-3 py-2 rounded-xl flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+          <div className="bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs px-3 py-2 rounded-xl flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0" />
             <span className="font-bold">{validationError}</span>
           </div>
         )}
@@ -750,7 +750,7 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-full sm:w-auto px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-colors cursor-pointer min-h-[44px] flex items-center justify-center"
+            className="w-full sm:w-auto px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent rounded-xl text-xs font-bold transition-colors cursor-pointer min-h-[44px] flex items-center justify-center"
           >
             إلغاء والعودة
           </button>
@@ -788,7 +788,7 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
-          className="w-full max-w-3xl bg-slate-900 border border-purple-500/30 rounded-3xl p-4 sm:p-6 shadow-2xl space-y-4 my-4 max-h-[92vh] flex flex-col justify-between overflow-hidden text-right"
+          className="w-full max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-purple-500/30 rounded-3xl p-4 sm:p-6 shadow-2xl space-y-4 my-4 max-h-[92vh] flex flex-col justify-between overflow-hidden text-right text-slate-900 dark:text-white"
         >
           {content}
         </motion.div>

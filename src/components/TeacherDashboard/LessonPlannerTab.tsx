@@ -564,7 +564,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
             <FileText className="w-5 h-5 text-blue-500 dark:text-blue-400" />
             دفتر التحضير وخطة الدرس الإلكترونية 📋
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-700 dark:text-slate-300 mt-1">
             صمم خطط دروس نموذجية متوافقة مع معايير وزارة التربية والتعليم، مع أهداف سلوكية واستراتيجيات تفاعلية وإمكانية الطباعة المباشرة.
           </p>
         </div>
@@ -603,7 +603,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
               <h4 className="text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-200">
                 تم العثور على مسودة خطة غير محفوظة - استعادة / تجاهل
               </h4>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-700 dark:text-slate-300 mt-0.5">
                 توجد مسودة خطة درس سابقة تم حفظها تلقائياً على هذا الجهاز {draftSavedAt ? `(${new Date(draftSavedAt).toLocaleTimeString('ar-YE', { hour: '2-digit', minute: '2-digit' })})` : ''}. يمكنك استعادتها بضغطة واحدة لمتابعة إعدادها.
               </p>
             </div>
@@ -620,7 +620,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
             <button
               type="button"
               onClick={handleDiscardDraft}
-              className="px-3.5 py-2 min-h-[44px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white rounded-xl text-xs font-bold transition-all cursor-pointer border border-slate-200 dark:border-slate-700"
+              className="px-3.5 py-2 min-h-[44px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white rounded-xl text-xs font-bold transition-all cursor-pointer border border-slate-300 dark:border-slate-700"
             >
               تجاهل
             </button>
@@ -631,16 +631,16 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
       {/* Plans Grid */}
       {plans.length === 0 ? (
         <div className="text-center py-16 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 space-y-3 shadow-sm">
-          <FileText className="w-12 h-12 text-slate-400 dark:text-slate-600 mx-auto" />
+          <FileText className="w-12 h-12 text-slate-400 dark:text-slate-500 mx-auto" />
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">دفتر التحضير فارغ حالياً</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+          <p className="text-xs text-slate-600 dark:text-slate-300 max-w-sm mx-auto font-medium">
             ابدأ بتحضير درسك القادم، واربطه بالمنهاج والوحدة والدرس بضغطة واحدة باستخدام المنهاج الوزاري.
           </p>
           <div className="flex items-center justify-center gap-3 pt-2">
             {isSuperAdmin && (
               <button
                 onClick={() => setIsBulkOpen(true)}
-                className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black rounded-xl text-xs hover:from-amber-400 transition-all flex items-center gap-1.5 cursor-pointer shadow-md"
+                className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black rounded-xl text-xs hover:from-amber-400 transition-all flex items-center gap-1.5 cursor-pointer shadow-md min-h-[44px]"
               >
                 <Sparkles className="w-4 h-4" />
                 ⚡ توليد خطط مقرر كامل (مدير النظام)
@@ -648,7 +648,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
             )}
             <button
               onClick={() => setIsCreating(true)}
-              className="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-500 transition-colors shadow-md"
+              className="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-500 transition-colors shadow-md min-h-[44px]"
             >
               تحضير درس فردي
             </button>
@@ -682,7 +682,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
                       </span>
                     )}
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                      plan.is_public ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border-emerald-500/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-white/5'
+                      plan.is_public ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/5'
                     }`}>
                       {plan.is_public ? '🌐 عامة' : '🔒 خاصة'}
                     </span>
@@ -690,7 +690,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
 
                   <button
                     onClick={() => setPlanToDelete(plan.id)}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 dark:text-slate-500 dark:hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
+                    className="p-1.5 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
                     title="حذف الخطة"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -700,13 +700,13 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
                 <h3 className="font-bold text-slate-900 dark:text-white text-sm mb-2 leading-snug">{plan.title}</h3>
 
                 <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300 my-3">
-                  <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">الأهداف السلوكية:</div>
-                  <ul className="list-disc list-inside space-y-0.5 text-[11px] text-slate-600 dark:text-slate-300 pr-1">
+                  <div className="text-xs font-bold text-slate-700 dark:text-slate-300">الأهداف السلوكية:</div>
+                  <ul className="list-disc list-inside space-y-0.5 text-xs text-slate-700 dark:text-slate-300 pr-1">
                     {plan.learning_objectives.slice(0, 2).map((obj, i) => (
                       <li key={i} className="line-clamp-1">{obj}</li>
                     ))}
                     {plan.learning_objectives.length > 2 && (
-                      <li className="text-slate-400 dark:text-slate-500">+{plan.learning_objectives.length - 2} أهداف أخرى</li>
+                      <li className="text-slate-500 dark:text-slate-400 font-medium">+{plan.learning_objectives.length - 2} أهداف أخرى</li>
                     )}
                   </ul>
                 </div>
@@ -715,9 +715,9 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
               <div className="flex items-center gap-2 border-t border-slate-100 dark:border-slate-800/80 pt-3">
                 <button
                   onClick={() => handlePrint(plan)}
-                  className="flex-1 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-slate-200 dark:border-slate-700"
+                  className="flex-1 py-2.5 min-h-[40px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-slate-300 dark:border-slate-700"
                 >
-                  <Printer className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
+                  <Printer className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                   معاينة وطباعة A4
                 </button>
               </div>
@@ -740,7 +740,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
                 <button
                   type="button"
                   onClick={handleCloseCreateModal}
-                  className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                  className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
                   title="إغلاق نافذة التحضير"
                 >
                   <X className="w-5 h-5" />
@@ -953,35 +953,35 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
                   <h4 className="text-xs font-black text-white">سير الحصة وإجراءات التدريس</h4>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">التهيئة والمقدمة</label>
+                    <label className="block text-xs font-bold text-slate-200 mb-1">التهيئة والمقدمة</label>
                     <textarea
                       rows={2}
                       value={intro}
                       onChange={(e) => setIntro(e.target.value)}
                       placeholder="سؤال استكشافي أو فيديو قصير..."
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs outline-none resize-none"
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-400 text-xs font-medium outline-none resize-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">الأنشطة والتعلم النشط</label>
+                    <label className="block text-xs font-bold text-slate-200 mb-1">الأنشطة والتعلم النشط</label>
                     <textarea
                       rows={2}
                       value={activities}
                       onChange={(e) => setActivities(e.target.value)}
                       placeholder="إجراءات المعلم وأنشطة الطلاب..."
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs outline-none resize-none"
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-400 text-xs font-medium outline-none resize-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">التقويم والواجب المنزلي</label>
+                    <label className="block text-xs font-bold text-slate-200 mb-1">التقويم والواجب المنزلي</label>
                     <textarea
                       rows={2}
                       value={evaluation}
                       onChange={(e) => setEvaluation(e.target.value)}
                       placeholder="التقويم الختامي والتطبيقات..."
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs outline-none resize-none"
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-400 text-xs font-medium outline-none resize-none"
                     />
                   </div>
                 </div>
@@ -991,7 +991,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
                   <button
                     type="button"
                     onClick={handleCloseCreateModal}
-                    className="px-5 py-2.5 min-h-[44px] bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                    className="px-5 py-2.5 min-h-[44px] bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold transition-colors cursor-pointer"
                   >
                     إلغاء
                   </button>
@@ -1024,7 +1024,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
                 <button
                   onClick={() => setIsBulkOpen(false)}
                   disabled={bulkGenerating}
-                  className="p-1.5 text-slate-400 hover:text-white rounded-lg transition-colors"
+                  className="p-2 text-slate-300 hover:text-white rounded-lg transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1035,7 +1035,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
               </div>
 
               <div className="space-y-4">
-                <p className="text-xs text-slate-300 leading-relaxed">
+                <p className="text-xs text-slate-300 leading-relaxed font-medium">
                   هذه الأداة مخصصة لمدير النظام العام لتوليد خطط الدروس لجميع دروس المقرر دفعة واحدة وفق المنهاج الوزاري اليمني.
                 </p>
 
@@ -1052,11 +1052,11 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
                 </div>
 
                 {bulkProgress && (
-                  <div className="p-3 bg-slate-800 rounded-xl border border-slate-700 space-y-1 text-center">
-                    <div className="text-xs font-bold text-amber-300">
+                  <div className="p-3 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1 text-center">
+                    <div className="text-xs font-bold text-amber-800 dark:text-amber-300">
                       جاري التوليد: درس {bulkProgress.current} من {bulkProgress.total}...
                     </div>
-                    <div className="w-full bg-slate-700 h-2 rounded-full overflow-hidden">
+                    <div className="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
                       <div
                         className="bg-amber-500 h-full transition-all duration-200"
                         style={{ width: `${(bulkProgress.current / bulkProgress.total) * 100}%` }}
@@ -1066,7 +1066,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
                 )}
 
                 {bulkResult && (
-                  <div className="p-3 bg-emerald-950/40 border border-emerald-500/40 rounded-xl text-xs font-bold text-emerald-300 text-center">
+                  <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-500/40 rounded-xl text-xs font-bold text-emerald-800 dark:text-emerald-300 text-center">
                     {bulkResult}
                   </div>
                 )}
@@ -1076,7 +1076,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
                     type="button"
                     onClick={() => setIsBulkOpen(false)}
                     disabled={bulkGenerating}
-                    className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs font-bold hover:bg-slate-700 transition-colors"
+                    className="px-4 py-2 min-h-[40px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
                   >
                     إلغاء
                   </button>
@@ -1084,7 +1084,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
                     type="button"
                     onClick={handleBulkGenerate}
                     disabled={bulkGenerating}
-                    className="px-6 py-2 bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black rounded-xl text-xs hover:from-amber-400 transition-all shadow-md disabled:opacity-50"
+                    className="px-6 py-2 min-h-[40px] bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black rounded-xl text-xs hover:from-amber-400 transition-all shadow-md disabled:opacity-50"
                   >
                     {bulkGenerating ? 'جاري التوليد...' : 'بدء التوليد الآن 🚀'}
                   </button>
@@ -1109,23 +1109,23 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
                 <Trash2 className="w-6 h-6" />
               </div>
               <h3 className="text-base font-bold text-white">تأكيد حذف الخطة</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className="text-xs text-slate-300 leading-relaxed font-medium">
                 هل أنت متأكد من رغبتك في حذف خطة هذا الدرس من دفتر التحضير؟ لا يمكن التراجع عن هذا الإجراء.
               </p>
               <div className="flex gap-2 justify-center pt-2">
                 <button
                   type="button"
                   onClick={() => setPlanToDelete(null)}
-                  className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs font-bold hover:bg-slate-700 transition-colors cursor-pointer"
+                  className="px-4 py-2 min-h-[40px] bg-slate-800 text-slate-300 rounded-xl text-xs font-bold hover:bg-slate-700 transition-colors cursor-pointer"
                 >
                   إلغاء
                 </button>
                 <button
                   type="button"
                   onClick={confirmDeletePlan}
-                  className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer shadow-lg shadow-rose-600/30"
+                  className="px-4 py-2 min-h-[40px] bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-rose-600/20 cursor-pointer"
                 >
-                  نعم، احذف الخطة
+                  تأكيد الحذف
                 </button>
               </div>
             </motion.div>

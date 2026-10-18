@@ -44,26 +44,32 @@ test('Mobile Topbar: Dashboard.tsx hides secondary elements on mobile while keep
   );
 });
 
-test('Mobile Topbar: TeacherDashboard.tsx keeps notification bell and avatar on mobile while hiding clutter', () => {
+test('Unified Architecture: TeacherDashboard.tsx removes redundant tab header and embeds PublicTeacherProfile', () => {
   const teacherDashPath = path.resolve(process.cwd(), 'src/components/TeacherDashboard.tsx');
   const content = fs.readFileSync(teacherDashPath, 'utf8');
 
-  // Verify mobile header exists
-  assert.ok(content.includes('md:hidden sticky top-0 z-40'), 'Mobile header must exist');
+  // Verify internal navTabs / role="tablist" header is removed to keep navigation in the sidebar
+  assert.ok(!content.includes('<nav \n        role="tablist"'), 'Internal top tabs header must be removed from TeacherDashboard');
+  assert.ok(!content.includes('const navTabs = ['), 'navTabs array must be removed to avoid redundant header tabs');
 
-  // Verify NotificationSystem is in mobile header
-  assert.ok(content.includes('<NotificationSystem />'), 'NotificationSystem must be present');
-
-  // Verify secondary menus are hidden on mobile
-  assert.ok(
-    content.includes('hidden sm:flex items-center gap-1.5'),
-    'Secondary menus in mobile header must be hidden on mobile (< 640px)'
-  );
-
-  // Verify responsive title
-  assert.ok(
-    content.includes('text-xs sm:text-sm text-slate-900 dark:text-white truncate') &&
-    content.includes('max-w-[90px] sm:max-w-none'),
-    'Mobile header must have responsive typography and truncation'
-  );
+  // Verify PublicTeacherProfile is embedded for profile tab
+  assert.ok(content.includes('<PublicTeacherProfile'), 'PublicTeacherProfile must be embedded in TeacherDashboard');
+  assert.ok(content.includes('initialProfile={teacherProfile}'), 'PublicTeacherProfile must receive teacherProfile');
 });
+
+test('Click-Outside Dismissal: PointsHeaderWidget and NotificationSystem include pointerdown and Escape listeners', () => {
+  const pointsPath = path.resolve(process.cwd(), 'src/components/Points/PointsHeaderWidget.tsx');
+  const pointsContent = fs.readFileSync(pointsPath, 'utf8');
+
+  assert.ok(pointsContent.includes('popoverRef.current') && pointsContent.includes('triggerRef.current'), 'PointsHeaderWidget must use popoverRef and triggerRef');
+  assert.ok(pointsContent.includes('document.addEventListener(\'mousedown\', handlePointerDown)'), 'PointsHeaderWidget must listen to mousedown');
+  assert.ok(pointsContent.includes('e.key === \'Escape\''), 'PointsHeaderWidget must handle Escape key');
+
+  const notifPath = path.resolve(process.cwd(), 'src/components/NotificationSystem.tsx');
+  const notifContent = fs.readFileSync(notifPath, 'utf8');
+
+  assert.ok(notifContent.includes('popoverRef.current') && notifContent.includes('triggerRef.current'), 'NotificationSystem must use popoverRef and triggerRef');
+  assert.ok(notifContent.includes('document.addEventListener(\'mousedown\', handlePointerDown)'), 'NotificationSystem must listen to mousedown');
+  assert.ok(notifContent.includes('e.key === \'Escape\''), 'NotificationSystem must handle Escape key');
+});
+

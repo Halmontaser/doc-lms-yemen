@@ -230,12 +230,14 @@ export default defineConfig(({ mode }) => {
       'process.env.VITE_WORKER_URL': JSON.stringify(env.VITE_WORKER_URL || 'https://lesson-viewer.abduh-merzah.workers.dev'),
       'process.env.VITE_CLOUDFLARE_PAGES_URL': JSON.stringify(env.VITE_CLOUDFLARE_PAGES_URL || 'https://courseviewer.lms-yemen.com'),
       'window.VITE_R2_PUBLIC_URL': JSON.stringify(env.VITE_R2_PUBLIC_URL || env.R2_PUBLIC_URL || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev'),
+      'window.__CONTENT_SIGNING_MODE__': JSON.stringify(env.CONTENT_SIGNING_MODE || 'off'),
     },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    esbuild: mode === 'production' ? { drop: ['console', 'debugger'] } : undefined,
     build: {
       sourcemap: false,
       chunkSizeWarningLimit: 1500,
@@ -289,6 +291,14 @@ export default defineConfig(({ mode }) => {
               }
               if (normalized.includes('/node_modules/canvas-confetti/')) {
                 return 'vendor-confetti';
+              }
+              // 9. Class utilities & colors
+              if (
+                normalized.includes('/node_modules/clsx/') || 
+                normalized.includes('/node_modules/tailwind-merge/') || 
+                normalized.includes('/node_modules/tinycolor2/')
+              ) {
+                return 'vendor-utils';
               }
             }
           },

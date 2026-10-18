@@ -71,12 +71,12 @@ export interface SearchableDropdownProps<T = string> {
 }
 
 const badgeColorClasses: Record<DropdownBadgeColor, string> = {
-  purple: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
-  emerald: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-  amber: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-  rose: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
-  blue: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
-  slate: 'bg-slate-700/60 text-slate-300 border-slate-600/50'
+  purple: 'bg-purple-500/10 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border-purple-500/20 dark:border-purple-500/30',
+  emerald: 'bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/20 dark:border-emerald-500/30',
+  amber: 'bg-amber-500/10 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/20 dark:border-amber-500/30',
+  rose: 'bg-rose-500/10 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/20 dark:border-rose-500/30',
+  blue: 'bg-blue-500/10 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-500/20 dark:border-blue-500/30',
+  slate: 'bg-slate-200/80 dark:bg-slate-700/60 text-slate-800 dark:text-slate-300 border-slate-300 dark:border-slate-600/50'
 };
 
 export function SearchableDropdown<T extends string | number>({
@@ -89,7 +89,7 @@ export function SearchableDropdown<T extends string | number>({
   helperText,
   disabled = false,
   allowClear = true,
-  variant = 'dark',
+  variant = 'auto',
   size = 'md',
   className = '',
   menuClassName = '',
@@ -250,16 +250,24 @@ export function SearchableDropdown<T extends string | number>({
   }[size];
 
   // Variant themes
-  const isDark = variant === 'dark' || variant === 'auto';
-  const containerTheme = isDark
+  const isDarkExplicit = variant === 'dark';
+  const isAuto = variant === 'auto';
+
+  const containerTheme = isAuto
+    ? 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700/80 text-slate-900 dark:text-white hover:border-slate-400 dark:hover:border-slate-600 focus-within:border-sky-500'
+    : isDarkExplicit
     ? 'bg-slate-900 border-slate-700/80 text-white hover:border-slate-600 focus-within:border-purple-500'
     : 'bg-white border-slate-200 text-slate-800 hover:border-slate-300 focus-within:border-indigo-500';
 
-  const menuTheme = isDark
+  const menuTheme = isAuto
+    ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white shadow-xl shadow-slate-200/50 dark:shadow-2xl dark:shadow-black/60'
+    : isDarkExplicit
     ? 'bg-slate-900 border-slate-700 text-white shadow-2xl shadow-black/60'
     : 'bg-white border-slate-200 text-slate-800 shadow-xl shadow-slate-200/50';
 
-  const searchInputTheme = isDark
+  const searchInputTheme = isAuto
+    ? 'bg-slate-50 dark:bg-slate-950/80 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-sky-500/50'
+    : isDarkExplicit
     ? 'bg-slate-950/80 border-slate-800 text-white placeholder:text-slate-500 focus:border-purple-500/50'
     : 'bg-slate-50 border-slate-200 text-slate-800 placeholder:text-slate-400 focus:border-indigo-500/50';
 
@@ -273,7 +281,7 @@ export function SearchableDropdown<T extends string | number>({
       {label && (
         <label
           htmlFor={dropdownId}
-          className={`block text-xs font-bold mb-1.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}
+          className={`block text-xs font-bold mb-1.5 ${isAuto ? 'text-slate-700 dark:text-slate-300' : isDarkExplicit ? 'text-slate-300' : 'text-slate-700'}`}
         >
           {label}
           {required && <span className="text-rose-400 mr-1">*</span>}
@@ -290,11 +298,11 @@ export function SearchableDropdown<T extends string | number>({
         aria-expanded={isOpen}
         className={`w-full flex items-center justify-between gap-2 border transition-all outline-none font-medium text-right cursor-pointer select-none ${sizeClasses} ${containerTheme} ${
           disabled ? 'opacity-50 cursor-not-allowed' : ''
-        } ${isOpen ? (isDark ? 'ring-2 ring-purple-500/30 border-purple-500' : 'ring-2 ring-indigo-500/20 border-indigo-500') : ''}`}
+        } ${isOpen ? (isAuto ? 'ring-2 ring-sky-500/20 border-sky-500 dark:ring-sky-500/30' : isDarkExplicit ? 'ring-2 ring-purple-500/30 border-purple-500' : 'ring-2 ring-indigo-500/20 border-indigo-500') : ''}`}
       >
         <div className="flex items-center gap-2 overflow-hidden flex-1 min-w-0">
           {leadingIcon && (
-            <span className={`shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            <span className={`shrink-0 ${isAuto ? 'text-slate-500 dark:text-slate-400' : isDarkExplicit ? 'text-slate-400' : 'text-slate-500'}`}>
               {leadingIcon}
             </span>
           )}
@@ -316,7 +324,7 @@ export function SearchableDropdown<T extends string | number>({
               )}
             </div>
           ) : (
-            <span className={`truncate ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
+            <span className={`truncate ${isAuto ? 'text-slate-500 dark:text-slate-400' : isDarkExplicit ? 'text-slate-400' : 'text-slate-500'}`}>
               {placeholder}
             </span>
           )}
@@ -328,7 +336,11 @@ export function SearchableDropdown<T extends string | number>({
               type="button"
               onClick={handleClear}
               className={`p-1 rounded-md transition-colors cursor-pointer ${
-                isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'
+                isAuto
+                  ? 'text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+                  : isDarkExplicit
+                  ? 'text-slate-400 hover:text-white hover:bg-slate-800'
+                  : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'
               }`}
               title="مسح الاختيار"
               aria-label="مسح الاختيار"
@@ -338,7 +350,7 @@ export function SearchableDropdown<T extends string | number>({
           )}
           <ChevronDown
             className={`w-4 h-4 transition-transform duration-200 ${
-              isDark ? 'text-slate-400' : 'text-slate-500'
+              isAuto ? 'text-slate-500 dark:text-slate-400' : isDarkExplicit ? 'text-slate-400' : 'text-slate-500'
             } ${isOpen ? 'rotate-180' : ''}`}
           />
         </div>
@@ -354,7 +366,7 @@ export function SearchableDropdown<T extends string | number>({
           <div className="relative mb-2">
             <Search
               className={`absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none ${
-                isDark ? 'text-slate-500' : 'text-slate-400'
+                isAuto ? 'text-slate-400 dark:text-slate-500' : isDarkExplicit ? 'text-slate-500' : 'text-slate-400'
               }`}
             />
             <input
@@ -376,7 +388,7 @@ export function SearchableDropdown<T extends string | number>({
                   setSearch('');
                   if (searchInputRef.current) searchInputRef.current.focus();
                 }}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-200"
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -385,9 +397,9 @@ export function SearchableDropdown<T extends string | number>({
 
           {/* Results Count & Scope */}
           {showCount && (
-            <div className="flex items-center justify-between px-2 py-1 mb-1 text-[11px] font-bold border-b border-slate-800/40 text-slate-400">
+            <div className={`flex items-center justify-between px-2 py-1 mb-1 text-[11px] font-bold border-b ${isAuto ? 'border-slate-100 dark:border-slate-800/40 text-slate-500 dark:text-slate-400' : isDarkExplicit ? 'border-slate-800/40 text-slate-400' : 'border-slate-100 text-slate-500'}`}>
               <span>الخيارات المتاحة</span>
-              <span className="text-purple-400">
+              <span className={isAuto ? 'text-sky-600 dark:text-sky-400' : isDarkExplicit ? 'text-purple-400' : 'text-indigo-600'}>
                 {filteredOptions.length} من {options.length}
               </span>
             </div>
@@ -398,12 +410,12 @@ export function SearchableDropdown<T extends string | number>({
             ref={listRef}
             role="listbox"
             tabIndex={-1}
-            className="overflow-y-auto space-y-1 pr-1 pl-1 scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-transparent"
+            className="overflow-y-auto space-y-1 pr-1 pl-1 scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-700 scrollbar-track-transparent"
             style={{ maxHeight }}
           >
             {filteredOptions.length === 0 ? (
               <div className="p-4 text-center">
-                <p className={`text-xs font-bold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                <p className={`text-xs font-bold ${isAuto ? 'text-slate-600 dark:text-slate-400' : isDarkExplicit ? 'text-slate-400' : 'text-slate-500'}`}>
                   {emptyMessage}
                 </p>
                 <p className="text-[10px] text-slate-500 mt-1">
@@ -426,14 +438,20 @@ export function SearchableDropdown<T extends string | number>({
                       opt.disabled
                         ? 'opacity-40 cursor-not-allowed'
                         : isSelected
-                        ? isDark
+                        ? isAuto
+                          ? 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700 font-bold'
+                          : isDarkExplicit
                           ? 'bg-purple-600/25 text-purple-200 border border-purple-500/40 font-bold'
                           : 'bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold'
                         : isHighlighted
-                        ? isDark
+                        ? isAuto
+                          ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white'
+                          : isDarkExplicit
                           ? 'bg-slate-800 text-white'
                           : 'bg-slate-100 text-slate-900'
-                        : isDark
+                        : isAuto
+                        ? 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                        : isDarkExplicit
                         ? 'text-slate-300 hover:bg-slate-800/60'
                         : 'text-slate-700 hover:bg-slate-50'
                     }`}
@@ -454,7 +472,7 @@ export function SearchableDropdown<T extends string | number>({
                           )}
                         </div>
                         {opt.description && (
-                          <p className={`text-[10px] truncate mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                          <p className={`text-[10px] truncate mt-0.5 ${isAuto ? 'text-slate-500 dark:text-slate-400' : isDarkExplicit ? 'text-slate-400' : 'text-slate-500'}`}>
                             {opt.description}
                           </p>
                         )}
@@ -464,7 +482,7 @@ export function SearchableDropdown<T extends string | number>({
                     {isSelected && (
                       <Check
                         className={`w-4 h-4 shrink-0 ${
-                          isDark ? 'text-purple-400' : 'text-indigo-600'
+                          isAuto ? 'text-sky-600 dark:text-sky-400' : isDarkExplicit ? 'text-purple-400' : 'text-indigo-600'
                         }`}
                       />
                     )}
@@ -477,7 +495,7 @@ export function SearchableDropdown<T extends string | number>({
       )}
 
       {helperText && (
-        <p className={`text-[11px] mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+        <p className={`text-[11px] mt-1 ${isAuto ? 'text-slate-500 dark:text-slate-400' : isDarkExplicit ? 'text-slate-400' : 'text-slate-500'}`}>
           {helperText}
         </p>
       )}

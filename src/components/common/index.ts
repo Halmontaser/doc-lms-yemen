@@ -9,3 +9,7 @@ export type { CourseRangeSelectorProps, CourseRangeSelection, SelectedLessonDeta
 
 export { PrintableQuizPaper } from './PrintableQuizPaper';
 export type { PrintableQuizPaperProps } from './PrintableQuizPaper';
+
+export * from './GradeGrid';
+export * from './GradeSelector';
+

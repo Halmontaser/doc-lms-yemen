@@ -1,3 +1,20 @@
+> [!WARNING]
+> # ⛔ هذه النسخة مُستبدلة — Superseded
+>
+> هذا الملف **نسخة قديمة** من الدليل. صوره كانت مُشاراً إليها بمسارات محلية (`file:///E:/...`) ولن تظهر عند فتح الملف، كما احتوى على لقطات شاشة **مكرّرة ومُعنونة خطأً** (ثماني نسخ متطابقة من صفحة الدخول وُصفت كأنها «لوحة المعلم» و«إدارة الفصول»).
+>
+> **استخدم بدلاً منه الدليل المصوّر المعتمد:**
+> - 📄 [`handbook/LMS_YEMEN_ILLUSTRATED_HANDBOOK.md`](handbook/LMS_YEMEN_ILLUSTRATED_HANDBOOK.md) — النسخة النصية
+> - 📘 [`handbook/LMS_YEMEN_ILLUSTRATED_HANDBOOK.docx`](handbook/LMS_YEMEN_ILLUSTRATED_HANDBOOK.docx) — نسخة Word عربية RTL منسّقة
+> - 📕 [`handbook/LMS_YEMEN_ILLUSTRATED_HANDBOOK.pdf`](handbook/LMS_YEMEN_ILLUSTRATED_HANDBOOK.pdf) — نسخة PDF جاهزة للطباعة
+> - 🖼️ [`handbook/IMAGE_MANIFEST.md`](handbook/IMAGE_MANIFEST.md) — سجل صور الشاشة المعتمد
+>
+> النسخة الجديدة تعتمد **17 لقطة حية** من التطبيق قيد التشغيل (حساب الطالب `student11@lms.com` وحساب المعلم `hossam@lms.com`) وموضعين محجوزين مُعلَنين صراحة.
+>
+> يُحتفظ بالنص أدناه كمرجع أرشيفي فقط.
+
+---
+
 # 📘 الموسوعة المرجعية الشاملة ودليل التشغيل الميداني لمنصة المدرسة الرقمية الذكية (LMS Yemen)
 ## The Authoritative Master Handbook, Pedagogical Field Guide & Visual Operations Manual
 

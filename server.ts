@@ -11,6 +11,8 @@ import { registerSocialHubRoutes } from './src/features/social-hub/server/router
 import { registerSubscriptionAndParentRoutes } from './api/_lib/subscriptions_and_parent_router';
 import { registerSchoolAdminRoutes } from './api/_lib/school_admin_router';
 import { registerSuperAdminRoutes } from './api/_lib/super_admin_router';
+import { registerContentProtectionRoutes } from './api/_lib/content_protection_router';
+import { createRateLimiter } from './src/services/contentProtection';
 import {
   resolveAcademicYear,
   resolveYearContext,
@@ -135,6 +137,15 @@ async function startServer() {
     next();
   };
 
+  // Anti-scraping: blunt public content endpoints while remaining open to guests.
+  // O(1) map lookup per request (~µs); ceiling is deliberately high to avoid
+  // false positives behind shared/NAT egress IPs (common in Yemen). Real scraping
+  // protection is enforced at the edge (private R2 + signed URLs + WAF).
+  const contentReadLimiter = createRateLimiter({
+    windowMs: 60_000,
+    max: Number(process.env.CONTENT_RATE_LIMIT_MAX || 1000),
+  });
+
   // API Routes
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok' });
@@ -146,6 +157,7 @@ async function startServer() {
   registerSocialHubRoutes(app);
   registerSchoolAdminRoutes(app, () => supabaseAdmin, authenticateUser);
   registerSuperAdminRoutes(app, () => supabaseAdmin, authenticateUser);
+  registerContentProtectionRoutes(app, () => supabaseAdmin, authenticateUser);
 
   // --- LMS Partner Integration Endpoints ---
   app.get('/api/lms/lessons', async (req, res) => {
@@ -2533,7 +2545,7 @@ async function startServer() {
   });
 
   // ── Course V2 Lightweight Structure API ──
-  app.get("/api/course-v2/:slug/structure", async (req, res) => {
+  app.get("/api/course-v2/:slug/structure", contentReadLimiter, async (req, res) => {
     const { slug } = req.params;
     try {
       // ── Academic-year versioning ──────────────────────────────────────────
@@ -2774,7 +2786,7 @@ async function startServer() {
   });
 
   // ── Course V2 Single Lesson Data API (On-Demand) ──
-  app.get(["/api/course-v2/lessons/:id", "/api/lessons/:id/data"], async (req, res) => {
+  app.get(["/api/course-v2/lessons/:id", "/api/lessons/:id/data"], contentReadLimiter, async (req, res) => {
     const { id } = req.params;
     try {
       const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
@@ -4193,8 +4205,18 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    app.use(express.static(distPath, {
+      maxAge: '1y',
+      immutable: true,
+      setHeaders: (res, filePath) => {
+        const normalized = filePath.replace(/\\/g, '/');
+        if (normalized.endsWith('.html') || normalized.endsWith('sw.js') || normalized.endsWith('manifest.webmanifest')) {
+          res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        }
+      }
+    }));
     app.get('*', (req, res) => {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
