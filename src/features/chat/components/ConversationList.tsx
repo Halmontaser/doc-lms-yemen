@@ -53,10 +53,10 @@ export const ConversationList: React.FC<ConversationListProps> = ({
           type="button"
           onClick={onOpenContactsTab}
           className="p-1.5 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 text-teal-700 dark:text-teal-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1 border border-teal-200 dark:border-teal-800 cursor-pointer"
-          title="محادثة جديدة مع جهة اتصال"
+          title="جهات الاتصال"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">جديدة</span>
+          <span className="hidden sm:inline">جهات الاتصال</span>
         </button>
       </div>
 
@@ -112,7 +112,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                     {otherAvatar ? (
                       <img src={otherAvatar} alt={otherName} className="w-full h-full object-cover" />
                     ) : (
-                      otherName[0] || '?'
+                      otherName[0] || 'م'
                     )}
                   </div>
                   {conv.is_pinned && (

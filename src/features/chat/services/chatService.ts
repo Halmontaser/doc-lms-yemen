@@ -5,10 +5,15 @@ import { DEMO_CONTACTS, DEMO_CONVERSATIONS, DEMO_MESSAGES } from '../constants';
 
 const CHAT_SYNC_CHANNEL = 'lms-chat-sync';
 
-// Local storage keys
+// Base fallback storage keys
 const LS_CONTACTS = 'lms_chat_contacts';
 const LS_CONVERSATIONS = 'lms_chat_conversations';
 const LS_MESSAGES_PREFIX = 'lms_chat_messages_';
+
+// User-scoped isolated local storage keys
+const getConvStorageKey = (userId?: string) => userId ? `lms_chat_conversations_${userId}` : LS_CONVERSATIONS;
+const getMsgStorageKey = (userId?: string, convId?: string) => userId ? `lms_chat_messages_${userId}_${convId || 'default'}` : `${LS_MESSAGES_PREFIX}${convId || 'default'}`;
+const getContactsStorageKey = (userId?: string) => userId ? `lms_chat_contacts_${userId}` : LS_CONTACTS;
 
 const inMemoryCache = new Map<string, any>();
 
@@ -101,19 +106,29 @@ class ChatService {
     try {
       const contacts: ContactItem[] = [];
 
-      // A. Fetch Certified Teachers
+      // A. Fetch Certified Teachers with real profile identities
       const { data: teachers } = await supabase
         .from('teacher_profiles')
-        .select('*')
+        .select(`
+          *,
+          profiles:id (
+            id,
+            full_name,
+            avatar_url,
+            role
+          )
+        `)
         .limit(30);
 
       if (teachers && teachers.length > 0) {
         teachers.forEach((t: any) => {
+          const authenticName = t.profiles?.full_name || t.full_name || (t.slug ? t.slug.replace(/-/g, ' ') : 'أستاذ معتمد');
+          const authenticAvatar = t.profiles?.avatar_url || t.avatar_url;
           contacts.push({
-            id: t.user_id || t.id,
-            full_name: t.full_name || 'معلم معتمد',
+            id: t.id || t.user_id,
+            full_name: authenticName,
             role: 'teacher',
-            avatar_url: t.avatar_url,
+            avatar_url: authenticAvatar,
             specialization: t.specialization || 'التعليم العام',
             whatsapp_number: t.whatsapp_number,
             category: 'teachers',

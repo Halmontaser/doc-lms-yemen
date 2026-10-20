@@ -42,7 +42,7 @@ import { useAuth, GUEST_USER_ID } from '../../context/AuthContext';
 import { StageTier, getGradesForStage, STAGE_TIERS } from '../../utils/curriculumTaxonomy';
 import { CourseFilterModal } from './CourseFilterModal';
 import { supabase } from '../../lib/supabase';
-import { Button, Card, Badge, Modal, WhatsAppIcon } from '../ui';
+import { Button, Card, Badge, Modal } from '../ui';
 import { VerifiedTeacherBadge } from '../TeachersDirectory/VerifiedTeacherBadge';
 import { TeacherVerificationModal } from '../TeachersDirectory/TeacherVerificationModal';
 import { TeacherVerificationApplyModal } from '../TeachersDirectory/TeacherVerificationApplyModal';
@@ -763,68 +763,43 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
               ) : null}
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap">
                 <h1 className="text-2xl md:text-3xl font-black text-white">{profile.full_name}</h1>
-                {profile.is_verified && (
-                  <VerifiedTeacherBadge
-                    teacher={profile}
-                    size="lg"
-                    showText
-                    interactive
-                    onClick={() => setIsVerificationModalOpen(true)}
-                  />
-                )}
-                <span className="bg-amber-500/20 text-amber-300 text-xs font-black px-2.5 py-0.5 rounded-full border border-amber-400/30">
-                  💎 {profile.reputation_points || 250} نقطة
-                </span>
                 {isOwner && (
                   <Badge variant={profile.is_public !== false ? 'ocean' : 'neutral'} dot size="sm">
-                    {profile.is_public !== false ? '🌐 متاح في دليل المعلمين' : '🔒 ملف خاص'}
+                    {profile.is_public !== false ? 'متاح في الدليل' : 'ملف خاص'}
                   </Badge>
                 )}
               </div>
 
-              <p className={`text-sm font-bold ${theme.titleColor}`}>
-                أستاذ مادة {profile.specialization} • خبير الأتمتة الوزارية
+              <p className="text-sm font-bold text-teal-200">
+                أستاذ مادة {profile.specialization} • {STAGE_TIERS[profile.stage_tier || 'secondary']?.title || 'المرحلة الثانوية'}
               </p>
 
-              {/* Stage Tier and Grades */}
-              <div className="flex items-center justify-center md:justify-start gap-1.5 flex-wrap pt-0.5">
-                {profile.stage_tier && (
-                  <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${theme.badgeColor} border`}>
-                    {STAGE_TIERS[profile.stage_tier]?.title || 'المرحلة الثانوية'}
-                  </span>
-                )}
-                {profile.grades_taught && profile.grades_taught.length > 0 && (
-                  <span className="text-xs font-medium text-slate-300 bg-white/10 px-2.5 py-0.5 rounded-full border border-white/10">
-                    الصفوف: {profile.grades_taught.join('، ')}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center justify-center md:justify-start gap-4 text-xs text-slate-300 flex-wrap pt-1">
-                <span className="flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-sky-400" />
-                  {profile.governorate}
+              {/* Clean Metadata & Key Metrics (SVG Icons Only, No Emojis) */}
+              <div className="flex items-center justify-center md:justify-start gap-4 text-xs text-slate-200 flex-wrap pt-1">
+                <span className="flex items-center gap-1.5 font-medium">
+                  <MapPin className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                  <span>{profile.governorate || 'اليمن'}</span>
                 </span>
-                <span className="flex items-center gap-1">
-                  <School className="w-3.5 h-3.5 text-indigo-400" />
-                  {profile.school_name || 'مدارس الجمهورية اليمنية'}
+                <span className="flex items-center gap-1.5 font-medium">
+                  <School className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                  <span>{profile.school_name || 'مدارس الجمهورية اليمنية'}</span>
                 </span>
-                <span className="flex items-center gap-1 text-amber-300 font-bold">
-                  <Star className="w-3.5 h-3.5 fill-current" />
-                  {profile.rating || 5.0} ({reviews.length} تقييم)
+                <span className="flex items-center gap-1.5 font-bold text-amber-300">
+                  <Star className="w-3.5 h-3.5 fill-current text-amber-400 shrink-0" />
+                  <span>{profile.rating || 5.0} ({reviews.length} تقييم)</span>
                 </span>
-                <span className="flex items-center gap-1 text-emerald-300 font-bold">
-                  <Users className="w-3.5 h-3.5 text-emerald-400" />
-                  {profile.followers_count || 0} طالب يتابع المعلم
+                <span className="flex items-center gap-1.5 font-bold text-emerald-300">
+                  <Users className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span>{profile.followers_count || 0} متابع</span>
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Action CTAs */}
+          {/* Action CTAs: Concise Action Verbs & Accessible Touch Targets */}
           <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full md:w-auto shrink-0">
             {isOwner ? (
               <>
@@ -832,50 +807,42 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsVerificationModalOpen(true)}
-                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-md bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white flex items-center justify-center gap-1.5 active:scale-95"
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-md bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
                   >
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-200" />
-                    <span>وثيقة الاعتماد الوزاري 🇾🇪</span>
+                    <ShieldCheck className="w-4 h-4 text-emerald-200" />
+                    <span>الاعتماد الوزاري</span>
                   </button>
                 ) : profile.verification_status === 'pending' ? (
-                  <div className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black shadow-md bg-amber-500/20 border border-amber-500/40 text-amber-200 flex items-center justify-center gap-1.5 cursor-default">
-                    <ShieldCheck className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
-                    <span>طلب التوثيق قيد المراجعة ⏳</span>
+                  <div className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black shadow-md bg-amber-500/20 border border-amber-500/40 text-amber-200 flex items-center justify-center gap-1.5 cursor-default min-h-[44px]">
+                    <ShieldCheck className="w-4 h-4 text-amber-400 animate-pulse" />
+                    <span>قيد المراجعة</span>
                   </div>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setIsApplyVerificationOpen(true)}
-                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-md bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white flex items-center justify-center gap-1.5 active:scale-95"
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-md bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
                   >
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-200" />
-                    <span>طلب توثيق الحساب 🛡️</span>
+                    <ShieldCheck className="w-4 h-4 text-emerald-200" />
+                    <span>طلب الاعتماد</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => setIsStoreManagerOpen(true)}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-md bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 flex items-center justify-center gap-1.5 active:scale-95"
-                  title="إدارة متجر الحصص التفاعلية، الطلبات الواردة، وجدول المواعيد"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-md bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
+                  title="إدارة الحصص والحجوزات"
                 >
-                  <Calendar className="w-3.5 h-3.5 text-slate-950" />
-                  <span>متجر الحصص والحجوزات 🛒</span>
+                  <Calendar className="w-4 h-4 text-slate-950" />
+                  <span>إدارة الحصص</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleOpenEditPromo}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-md bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white flex items-center justify-center gap-1.5 active:scale-95"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-md bg-gradient-to-r from-teal-700 to-teal-800 hover:from-teal-600 hover:to-teal-700 text-white flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
                 >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span>تعديل الملف الترويجي ✏️</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsFilterModalOpen(true)}
-                  className="w-full sm:w-auto px-4 py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-md shadow-sky-600/20 active:scale-95"
-                >
-                  <Filter className="w-3.5 h-3.5" />
-                  <span>تعديل المقررات والتخصص ⚙️</span>
+                  <Edit3 className="w-4 h-4" />
+                  <span>تعديل الملف</span>
                 </button>
               </>
             ) : (
@@ -894,32 +861,12 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                     setSelectedOfferingForBooking(null);
                     setIsBookingModalOpen(true);
                   }}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-md bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 flex items-center justify-center gap-1.5 active:scale-95"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-md bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
                   title="حجز جلسة استذكار فردية أو جماعية مع المعلم"
                 >
-                  <Calendar className="w-3.5 h-3.5 text-slate-950" />
-                  <span>احجز حصة تفاعلية 📅</span>
+                  <Calendar className="w-4 h-4 text-slate-950" />
+                  <span>حجز حصة</span>
                 </button>
-
-                <Button
-                  variant={isFollowing ? 'secondary' : 'primary'}
-                  size="md"
-                  isLoading={isFollowLoading}
-                  onClick={handleToggleFollow}
-                  className="w-full sm:w-auto font-black shadow-md min-h-[44px]"
-                >
-                  {isFollowing ? (
-                    <>
-                      <UserCheck className="w-4 h-4 ml-1.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
-                      <span>✓ تتابع المعلم</span>
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus className="w-4 h-4 ml-1.5 shrink-0" />
-                      <span>متابعة المعلم</span>
-                    </>
-                  )}
-                </Button>
 
                 <Button
                   variant="primary"
@@ -934,17 +881,27 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                   className="w-full sm:w-auto font-black bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white min-h-[44px] shadow-sm shadow-teal-600/30"
                   leftIcon={<MessageSquare className="w-4 h-4 text-white shrink-0" />}
                 >
-                  محادثة فورية
+                  محادثة
                 </Button>
 
                 <Button
-                  variant="outline"
+                  variant={isFollowing ? 'secondary' : 'primary'}
                   size="md"
-                  onClick={handleWhatsAppContact}
-                  className="w-full sm:w-auto font-black border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 min-h-[44px]"
-                  leftIcon={<WhatsAppIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />}
+                  isLoading={isFollowLoading}
+                  onClick={handleToggleFollow}
+                  className="w-full sm:w-auto font-black shadow-md min-h-[44px]"
                 >
-                  تواصل عبر واتساب
+                  {isFollowing ? (
+                    <>
+                      <UserCheck className="w-4 h-4 ml-1.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
+                      <span>مُتابع</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserPlus className="w-4 h-4 ml-1.5 shrink-0" />
+                      <span>متابعة</span>
+                    </>
+                  )}
                 </Button>
               </>
             )}
@@ -952,7 +909,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
             <button
               type="button"
               onClick={handleCopyProfile}
-              className="w-full sm:w-auto p-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition-colors cursor-pointer flex items-center justify-center min-h-[40px] min-w-[40px]"
+              className="w-full sm:w-auto p-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition-colors cursor-pointer flex items-center justify-center min-h-[44px] min-w-[44px]"
               title="مشاركة رابط الملف"
             >
               {copiedLink ? <Check className="w-4 h-4 text-emerald-400" /> : <Share2 className="w-4 h-4" />}
@@ -963,9 +920,9 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
 
       {/* Subject Context Banner (when navigating from directory with a specific subject) */}
       {urlSubject && (
-        <div className="bg-sky-500/10 border border-sky-500/30 rounded-2xl p-4 flex items-center justify-between gap-3 text-xs shadow-sm">
-          <div className="flex items-center gap-2.5 text-sky-300 font-bold">
-            <div className="w-8 h-8 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
+        <div className="bg-teal-500/10 border border-teal-500/30 rounded-2xl p-4 flex items-center justify-between gap-3 text-xs shadow-sm">
+          <div className="flex items-center gap-2.5 text-teal-300 font-bold">
+            <div className="w-8 h-8 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center shrink-0">
               <Sparkles className="w-4 h-4" />
             </div>
             <span>
@@ -979,67 +936,25 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
               next.delete('subject');
               setSearchParams(next, { replace: true });
             }}
-            className="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 font-bold text-xs transition-colors cursor-pointer shrink-0"
+            className="px-3 py-1.5 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 text-teal-200 font-bold text-xs transition-colors cursor-pointer shrink-0"
           >
             عرض جميع المواد
           </button>
         </div>
       )}
 
-      {/* Sleek Stage & Specialization Config (Teacher Dashboard & Owner Mode) */}
-      {isOwner && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400">
-              <Filter className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h4 className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">إعدادات المرحلة والتخصص المسند</h4>
-                <span className="text-[10px] bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20 px-2 py-0.5 rounded-full font-bold">
-                  {STAGE_TIERS[profile.stage_tier || 'secondary']?.title} • {profile.specialization}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium mt-0.5">
-                تعديل المرحلة التعليمية ومادة التخصص لمزامنتها مع ملفك ومقرراتك في اللوحة.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {saveSuccessMsg && (
-              <span className="text-emerald-500 dark:text-emerald-400 text-xs font-bold animate-pulse">{saveSuccessMsg}</span>
-            )}
-            <button
-              onClick={handleOpenEditPromo}
-              className="px-3.5 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-black transition-all shadow-md shadow-purple-600/30 flex items-center gap-1.5 cursor-pointer active:scale-95"
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>تعديل الملف الترويجي ✏️</span>
-            </button>
-            <button
-              onClick={() => setIsFilterModalOpen(true)}
-              className="px-3.5 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-sky-600/20 flex items-center gap-1.5 cursor-pointer active:scale-95"
-            >
-              <Filter className="w-3.5 h-3.5" />
-              <span>تعديل المرحلة والتخصص ⚙️</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Tabs */}
+      {/* Action-Oriented Fluent Tabs */}
       <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 text-xs font-bold overflow-x-auto scrollbar-none">
         <button
           onClick={() => setActiveTab('about')}
           className={`min-h-[44px] px-4 py-2 rounded-xl transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
             activeTab === 'about'
-              ? 'bg-sky-600 text-white shadow-sm shadow-sky-600/30 font-black'
+              ? 'bg-teal-600 text-white shadow-sm shadow-teal-600/30 font-black'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
           <Sparkles className="w-3.5 h-3.5" />
-          <span>عن المعلم</span>
+          <span>نبذة</span>
         </button>
 
         <button
@@ -1051,52 +966,55 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
           }`}
         >
           <Calendar className={`w-3.5 h-3.5 ${activeTab === 'store' ? 'text-slate-950' : 'text-amber-500 dark:text-amber-400'}`} />
-          <span>متجر الحصص والحجز 📅</span>
+          <span>الحصص</span>
         </button>
 
         <button
           onClick={() => setActiveTab('quizzes')}
           className={`min-h-[44px] px-4 py-2 rounded-xl transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
             activeTab === 'quizzes'
-              ? 'bg-sky-600 text-white shadow-sm shadow-sky-600/30 font-black'
+              ? 'bg-teal-600 text-white shadow-sm shadow-teal-600/30 font-black'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          <span>الاختبارات الوزارية ({filteredQuizzes.length})</span>
+          <FileCheck className="w-3.5 h-3.5" />
+          <span>الاختبارات</span>
         </button>
 
         <button
           onClick={() => setActiveTab('sessions')}
           className={`min-h-[44px] px-4 py-2 rounded-xl transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
             activeTab === 'sessions'
-              ? 'bg-sky-600 text-white shadow-sm shadow-sky-600/30 font-black'
+              ? 'bg-teal-600 text-white shadow-sm shadow-teal-600/30 font-black'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          <span>الحصص التفاعلية ({filteredSessions.length})</span>
+          <Radio className="w-3.5 h-3.5" />
+          <span>الجلسات</span>
         </button>
 
         <button
           onClick={() => setActiveTab('resources')}
           className={`min-h-[44px] px-4 py-2 rounded-xl transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
             activeTab === 'resources'
-              ? 'bg-sky-600 text-white shadow-sm shadow-sky-600/30 font-black'
+              ? 'bg-teal-600 text-white shadow-sm shadow-teal-600/30 font-black'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
           <FileText className="w-3.5 h-3.5" />
-          <span>الموارد والملخصات ({resources.length})</span>
+          <span>الموارد</span>
         </button>
 
         <button
           onClick={() => setActiveTab('reviews')}
           className={`min-h-[44px] px-4 py-2 rounded-xl transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
             activeTab === 'reviews'
-              ? 'bg-sky-600 text-white shadow-sm shadow-sky-600/30 font-black'
+              ? 'bg-teal-600 text-white shadow-sm shadow-teal-600/30 font-black'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          <span>التقييمات والآراء ({reviews.length})</span>
+          <Star className="w-3.5 h-3.5" />
+          <span>التقييمات</span>
         </button>
       </div>
 
@@ -1304,10 +1222,11 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleShareResource(res)}
-                      className="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer border border-emerald-200 dark:border-emerald-800"
+                      className="px-2.5 py-1 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/60 text-teal-700 dark:text-teal-300 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer border border-teal-200 dark:border-teal-800"
+                      title="مشاركة المورد"
                     >
-                      <WhatsAppIcon className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                      <span>واتساب</span>
+                      <Share2 className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
+                      <span>مشاركة</span>
                     </button>
                     <button
                       onClick={() => {
