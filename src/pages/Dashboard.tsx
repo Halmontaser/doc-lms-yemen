@@ -39,7 +39,11 @@ import {
   FileText,
   Library,
   Crown,
-  UserPlus
+  UserPlus,
+  Calendar,
+  ShoppingBag,
+  Timer,
+  MessagesSquare
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation, Routes, Route, Navigate, useParams } from 'react-router-dom';
@@ -80,6 +84,8 @@ const TeacherDashboard = lazy(() => import('../components/TeacherDashboard').the
 const SchoolAdminDashboard = lazy(() => import('../components/SchoolAdmin/SchoolAdminDashboard').then(m => ({ default: m.SchoolAdminDashboard })));
 const SuperAdminDashboard = lazy(() => import('../components/SuperAdmin/SuperAdminDashboard').then(m => ({ default: m.SuperAdminDashboard })));
 const TeachersList = lazy(() => import('../components/TeachersDirectory/TeachersList').then(m => ({ default: m.TeachersList })));
+const MyBookingsView = lazy(() => import('../components/TeachersDirectory/MyBookingsView').then(m => ({ default: m.MyBookingsView })));
+const ChatLayout = lazy(() => import('../features/chat').then(m => ({ default: m.ChatLayout })));
 import { GuestLockModal } from '../components/Subscription/GuestLockModal';
 import { GuestLockedFeatureTeaser } from '../components/Subscription/GuestLockedFeatureTeaser';
 
@@ -194,6 +200,8 @@ export const Dashboard: React.FC = () => {
     if (path.startsWith('/simulators')) return 'simulators';
     if (path.startsWith('/teacher-dashboard')) return 'teacher-dashboard';
     if (path.startsWith('/teachers')) return 'teachers';
+    if (path.startsWith('/my-bookings')) return 'my-bookings';
+    if (path.startsWith('/parent-bookings') || path.startsWith('/bookings')) return 'bookings';
     return isSuperAdmin ? 'super-admin' : activeRole === 'school_admin' ? 'school-admin' : activeRole === 'teacher' ? 'teacher-dashboard' : isParentOrAdmin ? 'dashboard' : 'courses-v2';
   };
 
@@ -205,10 +213,19 @@ export const Dashboard: React.FC = () => {
   // Feature Flags
   const { isEnabled: isStudyPartyEnabled } = useFeature('study-party');
   const { isEnabled: isSocialHubEnabled } = useFeature('social-hub');
+  const { isEnabled: isChatEnabled } = useFeature('chat');
 
-  // Immersive mode for courses (when course viewer is active) and deeptutor
+  // Immersive mode for courses (when course viewer is active), deeptutor, quiz studio, lesson plans, or exam mode
   const pathParts = location.pathname.split('/').filter(Boolean);
   const isLearningMode = ((activeTab === 'courses' || activeTab === 'my-courses' || activeTab === 'courses-v2') && pathParts.length > 1) || activeTab === 'deeptutor';
+  const isStudioOrExamMode =
+    location.search.includes('tab=quiz-studio') ||
+    location.search.includes('tab=lesson-plans') ||
+    location.search.includes('tab=preparation') ||
+    location.search.includes('tab=exams') ||
+    location.pathname.includes('/exam') ||
+    location.pathname.includes('/quiz');
+  const shouldHideBottomNav = isLearningMode || isStudioOrExamMode;
 
   const [dashboardStats, setDashboardStats] = useState({ courses: 0, members: 0, progress: 0, enrolledCourses: 0, completedLessons: 0 });
   const [recentCourses, setRecentCourses] = useState<any[]>([]);
@@ -457,10 +474,16 @@ export const Dashboard: React.FC = () => {
                 onClick={() => navigate('/settings?tab=progress')}
               />
               <SidebarItem 
-                icon={Bell} 
-                label="الملاحظات والتواصل" 
-                active={activeTab === 'communication'} 
-                onClick={() => navigate('/settings?tab=communication')}
+                icon={MessagesSquare} 
+                label="الملاحظات والمحادثات" 
+                active={activeTab === 'chat' || activeTab === 'communication'} 
+                onClick={() => handleTabChange('chat')}
+              />
+              <SidebarItem 
+                icon={Calendar} 
+                label="مواعيد وحجوزات الأبناء" 
+                active={activeTab === 'bookings'} 
+                onClick={() => handleTabChange('bookings')}
               />
               <SidebarItem 
                 icon={Layers} 
@@ -517,10 +540,27 @@ export const Dashboard: React.FC = () => {
                 active={activeTab === 'teachers'} 
                 onClick={() => handleTabChange('teachers')} 
               />
+              <SidebarItem 
+                icon={Calendar} 
+                label="حجوزاتي ومواعيدي" 
+                active={activeTab === 'my-bookings'} 
+                lockBadge={isGuest ? '🔒' : undefined}
+                onClick={() => {
+                  if (isGuest) {
+                    setGuestLockModal({
+                      isOpen: true,
+                      title: 'مواعيد الحصص الخصوصية متاحة للطلاب المسجلين',
+                      description: 'سجّل حسابك المجاني في ثوانٍ لحجز ومتابعة مواعيد جلسات الاستذكار الفردية والجماعية مع نخبة المعلمين.'
+                    });
+                    return;
+                  }
+                  handleTabChange('my-bookings');
+                }}
+              />
               {isStudyPartyEnabled && (
                 <SidebarItem 
                   icon={Users} 
-                  label="جلسة المذاكرة والتحدي" 
+                  label="غرف المذاكرة والتركيز" 
                   active={activeTab === 'study-party'} 
                   badgeText={isGuest ? 'مشاهدة 👁️' : undefined}
                   onClick={() => handleTabChange('study-party')}
@@ -529,10 +569,29 @@ export const Dashboard: React.FC = () => {
               {isSocialHubEnabled && (
                 <SidebarItem 
                   icon={MessageSquare} 
-                  label="عالم الأصدقاء" 
+                  label="ملتقى الطلاب" 
                   active={activeTab === 'social'} 
                   badgeText={isGuest ? 'مشاهدة 👁️' : undefined}
                   onClick={() => handleTabChange('social')}
+                />
+              )}
+              {isChatEnabled && (
+                <SidebarItem 
+                  icon={MessagesSquare} 
+                  label="المحادثات والتواصل" 
+                  active={activeTab === 'chat'} 
+                  lockBadge={isGuest ? '🔒' : undefined}
+                  onClick={() => {
+                    if (isGuest) {
+                      setGuestLockModal({
+                        isOpen: true,
+                        title: 'المحادثات والتواصل متاح للطلاب المسجلين',
+                        description: 'سجل حسابك المجاني للتواصل المباشر مع المعلمين المعتمدين وزملائك في الشعبة الدراسية.'
+                      });
+                      return;
+                    }
+                    handleTabChange('chat');
+                  }}
                 />
               )}
               <SidebarItem 
@@ -583,6 +642,15 @@ export const Dashboard: React.FC = () => {
                 }}
               />
               <SidebarItem 
+                icon={ShoppingBag} 
+                label="التدريس الخصوصي والحجوزات" 
+                active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=tutoring') || location.search.includes('tab=bookings') || location.search.includes('tab=store'))} 
+                onClick={() => {
+                  navigate('/teacher-dashboard?tab=tutoring');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
                 icon={Sparkles} 
                 label="استوديو الاختبارات" 
                 active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=quiz-studio') || location.search.includes('tab=exams'))} 
@@ -618,6 +686,14 @@ export const Dashboard: React.FC = () => {
                   setIsMobileMenuOpen(false);
                 }}
               />
+              {isChatEnabled && (
+                <SidebarItem 
+                  icon={MessagesSquare} 
+                  label="الرسائل والمحادثات" 
+                  active={activeTab === 'chat'} 
+                  onClick={() => handleTabChange('chat')}
+                />
+              )}
             </>
           ) : (
             <>
@@ -648,7 +724,7 @@ export const Dashboard: React.FC = () => {
               {isStudyPartyEnabled && (
                 <SidebarItem 
                   icon={Users} 
-                  label="جلسة المذاكرة والتحدي" 
+                  label="غرف المذاكرة والتركيز" 
                   active={activeTab === 'study-party'} 
                   onClick={() => handleTabChange('study-party')}
                 />
@@ -656,9 +732,17 @@ export const Dashboard: React.FC = () => {
               {isSocialHubEnabled && (
                 <SidebarItem 
                   icon={MessageSquare} 
-                  label="عالم الأصدقاء" 
+                  label="ملتقى الطلاب" 
                   active={activeTab === 'social'} 
                   onClick={() => handleTabChange('social')}
+                />
+              )}
+              {isChatEnabled && (
+                <SidebarItem 
+                  icon={MessagesSquare} 
+                  label="المحادثات والتواصل" 
+                  active={activeTab === 'chat'} 
+                  onClick={() => handleTabChange('chat')}
                 />
               )}
               {isSuperAdmin && (
@@ -783,10 +867,11 @@ export const Dashboard: React.FC = () => {
                activeTab === 'dashboard' ? `مرحباً بك، ${getGreetingFirstName(profile?.full_name)}!` : 
                activeTab === 'courses-v2' ? 'المدرسة الرقمية الذكية' :
                activeTab === 'courses' ? 'المناهج الدراسية' :
-               activeTab === 'deeptutor' ? 'المعلم الذكي DeepTutor' :
+               activeTab === 'deeptutor' ? 'المعلم الذكي AI' :
                activeTab === 'members' ? 'أعضاء المدرسة' :
                activeTab === 'progress' ? 'التقدم الدراسي' :
-               activeTab === 'study-party' ? 'جلسة المذاكرة والتحدي المشترك' :
+               activeTab === 'study-party' ? 'غرف المذاكرة والتركيز' :
+               activeTab === 'social' ? 'ملتقى الطلاب' :
                activeTab === 'teacher-dashboard' ? 'بوابة المعلم الذكية 🎓' :
                activeTab === 'teachers' ? 'دليل المعلمين المتميزين 🇾🇪' :
                activeTab === 'schools' ? 'إدارة المدارس' : 'لوحة التحكم'}
@@ -1099,7 +1184,7 @@ export const Dashboard: React.FC = () => {
       )}
 
       <div className={cn(
-          isLearningMode ? "w-full h-full p-0 m-0" : "max-w-7xl mx-auto relative p-4 pb-24 md:p-8 space-y-6 md:space-y-8"
+          isLearningMode ? "w-full h-full p-0 m-0" : "max-w-7xl mx-auto relative p-4 pb-28 md:p-8 space-y-6 md:space-y-8"
         )}>
           {activeTenant?.status === 'pending' && (
             <div className="absolute inset-x-4 md:inset-x-8 top-4 md:top-8 bottom-0 bg-slate-50/80 backdrop-blur-[2px] z-[5] rounded-3xl flex items-center justify-center p-6 text-center">
@@ -1246,6 +1331,9 @@ export const Dashboard: React.FC = () => {
               <Route path="/courses/*" element={<CourseList />} />
               <Route path="/courses-v2/*" element={<CourseListV2 />} />
               <Route path="/teachers" element={<TeachersList />} />
+              <Route path="/my-bookings" element={isGuest ? <GuestLockedFeatureTeaser feature="bookings" /> : <MyBookingsView />} />
+              <Route path="/parent-bookings" element={<MyBookingsView isParentView={true} />} />
+              <Route path="/bookings" element={<MyBookingsView isParentView={activeRole === 'parent'} />} />
               <Route path="/deeptutor/*" element={isGuest ? <GuestLockedFeatureTeaser feature="deeptutor" /> : <DeepTutorPage />} />
               <Route path="/my-courses/*" element={<CourseList onlyEnrolled />} />
               <Route path="/simulators" element={<SimulatorLab />} />
@@ -1259,6 +1347,9 @@ export const Dashboard: React.FC = () => {
               <Route path="/system-users" element={<GlobalUserManagement />} />
               <Route path="/social" element={<FeatureGuard feature="social-hub"><SocialHub /></FeatureGuard>} />
               <Route path="/study-party" element={<FeatureGuard feature="study-party"><StudyParty /></FeatureGuard>} />
+              <Route path="/chat/*" element={<FeatureGuard feature="chat">{isGuest ? <GuestLockedFeatureTeaser feature="chat" /> : <ChatLayout />}</FeatureGuard>} />
+              <Route path="/messages/*" element={<Navigate to="/chat" replace />} />
+              <Route path="/contacts/*" element={<Navigate to="/chat?tab=contacts" replace />} />
               <Route path="/demo" element={<LearningContentDemo />} />
               <Route path="/settings" element={isGuest ? <GuestLockedFeatureTeaser feature="settings" /> : <Settings />} />
               <Route path="/teacher-dashboard/*" element={<TeacherDashboard />} />

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   Gift, 
   Sparkles, 
@@ -8,7 +9,8 @@ import {
   Check, 
   Plus, 
   X, 
-  Trash2 
+  Trash2,
+  MessageSquare
 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { FriendshipRecord } from '../types';
@@ -47,6 +49,7 @@ export const SocialFriendsTab: React.FC<SocialFriendsTabProps> = ({
   onDeclineRequest,
   onRemoveFriend
 }) => {
+  const navigate = useNavigate();
   return (
     <div className="space-y-6">
       {/* Points & Gifting Economy Banner */}
@@ -248,14 +251,25 @@ export const SocialFriendsTab: React.FC<SocialFriendsTabProps> = ({
                     {getBadge(friendName)}
                   </p>
                   
-                  {/* P2P Points Gifting quick trigger */}
-                  <button 
-                    onClick={onOpenGiftModal}
-                    className="w-full mt-3.5 py-1.5 px-3 rounded-xl bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm active:scale-95 cursor-pointer"
-                  >
-                    <Gift className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                    <span>إهداء نقاط 💎</span>
-                  </button>
+                  {/* Chat and P2P Points Gifting triggers */}
+                  <div className="flex items-center gap-1.5 w-full mt-3.5">
+                    <button 
+                      onClick={() => navigate(`/chat?user=${f.profiles?.id || f.friend_id || f.user_id}`)}
+                      className="flex-1 py-1.5 px-2 rounded-xl bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-900/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 text-xs font-bold transition-all flex items-center justify-center gap-1 shadow-xs active:scale-95 cursor-pointer"
+                      title="محادثة فورية"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                      <span>محادثة</span>
+                    </button>
+                    <button 
+                      onClick={onOpenGiftModal}
+                      className="flex-1 py-1.5 px-2 rounded-xl bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 text-xs font-bold transition-all flex items-center justify-center gap-1 shadow-xs active:scale-95 cursor-pointer"
+                      title="إهداء نقاط"
+                    >
+                      <Gift className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+                      <span>إهداء 💎</span>
+                    </button>
+                  </div>
                 </div>
               );
             })}

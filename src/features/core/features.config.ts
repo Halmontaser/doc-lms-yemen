@@ -14,13 +14,27 @@ export const FEATURES_CONFIG: Record<FeatureId, FeatureConfigItem> = {
     defaultEnabled: true,
     envVar: 'VITE_FEATURE_STUDY_PARTY',
     name: 'Study Party & Live Rooms',
-    nameAr: 'سهرة المذاكرة الجماعية وغرف الفيديو'
+    nameAr: 'غرف المذاكرة والتركيز الجماعية'
   },
   'social-hub': {
     id: 'social-hub',
     defaultEnabled: true,
     envVar: 'VITE_FEATURE_SOCIAL_HUB',
     name: 'Social Hub & Community',
-    nameAr: 'عالم الأصدقاء والمركز الاجتماعي'
+    nameAr: 'ملتقى الطلاب والمجتمع التعليمي'
+  },
+  'chat': {
+    id: 'chat',
+    defaultEnabled: true,
+    envVar: 'VITE_FEATURE_CHAT',
+    name: 'Chat & Contacts',
+    nameAr: 'المحادثات ودليل جهات الاتصال'
+  },
+  'contacts': {
+    id: 'contacts',
+    defaultEnabled: true,
+    envVar: 'VITE_FEATURE_CONTACTS',
+    name: 'Contacts Directory',
+    nameAr: 'دليل جهات الاتصال والتواصل'
   }
 };

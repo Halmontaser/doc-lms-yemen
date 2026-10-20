@@ -10,7 +10,8 @@ import {
   BookOpen, 
   Sparkles, 
   CheckCircle2, 
-  ArrowRight 
+  ArrowRight,
+  MessagesSquare 
 } from 'lucide-react';
 
 interface FeatureTeaserConfig {
@@ -73,6 +74,19 @@ const FEATURE_CONFIGS: Record<string, FeatureTeaserConfig> = {
       'إدارة أجهزة تسجيل الدخول والتنبيهات',
       'ربط حساب ولي الأمر لمتابعة النتائج',
       'حفظ المظهر والتفضيلات التعليمية'
+    ]
+  },
+  chat: {
+    title: 'المحادثات المباشرة ودليل جهات الاتصال',
+    badge: 'تواصل تعليمي مباشر وآمن',
+    description: 'تواصل فورياً مع المعلمين المعتمدين، زملائك في الصف، والإدارة الأكاديمية لمناقشة الدروس ونماذج الأتمتة الوزارية.',
+    icon: MessagesSquare,
+    accentColor: 'from-teal-500 to-emerald-600',
+    benefits: [
+      'محادثات فورية آمنة مع معلمي المناهج المعتمدين',
+      'دليل موحد لجهات الاتصال والزملاء وأولياء الأمور',
+      'تكامل مباشر وسريع مع واتساب بضغطة زر واحدة',
+      'مشاركة الأنشطة ونماذج الاختبارات داخل المحادثة'
     ]
   }
 };

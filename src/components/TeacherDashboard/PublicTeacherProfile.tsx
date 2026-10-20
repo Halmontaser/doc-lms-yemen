@@ -29,11 +29,15 @@ import {
   Trash2,
   AlertCircle,
   UserPlus,
-  UserCheck
+  UserCheck,
+  GraduationCap,
+  Zap,
+  Radio,
+  FileCheck
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { TeacherProfile, TeacherQuiz, TeacherSession, TeacherReview, teacherService } from '../../services/teacherService';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useAuth, GUEST_USER_ID } from '../../context/AuthContext';
 import { StageTier, getGradesForStage, STAGE_TIERS } from '../../utils/curriculumTaxonomy';
 import { CourseFilterModal } from './CourseFilterModal';
@@ -80,7 +84,77 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
   const [searchParams, setSearchParams] = useSearchParams();
   const urlSubject = searchParams.get('subject') || '';
 
-  const [profile, setProfile] = useState<TeacherProfile | null>(initialProfile || null);
+  const location = useLocation();
+  const routerStateTeacher = (location.state as any)?.teacher as TeacherProfile | undefined;
+
+  const [profile, setProfile] = useState<TeacherProfile | null>(initialProfile || routerStateTeacher || null);
+
+  // Dynamic Subject-Aware Theme Gradient & Accent
+  const theme = useMemo(() => {
+    const spec = (profile?.specialization || '').toLowerCase();
+    if (spec.includes('رياضيات') || spec.includes('math')) {
+      return {
+        gradient: 'from-blue-950 via-indigo-950 to-slate-950 border-blue-500/30',
+        glow: 'bg-blue-500/15',
+        avatarGrad: 'from-blue-600 via-indigo-600 to-sky-600',
+        badgeColor: 'text-blue-300 bg-blue-500/20 border-blue-400/30',
+        titleColor: 'text-blue-200'
+      };
+    }
+    if (spec.includes('كيمياء') || spec.includes('chem')) {
+      return {
+        gradient: 'from-teal-950 via-emerald-950 to-slate-950 border-teal-500/30',
+        glow: 'bg-teal-500/15',
+        avatarGrad: 'from-teal-600 via-emerald-600 to-cyan-600',
+        badgeColor: 'text-teal-300 bg-teal-500/20 border-teal-400/30',
+        titleColor: 'text-teal-200'
+      };
+    }
+    if (spec.includes('عربي') || spec.includes('لغة عربية') || spec.includes('نحو')) {
+      return {
+        gradient: 'from-amber-950 via-orange-950 to-slate-950 border-amber-500/30',
+        glow: 'bg-amber-500/15',
+        avatarGrad: 'from-amber-600 via-orange-600 to-yellow-600',
+        badgeColor: 'text-amber-300 bg-amber-500/20 border-amber-400/30',
+        titleColor: 'text-amber-200'
+      };
+    }
+    if (spec.includes('إنجليزي') || spec.includes('english')) {
+      return {
+        gradient: 'from-purple-950 via-indigo-950 to-slate-950 border-purple-500/30',
+        glow: 'bg-purple-500/15',
+        avatarGrad: 'from-purple-600 via-violet-600 to-indigo-600',
+        badgeColor: 'text-purple-300 bg-purple-500/20 border-purple-400/30',
+        titleColor: 'text-purple-200'
+      };
+    }
+    if (spec.includes('أحياء') || spec.includes('احياء') || spec.includes('علوم')) {
+      return {
+        gradient: 'from-emerald-950 via-teal-950 to-slate-950 border-emerald-500/30',
+        glow: 'bg-emerald-500/15',
+        avatarGrad: 'from-emerald-600 via-green-600 to-teal-600',
+        badgeColor: 'text-emerald-300 bg-emerald-500/20 border-emerald-400/30',
+        titleColor: 'text-emerald-200'
+      };
+    }
+    if (spec.includes('إسلامية') || spec.includes('قرآن')) {
+      return {
+        gradient: 'from-emerald-950 via-slate-900 to-teal-950 border-emerald-500/30',
+        glow: 'bg-emerald-500/15',
+        avatarGrad: 'from-emerald-600 via-teal-600 to-sky-600',
+        badgeColor: 'text-emerald-300 bg-emerald-500/20 border-emerald-400/30',
+        titleColor: 'text-emerald-200'
+      };
+    }
+    // Default (Physics / General)
+    return {
+      gradient: 'from-cyan-950 via-blue-950 to-slate-950 border-cyan-500/30',
+      glow: 'bg-cyan-500/15',
+      avatarGrad: 'from-cyan-600 via-sky-600 to-blue-600',
+      badgeColor: 'text-cyan-300 bg-cyan-500/20 border-cyan-400/30',
+      titleColor: 'text-cyan-200'
+    };
+  }, [profile?.specialization]);
 
   // Authenticate owner: preview mode or logged-in teacher matches profile identity
   const isOwner = useMemo(() => {
@@ -109,15 +183,15 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
     return matched.length > 0 ? matched : sessions;
   }, [sessions, urlSubject]);
   const [reviews, setReviews] = useState<TeacherReview[]>([]);
-  const [loading, setLoading] = useState(!initialProfile);
+  const [loading, setLoading] = useState(!initialProfile && !routerStateTeacher);
   const [isFollowing, setIsFollowing] = useState(false);
   const [isFollowLoading, setIsFollowLoading] = useState(false);
   const [isGuestAuthModalOpen, setIsGuestAuthModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' | 'warning' } | null>(null);
 
-  const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
+  const showToast = (message: string, type: 'success' | 'error' | 'info' | 'warning' = 'success') => {
     setToast({ message, type });
     setTimeout(() => {
       setToast(prev => (prev?.message === message ? null : prev));
@@ -235,6 +309,9 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
   const [promoSchoolName, setPromoSchoolName] = useState(initialProfile?.school_name || '');
   const [promoGovernorate, setPromoGovernorate] = useState(initialProfile?.governorate || 'صنعاء');
   const [promoBio, setPromoBio] = useState(initialProfile?.bio || '');
+  const [promoHourlyRateYer, setPromoHourlyRateYer] = useState<number>(initialProfile?.hourly_rate_yer || 4000);
+  const [promoIntroVideoUrl, setPromoIntroVideoUrl] = useState(initialProfile?.intro_video_url || '');
+  const [promoYearsExperience, setPromoYearsExperience] = useState<number>(initialProfile?.years_of_experience || 5);
   const [promoIsPublic, setPromoIsPublic] = useState(initialProfile?.is_public ?? true);
   const [savingPromo, setSavingPromo] = useState(false);
 
@@ -248,6 +325,9 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
     setPromoSchoolName(profile.school_name || '');
     setPromoGovernorate(profile.governorate || 'صنعاء');
     setPromoBio(profile.bio || '');
+    setPromoHourlyRateYer(profile.hourly_rate_yer || 4000);
+    setPromoIntroVideoUrl(profile.intro_video_url || '');
+    setPromoYearsExperience(profile.years_of_experience || 5);
     setPromoIsPublic(profile.is_public ?? true);
     setIsEditPromoModalOpen(true);
   };
@@ -269,6 +349,9 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
         school_name: promoSchoolName.trim(),
         governorate: promoGovernorate.trim(),
         bio: promoBio.trim(),
+        hourly_rate_yer: Number(promoHourlyRateYer) || 4000,
+        intro_video_url: promoIntroVideoUrl.trim(),
+        years_of_experience: Number(promoYearsExperience) || 5,
         is_public: promoIsPublic
       });
       setProfile(updated);
@@ -347,10 +430,11 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
         return;
       }
 
-      setLoading(true);
+      const targetId = (slug && slug !== 'teacher-default') ? slug : (routerStateTeacher?.id || routerStateTeacher?.slug || 'teacher-default');
+      if (!profile) setLoading(true);
+
       try {
-        const teacherId = slug || 'teacher-default';
-        const p = await teacherService.getTeacherProfile(teacherId);
+        const p = await teacherService.getTeacherProfile(targetId);
         setProfile(p);
         const [q, s, revs] = await Promise.all([
           teacherService.getQuizzes(p.id),
@@ -373,11 +457,29 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
     loadData();
   }, [slug, initialProfile, user?.id]);
 
-  if (loading || !profile) {
+  if (loading && !profile) {
     return (
       <div className="min-h-[400px] flex items-center justify-center text-slate-400 text-xs">
-        <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin ml-2" />
+        <div className="w-8 h-8 border-2 border-sky-500 border-t-transparent rounded-full animate-spin ml-2" />
         جاري تحميل ملف المعلم...
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div className="min-h-[400px] flex flex-col items-center justify-center text-slate-400 text-sm gap-4 p-8 text-center" dir="rtl">
+        <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-2xl">
+          🔍
+        </div>
+        <p className="font-bold text-slate-700 dark:text-slate-300">لم يتم العثور على ملف المعلم المطلوب.</p>
+        <p className="text-xs text-slate-500">قد يكون الرابط غير صحيح أو تم تعديل اسم المستخدم الخاص بالمعلم.</p>
+        <button
+          onClick={() => navigate('/teachers')}
+          className="mt-2 px-4 py-2 rounded-xl bg-sky-500 text-white text-xs font-bold hover:bg-sky-600 transition-colors"
+        >
+          العودة لدليل المعلمين
+        </button>
       </div>
     );
   }
@@ -392,7 +494,11 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
   };
 
   const handleWhatsAppContact = () => {
-    const phone = profile.whatsapp_number.replace(/\D/g, '');
+    let rawPhone = (profile?.whatsapp_number || '').replace(/\D/g, '');
+    if (rawPhone.startsWith('00967')) rawPhone = rawPhone.slice(2);
+    else if (rawPhone.startsWith('0')) rawPhone = `967${rawPhone.slice(1)}`;
+    else if (rawPhone && !rawPhone.startsWith('967')) rawPhone = `967${rawPhone}`;
+    const phone = rawPhone;
     const message = `مرحباً أستاذ ${profile.full_name || ''}، رأيت ملفك التعليمي على منصة مدرستي الذكية وأود الاستفسار عن دروسك ومتابعة صفك.`;
     const waUrl = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}` : `https://wa.me/?text=${encodeURIComponent(message)}`;
     window.open(waUrl, '_blank');
@@ -555,6 +661,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
 
   const handlePublishResource = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!profile) return;
     if (!newResTitle.trim() || !newResContent.trim()) {
       showToast('يرجى إدخال عنوان ووصف المورد التعليمي.', 'error');
       return;
@@ -608,16 +715,31 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
   };
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto" dir="rtl">
+    <div className="space-y-6 max-w-5xl mx-auto pb-28 md:pb-8 font-sans" dir="rtl">
       {/* Profile Header Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-950 via-slate-900 to-indigo-950 border border-blue-500/20 p-6 md:p-8 shadow-2xl text-white">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-r ${theme.gradient} border p-6 md:p-8 shadow-2xl text-white`}>
+        <div className={`absolute top-0 right-0 w-80 h-80 ${theme.glow} rounded-full blur-3xl pointer-events-none`} />
 
         <div className="relative z-10 flex flex-col md:flex-row items-center md:items-start justify-between gap-6 text-center md:text-right">
           {/* Avatar and Info */}
           <div className="flex flex-col md:flex-row items-center gap-5">
-            <div className="relative">
-              <div className="w-24 h-24 md:w-28 md:h-28 rounded-3xl bg-gradient-to-tr from-blue-600 to-indigo-500 p-1 shadow-2xl flex items-center justify-center text-4xl font-black text-white">
+            <div className="relative shrink-0">
+              {profile.avatar_url ? (
+                <img
+                  src={profile.avatar_url}
+                  alt={profile.full_name}
+                  className="w-24 h-24 md:w-28 md:h-28 rounded-3xl object-cover border-2 border-white/20 shadow-2xl"
+                  onError={(e) => {
+                    (e.target as HTMLElement).style.display = 'none';
+                    const fallbackEl = document.getElementById(`avatar-monogram-${profile.id || profile.slug}`);
+                    if (fallbackEl) fallbackEl.style.display = 'flex';
+                  }}
+                />
+              ) : null}
+              <div
+                id={`avatar-monogram-${profile.id || profile.slug}`}
+                className={`w-24 h-24 md:w-28 md:h-28 rounded-3xl bg-gradient-to-tr ${theme.avatarGrad} p-1 shadow-2xl items-center justify-center text-4xl font-black text-white ${profile.avatar_url ? 'hidden' : 'flex'}`}
+              >
                 {profile.full_name?.charAt(0) || 'أ'}
               </div>
               {profile.is_verified ? (
@@ -663,9 +785,23 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                 )}
               </div>
 
-              <p className="text-sm font-bold text-sky-200">
+              <p className={`text-sm font-bold ${theme.titleColor}`}>
                 أستاذ مادة {profile.specialization} • خبير الأتمتة الوزارية
               </p>
+
+              {/* Stage Tier and Grades */}
+              <div className="flex items-center justify-center md:justify-start gap-1.5 flex-wrap pt-0.5">
+                {profile.stage_tier && (
+                  <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${theme.badgeColor} border`}>
+                    {STAGE_TIERS[profile.stage_tier]?.title || 'المرحلة الثانوية'}
+                  </span>
+                )}
+                {profile.grades_taught && profile.grades_taught.length > 0 && (
+                  <span className="text-xs font-medium text-slate-300 bg-white/10 px-2.5 py-0.5 rounded-full border border-white/10">
+                    الصفوف: {profile.grades_taught.join('، ')}
+                  </span>
+                )}
+              </div>
 
               <div className="flex items-center justify-center md:justify-start gap-4 text-xs text-slate-300 flex-wrap pt-1">
                 <span className="flex items-center gap-1">
@@ -786,6 +922,22 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                 </Button>
 
                 <Button
+                  variant="primary"
+                  size="md"
+                  onClick={() => {
+                    if (!user || isGuest || user.id === GUEST_USER_ID) {
+                      setIsGuestAuthModalOpen(true);
+                      return;
+                    }
+                    navigate(`/chat?user=${profile.user_id || profile.id}`);
+                  }}
+                  className="w-full sm:w-auto font-black bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white min-h-[44px] shadow-sm shadow-teal-600/30"
+                  leftIcon={<MessageSquare className="w-4 h-4 text-white shrink-0" />}
+                >
+                  محادثة فورية
+                </Button>
+
+                <Button
                   variant="outline"
                   size="md"
                   onClick={handleWhatsAppContact}
@@ -898,7 +1050,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          <Calendar className="w-3.5 h-3.5 text-slate-900 dark:text-amber-400" />
+          <Calendar className={`w-3.5 h-3.5 ${activeTab === 'store' ? 'text-slate-950' : 'text-amber-500 dark:text-amber-400'}`} />
           <span>متجر الحصص والحجز 📅</span>
         </button>
 
@@ -2020,6 +2172,43 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                     />
                   </div>
 
+                  <div>
+                    <label className="block text-xs font-bold text-slate-800 dark:text-slate-300 mb-1">سعر الحصة الخصوصية (ريال يمني)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={500}
+                      value={promoHourlyRateYer}
+                      onChange={(e) => setPromoHourlyRateYer(Number(e.target.value) || 0)}
+                      placeholder="4000"
+                      className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs font-bold outline-none focus:border-purple-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-800 dark:text-slate-300 mb-1">سنوات الخبرة التدريسية</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={45}
+                      value={promoYearsExperience}
+                      onChange={(e) => setPromoYearsExperience(Number(e.target.value) || 1)}
+                      placeholder="5"
+                      className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs font-bold outline-none focus:border-purple-500"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-slate-800 dark:text-slate-300 mb-1">رابط الفيديو التعريفي (YouTube / Drive)</label>
+                    <input
+                      type="url"
+                      value={promoIntroVideoUrl}
+                      onChange={(e) => setPromoIntroVideoUrl(e.target.value)}
+                      placeholder="https://www.youtube.com/watch?v=..."
+                      className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs font-bold outline-none focus:border-purple-500"
+                    />
+                  </div>
+
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-bold text-slate-800 dark:text-slate-300 mb-1">النبذة التعريفية والرسالة التربوية (Bio)</label>
                     <textarea
@@ -2217,13 +2406,17 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
             className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2.5 rounded-2xl shadow-2xl text-xs font-bold backdrop-blur-md border ${
               toast.type === 'error'
                 ? 'bg-rose-950/90 text-rose-200 border-rose-500/40'
-                : toast.type === 'info'
-                  ? 'bg-slate-900/90 text-cyan-200 border-cyan-500/40'
-                  : 'bg-slate-900/90 text-emerald-300 border-emerald-500/40'
+                : toast.type === 'warning'
+                  ? 'bg-amber-950/90 text-amber-200 border-amber-500/40'
+                  : toast.type === 'info'
+                    ? 'bg-slate-900/90 text-cyan-200 border-cyan-500/40'
+                    : 'bg-slate-900/90 text-emerald-300 border-emerald-500/40'
             }`}
           >
             {toast.type === 'error' ? (
               <X className="w-4 h-4 text-rose-400" />
+            ) : toast.type === 'warning' ? (
+              <AlertCircle className="w-4 h-4 text-amber-400" />
             ) : (
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
             )}

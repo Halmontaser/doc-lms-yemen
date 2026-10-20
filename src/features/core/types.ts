@@ -1,4 +1,4 @@
-export type FeatureId = 'study-party' | 'social-hub' | (string & {});
+export type FeatureId = 'study-party' | 'social-hub' | 'chat' | 'contacts' | (string & {});
 
 export interface FeatureManifest {
   id: FeatureId;
