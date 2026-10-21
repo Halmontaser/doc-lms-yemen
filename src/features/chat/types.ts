@@ -43,6 +43,7 @@ export interface ChatParticipant {
     avatar_url?: string | null;
     role?: string;
     whatsapp_number?: string | null;
+    is_online?: boolean;
   };
 }
 

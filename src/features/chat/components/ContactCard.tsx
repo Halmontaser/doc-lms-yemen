@@ -48,17 +48,18 @@ export const ContactCard: React.FC<ContactCardProps> = ({
               (contact.full_name || 'مستخدم')[0] || 'م'
             )}
           </div>
-          {contact.is_online ? (
+          <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5">
+            {contact.is_online && (
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+            )}
             <span
-              className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-500 border-2 border-white dark:border-slate-800 rounded-full"
-              title="متصل الآن"
+              className={cn(
+                "relative inline-flex rounded-full h-3.5 w-3.5 border-2 border-white dark:border-slate-800",
+                contact.is_online ? "bg-emerald-500" : "bg-slate-400"
+              )}
+              title={contact.is_online ? "متصل الآن" : "غير متصل"}
             />
-          ) : (
-            <span
-              className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-slate-400 border-2 border-white dark:border-slate-800 rounded-full"
-              title="غير متصل"
-            />
-          )}
+          </span>
         </div>
 
         {/* Contact info */}

@@ -116,8 +116,14 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                     )}
                   </div>
                   {conv.is_pinned && (
-                    <span className="absolute -top-1 -right-1 bg-amber-500 text-white p-0.5 rounded-full">
+                    <span className="absolute -top-1 -right-1 bg-amber-500 text-white p-0.5 rounded-full z-10">
                       <Pin className="w-2.5 h-2.5 fill-current" />
+                    </span>
+                  )}
+                  {conv.other_participant?.profile?.is_online && (
+                    <span className="absolute -bottom-0.5 -right-0.5 flex h-3 w-3">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 border-2 border-white dark:border-slate-800" />
                     </span>
                   )}
                 </div>
