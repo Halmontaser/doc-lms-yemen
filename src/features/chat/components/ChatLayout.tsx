@@ -1,24 +1,26 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
-import { MessageSquare, Users, Sparkles } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { MessageSquare, Users, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { ChatActiveTab, ContactItem, Conversation } from '../types';
 import { useChat } from '../hooks/useChat';
 import { useContacts } from '../hooks/useContacts';
 import { ConversationList } from './ConversationList';
 import { ContactsList } from './ContactsList';
 import { ChatWindow } from './ChatWindow';
+import { isChatSoundMuted, setChatSoundMuted } from '../services/chatService';
 import { cn } from '../../../lib/utils';
 
 export const ChatLayout: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState<ChatActiveTab>(
     searchParams.get('tab') === 'contacts' ? 'contacts' : 'chats'
   );
+  const [soundMuted, setSoundMuted] = useState(isChatSoundMuted());
 
   const {
     contacts,
+    categoryCounts,
     loading: loadingContacts,
     searchQuery,
     setSearchQuery,
@@ -28,6 +30,7 @@ export const ChatLayout: React.FC = () => {
 
   const {
     conversations,
+    totalUnreadCount,
     activeConversation,
     setActiveConversation,
     messages,
@@ -74,11 +77,18 @@ export const ChatLayout: React.FC = () => {
     }
   };
 
+  const handleToggleSound = () => {
+    const next = !soundMuted;
+    setChatSoundMuted(next);
+    setSoundMuted(next);
+  };
+
   return (
     <div className="w-full h-[calc(100vh-80px)] md:h-[calc(100vh-90px)] max-w-7xl mx-auto p-2 sm:p-4 flex flex-col" dir="rtl">
-      {/* Top Bar Tabs Switcher */}
+      {/* Top Bar Tabs & Actions Switcher */}
       <div className="bg-white dark:bg-slate-900 rounded-3xl p-2 mb-3 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
         <div className="flex items-center gap-2">
+          {/* Active Conversations Tab */}
           <button
             type="button"
             onClick={() => {
@@ -94,13 +104,18 @@ export const ChatLayout: React.FC = () => {
           >
             <MessageSquare className="w-4 h-4" />
             <span>المحادثات النشطة</span>
-            {conversations.length > 0 && (
-              <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-full">
+            {totalUnreadCount > 0 ? (
+              <span className="text-[10px] bg-amber-400 text-slate-900 font-black px-1.5 py-0.2 rounded-full animate-pulse">
+                {totalUnreadCount}
+              </span>
+            ) : conversations.length > 0 ? (
+              <span className="text-[10px] bg-white/20 text-white px-1.5 py-0.5 rounded-full font-mono">
                 {conversations.length}
               </span>
-            )}
+            ) : null}
           </button>
 
+          {/* Contacts Directory Tab */}
           <button
             type="button"
             onClick={() => setActiveTab('contacts')}
@@ -116,9 +131,26 @@ export const ChatLayout: React.FC = () => {
           </button>
         </div>
 
-        <div className="hidden sm:flex items-center gap-2 text-xs font-bold text-teal-700 dark:text-teal-400 pl-3">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>تواصل مباشر مع المعلمين والزملاء</span>
+        {/* Right Slot: Sound Mute Toggle & Header Info */}
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={handleToggleSound}
+            className="p-2 text-slate-500 hover:text-teal-600 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all cursor-pointer"
+            title={soundMuted ? "تشغيل التنبيهات الصوتية" : "كتم التنبيهات الصوتية"}
+            aria-label={soundMuted ? "تشغيل التنبيهات الصوتية" : "كتم التنبيهات الصوتية"}
+          >
+            {soundMuted ? (
+              <VolumeX className="w-4 h-4 text-slate-400" />
+            ) : (
+              <Volume2 className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+            )}
+          </button>
+
+          <div className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-teal-700 dark:text-teal-400 pl-3">
+            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+            <span>تواصل فوري آمن</span>
+          </div>
         </div>
       </div>
 
@@ -127,6 +159,7 @@ export const ChatLayout: React.FC = () => {
         {activeTab === 'contacts' ? (
           <ContactsList
             contacts={contacts}
+            categoryCounts={categoryCounts}
             loading={loadingContacts}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}

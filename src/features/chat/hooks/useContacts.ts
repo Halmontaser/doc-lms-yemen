@@ -25,6 +25,24 @@ export function useContacts() {
     fetchContacts();
   }, [fetchContacts]);
 
+  // Live category counters for filter pills
+  const categoryCounts = useMemo(() => {
+    const counts: Record<ContactFilterCategory, number> = {
+      all: contacts.length,
+      teachers: 0,
+      friends: 0,
+      tutoring: 0,
+      parents: 0,
+      admin: 0
+    };
+    contacts.forEach(c => {
+      if (counts[c.category] !== undefined) {
+        counts[c.category]++;
+      }
+    });
+    return counts;
+  }, [contacts]);
+
   const filteredContacts = useMemo(() => {
     let list = contacts;
 
@@ -50,6 +68,7 @@ export function useContacts() {
   return {
     contacts: filteredContacts,
     allContactsCount: contacts.length,
+    categoryCounts,
     loading,
     searchQuery,
     setSearchQuery,

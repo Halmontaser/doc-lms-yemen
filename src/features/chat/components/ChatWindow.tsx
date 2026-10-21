@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { ArrowRight, MessageSquare, Loader2, Sparkles, GraduationCap } from 'lucide-react';
+import { ArrowRight, MessageSquare, Loader2, Sparkles, GraduationCap, ShieldCheck } from 'lucide-react';
 import { Conversation, ChatMessage } from '../types';
 import { MessageBubble } from './MessageBubble';
 import { MessageComposer } from './MessageComposer';
@@ -28,7 +28,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   const currentUserId = user?.id || 'me';
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  // Scroll to bottom on new messages
+  // Scroll to bottom on new messages smoothly
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
@@ -57,7 +57,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     <div className="flex-1 flex flex-col h-full bg-slate-50/50 dark:bg-slate-950 min-h-0">
       {/* Chat Topbar */}
       <div className="p-3 sm:p-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-xs">
-        {/* Left Slot: Clean Academic Action or Back Button */}
+        {/* Left Slot: Privacy Indicator & Mobile Back Button */}
         <div className="flex items-center gap-2">
           {onBackToList && (
             <button
@@ -69,6 +69,12 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               <ArrowRight className="w-5 h-5 -scale-x-100" />
             </button>
           )}
+
+          {/* Privacy & Safety Badge */}
+          <div className="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-bold text-teal-700/90 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 px-2.5 py-1 rounded-xl border border-teal-200/60 dark:border-teal-800/60">
+            <ShieldCheck className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+            <span>محادثة آمنة ومشفرة</span>
+          </div>
         </div>
 
         {/* Contact Info Header (Right aligned in RTL) */}

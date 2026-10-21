@@ -1,5 +1,5 @@
 // LMS Yemen: useChat Hook
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Conversation, ChatMessage, ContactItem, MessageType } from '../types';
 import { chatService } from '../services/chatService';
 import { useAuth } from '../../../context/AuthContext';
@@ -14,6 +14,11 @@ export function useChat(initialTargetContact?: ContactItem | null) {
   const [loadingConversations, setLoadingConversations] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sendingMessage, setSendingMessage] = useState(false);
+
+  // Total unread count across all conversations
+  const totalUnreadCount = useMemo(() => {
+    return conversations.reduce((sum, c) => sum + (c.unread_count || 0), 0);
+  }, [conversations]);
 
   // Load conversations
   const loadConversations = useCallback(async () => {
@@ -39,7 +44,7 @@ export function useChat(initialTargetContact?: ContactItem | null) {
     loadConversations();
   }, [loadConversations]);
 
-  // Load messages when active conversation changes
+  // Load messages & mark active conversation as read
   useEffect(() => {
     if (!activeConversation) {
       setMessages([]);
@@ -49,14 +54,26 @@ export function useChat(initialTargetContact?: ContactItem | null) {
     let isMounted = true;
     setLoadingMessages(true);
 
-    chatService.getMessages(activeConversation.id).then(msgs => {
+    // 1. Fetch messages with user isolation
+    chatService.getMessages(activeConversation.id, currentUserId).then(msgs => {
       if (isMounted) {
         setMessages(msgs);
         setLoadingMessages(false);
       }
     });
 
-    // Realtime subscription for incoming messages
+    // 2. Mark active conversation as read if it has unread messages
+    if (activeConversation.unread_count > 0) {
+      chatService.markConversationAsRead(activeConversation.id, currentUserId);
+      setConversations(prev => prev.map(c => {
+        if (c.id === activeConversation.id) {
+          return { ...c, unread_count: 0 };
+        }
+        return c;
+      }));
+    }
+
+    // 3. Realtime subscription for incoming messages
     const unsubscribe = chatService.subscribeToConversation(activeConversation.id, (newMsg) => {
       if (isMounted) {
         setMessages(prev => {
@@ -70,7 +87,8 @@ export function useChat(initialTargetContact?: ContactItem | null) {
             return {
               ...c,
               last_message_text: newMsg.content,
-              last_message_at: newMsg.created_at
+              last_message_at: newMsg.created_at,
+              unread_count: 0
             };
           }
           return c;
@@ -82,7 +100,7 @@ export function useChat(initialTargetContact?: ContactItem | null) {
       isMounted = false;
       unsubscribe();
     };
-  }, [activeConversation?.id]);
+  }, [activeConversation?.id, currentUserId]);
 
   // Send message
   const handleSendMessage = async (content: string, type: MessageType = 'text', metadata?: Record<string, any>) => {
@@ -144,6 +162,7 @@ export function useChat(initialTargetContact?: ContactItem | null) {
 
   return {
     conversations,
+    totalUnreadCount,
     activeConversation,
     setActiveConversation,
     messages,

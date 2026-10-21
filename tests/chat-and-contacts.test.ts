@@ -1,6 +1,14 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { chatService } from '../src/features/chat/services/chatService';
+import { 
+  chatService, 
+  maskPhoneNumber, 
+  getConvStorageKey, 
+  getContactsStorageKey, 
+  getMsgStorageKey,
+  isChatSoundMuted,
+  setChatSoundMuted
+} from '../src/features/chat/services/chatService';
 import { DEMO_CONTACTS, DEMO_CONVERSATIONS, DEMO_MESSAGES, CATEGORY_LABELS, QUICK_EMOJIS, QUICK_REPLIES } from '../src/features/chat/constants';
 import { ContactItem, Conversation, ChatMessage } from '../src/features/chat/types';
 
@@ -25,7 +33,27 @@ describe('Chat and Contacts Master Feature Test Suite', () => {
     assert.ok(CATEGORY_LABELS.admin, 'Category admin must exist');
   });
 
-  it('2. Contacts Aggregation & Categorization', async () => {
+  it('2. Privacy Guard: Phone Number Masking & Storage Isolation', () => {
+    // Phone masking
+    assert.strictEqual(maskPhoneNumber('+967771234567'), '+96***567', 'Must mask phone numbers for student privacy');
+    assert.strictEqual(maskPhoneNumber('0771234567'), '077***567', 'Must mask 10-digit Yemeni numbers');
+    assert.strictEqual(maskPhoneNumber(null), null, 'Must return null for null input');
+    assert.strictEqual(maskPhoneNumber(''), null, 'Must return null for empty string');
+
+    // User-scoped storage isolation
+    assert.strictEqual(getConvStorageKey('user-123'), 'lms_chat_conversations_user-123', 'Conv storage key must be scoped by userId');
+    assert.strictEqual(getContactsStorageKey('user-123'), 'lms_chat_contacts_user-123', 'Contacts storage key must be scoped by userId');
+    assert.strictEqual(getMsgStorageKey('user-123', 'conv-456'), 'lms_chat_messages_user-123_conv-456', 'Message storage key must be scoped by userId and convId');
+  });
+
+  it('3. Audio Chime Preferences & Muting', () => {
+    setChatSoundMuted(true);
+    assert.strictEqual(isChatSoundMuted(), true, 'Must reflect muted sound preference');
+    setChatSoundMuted(false);
+    assert.strictEqual(isChatSoundMuted(), false, 'Must reflect unmuted sound preference');
+  });
+
+  it('4. Contacts Aggregation & Categorization', async () => {
     const contacts = await chatService.getContacts(testStudentId, 'student');
     assert.ok(Array.isArray(contacts), 'Contacts must return an array');
     assert.ok(contacts.length > 0, 'Must return at least default contacts or database contacts');
@@ -42,7 +70,7 @@ describe('Chat and Contacts Master Feature Test Suite', () => {
     assert.ok(contacts.some(c => c.category === 'admin' || c.role === 'school_admin'), 'Should contain school admin');
   });
 
-  it('3. Conversation Retrieval & Structure', async () => {
+  it('5. Conversation Retrieval & Structure with Unread Counts', async () => {
     const convs = await chatService.getConversations(testStudentId);
     assert.ok(Array.isArray(convs), 'Conversations must return an array');
     assert.ok(convs.length > 0, 'Must return conversations');
@@ -51,9 +79,19 @@ describe('Chat and Contacts Master Feature Test Suite', () => {
     assert.ok(firstConv.id, 'Conversation must have ID');
     assert.ok(firstConv.type, 'Conversation must have type');
     assert.ok(Array.isArray(firstConv.participants), 'Conversation must have participants');
+    assert.ok(typeof firstConv.unread_count === 'number', 'Must compute numerical unread count');
   });
 
-  it('4. Get or Create Direct Conversation', async () => {
+  it('6. Mark Conversation As Read', async () => {
+    await chatService.markConversationAsRead(testConvId, testStudentId);
+    const convs = await chatService.getConversations(testStudentId);
+    const target = convs.find(c => c.id === testConvId);
+    if (target) {
+      assert.strictEqual(target.unread_count, 0, 'Unread count must be 0 after marking as read');
+    }
+  });
+
+  it('7. Get or Create Direct Conversation', async () => {
     const targetContact: ContactItem = {
       id: testTeacherId,
       full_name: 'أ. عبد الله الحكيمي',
@@ -70,7 +108,7 @@ describe('Chat and Contacts Master Feature Test Suite', () => {
     assert.ok(conv.participants.some(p => p.user_id === targetContact.id), 'Target must be a participant');
   });
 
-  it('5. Send Message & Message Retrieval with Optimistic Delivery', async () => {
+  it('8. Send Message & Message Retrieval with Optimistic Delivery', async () => {
     const sent = await chatService.sendMessage({
       conversationId: testConvId,
       senderId: testStudentId,
@@ -86,12 +124,12 @@ describe('Chat and Contacts Master Feature Test Suite', () => {
     assert.ok(sent.created_at, 'Must have timestamp');
 
     // Fetch messages for this conversation
-    const messages = await chatService.getMessages(testConvId);
+    const messages = await chatService.getMessages(testConvId, testStudentId);
     assert.ok(Array.isArray(messages), 'Must return messages array');
     assert.ok(messages.some(m => m.id === sent.id || m.content === sent.content), 'Must include the newly sent message');
   });
 
-  it('6. Realtime Message Event Broadcasting & Subscription', (t, done) => {
+  it('9. Realtime Message Event Broadcasting & Subscription', (t, done) => {
     let received = false;
 
     const unsubscribe = chatService.subscribeToConversation(testConvId, (msg) => {

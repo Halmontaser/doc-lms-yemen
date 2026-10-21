@@ -1,25 +1,61 @@
 // LMS Yemen Chat & Contact Core Service
 import { supabase } from '../../../lib/supabase';
-import { ContactItem, Conversation, ChatMessage, ChatParticipant, MessageType } from '../types';
+import { ContactItem, Conversation, ChatMessage, ChatParticipant, MessageType, MessageStatus } from '../types';
 import { DEMO_CONTACTS, DEMO_CONVERSATIONS, DEMO_MESSAGES } from '../constants';
 
 const CHAT_SYNC_CHANNEL = 'lms-chat-sync';
+const CHAT_SOUND_KEY = 'lms_chat_sound_muted';
 
 // Base fallback storage keys
 const LS_CONTACTS = 'lms_chat_contacts';
 const LS_CONVERSATIONS = 'lms_chat_conversations';
 const LS_MESSAGES_PREFIX = 'lms_chat_messages_';
 
-// User-scoped isolated local storage keys
-const getConvStorageKey = (userId?: string) => userId ? `lms_chat_conversations_${userId}` : LS_CONVERSATIONS;
-const getMsgStorageKey = (userId?: string, convId?: string) => userId ? `lms_chat_messages_${userId}_${convId || 'default'}` : `${LS_MESSAGES_PREFIX}${convId || 'default'}`;
-const getContactsStorageKey = (userId?: string) => userId ? `lms_chat_contacts_${userId}` : LS_CONTACTS;
+// User-scoped isolated local storage keys (Prevents cross-account data leaks)
+export const getConvStorageKey = (userId?: string) => userId ? `lms_chat_conversations_${userId}` : LS_CONVERSATIONS;
+export const getMsgStorageKey = (userId?: string, convId?: string) => userId ? `lms_chat_messages_${userId}_${convId || 'default'}` : `${LS_MESSAGES_PREFIX}${convId || 'default'}`;
+export const getContactsStorageKey = (userId?: string) => userId ? `lms_chat_contacts_${userId}` : LS_CONTACTS;
 
+// In-Memory map for zero-latency 0ms access
 const inMemoryCache = new Map<string, any>();
+
+// Student & User Phone Privacy Masking
+export function maskPhoneNumber(phone?: string | null): string | null {
+  if (!phone) return null;
+  const clean = phone.trim();
+  if (clean.length < 7) return '******';
+  return clean.slice(0, 3) + '***' + clean.slice(-3);
+}
+
+let memorySoundMuted = false;
+
+// Sound toggle persistence with in-memory fallback for SSR / tests
+export function isChatSoundMuted(): boolean {
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage.getItem) {
+      return localStorage.getItem(CHAT_SOUND_KEY) === 'true';
+    }
+  } catch {
+    // ignore
+  }
+  return memorySoundMuted;
+}
+
+export function setChatSoundMuted(muted: boolean): void {
+  memorySoundMuted = muted;
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage.setItem) {
+      localStorage.setItem(CHAT_SOUND_KEY, String(muted));
+    }
+  } catch {
+    // ignore
+  }
+}
 
 // Play sound chime using Web Audio API (low bandwidth, 0 dependencies)
 export function playChatChime(type: 'sent' | 'received' = 'received') {
   if (typeof window === 'undefined') return;
+  if (isChatSoundMuted()) return;
   try {
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioContextClass) return;
@@ -64,20 +100,28 @@ class ChatService {
     }
   }
 
-  // --- Local Storage Helpers ---
+  // --- Local Storage Helpers with in-memory fast tier ---
   private getLocal<T>(key: string, fallback: T): T {
+    if (inMemoryCache.has(key)) {
+      return inMemoryCache.get(key);
+    }
     try {
       if (typeof localStorage !== 'undefined' && localStorage.getItem) {
         const data = localStorage.getItem(key);
-        if (data) return JSON.parse(data);
+        if (data) {
+          const parsed = JSON.parse(data);
+          inMemoryCache.set(key, parsed);
+          return parsed;
+        }
       }
     } catch {
       // fallback
     }
-    return inMemoryCache.has(key) ? inMemoryCache.get(key) : fallback;
+    return fallback;
   }
 
   private setLocal<T>(key: string, value: T): void {
+    inMemoryCache.set(key, value);
     try {
       if (typeof localStorage !== 'undefined' && localStorage.setItem) {
         localStorage.setItem(key, JSON.stringify(value));
@@ -85,7 +129,6 @@ class ChatService {
     } catch {
       // ignore
     }
-    inMemoryCache.set(key, value);
   }
 
   // --- Broadcast Event across tabs ---
@@ -100,9 +143,10 @@ class ChatService {
   }
 
   // ==========================================
-  // 1. Contacts Aggregation
+  // 1. Contacts Aggregation & Privacy Guard
   // ==========================================
   async getContacts(currentUserId?: string, activeRole?: string): Promise<ContactItem[]> {
+    const storageKey = getContactsStorageKey(currentUserId);
     try {
       const contacts: ContactItem[] = [];
 
@@ -141,7 +185,7 @@ class ChatService {
         DEMO_CONTACTS.filter(c => c.category === 'teachers').forEach(c => contacts.push(c));
       }
 
-      // B. Fetch Accepted Friends for Student
+      // B. Fetch Accepted Friends with Phone Privacy Protection
       if (currentUserId) {
         const { data: friendships } = await supabase
           .from('friendships')
@@ -157,6 +201,7 @@ class ChatService {
             .in('id', friendIds);
 
           if (friendProfiles) {
+            const isAuthorizedToViewPhone = activeRole === 'teacher' || activeRole === 'admin' || activeRole === 'school_admin';
             friendProfiles.forEach((fp: any) => {
               if (!contacts.some(c => c.id === fp.id)) {
                 contacts.push({
@@ -165,9 +210,9 @@ class ChatService {
                   role: fp.role || 'student',
                   avatar_url: fp.avatar_url,
                   grade: fp.grade || 'المرحلة الثانوية',
-                  whatsapp_number: fp.phone,
+                  whatsapp_number: isAuthorizedToViewPhone ? fp.phone : maskPhoneNumber(fp.phone),
                   category: 'friends',
-                  is_online: Math.random() > 0.4
+                  is_online: true
                 });
               }
             });
@@ -233,9 +278,14 @@ class ChatService {
         }
       }
 
-      // If no friends found, supply default demo peers
+      // If no friends found, supply default demo peers with masked numbers for safety
       if (!contacts.some(c => c.category === 'friends')) {
-        DEMO_CONTACTS.filter(c => c.category === 'friends').forEach(c => contacts.push(c));
+        DEMO_CONTACTS.filter(c => c.category === 'friends').forEach(c => {
+          contacts.push({
+            ...c,
+            whatsapp_number: maskPhoneNumber(c.whatsapp_number)
+          });
+        });
       }
 
       // Add school support admin contact
@@ -251,21 +301,22 @@ class ChatService {
       });
 
       if (contacts.length === 0) {
-        return this.getLocal<ContactItem[]>(LS_CONTACTS, DEMO_CONTACTS);
+        return this.getLocal<ContactItem[]>(storageKey, DEMO_CONTACTS);
       }
 
-      this.setLocal(LS_CONTACTS, contacts);
+      this.setLocal(storageKey, contacts);
       return contacts;
     } catch (err) {
-      console.warn('[ChatService] Error fetching contacts, falling back to local/demo:', err);
-      return this.getLocal<ContactItem[]>(LS_CONTACTS, DEMO_CONTACTS);
+      console.warn('[ChatService] Error fetching contacts, falling back to user local cache:', err);
+      return this.getLocal<ContactItem[]>(storageKey, DEMO_CONTACTS);
     }
   }
 
   // ==========================================
-  // 2. Conversations Management
+  // 2. Conversations Management & Unread Counts
   // ==========================================
   async getConversations(userId: string): Promise<Conversation[]> {
+    const storageKey = getConvStorageKey(userId);
     try {
       // 1. Fetch participant records for this user
       const { data: participations, error: pError } = await supabase
@@ -274,7 +325,7 @@ class ChatService {
         .eq('user_id', userId);
 
       if (pError || !participations || participations.length === 0) {
-        return this.getLocal<Conversation[]>(LS_CONVERSATIONS, DEMO_CONVERSATIONS);
+        return this.getLocal<Conversation[]>(storageKey, DEMO_CONVERSATIONS);
       }
 
       const convIds = participations.map(p => p.conversation_id);
@@ -287,7 +338,7 @@ class ChatService {
         .order('last_message_at', { ascending: false });
 
       if (cError || !convData) {
-        return this.getLocal<Conversation[]>(LS_CONVERSATIONS, DEMO_CONVERSATIONS);
+        return this.getLocal<Conversation[]>(storageKey, DEMO_CONVERSATIONS);
       }
 
       // 3. Fetch other participants
@@ -296,10 +347,24 @@ class ChatService {
         .select('*, profiles:user_id(id, full_name, avatar_url, role)')
         .in('conversation_id', convIds);
 
+      // 4. Fetch recent unread messages to compute real unread counts
+      const { data: recentMsgs } = await supabase
+        .from('chat_messages')
+        .select('id, conversation_id, sender_id, created_at, is_read')
+        .in('conversation_id', convIds)
+        .neq('sender_id', userId)
+        .eq('is_read', false);
+
       const conversations: Conversation[] = convData.map((conv: any) => {
         const myPart = participations.find(p => p.conversation_id === conv.id);
         const parts = (allParticipants || []).filter((p: any) => p.conversation_id === conv.id);
         const other = parts.find((p: any) => p.user_id !== userId);
+
+        // Compute unread count for this conversation
+        const unreadCount = (recentMsgs || []).filter(
+          m => m.conversation_id === conv.id &&
+               (!myPart?.last_read_at || new Date(m.created_at) > new Date(myPart.last_read_at))
+        ).length;
 
         return {
           id: conv.id,
@@ -326,24 +391,69 @@ class ChatService {
             role: other.role,
             profile: other.profiles
           } : undefined,
-          unread_count: 0,
+          unread_count: unreadCount,
           is_pinned: myPart?.is_pinned || false,
           is_muted: myPart?.is_muted || false
         };
       });
 
-      this.setLocal(LS_CONVERSATIONS, conversations);
+      this.setLocal(storageKey, conversations);
       return conversations;
     } catch (err) {
-      console.warn('[ChatService] Error fetching conversations, using local/demo:', err);
-      return this.getLocal<Conversation[]>(LS_CONVERSATIONS, DEMO_CONVERSATIONS);
+      console.warn('[ChatService] Error fetching conversations, using local cache:', err);
+      return this.getLocal<Conversation[]>(storageKey, DEMO_CONVERSATIONS);
     }
   }
 
   // ==========================================
-  // 3. Get or Create Direct Conversation
+  // 3. Mark Conversation As Read
+  // ==========================================
+  async markConversationAsRead(conversationId: string, userId: string): Promise<void> {
+    const timestamp = new Date().toISOString();
+    const convKey = getConvStorageKey(userId);
+    const msgKey = getMsgStorageKey(userId, conversationId);
+
+    // Fast in-memory & local update (0ms latency)
+    const existingConvs = this.getLocal<Conversation[]>(convKey, []);
+    const updatedConvs = existingConvs.map(c => {
+      if (c.id === conversationId) {
+        return { ...c, unread_count: 0 };
+      }
+      return c;
+    });
+    this.setLocal(convKey, updatedConvs);
+
+    const existingMsgs = this.getLocal<ChatMessage[]>(msgKey, []);
+    const updatedMsgs = existingMsgs.map(m => {
+      if (m.sender_id !== userId) {
+        return { ...m, is_read: true, status: 'read' as MessageStatus };
+      }
+      return m;
+    });
+    this.setLocal(msgKey, updatedMsgs);
+
+    // Background DB sync
+    try {
+      await supabase
+        .from('chat_participants')
+        .update({ last_read_at: timestamp })
+        .match({ conversation_id: conversationId, user_id: userId });
+
+      await supabase
+        .from('chat_messages')
+        .update({ is_read: true })
+        .match({ conversation_id: conversationId })
+        .neq('sender_id', userId);
+    } catch (err) {
+      // Local state is already updated
+    }
+  }
+
+  // ==========================================
+  // 4. Get or Create Direct Conversation
   // ==========================================
   async getOrCreateDirectConversation(userId: string, targetContact: ContactItem): Promise<Conversation> {
+    const convKey = getConvStorageKey(userId);
     try {
       // Find if an existing 1-on-1 conversation exists
       const { data: myConvs } = await supabase
@@ -461,11 +571,13 @@ class ChatService {
         }
       };
 
+      // Cache locally under user
+      const existingLocal = this.getLocal<Conversation[]>(convKey, DEMO_CONVERSATIONS);
+      this.setLocal(convKey, [conv, ...existingLocal]);
       return conv;
     } catch (err) {
       console.warn('[ChatService] Falling back to local conversation creation:', err);
-      // Fallback in local state
-      const existingLocal = this.getLocal<Conversation[]>(LS_CONVERSATIONS, DEMO_CONVERSATIONS);
+      const existingLocal = this.getLocal<Conversation[]>(convKey, DEMO_CONVERSATIONS);
       const matched = existingLocal.find(c => 
         c.participants.some(p => p.user_id === targetContact.id)
       );
@@ -507,15 +619,16 @@ class ChatService {
         }
       };
 
-      this.setLocal(LS_CONVERSATIONS, [newConv, ...existingLocal]);
+      this.setLocal(convKey, [newConv, ...existingLocal]);
       return newConv;
     }
   }
 
   // ==========================================
-  // 4. Messages Management
+  // 5. Messages Management
   // ==========================================
-  async getMessages(conversationId: string): Promise<ChatMessage[]> {
+  async getMessages(conversationId: string, userId?: string): Promise<ChatMessage[]> {
+    const msgKey = getMsgStorageKey(userId, conversationId);
     try {
       const { data, error } = await supabase
         .from('chat_messages')
@@ -524,19 +637,19 @@ class ChatService {
         .order('created_at', { ascending: true });
 
       if (error || !data) {
-        return this.getLocal<ChatMessage[]>(`${LS_MESSAGES_PREFIX}${conversationId}`, DEMO_MESSAGES[conversationId] || []);
+        return this.getLocal<ChatMessage[]>(msgKey, DEMO_MESSAGES[conversationId] || []);
       }
 
       if (data.length === 0) {
-        const local = this.getLocal<ChatMessage[]>(`${LS_MESSAGES_PREFIX}${conversationId}`, []);
+        const local = this.getLocal<ChatMessage[]>(msgKey, []);
         if (local.length > 0) return local;
         return DEMO_MESSAGES[conversationId] || [];
       }
 
-      this.setLocal(`${LS_MESSAGES_PREFIX}${conversationId}`, data);
+      this.setLocal(msgKey, data);
       return data;
     } catch (err) {
-      return this.getLocal<ChatMessage[]>(`${LS_MESSAGES_PREFIX}${conversationId}`, DEMO_MESSAGES[conversationId] || []);
+      return this.getLocal<ChatMessage[]>(msgKey, DEMO_MESSAGES[conversationId] || []);
     }
   }
 
@@ -551,6 +664,8 @@ class ChatService {
   }): Promise<ChatMessage> {
     const timestamp = new Date().toISOString();
     const tempId = `msg-${Date.now()}`;
+    const msgKey = getMsgStorageKey(params.senderId, params.conversationId);
+    const convKey = getConvStorageKey(params.senderId);
 
     const newMsg: ChatMessage = {
       id: tempId,
@@ -570,8 +685,22 @@ class ChatService {
     playChatChime('sent');
 
     // Optimistically cache locally
-    const currentMsgs = this.getLocal<ChatMessage[]>(`${LS_MESSAGES_PREFIX}${params.conversationId}`, []);
-    this.setLocal(`${LS_MESSAGES_PREFIX}${params.conversationId}`, [...currentMsgs, { ...newMsg, status: 'sent' }]);
+    const currentMsgs = this.getLocal<ChatMessage[]>(msgKey, []);
+    this.setLocal(msgKey, [...currentMsgs, { ...newMsg, status: 'sent' }]);
+
+    // Update conversation last message in local cache
+    const existingConvs = this.getLocal<Conversation[]>(convKey, []);
+    const updatedConvs = existingConvs.map(c => {
+      if (c.id === params.conversationId) {
+        return {
+          ...c,
+          last_message_text: params.content,
+          last_message_at: timestamp
+        };
+      }
+      return c;
+    });
+    this.setLocal(convKey, updatedConvs);
 
     // Broadcast multi-tab 0ms sync
     this.broadcast({
@@ -596,7 +725,7 @@ class ChatService {
 
       if (error || !data) throw error || new Error('Failed to insert message');
 
-      // 2. Update conversation last message
+      // 2. Update conversation last message in Supabase
       await supabase
         .from('chat_conversations')
         .update({
@@ -622,7 +751,7 @@ class ChatService {
   }
 
   // ==========================================
-  // 5. Realtime Subscriptions
+  // 6. Realtime Subscriptions
   // ==========================================
   subscribeToConversation(
     conversationId: string, 
