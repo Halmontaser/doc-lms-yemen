@@ -179,7 +179,7 @@ export const PublicQuizPage: React.FC = () => {
           className="bg-slate-900/80 border border-white/10 rounded-3xl p-6 md:p-8 shadow-2xl space-y-5"
         >
           <div className="flex items-center gap-3">
-            <span className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-emerald-500 text-slate-950 flex items-center justify-center shrink-0">
+            <span className="w-12 h-12 rounded-2xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0">
               <UserRound className="w-6 h-6" />
             </span>
             <div>
@@ -221,7 +221,7 @@ export const PublicQuizPage: React.FC = () => {
               startedAtRef.current = Date.now();
               setStage('taking');
             }}
-            className="w-full min-h-[44px] py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 disabled:opacity-40 text-slate-950 text-sm font-black flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+            className="w-full min-h-[44px] py-3 rounded-xl bg-emerald-500 disabled:opacity-40 text-slate-950 text-sm font-black flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
           >
             <Sparkles className="w-4 h-4" />
             <span>ابدأ الاختبار الآن</span>
@@ -256,8 +256,8 @@ export const PublicQuizPage: React.FC = () => {
           <div
             className={`rounded-3xl p-6 md:p-8 border shadow-2xl text-center ${
               result.passed
-                ? 'bg-gradient-to-br from-emerald-600/20 via-teal-600/10 to-slate-900 border-emerald-500/40'
-                : 'bg-gradient-to-br from-amber-600/20 via-rose-600/10 to-slate-900 border-amber-500/40'
+                ? 'bg-emerald-600/20 border-emerald-500/40'
+                : 'bg-amber-600/20 border-amber-500/40'
             }`}
           >
             <span
@@ -385,7 +385,7 @@ export const PublicQuizPage: React.FC = () => {
             </button>
             <Link
               to="/"
-              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 text-slate-950 text-xs font-black flex items-center gap-2"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black flex items-center gap-2"
             >
               <Sparkles className="w-4 h-4" />
               <span>الانتقال إلى المنصة</span>
@@ -443,7 +443,7 @@ export const PublicQuizPage: React.FC = () => {
 
           <div className="mt-3 h-1.5 rounded-full bg-slate-950 overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-500 transition-all duration-300"
+              className="h-full rounded-full bg-emerald-500 transition-all duration-300"
               style={{ width: `${progress}%` }}
             />
           </div>
@@ -573,7 +573,7 @@ export const PublicQuizPage: React.FC = () => {
           {isLast ? (
             <button
               onClick={submit}
-              className="flex-1 sm:flex-none justify-center min-h-[44px] px-4 sm:px-5 py-3 sm:py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 text-xs font-black flex items-center gap-2 shadow-lg shadow-emerald-500/25 cursor-pointer"
+              className="flex-1 sm:flex-none justify-center min-h-[44px] px-4 sm:px-5 py-3 sm:py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black flex items-center gap-2 cursor-pointer"
             >
               <Send className="w-4 h-4" />
               <span className="sm:hidden">إرسال وحفظ</span>
@@ -600,7 +600,7 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <div className="max-w-3xl mx-auto px-4 py-8 md:py-12">
       <div className="flex items-center justify-between gap-3 mb-6">
         <Link to="/" className="flex items-center gap-2 text-slate-300 hover:text-white transition-all">
-          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-emerald-500 text-slate-950 flex items-center justify-center font-black">
+          <span className="w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center font-black">
             م
           </span>
           <span className="text-xs font-black">المدرسة الرقمية الذكية</span>
