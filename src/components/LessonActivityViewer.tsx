@@ -6,7 +6,7 @@ import {
   Gamepad2, Presentation, PenTool, Users, ClipboardCheck, Beaker, Monitor,
   Eye, Sparkles, Navigation, Brain, Flame, Trophy, User, Shield, Rocket,
   GraduationCap, Lightbulb, Compass, Award, Star, Wand2, Dices, Cpu, MessageSquare, MessageSquareQuote,
-  Lock, Unlock, Gem
+  Lock, Unlock, Gem, Radio, CheckSquare, FlaskConical
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
@@ -236,14 +236,14 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
       label: '1. مرحلة التعلم والاستكشاف',
       shortLabel: '1. التعلم',
       Icon: Compass,
-      activeColor: 'bg-gradient-to-r from-emerald-600 to-teal-600',
+      activeColor: 'bg-emerald-600',
       shadowColor: 'shadow-emerald-500/25',
       borderColor: 'border-emerald-400/40',
       textColor: 'text-emerald-400',
       activities: [
-        { id: 'classrooms', label: 'استوديو محاكاة الدرس OpenMAIC', shortLabel: 'محاكاة OpenMAIC', icon: MonitorPlay, color: 'emerald', available: hasClassrooms },
-        { id: 'printed', label: 'صفحات الكتاب المطبوع', shortLabel: 'الكتاب', icon: BookOpen, color: 'emerald', available: hasPrinted },
-        { id: 'html_file', label: 'الدرس التفاعلي HTML', shortLabel: 'درس تفاعلي', icon: MonitorPlay, color: 'sky', available: effectiveHasHtml },
+        { id: 'classrooms', label: 'الحصة الافتراضية', shortLabel: 'الحصة الافتراضية', icon: Radio, color: 'emerald', available: hasClassrooms },
+        { id: 'printed', label: 'الكتاب المدرسي', shortLabel: 'الكتاب المدرسي', icon: BookOpen, color: 'emerald', available: hasPrinted },
+        { id: 'html_file', label: 'الدرس التفاعلي', shortLabel: 'الدرس التفاعلي', icon: Sparkles, color: 'sky', available: effectiveHasHtml },
         { id: 'videos', label: 'فيديوهات شروحات', shortLabel: 'فيديوهات', icon: Video, color: 'rose', available: hasVideos },
         { id: 'generated_video', label: 'فيديو توليدي AI', shortLabel: 'فيديو ذكي', icon: Sparkles, color: 'purple', available: hasGeneratedVideo },
         { id: 'slides', label: 'الشرائح والعروض', shortLabel: 'الشرائح', icon: Presentation, color: 'indigo', available: hasSlides },
@@ -254,7 +254,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
       label: '2. مرحلة التدريب والتفاعل',
       shortLabel: '2. التدريب',
       Icon: Gamepad2,
-      activeColor: 'bg-gradient-to-r from-amber-500 to-orange-600',
+      activeColor: 'bg-amber-500',
       shadowColor: 'shadow-amber-500/25',
       borderColor: 'border-amber-400/40',
       textColor: 'text-amber-400',
@@ -262,7 +262,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
         { id: 'engyup', label: 'تطبيقات لغوية تفاعلية (Engyup)', shortLabel: 'تطبيقات لغوية', icon: Gamepad2, color: 'cyan', available: hasEngyup },
         { id: 'flashcards', label: 'البطاقات التعليمية', shortLabel: 'البطاقات', icon: Layers, color: 'amber', available: hasFlashcards },
         { id: 'edu_games', label: 'الألعاب التعليمية', shortLabel: 'الألعاب', icon: Dices, color: 'purple', available: hasGames },
-        { id: 'simulations', label: 'المحاكاة والتجارب', shortLabel: 'المحاكاة', icon: Cpu, color: 'cyan', available: hasSimulations },
+        { id: 'simulations', label: 'المعمل الافتراضي', shortLabel: 'المعمل الافتراضي', icon: FlaskConical, color: 'cyan', available: hasSimulations },
         { id: 'practices', label: 'التمارين والأنشطة', shortLabel: 'التمارين', icon: PenTool, color: 'emerald', available: hasPractices },
       ],
     },
@@ -271,12 +271,12 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
       label: '3. مرحلة التطبيق والتقييم',
       shortLabel: '3. التقييم',
       Icon: Rocket,
-      activeColor: 'bg-gradient-to-r from-rose-600 to-pink-600',
+      activeColor: 'bg-rose-600',
       shadowColor: 'shadow-rose-500/25',
       borderColor: 'border-rose-400/40',
       textColor: 'text-rose-400',
       activities: [
-        { id: 'questions', label: 'أسئلة وأجوبة الكتاب', shortLabel: 'أسئلة الكتاب', icon: MessageSquareQuote, color: 'sky', available: hasQuestions },
+        { id: 'questions', label: 'حلول الكتاب', shortLabel: 'حلول الكتاب', icon: CheckSquare, color: 'sky', available: hasQuestions },
         { id: 'challenges', label: 'تحديات تنافسية', shortLabel: 'التحديات', icon: Award, color: 'amber', available: hasChallenges },
         { id: 'test', label: 'الاختبار التقييمي', shortLabel: 'الاختبار', icon: Star, color: 'rose', available: hasTest },
         { id: 'almotahib', label: 'اختبار المتأهب', shortLabel: 'المتأهب', icon: Trophy, color: 'rose', available: hasAlmotahib },
@@ -313,9 +313,9 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
               <div className="w-16 h-16 rounded-2xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center mx-auto text-purple-400">
                 <Lock className="w-8 h-8" />
               </div>
-              <h3 className="text-lg font-black text-white">استوديو محاكاة الدرس الذكي (OpenMAIC Studio)</h3>
+              <h3 className="text-lg font-black text-white">الحصة الافتراضية</h3>
               <p className="text-xs text-slate-300 leading-relaxed">
-                عيش تجربة محاكاة الدرس التفاعلية في استوديو OpenMAIC الذكي مع السبورة التوضيحية والشروحات الصوتية المتزامنة. يمكنك فتح الاستوديو لهذا الدرس بـ 100 نقطة إنجاز أو الاشتراك في الباقة لفتح كافة المحاكيات!
+                عش تجربة الحصة الافتراضية التفاعلية مع السبورة التوضيحية والشروحات الصوتية المتزامنة والمشاهد التفاعلية. يمكنك فتح الحصة الافتراضية لهذا الدرس بـ 100 نقطة إنجاز أو الاشتراك في الباقة لفتح كافة الحصص!
               </p>
               <div className="bg-slate-950/70 p-3.5 rounded-2xl border border-white/5 flex items-center justify-between text-xs">
                 <span className="text-slate-400">رصيدك الحالي:</span>
@@ -337,7 +337,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                 className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 text-white font-black text-xs shadow-lg shadow-purple-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
               >
                 <Unlock className="w-4 h-4" />
-                {unlockingFeature === 'classroom' ? 'جارٍ الفتح...' : gemsBalance < 100 ? 'نقاطك غير كافية (المطلوب 100 نقطة)' : 'فتح استوديو محاكاة OpenMAIC بـ 100 نقطة'}
+                {unlockingFeature === 'classroom' ? 'جارٍ الفتح...' : gemsBalance < 100 ? 'نقاطك غير كافية (المطلوب 100 نقطة)' : 'فتح الحصة الافتراضية بـ 100 نقطة'}
               </button>
             </div>
           );
@@ -415,6 +415,49 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
 
       <div className={`${isMediaHeavyActivity ? 'max-w-full sm:max-w-6xl' : 'max-w-6xl'} mx-auto space-y-4 sm:space-y-6 relative z-10`}>
 
+        {/* Dedicated Teacher Role Toggle on Mobile (View as Teacher vs View as Student) */}
+        {isActualTeacher && (
+          <div className="block sm:hidden bg-slate-900/95 border border-purple-500/30 p-2 rounded-2xl shadow-xl backdrop-blur-md">
+            <div className="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-white/10">
+              <button
+                type="button"
+                onClick={() => {
+                  setUserRole('teacher');
+                  setTeacherPerspective('studio');
+                }}
+                className={`py-2 px-3 rounded-lg text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px] ${
+                  userRole === 'teacher' && teacherPerspective === 'studio'
+                    ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-md shadow-amber-500/25'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Shield size={15} className="shrink-0" />
+                <span>عرض كمعلم 👨‍🏫</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setUserRole('teacher');
+                  setTeacherPerspective('student_preview');
+                }}
+                className={`py-2 px-3 rounded-lg text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px] ${
+                  userRole === 'teacher' && teacherPerspective === 'student_preview'
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md shadow-emerald-500/25'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Eye size={15} className="shrink-0" />
+                <span>عرض كطالب 🎓</span>
+              </button>
+            </div>
+            <div className="text-[10px] text-center pt-1.5 text-slate-300 font-semibold">
+              {teacherPerspective === 'studio' 
+                ? 'استوديو المعلم: تحضير الدرس، التحكم بالأنشطة، وطباعة الخطة الوزارية' 
+                : 'معاينة كطالب: تجربة الدرس التفاعلي والأنشطة كما تظهر للطلاب'}
+            </div>
+          </div>
+        )}
+
         {/* Streamlined Lesson Utilities Bar (No duplicate title or duplicate mastery wheel) */}
         <div className="flex items-center justify-between gap-2 sm:gap-3 bg-slate-900/60 border border-white/10 backdrop-blur-md p-2.5 sm:px-4 rounded-2xl shadow-md">
           <div className="flex items-center gap-2">
@@ -427,13 +470,14 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
               </span>
               <MessageSquare size={15} className="group-hover:scale-110 transition-transform" />
-              <span>النقاشات والملاحظات</span>
+              <span className="hidden xs:inline sm:inline">النقاشات والملاحظات</span>
+              <span className="xs:hidden sm:hidden">النقاشات</span>
             </button>
           </div>
 
           <div className="flex items-center gap-2">
             {isActualTeacher && (
-              <div className="flex bg-slate-950 p-1 rounded-xl border border-white/10 shadow-inner">
+              <div className="hidden sm:flex bg-slate-950 p-1 rounded-xl border border-white/10 shadow-inner">
                 <button 
                   onClick={() => {
                     setUserRole('teacher');
@@ -446,7 +490,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                   }`}
                 >
                   <Shield size={12} />
-                  <span>وضع المعلم</span>
+                  <span>عرض كمعلم</span>
                 </button>
                 <button 
                   onClick={() => {
@@ -460,7 +504,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                   }`}
                 >
                   <Eye size={12} />
-                  <span>معاينة كطالب</span>
+                  <span>عرض كطالب</span>
                 </button>
               </div>
             )}
@@ -557,10 +601,10 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                 </div>
                 <button
                   onClick={() => setTeacherPerspective('studio')}
-                  className="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-950/90 hover:bg-slate-950 text-emerald-300 hover:text-white font-black text-xs flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95 cursor-pointer shrink-0"
+                  className="w-full sm:w-auto px-4 py-2 min-h-[44px] rounded-xl bg-slate-950/90 hover:bg-slate-950 text-emerald-300 hover:text-white font-black text-xs flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95 cursor-pointer shrink-0"
                 >
                   <Sparkles size={14} className="text-amber-400" />
-                  <span>العودة إلى استوديو المعلم 🛠️</span>
+                  <span>العودة إلى وضع المعلم 👨‍🏫</span>
                 </button>
               </motion.div>
             )}
