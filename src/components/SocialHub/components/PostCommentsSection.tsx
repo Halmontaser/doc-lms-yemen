@@ -110,7 +110,7 @@ export const PostCommentsSection: React.FC<PostCommentsSectionProps> = ({
           whileTap={{ scale: 0.95 }}
           onClick={() => onSubmitComment(postId)}
           disabled={!newCommentText?.trim() || isSubmitting}
-          className="p-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl transition-all shadow-md disabled:opacity-40 shrink-0 cursor-pointer"
+          className="p-2.5 bg-indigo-600 text-white rounded-xl transition-all disabled:opacity-40 shrink-0 cursor-pointer"
         >
           {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
         </motion.button>

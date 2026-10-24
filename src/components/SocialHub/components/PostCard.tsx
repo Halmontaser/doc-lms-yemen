@@ -132,7 +132,7 @@ export const PostCard: React.FC<PostCardProps> = ({
 
         {/* Educational Resource Card (if shared material) */}
         {post.type === 'resource' && post.metadata?.link && (
-          <div className="mt-4 p-4 bg-gradient-to-r from-emerald-50/70 to-teal-50/60 dark:from-emerald-950/20 dark:to-teal-950/20 border-2 border-emerald-200/80 dark:border-emerald-800/60 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
+          <div className="mt-4 p-4 bg-emerald-50/70 dark:bg-emerald-950/20 border-2 border-emerald-200/80 dark:border-emerald-800/60 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3 flex-row-reverse text-right flex-1 min-w-0">
               <div className="w-12 h-12 bg-emerald-600 text-white rounded-xl flex items-center justify-center shadow-md shrink-0">
                 <FileText className="w-6 h-6" />
@@ -180,7 +180,7 @@ export const PostCard: React.FC<PostCardProps> = ({
             className={cn(
               "flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black transition-all flex-row-reverse shadow-sm cursor-pointer",
               post.is_liked 
-                ? "text-white bg-gradient-to-r from-rose-500 to-pink-500 border-none shadow-rose-500/20" 
+                ? "text-white bg-rose-500 border-none" 
                 : "text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-pink-300 hover:text-pink-500"
             )}
           >

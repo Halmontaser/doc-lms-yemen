@@ -36,7 +36,7 @@ export const SocialFeedTab: React.FC<SocialFeedTabProps> = ({
 }) => {
   if (posts.length === 0) {
     return (
-      <div className="bg-gradient-to-b from-white to-sky-50 dark:from-slate-800 dark:to-slate-900 p-12 rounded-[2.5rem] border-2 border-sky-100 dark:border-slate-700 text-center shadow-lg">
+      <div className="bg-white dark:bg-slate-800 p-12 rounded-[2.5rem] border-2 border-sky-100 dark:border-slate-700 text-center">
         <div className="w-20 h-20 bg-sky-100 dark:bg-sky-900/50 rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner">
           <MessageSquare className="w-10 h-10 text-sky-500" />
         </div>
@@ -46,9 +46,9 @@ export const SocialFeedTab: React.FC<SocialFeedTabProps> = ({
         </p>
         <button
           onClick={onOpenCreateModal}
-          className="mt-5 px-6 py-2.5 bg-gradient-to-r from-sky-500 to-indigo-600 text-white rounded-xl font-black text-sm shadow-md hover:scale-105 transition-all cursor-pointer"
+          className="mt-5 px-6 py-2.5 bg-sky-600 text-white rounded-xl font-black text-sm hover:scale-105 transition-all cursor-pointer"
         >
-          مشاركة الآن ✨
+          مشاركة الآن
         </button>
       </div>
     );

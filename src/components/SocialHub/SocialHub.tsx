@@ -575,8 +575,8 @@ export const SocialHub: React.FC = () => {
       {/* Header & New Post Trigger */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 flex-row-reverse">
         <div>
-          <h2 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-600 flex items-center gap-2 flex-row-reverse">
-            ✨ عالم الأصدقاء والمرح ✨
+          <h2 className="text-3xl font-black text-pink-500 flex items-center gap-2 flex-row-reverse">
+            ملتقى الطلاب والمجتمع التعليمي
           </h2>
           <p className="text-slate-500 dark:text-slate-400 font-bold text-sm mt-1">
             تواصل مع زملائك، تبادل المواد التعليمية والملخصات، واكسب النقاط مع أبطال اليمن! 🇾🇪
@@ -610,7 +610,7 @@ export const SocialHub: React.FC = () => {
             className={cn(
               "px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2.5 whitespace-nowrap relative cursor-pointer",
               activeTab === tab.id 
-                ? "bg-gradient-to-r from-sky-500 to-indigo-600 text-white shadow-lg shadow-sky-500/25 scale-[1.02]" 
+                ? "bg-sky-600 text-white scale-[1.02]" 
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60"
             )}
           >

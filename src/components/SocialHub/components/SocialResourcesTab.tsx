@@ -71,17 +71,17 @@ export const SocialResourcesTab: React.FC<SocialResourcesTabProps> = ({
       </div>
 
       {filteredPosts.length === 0 ? (
-        <div className="bg-gradient-to-b from-white to-emerald-50 dark:from-slate-800 dark:to-slate-900 p-12 rounded-[2.5rem] border-2 border-emerald-100 dark:border-slate-700 text-center shadow-lg">
+        <div className="bg-white dark:bg-slate-800 p-12 rounded-[2.5rem] border-2 border-emerald-100 dark:border-slate-700 text-center">
           <div className="w-20 h-20 bg-emerald-100 dark:bg-emerald-900/50 rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner">
             <BookOpen className="w-10 h-10 text-emerald-500" />
           </div>
-          <h3 className="text-2xl font-black text-slate-800 dark:text-white">كنوز المعرفة بانتظارك! 📚</h3>
+          <h3 className="text-2xl font-black text-slate-800 dark:text-white">كنوز المعرفة بانتظارك!</h3>
           <p className="text-slate-500 dark:text-slate-400 mt-2 font-medium text-base">
             لا توجد مصادر تعليمية منشورة في هذا القسم بعد. كن أول من يشارك ملخصاً أو مرجعاً!
           </p>
           <button
             onClick={onOpenCreateModal}
-            className="mt-5 px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl font-black text-sm shadow-md hover:scale-105 transition-all cursor-pointer"
+            className="mt-5 px-6 py-2.5 bg-emerald-500 text-white rounded-xl font-black text-sm hover:scale-105 transition-all cursor-pointer"
           >
             مشاركة كنز تعليمي ✨
           </button>
