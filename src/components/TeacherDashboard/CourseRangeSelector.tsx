@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   X, 
   Check, 
@@ -759,7 +760,7 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
             type="button"
             onClick={handleApply}
             disabled={selectedLessonCodes.length === 0}
-            className="w-full sm:w-auto px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-black transition-all shadow-lg shadow-purple-600/30 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed min-h-[44px]"
+            className="w-full sm:w-auto px-6 py-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed min-h-[44px]"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>تأكيد وتطبيق نطاق الاختبار 🎯</span>
@@ -774,25 +775,27 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
     return content;
   }
 
-  // Otherwise, return as elevated standalone modal with z-[70] and backdrop click dismissal
-  return (
+  // Otherwise, return as elevated standalone modal with z-[9999] portaled to document.body
+  const modalMarkup = (
     <AnimatePresence>
       <div 
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
-        className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto"
+        className="fixed inset-0 z-[9999] flex items-center justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto"
         dir="rtl"
       >
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
-          className="w-full max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-purple-500/30 rounded-3xl p-4 sm:p-6 shadow-2xl space-y-4 my-4 max-h-[92vh] flex flex-col justify-between overflow-hidden text-right text-slate-900 dark:text-white"
+          className="w-full max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-purple-500/30 rounded-3xl p-4 sm:p-6 shadow-2xl space-y-4 my-4 pb-20 sm:pb-6 max-h-[92vh] flex flex-col justify-between overflow-hidden text-right text-slate-900 dark:text-white"
         >
           {content}
         </motion.div>
       </div>
     </AnimatePresence>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalMarkup, document.body) : modalMarkup;
 };

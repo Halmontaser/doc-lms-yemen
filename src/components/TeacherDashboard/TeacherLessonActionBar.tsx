@@ -34,7 +34,7 @@ export const TeacherLessonActionBar: React.FC<TeacherLessonActionBarProps> = ({
 
   return (
     <div 
-      className="w-full bg-gradient-to-r from-blue-950/95 via-indigo-950/90 to-slate-900/95 border border-blue-500/40 p-3 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xl shadow-blue-950/40 backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-right" 
+      className="w-full bg-blue-950 border border-blue-500/40 p-3 sm:p-4 rounded-2xl sm:rounded-3xl backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-right" 
       dir="rtl"
     >
       {/* Right Side: Title & Badges */}
@@ -126,7 +126,7 @@ export const TeacherLessonActionBar: React.FC<TeacherLessonActionBarProps> = ({
 
         <button
           onClick={onOpenModal}
-          className="flex-1 md:flex-initial px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-lg shadow-blue-600/30 active:scale-95"
+          className="flex-1 md:flex-initial px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
         >
           <Edit3 size={14} />
           <span>عرض وتخصيص الخطة والأنشطة</span>

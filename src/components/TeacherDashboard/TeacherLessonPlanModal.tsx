@@ -293,7 +293,7 @@ export const TeacherLessonPlanModal: React.FC<TeacherLessonPlanModalProps> = ({
         className="w-full max-w-4xl bg-slate-900 border border-slate-700/80 rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden my-auto cursor-default"
       >
         {/* Header */}
-        <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-950 via-blue-950/40 to-slate-950 border-b border-white/10 flex items-center justify-between shrink-0">
+        <div className="p-4 sm:p-5 bg-slate-950 border-b border-white/10 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400 shrink-0">
               <FileText size={22} />
@@ -1033,7 +1033,7 @@ export const TeacherLessonPlanModal: React.FC<TeacherLessonPlanModalProps> = ({
             <button
               onClick={handleSaveAll}
               disabled={saving}
-              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-black shadow-lg shadow-blue-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <Save size={15} />
               <span>{saving ? 'جارٍ الحفظ...' : 'حفظ التخصيص والأنشطة'}</span>
