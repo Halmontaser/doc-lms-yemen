@@ -112,7 +112,7 @@ export const ManagedUsers: React.FC = () => {
           </p>
           <button
             onClick={() => setIsLinkModalOpen(true)}
-            className="mt-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-black text-xs shadow-lg shadow-indigo-600/25"
+            className="mt-2 px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs"
           >
             ربط حساب الابن الآن 🔗
           </button>
@@ -134,7 +134,7 @@ export const ManagedUsers: React.FC = () => {
                       : "bg-slate-950/60 border-white/5 text-slate-400 hover:text-white hover:bg-slate-900"
                   )}
                 >
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 text-white flex items-center justify-center font-black text-xs shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-xs shrink-0">
                     {child.fullName?.[0] || 'T'}
                   </div>
                   <div>
@@ -157,7 +157,7 @@ export const ManagedUsers: React.FC = () => {
               {/* Action Bar & Privileges */}
               <div className="bg-slate-900 rounded-3xl border border-white/10 p-5 sm:p-6 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
                 <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center font-black text-xl shadow-lg shadow-indigo-600/25 shrink-0">
+                  <div className="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-black text-xl shrink-0">
                     {activeChild.fullName?.[0] || 'T'}
                   </div>
                   <div>
@@ -177,7 +177,7 @@ export const ManagedUsers: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
                   <button
                     onClick={() => setIsRewardModalOpen(true)}
-                    className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white font-black text-xs transition-all shadow-md shadow-amber-500/25 flex items-center justify-center gap-1.5"
+                    className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-black text-xs transition-all flex items-center justify-center gap-1.5"
                   >
                     <Gift className="w-4 h-4" />
                     <span>مكافأة الابن بالنقاط 🎁</span>

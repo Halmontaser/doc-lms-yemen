@@ -5,7 +5,7 @@ import {
   Users, UserPlus, Search, Loader2, ChevronRight, GraduationCap, BookOpen,
   CheckCircle2, Plus, Edit2, Phone, MapPin, User, XCircle, Gift, Target,
   Zap, Award, Sparkles, Send, Copy, Shield, Share2, School, Flame, Gem,
-  ArrowUpRight, Heart, RefreshCw, X
+  ArrowUpRight, Heart, RefreshCw, X, Calendar, Video, Clock
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ParentActivityStream } from './ParentActivityStream';
@@ -16,6 +16,7 @@ import { SetChildGoalsModal } from './Parent/SetChildGoalsModal';
 import { formatGrade, getSubjectMeta } from '../lib/subjectIcons';
 import { GradeSelector } from './GradeSelector';
 import { schoolAdminService, SchoolAnnouncement } from '../services/schoolAdminService';
+import { teacherService, TeacherBookingOrder } from '../services/teacherService';
 
 
 interface Student {
@@ -65,6 +66,8 @@ export const ParentDashboard: React.FC = () => {
   const [parentGems, setParentGems] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [schoolAnnouncements, setSchoolAnnouncements] = useState<SchoolAnnouncement[]>([]);
+  const [childrenBookings, setChildrenBookings] = useState<TeacherBookingOrder[]>([]);
+  const [loadingBookings, setLoadingBookings] = useState(false);
   const isFetchingRef = useRef(false);
 
   // Modals state
@@ -313,6 +316,19 @@ export const ParentDashboard: React.FC = () => {
         setSchoolAnnouncements(announcements);
       } catch (_) {}
 
+      // Load tutoring booking orders for all linked children
+      if (allStudentIds.length > 0) {
+        try {
+          setLoadingBookings(true);
+          const bOrders = await teacherService.getParentChildrenBookingOrders(allStudentIds);
+          setChildrenBookings(bOrders);
+        } catch (bErr) {
+          console.warn('Error fetching children bookings:', bErr);
+        } finally {
+          setLoadingBookings(false);
+        }
+      }
+
       // Default selected child
       if (enrichedList.length > 0 && selectedChildId === 'all') {
         setSelectedChildId(enrichedList[0].student.id);
@@ -461,7 +477,7 @@ https://lms-yemen.com/dashboard
   return (
     <div className="space-y-6 max-w-7xl mx-auto p-3 sm:p-6 text-right font-sans" dir="rtl">
       {/* ── 1. Top Family Command Bar & Welcome Header ── */}
-      <div className="bg-gradient-to-br from-indigo-900 via-slate-900 to-slate-950 rounded-3xl p-6 sm:p-8 text-white border border-white/10 shadow-xl relative overflow-hidden">
+      <div className="bg-slate-900 rounded-3xl p-6 sm:p-8 text-white border border-white/10 relative overflow-hidden">
         {/* Glow ambient background effects */}
         <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
         <div className="absolute bottom-0 left-0 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none -ml-20 -mb-20" />
@@ -659,7 +675,7 @@ https://lms-yemen.com/dashboard
                         : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-900'
                     }`}
                   >
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 text-white flex items-center justify-center font-black text-sm shadow-sm overflow-hidden shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-sm overflow-hidden shrink-0">
                       {child.student.avatar_url ? (
                         <img src={child.student.avatar_url} alt={child.student.full_name} className="w-full h-full object-cover" />
                       ) : (
@@ -707,7 +723,7 @@ https://lms-yemen.com/dashboard
               {/* ── A. Active Child Hero & Superpower Actions Bar ── */}
               <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-7 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-purple-700 text-white flex items-center justify-center font-black text-2xl shadow-lg shadow-indigo-600/20 overflow-hidden shrink-0 border-2 border-white dark:border-slate-800">
+                  <div className="w-16 h-16 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-black text-2xl overflow-hidden shrink-0 border-2 border-white dark:border-slate-800">
                     {activeChild.student.avatar_url ? (
                       <img src={activeChild.student.avatar_url} alt={activeChild.student.full_name} className="w-full h-full object-cover" />
                     ) : (
@@ -757,7 +773,7 @@ https://lms-yemen.com/dashboard
                       setTargetChild(activeChild);
                       setIsRewardModalOpen(true);
                     }}
-                    className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white font-black text-xs transition-all shadow-md shadow-amber-500/20 flex items-center justify-center gap-2"
+                    className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-black text-xs transition-all flex items-center justify-center gap-2"
                   >
                     <Gift className="w-4 h-4" />
                     <span>مكافأة الابن بنقاط 🎁</span>
@@ -799,7 +815,7 @@ https://lms-yemen.com/dashboard
 
               {/* ── Official School Announcements & Notices ── */}
               {schoolAnnouncements.length > 0 && (
-                <div className="bg-gradient-to-r from-sky-900/15 via-indigo-900/15 to-slate-900/30 p-6 sm:p-7 rounded-3xl border border-sky-500/30 shadow-sm space-y-4">
+                <div className="bg-sky-900/15 p-6 sm:p-7 rounded-3xl border border-sky-500/30 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-sky-500/20 pb-3">
                     <div className="flex items-center gap-2.5">
                       <div className="w-10 h-10 rounded-2xl bg-sky-500/10 text-sky-400 flex items-center justify-center">
@@ -910,7 +926,7 @@ https://lms-yemen.com/dashboard
                               className={`h-full rounded-full ${
                                 isFinished
                                   ? 'bg-emerald-500'
-                                  : 'bg-gradient-to-r from-indigo-500 to-sky-500'
+                                  : 'bg-indigo-500'
                               }`}
                             />
                           </div>
@@ -940,7 +956,167 @@ https://lms-yemen.com/dashboard
                 )}
               </div>
 
-              {/* ── D. Live Activity Stream ── */}
+              {/* ── D. Private Tutoring & Interactive Sessions ── */}
+              <div className="bg-white dark:bg-slate-900 p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
+                  <div className="space-y-0.5">
+                    <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+                      <Calendar className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                      <span>جلسات ومواعيد التدريس الخصوصي ({childrenBookings.filter(b => b.student_id === activeChild.student.id || b.student_name === activeChild.student.full_name).length} مواعيد)</span>
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      متابعة الحصص الخاصة للابن، حالة اعتماد المعلم، ورابط القاعة الافتراضية
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <a
+                      href="/parent-bookings"
+                      className="px-3.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/20 text-xs font-bold flex items-center gap-1.5 transition-all"
+                    >
+                      <span>جدول الحجوزات الكامل</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </a>
+                    <a
+                      href="/teachers"
+                      className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black flex items-center gap-1.5 transition-all shadow-sm shadow-emerald-600/20"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>حجز حصة جديدة</span>
+                    </a>
+                  </div>
+                </div>
+
+                {loadingBookings ? (
+                  <div className="py-8 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+                    <span>جارٍ فحص حجوزات ومواعيد الابن...</span>
+                  </div>
+                ) : (() => {
+                  const childOrders = childrenBookings.filter(
+                    b => b.student_id === activeChild.student.id || b.student_name === activeChild.student.full_name
+                  );
+
+                  if (childOrders.length === 0) {
+                    return (
+                      <div className="text-center py-8 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 space-y-2">
+                        <Calendar className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
+                        <h5 className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">لا توجد حصص خصوصية محجوزة للابن حالياً</h5>
+                        <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
+                          يمكنك حجز حصة تقوية خصوصية 1-على-1 أو ورشة مراجعة وزارية مع نخبة معلمين معتمدين في شتى المواد الدراسية.
+                        </p>
+                        <div className="pt-2">
+                          <a
+                            href="/teachers"
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs transition-all shadow-sm"
+                          >
+                            <Search className="w-3.5 h-3.5" />
+                            <span>تصفح دليل المعلمين الخصوصيين</span>
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {childOrders.slice(0, 4).map((order) => {
+                        const isConfirmed = order.status === 'confirmed';
+                        const isPending = order.status === 'pending';
+                        const isCompleted = order.status === 'completed';
+
+                        return (
+                          <div
+                            key={order.id}
+                            className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 hover:border-indigo-500/40 transition-all flex flex-col justify-between gap-3"
+                          >
+                            <div className="space-y-2">
+                              <div className="flex items-start justify-between gap-2">
+                                <div>
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-mono text-[11px] font-black text-indigo-600 dark:text-indigo-400">
+                                      {order.order_code}
+                                    </span>
+                                    <span
+                                      className={`text-[10px] px-2 py-0.5 rounded-full font-black border ${
+                                        isConfirmed
+                                          ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                          : isPending
+                                          ? 'bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-500/15 dark:text-amber-300'
+                                          : isCompleted
+                                          ? 'bg-sky-50 text-sky-700 border-sky-300 dark:bg-sky-500/15 dark:text-sky-300'
+                                          : 'bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-500/15 dark:text-rose-300'
+                                      }`}
+                                    >
+                                      {isConfirmed ? 'مؤكد ✓' : isPending ? 'قيد المراجعة ⏳' : isCompleted ? 'مكتملة 🎉' : 'ملغية/معتذرة ❌'}
+                                    </span>
+                                  </div>
+                                  <h4 className="font-black text-xs sm:text-sm text-slate-900 dark:text-white mt-1">
+                                    {order.offering_title || order.subject}
+                                  </h4>
+                                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                    المادة: <strong className="text-slate-700 dark:text-slate-300">{order.subject}</strong>
+                                  </p>
+                                </div>
+
+                                <div className="text-left font-mono">
+                                  {order.pricing_type === 'points' ? (
+                                    <span className="text-xs font-black text-amber-500">
+                                      {order.amount_points} 💎
+                                    </span>
+                                  ) : order.pricing_type === 'free' ? (
+                                    <span className="text-xs font-black text-emerald-500">مجانية</span>
+                                  ) : (
+                                    <span className="text-xs font-black text-indigo-600 dark:text-indigo-400">
+                                      {order.amount_yer?.toLocaleString('ar-YE')} ر.ي
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/60 dark:border-slate-800">
+                                <span className="flex items-center gap-1 font-mono text-[11px]">
+                                  <Calendar className="w-3.5 h-3.5 text-indigo-500" />
+                                  {order.booking_date}
+                                </span>
+                                <span className="flex items-center gap-1 font-mono text-[11px]">
+                                  <Clock className="w-3.5 h-3.5 text-indigo-500" />
+                                  {order.booking_time} ({order.duration_minutes} دقيقة)
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 pt-2 border-t border-slate-200/60 dark:border-slate-800">
+                              {isConfirmed && (order.meeting_link || order.session_room_url) ? (
+                                <a
+                                  href={order.meeting_link || order.session_room_url}
+                                  className="flex-1 py-1.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs text-center flex items-center justify-center gap-1.5 transition-all shadow-sm shadow-indigo-600/20"
+                                >
+                                  <Video className="w-3.5 h-3.5" />
+                                  <span>دخول القاعة</span>
+                                </a>
+                              ) : null}
+
+                              <a
+                                href={`https://wa.me/?text=${encodeURIComponent(`السلام عليكم أستاذنا بخصوص الحجز رقم ${order.order_code} للطالب ${order.student_name} لمادة ${order.subject} بتاريخ ${order.booking_date}`)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="py-1.5 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30 font-bold text-xs flex items-center justify-center gap-1 transition-all"
+                                title="تواصل مباشر بالواتساب"
+                              >
+                                <Phone className="w-3.5 h-3.5" />
+                                <span>واتساب</span>
+                              </a>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* ── E. Live Activity Stream ── */}
               <div className="bg-white dark:bg-slate-900 p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
                 <ParentActivityStream
                   studentId={activeChild.student.id}

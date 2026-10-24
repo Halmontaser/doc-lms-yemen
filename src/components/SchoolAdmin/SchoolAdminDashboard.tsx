@@ -157,7 +157,7 @@ export const SchoolAdminDashboard: React.FC = () => {
   return (
     <div className="space-y-6 max-w-7xl mx-auto p-4 sm:p-6 text-right font-sans" dir="rtl">
       {/* Institutional Top Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 relative overflow-hidden shadow-xl">
+      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 relative overflow-hidden">
         <div className="absolute left-0 top-0 w-80 h-80 bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute right-0 bottom-0 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -286,7 +286,7 @@ export const SchoolAdminDashboard: React.FC = () => {
 
             {/* Academic Pulse Widget */}
             {pulse && (
-              <div className="p-6 bg-gradient-to-br from-slate-900 via-slate-900/90 to-blue-950/40 border border-slate-800 rounded-3xl space-y-4">
+              <div className="p-6 bg-slate-900 border border-slate-800 rounded-3xl space-y-4">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-2xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
@@ -397,7 +397,7 @@ export const SchoolAdminDashboard: React.FC = () => {
             </div>
 
             {/* Public Flywheel Showcase Teaser */}
-            <div className="p-6 bg-gradient-to-r from-sky-950/30 via-slate-900 to-indigo-950/30 border border-sky-900/40 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="p-6 bg-sky-950/30 border border-sky-900/40 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="text-xs font-black text-sky-400 flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4" />
