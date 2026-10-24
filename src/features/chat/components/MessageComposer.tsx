@@ -1,23 +1,80 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Smile, Sparkles } from 'lucide-react';
-import { QUICK_EMOJIS, QUICK_REPLIES } from '../constants';
+import { 
+  Send, 
+  Sparkles, 
+  Mic, 
+  Square, 
+  Paperclip, 
+  Image as ImageIcon, 
+  X, 
+  CornerUpLeft, 
+  Trash2,
+  AlertCircle
+} from 'lucide-react';
+import { QUICK_EMOJIS, QUICK_REPLIES, MAX_VOICE_DURATION_SECONDS, MAX_FILE_SIZE_BYTES } from '../constants';
+import { MessageType, QuotedReply } from '../types';
 import { cn } from '../../../lib/utils';
 
 interface MessageComposerProps {
-  onSendMessage: (text: string) => void;
+  onSendMessage: (text: string, type?: MessageType, metadata?: Record<string, any>) => void;
   disabled?: boolean;
+  replyingTo?: QuotedReply | null;
+  onCancelReply?: () => void;
+  onTyping?: (isTyping: boolean) => void;
 }
 
-export const MessageComposer: React.FC<MessageComposerProps> = ({ onSendMessage, disabled }) => {
+export const MessageComposer: React.FC<MessageComposerProps> = ({ 
+  onSendMessage, 
+  disabled,
+  replyingTo,
+  onCancelReply,
+  onTyping
+}) => {
   const [text, setText] = useState('');
   const [showQuickReplies, setShowQuickReplies] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Audio Recording States
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordDuration, setRecordDuration] = useState(0);
+  const [recordingError, setRecordingError] = useState<string | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const recordIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Auto-resize textarea
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 120)}px`;
+    }
+  }, [text]);
+
+  // Clean up recording timers on unmount
+  useEffect(() => {
+    return () => {
+      if (recordIntervalRef.current) clearInterval(recordIntervalRef.current);
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+        mediaRecorderRef.current.stop();
+      }
+    };
+  }, []);
+
+  const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const val = e.target.value;
+    setText(val);
+    if (onTyping) {
+      onTyping(val.trim().length > 0);
+    }
+  };
 
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!text.trim() || disabled) return;
-    onSendMessage(text.trim());
+    onSendMessage(text.trim(), 'text');
     setText('');
+    if (onTyping) onTyping(false);
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
     }
@@ -31,57 +88,235 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({ onSendMessage,
   };
 
   const handleEmojiClick = (emoji: string) => {
-    onSendMessage(emoji);
+    onSendMessage(emoji, 'text');
   };
 
   const handleQuickReplyClick = (reply: string) => {
-    onSendMessage(reply);
+    onSendMessage(reply, 'text');
     setShowQuickReplies(false);
   };
 
-  // Auto-resize textarea
-  useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
-      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 120)}px`;
+  // --- Voice Note Recording Handlers ---
+  const startRecording = async () => {
+    setRecordingError(null);
+    audioChunksRef.current = [];
+
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('التسجيل الصوتي غير مدعوم في هذا المتصفح');
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm') 
+        ? 'audio/webm' 
+        : MediaRecorder.isTypeSupported('audio/mp4') 
+          ? 'audio/mp4' 
+          : '';
+
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        // Stop all tracks to release mic hardware
+        stream.getTracks().forEach(t => t.stop());
+      };
+
+      recorder.start(250); // collect chunks every 250ms
+      setIsRecording(true);
+      setRecordDuration(0);
+
+      recordIntervalRef.current = setInterval(() => {
+        setRecordDuration(prev => {
+          if (prev >= MAX_VOICE_DURATION_SECONDS - 1) {
+            stopAndSendRecording();
+            return MAX_VOICE_DURATION_SECONDS;
+          }
+          return prev + 1;
+        });
+      }, 1000);
+    } catch (err: any) {
+      console.warn('Microphone access denied or error:', err);
+      setRecordingError('يرجى السماح بالوصول إلى الميكروفون للتسجيل الصوتي.');
+      setTimeout(() => setRecordingError(null), 4000);
     }
-  }, [text]);
+  };
+
+  const cancelRecording = () => {
+    if (recordIntervalRef.current) clearInterval(recordIntervalRef.current);
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+      mediaRecorderRef.current.stop();
+    }
+    audioChunksRef.current = [];
+    setIsRecording(false);
+    setRecordDuration(0);
+  };
+
+  const stopAndSendRecording = () => {
+    if (recordIntervalRef.current) clearInterval(recordIntervalRef.current);
+    if (!mediaRecorderRef.current || mediaRecorderRef.current.state !== 'recording') {
+      cancelRecording();
+      return;
+    }
+
+    const duration = recordDuration;
+    const recorder = mediaRecorderRef.current;
+
+    recorder.onstop = () => {
+      const audioBlob = new Blob(audioChunksRef.current, { 
+        type: recorder.mimeType || 'audio/webm' 
+      });
+
+      if (audioBlob.size > 100 && duration >= 1) {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const base64Data = reader.result as string;
+          onSendMessage('تسجيل صوتي 🎤', 'voice', {
+            voice_url: base64Data,
+            voice_duration: duration
+          });
+        };
+        reader.readAsDataURL(audioBlob);
+      }
+      setIsRecording(false);
+      setRecordDuration(0);
+    };
+
+    recorder.stop();
+  };
+
+  // --- File & Image Attachments ---
+  const handleAttachmentClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      setRecordingError('حجم الملف يتجاوز الحد المسموح به (10 ميجابايت).');
+      setTimeout(() => setRecordingError(null), 4000);
+      e.target.value = '';
+      return;
+    }
+
+    const isImage = file.type.startsWith('image/');
+    const reader = new FileReader();
+
+    reader.onloadend = () => {
+      const dataUrl = reader.result as string;
+      if (isImage) {
+        onSendMessage(file.name, 'image', {
+          image_url: dataUrl,
+          file_name: file.name,
+          file_size: file.size
+        });
+      } else {
+        onSendMessage(file.name, 'file', {
+          file_url: dataUrl,
+          file_name: file.name,
+          file_size: file.size
+        });
+      }
+    };
+
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const formatTimer = (secs: number) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
 
   return (
     <div className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 sm:p-3 space-y-2">
-      {/* Quick Emojis & Quick Replies Toggle */}
-      <div className="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar text-xs">
-        <div className="flex items-center gap-1 shrink-0">
-          {QUICK_EMOJIS.map((emoji, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => handleEmojiClick(emoji)}
-              className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-sm transition-all active:scale-90 cursor-pointer"
-              title={`إرسال ${emoji}`}
-            >
-              {emoji}
-            </button>
-          ))}
-        </div>
+      {/* Hidden File Input */}
+      <input 
+        type="file" 
+        ref={fileInputRef} 
+        onChange={handleFileChange} 
+        className="hidden" 
+        accept="image/*,.pdf,.doc,.docx,.txt"
+      />
 
-        <button
-          type="button"
-          onClick={() => setShowQuickReplies(prev => !prev)}
-          className={cn(
-            "px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-all flex items-center gap-1 shrink-0 cursor-pointer",
-            showQuickReplies
-              ? "bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border-teal-300 dark:border-teal-700"
-              : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-teal-500"
+      {/* Quoted Reply Banner */}
+      {replyingTo && (
+        <div className="flex items-center justify-between bg-teal-50/80 dark:bg-teal-950/40 p-2 rounded-2xl border border-teal-200/80 dark:border-teal-800/80 text-xs text-right animate-in fade-in slide-in-from-bottom-1" dir="rtl">
+          <div className="flex items-center gap-2 overflow-hidden flex-1">
+            <CornerUpLeft className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
+            <div className="truncate">
+              <span className="font-bold text-teal-800 dark:text-teal-300 ml-1">
+                الرد على {replyingTo.sender_name || 'رسالة'}:
+              </span>
+              <span className="text-slate-600 dark:text-slate-400 truncate">
+                {replyingTo.content}
+              </span>
+            </div>
+          </div>
+          {onCancelReply && (
+            <button
+              type="button"
+              onClick={onCancelReply}
+              className="p-1 hover:bg-teal-100 dark:hover:bg-teal-900 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-all cursor-pointer mr-2 shrink-0"
+              title="إلغاء الرد"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           )}
-        >
-          <Sparkles className="w-3 h-3 text-amber-500" />
-          <span>ردود سريعة</span>
-        </button>
-      </div>
+        </div>
+      )}
+
+      {/* Recording Error Notice */}
+      {recordingError && (
+        <div className="flex items-center gap-1.5 p-2 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 rounded-xl text-xs" dir="rtl">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{recordingError}</span>
+        </div>
+      )}
+
+      {/* Quick Emojis & Quick Replies Toggle (Only when not recording) */}
+      {!isRecording && (
+        <div className="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar text-xs">
+          <div className="flex items-center gap-1 shrink-0">
+            {QUICK_EMOJIS.map((emoji, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => handleEmojiClick(emoji)}
+                className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-sm transition-all active:scale-90 cursor-pointer"
+                title={`إرسال ${emoji}`}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowQuickReplies(prev => !prev)}
+            className={cn(
+              "px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-all flex items-center gap-1 shrink-0 cursor-pointer",
+              showQuickReplies
+                ? "bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border-teal-300 dark:border-teal-700"
+                : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-teal-500"
+            )}
+          >
+            <Sparkles className="w-3 h-3 text-amber-500" />
+            <span>ردود سريعة</span>
+          </button>
+        </div>
+      )}
 
       {/* Quick Replies Drawer */}
-      {showQuickReplies && (
+      {showQuickReplies && !isRecording && (
         <div className="p-2 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700/80 space-y-1.5 animate-in fade-in slide-in-from-top-1 duration-150">
           <div className="text-[10px] font-bold text-slate-400 mb-1">اختر رداً نموذجياً جاهزاً:</div>
           <div className="flex flex-wrap gap-1.5">
@@ -99,35 +334,94 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({ onSendMessage,
         </div>
       )}
 
-      {/* Input row */}
-      <form onSubmit={handleSubmit} className="flex items-end gap-2" dir="rtl">
-        <div className="relative flex-1">
-          <textarea
-            ref={textareaRef}
-            rows={1}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="اكتب رسالتك هنا... (Enter للإرسال)"
-            disabled={disabled}
-            className="w-full pl-3 pr-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none resize-none transition-all placeholder:text-slate-400"
-          />
-        </div>
+      {/* Live Voice Recording Strip */}
+      {isRecording ? (
+        <div className="flex items-center justify-between gap-3 p-2.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-2xl animate-in fade-in duration-200" dir="rtl">
+          {/* Recording pulse and timer */}
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-3.5 w-3.5 relative">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-75" />
+              <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-rose-600" />
+            </span>
+            <span className="text-xs font-mono font-bold text-rose-700 dark:text-rose-300">
+              {formatTimer(recordDuration)}
+            </span>
+            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 mr-1">
+              جاري تسجيل ملاحظة صوتية...
+            </span>
+          </div>
 
-        <button
-          type="submit"
-          disabled={!text.trim() || disabled}
-          className={cn(
-            "w-10 h-10 rounded-2xl flex items-center justify-center transition-all shrink-0 cursor-pointer shadow-md",
-            text.trim() && !disabled
-              ? "bg-gradient-to-r from-teal-600 to-emerald-600 text-white hover:from-teal-500 hover:to-emerald-500 shadow-teal-600/30 active:scale-95"
-              : "bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed"
+          {/* Action buttons */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={cancelRecording}
+              className="p-2 text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-900/50 rounded-xl transition-all cursor-pointer"
+              title="إلغاء التسجيل"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={stopAndSendRecording}
+              className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+            >
+              <Send className="w-3.5 h-3.5 -scale-x-100" />
+              <span>إرسال</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+        /* Regular Input Row */
+        <form onSubmit={handleSubmit} className="flex items-end gap-1.5 sm:gap-2" dir="rtl">
+          {/* Attachment button */}
+          <button
+            type="button"
+            onClick={handleAttachmentClick}
+            disabled={disabled}
+            className="p-2.5 text-slate-500 hover:text-teal-600 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-2xl transition-all cursor-pointer shrink-0"
+            title="إرفاق صورة أو مستند"
+          >
+            <Paperclip className="w-4 h-4" />
+          </button>
+
+          {/* Text input */}
+          <div className="relative flex-1">
+            <textarea
+              ref={textareaRef}
+              rows={1}
+              value={text}
+              onChange={handleTextChange}
+              onKeyDown={handleKeyDown}
+              placeholder="اكتب رسالتك هنا... (Enter للإرسال)"
+              disabled={disabled}
+              className="w-full pl-3 pr-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none resize-none transition-all placeholder:text-slate-400 font-medium"
+            />
+          </div>
+
+          {/* Voice Record Mic Button (if text is empty) OR Send Button (if text present) */}
+          {text.trim() ? (
+            <button
+              type="submit"
+              disabled={!text.trim() || disabled}
+              className="w-10 h-10 rounded-2xl flex items-center justify-center transition-all shrink-0 cursor-pointer bg-teal-600 hover:bg-teal-500 text-white active:scale-95"
+              title="إرسال"
+            >
+              <Send className="w-4 h-4 -scale-x-100" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={startRecording}
+              disabled={disabled}
+              className="w-10 h-10 rounded-2xl flex items-center justify-center transition-all shrink-0 cursor-pointer shadow-sm bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-600 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 border border-slate-200 dark:border-slate-700 active:scale-95"
+              title="تسجيل رسالة صوتية"
+            >
+              <Mic className="w-4 h-4" />
+            </button>
           )}
-          title="إرسال"
-        >
-          <Send className="w-4 h-4 -scale-x-100" />
-        </button>
-      </form>
+        </form>
+      )}
     </div>
   );
 };

@@ -22,10 +22,11 @@ export const ChatLayout: React.FC = () => {
     contacts,
     categoryCounts,
     loading: loadingContacts,
-    searchQuery,
-    setSearchQuery,
+    searchQuery: contactsSearchQuery,
+    setSearchQuery: setContactsSearchQuery,
     selectedCategory,
-    setSelectedCategory
+    setSelectedCategory,
+    handleAddContact
   } = useContacts();
 
   const {
@@ -38,7 +39,16 @@ export const ChatLayout: React.FC = () => {
     sendingMessage,
     handleSendMessage,
     openConversationWithContact,
-    getWhatsAppLink
+    getWhatsAppLink,
+    replyingTo,
+    setReplyingTo,
+    typingUsers,
+    sendTyping,
+    handleToggleReaction,
+    handleTogglePin,
+    handleToggleMute,
+    searchQuery: inChatSearchQuery,
+    setSearchQuery: setInChatSearchQuery
   } = useChat();
 
   // If a contact ID was passed via query parameter (e.g., ?user=xxx)
@@ -84,7 +94,7 @@ export const ChatLayout: React.FC = () => {
   };
 
   return (
-    <div className="w-full h-[calc(100vh-80px)] md:h-[calc(100vh-90px)] max-w-7xl mx-auto p-2 sm:p-4 flex flex-col" dir="rtl">
+    <div className="w-full h-[calc(100dvh-80px)] md:h-[calc(100dvh-90px)] max-w-7xl mx-auto p-2 sm:p-4 flex flex-col" dir="rtl">
       {/* Top Bar Tabs & Actions Switcher */}
       <div className="bg-white dark:bg-slate-900 rounded-3xl p-2 mb-3 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -103,7 +113,8 @@ export const ChatLayout: React.FC = () => {
             )}
           >
             <MessageSquare className="w-4 h-4" />
-            <span>المحادثات النشطة</span>
+            <span className="hidden sm:inline">المحادثات النشطة</span>
+            <span className="sm:hidden">المحادثات</span>
             {totalUnreadCount > 0 ? (
               <span className="text-[10px] bg-amber-400 text-slate-900 font-black px-1.5 py-0.2 rounded-full animate-pulse">
                 {totalUnreadCount}
@@ -127,7 +138,8 @@ export const ChatLayout: React.FC = () => {
             )}
           >
             <Users className="w-4 h-4" />
-            <span>دليل جهات الاتصال</span>
+            <span className="hidden sm:inline">دليل جهات الاتصال</span>
+            <span className="sm:hidden">جهات الاتصال</span>
           </button>
         </div>
 
@@ -161,12 +173,13 @@ export const ChatLayout: React.FC = () => {
             contacts={contacts}
             categoryCounts={categoryCounts}
             loading={loadingContacts}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
+            searchQuery={contactsSearchQuery}
+            onSearchChange={setContactsSearchQuery}
             selectedCategory={selectedCategory}
             onSelectCategory={setSelectedCategory}
             onStartChat={handleStartChatWithContact}
             onWhatsAppClick={handleWhatsAppRedirect}
+            onAddContact={handleAddContact}
           />
         ) : (
           <>
@@ -182,6 +195,8 @@ export const ChatLayout: React.FC = () => {
                 activeConversationId={activeConversation?.id}
                 onSelectConversation={handleSelectConversation}
                 onOpenContactsTab={() => setActiveTab('contacts')}
+                onTogglePin={handleTogglePin}
+                onToggleMute={handleToggleMute}
               />
             </div>
 
@@ -200,6 +215,13 @@ export const ChatLayout: React.FC = () => {
                 onSendMessage={handleSendMessage}
                 onBackToList={() => setShowMobileChat(false)}
                 getWhatsAppLink={getWhatsAppLink}
+                replyingTo={replyingTo}
+                onSetReplyingTo={setReplyingTo}
+                typingUsers={typingUsers}
+                onTyping={sendTyping}
+                onToggleReaction={handleToggleReaction}
+                searchQuery={inChatSearchQuery}
+                onSearchChange={setInChatSearchQuery}
               />
             </div>
           </>
