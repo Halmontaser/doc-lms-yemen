@@ -26,9 +26,9 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
         'cursor-pointer active:scale-[0.99]'
       ),
       gold: cn(
-        'bg-white dark:bg-gradient-to-b dark:from-slate-900/90 dark:via-slate-900/80 dark:to-amber-950/20',
-        'backdrop-blur-xl border-amber-300 dark:border-amber-500/30 shadow-md shadow-amber-500/5 dark:shadow-xl dark:shadow-amber-500/10',
-        'hover:border-amber-400/50 hover:shadow-amber-500/20'
+        'bg-white dark:bg-slate-900/90',
+        'backdrop-blur-xl border-amber-300 dark:border-amber-500/30 dark:shadow-xl dark:shadow-amber-500/10',
+        'hover:border-amber-400/50'
       ),
       glass: cn(
         'bg-white/80 dark:bg-white/5 backdrop-blur-2xl border-slate-200 dark:border-white/10 shadow-lg dark:shadow-2xl'

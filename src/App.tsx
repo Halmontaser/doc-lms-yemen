@@ -122,6 +122,15 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+/** Resets the scroll position on route change so every screen opens at the top (fluent navigation). */
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [pathname]);
+  return null;
+}
+
 function AppContent() {
   const { loading } = useAuth();
 
@@ -177,6 +186,7 @@ export default function App() {
       <BrowserRouter>
         <AuthProvider>
           <AppProvider>
+            <ScrollToTop />
             <AppContent />
             <GamificationOverlay />
             <OfflineIndicator />
