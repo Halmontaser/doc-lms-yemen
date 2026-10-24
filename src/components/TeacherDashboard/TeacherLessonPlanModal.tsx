@@ -316,7 +316,7 @@ export const TeacherLessonPlanModal: React.FC<TeacherLessonPlanModalProps> = ({
                 )}
               </div>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                {isMaster ? '✨ خطة نموذجية معتمدة جاهزة من المنهاج الوزاري' : '⭐ نسختك المخصصة والمعتمدة في دفتر التحضير'}
+                {isMaster ? 'خطة نموذجية معتمدة جاهزة من المنهاج الوزاري' : 'نسختك المخصصة والمعتمدة في دفتر التحضير'}
               </p>
             </div>
           </div>
@@ -603,7 +603,7 @@ export const TeacherLessonPlanModal: React.FC<TeacherLessonPlanModalProps> = ({
           {activeTab === 'flashcards' && (
             <div className="space-y-6">
               <div className="bg-amber-950/30 border border-amber-500/20 p-4 rounded-2xl text-xs text-amber-200/90 leading-relaxed">
-                💡 <span className="font-bold">البطاقات التعليمية المخصصة:</span> يمكنك إضافة بطاقات مفاهيم ومصطلحات جديدة لهذا الدرس لترسيخ المعلومات لدى طلابك. ستظهر هذه البطاقات مباشرة في نافذة "البطاقات التعليمية" للدرس مع شارة تميز خاصة.
+                <span className="font-bold">البطاقات التعليمية المخصصة:</span> يمكنك إضافة بطاقات مفاهيم ومصطلحات جديدة لهذا الدرس لترسيخ المعلومات لدى طلابك. ستظهر هذه البطاقات مباشرة في نافذة "البطاقات التعليمية" للدرس مع شارة تميز خاصة.
               </div>
 
               {/* Form: Add New Flashcard */}
@@ -684,7 +684,7 @@ export const TeacherLessonPlanModal: React.FC<TeacherLessonPlanModalProps> = ({
           {activeTab === 'questions' && (
             <div className="space-y-6">
               <div className="bg-sky-950/30 border border-sky-500/20 p-4 rounded-2xl text-xs text-sky-200/90 leading-relaxed">
-                💡 <span className="font-bold">الأسئلة والتقويم التكويني:</span> أضف أسئلة جديدة بنمط الاختيار من متعدد أو صح/خطأ. ستدمج هذه الأسئلة في بنك أسئلة الدرس ليتدرب عليها طلابك ويحصلوا على تصحيح فوري وشرح توضيحي.
+                <span className="font-bold">الأسئلة والتقويم التكويني:</span> أضف أسئلة جديدة بنمط الاختيار من متعدد أو صح/خطأ. ستدمج هذه الأسئلة في بنك أسئلة الدرس ليتدرب عليها طلابك ويحصلوا على تصحيح فوري وشرح توضيحي.
               </div>
 
               {/* Form: Add New Question */}
@@ -849,7 +849,7 @@ export const TeacherLessonPlanModal: React.FC<TeacherLessonPlanModalProps> = ({
           {activeTab === 'youtube' && (
             <div className="space-y-6">
               <div className="bg-rose-950/30 border border-rose-500/20 p-4 rounded-2xl text-xs text-rose-200/90 leading-relaxed">
-                💡 <span className="font-bold">شروحات وروابط يوتيوب:</span> أضف مقاطع فيديو وشروحات نموذجية من يوتيوب لتعزيز فهم الدرس. يتعرف النظام تلقائياً على كافة صيغ روابط يوتيوب (العادية، المختصرة، أو Shorts) ويدمجها في مشغل الفيديو الخاص بالدرس.
+                <span className="font-bold">شروحات وروابط يوتيوب:</span> أضف مقاطع فيديو وشروحات نموذجية من يوتيوب لتعزيز فهم الدرس. يتعرف النظام تلقائياً على كافة صيغ روابط يوتيوب (العادية، المختصرة، أو Shorts) ويدمجها في مشغل الفيديو الخاص بالدرس.
               </div>
 
               {/* Form: Add New YouTube Video */}
@@ -970,7 +970,7 @@ export const TeacherLessonPlanModal: React.FC<TeacherLessonPlanModalProps> = ({
                       <div className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center">
                         <Lock size={15} />
                       </div>
-                      <span className="text-xs font-black text-white">خاص بي فقط 🔒</span>
+                      <span className="text-xs font-black text-white">خاص بي فقط</span>
                     </div>
                     <p className="text-[11px] text-slate-300 leading-relaxed">
                       هذه الخطة والأنشطة المخصصة تكون مرئية لك فقط وللطلاب المسجلين في فصولك الدراسية التابعة لهذا المقرر.
@@ -989,7 +989,7 @@ export const TeacherLessonPlanModal: React.FC<TeacherLessonPlanModalProps> = ({
                       <div className="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
                         <Globe2 size={15} />
                       </div>
-                      <span className="text-xs font-black text-white">مشاركة عامة مع معلمي اليمن 🌐</span>
+                      <span className="text-xs font-black text-white">مشاركة عامة مع معلمي اليمن</span>
                     </div>
                     <p className="text-[11px] text-slate-300 leading-relaxed">
                       تتاح الخطة في مكتبة التحضير المشتركة ليستفيد منها زملاؤك المعلمون في محافظات اليمن، وتكسب <span className="text-emerald-400 font-bold">+50 نقطة سمعة</span> لترقية شارتك المهنية.
