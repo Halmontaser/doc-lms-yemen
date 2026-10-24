@@ -36,9 +36,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variantStyles = {
       primary: cn(
-        'bg-gradient-to-r from-sky-500 via-sky-600 to-blue-600 text-white',
-        'hover:from-sky-400 hover:via-sky-500 hover:to-blue-500',
-        'shadow-md shadow-sky-500/20 hover:shadow-lg hover:shadow-sky-500/30',
+        'bg-sky-600 text-white',
+        'hover:bg-sky-500',
         'border border-sky-400/30'
       ),
       secondary: cn(
@@ -47,9 +46,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         'shadow-xs dark:shadow-sm dark:shadow-black/20'
       ),
       gold: cn(
-        'bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 text-slate-950 font-bold',
-        'hover:from-amber-300 hover:via-amber-400 hover:to-yellow-400',
-        'shadow-md shadow-amber-500/25 hover:shadow-lg hover:shadow-amber-500/35',
+        'bg-amber-500 text-slate-950 font-bold',
+        'hover:bg-amber-400',
         'border border-amber-300/40'
       ),
       subtle: cn(
@@ -63,9 +61,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         'shadow-xs'
       ),
       danger: cn(
-        'bg-gradient-to-r from-rose-600 to-red-600 text-white',
-        'hover:from-rose-500 hover:to-red-500',
-        'shadow-md shadow-rose-600/20 hover:shadow-lg hover:shadow-rose-600/30',
+        'bg-rose-600 text-white',
+        'hover:bg-rose-500',
         'border border-rose-500/30'
       ),
     };

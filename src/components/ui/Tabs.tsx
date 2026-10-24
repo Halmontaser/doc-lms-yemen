@@ -79,7 +79,7 @@ export const TabsTrigger: React.FC<TabsTriggerProps> = ({
         'inline-flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400',
         isSelected
-          ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md shadow-sky-500/25 border border-sky-400/30 font-black'
+          ? 'bg-sky-600 text-white border border-sky-400/30 font-black'
           : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-white/5 font-bold',
         className
       )}
