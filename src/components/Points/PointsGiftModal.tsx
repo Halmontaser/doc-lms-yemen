@@ -279,7 +279,7 @@ export const PointsGiftModal: React.FC<PointsGiftModalProps> = ({
               <button
                 onClick={handleSendDirectGift}
                 disabled={loading || !selectedUser}
-                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 text-white font-black text-xs shadow-lg shadow-purple-600/25 transition-all flex items-center justify-center gap-2"
+                className="w-full py-3.5 rounded-2xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-black text-xs transition-all flex items-center justify-center gap-2"
               >
                 {loading ? <span className="animate-pulse">جارٍ إرسال الهدية...</span> : (
                   <>
@@ -345,7 +345,7 @@ export const PointsGiftModal: React.FC<PointsGiftModalProps> = ({
                   <button
                     onClick={handleGenerateVoucher}
                     disabled={loading || amount > currentGems}
-                    className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 text-white font-black text-xs shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center gap-2"
+                    className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-black text-xs transition-all flex items-center justify-center gap-2"
                   >
                     {loading ? <span className="animate-pulse">جارٍ توليد الكود...</span> : (
                       <>

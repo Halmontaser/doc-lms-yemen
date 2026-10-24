@@ -118,7 +118,7 @@ export const RedeemPointVoucherModal: React.FC<RedeemPointVoucherModalProps> = (
               <button
                 type="submit"
                 disabled={loading || !code.trim()}
-                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-black text-sm flex items-center justify-center gap-2 disabled:opacity-50 transition-all shadow-lg shadow-cyan-500/25"
+                className="w-full py-3.5 rounded-2xl bg-cyan-600 hover:bg-cyan-500 text-white font-black text-sm flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
               >
                 {loading ? (
                   <span className="animate-pulse">جاري التحقق...</span>

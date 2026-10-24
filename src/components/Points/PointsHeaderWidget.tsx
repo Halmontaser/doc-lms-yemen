@@ -89,7 +89,7 @@ export const PointsHeaderWidget: React.FC = () => {
           whileHover={{ scale: 1.03 }}
           whileTap={{ scale: 0.97 }}
           onClick={() => setIsOpen(!isOpen)}
-          className="relative flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-2xl bg-gradient-to-r from-slate-900/90 via-slate-800/90 to-slate-900/90 border border-amber-500/30 hover:border-amber-400/50 shadow-lg shadow-amber-500/10 text-white transition-all backdrop-blur-xl group cursor-pointer"
+          className="relative flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-2xl bg-slate-900/90 border border-amber-500/30 hover:border-amber-400/50 text-white transition-all backdrop-blur-xl group cursor-pointer"
           title="محفظة النقاط والمميزات"
         >
           {/* Pulsing jewel glow */}
@@ -137,7 +137,7 @@ export const PointsHeaderWidget: React.FC = () => {
                 {/* Header */}
                 <div className="flex items-center justify-between border-b border-white/10 pb-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-cyan-500 to-emerald-500 text-slate-950 flex items-center justify-center font-black shadow-lg shadow-cyan-500/20">
+                    <div className="w-10 h-10 rounded-2xl bg-emerald-500 text-slate-950 flex items-center justify-center font-black">
                       <Gem className="w-5 h-5" />
                     </div>
                     <div>
@@ -234,7 +234,7 @@ export const PointsHeaderWidget: React.FC = () => {
                     setIsOpen(false);
                     navigate('/subscriptions');
                   }}
-                  className="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-between cursor-pointer"
+                  className="w-full py-2.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition-all flex items-center justify-between cursor-pointer"
                 >
                   <span className="flex items-center gap-1.5">
                     <Zap className="w-4 h-4 text-amber-300" />
