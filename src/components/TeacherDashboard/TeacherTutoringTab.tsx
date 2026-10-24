@@ -410,7 +410,7 @@ export const TeacherTutoringTab: React.FC<TeacherTutoringTabProps> = ({ teacherP
   return (
     <div className="space-y-6 text-right font-sans" dir="rtl">
       {/* ── 1. Hero KPI Bar ── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-900 via-indigo-950 to-slate-900 border border-blue-500/20 p-5 sm:p-7 shadow-xl">
+      <div className="relative overflow-hidden rounded-3xl bg-blue-950 border border-blue-500/20 p-5 sm:p-7">
         <div className="absolute top-0 left-0 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
@@ -763,7 +763,7 @@ export const TeacherTutoringTab: React.FC<TeacherTutoringTabProps> = ({ teacherP
                               href={order.meeting_link || `/session/tutor-${order.id}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="px-3.5 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shadow-sm shadow-emerald-600/20 min-h-[38px] active:scale-95"
+                              className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black transition-all flex items-center gap-1.5 min-h-[38px] active:scale-95"
                             >
                               <Video className="w-3.5 h-3.5" />
                               <span>دخول القاعة المباشرة 🎥</span>
