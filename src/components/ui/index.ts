@@ -5,4 +5,5 @@ export * from './Input';
 export * from './Modal';
 export * from './Tabs';
 export * from './Toast';
+export * from './Skeleton';
 export * from './WhatsAppIcon';

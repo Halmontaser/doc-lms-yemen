@@ -86,7 +86,7 @@ const TeacherTutoringTab = React.lazy(() =>
 );
 import { cn } from '../lib/utils';
 import { resolveUrl } from '../lib/r2';
-import { Card, CardHeader, CardTitle, CardContent, Badge, Button, Input, WhatsAppIcon } from './ui';
+import { Card, CardHeader, CardTitle, CardContent, Badge, Button, Input, WhatsAppIcon, Skeleton } from './ui';
 import { filterCoursesByStageAndSpecialization, detectStageFromGrades, type StageTier, STAGE_TIERS } from '../utils/curriculumTaxonomy';
 
 export type TeacherPortalView =
@@ -552,9 +552,24 @@ export const TeacherDashboard: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-100 dark:bg-slate-950 flex flex-col items-center justify-center text-slate-700 dark:text-slate-300 gap-3" dir="rtl">
-        <Loader2 className="w-8 h-8 text-cyan-500 animate-spin" />
-        <span className="text-xs font-bold">جاري تحميل بيئة عمل المعلم الذكية...</span>
+      <div className="space-y-6 w-full" dir="rtl" aria-busy="true">
+        {/* Hero skeleton mirrors the real dashboard header */}
+        <div className="rounded-3xl bg-slate-900 p-5 md:p-7 space-y-4">
+          <Skeleton variant="title" className="bg-white/10 w-1/3" />
+          <Skeleton variant="text" className="bg-white/10 w-1/2" />
+          <div className="grid grid-cols-5 gap-2">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-12 rounded-xl bg-white/10" />
+            ))}
+          </div>
+        </div>
+        {/* Stat cards skeleton */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-28 rounded-2xl" />
+          ))}
+        </div>
+        <span className="sr-only">جاري تحميل بيئة عمل المعلم الذكية...</span>
       </div>
     );
   }
