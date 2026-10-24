@@ -61,7 +61,7 @@ export const TeacherLessonActionBar: React.FC<TeacherLessonActionBarProps> = ({
               </span>
             ) : (
               <span className="text-[10px] font-black text-amber-300 bg-amber-950/60 border border-amber-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-                ⭐ نسختك الشخصية المخصصة
+                نسختك الشخصية المخصصة
               </span>
             )}
 

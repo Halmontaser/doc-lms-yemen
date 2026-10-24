@@ -114,7 +114,7 @@ export const AssignedCoursesTab: React.FC<AssignedCoursesTabProps> = ({
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xl">{stageInfo.icon}</span>
               <h2 className="text-lg font-black text-slate-900 dark:text-white">
-                مقرراتي والمناهج الدراسية 🎯
+                مقرراتي والمناهج الدراسية
               </h2>
               {/* Badges */}
               <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${stageInfo.badgeBg}`}>

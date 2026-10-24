@@ -211,7 +211,7 @@ export const TeacherAssignedCoursesTable: React.FC<TeacherAssignedCoursesTablePr
                         <div className="flex items-center gap-1.5 flex-wrap">
                           {course.features?.has_questions && (
                             <span className="text-[10px] font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 border border-purple-300 dark:border-purple-700 px-2 py-0.5 rounded-md flex items-center gap-0.5" title="بنك أتمتة وزارية">
-                              📝 أتمتة
+                              أتمتة
                             </span>
                           )}
                           {course.features?.has_classroom && (
@@ -225,7 +225,7 @@ export const TeacherAssignedCoursesTable: React.FC<TeacherAssignedCoursesTablePr
                             </span>
                           )}
                           <span className="text-[10px] font-bold bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-200 border border-sky-300 dark:border-sky-700 px-2 py-0.5 rounded-md flex items-center gap-0.5" title="متوافق مع أوفلاين">
-                            ⚡ PWA
+                            PWA
                           </span>
                         </div>
                       </td>

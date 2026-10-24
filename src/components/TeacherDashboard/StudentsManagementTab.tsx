@@ -75,7 +75,7 @@ export const StudentsManagementTab: React.FC<StudentsManagementTabProps> = ({
               <Users className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base md:text-lg font-black text-slate-900 dark:text-white">إدارة الطلاب ودعوة الصف 👨‍🎓</h2>
+              <h2 className="text-base md:text-lg font-black text-slate-900 dark:text-white">إدارة الطلاب ودعوة الصف</h2>
               <span className="text-xs text-emerald-700 dark:text-emerald-400 font-bold">
                 {students.length} طالب مسجل في صفك
               </span>

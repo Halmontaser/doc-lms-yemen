@@ -533,7 +533,7 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
                 className="px-2.5 py-1.5 min-h-[36px] bg-amber-500/10 dark:bg-amber-500/20 hover:bg-amber-500/20 dark:hover:bg-amber-500/30 text-amber-800 dark:text-amber-300 rounded-lg text-[11px] font-bold transition-all border border-amber-500/20 dark:border-amber-500/30 flex items-center gap-1 cursor-pointer shadow-sm"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>تحديد نتائج البحث ({matchingLessonCodes.length}) 🎯</span>
+                <span>تحديد نتائج البحث ({matchingLessonCodes.length})</span>
               </button>
             )}
 
@@ -763,7 +763,7 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
             className="w-full sm:w-auto px-6 py-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed min-h-[44px]"
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>تأكيد وتطبيق نطاق الاختبار 🎯</span>
+            <span>تأكيد وتطبيق نطاق الاختبار</span>
           </button>
         </div>
       </div>
