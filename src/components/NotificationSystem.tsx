@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase, Notification } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { teacherService } from '../services/teacherService';
 import { 
   Bell, 
   Check, 
@@ -15,7 +16,10 @@ import {
   ExternalLink,
   CheckCheck,
   Trash2,
-  Settings
+  Settings,
+  Calendar,
+  Sparkles,
+  Video
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
@@ -153,10 +157,55 @@ export const NotificationSystem: React.FC = () => {
       )
       .subscribe();
 
+    // 2. Subscribe to realtime booking events (orders created / status updated)
+    const unsubscribeBookings = teacherService.subscribeToBookingOrders({
+      teacherId: user?.id,
+      studentId: user?.id,
+      onOrderCreated: (order) => {
+        const isTargetTeacher = profile?.role === 'teacher' || user?.id === order.teacher_id || user?.id === order.teacher_user_id;
+        if (isTargetTeacher) {
+          const newNotif: Notification = {
+            id: `notif-booking-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            tenant_id: activeTenant?.id || 'general',
+            user_id: user?.id || 'teacher',
+            title: 'طلب حجز جلسة تدريس جديدة ⚡',
+            message: `طلب الطالب ${order.student_name} حجز موعد (${order.offering_title}) بتاريخ ${order.booking_date} الساعة ${order.booking_time}.`,
+            type: 'info',
+            read: false,
+            link: '/teacher-dashboard?tab=tutoring',
+            created_at: new Date().toISOString()
+          };
+          setNotifications((prev) => [newNotif, ...prev.filter(n => n.id !== newNotif.id)]);
+          setUnreadCount((prev) => prev + 1);
+        }
+      },
+      onOrderUpdated: (order) => {
+        const isTargetStudent = user?.id === order.student_id;
+        if (isTargetStudent) {
+          const newNotif: Notification = {
+            id: `notif-status-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            tenant_id: activeTenant?.id || 'general',
+            user_id: user?.id || 'student',
+            title: order.status === 'confirmed' ? 'تم تأكيد موعد جلستك الدراسية بنجاح! 🎉' : 'تحديث حالة الحجز',
+            message: order.status === 'confirmed' 
+              ? `أكّد الأستاذ ${order.teacher_name || ''} موعد جلسة (${order.offering_title}). يمكنك الآن الانضمام لقاعة البث المباشر.`
+              : `تم تحديث حالة طلبك ${order.order_code} إلى: ${order.status}`,
+            type: order.status === 'confirmed' ? 'success' : 'info',
+            read: false,
+            link: order.meeting_link || '/teachers',
+            created_at: new Date().toISOString()
+          };
+          setNotifications((prev) => [newNotif, ...prev.filter(n => n.id !== newNotif.id)]);
+          setUnreadCount((prev) => prev + 1);
+        }
+      }
+    });
+
     return () => {
       subscription.unsubscribe();
+      unsubscribeBookings();
     };
-  }, [user, activeTenant]);
+  }, [user, activeTenant, profile?.role]);
 
   const getLocalNotifications = (): Notification[] => {
     try {
@@ -208,33 +257,32 @@ export const NotificationSystem: React.FC = () => {
   const markAsRead = async (id: string) => {
     try {
       if (user) {
-        await supabase.from('notifications').update({ read: true }).eq('id', id);
+        await supabase.from('notifications').update({ read: true, is_read: true }).eq('id', id);
       }
     } catch {
       // local fallback
     }
 
-    const updated = notifications.map(n => n.id === id ? { ...n, read: true } : n);
+    const updated = notifications.map(n => n.id === id ? { ...n, read: true, is_read: true } : n);
     setNotifications(updated);
-    setUnreadCount(updated.filter(n => !n.read).length);
+    setUnreadCount(updated.filter(n => !n.read && !(n as any).is_read).length);
     localStorage.setItem('lms_local_notifications', JSON.stringify(updated));
   };
 
   const markAllAsRead = async () => {
     try {
-      if (user && activeTenant) {
+      if (user) {
+        await supabase.rpc('mark_all_notifications_read');
         await supabase
           .from('notifications')
-          .update({ read: true })
-          .eq('user_id', user.id)
-          .eq('tenant_id', activeTenant.id)
-          .eq('read', false);
+          .update({ read: true, is_read: true })
+          .eq('user_id', user.id);
       }
     } catch {
       // local fallback
     }
 
-    const updated = notifications.map(n => ({ ...n, read: true }));
+    const updated = notifications.map(n => ({ ...n, read: true, is_read: true }));
     setNotifications(updated);
     setUnreadCount(0);
     localStorage.setItem('lms_local_notifications', JSON.stringify(updated));
@@ -274,6 +322,13 @@ export const NotificationSystem: React.FC = () => {
 
   const getIcon = (type: string) => {
     switch (type) {
+      case 'booking':
+      case 'booking_status':
+        return <div className="p-2 rounded-xl bg-violet-100 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400"><Calendar className="w-4 h-4" /></div>;
+      case 'points':
+        return <div className="p-2 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400"><Sparkles className="w-4 h-4" /></div>;
+      case 'session':
+        return <div className="p-2 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400"><Video className="w-4 h-4" /></div>;
       case 'success': 
         return <div className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"><CheckCircle className="w-4 h-4" /></div>;
       case 'warning': 
@@ -302,7 +357,7 @@ export const NotificationSystem: React.FC = () => {
       >
         <Bell className="w-5 h-5" />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-gradient-to-r from-rose-500 to-pink-500 text-white text-[10px] font-black flex items-center justify-center rounded-full border-2 border-slate-900 shadow-md animate-pulse">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-rose-500 text-white text-[10px] font-black flex items-center justify-center rounded-full border-2 border-slate-900 animate-pulse">
             {unreadCount > 99 ? '+99' : unreadCount}
           </span>
         )}

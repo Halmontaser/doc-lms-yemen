@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Filter, X, Calendar, BookOpen, RotateCcw, Check
@@ -37,14 +38,17 @@ export function FilterBar({
   filteredCount = 0, userRole, yearSelector, onClose, onReset
 }: FilterBarProps) {
 
-  return (
-    <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4" dir="rtl">
+  const content = (
+    <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-0 sm:p-4" dir="rtl">
+      {/* Clickable backdrop overlay to dismiss on touch */}
+      <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md" onClick={onClose} />
+
       <motion.div
         initial={{ opacity: 0, y: 100 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 100 }}
         transition={{ type: 'spring', damping: 25, stiffness: 250 }}
-        className="bg-slate-900 border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh] sm:max-h-[90vh]"
+        className="relative z-10 bg-slate-900 border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh] sm:max-h-[90vh]"
       >
         {/* Mobile drag handle */}
         <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto my-2.5 sm:hidden shrink-0" />
@@ -149,7 +153,7 @@ export function FilterBar({
         </div>
 
         {/* Sticky footer */}
-        <div className="sticky bottom-0 p-3 sm:p-4 border-t border-white/10 flex items-center justify-between gap-2.5 bg-slate-950/95 backdrop-blur-md shrink-0 safe-area-bottom">
+        <div className="sticky bottom-0 p-3 sm:p-4 border-t border-white/10 flex items-center justify-between gap-2.5 bg-slate-950/95 backdrop-blur-md shrink-0 pb-6 sm:pb-4 safe-area-bottom">
           <button
             onClick={() => { onReset(); onClose(); }}
             className="min-h-[44px] px-3.5 py-3 rounded-2xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 active:bg-slate-600 transition-colors border border-slate-700/50 shrink-0"
@@ -158,7 +162,7 @@ export function FilterBar({
           </button>
           <button
             onClick={onClose}
-            className="flex-1 min-h-[44px] py-3 px-4 rounded-2xl text-xs font-bold bg-gradient-to-r from-emerald-500 to-emerald-400 text-white flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/30 active:scale-[0.98] transition-all"
+            className="flex-1 min-h-[44px] py-3 px-4 rounded-2xl text-xs font-bold bg-emerald-500 text-white flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
           >
             <Check className="w-4 h-4 text-white" />
             <span>تطبيق ({filteredCount} منهج)</span>
@@ -167,4 +171,9 @@ export function FilterBar({
       </motion.div>
     </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(content, document.body);
+  }
+  return content;
 }

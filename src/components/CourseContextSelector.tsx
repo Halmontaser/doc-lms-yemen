@@ -486,7 +486,7 @@ export function CourseContextSelector({
                     <button
                       onClick={handleGoToUnits}
                       disabled={selectedSubjects.size === 0}
-                      className="w-full min-h-[48px] mt-4 p-3 rounded-2xl text-sm font-bold bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 disabled:opacity-30 disabled:cursor-not-allowed text-white transition-all flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20"
+                      className="w-full min-h-[48px] mt-4 p-3 rounded-2xl text-sm font-bold bg-cyan-600 hover:bg-cyan-500 disabled:opacity-30 disabled:cursor-not-allowed text-white transition-all flex items-center justify-center gap-2"
                     >
                       <ArrowLeft className="w-4 h-4" />
                       عرض الوحدات
@@ -597,7 +597,7 @@ export function CourseContextSelector({
               <button
                 onClick={handleConfirm}
                 disabled={selectedCount === 0}
-                className="flex-1 min-h-[44px] py-2 px-4 rounded-2xl text-xs font-bold bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 disabled:opacity-30 disabled:cursor-not-allowed text-white transition-all flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20"
+                className="flex-1 min-h-[44px] py-2 px-4 rounded-2xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 disabled:opacity-30 disabled:cursor-not-allowed text-white transition-all flex items-center justify-center gap-2"
               >
                 <Sparkles className="w-4 h-4" />
                 تأكيد الاختيار
