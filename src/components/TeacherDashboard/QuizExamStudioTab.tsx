@@ -1305,7 +1305,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                 type="button"
                 onClick={() => handleSaveQuiz()}
                 disabled={saving}
-                className="px-3.5 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-black transition-all shadow-md shadow-purple-600/30 flex items-center gap-1.5 cursor-pointer disabled:opacity-50 min-h-[40px]"
+                className="px-3.5 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 min-h-[40px]"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>{saving ? 'جاري الحفظ...' : 'حفظ ونشر الاختبار الآن ✓'}</span>
@@ -1656,7 +1656,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                     type="button"
                     onClick={() => handleSaveQuiz()}
                     disabled={saving}
-                    className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-black transition-all shadow-md cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-black transition-all cursor-pointer disabled:opacity-50"
                   >
                     حفظ ونشر الاختبار الآن ✓
                   </button>
@@ -1767,7 +1767,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
 
         <button
           onClick={() => setIsCreating(true)}
-          className="w-full sm:w-auto px-5 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-2xl text-xs md:text-sm font-black transition-all shadow-lg shadow-purple-600/30 flex items-center justify-center gap-2 cursor-pointer shrink-0 active:scale-95"
+          className="w-full sm:w-auto px-5 py-3 bg-purple-600 hover:bg-purple-500 text-white rounded-2xl text-xs md:text-sm font-black transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0 active:scale-95"
         >
           <Plus className="w-4 h-4" />
           إنشاء اختبار تفاعلي جديد
@@ -1776,7 +1776,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
 
       {/* Saved Draft Alert Badge on main tab */}
       {hasDraftToRestore && !isCreating && (
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-amber-500/15 via-purple-500/10 to-amber-500/15 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-md">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-300 shrink-0">
               <History className="w-4 h-4" />
@@ -1790,7 +1790,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
             <button
               type="button"
               onClick={handleRestoreDraft}
-              className="flex-1 sm:flex-initial px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black rounded-xl text-xs transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer min-h-[40px]"
+              className="flex-1 sm:flex-initial px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer min-h-[40px]"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>استكمال المسودة ✍️</span>
@@ -2214,7 +2214,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                     <button
                       type="button"
                       onClick={() => setCreateView('range_selector')}
-                      className="w-full sm:w-auto px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-black transition-all shadow-md shadow-purple-600/20 flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                      className="w-full sm:w-auto px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
                     >
                       <FolderTree className="w-3.5 h-3.5" />
                       <span>{selectedLessonCodes.length > 0 ? 'تعديل النطاق المنهاجي ✏️' : 'تحديد نطاق المقرر والدروس (محدد النطاق) 🎯'}</span>
@@ -2837,7 +2837,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                     <button
                       type="submit"
                       disabled={saving}
-                      className="flex-1 sm:flex-initial px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-black transition-all shadow-lg shadow-purple-600/30 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 min-h-[44px]"
+                      className="flex-1 sm:flex-initial px-6 py-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 min-h-[44px]"
                     >
                       <CheckCircle2 className="w-4 h-4" />
                       {saving ? 'جاري الحفظ...' : 'حفظ ونشر الاختبار'}
