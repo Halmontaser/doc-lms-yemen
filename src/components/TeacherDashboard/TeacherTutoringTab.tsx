@@ -452,7 +452,7 @@ export const TeacherTutoringTab: React.FC<TeacherTutoringTabProps> = ({ teacherP
           </div>
 
           <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-center">
-            <span className="text-[11px] text-amber-300 font-bold block">بانتظار موافقتك ⏳</span>
+            <span className="text-[11px] text-amber-300 font-bold block">بانتظار موافقتك</span>
             <strong className="text-xl font-black text-amber-400 font-mono mt-0.5 block">{metrics.pendingOrders}</strong>
           </div>
 
@@ -534,9 +534,9 @@ export const TeacherTutoringTab: React.FC<TeacherTutoringTabProps> = ({ teacherP
               {(
                 [
                   { key: 'all', label: 'الكل' },
-                  { key: 'pending', label: 'قيد المراجعة ⏳' },
+                  { key: 'pending', label: 'قيد المراجعة' },
                   { key: 'confirmed', label: 'المؤكدة ✓' },
-                  { key: 'completed', label: 'المكتملة 🎉' },
+                  { key: 'completed', label: 'المكتملة' },
                   { key: 'cancelled', label: 'الملغية/المعتذر عنها' }
                 ] as const
               ).map(filterKey => (
@@ -646,7 +646,7 @@ export const TeacherTutoringTab: React.FC<TeacherTutoringTabProps> = ({ teacherP
                                 ? 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30'
                                 : 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
                         }`}>
-                          {isConfirmed ? 'مؤكدة ✓' : isPending ? 'قيد المراجعة ⏳' : isCompleted ? 'مكتملة 🎉' : 'ملغية/معتذر عنها'}
+                          {isConfirmed ? 'مؤكدة ✓' : isPending ? 'قيد المراجعة' : isCompleted ? 'مكتملة' : 'ملغية/معتذر عنها'}
                         </span>
                       </div>
                     </div>
@@ -777,7 +777,7 @@ export const TeacherTutoringTab: React.FC<TeacherTutoringTabProps> = ({ teacherP
                               className="font-bold min-h-[38px]"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5 ml-1 text-emerald-500" />
-                              <span>تعليم كمكتملة 🎉</span>
+                              <span>تعليم كمكتملة</span>
                             </Button>
                           </>
                         )}
@@ -986,7 +986,7 @@ export const TeacherTutoringTab: React.FC<TeacherTutoringTabProps> = ({ teacherP
               </p>
               <div className="pt-2">
                 <Button variant="primary" size="sm" onClick={() => setIsAddingSlot(true)} className="font-bold min-h-[42px]">
-                  <span>إضافة أول فترة توفر 📅</span>
+                  <span>إضافة أول فترة توفر</span>
                 </Button>
               </div>
             </div>
