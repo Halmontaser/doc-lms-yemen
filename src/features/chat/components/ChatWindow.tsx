@@ -248,9 +248,17 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
       {/* Messages Stream */}
       <div ref={messagesScrollRef} onScroll={handleMessagesScroll} className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-1">
         {loadingMessages ? (
-          <div className="h-full flex items-center justify-center text-slate-400 gap-2">
-            <Loader2 className="w-5 h-5 animate-spin text-teal-500" />
-            <span className="text-xs font-bold">جاري تحميل الرسائل...</span>
+          <div className="space-y-3 py-2" aria-busy="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className={cn("flex", i % 2 === 0 ? "justify-start" : "justify-end")}>
+                <div
+                  className={cn(
+                    "rounded-2xl px-3.5 py-2.5 animate-pulse bg-slate-200/80 dark:bg-slate-800/80 motion-reduce:animate-none",
+                    i % 2 === 0 ? "w-2/3 h-14" : "w-1/2 h-10"
+                  )}
+                />
+              </div>
+            ))}
           </div>
         ) : messages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-slate-400 text-center py-12">

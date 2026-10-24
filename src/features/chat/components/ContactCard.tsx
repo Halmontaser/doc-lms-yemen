@@ -73,7 +73,7 @@ export const ContactCard: React.FC<ContactCardProps> = ({
       <div className="flex items-start gap-3 flex-row-reverse">
         {/* Avatar with status indicator */}
         <div className="relative shrink-0">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-teal-500 to-emerald-600 text-white font-black text-lg flex items-center justify-center shadow-md overflow-hidden ring-2 ring-teal-500/15 dark:ring-teal-400/20">
+          <div className="w-12 h-12 rounded-2xl bg-teal-600 text-white font-black text-lg flex items-center justify-center overflow-hidden ring-2 ring-teal-500/15 dark:ring-teal-400/20">
             {contact.avatar_url ? (
               <img src={contact.avatar_url} alt={contact.full_name || 'مستخدم'} className="w-full h-full object-cover" />
             ) : (
