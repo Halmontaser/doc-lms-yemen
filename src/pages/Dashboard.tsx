@@ -816,7 +816,7 @@ export const Dashboard: React.FC = () => {
 
         {/* Guest Registration Promo Card in Sidebar */}
         {isGuest && (
-          <div className="p-3.5 m-3 bg-gradient-to-br from-emerald-950/40 via-slate-900 to-teal-950/40 border border-emerald-500/30 rounded-2xl space-y-2.5 text-right shadow-lg">
+          <div className="p-3.5 m-3 bg-emerald-950/40 border border-emerald-500/30 rounded-2xl space-y-2.5 text-right">
             <div className="flex items-center gap-1.5 text-xs font-black text-emerald-300">
               <Sparkles className="w-3.5 h-3.5 text-emerald-400 animate-spin" />
               <span>ارتقِ بتجربتك التعليمية 🚀</span>
@@ -829,7 +829,7 @@ export const Dashboard: React.FC = () => {
                 const currentPath = window.location.pathname + window.location.search;
                 navigate(`/auth?mode=signup&redirect=${encodeURIComponent(currentPath)}`);
               }}
-              className="w-full py-2 px-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
+              className="w-full py-2 px-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>إنشاء حساب مجاني</span>
@@ -862,8 +862,8 @@ export const Dashboard: React.FC = () => {
             </button>
             {/* Title — right side */}
             <h2 className="text-base sm:text-lg md:text-2xl font-black text-slate-900 dark:text-white truncate max-w-[220px] sm:max-w-xs md:max-w-none tracking-tight flex items-center gap-2">
-              {activeTab === 'super-admin' ? 'مركز القيادة والتحكم الوطني 👑' :
-               activeTab === 'school-admin' ? 'لوحة إدارة المدرسة المتكاملة 🏫' :
+              {activeTab === 'super-admin' ? 'مركز القيادة والتحكم الوطني' :
+               activeTab === 'school-admin' ? 'لوحة إدارة المدرسة المتكاملة' :
                activeTab === 'dashboard' ? `مرحباً بك، ${getGreetingFirstName(profile?.full_name)}!` : 
                activeTab === 'courses-v2' ? 'المدرسة الرقمية الذكية' :
                activeTab === 'courses' ? 'المناهج الدراسية' :
@@ -872,10 +872,10 @@ export const Dashboard: React.FC = () => {
                activeTab === 'progress' ? 'التقدم الدراسي' :
                activeTab === 'study-party' ? 'غرف المذاكرة والتركيز' :
                activeTab === 'social' ? 'ملتقى الطلاب' :
-               activeTab === 'teacher-dashboard' ? 'بوابة المعلم الذكية 🎓' :
+               activeTab === 'teacher-dashboard' ? 'بوابة المعلم الذكية' :
                activeTab === 'teachers' ? 'دليل المعلمين المتميزين 🇾🇪' :
                activeTab === 'schools' ? 'إدارة المدارس' : 'لوحة التحكم'}
-              <span className="hidden sm:inline-block text-[9px] font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-mono">
+              <span className="hidden sm:inline-block text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-mono">
                 SMART LMS
               </span>
             </h2>
@@ -990,7 +990,7 @@ export const Dashboard: React.FC = () => {
                   {profile?.avatar_url ? (
                     <img src={resolveUrl(profile.avatar_url)} alt="Avatar" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-sky-600 to-indigo-600 text-white font-black text-sm md:text-base">
+                    <div className="w-full h-full flex items-center justify-center bg-sky-600 text-white font-black text-sm md:text-base">
                       {profile?.full_name?.[0] || 'U'}
                     </div>
                   )}
@@ -1536,7 +1536,7 @@ const BottomNavItem = ({ icon: Icon, label, active = false, onClick }: { icon: a
     {active && (
       <motion.div 
         layoutId="activeBottomTab"
-        className="absolute top-0 inset-x-6 h-1 bg-gradient-to-r from-sky-400 to-indigo-500 rounded-b-full shadow-[0_2px_10px_rgba(14,165,233,0.5)]" 
+        className="absolute top-0 inset-x-6 h-1 bg-sky-400 rounded-b-full" 
       />
     )}
     <div className={cn(
