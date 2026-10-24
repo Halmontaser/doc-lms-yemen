@@ -1072,7 +1072,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">قاعات الجلسات التفاعلية وغرف الاستذكار المباشر 🎙️</h3>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">قاعات الجلسات التفاعلية وغرف الاستذكار المباشر</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 حصص صوتية ومرئية مباشرة لشرح المنهاج والمراجعات الوزارية
               </p>
@@ -1142,7 +1142,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                     }}
                     className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer"
                   >
-                    <span>دخول قاعة الجلسة التفاعلية 🎙️</span>
+                    <span>دخول قاعة الجلسة التفاعلية</span>
                   </button>
                 </div>
               </div>
