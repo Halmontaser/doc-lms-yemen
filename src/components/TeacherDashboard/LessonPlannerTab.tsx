@@ -570,7 +570,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
         <div>
           <h2 className="text-lg md:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
             <FileText className="w-5 h-5 text-blue-500 dark:text-blue-400" />
-            <span>دفتر التحضير وخطة الدرس الإلكترونية 📋</span>
+            <span>دفتر التحضير وخطة الدرس الإلكترونية</span>
             <span
               className="inline-flex items-center justify-center cursor-help text-slate-400 dark:text-slate-500 hover:text-blue-500 dark:hover:text-blue-400"
               title="صمم خطط دروس نموذجية متوافقة مع معايير وزارة التربية والتعليم، مع أهداف سلوكية واستراتيجيات تفاعلية وإمكانية الطباعة المباشرة."
@@ -590,7 +590,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
               title="خاص بمدير النظام Super Admin فقط"
             >
               <Sparkles className="w-4 h-4" />
-              <span>توليد خطط مقرر بالكامل ⚡ (مدير النظام)</span>
+              <span>توليد خطط مقرر بالكامل (مدير النظام)</span>
             </button>
           )}
 
@@ -655,7 +655,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
                 className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs transition-all flex items-center gap-1.5 cursor-pointer min-h-[44px]"
               >
                 <Sparkles className="w-4 h-4" />
-                ⚡ توليد خطط مقرر كامل (مدير النظام)
+                توليد خطط مقرر كامل (مدير النظام)
               </button>
             )}
             <button
@@ -692,7 +692,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                       plan.is_public ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/5'
                     }`}>
-                      {plan.is_public ? '🌐 عامة' : '🔒 خاصة'}
+                      {plan.is_public ? 'عامة' : 'خاصة'}
                     </span>
                   </div>
 
@@ -1029,7 +1029,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
                   <X className="w-5 h-5" />
                 </button>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-black text-white">توليد خطط مقرر كامل (مدير النظام) ⚡</h3>
+                  <h3 className="text-base font-black text-white">توليد خطط مقرر كامل (مدير النظام)</h3>
                   <Sparkles className="w-5 h-5 text-amber-400" />
                 </div>
               </div>
