@@ -586,7 +586,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
           {isSuperAdmin && (
             <button
               onClick={() => setIsBulkOpen(true)}
-              className="px-4 py-2.5 min-h-[44px] bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 rounded-xl text-xs font-black transition-all shadow-lg shadow-amber-500/25 flex items-center gap-1.5 cursor-pointer shrink-0"
+              className="px-4 py-2.5 min-h-[44px] bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
               title="خاص بمدير النظام Super Admin فقط"
             >
               <Sparkles className="w-4 h-4" />
@@ -606,7 +606,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
 
       {/* Draft Restoration Banner (R4) */}
       {hasDraft && !isCreating && (
-        <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-white dark:from-amber-950/40 dark:via-amber-900/30 dark:to-slate-900 border border-amber-500/30 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="bg-amber-500/10 dark:bg-amber-950/40 border border-amber-500/30 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30">
               <Clock className="w-5 h-5" />
@@ -652,7 +652,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
             {isSuperAdmin && (
               <button
                 onClick={() => setIsBulkOpen(true)}
-                className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black rounded-xl text-xs hover:from-amber-400 transition-all flex items-center gap-1.5 cursor-pointer shadow-md min-h-[44px]"
+                className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs transition-all flex items-center gap-1.5 cursor-pointer min-h-[44px]"
               >
                 <Sparkles className="w-4 h-4" />
                 ⚡ توليد خطط مقرر كامل (مدير النظام)
@@ -757,7 +757,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
 
               {/* Draft Restoration Banner inside Modal */}
               {hasDraft && (
-                <div className="bg-gradient-to-r from-amber-950/50 to-slate-900 border border-amber-500/30 rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 mb-5">
+                <div className="bg-amber-950/50 border border-amber-500/30 rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 mb-5">
                   <div className="flex items-center gap-2.5">
                     <Clock className="w-4 h-4 text-amber-400 shrink-0" />
                     <span className="text-xs font-bold text-amber-200">
@@ -1084,7 +1084,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
                     type="button"
                     onClick={handleBulkGenerate}
                     disabled={bulkGenerating}
-                    className="px-6 py-2 min-h-[40px] bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black rounded-xl text-xs hover:from-amber-400 transition-all shadow-md disabled:opacity-50"
+                    className="px-6 py-2 min-h-[40px] bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs transition-all disabled:opacity-50"
                   >
                     {bulkGenerating ? 'جاري التوليد...' : 'بدء التوليد الآن 🚀'}
                   </button>
