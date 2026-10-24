@@ -296,13 +296,10 @@ export const CourseListV2: React.FC = () => {
         if (!course.title.toLowerCase().includes(q) && !(course.subject || '').toLowerCase().includes(q)) return;
       }
       if (!isCourseInTerm(course, selectedTerm)) return;
-      if (selectedStage === 'primary' && (course.grade < 1 || course.grade > 6)) return;
-      if (selectedStage === 'middle' && (course.grade < 7 || course.grade > 9)) return;
-      if (selectedStage === 'high' && (course.grade < 10 || course.grade > 12)) return;
       counts.set(course.grade, (counts.get(course.grade) || 0) + 1);
     });
     return counts;
-  }, [courses, search, selectedTerm, selectedStage]);
+  }, [courses, search, selectedTerm]);
 
   const availableSubjectsMap = useMemo(() => {
     const counts = new Map<string, number>();
@@ -313,10 +310,13 @@ export const CourseListV2: React.FC = () => {
         if (!course.title.toLowerCase().includes(q) && !(course.subject || '').toLowerCase().includes(q)) return;
       }
       if (!isCourseInTerm(course, selectedTerm)) return;
-      if (selectedStage === 'primary' && course.grade && (course.grade < 1 || course.grade > 6)) return;
-      if (selectedStage === 'middle' && course.grade && (course.grade < 7 || course.grade > 9)) return;
-      if (selectedStage === 'high' && course.grade && (course.grade < 10 || course.grade > 12)) return;
-      if (selectedGrade !== 'all' && course.grade !== parseInt(selectedGrade, 10)) return;
+      if (selectedGrade === 'all') {
+        if (selectedStage === 'primary' && course.grade && (course.grade < 1 || course.grade > 6)) return;
+        if (selectedStage === 'middle' && course.grade && (course.grade < 7 || course.grade > 9)) return;
+        if (selectedStage === 'high' && course.grade && (course.grade < 10 || course.grade > 12)) return;
+      } else {
+        if (course.grade !== parseInt(selectedGrade, 10)) return;
+      }
       const meta = getSubjectMeta(course.subject, course.title);
       counts.set(meta.id, (counts.get(meta.id) || 0) + 1);
     });
@@ -333,10 +333,13 @@ export const CourseListV2: React.FC = () => {
         if (!course.title.toLowerCase().includes(q) && !(course.subject || '').toLowerCase().includes(q) && !(course.subject_code || '').toLowerCase().includes(q)) return false;
       }
       if (!isCourseInTerm(course, selectedTerm)) return false;
-      if (selectedStage === 'primary' && course.grade && (course.grade < 1 || course.grade > 6)) return false;
-      if (selectedStage === 'middle' && course.grade && (course.grade < 7 || course.grade > 9)) return false;
-      if (selectedStage === 'high' && course.grade && (course.grade < 10 || course.grade > 12)) return false;
-      if (selectedGrade !== 'all' && course.grade !== parseInt(selectedGrade, 10)) return false;
+      if (selectedGrade === 'all') {
+        if (selectedStage === 'primary' && course.grade && (course.grade < 1 || course.grade > 6)) return false;
+        if (selectedStage === 'middle' && course.grade && (course.grade < 7 || course.grade > 9)) return false;
+        if (selectedStage === 'high' && course.grade && (course.grade < 10 || course.grade > 12)) return false;
+      } else {
+        if (course.grade !== parseInt(selectedGrade, 10)) return false;
+      }
       if (selectedSubject !== 'all') {
         const meta = getSubjectMeta(course.subject, course.title);
         if (meta.id !== selectedSubject) return false;
@@ -369,7 +372,7 @@ export const CourseListV2: React.FC = () => {
 
           <main className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-8 relative z-10 space-y-4 sm:space-y-6">
             {/* ═══ Smart Digital School Hero Showcase with Animated Motivation Cards ═══ */}
-            <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-slate-900/95 via-slate-900/80 to-slate-950/95 border border-white/10 p-4 sm:p-6 shadow-2xl backdrop-blur-2xl space-y-4">
+            <div className="relative rounded-3xl overflow-hidden bg-slate-900/95 border border-white/10 p-4 sm:p-6 backdrop-blur-2xl space-y-4">
               <div className="absolute -top-24 -right-24 w-72 h-72 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
               <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
 
@@ -378,7 +381,7 @@ export const CourseListV2: React.FC = () => {
                 <div>
                   <h2 className="text-lg sm:text-2xl font-black text-white leading-tight flex items-center gap-2">
                     <span>المدرسة الرقمية الذكية</span>
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 text-sm sm:text-lg font-bold">Smart Digital School</span>
+                    <span className="text-emerald-400 text-sm sm:text-lg font-bold">Smart Digital School</span>
                   </h2>
                 </div>
 
@@ -423,10 +426,15 @@ export const CourseListV2: React.FC = () => {
                 </div>
 
                 {/* Grade selector — standardized across the platform */}
-                <div className="relative">
+                <div className="relative w-full sm:w-auto">
                   <GradeSelector
                     value={selectedGrade === 'all' ? null : parseInt(selectedGrade, 10)}
-                    onChange={(val: number) => setSelectedGrade(String(val))}
+                    onChange={(val: number) => {
+                      setSelectedGrade(String(val));
+                      if (val >= 1 && val <= 6) setSelectedStage('primary');
+                      else if (val >= 7 && val <= 9) setSelectedStage('middle');
+                      else if (val >= 10 && val <= 12) setSelectedStage('high');
+                    }}
                     country="YE"
                     theme="dark"
                     size="sm"
@@ -437,8 +445,8 @@ export const CourseListV2: React.FC = () => {
                     onSelectAll={() => setSelectedGrade('all')}
                     allCount={rootCoursesCount}
                     placeholder="اختر الصف"
-                    className="w-auto"
-                    triggerClassName="min-h-[44px] px-3.5 py-2 rounded-2xl text-sm font-black bg-sky-500/15 border-sky-400/40 text-sky-300 shadow-[0_0_12px_rgba(14,165,233,0.15)] hover:bg-sky-500/20"
+                    className="w-full sm:w-auto"
+                    triggerClassName="w-full min-h-[44px] px-3.5 py-2 rounded-2xl text-sm font-black bg-sky-500/15 border-sky-400/40 text-sky-300 shadow-[0_0_12px_rgba(14,165,233,0.15)] hover:bg-sky-500/20"
                   />
                 </div>
 
@@ -446,7 +454,7 @@ export const CourseListV2: React.FC = () => {
                 <div className="flex items-center rounded-2xl bg-slate-900/60 border border-white/10 p-1 backdrop-blur-md">
                   <button
                     onClick={() => setSelectedTerm('1')}
-                    className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    className={`flex-1 sm:flex-initial min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all text-center ${
                       selectedTerm === '1'
                         ? 'bg-emerald-500/25 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.25)] border border-emerald-400/30'
                         : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
@@ -456,7 +464,7 @@ export const CourseListV2: React.FC = () => {
                   </button>
                   <button
                     onClick={() => setSelectedTerm('2')}
-                    className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    className={`flex-1 sm:flex-initial min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all text-center ${
                       selectedTerm === '2'
                         ? 'bg-emerald-500/25 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.25)] border border-emerald-400/30'
                         : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
@@ -487,7 +495,7 @@ export const CourseListV2: React.FC = () => {
                 )}
 
                 {/* Action buttons */}
-                <div className="flex items-center gap-1.5 mr-auto">
+                <div className="flex items-center gap-1.5 flex-wrap justify-start sm:mr-auto">
                   {user && (
                     <button
                       onClick={() => setShowEnrolledOnly(!showEnrolledOnly)}
@@ -498,15 +506,15 @@ export const CourseListV2: React.FC = () => {
                       }`}
                     >
                       <Sparkles className={`w-3.5 h-3.5 ${showEnrolledOnly ? 'text-amber-400' : 'text-slate-400'}`} />
-                      <span className="hidden sm:inline">مناهجي</span>
+                      <span className="inline">مناهجي</span>
                     </button>
                   )}
                   <button
                     onClick={() => setIsFilterModalOpen(true)}
-                    className="min-h-[44px] px-3 py-2.5 rounded-2xl bg-slate-800/60 border border-white/10 hover:bg-slate-700/70 text-slate-200 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all backdrop-blur-md"
+                    className="min-h-[44px] px-3.5 py-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 hover:bg-emerald-500/25 text-emerald-300 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all backdrop-blur-md shadow-[0_0_12px_rgba(16,185,129,0.15)]"
                   >
                     <Filter className="w-3.5 h-3.5 text-emerald-400" />
-                    <span className="hidden sm:inline">تصفية</span>
+                    <span className="inline">تصفية</span>
                     {hasActiveFilters && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />}
                   </button>
 
@@ -516,7 +524,7 @@ export const CourseListV2: React.FC = () => {
                       className="min-h-[44px] px-3 py-2.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 text-xs font-bold flex items-center gap-1 active:scale-95 transition-all"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">إعادة</span>
+                      <span className="inline">إعادة</span>
                     </button>
                   )}
 
@@ -551,13 +559,21 @@ export const CourseListV2: React.FC = () => {
               )}
             </div>
 
-            {/* Active subject filter chip (term & grade now inline in app bar) */}
-            {selectedSubject !== 'all' && (
+            {/* Active filter chips */}
+            {(selectedSubject !== 'all' || showEnrolledOnly) && (
               <div className="flex flex-wrap items-center gap-2 text-[10px] sm:text-xs">
-                <span className="px-2 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold flex items-center gap-1">
-                  <span>{subjectCategories.find(c => c.id === selectedSubject)?.name}</span>
-                  <button onClick={() => setSelectedSubject('all')} className="hover:text-white"><X size={12} /></button>
-                </span>
+                {selectedSubject !== 'all' && (
+                  <span className="px-2 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold flex items-center gap-1">
+                    <span>{subjectCategories.find(c => c.id === selectedSubject)?.name}</span>
+                    <button onClick={() => setSelectedSubject('all')} className="hover:text-white" aria-label="إزالة فلتر المادة"><X size={12} /></button>
+                  </span>
+                )}
+                {showEnrolledOnly && (
+                  <span className="px-2 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold flex items-center gap-1">
+                    <span>مناهجي المسجلة فقط</span>
+                    <button onClick={() => setShowEnrolledOnly(false)} className="hover:text-white" aria-label="إزالة فلتر مناهجي"><X size={12} /></button>
+                  </span>
+                )}
               </div>
             )}
 
