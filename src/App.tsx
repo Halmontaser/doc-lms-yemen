@@ -47,13 +47,27 @@ const TeachersDirectoryPage = lazy(() =>
   import('./pages/TeachersDirectoryPage').then((m) => ({ default: m.TeachersDirectoryPage }))
 );
 
-/** Shown only while a route chunk streams in — matches the app's dark shell. */
+/** Shown only while a route chunk streams in — a skeleton of the app shell, not a spinner flash. */
 function RouteFallback() {
+  const shimmer = 'animate-pulse bg-slate-800/70 motion-reduce:animate-none';
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center" dir="rtl">
-      <div className="flex flex-col items-center gap-3">
-        <div className="w-8 h-8 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin" />
-        <span className="text-[11px] font-bold text-slate-400">جاري التحميل...</span>
+    <div className="min-h-screen bg-slate-950 p-4 sm:p-6" dir="rtl" aria-busy="true">
+      <div className="max-w-6xl mx-auto space-y-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className={`w-10 h-10 rounded-xl ${shimmer}`} />
+            <div className="space-y-2">
+              <div className={`h-4 w-32 rounded-md ${shimmer}`} />
+              <div className={`h-3 w-24 rounded-md ${shimmer}`} />
+            </div>
+          </div>
+          <div className={`h-9 w-20 rounded-xl ${shimmer}`} />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className={`h-44 rounded-2xl ${shimmer}`} />
+          ))}
+        </div>
       </div>
     </div>
   );
