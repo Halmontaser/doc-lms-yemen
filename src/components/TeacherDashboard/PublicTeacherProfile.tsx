@@ -808,7 +808,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsVerificationModalOpen(true)}
-                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-md bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
                   >
                     <ShieldCheck className="w-4 h-4 text-emerald-200" />
                     <span>الاعتماد الوزاري</span>
@@ -822,7 +822,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsApplyVerificationOpen(true)}
-                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-md bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
                   >
                     <ShieldCheck className="w-4 h-4 text-emerald-200" />
                     <span>طلب الاعتماد</span>
@@ -831,7 +831,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsStoreManagerOpen(true)}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-md bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
                   title="إدارة الحصص والحجوزات"
                 >
                   <Calendar className="w-4 h-4 text-slate-950" />
@@ -840,7 +840,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                 <button
                   type="button"
                   onClick={handleOpenEditPromo}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-md bg-gradient-to-r from-teal-700 to-teal-800 hover:from-teal-600 hover:to-teal-700 text-white flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer bg-teal-700 hover:bg-teal-600 text-white flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
                 >
                   <Edit3 className="w-4 h-4" />
                   <span>تعديل الملف</span>
@@ -862,7 +862,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                     setSelectedOfferingForBooking(null);
                     setIsBookingModalOpen(true);
                   }}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-md bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
                   title="حجز جلسة استذكار فردية أو جماعية مع المعلم"
                 >
                   <Calendar className="w-4 h-4 text-slate-950" />
@@ -879,7 +879,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                     }
                     navigate(`/chat?user=${profile.user_id || profile.id}`);
                   }}
-                  className="w-full sm:w-auto font-black bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white min-h-[44px] shadow-sm shadow-teal-600/30"
+                  className="w-full sm:w-auto font-black bg-teal-600 hover:bg-teal-500 text-white min-h-[44px]"
                   leftIcon={<MessageSquare className="w-4 h-4 text-white shrink-0" />}
                 >
                   محادثة
@@ -1364,7 +1364,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
           <div id="review-form-anchor" className="space-y-3">
             {/* If the current student has an existing review and NOT currently editing it: Show My Review Banner */}
             {existingStudentReview && !editingReview && (
-              <div className="bg-gradient-to-r from-sky-500/10 via-indigo-500/10 to-purple-500/10 border border-sky-500/30 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+              <div className="bg-sky-500/10 border border-sky-500/30 rounded-2xl p-4 sm:p-5 space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <div className="w-7 h-7 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center font-bold text-xs">
@@ -1632,7 +1632,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                               className="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700"
                             />
                           ) : (
-                            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-600 to-indigo-600 text-white font-black text-xs flex items-center justify-center shadow-sm">
+                            <div className="w-9 h-9 rounded-xl bg-sky-600 text-white font-black text-xs flex items-center justify-center">
                               {studentInitial}
                             </div>
                           )}
@@ -1718,7 +1718,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 md:p-8 shadow-sm space-y-6">
             <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800 flex-wrap">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-500/20 to-blue-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold shadow-inner">
+                <div className="w-12 h-12 rounded-2xl bg-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold">
                   <Sparkles className="w-6 h-6" />
                 </div>
                 <div>
@@ -1782,7 +1782,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
           </div>
 
           {/* Certified Specializations & Learning Scope Showcase */}
-          <div className="bg-gradient-to-br from-slate-900 to-indigo-950 border border-indigo-500/20 rounded-3xl p-6 md:p-8 text-white shadow-xl space-y-5">
+          <div className="bg-slate-900 border border-indigo-500/20 rounded-3xl p-6 md:p-8 text-white space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-black">
@@ -1844,7 +1844,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('store')}
-                className="w-full sm:w-auto px-5 py-3 rounded-2xl text-xs font-black bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 transition-all shadow-lg shadow-amber-500/25 flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                className="w-full sm:w-auto px-5 py-3 rounded-2xl text-xs font-black bg-amber-500 hover:bg-amber-400 text-slate-950 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
               >
                 <Calendar className="w-4 h-4 text-slate-950" />
                 <span>حجز حصة خصوصية مع الأستاذ 📅</span>
@@ -2191,7 +2191,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                   <button
                     type="submit"
                     disabled={savingPromo}
-                    className="px-6 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-black transition-all shadow-md shadow-purple-600/30 cursor-pointer disabled:opacity-50 active:scale-95"
+                    className="px-6 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-black transition-all cursor-pointer disabled:opacity-50 active:scale-95"
                   >
                     {savingPromo ? 'جاري الحفظ...' : 'حفظ وتحديث الملف الترويجي'}
                   </button>
