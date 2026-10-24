@@ -58,8 +58,7 @@ export const CardTitle = forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTM
     <h3
       ref={ref}
       className={cn(
-        'text-lg sm:text-xl font-bold tracking-tight text-white leading-snug',
-        'light:text-slate-900',
+        'text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white leading-snug',
         className
       )}
       {...props}
@@ -74,7 +73,7 @@ export const CardDescription = forwardRef<HTMLParagraphElement, React.HTMLAttrib
   ({ className, children, ...props }, ref) => (
     <p
       ref={ref}
-      className={cn('text-xs sm:text-sm text-slate-400 leading-relaxed light:text-slate-600', className)}
+      className={cn('text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed', className)}
       {...props}
     >
       {children}
@@ -97,8 +96,7 @@ export const CardFooter = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDi
     <div
       ref={ref}
       className={cn(
-        'p-5 sm:p-6 pt-2 sm:pt-3 border-t border-white/5 flex items-center justify-between',
-        'light:border-slate-100',
+        'p-5 sm:p-6 pt-2 sm:pt-3 border-t border-slate-100 dark:border-white/5 flex items-center justify-between',
         className
       )}
       {...props}
