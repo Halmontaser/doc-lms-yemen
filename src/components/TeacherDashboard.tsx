@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAppContext } from '../context/AppContext';
 import {
   LayoutDashboard,
+  ShoppingBag,
   BookOpen,
   FileCheck2,
   FileEdit,
@@ -20,6 +21,7 @@ import {
   ShieldCheck,
   GraduationCap,
   Bell,
+  HelpCircle,
   ExternalLink,
   ChevronDown,
   ChevronUp,
@@ -57,6 +59,7 @@ import {
   TeacherQuiz,
   TeacherSession,
   LessonPlan,
+  TeacherBookingOrder,
   teacherService
 } from '../services/teacherService';
 import { loadCsvCache, getCsvCacheSync } from '../data/courses-cache';
@@ -78,10 +81,13 @@ const LessonPlannerTab = React.lazy(() =>
 const PublicTeacherProfile = React.lazy(() => 
   import('./TeacherDashboard/PublicTeacherProfile').then(m => ({ default: m.PublicTeacherProfile }))
 );
+const TeacherTutoringTab = React.lazy(() => 
+  import('./TeacherDashboard/TeacherTutoringTab').then(m => ({ default: m.TeacherTutoringTab }))
+);
 import { cn } from '../lib/utils';
 import { resolveUrl } from '../lib/r2';
-import { Card, CardHeader, CardTitle, CardContent, Badge, Button, Input } from './ui';
-import { filterCoursesByStageAndSpecialization, detectStageFromGrades } from '../utils/curriculumTaxonomy';
+import { Card, CardHeader, CardTitle, CardContent, Badge, Button, Input, WhatsAppIcon } from './ui';
+import { filterCoursesByStageAndSpecialization, detectStageFromGrades, type StageTier, STAGE_TIERS } from '../utils/curriculumTaxonomy';
 
 export type TeacherPortalView =
   | 'dashboard'
@@ -90,6 +96,7 @@ export type TeacherPortalView =
   | 'exams'
   | 'classes'
   | 'students'
+  | 'tutoring'
   | 'profile';
 
 export const TeacherDashboard: React.FC = () => {
@@ -107,6 +114,7 @@ export const TeacherDashboard: React.FC = () => {
     if (rawTab === 'quiz-studio' || rawTab === 'exams') return 'exams';
     if (rawTab === 'classes' || rawTab === 'sessions') return 'classes';
     if (rawTab === 'students') return 'students';
+    if (rawTab === 'tutoring' || rawTab === 'bookings' || rawTab === 'store') return 'tutoring';
     if (rawTab === 'public-profile' || rawTab === 'profile' || rawTab === 'resources') return 'profile';
     return 'dashboard';
   }, [rawTab]);
@@ -120,6 +128,8 @@ export const TeacherDashboard: React.FC = () => {
   const [quizzes, setQuizzes] = useState<TeacherQuiz[]>([]);
   const [sessions, setSessions] = useState<TeacherSession[]>([]);
   const [plans, setPlans] = useState<LessonPlan[]>([]);
+  const [pendingOrders, setPendingOrders] = useState<TeacherBookingOrder[]>([]);
+  const [confirmingOrderId, setConfirmingOrderId] = useState<string | null>(null);
 
   // Modal states
   const [isPremiumModalOpen, setIsPremiumModalOpen] = useState(false);
@@ -156,6 +166,16 @@ export const TeacherDashboard: React.FC = () => {
   const [selectedPrintQuiz, setSelectedPrintQuiz] = useState<TeacherQuiz | null>(null);
   const [selectedPrintPlan, setSelectedPrintPlan] = useState<LessonPlan | null>(null);
 
+  // Profile Sub-View (Showcase vs My Account Settings)
+  const [profileSubView, setProfileSubView] = useState<'promotion' | 'account'>('promotion');
+  const [accountFullName, setAccountFullName] = useState('');
+  const [accountPhone, setAccountPhone] = useState('');
+  const [accountGovernorate, setAccountGovernorate] = useState('صنعاء');
+  const [accountSchoolName, setAccountSchoolName] = useState('');
+  const [accountSpecialization, setAccountSpecialization] = useState('');
+  const [accountStageTier, setAccountStageTier] = useState<StageTier>('secondary');
+  const [isSavingAccount, setIsSavingAccount] = useState(false);
+
   // Floating Toast notification
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -163,9 +183,9 @@ export const TeacherDashboard: React.FC = () => {
   // Dynamic friendly greeting based on local time
   const greetingText = useMemo(() => {
     const hour = new Date().getHours();
-    if (hour >= 5 && hour < 12) return 'صباح الخير ☀️';
-    if (hour >= 12 && hour < 17) return 'طاب يومك 🌤️';
-    return 'مساء الخير 🌙';
+    if (hour >= 5 && hour < 12) return 'صباح الخير أستاذنا ☀️';
+    if (hour >= 12 && hour < 17) return 'طاب يومك أستاذنا 🌤️';
+    return 'مساء الخير أستاذنا 🌙';
   }, []);
 
   // Dynamic localized Arabic date for Yemen
@@ -249,18 +269,29 @@ export const TeacherDashboard: React.FC = () => {
       if (user?.user_metadata?.specialization && !profileData.specialization) {
         profileData.specialization = user.user_metadata.specialization;
       }
+      if (profileData) {
+        setAccountFullName(profileData.full_name || authProfile?.full_name || '');
+        setAccountPhone(profileData.whatsapp_number || authProfile?.whatsapp || authProfile?.phone || '');
+        setAccountGovernorate(profileData.governorate || authProfile?.city || 'صنعاء');
+        setAccountSchoolName(profileData.school_name || authProfile?.school_name || '');
+        setAccountSpecialization(profileData.specialization || '');
+        setAccountStageTier(profileData.stage_tier || 'secondary');
+      }
       setTeacherProfile(profileData);
       setCourses(loadedCourses || getCsvCacheSync());
 
-      const [qData, sData, pData] = await Promise.all([
+      const targetTeacherId = profileData.id || teacherId;
+      const [qData, sData, pData, bookingOrders] = await Promise.all([
         teacherService.getQuizzes(teacherId),
         teacherService.getSessions(teacherId),
-        teacherService.getLessonPlans(teacherId)
+        teacherService.getLessonPlans(teacherId),
+        teacherService.getTeacherBookingOrders(targetTeacherId, { status: 'pending' })
       ]);
 
       setQuizzes(qData || []);
       setSessions(sData || []);
       setPlans(pData || []);
+      setPendingOrders(bookingOrders || []);
     } catch (err) {
       console.error('Teacher dashboard load error:', err);
       setLoadError('تعذّر تحميل بيانات المعلم. تحقق من اتصال الإنترنت.');
@@ -271,7 +302,93 @@ export const TeacherDashboard: React.FC = () => {
 
   useEffect(() => {
     loadAllTeacherData();
-  }, [user]);
+
+    const currentTeacherId = teacherProfile?.id || user?.id || 'demo-teacher';
+    const unsubscribe = teacherService.subscribeToBookingOrders({
+      teacherId: currentTeacherId,
+      onOrderCreated: (newOrder) => {
+        setPendingOrders(prev => {
+          const exists = prev.some(o => o.id === newOrder.id || o.order_code === newOrder.order_code);
+          if (exists) return prev;
+          return [newOrder, ...prev];
+        });
+        showToast(`⚡ طلب حجز جديد من الطالب ${newOrder.student_name}! (${newOrder.offering_title})`);
+        try {
+          const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbqWE1Jkhwn9r/xWY8L0N+pd///7aEX2F8');
+          audio.volume = 0.35;
+          audio.play().catch(() => {});
+        } catch {}
+      },
+      onOrderUpdated: (updatedOrder) => {
+        setPendingOrders(prev => {
+          if (updatedOrder.status !== 'pending') {
+            return prev.filter(o => o.id !== updatedOrder.id && o.order_code !== updatedOrder.order_code);
+          }
+          return prev.map(o => (o.id === updatedOrder.id || o.order_code === updatedOrder.order_code) ? updatedOrder : o);
+        });
+      }
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, [user, teacherProfile?.id]);
+
+  const handleQuickConfirmBooking = async (order: TeacherBookingOrder) => {
+    setConfirmingOrderId(order.id);
+    try {
+      const defaultMeetingLink = order.meeting_link || `/session/tutor-${order.id}`;
+      const updated = await teacherService.updateBookingOrderStatus(order.id, 'confirmed', {
+        meetingLink: defaultMeetingLink
+      });
+      setPendingOrders(prev => prev.filter(o => o.id !== order.id && o.order_code !== order.order_code));
+      showToast(`تم تأكيد موعد الطالب ${order.student_name} بنجاح! تم إنشاء قاعة البث المباشر (${updated.order_code}) 🎉`);
+    } catch (e) {
+      console.warn('Quick confirm error:', e);
+      showToast('تعذر تأكيد الحجز. يرجى المحاولة ثانية.');
+    } finally {
+      setConfirmingOrderId(null);
+    }
+  };
+
+  const handleSaveAccountProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!teacherProfile) return;
+    setIsSavingAccount(true);
+    try {
+      const updated = await teacherService.updateTeacherProfile(teacherProfile.id, {
+        full_name: accountFullName.trim(),
+        whatsapp_number: accountPhone.trim(),
+        governorate: accountGovernorate.trim(),
+        school_name: accountSchoolName.trim(),
+        specialization: accountSpecialization.trim(),
+        stage_tier: accountStageTier
+      });
+      setTeacherProfile(updated);
+      showToast('تم حفظ وتحديث بيانات الحساب والملف الشخصي بنجاح! 💾');
+    } catch (err) {
+      console.warn('Update account profile error:', err);
+      showToast('حدث خطأ أثناء حفظ بيانات الحساب.');
+    } finally {
+      setIsSavingAccount(false);
+    }
+  };
+
+  const handleQuickDeclineBooking = async (order: TeacherBookingOrder) => {
+    setConfirmingOrderId(order.id);
+    try {
+      await teacherService.updateBookingOrderStatus(order.id, 'declined', {
+        teacherNotes: 'نعتذر عن عدم إمكانية تلبية هذا الموعد لانشغال الجدول. يرجى اختيار موعد بديل.'
+      });
+      setPendingOrders(prev => prev.filter(o => o.id !== order.id && o.order_code !== order.order_code));
+      showToast(`تم تسجيل الاعتذار عن طلب الحجز ${order.order_code}.`);
+    } catch (e) {
+      console.warn('Quick decline error:', e);
+      showToast('تعذر تسجيل الاعتذار.');
+    } finally {
+      setConfirmingOrderId(null);
+    }
+  };
 
   const handleSwitchView = (view: TeacherPortalView) => {
     const tabParamMap: Record<TeacherPortalView, string> = {
@@ -281,6 +398,7 @@ export const TeacherDashboard: React.FC = () => {
       exams: 'quiz-studio',
       classes: 'classes',
       students: 'students',
+      tutoring: 'tutoring',
       profile: 'public-profile'
     };
     setSearchParams({ tab: tabParamMap[view] || view });
@@ -479,7 +597,7 @@ export const TeacherDashboard: React.FC = () => {
             {activeView === 'dashboard' && (
               <section className="space-y-6">
                 {/* كرت المعلم الرئيسي العريض */}
-                <div className="relative overflow-hidden rounded-3xl p-5 md:p-7 bg-gradient-to-br from-blue-700 via-blue-800 to-indigo-950 text-white shadow-xl shadow-blue-900/30 border border-blue-400/20">
+                <div className="relative overflow-hidden rounded-3xl p-5 md:p-7 bg-blue-900 text-white border border-blue-400/20">
                   <div className="absolute -top-12 -left-12 w-48 h-48 bg-cyan-400/20 rounded-full blur-3xl pointer-events-none" />
                   <div className="absolute -bottom-12 -right-12 w-48 h-48 bg-blue-500/20 rounded-full blur-3xl pointer-events-none" />
 
@@ -488,20 +606,17 @@ export const TeacherDashboard: React.FC = () => {
                       <div className="space-y-1.5 flex-1 min-w-0">
                         <div className="flex items-center gap-2 text-cyan-200 text-xs font-semibold">
                           <span>{greetingText}</span>
-                          <span>•</span>
-                          <span>مرحباً بعودتك إلى فصولك الرقمية</span>
                         </div>
 
                         <h2 className="text-xl md:text-3xl font-black tracking-wide text-white">
                           {teacherProfile.full_name || 'Hossam hammed'}
                         </h2>
 
+                        <p className="text-xs text-cyan-100/80 font-medium">
+                          مساعدك الرقمي الموثوق لتدريس المنهج اليمني
+                        </p>
+
                         <div className="flex flex-wrap items-center gap-2 pt-1">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 backdrop-blur-md border border-white/20 text-cyan-200">
-                            <span>🇾🇪</span>
-                            <span>معلم معتمد</span>
-                            <Sparkles className="w-3 h-3 text-cyan-300" />
-                          </span>
                           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/30 backdrop-blur-md border border-indigo-400/30 text-indigo-100">
                             <GraduationCap className="w-3.5 h-3.5 text-indigo-300" />
                             <span>{stageLabel}</span>
@@ -510,17 +625,17 @@ export const TeacherDashboard: React.FC = () => {
 
                         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-teal-500/20 border border-teal-300/30 text-teal-200 text-xs font-medium">
                           <Landmark className="w-4 h-4 text-teal-300" />
-                          <span>كادر تدريس معتمد لدى: {teacherProfile.school_name || 'مدارس الرواد النموذجية'}</span>
+                          <span>{teacherProfile.school_name || 'مدارس الرواد النموذجية'}</span>
                         </div>
 
                         <p className="text-xs text-blue-100/90 leading-relaxed pt-1">
-                          تخصص: <span className="font-bold text-white">{teacherProfile.specialization || 'الفيزياء والرياضيات'}</span> • {teacherProfile.school_name || 'مدارس الرواد النموذجية'} • {teacherProfile.governorate ? `محافظة ${teacherProfile.governorate}` : 'محافظة صنعاء'}
+                          <span className="font-bold text-white">{teacherProfile.specialization || 'الفيزياء والرياضيات'}</span> • {teacherProfile.governorate || 'صنعاء'}
                         </p>
                       </div>
 
                       {/* صورة الحرف مع شارة التوثيق */}
                       <div className="relative shrink-0 self-start">
-                        <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-gradient-to-tr from-cyan-400 to-blue-500 p-0.5 shadow-lg shadow-cyan-500/30">
+                        <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-blue-500 p-0.5">
                           <div className="w-full h-full bg-[#1e2e60] rounded-[14px] flex items-center justify-center font-black text-2xl md:text-3xl text-white">
                             {teacherProfile.full_name?.charAt(0) || 'H'}
                           </div>
@@ -531,18 +646,20 @@ export const TeacherDashboard: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* أزرار الإجراءات السريعة الأربعة مع نصوص إرشادية واضحة وتباين عالي */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-white/10">
+                    {/* أزرار الإجراءات السريعة — أيقونات فقط على الهاتف (مع تلميح) ونص كامل على الحاسوب */}
+                    <div className="grid grid-cols-5 gap-2 pt-3 border-t border-white/10">
                       <button
                         type="button"
                         onClick={() => setIsSessionModalOpen(true)}
-                        className="flex flex-col items-center justify-center p-3.5 min-h-[56px] rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/30 transition-all active:scale-95 cursor-pointer text-center group"
+                        title="حصة تفاعلية — بث فوري مع الطلاب"
+                        aria-label="حصة تفاعلية"
+                        className="flex flex-col items-center justify-center p-2.5 min-h-[52px] rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/30 transition-all active:scale-95 cursor-pointer text-center"
                       >
                         <div className="flex items-center gap-1.5">
-                          <Video className="w-4 h-4" />
-                          <span>حصة تفاعلية</span>
+                          <Video className="w-5 h-5 sm:w-4 sm:h-4" />
+                          <span className="hidden sm:inline">حصة تفاعلية</span>
                         </div>
-                        <span className="text-[10px] text-slate-950/90 font-bold mt-0.5">بث فوري مع الطلاب</span>
+                        <span className="hidden sm:block text-[10px] text-slate-950/90 font-bold mt-0.5">بث فوري مع الطلاب</span>
                       </button>
 
                       <button
@@ -552,13 +669,15 @@ export const TeacherDashboard: React.FC = () => {
                           setOpenCreatePlan(true);
                           handleSwitchView('preparation');
                         }}
-                        className="flex flex-col items-center justify-center p-3.5 min-h-[56px] rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 text-white font-black text-xs shadow-lg shadow-violet-600/30 transition-all active:scale-95 cursor-pointer text-center group"
+                        title="تحضير درس — خطة مطابقة للمنهج"
+                        aria-label="تحضير درس"
+                        className="flex flex-col items-center justify-center p-2.5 min-h-[52px] rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-black text-xs transition-all active:scale-95 cursor-pointer text-center"
                       >
                         <div className="flex items-center gap-1.5">
-                          <FileEdit className="w-4 h-4" />
-                          <span>تحضير درس</span>
+                          <FileEdit className="w-5 h-5 sm:w-4 sm:h-4" />
+                          <span className="hidden sm:inline">تحضير درس</span>
                         </div>
-                        <span className="text-[10px] text-violet-100 font-bold mt-0.5">خطة مطابقة للمنهج</span>
+                        <span className="hidden sm:block text-[10px] text-violet-100 font-bold mt-0.5">خطة مطابقة للمنهج</span>
                       </button>
 
                       <button
@@ -568,32 +687,55 @@ export const TeacherDashboard: React.FC = () => {
                           setOpenCreateQuiz(true);
                           handleSwitchView('exams');
                         }}
-                        className="flex flex-col items-center justify-center p-3.5 min-h-[56px] rounded-2xl bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 text-white font-black text-xs shadow-lg shadow-sky-600/30 transition-all active:scale-95 cursor-pointer text-center group"
+                        title="إنشاء اختبار — بنك الأسئلة الوزاري"
+                        aria-label="إنشاء اختبار"
+                        className="flex flex-col items-center justify-center p-2.5 min-h-[52px] rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-black text-xs transition-all active:scale-95 cursor-pointer text-center"
                       >
                         <div className="flex items-center gap-1.5">
-                          <PlusCircle className="w-4 h-4" />
-                          <span>إنشاء اختبار</span>
+                          <PlusCircle className="w-5 h-5 sm:w-4 sm:h-4" />
+                          <span className="hidden sm:inline">إنشاء اختبار</span>
                         </div>
-                        <span className="text-[10px] text-sky-100 font-bold mt-0.5">بنك الأسئلة الوزاري</span>
+                        <span className="hidden sm:block text-[10px] text-sky-100 font-bold mt-0.5">بنك الأسئلة الوزاري</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleSwitchView('tutoring')}
+                        title="التدريس الخصوصي — الحجوزات والمتجر"
+                        aria-label="التدريس الخصوصي"
+                        className="relative flex flex-col items-center justify-center p-2.5 min-h-[52px] rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition-all active:scale-95 cursor-pointer text-center"
+                      >
+                        {pendingOrders.length > 0 && (
+                          <span className="absolute -top-2 -left-2 bg-rose-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-lg border-2 border-white animate-pulse">
+                            {pendingOrders.length}
+                          </span>
+                        )}
+                        <div className="flex items-center gap-1.5">
+                          <ShoppingBag className="w-5 h-5 sm:w-4 sm:h-4" />
+                          <span className="hidden sm:inline">التدريس الخصوصي</span>
+                        </div>
+                        <span className="hidden sm:block text-[10px] text-slate-950/90 font-bold mt-0.5">الحجوزات والمتجر</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => handleSwitchView('profile')}
-                        className="flex flex-col items-center justify-center p-3.5 min-h-[56px] rounded-2xl bg-white/20 hover:bg-white/30 border border-white/30 text-white font-black text-xs backdrop-blur-md transition-all active:scale-95 cursor-pointer text-center group"
+                        title="الملف العام — صفحتك أمام الطلاب"
+                        aria-label="الملف العام"
+                        className="flex flex-col items-center justify-center p-2.5 min-h-[52px] rounded-2xl bg-white/20 hover:bg-white/30 border border-white/30 text-white font-black text-xs backdrop-blur-md transition-all active:scale-95 cursor-pointer text-center"
                       >
                         <div className="flex items-center gap-1.5">
-                          <ExternalLink className="w-4 h-4" />
-                          <span>الملف العام</span>
+                          <ExternalLink className="w-5 h-5 sm:w-4 sm:h-4" />
+                          <span className="hidden sm:inline">الملف العام</span>
                         </div>
-                        <span className="text-[10px] text-blue-50 font-bold mt-0.5">صفحتك أمام الطلاب</span>
+                        <span className="hidden sm:block text-[10px] text-blue-50 font-bold mt-0.5">صفحتك أمام الطلاب</span>
                       </button>
                     </div>
                   </div>
                 </div>
 
-                {/* كروت الإحصائيات (صف من 4 كروت على الحاسوب / كرتين على الهاتف) - Fluent Cards مع تباين WCAG وملمس تفاعلي */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                {/* كروت الإحصائيات (مخفية على الهاتف — تُعرض على الحاسوب فقط) */}
+                <div className="hidden lg:grid grid-cols-4 gap-3.5">
                   <Card
                     variant="interactive"
                     role="button"
@@ -707,8 +849,133 @@ export const TeacherDashboard: React.FC = () => {
                   </Card>
                 </div>
 
-                {/* تقسيم ثنائي على الحاسوب (2-Column Split Panel on Desktop) */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                {/* صندوق طلبات الحجز المعلقة اللحظي - Incoming Orders Inbox */}
+                {pendingOrders.length > 0 && (
+                  <div className="hidden lg:block p-4 md:p-5 rounded-3xl bg-amber-500/10 border-2 border-amber-500/30 dark:border-amber-500/20 space-y-3">
+                    <div className="flex items-center justify-between pb-3 border-b border-amber-500/20">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black animate-bounce shadow-md shadow-amber-500/30">
+                          <ShoppingBag className="w-4 h-4" />
+                        </span>
+                        <div>
+                          <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                            <span>صندوق طلبات الحجز المعلقة</span>
+                            <span className="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-black text-[10px]">
+                              {pendingOrders.length} طلب جديد
+                            </span>
+                          </h3>
+                          <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                            طلبات مواعيد دراسية مباشرة بانتظار موافقتك وتأكيد حجزها
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleSwitchView('tutoring')}
+                        className="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <span>إدارة جميع الحجوزات</span>
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {pendingOrders.map((order) => {
+                        const rawPhone = (order.student_phone || '').replace(/[^\d]/g, '');
+                        const waPhone = rawPhone.startsWith('967') ? rawPhone : `967${rawPhone.replace(/^0+/, '')}`;
+                        return (
+                          <div
+                            key={order.id}
+                            className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3 text-right"
+                          >
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                                    {order.student_name?.charAt(0) || 'ط'}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">
+                                      {order.student_name}
+                                    </h4>
+                                    <p className="text-[10px] text-slate-500 font-mono" dir="ltr">
+                                      {order.student_phone}
+                                    </p>
+                                  </div>
+                                </div>
+                                <span className="text-[10px] font-black px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+                                  {order.pricing_type === 'points' ? `${order.amount_points || 0} 💎 نقطة` : `${(order.amount_yer ?? 0).toLocaleString('ar-YE')} ر.ي`}
+                                </span>
+                              </div>
+
+                              <p className="text-xs font-bold text-blue-600 dark:text-cyan-400">
+                                {order.offering_title} • {order.subject} (الصف {order.grade || '12'})
+                              </p>
+
+                              <div className="flex items-center gap-3 text-[11px] text-slate-600 dark:text-slate-400 font-medium">
+                                <span className="flex items-center gap-1">
+                                  <Calendar className="w-3.5 h-3.5 text-blue-500" />
+                                  <span>{order.booking_date}</span>
+                                </span>
+                                <span className="flex items-center gap-1" dir="ltr">
+                                  <Clock className="w-3.5 h-3.5 text-amber-500" />
+                                  <span>{order.booking_time} ({order.duration_minutes}د)</span>
+                                </span>
+                              </div>
+
+                              {order.topic_description && (
+                                <p className="text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 p-2 rounded-xl">
+                                  <strong className="text-slate-800 dark:text-slate-200">الهدف: </strong>
+                                  {order.topic_description}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 flex-wrap">
+                              <a
+                                href={`https://wa.me/${waPhone}?text=${encodeURIComponent(`السلام عليكم ${order.student_name}، بخصوص طلب حجز الجلسة (${order.offering_title}) عبر LMS Yemen...`)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="px-2.5 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold flex items-center gap-1 transition-all"
+                              >
+                                <WhatsAppIcon className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                <span>واتساب</span>
+                              </a>
+
+                              <div className="flex items-center gap-1.5">
+                                <Button
+                                  variant="primary"
+                                  size="sm"
+                                  isLoading={confirmingOrderId === order.id}
+                                  onClick={() => handleQuickConfirmBooking(order)}
+                                  className="text-[11px] font-black h-8 px-3"
+                                >
+                                  <Check className="w-3 h-3 ml-1" />
+                                  <span>تأكيد الموعد ✓</span>
+                                </Button>
+
+                                <Button
+                                  variant="danger"
+                                  size="sm"
+                                  isLoading={confirmingOrderId === order.id}
+                                  onClick={() => handleQuickDeclineBooking(order)}
+                                  className="text-[11px] font-bold h-8 px-2.5"
+                                >
+                                  <X className="w-3 h-3 ml-1" />
+                                  <span>اعتذار</span>
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* تقسيم ثنائي على الحاسوب (2-Column Split Panel on Desktop) — مخفي على الهاتف */}
+                <div className="hidden lg:grid grid-cols-2 gap-5">
                   {/* العمود الأيمن: جدول الحصص اليومية المباشرة */}
                   <Card variant="default" className="p-4 md:p-5 flex flex-col justify-between">
                     <div>
@@ -869,29 +1136,43 @@ export const TeacherDashboard: React.FC = () => {
             {/* ================= 2. قسم: المقررات ================= */}
             {activeView === 'courses' && (
               <section className="space-y-4">
-                {/* Header & New Course Action */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm">
+                {/* Header & New Course Action (مخفي على الهاتف — المقررات ظاهرة مباشرة) */}
+                <div className="hidden sm:flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm">
                   <div>
                     <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
                       <BookOpen className="w-5 h-5 text-sky-600 dark:text-sky-400" />
-                      <span>المقررات والمناهج الدراسية المسندة 🎯</span>
+                      <span>المقررات والمناهج الدراسية المسندة</span>
+                      <span
+                        className="inline-flex items-center justify-center cursor-help text-slate-400 dark:text-slate-500 hover:text-sky-500 dark:hover:text-sky-400"
+                        title={`مقررات المنهج اليمني المعتمدة وفق تخصصك (${teacherProfile?.specialization || 'التدريس العام'}) • تصفح المحتوى، وحضّر الدروس، وأعد الاختبارات الوزارية`}
+                        aria-label="مساعدة: مقررات المنهج اليمني المعتمدة وفق تخصصك"
+                      >
+                        <HelpCircle className="w-4 h-4" />
+                      </span>
                     </h3>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-1">
-                      مقررات المنهج اليمني المعتمدة وفق تخصصك ({teacherProfile?.specialization || 'التدريس العام'}) • تصفح المحتوى، وحضّر الدروس، وأعد الاختبارات الوزارية
-                    </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setIsAddCourseModalOpen(true)}
-                    className="px-4 py-2.5 min-h-[44px] rounded-2xl bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white text-xs font-black flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-sky-600/25 transition-all active:scale-95 shrink-0"
+                    className="px-4 py-2.5 min-h-[44px] rounded-2xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-black flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-95 shrink-0"
                   >
                     <Plus className="w-4 h-4" />
                     <span>إسناد مقرر جديد</span>
                   </button>
                 </div>
 
-                {/* Filter and Search Bar (matching CourseListV2 layout) */}
-                <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 shadow-xs">
+                {/* Mobile add-course button (desktop header hidden on phones) */}
+                <button
+                  type="button"
+                  onClick={() => setIsAddCourseModalOpen(true)}
+                  className="sm:hidden w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-black flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-sky-600/20 transition-all active:scale-95"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>إسناد مقرر جديد</span>
+                </button>
+
+                {/* Filter and Search Bar (مخفي على الهاتف — المقررات ظاهرة مباشرة) */}
+                <div className="hidden sm:flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 shadow-xs">
                   {/* Search Input */}
                   <div className="relative flex-1 min-w-[220px]">
                     <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
@@ -1078,7 +1359,6 @@ export const TeacherDashboard: React.FC = () => {
                       </div>
                       <div>
                         <h4 className="font-black text-sm text-slate-900 dark:text-white">الصف الحادي عشر - الشعبة (أ)</h4>
-                        <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">22 طالباً مسجلاً • مادة الفيزياء</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -1106,7 +1386,6 @@ export const TeacherDashboard: React.FC = () => {
                       </div>
                       <div>
                         <h4 className="font-black text-sm text-slate-900 dark:text-white">الصف الثاني عشر - علمي</h4>
-                        <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">16 طالباً مسجلاً • مادة الرياضيات</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -1135,8 +1414,16 @@ export const TeacherDashboard: React.FC = () => {
               <section className="space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-base font-black text-slate-900 dark:text-white">قائمة الطلاب المتابعين (38 طالب)</h3>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">سجل الحضور وإتقان الدرجات والتقييمات</p>
+                    <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                      <span>قائمة الطلاب المتابعين (38 طالب)</span>
+                      <span
+                        className="inline-flex items-center justify-center cursor-help text-slate-400 dark:text-slate-500 hover:text-sky-500 dark:hover:text-sky-400"
+                        title="سجل الحضور وإتقان الدرجات والتقييمات"
+                        aria-label="مساعدة: سجل الحضور وإتقان الدرجات والتقييمات"
+                      >
+                        <HelpCircle className="w-4 h-4" />
+                      </span>
+                    </h3>
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="relative flex-1 sm:w-64">
@@ -1226,25 +1513,224 @@ export const TeacherDashboard: React.FC = () => {
               </section>
             )}
 
-            {/* ================= 7. قسم: الملف التعريفي والموارد (الصفحة الترويجية المعتمدة) ================= */}
+            {/* ================= 7. قسم: الملف التعريفي والملف الشخصي (ترويجي وخاص) ================= */}
             {activeView === 'profile' && (
+              <section className="space-y-4">
+                {/* Profile Sub-navigation Tabs */}
+                <div className="flex items-center justify-between gap-3 flex-wrap p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setProfileSubView('promotion')}
+                      className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 ${
+                        profileSubView === 'promotion'
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      <Sparkles className="w-4 h-4 text-amber-300" />
+                      <span>الملف الترويجي للطلاب (المظهر العام) 🌟</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setProfileSubView('account')}
+                      className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 ${
+                        profileSubView === 'account'
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      <ShieldCheck className="w-4 h-4 text-cyan-300" />
+                      <span>إعدادات الحساب والبيانات الشخصية (الملف الخاص)</span>
+                    </button>
+                  </div>
+
+                  {profileSubView === 'promotion' && (
+                    <a
+                      href={`/t/${teacherProfile.slug || teacherProfile.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/40 border border-sky-300/40 hover:bg-sky-100 dark:hover:bg-sky-900/40 transition-colors flex items-center gap-1.5"
+                    >
+                      <span>زيارة الرابط المباشر للملف</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                </div>
+
+                {profileSubView === 'promotion' ? (
+                  <React.Suspense fallback={
+                    <div className="flex flex-col items-center justify-center p-12 text-slate-400">
+                      <Loader2 className="w-8 h-8 text-emerald-500 animate-spin mb-2" />
+                      <p className="text-xs font-bold">جاري تحميل الملف التعريفي والترويجي...</p>
+                    </div>
+                  }>
+                    <PublicTeacherProfile
+                      initialProfile={teacherProfile}
+                      initialQuizzes={quizzes}
+                      initialSessions={sessions}
+                      isPreviewMode={true}
+                      onProfileUpdate={(updated) => {
+                        setTeacherProfile(updated);
+                        showToast('تم تحديث الملف التعريفي والمقررات المسندة بنجاح! ✨');
+                      }}
+                    />
+                  </React.Suspense>
+                ) : (
+                  /* ================= إعدادات الحساب والبيانات الشخصية (My Profile) ================= */
+                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800">
+                      <div>
+                        <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+                          <User className="w-5 h-5 text-blue-500" />
+                          <span>إعدادات الحساب والبيانات الشخصية المعتمدة (My Profile)</span>
+                          <span
+                            className="inline-flex items-center justify-center cursor-help text-slate-400 dark:text-slate-500 hover:text-blue-500 dark:hover:text-blue-400"
+                            title="هذه البيانات خاصة بحساب المعلم المعتمد لدى وزارة التربية والتعليم وإدارة المدرسة، وتحدد هويتك الرسمية."
+                            aria-label="مساعدة: بيانات حساب المعلم المعتمد"
+                          >
+                            <HelpCircle className="w-4 h-4" />
+                          </span>
+                        </h3>
+                      </div>
+
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-black flex items-center gap-1.5">
+                          <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                          <span>معلم معتمد رسمياً 🇾🇪</span>
+                        </span>
+                        {teacherProfile.accreditation_number && (
+                          <span className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono text-xs font-bold border border-slate-200 dark:border-slate-700">
+                            {teacherProfile.accreditation_number}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <form onSubmit={handleSaveAccountProfile} className="space-y-6">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                            الاسم الرباعي الكامل (كما في الهوية الوطنية / المؤهل) *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={accountFullName}
+                            onChange={(e) => setAccountFullName(e.target.value)}
+                            placeholder="مثال: حسام حميد أحمد..."
+                            className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                            رقم الهاتف / الواتساب الرسمي المعتمد *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={accountPhone}
+                            onChange={(e) => setAccountPhone(e.target.value)}
+                            placeholder="مثال: +967771234567"
+                            className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-blue-500 font-mono"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                            مادة التخصص الأساسية *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={accountSpecialization}
+                            onChange={(e) => setAccountSpecialization(e.target.value)}
+                            placeholder="مثال: الفيزياء والرياضيات"
+                            className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                            المرحلة التعليمية المعتمدة
+                          </label>
+                          <select
+                            value={accountStageTier}
+                            onChange={(e) => setAccountStageTier(e.target.value as StageTier)}
+                            className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                          >
+                            <option value="secondary">المرحلة الثانوية (10 - 12)</option>
+                            <option value="middle">المرحلة الأساسية الإعدادية (7 - 9)</option>
+                            <option value="primary">المرحلة الأساسية الابتدائية (1 - 6)</option>
+                            <option value="all">كافة المراحل التعليمية</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                            المدرسة / المجمع التربوي
+                          </label>
+                          <input
+                            type="text"
+                            value={accountSchoolName}
+                            onChange={(e) => setAccountSchoolName(e.target.value)}
+                            placeholder="مثال: ثانوية جمال عبد الناصر للمتفوقين"
+                            className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                            المحافظة
+                          </label>
+                          <input
+                            type="text"
+                            value={accountGovernorate}
+                            onChange={(e) => setAccountGovernorate(e.target.value)}
+                            placeholder="صنعاء، عدن، تعز، إب، حضرموت..."
+                            className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/50 dark:border-blue-800/40 flex items-start gap-3">
+                        <ShieldCheck className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
+                        <div className="text-xs space-y-1">
+                          <p className="font-bold text-slate-900 dark:text-white">المزامنة الفورية مع قاعدة البيانات والملف العام:</p>
+                          <p className="text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
+                            حفظ البيانات في هذه الصفحة يحدث جدول الملفات العامة (profiles) والملف المهني (teacher_profiles) في Supabase فوراً، وتنعكس التغييرات مباشرة على بطاقتك في دليل المعلمين الوطني.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+                        <button
+                          type="submit"
+                          disabled={isSavingAccount}
+                          className="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-black transition-all cursor-pointer disabled:opacity-50 active:scale-95 flex items-center gap-2 min-h-[44px]"
+                        >
+                          <Check className="w-4 h-4 text-cyan-200" />
+                          <span>{isSavingAccount ? 'جاري الحفظ والمزامنة...' : 'حفظ تعديلات الحساب الشخصي 💾'}</span>
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* ================= 8. قسم: التدريس الخصوصي والحجوزات والمدفوعات ================= */}
+            {activeView === 'tutoring' && (
               <section className="space-y-4">
                 <React.Suspense fallback={
                   <div className="flex flex-col items-center justify-center p-12 text-slate-400">
-                    <Loader2 className="w-8 h-8 text-emerald-500 animate-spin mb-2" />
-                    <p className="text-xs font-bold">جاري تحميل الملف التعريفي للمعلم...</p>
+                    <Loader2 className="w-8 h-8 text-blue-500 animate-spin mb-2" />
+                    <p className="text-xs font-bold">جاري تحميل متجر التدريس والحجوزات...</p>
                   </div>
                 }>
-                  <PublicTeacherProfile
-                    initialProfile={teacherProfile}
-                    initialQuizzes={quizzes}
-                    initialSessions={sessions}
-                    isPreviewMode={true}
-                    onProfileUpdate={(updated) => {
-                      setTeacherProfile(updated);
-                      showToast('تم تحديث الملف التعريفي والمقررات المسندة بنجاح! ✨');
-                    }}
-                  />
+                  <TeacherTutoringTab teacherProfile={teacherProfile} />
                 </React.Suspense>
               </section>
             )}
@@ -1693,7 +2179,7 @@ export const TeacherDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsPremiumModalOpen(false)}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-xs transition-all cursor-pointer shadow-lg shadow-amber-500/20"
+                  className="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs transition-all cursor-pointer"
                 >
                   حسناً، متابعة العمل
                 </button>

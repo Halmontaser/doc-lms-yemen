@@ -240,7 +240,7 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings, teacher
           {/* Footer Action Row */}
           {teacherActions ? (
             <div className="pt-2.5 border-t border-slate-100 dark:border-white/5 mt-auto space-y-2" onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="hidden sm:flex items-center gap-1.5 flex-wrap">
                 {teacherActions.onPlan && (
                   <button
                     type="button"

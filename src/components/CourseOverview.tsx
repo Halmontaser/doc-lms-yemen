@@ -641,7 +641,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
       icon: Brain,
       tag: 'ذكاء اصطناعي',
       title: 'المعلم الذكي والدردشة التفاعلية',
-      description: 'مساعد DeepTutor الذكي للإجابة الفورية وشرح المسائل الصعبة على مدار الساعة',
+      description: 'المعلم الذكي AI للإجابة الفورية وشرح المسائل الصعبة على مدار الساعة',
       cardBg: 'bg-purple-500/10 hover:bg-purple-500/15',
       cardBorder: 'border-purple-500/25',
       iconBg: 'bg-purple-500/20 text-purple-400 shadow-sm',
@@ -796,8 +796,8 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
               </div>
             </div>
 
-            {/* Quick Metrics */}
-            <div className="grid grid-cols-3 gap-1.5 sm:gap-3 w-full sm:w-auto bg-slate-900/60 p-2 sm:p-3 rounded-xl sm:rounded-2xl border border-white/5 shrink-0">
+            {/* Quick Metrics (مخفية على الهاتف — إحصائيات غير ضرورية) */}
+            <div className="hidden sm:grid grid-cols-3 gap-1.5 sm:gap-3 w-full sm:w-auto bg-slate-900/60 p-2 sm:p-3 rounded-xl sm:rounded-2xl border border-white/5 shrink-0">
               <div className="text-center px-2 sm:px-3 py-1">
                 <div className="text-base sm:text-xl font-black text-white">
                   {masterStats.totalBranches > 1 ? masterStats.totalUnits : units.length}
@@ -847,7 +847,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                 </div>
               </div>
 
-              <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 bg-white/5 px-2.5 py-1 rounded-xl border border-white/5 self-start sm:self-center">
+              <span className="hidden sm:block text-[10px] sm:text-[11px] font-bold text-slate-400 bg-white/5 px-2.5 py-1 rounded-xl border border-white/5 self-start sm:self-center">
                 إجمالي الفروع: {masterStats.totalUnits} وحدة • {masterStats.totalLessons} درساً
               </span>
             </div>

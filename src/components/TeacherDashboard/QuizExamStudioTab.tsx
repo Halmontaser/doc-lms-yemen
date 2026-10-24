@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { 
   BookOpen, 
@@ -34,7 +35,9 @@ import {
   Edit3,
   History,
   AlertCircle,
-  BarChart3
+  BarChart3,
+  Search,
+  Filter
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { WhatsAppIcon } from '../ui';
@@ -159,6 +162,11 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
 
   // Live countdown timer for ministerial exam simulation preview (with auto cleanup)
   const [previewExamTimeLeft, setPreviewExamTimeLeft] = useState<number>(20 * 60);
+
+  // Quizzes List Interactive Filtering & Search State
+  const [quizListSearch, setQuizListSearch] = useState('');
+  const [quizCourseFilter, setQuizCourseFilter] = useState('all');
+  const [quizTypeFilter, setQuizTypeFilter] = useState<'all' | 'ministerial' | 'unit_lesson'>('all');
 
   const formatExamTimer = (totalSeconds: number) => {
     const mins = Math.floor(Math.max(0, totalSeconds) / 60);
@@ -601,6 +609,51 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
     { value: '8', label: 'الصف الثامن', badge: 'أساسي', badgeColor: 'emerald' as const },
     { value: '7', label: 'الصف السابع', badge: 'أساسي', badgeColor: 'blue' as const }
   ], []);
+
+  // Filtered Quizzes calculation for List View
+  const filteredQuizzes = useMemo(() => {
+    return quizzes.filter(q => {
+      // 1. Search Query
+      if (quizListSearch.trim()) {
+        const query = quizListSearch.trim().toLowerCase();
+        const matchesTitle = q.title?.toLowerCase().includes(query);
+        const matchesDesc = q.description?.toLowerCase().includes(query);
+        const matchesSubject = q.subject?.toLowerCase().includes(query);
+        const matchesUnit = q.unit_name?.toLowerCase().includes(query) || q.unit_code?.toLowerCase().includes(query);
+        const matchesLesson = q.lesson_name?.toLowerCase().includes(query) || q.lesson_code?.toLowerCase().includes(query);
+        const matchesScope = q.scope_summary?.toLowerCase().includes(query);
+        if (!matchesTitle && !matchesDesc && !matchesSubject && !matchesUnit && !matchesLesson && !matchesScope) {
+          return false;
+        }
+      }
+
+      // 2. Course Filter
+      if (quizCourseFilter !== 'all') {
+        const matchesCourse = q.course_slug === quizCourseFilter || q.course_name?.toLowerCase().includes(quizCourseFilter.toLowerCase());
+        if (!matchesCourse) return false;
+      }
+
+      // 3. Type Filter
+      if (quizTypeFilter === 'ministerial') {
+        if (!q.is_ministerial_style) return false;
+      } else if (quizTypeFilter === 'unit_lesson') {
+        if (!q.lesson_code && !q.unit_code && !q.scope_summary) return false;
+      }
+
+      return true;
+    });
+  }, [quizzes, quizListSearch, quizCourseFilter, quizTypeFilter]);
+
+  // Distinct courses present in the teacher's quizzes for easy filter dropdown
+  const distinctQuizCourses = useMemo(() => {
+    const map = new Map<string, string>();
+    quizzes.forEach(q => {
+      if (q.course_slug) {
+        map.set(q.course_slug, q.course_name || q.course_slug);
+      }
+    });
+    return Array.from(map.entries()).map(([slug, name]) => ({ slug, name }));
+  }, [quizzes]);
 
   // Handle Range Selection from CourseRangeSelector modal
   const handleRangeApplied = (selection: CourseRangeSelection) => {
@@ -1278,15 +1331,17 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
           </div>
         </div>
 
-        {/* Draft Mode Guidance Banner */}
-        {isDraft && (
-          <div className="bg-purple-950/40 border border-purple-500/30 rounded-2xl p-2.5 sm:p-3 text-xs text-purple-200 flex items-center justify-between gap-2 shrink-0">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-purple-400 shrink-0" />
-              <span className="font-semibold">
-                وضع مراجعة المسودة — اختبر الأسئلة وتأكد من صحة التفسيرات، ثم انقر على "العودة للتعديل" لإجراء أي تنقيحات أو اعتمد النشر المباشر.
-              </span>
-            </div>
+        {/* In-Memory Test Preview Guidance Banner (Does NOT add to database) */}
+        <div className="bg-purple-950/40 border border-purple-500/30 rounded-2xl p-2.5 sm:p-3 text-xs text-purple-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-purple-400 shrink-0" />
+            <span className="font-semibold">
+              {isDraft
+                ? 'معاينة تجريبية تفاعلية للمسودة — اختبر الأسئلة وتأكد من صحة الإجابات. الاختبار غير مضاف لقاعدة البيانات حتى تنقر على "حفظ ونشر الاختبار الآن".'
+                : 'معاينة تجريبية تفاعلية للاختبار كطالب — تمكنك من تجربة الأسئلة والمؤقت دون تسجيل أي نتيجة في سجل الدرجات.'}
+            </span>
+          </div>
+          {isDraft && (
             <button
               type="button"
               onClick={onClose}
@@ -1294,8 +1349,8 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
             >
               العودة للتعديل ✏️
             </button>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Mode Switcher */}
         <div className="py-2.5 flex items-center justify-between border-b border-slate-800/80 shrink-0">
@@ -1678,7 +1733,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
   };
 
   return (
-    <div className="space-y-6" dir="rtl">
+    <div className="space-y-6 pb-28 md:pb-12" dir="rtl">
       {/* Official MoE Quiz Paper Printable Portal */}
       <PrintableQuizPaper quiz={selectedQuizForPrint?.quiz || null} questions={selectedQuizForPrint?.questions} />
 
@@ -1699,11 +1754,15 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
         <div>
           <h2 className="text-lg md:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-purple-500 dark:text-purple-400" />
-            استوديو الاختبارات والأتمتة الوزارية 📝
+            <span>استوديو الاختبارات والأتمتة الوزارية 📝</span>
+            <span
+              className="inline-flex items-center justify-center cursor-help text-slate-400 dark:text-slate-500 hover:text-purple-500 dark:hover:text-purple-400"
+              title="صمم نماذج أتمتة وزارية متوافقة مع معايير وزارة التربية والتعليم، مع ربطها المباشر بالوحدات والدروس ومعاينتها تفاعلياً قبل النشر."
+              aria-label="مساعدة: صمم نماذج أتمتة وزارية متوافقة مع معايير وزارة التربية والتعليم"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </span>
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            صمم نماذج أتمتة وزارية متوافقة مع معايير وزارة التربية والتعليم، مع ربطها المباشر بالوحدات والدروس ومعاينتها تفاعلياً قبل النشر.
-          </p>
         </div>
 
         <button
@@ -1778,6 +1837,72 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
         )}
       </AnimatePresence>
 
+      {/* QUIZZES FILTER & SEARCH BAR */}
+      {quizzes.length > 0 && (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={quizListSearch}
+              onChange={(e) => setQuizListSearch(e.target.value)}
+              placeholder="ابحث بعنوان الاختبار، المادة، اسم الوحدة، أو الدرس المنهاجي..."
+              className="w-full pl-9 pr-9 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/30"
+            />
+            {quizListSearch && (
+              <button
+                type="button"
+                onClick={() => setQuizListSearch('')}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap justify-end">
+            {/* Course Filter Dropdown */}
+            {distinctQuizCourses.length > 0 && (
+              <select
+                value={quizCourseFilter}
+                onChange={(e) => setQuizCourseFilter(e.target.value)}
+                className="px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-500/30 cursor-pointer min-h-[38px]"
+              >
+                <option value="all">جميع المقررات ({quizzes.length})</option>
+                {distinctQuizCourses.map(c => (
+                  <option key={c.slug} value={c.slug}>{c.name}</option>
+                ))}
+              </select>
+            )}
+
+            {/* Scope Filter Pills */}
+            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => setQuizTypeFilter('all')}
+                className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${quizTypeFilter === 'all' ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}
+              >
+                الكل ({quizzes.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setQuizTypeFilter('ministerial')}
+                className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${quizTypeFilter === 'ministerial' ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}
+              >
+                أتمتة وزارية
+              </button>
+              <button
+                type="button"
+                onClick={() => setQuizTypeFilter('unit_lesson')}
+                className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${quizTypeFilter === 'unit_lesson' ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}
+              >
+                وحدات ودروس
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* QUIZZES LIST */}
       {quizzes.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-10 md:p-14 text-center space-y-3 shadow-sm">
@@ -1793,11 +1918,28 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
             إنشاء أول اختبار الآن
           </button>
         </div>
+      ) : filteredQuizzes.length === 0 ? (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-10 text-center space-y-3 shadow-sm">
+          <Search className="w-10 h-10 text-slate-400 dark:text-slate-500 mx-auto" />
+          <h3 className="font-bold text-slate-900 dark:text-white text-sm md:text-base">لا توجد اختبارات مطابقة لبحثك</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+            لم نجد اختبارات مطابقة لشروط التصفية الحالية. جرب تغيير كلمات البحث أو إعادة ضبط خيارات التصفية.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuizListSearch('');
+              setQuizCourseFilter('all');
+              setQuizTypeFilter('all');
+            }}
+            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-purple-600 dark:text-purple-400 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+          >
+            إعادة ضبط خيارات البحث والتصفية ↺
+          </button>
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
-          {quizzes.map(quiz => {
-            const mcqCount = quiz.questions?.filter(q => q.question_type === 'multiple_choice').length || 0;
-            const tfCount = quiz.questions?.filter(q => q.question_type === 'true_false').length || 0;
+          {filteredQuizzes.map(quiz => {
             const totalPoints = quiz.questions?.reduce((sum, q) => sum + (q.points || 1), 0) || (quiz.questions?.length || 0) * 2;
 
             return (
@@ -1843,27 +1985,16 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                   </div>
 
                   <h3 className="font-bold text-slate-900 dark:text-white text-sm mb-1 leading-snug">{quiz.title}</h3>
-                  {quiz.description && (
-                    <p className="text-xs text-slate-600 dark:text-slate-300 font-medium line-clamp-2 mb-3">{quiz.description}</p>
-                  )}
 
-                  {/* Question breakdown info */}
-                  <div className="flex items-center gap-1.5 text-[10px] text-slate-600 dark:text-slate-300 font-bold mb-3 flex-wrap">
-                    <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2 py-0.5 rounded-md">
-                      {mcqCount} اختيار
-                    </span>
-                    <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2 py-0.5 rounded-md">
-                      {tfCount} صح/خطأ
-                    </span>
-                    <span className="bg-purple-500/10 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 px-2 py-0.5 rounded-md border border-purple-500/20 dark:border-purple-800/40">
-                      مجموع الدرجات: {totalPoints}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2 py-2 px-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl my-2 text-center text-xs border border-slate-200 dark:border-slate-800/50">
+                  {/* Compact stats */}
+                  <div className="grid grid-cols-2 gap-2 py-2 px-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl my-2 text-center text-xs border border-slate-200 dark:border-slate-800/50">
                     <div>
                       <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400">الأسئلة</div>
                       <div className="text-xs font-black text-slate-900 dark:text-white">{quiz.questions?.length || 0}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400">مجموع الدرجات</div>
+                      <div className="text-xs font-black text-purple-600 dark:text-purple-400">{totalPoints}</div>
                     </div>
                     <div>
                       <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400">محاولات الحل</div>
@@ -1941,20 +2072,21 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
       )}
 
       {/* CREATE QUIZ MODAL */}
-      <AnimatePresence>
-        {isCreating && (
-          <div 
-            onClick={(e) => {
-              if (e.target === e.currentTarget) handleSafelyCloseCreate();
-            }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-4xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-6 shadow-2xl text-right my-4 sm:my-8 max-h-[92vh] overflow-y-auto text-slate-900 dark:text-white"
+      {typeof document !== 'undefined' && createPortal(
+        <AnimatePresence>
+          {isCreating && (
+            <div 
+              onClick={(e) => {
+                if (e.target === e.currentTarget) handleSafelyCloseCreate();
+              }}
+              className="fixed inset-0 z-[9999] flex items-center justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto"
             >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="w-full max-w-4xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-6 pb-24 sm:pb-8 shadow-2xl text-right my-4 sm:my-8 max-h-[92vh] overflow-y-auto text-slate-900 dark:text-white"
+              >
               {createView === 'range_selector' ? (
                 <CourseRangeSelector
                   courses={courses}
@@ -2718,30 +2850,35 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
         </motion.div>
           </div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body
+    )}
 
       {/* ========================================================================= */}
       {/* IN-MEMORY TEST PREVIEW MODAL (DOES NOT ADD TO DATABASE OR ALTER RECORDS)  */}
       {/* ========================================================================= */}
-      <AnimatePresence>
-        {isPreviewOpen && previewQuiz && (
-          <div 
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setIsPreviewOpen(false);
-            }}
-            className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 bg-slate-950/90 backdrop-blur-md overflow-y-auto"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-purple-500/30 rounded-3xl p-4 sm:p-6 shadow-2xl text-right my-4 sm:my-8 max-h-[94vh] flex flex-col justify-between overflow-hidden text-slate-900 dark:text-white"
+      {typeof document !== 'undefined' && createPortal(
+        <AnimatePresence>
+          {isPreviewOpen && previewQuiz && (
+            <div 
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setIsPreviewOpen(false);
+              }}
+              className="fixed inset-0 z-[9999] flex items-center justify-center p-2 sm:p-4 bg-slate-950/90 backdrop-blur-md overflow-y-auto"
             >
-              {renderPreviewContent(() => setIsPreviewOpen(false), false)}
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="w-full max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-purple-500/30 rounded-3xl p-4 sm:p-6 pb-24 sm:pb-6 shadow-2xl text-right my-4 sm:my-8 max-h-[94vh] flex flex-col justify-between overflow-hidden text-slate-900 dark:text-white"
+              >
+                {renderPreviewContent(() => setIsPreviewOpen(false), false)}
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
 
       {/* ANSWERS ANALYTICS DASHBOARD — every student and guest submission */}
       {analyticsQuiz && (

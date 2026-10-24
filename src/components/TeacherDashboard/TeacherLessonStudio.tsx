@@ -8,7 +8,6 @@ import {
   Layers,
   HelpCircle,
   Video,
-  Globe2,
   Lock,
   Eye,
   Check,
@@ -16,13 +15,11 @@ import {
   Trash2,
   Edit3,
   BookOpen,
-  MonitorPlay,
-  Presentation,
-  Cpu,
   Trophy,
-  Users,
   Compass,
   Gamepad2,
+  FlaskConical,
+  CheckSquare,
   Rocket,
   Clock,
   MessageSquare,
@@ -34,7 +31,8 @@ import {
   ChevronUp,
   Sliders,
   Send,
-  Sparkle
+  Sparkle,
+  Lightbulb
 } from 'lucide-react';
 import type { 
   LessonPlan, 
@@ -67,7 +65,7 @@ interface TeacherLessonStudioProps {
   onSavePlan: (updates: Partial<LessonPlan>) => Promise<any>;
 }
 
-type StudioTab = 'overview' | 'pathway' | 'flashcards' | 'questions' | 'youtube' | 'moe_plan';
+type StudioTab = 'overview' | 'pathway' | 'content' | 'moe_plan';
 
 export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
   data,
@@ -87,6 +85,7 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
   onSavePlan
 }) => {
   const [activeTab, setActiveTab] = useState<StudioTab>('overview');
+  const [contentSection, setContentSection] = useState<'flashcards' | 'questions' | 'youtube'>('flashcards');
   const [saving, setSaving] = useState(false);
   const [saveToast, setSaveToast] = useState<{ message: string; type: 'success' | 'warning' } | null>(null);
 
@@ -222,23 +221,23 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
   const activityCatalog = [
     {
       id: 'printed',
-      title: 'الكتاب المدرسي المطبوع',
+      title: 'الكتاب المدرسي',
       icon: BookOpen,
       available: hasPrinted,
       category: 'learn',
       badge: (data.start_page && data.end_page) ? `صفحة ${data.start_page} إلى ${data.end_page}` : 'الكتاب المعتمد',
       color: 'emerald',
-      description: 'عرض صفحات الكتاب الوزاري بدقة عالية عبر مشغل Cloudflare المعتمد'
+      description: 'عرض صفحات الكتاب المدرسي بدقة عالية عبر قارئ إلكتروني معتمد'
     },
     {
       id: 'html_file',
-      title: 'الدرس التفاعلي HTML',
-      icon: MonitorPlay,
+      title: 'الدرس التفاعلي',
+      icon: Sparkles,
       available: hasHtml,
       category: 'learn',
       badge: hasHtml ? 'درس تفاعلي جاهز' : 'غير متوفر',
       color: 'sky',
-      description: 'محتوى تفاعلي بالرسوم والأنشطة الرقمية الذكية'
+      description: 'محتوى تفاعلي بالرسوم والأنشطة الرقمية والشرائح التوضيحية'
     },
     {
       id: 'videos',
@@ -252,13 +251,13 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
     },
     {
       id: 'classrooms',
-      title: 'استوديو محاكاة الدرس OpenMAIC',
-      icon: MonitorPlay,
+      title: 'الحصة الافتراضية',
+      icon: Radio,
       available: hasClassrooms,
       category: 'learn',
-      badge: hasClassrooms ? 'محاكاة OpenMAIC' : 'متاح بالطلب',
+      badge: hasClassrooms ? 'حصة افتراضية' : 'متاح بالطلب',
       color: 'purple',
-      description: 'محاكاة تفاعلية ذكية للدرس مع سبورة توضيحية وشروحات صوتية متزامنة'
+      description: 'حصة تفاعلية متعددة المشاهد مع سبورة توضيحية وشروحات صوتية متزامنة'
     },
     {
       id: 'flashcards',
@@ -272,23 +271,23 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
     },
     {
       id: 'simulations',
-      title: 'المحاكاة والتجارب المعملية',
-      icon: Cpu,
+      title: 'المعمل الافتراضي',
+      icon: FlaskConical,
       available: hasSimulations,
       category: 'practice',
-      badge: hasSimulations ? 'مختبر تفاعلي' : 'غير متاح',
+      badge: hasSimulations ? 'معمل افتراضي' : 'غير متاح',
       color: 'cyan',
-      description: 'تجارب علمية معملية ومحاكاة PhET الرقمية للفيزياء والكيمياء'
+      description: 'تجارب علمية معملية ومحاكاة تفاعلية للفيزياء والكيمياء والأحياء'
     },
     {
       id: 'questions',
-      title: 'بنك الأسئلة والتقويم التكويني',
-      icon: HelpCircle,
+      title: 'حلول الكتاب',
+      icon: CheckSquare,
       available: hasQuestions,
       category: 'apply',
-      badge: `${effectiveQuestions.length} سؤالاً`,
+      badge: `${effectiveQuestions.length} تدريباً`,
       color: 'blue',
-      description: 'تمارين مع تصحيح فوري وشرح توضيحي لإجابات الطلاب'
+      description: 'حلول نموذجية وتدريبات وتمارين الكتاب المدرسي مع الشرح والتصحيح الفوري'
     },
     {
       id: 'almotahib',
@@ -576,15 +575,6 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
     }
   };
 
-  // Spotlight: the activity the teacher recommended — or the first available one —
-  // surfaced as a one-click launch strip so starting the lesson's next step never
-  // requires scrolling to the activity grid.
-  const spotlightActivity =
-    activityCatalog.find((act) => act.id === currentRecommended) ||
-    activityCatalog.find((act) => act.available) ||
-    null;
-  const SpotlightIcon = spotlightActivity ? spotlightActivity.icon : null;
-
   return (
     <div className="w-full space-y-6 text-right font-sans" dir="rtl">
       {/* Toast Alert */}
@@ -618,7 +608,7 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-2.5">
           {/* Right Info */}
           <div className="flex items-start sm:items-center gap-3 min-w-0 w-full lg:w-auto">
-            <div className="hidden sm:flex w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 text-white items-center justify-center font-black shadow-lg shadow-indigo-500/30 shrink-0">
+            <div className="hidden sm:flex w-9 h-9 rounded-xl bg-indigo-500 text-white items-center justify-center font-black shrink-0">
               <Sparkles size={17} />
             </div>
 
@@ -636,13 +626,13 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
                   </span>
                 ) : (
                   <span className="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-950/60 text-amber-300 border border-amber-500/30 flex items-center gap-1 shrink-0">
-                    ⭐ نسختك المخصصة
+                    <Sparkles size={10} className="text-amber-300" /> نسختك المخصصة
                   </span>
                 )}
               </div>
 
               <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">
-                <span className="font-black text-indigo-300">لوحة واستوديو المعلم 🎓</span>
+                <span className="font-black text-indigo-300">لوحة واستوديو المعلم</span>
                 {' • '}
                 {data.subject_name || 'المادة'} • الصف {grade}
                 {data.lesson_code ? ` • كود: ${data.lesson_code}` : ''}
@@ -659,7 +649,7 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
             {onStartLiveSession && (
               <button
                 onClick={onStartLiveSession}
-                className="flex-1 sm:flex-initial min-h-[44px] px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-xs font-black transition-all flex items-center justify-center gap-1.5 sm:gap-2 shadow-lg shadow-emerald-500/25 active:scale-95 cursor-pointer"
+                className="flex-1 sm:flex-initial min-h-[44px] px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition-all flex items-center justify-center gap-1.5 sm:gap-2 active:scale-95 cursor-pointer"
                 title="بدء حصة تفاعلية مباشرة مع الطلاب"
               >
                 <Radio size={15} />
@@ -689,37 +679,6 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
             </button>
           </div>
         </div>
-
-        {/* Quick Health Chips: beside the tabs on tablet+; hidden on phones because the
-            tab row already carries the same counts and every pixel of sticky height costs
-            the teacher screen space while teaching. */}
-        <div className="hidden sm:flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 mt-2 pt-2 border-t border-white/10 text-[11px] sm:text-xs">
-          <div className="bg-slate-950/70 px-2.5 sm:px-3 py-1.5 rounded-xl border border-white/5 shrink-0 flex items-center gap-1.5">
-            <span className="text-slate-400">البطاقات:</span>
-            <span className="font-black text-amber-300">
-              {effectiveFlashcards.length} {customCounts.flashcards > 0 ? `(+${customCounts.flashcards})` : ''}
-            </span>
-          </div>
-
-          <div className="bg-slate-950/70 px-2.5 sm:px-3 py-1.5 rounded-xl border border-white/5 shrink-0 flex items-center gap-1.5">
-            <span className="text-slate-400">بنك الأسئلة:</span>
-            <span className="font-black text-sky-300">
-              {effectiveQuestions.length} {customCounts.questions > 0 ? `(+${customCounts.questions})` : ''}
-            </span>
-          </div>
-
-          <div className="bg-slate-950/70 px-2.5 sm:px-3 py-1.5 rounded-xl border border-white/5 shrink-0 flex items-center gap-1.5">
-            <span className="text-slate-400">الفيديوهات:</span>
-            <span className="font-black text-rose-300">
-              {effectiveYoutube.length} {customCounts.youtube > 0 ? `(+${customCounts.youtube})` : ''}
-            </span>
-          </div>
-
-          <div className="bg-slate-950/70 px-2.5 sm:px-3 py-1.5 rounded-xl border border-white/5 shrink-0 flex items-center gap-1.5">
-            <span className="text-slate-400">زمن الحصة:</span>
-            <span className="font-black text-emerald-300">{calculatedTotalDuration || duration} دقيقة</span>
-          </div>
-        </div>
       </div>
 
       {/* 2. Studio Tabs Navigation */}
@@ -728,7 +687,7 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
           onClick={() => setActiveTab('overview')}
           className={`min-h-[44px] px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer ${
             activeTab === 'overview'
-              ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md'
+              ? 'bg-blue-600 text-white'
               : 'text-slate-400 hover:text-white hover:bg-slate-800'
           }`}
         >
@@ -741,7 +700,7 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
           onClick={() => setActiveTab('pathway')}
           className={`min-h-[44px] px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer ${
             activeTab === 'pathway'
-              ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md'
+              ? 'bg-emerald-600 text-white'
               : 'text-slate-400 hover:text-white hover:bg-slate-800'
           }`}
         >
@@ -751,55 +710,19 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
         </button>
 
         <button
-          onClick={() => setActiveTab('flashcards')}
+          onClick={() => setActiveTab('content')}
           className={`min-h-[44px] px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer ${
-            activeTab === 'flashcards'
-              ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md'
+            activeTab === 'content'
+              ? 'bg-amber-500 text-white'
               : 'text-slate-400 hover:text-white hover:bg-slate-800'
           }`}
         >
-          <Layers size={15} />
-          <span className="sm:hidden">البطاقات</span>
-          <span className="hidden sm:inline">تخصيص البطاقات التعليمية</span>
-          {flashcards.length > 0 && (
+          <Plus size={15} />
+          <span className="sm:hidden">المحتوى</span>
+          <span className="hidden sm:inline">المحتوى الإضافي</span>
+          {(flashcards.length + questions.length + youtubeResources.length) > 0 && (
             <span className="text-[10px] px-1.5 py-0.2 bg-white/20 rounded-full font-black">
-              {flashcards.length}
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => setActiveTab('questions')}
-          className={`min-h-[44px] px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer ${
-            activeTab === 'questions'
-              ? 'bg-gradient-to-r from-sky-600 to-blue-600 text-white shadow-md'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800'
-          }`}
-        >
-          <HelpCircle size={15} />
-          <span className="sm:hidden">بنك الأسئلة</span>
-          <span className="hidden sm:inline">تخصيص بنك الأسئلة</span>
-          {questions.length > 0 && (
-            <span className="text-[10px] px-1.5 py-0.2 bg-white/20 rounded-full font-black">
-              {questions.length}
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => setActiveTab('youtube')}
-          className={`min-h-[44px] px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer ${
-            activeTab === 'youtube'
-              ? 'bg-gradient-to-r from-rose-600 to-pink-600 text-white shadow-md'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800'
-          }`}
-        >
-          <Video size={15} />
-          <span className="sm:hidden">الفيديوهات</span>
-          <span className="hidden sm:inline">إضافة شروحات فيديو</span>
-          {youtubeResources.length > 0 && (
-            <span className="text-[10px] px-1.5 py-0.2 bg-white/20 rounded-full font-black">
-              {youtubeResources.length}
+              {flashcards.length + questions.length + youtubeResources.length}
             </span>
           )}
         </button>
@@ -808,7 +731,7 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
           onClick={() => setActiveTab('moe_plan')}
           className={`min-h-[44px] px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer ${
             activeTab === 'moe_plan'
-              ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md'
+              ? 'bg-purple-600 text-white'
               : 'text-slate-400 hover:text-white hover:bg-slate-800'
           }`}
         >
@@ -819,36 +742,6 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
       </div>
       </div>
 
-      {/* 2b. Spotlight: the recommended activity (or the first available one) — one click, no scrolling */}
-      {spotlightActivity && SpotlightIcon && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/80 border border-amber-500/30 rounded-2xl p-3.5 sm:p-4 shadow-lg">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-slate-800 border border-white/10 flex items-center justify-center text-amber-300 shrink-0">
-              <SpotlightIcon size={20} />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
-                  <Sparkle size={10} /> موصى به
-                </span>
-                <span className="text-[10px] font-bold text-slate-400">ابدأ من هنا</span>
-              </div>
-              <h3 className="text-sm font-black text-white mt-1 truncate">{spotlightActivity.title}</h3>
-            </div>
-          </div>
-
-          <button
-            onClick={() => onLaunchActivity(spotlightActivity.id)}
-            disabled={!spotlightActivity.available}
-            aria-disabled={!spotlightActivity.available}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 disabled:opacity-40 text-slate-950 text-xs font-black flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition-all active:scale-95 cursor-pointer disabled:cursor-not-allowed shrink-0"
-          >
-            <ExternalLink size={15} />
-            <span>تشغيل ومعاينة</span>
-          </button>
-        </div>
-      )}
-
       {/* 3. TAB 1: OVERVIEW & ACTIVITY TESTING HUB */}
       {activeTab === 'overview' && (
         <div className="space-y-4 sm:space-y-6">
@@ -858,10 +751,14 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
               <h3 className="text-sm font-black text-white flex items-center gap-2">
                 <Sliders size={18} className="text-cyan-400" />
                 <span>مركز فحص وتشغيل الأنشطة وإتاحتها للطلاب</span>
+                <span
+                  className="inline-flex items-center justify-center cursor-help text-slate-500 hover:text-cyan-400"
+                  title="يمكنك تجربة وتشغيل أي نشاط فورياً للتأكد من رندرته، والتحكم في إظهار أو إخفاء النشاط لطلابك"
+                  aria-label="مساعدة: مركز فحص وتشغيل الأنشطة"
+                >
+                  <HelpCircle size={16} />
+                </span>
               </h3>
-              <p className="hidden sm:block text-xs text-slate-400 mt-0.5">
-                يمكنك تجربة وتشغيل أي نشاط فورياً للتأكد من رندرته، والتحكم في إظهار أو إخفاء النشاط لطلابك
-              </p>
             </div>
 
             {/* Activity Phase Filter Chips */}
@@ -916,7 +813,7 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
             {activityCatalog
               .filter(act => {
                 if (activityPhaseFilter === 'all') return true;
@@ -933,123 +830,122 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
               return (
                 <div
                   key={act.id}
-                  className={`bg-slate-900/80 border p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between gap-3 transition-all duration-300 relative group ${
+                  className={`aspect-square bg-slate-900/80 border rounded-2xl p-3 flex flex-col items-center justify-between gap-2 text-center transition-all duration-300 relative ${
                     isActVisible ? 'border-white/10 hover:border-white/20 shadow-lg' : 'border-rose-500/20 bg-slate-950/60 opacity-75'
                   }`}
                 >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <div className="w-10 h-10 rounded-xl bg-slate-800 border border-white/10 flex items-center justify-center text-cyan-400">
-                        <ActIcon size={20} />
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        {isRec && (
-                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
-                            <Sparkle size={10} /> موصى به
-                          </span>
-                        )}
-
-                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
-                          act.available 
-                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' 
-                            : 'bg-slate-800 text-slate-500 border-white/5'
-                        }`}>
-                          {act.available ? 'متاح للتشغيل' : 'غير متوفر'}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div>
-                      <h4 className="text-sm font-black text-white">{act.title}</h4>
-                      <p className="text-[11px] text-slate-400 mt-1 line-clamp-2 leading-relaxed">
-                        {act.description}
-                      </p>
-                      <span className="inline-block mt-2 text-[10px] font-bold text-slate-300 bg-slate-950 px-2 py-0.5 rounded-md border border-white/5">
-                        {act.badge}
+                  {/* الحالة: متاح / موصى به */}
+                  <div className="flex items-center justify-center gap-1.5 flex-wrap min-h-[18px]">
+                    {isRec && (
+                      <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-0.5">
+                        <Sparkle size={9} /> موصى به
                       </span>
-                    </div>
+                    )}
+                    <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full border ${
+                      act.available 
+                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' 
+                        : 'bg-slate-800 text-slate-500 border-white/5'
+                    }`}>
+                      {act.available ? 'متاح' : 'غير متوفر'}
+                    </span>
                   </div>
 
-                  {/* Actions on Activity Card */}
-                  <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
-                    {/* Launch & Render */}
+                  {/* الأيقونة والعنوان */}
+                  <div className="flex flex-col items-center gap-1.5 flex-1 justify-center min-h-0">
+                    <div className="w-11 h-11 rounded-xl bg-slate-800 border border-white/10 flex items-center justify-center text-cyan-400 shrink-0">
+                      <ActIcon size={22} />
+                    </div>
+                    <h4 className="text-xs font-black text-white leading-tight line-clamp-2">{act.title}</h4>
+                  </div>
+
+                  {/* 3 إجراءات فقط: معاينة / إظهار-إخفاء / توصية */}
+                  <div className="flex items-center justify-center gap-1.5 pt-2 border-t border-white/10 w-full">
                     <button
                       onClick={() => onLaunchActivity(act.id)}
                       disabled={!act.available}
                       aria-disabled={!act.available}
-                      className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:opacity-40 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-md active:scale-95 cursor-pointer disabled:cursor-not-allowed"
+                      className="p-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white transition-all active:scale-95 cursor-pointer disabled:cursor-not-allowed"
+                      title="تشغيل ومعاينة النشاط"
+                      aria-label="تشغيل ومعاينة النشاط"
                     >
-                      <ExternalLink size={13} />
-                      <span>تشغيل ومعاينة</span>
+                      <ExternalLink size={16} />
                     </button>
 
-                    {/* Quick Jump to Customizer */}
-                    {act.id === 'flashcards' && (
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('flashcards')}
-                        aria-label="تخصيص وإدارة بطاقات الدرس"
-                        className="p-2 rounded-xl border border-amber-500/30 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 text-xs font-bold transition-all cursor-pointer"
-                        title="إدارة وتخصيص البطاقات لهذا الدرس"
-                      >
-                        <Layers size={15} />
-                      </button>
-                    )}
-                    {act.id === 'questions' && (
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('questions')}
-                        aria-label="إدارة بنك الأسئلة والتقويم لهذا الدرس"
-                        className="p-2 rounded-xl border border-sky-500/30 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 text-xs font-bold transition-all cursor-pointer"
-                        title="إدارة بنك الأسئلة والتقويم لهذا الدرس"
-                      >
-                        <HelpCircle size={15} />
-                      </button>
-                    )}
-                    {act.id === 'videos' && (
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('youtube')}
-                        aria-label="إدارة وإضافة شروحات فيديو لهذا الدرس"
-                        className="p-2 rounded-xl border border-rose-500/30 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 text-xs font-bold transition-all cursor-pointer"
-                        title="إدارة وإضافة شروحات فيديو لهذا الدرس"
-                      >
-                        <Video size={15} />
-                      </button>
-                    )}
-
-                    {/* Visibility Toggle */}
                     <button
                       onClick={() => handleToggleVisibility(act.id)}
                       aria-label={isActVisible ? `إخفاء نشاط ${act.title} عن الطلاب` : `إتاحة نشاط ${act.title} للطلاب`}
-                      className={`p-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                      className={`p-2 rounded-xl border transition-all cursor-pointer ${
                         isActVisible 
                           ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25' 
                           : 'bg-rose-500/15 border-rose-500/30 text-rose-300 hover:bg-rose-500/25'
                       }`}
                       title={isActVisible ? 'النشاط ظاهر للطلاب (انقر لإخفائه)' : 'النشاط مخفي عن الطلاب (انقر لإتاحته)'}
                     >
-                      {isActVisible ? <Eye size={15} /> : <Lock size={15} />}
+                      {isActVisible ? <Eye size={16} /> : <Lock size={16} />}
                     </button>
 
-                    {/* Recommend Star */}
                     <button
                       onClick={() => handleSetRecommended(act.id)}
                       aria-label={isRec ? `إلغاء توصية نشاط ${act.title}` : `تعيين نشاط ${act.title} كبداية موصى بها`}
-                      className={`p-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                      className={`p-2 rounded-xl border transition-all cursor-pointer ${
                         isRec 
                           ? 'bg-amber-500/20 border-amber-500/40 text-amber-300' 
                           : 'bg-slate-800 border-white/10 text-slate-400 hover:text-amber-300'
                       }`}
                       title={isRec ? 'إلغاء النشاط الموصى به' : 'تعيين كنقطة انطلاق موصى بها للطلاب'}
                     >
-                      <Sparkles size={15} />
+                      <Sparkles size={16} />
                     </button>
                   </div>
                 </div>
               );
             })}
+
+            {/* Content management cards (add flashcards / questions / videos) */}
+            <button
+              type="button"
+              onClick={() => { setActiveTab('content'); setContentSection('flashcards'); }}
+              className="aspect-square bg-slate-900/80 border border-amber-500/20 hover:border-amber-400/50 rounded-2xl p-3 flex flex-col items-center justify-center gap-2 text-center transition-all duration-300 cursor-pointer"
+              title="إضافة بطاقات تعليمية"
+            >
+              <div className="w-11 h-11 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-300">
+                <Layers size={22} />
+              </div>
+              <h4 className="text-xs font-black text-white leading-tight">بطاقات تعليمية</h4>
+              <span className="inline-flex items-center gap-1 text-[10px] font-black text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
+                <Plus size={12} /> إضافة ({flashcards.length})
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { setActiveTab('content'); setContentSection('questions'); }}
+              className="aspect-square bg-slate-900/80 border border-sky-500/20 hover:border-sky-400/50 rounded-2xl p-3 flex flex-col items-center justify-center gap-2 text-center transition-all duration-300 cursor-pointer"
+              title="إضافة أسئلة إلى بنك الأسئلة"
+            >
+              <div className="w-11 h-11 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-300">
+                <HelpCircle size={22} />
+              </div>
+              <h4 className="text-xs font-black text-white leading-tight">بنك الأسئلة</h4>
+              <span className="inline-flex items-center gap-1 text-[10px] font-black text-sky-300 bg-sky-500/10 border border-sky-500/30 px-2 py-0.5 rounded-full">
+                <Plus size={12} /> إضافة ({questions.length})
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { setActiveTab('content'); setContentSection('youtube'); }}
+              className="aspect-square bg-slate-900/80 border border-rose-500/20 hover:border-rose-400/50 rounded-2xl p-3 flex flex-col items-center justify-center gap-2 text-center transition-all duration-300 cursor-pointer"
+              title="إضافة شروحات فيديو"
+            >
+              <div className="w-11 h-11 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-300">
+                <Video size={22} />
+              </div>
+              <h4 className="text-xs font-black text-white leading-tight">شروحات فيديو</h4>
+              <span className="inline-flex items-center gap-1 text-[10px] font-black text-rose-300 bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 rounded-full">
+                <Plus size={12} /> إضافة ({youtubeResources.length})
+              </span>
+            </button>
           </div>
         </div>
       )}
@@ -1063,15 +959,12 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
               <h3 className="text-xs sm:text-sm font-black text-white flex items-center gap-2">
                 <MessageSquare size={16} className="text-indigo-400" />
                 <span>توجيهات ورسالة أستاذ المادة للطلاب</span>
+                <span className="inline-flex cursor-help" title="اكتب ملاحظاتك، توجيهاتك، أو الواجب المطلوب من الطلاب لهذا الدرس. ستظهر هذه الرسالة لطلابك ببطاقة مميزة فور فتحهم للدرس."><HelpCircle size={14} className="text-slate-500 hover:text-indigo-400" /></span>
               </h3>
               <span className="text-[10px] text-indigo-300 bg-indigo-950/80 px-2.5 py-0.5 rounded-full border border-indigo-500/30 shrink-0">
                 تظهر في أعلى شاشة الطالب
               </span>
             </div>
-
-            <p className="text-xs text-slate-400 leading-relaxed">
-              اكتب ملاحظاتك، توجيهاتك، أو الواجب المطلوب من الطلاب لهذا الدرس. ستظهر هذه الرسالة لطلابك ببطاقة مميزة فور فتحهم للدرس.
-            </p>
 
             <textarea
               rows={3}
@@ -1092,7 +985,7 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
               <button
                 onClick={handleSaveAnnouncement}
                 disabled={saving}
-                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer disabled:opacity-50 order-1 sm:order-2"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 order-1 sm:order-2"
               >
                 <Save size={14} />
                 <span>حفظ ونشر التوجيهات</span>
@@ -1113,6 +1006,7 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
                 <div className="flex items-center justify-between border-b border-white/10 pb-2">
                   <span className="text-xs font-black text-emerald-400 flex items-center gap-1.5">
                     <Compass size={16} /> 1. الاستكشاف والتعلم
+                    <span className="inline-flex cursor-help" title="قراءة صفحات الكتاب المطبوع، التفاعل مع الدرس الرقمي HTML ومتابعة الشروحات."><HelpCircle size={13} className="text-slate-500 hover:text-emerald-300" /></span>
                   </span>
                   <div className="flex items-center gap-1 bg-slate-950 px-2 py-0.5 rounded-lg border border-white/5">
                     <input
@@ -1129,9 +1023,6 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
                     <span className="text-[10px] text-slate-400">دقيقة</span>
                   </div>
                 </div>
-                <p className="text-[11px] text-slate-300">
-                  قراءة صفحات الكتاب المطبوع، التفاعل مع الدرس الرقمي HTML ومتابعة الشروحات.
-                </p>
                 <div className="space-y-1.5 pt-1">
                   <div className="text-[11px] font-bold text-slate-400">الأنشطة المدمجة:</div>
                   <span className="inline-block text-[10px] bg-emerald-950/60 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full mr-1 mb-1">
@@ -1151,6 +1042,7 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
                 <div className="flex items-center justify-between border-b border-white/10 pb-2">
                   <span className="text-xs font-black text-amber-400 flex items-center gap-1.5">
                     <Gamepad2 size={16} /> 2. التدريب والتفاعل
+                    <span className="inline-flex cursor-help" title="ترسيخ المفاهيم عبر البطاقات التعليمية، خوض المحاكاة المعملية الرقمية والتجارب."><HelpCircle size={13} className="text-slate-500 hover:text-amber-300" /></span>
                   </span>
                   <div className="flex items-center gap-1 bg-slate-950 px-2 py-0.5 rounded-lg border border-white/5">
                     <input
@@ -1167,9 +1059,6 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
                     <span className="text-[10px] text-slate-400">دقيقة</span>
                   </div>
                 </div>
-                <p className="text-[11px] text-slate-300">
-                  ترسيخ المفاهيم عبر البطاقات التعليمية، خوض المحاكاة المعملية الرقمية والتجارب.
-                </p>
                 <div className="space-y-1.5 pt-1">
                   <div className="text-[11px] font-bold text-slate-400">الأنشطة المدمجة:</div>
                   <span className="inline-block text-[10px] bg-amber-950/60 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full mr-1 mb-1">
@@ -1186,6 +1075,7 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
                 <div className="flex items-center justify-between border-b border-white/10 pb-2">
                   <span className="text-xs font-black text-rose-400 flex items-center gap-1.5">
                     <Rocket size={16} /> 3. التطبيق والتقويم
+                    <span className="inline-flex cursor-help" title="حل أسئلة الكتاب والتقويم التكويني، وقياس الإتقان عبر اختبار المتأهب الوزاري المؤتمت."><HelpCircle size={13} className="text-slate-500 hover:text-rose-300" /></span>
                   </span>
                   <div className="flex items-center gap-1 bg-slate-950 px-2 py-0.5 rounded-lg border border-white/5">
                     <input
@@ -1202,9 +1092,6 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
                     <span className="text-[10px] text-slate-400">دقيقة</span>
                   </div>
                 </div>
-                <p className="text-[11px] text-slate-300">
-                  حل أسئلة الكتاب والتقويم التكويني، وقياس الإتقان عبر اختبار المتأهب الوزاري المؤتمت.
-                </p>
                 <div className="space-y-1.5 pt-1">
                   <div className="text-[11px] font-bold text-slate-400">الأنشطة المدمجة:</div>
                   <span className="inline-block text-[10px] bg-blue-950/60 text-blue-300 border border-blue-500/30 px-2 py-0.5 rounded-full mr-1 mb-1">
@@ -1234,7 +1121,7 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
                 type="button"
                 onClick={handleSavePhaseDurations}
                 disabled={saving}
-                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
               >
                 <Save size={14} />
                 <span>حفظ أزمنة مراحل الحصة</span>
@@ -1244,11 +1131,41 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
         </div>
       )}
 
-      {/* 5. TAB 3: CUSTOM FLASHCARDS */}
-      {activeTab === 'flashcards' && (
+      {/* 5. CONTENT SUB-TABS (merged flashcards/questions/youtube) */}
+      {activeTab === 'content' && (
+        <div className="flex overflow-x-auto gap-1.5 p-1.5 bg-slate-900/80 border border-white/10 rounded-2xl no-scrollbar text-xs font-bold">
+          <button
+            onClick={() => setContentSection('flashcards')}
+            className={`min-h-[40px] px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
+              contentSection === 'flashcards' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white hover:bg-slate-800'
+            }`}
+          >
+            <Layers size={14} /> البطاقات ({flashcards.length})
+          </button>
+          <button
+            onClick={() => setContentSection('questions')}
+            className={`min-h-[40px] px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
+              contentSection === 'questions' ? 'bg-sky-600 text-white font-black' : 'text-slate-400 hover:text-white hover:bg-slate-800'
+            }`}
+          >
+            <HelpCircle size={14} /> بنك الأسئلة ({questions.length})
+          </button>
+          <button
+            onClick={() => setContentSection('youtube')}
+            className={`min-h-[40px] px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
+              contentSection === 'youtube' ? 'bg-rose-600 text-white font-black' : 'text-slate-400 hover:text-white hover:bg-slate-800'
+            }`}
+          >
+            <Video size={14} /> الفيديوهات ({youtubeResources.length})
+          </button>
+        </div>
+      )}
+
+      {/* CUSTOM FLASHCARDS */}
+      {activeTab === 'content' && contentSection === 'flashcards' && (
         <div className="space-y-6">
           <div className="bg-amber-950/30 border border-amber-500/20 p-4 rounded-2xl text-xs text-amber-200/90 leading-relaxed">
-            💡 <span className="font-bold">البطاقات التعليمية المخصصة:</span> أضف بطاقات مفاهيم ومصطلحات جديدة لهذا الدرس. ستدمج تلقائياً في مشغل البطاقات ليراجعها طلابك.
+            <Lightbulb size={12} className="inline text-amber-300" /> <span className="font-bold">البطاقات التعليمية المخصصة:</span> أضف بطاقات مفاهيم ومصطلحات جديدة لهذا الدرس. ستدمج تلقائياً في مشغل البطاقات ليراجعها طلابك.
           </div>
 
           {/* Form */}
@@ -1325,12 +1242,12 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
         </div>
       )}
 
-      {/* 6. TAB 4: CUSTOM QUESTIONS */}
-      {activeTab === 'questions' && (
+      {/* CUSTOM QUESTIONS */}
+      {activeTab === 'content' && contentSection === 'questions' && (
         <div className="space-y-6">
           <div className="bg-sky-950/30 border border-sky-500/20 p-4 rounded-2xl text-xs text-sky-200/90 leading-relaxed flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <div>
-              💡 <span className="font-bold">بنك الأسئلة والتقويم التكويني:</span> أضف أسئلة جديدة بنمط الاختيار من متعدد أو صح/خطأ. يمكنك أيضاً طباعة ورقة أسئلة واختبار ورقي A4 للدرس مع الترويسة الوزارية الرسمية.
+              <Lightbulb size={12} className="inline text-sky-300" /> <span className="font-bold">بنك الأسئلة والتقويم التكويني:</span> أضف أسئلة جديدة بنمط الاختيار من متعدد أو صح/خطأ. يمكنك أيضاً طباعة ورقة أسئلة واختبار ورقي A4 للدرس مع الترويسة الوزارية الرسمية.
             </div>
 
             <button
@@ -1512,11 +1429,11 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
         </div>
       )}
 
-      {/* 7. TAB 5: CUSTOM YOUTUBE RESOURCES */}
-      {activeTab === 'youtube' && (
+      {/* CUSTOM YOUTUBE RESOURCES */}
+      {activeTab === 'content' && contentSection === 'youtube' && (
         <div className="space-y-6">
           <div className="bg-rose-950/30 border border-rose-500/20 p-4 rounded-2xl text-xs text-rose-200/90 leading-relaxed">
-            💡 <span className="font-bold">شروحات فيديو يوتيوب:</span> أضف فيديوهات منتقاة من يوتيوب تشرح نقاطاً صعبة في هذا الدرس لتسهيل الفهم على الطلاب.
+            <Lightbulb size={12} className="inline text-rose-300" /> <span className="font-bold">شروحات فيديو يوتيوب:</span> أضف فيديوهات منتقاة من يوتيوب تشرح نقاطاً صعبة في هذا الدرس لتسهيل الفهم على الطلاب.
           </div>
 
           {/* Form */}
@@ -1611,7 +1528,7 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
         <div className="space-y-6">
           <div className="bg-blue-950/30 border border-blue-500/20 p-4 rounded-2xl text-xs text-blue-200/90 leading-relaxed flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <div>
-              📋 <span className="font-bold">خطة التحضير الوزاري الرسمي:</span> يمكنك تعديل الأهداف السلوكية (بلوم)، استراتيجيات التدريس، سير الحصة، والواجب البيتي. التعديلات تحفظ وتُطبع مباشرة بنموذج وزارة التربية والتعليم الرسمي A4.
+              <FileText size={12} className="inline text-purple-300" /> <span className="font-bold">خطة التحضير الوزاري الرسمي:</span> يمكنك تعديل الأهداف السلوكية (بلوم)، استراتيجيات التدريس، سير الحصة، والواجب البيتي. التعديلات تحفظ وتُطبع مباشرة بنموذج وزارة التربية والتعليم الرسمي A4.
             </div>
 
             <button
@@ -1754,7 +1671,7 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
             <button
               onClick={handleSaveMoEPlan}
               disabled={saving}
-              className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-lg shadow-blue-600/30 cursor-pointer disabled:opacity-50"
+              className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
             >
               <Save size={15} />
               <span>{saving ? 'جارٍ الحفظ...' : 'حفظ الخطة المعتمدة'}</span>

@@ -485,11 +485,15 @@ export const Settings: React.FC = () => {
             <span className="p-2 rounded-2xl bg-gradient-to-tr from-sky-600 to-indigo-600 text-white shadow-lg shadow-sky-600/20">
               <GraduationCap className="w-6 h-6" />
             </span>
-            إعدادات الحساب والبيانات التعليمية
+            <span>إعدادات الحساب والبيانات التعليمية</span>
+            <span
+              className="inline-flex items-center justify-center cursor-help text-slate-400 hover:text-sky-400"
+              title="تخصيص البيانات الشخصية، الصف والمرحلة الدراسية، المواد المسندة، وتفضيلات النظام الذكية."
+              aria-label="مساعدة: تخصيص البيانات الشخصية والمرحلة والمواد وتفضيلات النظام"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </span>
           </h2>
-          <p className="text-slate-400 text-sm font-medium">
-            تخصيص البيانات الشخصية، الصف والمرحلة الدراسية، المواد المسندة، وتفضيلات النظام الذكية.
-          </p>
         </div>
 
         {/* Quick Link to Courses V2 */}
@@ -548,11 +552,15 @@ export const Settings: React.FC = () => {
                       <div className="w-10 h-10 bg-sky-500 rounded-xl flex items-center justify-center text-white shadow-lg shadow-sky-500/30">
                         <GraduationCap className="w-5 h-5" />
                       </div>
-                      البيانات الأكاديمية وتصفية المناهج الدراسية
+                      <span>البيانات الأكاديمية وتصفية المناهج الدراسية</span>
+                      <span
+                        className="inline-flex items-center justify-center cursor-help text-slate-400 hover:text-sky-400"
+                        title="هذه البيانات تربط ملفك تلقائياً بصفحة المناهج الدراسية V2 لتصفية المواد وفقاً للصف أو التخصص."
+                        aria-label="مساعدة: البيانات الأكاديمية وتصفية المناهج"
+                      >
+                        <HelpCircle className="w-4 h-4" />
+                      </span>
                     </h3>
-                    <p className="text-xs text-slate-400 font-medium">
-                      هذه البيانات تربط ملفك تلقائياً بصفحة المناهج الدراسية V2 لتصفية المواد وفقاً للصف أو التخصص.
-                    </p>
                   </div>
 
                   {/* Perspective Switcher */}
@@ -892,9 +900,15 @@ export const Settings: React.FC = () => {
                         متاح للطلاب والزوار
                       </span>
                     </div>
-                    <p className="text-xs text-slate-300 leading-relaxed max-w-2xl">
-                      النموذج بالأسفل مخصص لحسابك الداخلي وكلمة المرور. أما ملفك الترويجي العام فهو صفحتك العامة المنشورة للطلاب لعرض اختباراتك وتخصصك والتواصل معك عبر واتساب.
-                    </p>
+                    <details className="group">
+                      <summary className="flex items-center gap-1.5 text-xs font-bold text-blue-300 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
+                        <HelpCircle className="w-3.5 h-3.5" />
+                        <span>تفاصيل</span>
+                      </summary>
+                      <p className="mt-2 text-xs text-slate-300 leading-relaxed max-w-2xl">
+                        النموذج بالأسفل مخصص لحسابك الداخلي وكلمة المرور. أما ملفك الترويجي العام فهو صفحتك العامة المنشورة للطلاب لعرض اختباراتك وتخصصك والتواصل معك عبر واتساب.
+                      </p>
+                    </details>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
@@ -1079,11 +1093,15 @@ export const Settings: React.FC = () => {
                     <div className="space-y-4">
                       <label className="block text-xs font-black text-slate-300 uppercase tracking-widest flex items-center gap-2">
                         <Target className="w-4 h-4 text-sky-400" />
-                        أسلوب التعلم المفضل
+                        <span>أسلوب التعلم المفضل</span>
+                        <span
+                          className="inline-flex items-center justify-center cursor-help text-slate-400 hover:text-sky-400"
+                          title="يقوم الذكاء الاصطناعي بتخصيص طريقة تقديم المحتوى لتناسب النمط الإدراكي الأنسب لك."
+                          aria-label="مساعدة: أسلوب التعلم المفضل"
+                        >
+                          <HelpCircle className="w-3.5 h-3.5" />
+                        </span>
                       </label>
-                      <p className="text-xs text-slate-400 font-medium leading-relaxed">
-                        يقوم الذكاء الاصطناعي بتخصيص طريقة تقديم المحتوى لتناسب النمط الإدراكي الأنسب لك.
-                      </p>
                       <div className="grid grid-cols-2 gap-3">
                         {[
                           { id: 'visual', label: 'بصري (Visual)' },
@@ -1111,11 +1129,15 @@ export const Settings: React.FC = () => {
                     <div className="space-y-4">
                       <label className="block text-xs font-black text-slate-300 uppercase tracking-widest flex items-center gap-2">
                         <GraduationCap className="w-4 h-4 text-sky-400" />
-                        مستوى الصعوبة المستهدف
+                        <span>مستوى الصعوبة المستهدف</span>
+                        <span
+                          className="inline-flex items-center justify-center cursor-help text-slate-400 hover:text-sky-400"
+                          title="تحديد مستوى التعقيد الافتراضي للتمارين والأنشطة والمسارات المتفرعة."
+                          aria-label="مساعدة: مستوى الصعوبة المستهدف"
+                        >
+                          <HelpCircle className="w-3.5 h-3.5" />
+                        </span>
                       </label>
-                      <p className="text-xs text-slate-400 font-medium leading-relaxed">
-                        تحديد مستوى التعقيد الافتراضي للتمارين والأنشطة والمسارات المتفرعة.
-                      </p>
                       <div className="space-y-3">
                         {[
                           { id: 'beginner', label: 'مبتدئ (Beginner)' },

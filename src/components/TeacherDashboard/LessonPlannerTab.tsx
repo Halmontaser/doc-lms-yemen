@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   FileText, 
   Plus, 
@@ -15,7 +16,8 @@ import {
   Check, 
   Download,
   Share2,
-  GraduationCap
+  GraduationCap,
+  HelpCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../context/AuthContext';
@@ -36,6 +38,9 @@ interface LessonPlannerTabProps {
   isCreateOpenInitial?: boolean;
   teacherProfile?: TeacherProfile | null;
   initialCourseSlug?: string;
+  initialUnitCode?: string;
+  initialLessonCode?: string;
+  initialLessonTitle?: string;
   onCloseCreate?: () => void;
 }
 
@@ -46,6 +51,9 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
   isCreateOpenInitial = false,
   teacherProfile,
   initialCourseSlug,
+  initialUnitCode,
+  initialLessonCode,
+  initialLessonTitle,
   onCloseCreate
 }) => {
   const { profile, memberships } = useAuth();
@@ -75,17 +83,17 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
   // Curriculum Linkage State
   const [courses, setCourses] = useState<CourseData[]>([]);
   const [selectedCourseSlug, setSelectedCourseSlug] = useState<string>(initialCourseSlug || '');
+  const [selectedUnitCode, setSelectedUnitCode] = useState<string>(initialUnitCode || '');
+  const [selectedLessonCode, setSelectedLessonCode] = useState<string>(initialLessonCode || '');
 
-  // Synchronize initialCourseSlug if updated by parent
+  // Synchronize initial linkages if updated by parent or context
   useEffect(() => {
-    if (initialCourseSlug) {
-      setSelectedCourseSlug(initialCourseSlug);
-    }
-  }, [initialCourseSlug]);
+    if (initialCourseSlug) setSelectedCourseSlug(initialCourseSlug);
+    if (initialUnitCode) setSelectedUnitCode(initialUnitCode);
+    if (initialLessonCode) setSelectedLessonCode(initialLessonCode);
+  }, [initialCourseSlug, initialUnitCode, initialLessonCode]);
   const [courseStructure, setCourseStructure] = useState<CourseStructureData | null>(null);
   const [loadingStructure, setLoadingStructure] = useState(false);
-  const [selectedUnitCode, setSelectedUnitCode] = useState<string>('');
-  const [selectedLessonCode, setSelectedLessonCode] = useState<string>('');
 
   // Bulk Course Generation State (SuperAdmin Only)
   const [isBulkOpen, setIsBulkOpen] = useState(false);
@@ -553,7 +561,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
   };
 
   return (
-    <div className="space-y-6" dir="rtl">
+    <div className="space-y-6 pb-28 md:pb-12" dir="rtl">
       {/* MoE Official Printable Portal */}
       <PrintableLessonPlan plan={selectedPlanForPrint} />
 
@@ -562,11 +570,15 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
         <div>
           <h2 className="text-lg md:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
             <FileText className="w-5 h-5 text-blue-500 dark:text-blue-400" />
-            دفتر التحضير وخطة الدرس الإلكترونية 📋
+            <span>دفتر التحضير وخطة الدرس الإلكترونية 📋</span>
+            <span
+              className="inline-flex items-center justify-center cursor-help text-slate-400 dark:text-slate-500 hover:text-blue-500 dark:hover:text-blue-400"
+              title="صمم خطط دروس نموذجية متوافقة مع معايير وزارة التربية والتعليم، مع أهداف سلوكية واستراتيجيات تفاعلية وإمكانية الطباعة المباشرة."
+              aria-label="مساعدة: صمم خطط دروس نموذجية متوافقة مع معايير وزارة التربية والتعليم"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </span>
           </h2>
-          <p className="text-xs text-slate-700 dark:text-slate-300 mt-1">
-            صمم خطط دروس نموذجية متوافقة مع معايير وزارة التربية والتعليم، مع أهداف سلوكية واستراتيجيات تفاعلية وإمكانية الطباعة المباشرة.
-          </p>
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
@@ -672,13 +684,9 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
                         كود: {plan.lesson_code}
                       </span>
                     )}
-                    {plan.is_master ? (
+                    {plan.is_master && (
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-300 border border-purple-500/20">
                         ✨ نموذج وزاري
-                      </span>
-                    ) : (
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-500/20">
-                        ⭐ مخصصة
                       </span>
                     )}
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
@@ -698,18 +706,6 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
                 </div>
 
                 <h3 className="font-bold text-slate-900 dark:text-white text-sm mb-2 leading-snug">{plan.title}</h3>
-
-                <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300 my-3">
-                  <div className="text-xs font-bold text-slate-700 dark:text-slate-300">الأهداف السلوكية:</div>
-                  <ul className="list-disc list-inside space-y-0.5 text-xs text-slate-700 dark:text-slate-300 pr-1">
-                    {plan.learning_objectives.slice(0, 2).map((obj, i) => (
-                      <li key={i} className="line-clamp-1">{obj}</li>
-                    ))}
-                    {plan.learning_objectives.length > 2 && (
-                      <li className="text-slate-500 dark:text-slate-400 font-medium">+{plan.learning_objectives.length - 2} أهداف أخرى</li>
-                    )}
-                  </ul>
-                </div>
               </div>
 
               <div className="flex items-center gap-2 border-t border-slate-100 dark:border-slate-800/80 pt-3">
@@ -727,15 +723,16 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
       )}
 
       {/* CREATE LESSON PLAN MODAL */}
-      <AnimatePresence>
-        {isCreating && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xl text-right my-6 max-h-[92vh] overflow-y-auto"
-            >
+      {typeof document !== 'undefined' && createPortal(
+        <AnimatePresence>
+          {isCreating && (
+            <div className="fixed inset-0 z-[9999] flex items-center justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl text-right my-6 max-h-[92vh] overflow-y-auto"
+              >
               <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-5">
                 <button
                   type="button"
@@ -1008,18 +1005,21 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body
+    )}
 
       {/* BULK GENERATION MODAL (SUPERADMIN ONLY) */}
-      <AnimatePresence>
-        {isBulkOpen && isSuperAdmin && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-lg bg-slate-900 border border-amber-500/40 rounded-3xl p-6 shadow-2xl text-right space-y-5"
-            >
+      {typeof document !== 'undefined' && createPortal(
+        <AnimatePresence>
+          {isBulkOpen && isSuperAdmin && (
+            <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="w-full max-w-lg bg-slate-900 border border-amber-500/40 rounded-3xl p-6 pb-20 sm:pb-6 shadow-2xl text-right space-y-5"
+              >
               <div className="flex items-center justify-between pb-3 border-b border-slate-800">
                 <button
                   onClick={() => setIsBulkOpen(false)}
@@ -1093,45 +1093,50 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body
+    )}
 
       {/* Delete Confirmation Modal */}
-      <AnimatePresence>
-        {planToDelete && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-slate-900 border border-slate-800 p-6 rounded-3xl max-w-sm w-full text-center space-y-4 shadow-2xl"
-            >
-              <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-400 mx-auto flex items-center justify-center border border-rose-500/20">
-                <Trash2 className="w-6 h-6" />
-              </div>
-              <h3 className="text-base font-bold text-white">تأكيد حذف الخطة</h3>
-              <p className="text-xs text-slate-300 leading-relaxed font-medium">
-                هل أنت متأكد من رغبتك في حذف خطة هذا الدرس من دفتر التحضير؟ لا يمكن التراجع عن هذا الإجراء.
-              </p>
-              <div className="flex gap-2 justify-center pt-2">
-                <button
-                  type="button"
-                  onClick={() => setPlanToDelete(null)}
-                  className="px-4 py-2 min-h-[40px] bg-slate-800 text-slate-300 rounded-xl text-xs font-bold hover:bg-slate-700 transition-colors cursor-pointer"
-                >
-                  إلغاء
-                </button>
-                <button
-                  type="button"
-                  onClick={confirmDeletePlan}
-                  className="px-4 py-2 min-h-[40px] bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-rose-600/20 cursor-pointer"
-                >
-                  تأكيد الحذف
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      {typeof document !== 'undefined' && createPortal(
+        <AnimatePresence>
+          {planToDelete && (
+            <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="bg-slate-900 border border-slate-800 p-6 rounded-3xl max-w-sm w-full text-center space-y-4 shadow-2xl"
+              >
+                <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-400 mx-auto flex items-center justify-center border border-rose-500/20">
+                  <Trash2 className="w-6 h-6" />
+                </div>
+                <h3 className="text-base font-bold text-white">تأكيد حذف الخطة</h3>
+                <p className="text-xs text-slate-300 leading-relaxed font-medium">
+                  هل أنت متأكد من رغبتك في حذف خطة هذا الدرس من دفتر التحضير؟ لا يمكن التراجع عن هذا الإجراء.
+                </p>
+                <div className="flex gap-2 justify-center pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setPlanToDelete(null)}
+                    className="px-4 py-2 min-h-[40px] bg-slate-800 text-slate-300 rounded-xl text-xs font-bold hover:bg-slate-700 transition-colors cursor-pointer"
+                  >
+                    إلغاء
+                  </button>
+                  <button
+                    type="button"
+                    onClick={confirmDeletePlan}
+                    className="px-4 py-2 min-h-[40px] bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-rose-600/20 cursor-pointer"
+                  >
+                    تأكيد الحذف
+                  </button>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
 
       {/* Floating Toast Notification */}
       <AnimatePresence>
