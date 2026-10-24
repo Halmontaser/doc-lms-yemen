@@ -490,7 +490,7 @@ export const CourseViewerV2: React.FC = () => {
                   if (isGuest) {
                     setGuestLockModal({
                       isOpen: true,
-                      title: 'سهرات المذاكرة متاحة للطلاب المسجلين',
+                      title: 'غرف المذاكرة والتركيز متاحة للطلاب المسجلين',
                       description: 'سجّل حسابك المجاني في ثوانٍ لبدء سهرات مذاكرة تفاعلية مع زملائك بالصوت والفيديو ومراجعة الدروس سوياً.'
                     });
                     return;
@@ -502,7 +502,7 @@ export const CourseViewerV2: React.FC = () => {
                 title="بدء سهرة مذاكرة تفاعلية بالصوت أو الفيديو لهذا الدرس مع الزملاء"
               >
                 <Users className="w-4 h-4 text-indigo-400" />
-                <span>سهرة مذاكرة</span>
+                <span>غرفة مذاكرة</span>
               </button>
             )}
 
@@ -557,7 +557,7 @@ export const CourseViewerV2: React.FC = () => {
                         const currentPath = window.location.pathname + window.location.search;
                         navigate(`/auth?mode=signup&redirect=${encodeURIComponent(currentPath)}`);
                       }}
-                      className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
+                      className="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
                     >
                       <UserPlus className="w-4 h-4" />
                       <span>إنشاء حساب مجاني للمتابعة 🚀</span>
