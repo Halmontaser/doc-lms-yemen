@@ -258,7 +258,7 @@ export const AuthPage: React.FC = () => {
           <button
             type="button"
             onClick={handleGuestEntry}
-            className="w-full py-3.5 px-4 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500 hover:from-emerald-400 hover:to-teal-300 active:scale-[0.98] text-slate-950 font-black rounded-2xl shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2.5 text-sm sm:text-base transition-all cursor-pointer group"
+            className="w-full py-3.5 px-4 bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-black rounded-2xl flex items-center justify-center gap-2.5 text-sm sm:text-base transition-all cursor-pointer group"
           >
             <GraduationCap className="w-5 h-5 text-slate-950 group-hover:scale-110 transition-transform" />
             <span>الدخول كـ طالب زائر (تجربة الدرس الأول مجاناً)</span>
