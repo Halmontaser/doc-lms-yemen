@@ -168,7 +168,7 @@ export const PublicSchoolPage: React.FC = () => {
 
       {/* Hero Showcase Section */}
       <section className="relative overflow-hidden pt-12 pb-16 px-4 border-b border-slate-900">
-        <div className="absolute left-1/2 -top-40 -translate-x-1/2 w-[700px] h-[350px] bg-gradient-to-tr from-sky-500/15 to-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute left-1/2 -top-40 -translate-x-1/2 w-[700px] h-[350px] bg-sky-500/15 rounded-full blur-3xl pointer-events-none" />
 
         <div className="max-w-5xl mx-auto text-center space-y-6 relative z-10">
           {/* Logo & Accreditation Badge */}
@@ -208,7 +208,7 @@ export const PublicSchoolPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               onClick={() => setIsApplyModalOpen(true)}
-              className="px-7 py-3.5 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-slate-950 font-black rounded-2xl text-sm shadow-xl shadow-sky-500/20 transition-all flex items-center gap-2"
+              className="px-7 py-3.5 bg-sky-600 hover:bg-sky-500 text-slate-950 font-black rounded-2xl text-sm transition-all flex items-center gap-2"
             >
               <Send className="w-4 h-4" />
               <span>التقديم والالتحاق بالمدرسة للعام الجديد</span>

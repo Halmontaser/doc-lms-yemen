@@ -1261,7 +1261,7 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
                             setFsClassroomUrl(lesson?.metadata?.classroom_url || '');
                             setFsDialogOpen(true);
                           }}
-                          className="w-full text-right p-5 rounded-2xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 to-violet-50 hover:from-indigo-100 hover:to-violet-100 transition-all group shadow-sm hover:shadow-md"
+                          className="w-full text-right p-5 rounded-2xl border-2 border-indigo-200 bg-indigo-50 hover:bg-indigo-100 transition-all group"
                         >
                           <div className="flex items-center gap-4 flex-row-reverse">
                             <div className="w-14 h-14 rounded-2xl bg-indigo-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-lg shadow-indigo-200">
@@ -1424,7 +1424,7 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
                             setFsDialogTitle(act.title || lesson?.title || 'محتوى تعليمي');
                             setFsDialogOpen(true);
                           }}
-                          className="w-full text-right p-5 rounded-2xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 to-violet-50 hover:from-indigo-100 hover:to-violet-100 transition-all group shadow-sm hover:shadow-md"
+                          className="w-full text-right p-5 rounded-2xl border-2 border-indigo-200 bg-indigo-50 hover:bg-indigo-100 transition-all group"
                         >
                           <div className="flex items-center gap-4 flex-row-reverse">
                             <div className="w-14 h-14 rounded-2xl bg-indigo-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-lg shadow-indigo-200">
@@ -1480,7 +1480,7 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
                   initial={{ y: -20, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
                   transition={bounceSpring}
-                  className="bg-gradient-to-br from-indigo-50 via-violet-50 to-pink-50 rounded-[2rem] p-5 mb-5 border-2 border-indigo-100"
+                  className="bg-indigo-50 rounded-[2rem] p-5 mb-5 border-2 border-indigo-100"
                 >
                   <div className="flex items-center gap-3 mb-4 flex-row-reverse">
                     <motion.span 
@@ -1544,7 +1544,7 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
                             className={cn(
                               "w-full p-4 flex items-center gap-4 text-right rounded-[1.5rem] border-2 transition-all duration-300 relative overflow-hidden",
                               isActive 
-                                ? "bg-gradient-to-r from-indigo-500 to-violet-500 text-white border-indigo-400 shadow-xl shadow-indigo-200/50" 
+                                ? "bg-indigo-600 text-white border-indigo-400" 
                                 : isDone 
                                   ? "bg-emerald-50 border-emerald-200 hover:border-emerald-300" 
                                   : `bg-white ${color.border} hover:shadow-lg hover:border-${color.border.split('-')[1]}-300`
