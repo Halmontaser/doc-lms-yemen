@@ -173,7 +173,7 @@ export const CreateLessonShareModal: React.FC<CreateLessonShareModalProps> = ({
                 <button
                   onClick={handleGenerate}
                   disabled={loading}
-                  className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 disabled:opacity-50 text-white font-black text-xs shadow-lg shadow-cyan-600/25 transition-all flex items-center justify-center gap-2"
+                  className="w-full py-3.5 rounded-2xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white font-black text-xs transition-all flex items-center justify-center gap-2"
                 >
                   {loading ? <span className="animate-pulse">جارٍ توليد الرابط المشفر...</span> : (
                     <>

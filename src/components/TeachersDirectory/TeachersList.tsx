@@ -21,7 +21,8 @@ import {
   Sparkles, 
   Video,
   UserPlus,
-  UserCheck
+  UserCheck,
+  Calendar
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth, GUEST_USER_ID } from '../../context/AuthContext';
@@ -29,6 +30,7 @@ import { Button, Badge, Modal, WhatsAppIcon } from '../ui';
 import { teacherService, TeacherProfile } from '../../services/teacherService';
 import { VerifiedTeacherBadge } from './VerifiedTeacherBadge';
 import { TeacherVerificationModal } from './TeacherVerificationModal';
+import { TeacherBookingModal } from './TeacherBookingModal';
 
 interface SubjectMeta {
   id: string;
@@ -80,6 +82,7 @@ export const TeachersList: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>(initialSearch);
   const [verifiedOnly, setVerifiedOnly] = useState<boolean>(initialVerified);
   const [selectedTeacherForVerification, setSelectedTeacherForVerification] = useState<TeacherProfile | null>(null);
+  const [bookingTeacher, setBookingTeacher] = useState<TeacherProfile | null>(null);
 
   // Load Teachers & Followed IDs on Mount
   useEffect(() => {
@@ -244,7 +247,7 @@ export const TeachersList: React.FC = () => {
   return (
     <div className="space-y-6 max-w-7xl mx-auto px-3 sm:px-6 py-4 md:py-6" dir="rtl">
       {/* ── 1. Hero Header & Mission Banner ─────────────────────────────────── */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-sky-950/60 to-slate-900 border border-sky-500/20 p-5 sm:p-8 shadow-xl">
+      <section className="relative overflow-hidden rounded-3xl bg-slate-900 border border-sky-500/20 p-5 sm:p-8">
         <div className="absolute top-0 left-0 w-80 h-80 bg-sky-500/10 rounded-full blur-3xl pointer-events-none -translate-x-1/2 -translate-y-1/2" />
         <div className="absolute bottom-0 right-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none translate-x-1/2 translate-y-1/2" />
         
@@ -272,23 +275,48 @@ export const TeachersList: React.FC = () => {
       </section>
 
       {/* ── 1.1 Navigation Tabs (All vs Following) ────────────────────────────── */}
-      <div className="flex items-center gap-2 border-b border-slate-200/80 dark:border-white/10 pb-3">
-        <button
-          type="button"
-          onClick={() => setActiveTab('all')}
-          className={`min-h-[44px] px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-            activeTab === 'all'
-              ? 'bg-sky-600 text-white shadow-md shadow-sky-600/30 font-black'
-              : 'bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-white/5'
-          }`}
-        >
-          <Users className="w-4 h-4" />
-          <span>جميع المعلمين</span>
-          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-black/30 text-slate-700 dark:text-white font-mono font-bold">
-            {teachers.filter(t => t.is_public !== false).length}
-          </span>
-        </button>
+      <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 dark:border-white/10 pb-3 flex-wrap">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('all')}
+            className={`min-h-[44px] px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+              activeTab === 'all'
+                ? 'bg-sky-600 text-white shadow-md shadow-sky-600/30 font-black'
+                : 'bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-white/5'
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            <span>جميع المعلمين</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-black/30 text-slate-700 dark:text-white font-mono font-bold">
+              {teachers.filter(t => t.is_public !== false).length}
+            </span>
+          </button>
 
+          <button
+            type="button"
+            onClick={() => {
+              if (!user || isGuest || user?.id === GUEST_USER_ID || (userProfile as any)?.role === 'guest') {
+                setIsGuestModalOpen(true);
+                return;
+              }
+              setActiveTab('following');
+            }}
+            className={`min-h-[44px] px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+              activeTab === 'following'
+                ? 'bg-sky-600 text-white shadow-md shadow-sky-600/30 font-black'
+                : 'bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-white/5'
+            }`}
+          >
+            <CheckCircle2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
+            <span>المعلمون الذين أتابعهم</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-mono font-bold">
+              {followedTeacherIds.length}
+            </span>
+          </button>
+        </div>
+
+        {/* My Bookings Shortcut Button */}
         <button
           type="button"
           onClick={() => {
@@ -296,19 +324,12 @@ export const TeachersList: React.FC = () => {
               setIsGuestModalOpen(true);
               return;
             }
-            setActiveTab('following');
+            navigate('/my-bookings');
           }}
-          className={`min-h-[44px] px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-            activeTab === 'following'
-              ? 'bg-sky-600 text-white shadow-md shadow-sky-600/30 font-black'
-              : 'bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-white/5'
-          }`}
+          className="min-h-[44px] px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 border border-amber-500/30 shrink-0"
         >
-          <CheckCircle2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
-          <span>المعلمون الذين أتابعهم</span>
-          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-mono font-bold">
-            {followedTeacherIds.length}
-          </span>
+          <Calendar className="w-4 h-4 text-amber-500" />
+          <span>حجوزاتي ومواعيدي الدراسية 📅</span>
         </button>
       </div>
 
@@ -486,9 +507,28 @@ export const TeachersList: React.FC = () => {
               currentUserId={user?.id}
               onToggleFollow={handleToggleFollow}
               onOpenVerificationModal={(t) => setSelectedTeacherForVerification(t)}
+              onOpenBooking={(t) => {
+                if ((userProfile as any)?.role === 'teacher') {
+                  showToast('حجز الحصص والدروس متاح للطلاب وأولياء الأمور فقط.');
+                  return;
+                }
+                setBookingTeacher(t);
+              }}
             />
           ))}
         </motion.div>
+      )}
+
+      {/* Teacher Tutoring Session Booking Modal */}
+      {bookingTeacher && (
+        <TeacherBookingModal
+          teacher={bookingTeacher}
+          isOpen={Boolean(bookingTeacher)}
+          onClose={() => setBookingTeacher(null)}
+          onOrderCreated={(order) => {
+            showToast(`تم تسجيل طلب حجز الجلسة بنجاح (${order.order_code}) 🎉`);
+          }}
+        />
       )}
 
       {/* Teacher Verification Accreditation Credential Modal */}
@@ -571,7 +611,8 @@ const TeacherCard: React.FC<{
   currentUserId?: string | null;
   onToggleFollow: (teacher: TeacherProfile) => void;
   onOpenVerificationModal: (teacher: TeacherProfile) => void;
-}> = ({ teacher, selectedSubject, isFollowing, isFollowLoading, currentUserId, onToggleFollow, onOpenVerificationModal }) => {
+  onOpenBooking: (teacher: TeacherProfile) => void;
+}> = ({ teacher, selectedSubject, isFollowing, isFollowLoading, currentUserId, onToggleFollow, onOpenVerificationModal, onOpenBooking }) => {
   const navigate = useNavigate();
   const isOwnCard = Boolean(currentUserId && (currentUserId === teacher.id || currentUserId === teacher.user_id));
 
@@ -579,7 +620,7 @@ const TeacherCard: React.FC<{
   const stageLabel = useMemo(() => {
     if (teacher.stage_tier === 'primary') return 'التعليم الأساسي (الابتدائي)';
     if (teacher.stage_tier === 'middle') return 'التعليم الأساسي (الإعدادي)';
-    if (teacher.stage_tier === 'basic') return 'التعليم الأساسي';
+    if ((teacher.stage_tier as string) === 'basic') return 'التعليم الأساسي';
     if (teacher.stage_tier === 'all') return 'كافة المراحل التعليمية';
     return 'المرحلة الثانوية';
   }, [teacher.stage_tier]);
@@ -614,7 +655,7 @@ const TeacherCard: React.FC<{
   return (
     <motion.div
       variants={{ hidden: { opacity: 0, y: 15 }, show: { opacity: 1, y: 0 } }}
-      onClick={() => navigate(teacherProfileUrl)}
+      onClick={() => navigate(teacherProfileUrl, { state: { teacher } })}
       className="relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-emerald-500 before:via-teal-400 before:to-sky-500 before:opacity-0 group-hover:before:opacity-100 before:transition-opacity bg-white dark:bg-slate-900/90 hover:bg-slate-50/90 dark:hover:bg-slate-850 border border-slate-200/90 dark:border-white/10 hover:border-emerald-500/50 dark:hover:border-emerald-500/40 rounded-3xl p-5 sm:p-6 transition-all duration-300 flex flex-col justify-between shadow-sm hover:shadow-xl hover:-translate-y-0.5 group cursor-pointer select-none"
     >
       <div className="space-y-4">
@@ -628,7 +669,7 @@ const TeacherCard: React.FC<{
                 className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-emerald-500/30 dark:border-sky-400/30 shadow-md group-hover:scale-105 transition-transform duration-300"
               />
             ) : (
-              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-sky-600 via-teal-600 to-emerald-600 text-white font-black text-xl flex items-center justify-center border border-white/20 shadow-md select-none group-hover:scale-105 transition-transform duration-300">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-sky-600 text-white font-black text-xl flex items-center justify-center border border-white/20 select-none group-hover:scale-105 transition-transform duration-300">
                 {initials}
               </div>
             )}
@@ -735,25 +776,40 @@ const TeacherCard: React.FC<{
             <span>حسابك كمعلم</span>
           </div>
         ) : (
-          <Button
-            variant={isFollowing ? 'secondary' : 'primary'}
-            size="sm"
-            isLoading={isFollowLoading}
-            onClick={() => onToggleFollow(teacher)}
-            className="flex-1 font-bold min-h-[44px]"
-          >
-            {isFollowing ? (
-              <>
-                <UserCheck className="w-4 h-4 ml-1.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
-                <span>✓ تتابع</span>
-              </>
-            ) : (
-              <>
-                <UserPlus className="w-4 h-4 ml-1.5 shrink-0" />
-                <span>متابعة</span>
-              </>
-            )}
-          </Button>
+          <>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenBooking(teacher);
+              }}
+              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0 cursor-pointer"
+              title="حجز موعد جلسة تدريس واستذكار تفاعلية"
+            >
+              <Calendar className="w-3.5 h-3.5 text-amber-300" />
+              <span>حجز حصة ⚡</span>
+            </button>
+
+            <Button
+              variant={isFollowing ? 'secondary' : 'primary'}
+              size="sm"
+              isLoading={isFollowLoading}
+              onClick={() => onToggleFollow(teacher)}
+              className="flex-1 font-bold min-h-[44px]"
+            >
+              {isFollowing ? (
+                <>
+                  <UserCheck className="w-4 h-4 ml-1.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
+                  <span>✓ تتابع</span>
+                </>
+              ) : (
+                <>
+                  <UserPlus className="w-4 h-4 ml-1.5 shrink-0" />
+                  <span>متابعة</span>
+                </>
+              )}
+            </Button>
+          </>
         )}
 
         {/* WhatsApp Contact */}

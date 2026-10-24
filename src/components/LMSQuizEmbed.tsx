@@ -184,7 +184,7 @@ export const LMSQuizEmbed: React.FC<LMSQuizEmbedProps> = ({
 
           <button
             onClick={() => handleExamCompleted(examScore || 92)}
-            className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-600 to-yellow-600 hover:from-amber-500 hover:to-yellow-500 text-white font-bold text-xs shadow-md shadow-amber-600/20 flex items-center gap-1.5 transition-all"
+            className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs flex items-center gap-1.5 transition-all"
             title="إصدار شهادة التفوق الوزارية"
           >
             <Award className="w-3.5 h-3.5" />

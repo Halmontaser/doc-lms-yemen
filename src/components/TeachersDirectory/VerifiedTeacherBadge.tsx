@@ -29,22 +29,22 @@ export const VerifiedTeacherBadge: React.FC<VerifiedTeacherBadgeProps> = ({
   // Visual Theme Configuration based on Tier (like Twitter Blue / Gold / Grey)
   const tierConfig = {
     pioneer: {
-      label: 'معلم ريادي 👑',
-      badgeClass: 'bg-gradient-to-tr from-amber-500 via-yellow-400 to-amber-600 text-slate-950 shadow-amber-500/25',
+      label: 'معلم ريادي',
+      badgeClass: 'bg-amber-500 text-slate-950',
       fillColor: '#f59e0b',
       iconClass: 'text-amber-500',
       pillClass: 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/30'
     },
     master: {
-      label: 'معلم أول خبير 🎖️',
-      badgeClass: 'bg-gradient-to-tr from-sky-500 via-indigo-500 to-sky-600 text-white shadow-sky-500/25',
+      label: 'معلم أول خبير',
+      badgeClass: 'bg-sky-600 text-white',
       fillColor: '#0ea5e9',
       iconClass: 'text-sky-500',
       pillClass: 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/30'
     },
     verified: {
       label: 'معلم معتمد 🇾🇪',
-      badgeClass: 'bg-gradient-to-tr from-emerald-500 via-teal-400 to-emerald-600 text-white shadow-emerald-500/25',
+      badgeClass: 'bg-emerald-600 text-white',
       fillColor: '#10b981',
       iconClass: 'text-emerald-500',
       pillClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'

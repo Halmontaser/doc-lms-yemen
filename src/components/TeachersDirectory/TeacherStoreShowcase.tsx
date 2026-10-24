@@ -77,7 +77,7 @@ export const TeacherStoreShowcase: React.FC<TeacherStoreShowcaseProps> = ({
   return (
     <div className="space-y-6 text-right font-sans" dir="rtl">
       {/* ── 1. Hero Store Header ────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-sky-950 via-slate-900 to-indigo-950 border border-sky-500/20 p-5 sm:p-7 shadow-xl">
+      <div className="relative overflow-hidden rounded-3xl bg-slate-900 border border-sky-500/20 p-5 sm:p-7">
         <div className="absolute top-0 left-0 w-72 h-72 bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -204,7 +204,7 @@ export const TeacherStoreShowcase: React.FC<TeacherStoreShowcaseProps> = ({
                       <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold block">خيارات الدفع المتاحة:</span>
                       <div className="flex items-center justify-between gap-2">
                         <div className="text-sm sm:text-base font-black text-emerald-600 dark:text-emerald-400 flex items-baseline gap-1">
-                          <span>{offering.price_yer.toLocaleString('ar-YE')}</span>
+                          <span>{(offering.price_yer ?? 0).toLocaleString('ar-YE')}</span>
                           <span className="text-[11px] font-bold text-slate-500">ر.ي</span>
                         </div>
                         <div className="text-xs sm:text-sm font-black text-amber-600 dark:text-amber-400 flex items-center gap-1">
