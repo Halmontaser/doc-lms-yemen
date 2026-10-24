@@ -1089,16 +1089,16 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
               className="px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-900 dark:text-amber-200 border border-amber-500/30 text-xs font-bold transition-all flex items-center gap-1.5 self-start cursor-pointer"
             >
               <Calendar className="w-3.5 h-3.5 text-amber-500" />
-              <span>حجز حصة خصوصية جديدة 📅</span>
+              <span>حجز حصة خصوصية جديدة</span>
             </button>
           </div>
 
           {/* Terminology Disambiguation Note */}
           <div className="bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-3 text-[11px] text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-2">
-            <span className="font-bold text-slate-900 dark:text-white">💡 توضيح المصطلحات:</span>
-            <span>🏫 <strong>الفصول المدرسية:</strong> الشعب المقيدة والمقررات</span>
+            <span className="font-bold text-slate-900 dark:text-white">توضيح المصطلحات:</span>
+            <span><strong>الفصول المدرسية:</strong> الشعب المقيدة والمقررات</span>
             <span>•</span>
-            <span>🎙️ <strong>قاعة الجلسة التفاعلية:</strong> غرف البث والاستذكار المباشر</span>
+            <span><strong>قاعة الجلسة التفاعلية:</strong> غرف البث والاستذكار المباشر</span>
             <span>•</span>
             <span>🤖 <strong>قاعة OpenMAIC الذكية:</strong> بيئة محاكاعة الدرس الافتراضية المدمجة</span>
           </div>
@@ -1847,7 +1847,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                 className="w-full sm:w-auto px-5 py-3 rounded-2xl text-xs font-black bg-amber-500 hover:bg-amber-400 text-slate-950 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
               >
                 <Calendar className="w-4 h-4 text-slate-950" />
-                <span>حجز حصة خصوصية مع الأستاذ 📅</span>
+                <span>حجز حصة خصوصية مع الأستاذ</span>
               </button>
 
               <button
@@ -1856,7 +1856,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                 className="w-full sm:w-auto px-5 py-3 rounded-2xl text-xs font-black bg-white/10 hover:bg-white/15 text-white transition-all border border-white/10 flex items-center justify-center gap-2 cursor-pointer"
               >
                 <FileCheck className="w-4 h-4 text-sky-400" />
-                <span>تصفح بنك الاختبارات المنشورة ({quizzes.length}) 📝</span>
+                <span>تصفح بنك الاختبارات المنشورة ({quizzes.length})</span>
               </button>
             </div>
           </div>
