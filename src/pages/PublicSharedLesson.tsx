@@ -101,9 +101,9 @@ export const PublicSharedLesson: React.FC = () => {
         </p>
         <Link
           to={registerUrl}
-          className="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-black text-sm shadow-xl shadow-emerald-600/30 transition-all flex items-center gap-2"
+          className="px-8 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-black text-sm transition-all flex items-center gap-2"
         >
-          <span>سجل حسابك مجاناً الآن واكسب 500 نقطة 🎁</span>
+          <span>سجل حسابك مجاناً الآن واكسب 500 نقطة</span>
           <ArrowRight className="w-4 h-4" />
         </Link>
       </div>
@@ -142,9 +142,9 @@ export const PublicSharedLesson: React.FC = () => {
             </span>
             <Link
               to={registerUrl}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-xs font-black shadow-md shadow-emerald-600/30 transition-all flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-black transition-all flex items-center gap-1.5"
             >
-              <span>انضم الآن مجاناً 🚀</span>
+              <span>انضم الآن مجاناً</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>

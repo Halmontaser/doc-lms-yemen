@@ -114,12 +114,12 @@ export function DeepTutorPage({ selectedContexts: initialSelectedContexts }: Dee
           </button>
 
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-lg shadow-cyan-500/20">
+            <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
               <Brain className="w-5 h-5 animate-pulse" />
             </div>
             <div>
               <h1 className="text-sm font-extrabold text-white flex items-center gap-2">
-                DeepTutor Space - بيئة التعلم التفاعلية الذكية
+                المعلم الذكي AI - بيئة التعلم التفاعلية الذكية
               </h1>
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[11px] text-slate-400">
@@ -140,7 +140,7 @@ export function DeepTutorPage({ selectedContexts: initialSelectedContexts }: Dee
         <div className="flex items-center gap-2.5">
           <button
             onClick={() => setIsSelectorOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-xs transition-all flex items-center gap-1.5 shadow-md shadow-cyan-600/20 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <Filter className="w-3.5 h-3.5" />
             <span>تحديد المنهج والوحدات</span>
