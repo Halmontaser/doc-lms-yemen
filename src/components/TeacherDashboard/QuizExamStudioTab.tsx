@@ -1367,7 +1367,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              تدريب تفاعلي فوري 💡
+              تدريب تفاعلي فوري
             </button>
             <button
               type="button"
@@ -1411,7 +1411,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
             <div className="space-y-4">
               <div className="p-6 bg-slate-950 rounded-3xl border border-purple-500/40 space-y-4 text-center">
                 <div className="w-14 h-14 rounded-2xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-2xl mx-auto">
-                  {previewPassed ? '🎓' : '📚'}
+                  {previewPassed ? <GraduationCap size={28} className="text-amber-400" /> : <BookOpen size={28} className="text-sky-400" />}
                 </div>
                 <div>
                   <h4 className="text-base sm:text-lg font-black text-white">نتيجة الاختبار التجريبي المؤتمت</h4>
@@ -1432,7 +1432,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                 <span className={`inline-block px-4 py-1.5 rounded-full text-xs font-black ${
                   previewPassed ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
                 }`}>
-                  {previewPassed ? 'ناجح بتفوق ومستوفٍ لنسبة الاجتياز 🎓' : 'بحاجة إلى مراجعة إضافية للمفاهيم 📚'}
+                  {previewPassed ? 'ناجح بتفوق ومستوفٍ لنسبة الاجتياز' : 'بحاجة إلى مراجعة إضافية للمفاهيم'}
                 </span>
               </div>
 
@@ -1754,7 +1754,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
         <div>
           <h2 className="text-lg md:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-purple-500 dark:text-purple-400" />
-            <span>استوديو الاختبارات والأتمتة الوزارية 📝</span>
+            <span>استوديو الاختبارات والأتمتة الوزارية</span>
             <span
               className="inline-flex items-center justify-center cursor-help text-slate-400 dark:text-slate-500 hover:text-purple-500 dark:hover:text-purple-400"
               title="صمم نماذج أتمتة وزارية متوافقة مع معايير وزارة التربية والتعليم، مع ربطها المباشر بالوحدات والدروس ومعاينتها تفاعلياً قبل النشر."
@@ -1793,7 +1793,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
               className="flex-1 sm:flex-initial px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer min-h-[40px]"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>استكمال المسودة ✍️</span>
+              <span>استكمال المسودة</span>
             </button>
             <button
               type="button"
@@ -1962,15 +1962,15 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
 
                       {quiz.scope_summary ? (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30 flex items-center gap-1" title={quiz.scope_summary}>
-                          🎯 نطاق: {quiz.scope_summary}
+                          نطاق: {quiz.scope_summary}
                         </span>
                       ) : quiz.lesson_name ? (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-300 border border-blue-500/20 flex items-center gap-1">
-                          📖 درس: {quiz.lesson_name}
+                          درس: {quiz.lesson_name}
                         </span>
                       ) : quiz.unit_name ? (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-300 border border-cyan-500/20 flex items-center gap-1">
-                          📚 وحدة: {quiz.unit_name}
+                          وحدة: {quiz.unit_name}
                         </span>
                       ) : null}
                     </div>
@@ -2217,7 +2217,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                       className="w-full sm:w-auto px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
                     >
                       <FolderTree className="w-3.5 h-3.5" />
-                      <span>{selectedLessonCodes.length > 0 ? 'تعديل النطاق المنهاجي ✏️' : 'تحديد نطاق المقرر والدروس (محدد النطاق) 🎯'}</span>
+                      <span>{selectedLessonCodes.length > 0 ? 'تعديل النطاق المنهاجي' : 'تحديد نطاق المقرر والدروس (محدد النطاق)'}</span>
                     </button>
                   </div>
 
