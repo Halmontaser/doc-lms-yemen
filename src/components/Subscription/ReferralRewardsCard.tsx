@@ -28,13 +28,13 @@ export const ReferralRewardsCard: React.FC<ReferralRewardsCardProps> = ({ referr
   };
 
   return (
-    <div className="bg-gradient-to-br from-indigo-950/80 via-slate-900 to-purple-950/80 rounded-3xl border border-indigo-500/30 p-5 sm:p-7 shadow-xl text-right relative overflow-hidden" dir="rtl">
+    <div className="bg-indigo-950/80 rounded-3xl border border-indigo-500/30 p-5 sm:p-7 text-right relative overflow-hidden" dir="rtl">
       <div className="absolute top-0 right-0 w-48 h-48 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none -z-0" />
 
       <div className="relative z-10 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-500 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-purple-500/30 shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
               <Gift className="w-6 h-6" />
             </div>
             <div>
@@ -82,7 +82,7 @@ export const ReferralRewardsCard: React.FC<ReferralRewardsCardProps> = ({ referr
 
             <button
               onClick={handleWhatsAppShare}
-              className="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black transition-all shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2"
+              className="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black transition-all flex items-center justify-center gap-2"
             >
               <WhatsAppIcon className="w-4 h-4 shrink-0" />
               <span>مشاركة عبر واتساب</span>

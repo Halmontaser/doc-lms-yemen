@@ -48,12 +48,12 @@ export const PioneerBanner: React.FC<PioneerBannerProps> = ({ isPioneer, pioneer
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-amber-500/15 via-emerald-500/15 to-indigo-500/15 border-2 border-amber-400/40 p-5 sm:p-6 shadow-xl backdrop-blur-md"
+        className="relative overflow-hidden rounded-3xl bg-amber-500/15 border-2 border-amber-400/40 p-5 sm:p-6 backdrop-blur-md"
         dir="rtl"
       >
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-4 text-right">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-400 to-amber-600 text-white flex items-center justify-center shadow-lg shadow-amber-500/30 shrink-0">
+            <div className="w-14 h-14 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0">
               <Award className="w-8 h-8" />
             </div>
             <div>
@@ -83,7 +83,7 @@ export const PioneerBanner: React.FC<PioneerBannerProps> = ({ isPioneer, pioneer
     <motion.div
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-emerald-950 border-2 border-emerald-500/40 p-5 sm:p-7 shadow-2xl"
+      className="relative overflow-hidden rounded-3xl bg-indigo-950 border-2 border-emerald-500/40 p-5 sm:p-7"
       dir="rtl"
     >
       <div className="absolute top-0 left-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none -z-0" />
@@ -117,7 +117,7 @@ export const PioneerBanner: React.FC<PioneerBannerProps> = ({ isPioneer, pioneer
 
             <div className="w-full bg-slate-800/80 rounded-full h-2.5 overflow-hidden border border-white/10 p-0.5">
               <div 
-                className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 transition-all duration-1000 shadow-sm shadow-emerald-500/50"
+                className="h-full rounded-full bg-emerald-500 transition-all duration-1000"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -127,7 +127,7 @@ export const PioneerBanner: React.FC<PioneerBannerProps> = ({ isPioneer, pioneer
         <div className="shrink-0 flex flex-col items-center gap-2 w-full md:w-auto">
           <button
             onClick={onExplorePlans}
-            className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-black text-sm shadow-lg shadow-emerald-600/30 transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-black text-sm transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2"
           >
             <span>احجز مقعدك واكسب 500 نقطة 🎁</span>
             <ArrowRight className="w-4 h-4" />

@@ -186,12 +186,12 @@ export const ReferralInviteModal: React.FC<ReferralInviteModalProps> = ({
 
           {/* Header */}
           <div className="flex items-center gap-3.5 mb-6">
-            <div className="w-13 h-13 rounded-2xl bg-gradient-to-tr from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-lg shadow-amber-500/25 shrink-0">
+            <div className="w-13 h-13 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0">
               <Sparkles className="w-7 h-7" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-xl font-black text-white">برنامج دعوة الأصدقاء والمكافآت 🎁</h3>
+                <h3 className="text-xl font-black text-white">برنامج دعوة الأصدقاء والمكافآت</h3>
                 <span className="text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full">
                   +100 نقطة لكل صديق
                 </span>
@@ -245,16 +245,16 @@ export const ReferralInviteModal: React.FC<ReferralInviteModalProps> = ({
               {/* WhatsApp Share */}
               <button
                 onClick={handleWhatsAppShare}
-                className="py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs shadow-lg shadow-emerald-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                className="py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
               >
                 <WhatsAppIcon className="w-4 h-4 shrink-0" />
-                <span>إرسال عبر واتساب 📲</span>
+                <span>إرسال عبر واتساب</span>
               </button>
 
               {/* Telegram Share */}
               <button
                 onClick={handleTelegramShare}
-                className="py-3 px-4 rounded-2xl bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white font-black text-xs shadow-lg shadow-sky-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                className="py-3 px-4 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
               >
                 <Send className="w-4 h-4" />
                 <span>تيليجرام / قنوات ✈️</span>
@@ -279,7 +279,7 @@ export const ReferralInviteModal: React.FC<ReferralInviteModalProps> = ({
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${progressPercent}%` }}
-                className="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full"
+                className="h-full bg-amber-500 rounded-full"
               />
             </div>
             <p className="text-[11px] text-slate-400 font-medium">
@@ -318,7 +318,7 @@ export const ReferralInviteModal: React.FC<ReferralInviteModalProps> = ({
                     className="p-3 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between text-xs"
                   >
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-bold flex items-center justify-center text-xs">
+                      <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white font-bold flex items-center justify-center text-xs">
                         {ref.name[0] || 'ط'}
                       </div>
                       <div>
