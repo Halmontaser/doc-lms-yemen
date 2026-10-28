@@ -9,10 +9,10 @@ const DeepTutorPlugin = lazy(() =>
 
 const DeepTutorLoading = () => (
   <div className="flex flex-col items-center justify-center h-full p-6 text-center">
-    <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center text-white mb-3 shadow-lg shadow-sky-500/20 animate-pulse">
+    <div className="w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center text-white mb-3 animate-pulse">
       <Brain className="w-6 h-6 animate-pulse" />
     </div>
-    <p className="text-xs font-bold text-sky-300 animate-pulse">جاري تحميل المعلم الذكي DeepTutor...</p>
+    <p className="text-xs font-bold text-sky-300 animate-pulse">جاري تحميل المعلم الذكي AI...</p>
     <p className="text-[10px] text-slate-400 mt-1">تحميل عند الطلب لتوفير استهلاك البيانات</p>
   </div>
 );
@@ -36,9 +36,9 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
         {/* Desktop: restore button */}
         <button
           onClick={() => setDockState('expanded')}
-          aria-label="إعادة فتح معلم DeepTutor"
-          className="hidden lg:flex fixed left-4 bottom-4 z-[9999] w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 text-white items-center justify-center shadow-2xl shadow-cyan-500/30 hover:scale-110 active:scale-95 transition-all border border-white/20 cursor-pointer"
-          title="إعادة فتح معلم DeepTutor"
+          aria-label="إعادة فتح المعلم الذكي AI"
+          className="hidden lg:flex fixed left-4 bottom-4 z-[9999] w-12 h-12 rounded-2xl bg-indigo-600 text-white items-center justify-center hover:scale-110 active:scale-95 transition-all border border-white/20 cursor-pointer"
+          title="إعادة فتح المعلم الذكي AI"
         >
           <Brain className="w-6 h-6 animate-pulse" />
         </button>
@@ -46,8 +46,8 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
         {/* Mobile: clean floating launcher button with accessible touch target */}
         <button
           onClick={() => setIsMobileSheetOpen(true)}
-          aria-label="فتح المعلم الذكي DeepTutor"
-          className="lg:hidden fixed left-4 bottom-5 z-40 min-w-[44px] min-h-[44px] w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-500 via-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-xl shadow-cyan-500/25 active:scale-95 transition-all border border-white/25 cursor-pointer"
+          aria-label="فتح المعلم الذكي AI"
+          className="lg:hidden fixed left-4 bottom-5 z-40 min-w-[44px] min-h-[44px] w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center active:scale-95 transition-all border border-white/25 cursor-pointer"
         >
           <Brain className="w-6 h-6 animate-pulse" />
         </button>
@@ -80,8 +80,8 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
             <div className="flex flex-col items-center py-5 gap-4">
               <button
                 onClick={() => setDockState('expanded')}
-                className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-lg hover:scale-110 active:scale-95 transition-all"
-                title="فتح معلم DeepTutor الذكي"
+                className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center hover:scale-110 active:scale-95 transition-all"
+                title="فتح المعلم الذكي AI"
               >
                 <Brain className="w-5 h-5 animate-pulse" />
               </button>
@@ -101,14 +101,14 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
               {/* Header bar */}
               <div className="flex items-center justify-between p-3.5 px-4 bg-slate-950/80 border-b border-cyan-500/20 shrink-0" dir="rtl">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-md shadow-cyan-500/20">
+                  <div className="w-9 h-9 rounded-2xl bg-indigo-600 text-white flex items-center justify-center">
                     <Brain className="w-5 h-5" />
                   </div>
                   <div>
                     <h3 className="text-xs font-black text-white flex items-center gap-1.5 leading-none">
-                      DeepTutor AI
+                      المعلم الذكي AI
                       <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-                        معلمك الذكي
+                        مساعدك الذكي
                       </span>
                     </h3>
                     <p className="text-[10px] text-slate-400 font-medium truncate max-w-[200px] mt-1">
@@ -202,8 +202,8 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
       {/* ═══ Mobile: floating launcher + bottom sheet ═══ */}
       <button
         onClick={() => setIsMobileSheetOpen(true)}
-        aria-label="فتح المعلم الذكي DeepTutor"
-        className="lg:hidden fixed left-4 bottom-5 z-40 min-w-[44px] min-h-[44px] w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-500 via-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-xl shadow-cyan-500/25 active:scale-95 transition-all border border-white/25 cursor-pointer"
+        aria-label="فتح المعلم الذكي AI"
+        className="lg:hidden fixed left-4 bottom-5 z-40 min-w-[44px] min-h-[44px] w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center active:scale-95 transition-all border border-white/25 cursor-pointer"
       >
         <Brain className="w-6 h-6 animate-pulse" />
       </button>
@@ -247,11 +247,11 @@ function MobileDeepTutorSheet({ courseData, onClose }: { courseData?: CourseLess
         {/* Clean, decluttered Header Bar */}
         <div className="flex items-center justify-between px-4 py-2.5 bg-slate-950/90 border-b border-white/10 shrink-0" dir="rtl">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 text-white flex items-center justify-center shadow-md shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
               <Brain className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-xs font-bold text-white leading-tight">المعلم الذكي DeepTutor</h3>
+              <h3 className="text-xs font-bold text-white leading-tight">المعلم الذكي AI</h3>
               <p className="text-[10px] text-slate-400 truncate max-w-[200px]">
                 {courseData?.lesson_name || 'مساعد المذاكرة والشرح'}
               </p>

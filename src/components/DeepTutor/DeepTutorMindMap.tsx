@@ -77,7 +77,7 @@ export function DeepTutorMindMap({ courseData, onAskTutor }: DeepTutorMindMapPro
       {/* Top Header */}
       <div className="flex items-center justify-between px-2">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-500 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-purple-500/20">
+          <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
             <Network className="w-4 h-4" />
           </div>
           <div>

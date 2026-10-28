@@ -63,7 +63,7 @@ export function DeepTutorPartners({ courseData, onConsultPartner }: DeepTutorPar
       {/* Top Header */}
       <div className="flex items-center justify-between px-2">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 text-white flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <div className="w-8 h-8 rounded-xl bg-cyan-600 text-white flex items-center justify-center">
             <Users className="w-4 h-4" />
           </div>
           <div>

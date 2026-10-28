@@ -44,7 +44,7 @@ export function DeepTutorAnalytics({ courseData, xp = 40 }: DeepTutorAnalyticsPr
       {/* Header */}
       <div className="flex items-center justify-between px-2">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-sky-500 to-blue-600 text-white flex items-center justify-center shadow-lg shadow-sky-500/20">
+          <div className="w-8 h-8 rounded-xl bg-sky-600 text-white flex items-center justify-center">
             <BarChart3 className="w-4 h-4" />
           </div>
           <div>

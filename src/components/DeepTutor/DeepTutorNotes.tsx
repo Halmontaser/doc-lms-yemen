@@ -100,7 +100,7 @@ export function DeepTutorNotes({ courseData, onXPEarned }: DeepTutorNotesProps) 
       {/* Top Bar */}
       <div className="flex items-center justify-between px-2">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-lg shadow-amber-500/20">
+          <div className="w-8 h-8 rounded-xl bg-amber-600 text-white flex items-center justify-center">
             <Edit3 className="w-4 h-4" />
           </div>
           <div>
@@ -173,7 +173,7 @@ export function DeepTutorNotes({ courseData, onXPEarned }: DeepTutorNotesProps) 
                 <button
                   onClick={handleAIPolish}
                   disabled={isPolishing}
-                  className="px-3 py-2 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white text-xs font-bold transition-all shadow-md flex items-center gap-1"
+                  className="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-all flex items-center gap-1"
                   title="تنسيق وتلخيص بواسطة AI"
                 >
                   <Sparkles className="w-3.5 h-3.5" />

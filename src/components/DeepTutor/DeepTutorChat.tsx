@@ -343,7 +343,7 @@ export function DeepTutorChat({
       <div ref={messagesContainerRef} className="flex-1 overflow-y-auto space-y-4 px-1 py-2 min-h-0">
         {messages.length === 0 && (
           <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500/20 to-purple-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+            <div className="w-12 h-12 rounded-2xl bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
               <Sparkles className="w-6 h-6 animate-pulse" />
             </div>
             <div>
@@ -394,15 +394,15 @@ export function DeepTutorChat({
             >
               <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-md ${
                 isUser 
-                  ? 'bg-gradient-to-tr from-indigo-500 to-purple-600 text-white' 
-                  : 'bg-gradient-to-tr from-cyan-500 to-blue-600 text-white'
+                  ? 'bg-indigo-600 text-white' 
+                  : 'bg-cyan-600 text-white'
               }`}>
                 {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
               </div>
 
               <div className={`max-w-[85%] rounded-2xl p-3.5 text-xs leading-relaxed space-y-2 border ${
                 isUser
-                  ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white border-indigo-400/30 rounded-tr-none'
+                  ? 'bg-indigo-600 text-white border-indigo-400/30 rounded-tr-none'
                   : 'bg-slate-900/90 text-slate-100 border-slate-800 rounded-tl-none'
               }`}>
                 {renderMessageContent(msg.text)}
@@ -464,7 +464,7 @@ export function DeepTutorChat({
             </div>
             <div className="px-3 py-2 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></span>
-              <span>DeepTutor يفكر ويعد الإجابة...</span>
+              <span>المعلم الذكي AI يفكر ويعد الإجابة...</span>
             </div>
           </div>
         )}
@@ -491,14 +491,14 @@ export function DeepTutorChat({
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-          placeholder={isListening ? 'جاري الاستماع لصوتك...' : 'اسأل DeepTutor عن أي شيء في الدرس...'}
+          placeholder={isListening ? 'جاري الاستماع لصوتك...' : 'اسأل المعلم الذكي AI عن أي شيء في الدرس...'}
           className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-slate-100 text-xs focus:outline-none focus:border-cyan-500/60 transition-all placeholder:text-slate-500"
         />
 
         <button
           onClick={() => handleSend()}
           disabled={!inputText.trim() || isTyping}
-          className="p-2.5 rounded-xl bg-gradient-to-tr from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 disabled:opacity-50 text-white transition-all shadow-md shadow-cyan-500/20 cursor-pointer"
+          className="p-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white transition-all cursor-pointer"
         >
           <Send className="w-4 h-4" />
         </button>

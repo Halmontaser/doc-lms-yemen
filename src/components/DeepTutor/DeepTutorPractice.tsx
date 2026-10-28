@@ -99,7 +99,7 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
       {/* Top Header */}
       <div className="flex items-center justify-between px-2">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-teal-500 to-emerald-600 text-white flex items-center justify-center shadow-lg shadow-teal-500/20">
+          <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
             <Target className="w-4 h-4" />
           </div>
           <div>

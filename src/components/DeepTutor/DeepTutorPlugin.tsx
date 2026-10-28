@@ -123,7 +123,7 @@ export function DeepTutorPlugin({
           whileHover={{ scale: 1.08 }}
           whileTap={{ scale: 0.95 }}
           onClick={() => handleToggleOpen(true)}
-          className="relative group p-3.5 rounded-2xl bg-gradient-to-tr from-cyan-600 via-indigo-600 to-purple-600 text-white shadow-2xl shadow-cyan-500/30 flex items-center gap-2 border border-white/20 backdrop-blur-xl cursor-pointer"
+          className="relative group p-3.5 rounded-2xl bg-indigo-600 text-white flex items-center gap-2 border border-white/20 backdrop-blur-xl cursor-pointer"
         >
           <div className="relative">
             <Brain className="w-6 h-6 animate-pulse" />
@@ -167,7 +167,7 @@ export function DeepTutorPlugin({
       {/* Top Main Navigation Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-slate-800/80">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center">
             <Brain className="w-5 h-5" />
           </div>
           <div>
