@@ -70,7 +70,7 @@ export const NativeVoiceRoom: React.FC<NativeVoiceRoomProps> = ({
   }, [isTalking, peers]);
 
   return (
-    <div className="w-full flex-1 flex flex-col justify-between p-4 sm:p-6 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 relative overflow-hidden">
+    <div className="w-full flex-1 flex flex-col justify-between p-4 sm:p-6 bg-slate-950 relative overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(16,185,129,0.06)_0%,_transparent_70%)] pointer-events-none" />
 
       {/* Top Voice Header with Live Data & Codec Status */}
@@ -225,7 +225,7 @@ export const NativeVoiceRoom: React.FC<NativeVoiceRoomProps> = ({
             "w-full sm:w-auto px-8 py-3.5 rounded-2xl font-black text-sm flex items-center justify-center gap-2.5 transition-all select-none shadow-lg",
             isTalking
               ? "bg-emerald-500 text-slate-950 scale-95 shadow-emerald-500/50 ring-4 ring-emerald-500/40"
-              : "bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-emerald-950/40"
+              : "bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-950/40"
           )}
         >
           <Mic className={cn("w-5 h-5", isTalking && "animate-bounce")} />

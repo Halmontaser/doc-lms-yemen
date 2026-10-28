@@ -482,7 +482,7 @@ export const Settings: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800/80 pb-6">
         <div className="space-y-1.5">
           <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight flex items-center gap-3">
-            <span className="p-2 rounded-2xl bg-gradient-to-tr from-sky-600 to-indigo-600 text-white shadow-lg shadow-sky-600/20">
+            <span className="p-2 rounded-2xl bg-sky-600 text-white">
               <GraduationCap className="w-6 h-6" />
             </span>
             <span>إعدادات الحساب والبيانات التعليمية</span>
@@ -517,7 +517,7 @@ export const Settings: React.FC = () => {
               className={cn(
                 "flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs font-black transition-all whitespace-nowrap relative",
                 isActive 
-                  ? "bg-gradient-to-r from-sky-500 to-indigo-600 text-white shadow-lg shadow-sky-500/25 ring-1 ring-white/20" 
+                  ? "bg-sky-600 text-white ring-1 ring-white/20" 
                   : "text-slate-400 hover:text-white hover:bg-white/5"
               )}
             >
@@ -546,7 +546,7 @@ export const Settings: React.FC = () => {
             >
               <div className="bg-slate-900/90 backdrop-blur-xl rounded-3xl border border-slate-800 shadow-2xl overflow-hidden">
                 {/* Banner Header */}
-                <div className="p-6 md:p-8 border-b border-slate-800/80 bg-gradient-to-r from-slate-900 via-sky-950/40 to-slate-900 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="p-6 md:p-8 border-b border-slate-800/80 bg-slate-900 flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <h3 className="text-xl font-black text-white flex items-center gap-3">
                       <div className="w-10 h-10 bg-sky-500 rounded-xl flex items-center justify-center text-white shadow-lg shadow-sky-500/30">
@@ -764,7 +764,7 @@ export const Settings: React.FC = () => {
                                 className={cn(
                                   "p-4 rounded-2xl border text-center transition-all flex flex-col items-center justify-center gap-2 group relative",
                                   isSelected
-                                    ? "bg-gradient-to-b from-indigo-500/20 to-purple-500/20 border-indigo-500 text-white shadow-lg shadow-indigo-500/10 scale-105"
+                                    ? "bg-indigo-500/20 border-indigo-500 text-white scale-105"
                                     : "bg-slate-950/50 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200 hover:bg-slate-800/40"
                                 )}
                               >
@@ -859,7 +859,7 @@ export const Settings: React.FC = () => {
                         type="button"
                         onClick={handleAcademicSave}
                         disabled={academicLoading}
-                        className="flex-1 sm:flex-initial px-6 py-3 bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-black text-xs rounded-xl hover:from-sky-400 hover:to-indigo-500 transition-all flex items-center justify-center gap-2 shadow-lg shadow-sky-500/20 disabled:opacity-50 active:scale-95"
+                        className="flex-1 sm:flex-initial px-6 py-3 bg-sky-600 hover:bg-sky-500 text-white font-black text-xs rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-50 active:scale-95"
                       >
                         {academicLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                         <span>حفظ وتطبيق التصفية</span>
@@ -891,7 +891,7 @@ export const Settings: React.FC = () => {
             >
               {/* Teacher Promotion Profile Spotlight Banner */}
               {(profile?.role === 'teacher' || activeRole === 'teacher') && (
-                <div className="bg-gradient-to-r from-blue-950/80 via-indigo-950/60 to-slate-900 border border-blue-500/30 rounded-3xl p-5 md:p-6 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="bg-blue-950/80 border border-blue-500/30 rounded-3xl p-5 md:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2 flex-wrap">
                       <Sparkles className="w-4 h-4 text-blue-400" />
@@ -1058,7 +1058,7 @@ export const Settings: React.FC = () => {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="px-8 py-3.5 bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-black text-xs rounded-xl hover:from-sky-400 hover:to-indigo-500 transition-all flex items-center gap-3 disabled:opacity-70 shadow-xl shadow-sky-500/20 active:scale-95"
+                      className="px-8 py-3.5 bg-sky-600 hover:bg-sky-500 text-white font-black text-xs rounded-xl transition-all flex items-center gap-3 disabled:opacity-70 active:scale-95"
                     >
                       {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                       <span>تحديث الملف الشخصي</span>
@@ -1174,7 +1174,7 @@ export const Settings: React.FC = () => {
                     <button
                       type="submit"
                       disabled={prefsLoading}
-                      className="px-8 py-3.5 bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-black text-xs rounded-xl hover:from-sky-400 hover:to-indigo-500 transition-all flex items-center gap-3 disabled:opacity-70 shadow-xl shadow-sky-500/20 active:scale-95"
+                      className="px-8 py-3.5 bg-sky-600 hover:bg-sky-500 text-white font-black text-xs rounded-xl transition-all flex items-center gap-3 disabled:opacity-70 active:scale-95"
                     >
                       {prefsLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                       <span>مزامنة نموذج الذكاء الاصطناعي</span>
@@ -1247,7 +1247,7 @@ export const Settings: React.FC = () => {
                     <button
                       type="submit"
                       disabled={notifLoading}
-                      className="px-8 py-3.5 bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-black text-xs rounded-xl hover:from-sky-400 hover:to-indigo-500 transition-all flex items-center gap-3 disabled:opacity-70 shadow-xl shadow-sky-500/20 active:scale-95"
+                      className="px-8 py-3.5 bg-sky-600 hover:bg-sky-500 text-white font-black text-xs rounded-xl transition-all flex items-center gap-3 disabled:opacity-70 active:scale-95"
                     >
                       {notifLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                       <span>حفظ قواعد التنبيهات</span>
@@ -1319,7 +1319,7 @@ export const Settings: React.FC = () => {
                     <button
                       type="submit"
                       disabled={passwordLoading}
-                      className="w-full py-3.5 bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-black text-xs rounded-xl hover:from-sky-400 hover:to-indigo-500 transition-all flex items-center justify-center gap-3 disabled:opacity-70 shadow-xl shadow-sky-500/20 active:scale-95"
+                      className="w-full py-3.5 bg-sky-600 hover:bg-sky-500 text-white font-black text-xs rounded-xl transition-all flex items-center justify-center gap-3 disabled:opacity-70 active:scale-95"
                     >
                       {passwordLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                       <span>تحديث كلمة المرور</span>

@@ -95,16 +95,16 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           <button 
             onClick={() => onStartMeet('in_app')}
             disabled={isCreatingMeet}
-            className="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white px-5 py-4 rounded-2xl font-black transition-all shadow-xl shadow-indigo-900/40 flex items-center justify-center gap-2.5 disabled:opacity-50 text-sm cursor-pointer"
+            className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-4 rounded-2xl font-black transition-all flex items-center justify-center gap-2.5 disabled:opacity-50 text-sm cursor-pointer"
           >
             <Video className="w-5 h-5" />
-            <span>غرفة فيديو مدمجة (فوري) ⚡</span>
+            <span>غرفة فيديو مدمجة (فوري)</span>
           </button>
 
           <button 
             onClick={() => onStartMeet('native_voice')}
             disabled={isCreatingMeet}
-            className="bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white px-5 py-4 rounded-2xl font-black transition-all shadow-xl shadow-emerald-950/40 flex items-center justify-center gap-2.5 disabled:opacity-50 text-sm cursor-pointer"
+            className="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-4 rounded-2xl font-black transition-all flex items-center justify-center gap-2.5 disabled:opacity-50 text-sm cursor-pointer"
           >
             <Radio className="w-5 h-5 animate-pulse" />
             <span>غرفة صوتية فائقة الخفة (0 استهلاك) 🎙️</span>
