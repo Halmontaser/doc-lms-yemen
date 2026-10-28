@@ -123,14 +123,14 @@ const MasterBranchCard: React.FC<MasterBranchCardProps> = ({
         {/* Bottom miniature progress bar */}
         <div className="absolute bottom-0 inset-x-0 h-1 bg-slate-950/60 overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-sky-400 transition-all duration-500"
+            className="h-full bg-emerald-500 transition-all duration-500"
             style={{ width: `${percent}%` }}
           />
         </div>
       </div>
 
       {/* ─── Card Info Body ─── */}
-      <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-1.5 bg-gradient-to-b from-slate-900/30 to-slate-950/60 w-full">
+      <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-1.5 bg-slate-900/30 w-full">
         <div>
           <h4 className={`text-xs sm:text-sm font-black truncate transition-colors leading-tight ${
             isActive ? 'text-white' : 'text-slate-200 group-hover:text-emerald-300'
@@ -747,7 +747,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
             {firstLessonCoords && (
               <button
                 onClick={() => onSelectLesson(firstLessonCoords.uIdx, firstLessonCoords.lIdx)}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/20 active:scale-95 transition-all"
+                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-2 active:scale-95 transition-all"
               >
                 <Play className="w-3.5 h-3.5 fill-slate-950" />
                 <span>متابعة التعلم</span>
@@ -758,11 +758,11 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
       </header>
 
       {/* ═══ Hero Banner ═══ */}
-      <div className="bg-gradient-to-b from-slate-900/60 to-transparent border-b border-white/5 px-3 sm:px-6 py-3 sm:py-8">
+      <div className="bg-slate-900/60 border-b border-white/5 px-3 sm:px-6 py-3 sm:py-8">
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-xl shrink-0">
+              <div className="w-12 h-12 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
                 <SubjectIcon className="w-6 h-6 sm:w-10 sm:h-10" />
               </div>
               <div>
@@ -771,7 +771,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                     {courseData.subject || 'مقرر دراسي'}
                   </span>
                   {isMasterCourse && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500/20 to-emerald-500/20 text-emerald-300 border border-emerald-400/40 flex items-center gap-1 shadow-sm">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500/20 text-emerald-300 border border-emerald-400/40 flex items-center gap-1">
                       <Sparkles className="w-3 h-3 text-amber-400" />
                       <span>منهج شامل ({displaySubcourses.length} فروع)</span>
                     </span>
@@ -829,7 +829,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
           <div className="max-w-6xl mx-auto">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5 pb-2 border-b border-white/5">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-400/30 text-emerald-400 flex items-center justify-center font-black shrink-0">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-400 flex items-center justify-center font-black shrink-0">
                   <Layers className="w-4 h-4" />
                 </div>
                 <div>
@@ -1200,7 +1200,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                                       ? 'bg-amber-500/20 text-amber-300 group-hover:bg-amber-500 group-hover:text-slate-950 border border-amber-500/30'
                                       : isDone
                                       ? 'bg-slate-800 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-slate-950 border border-emerald-500/30'
-                                      : 'bg-gradient-to-l from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white shadow-indigo-600/25 hover:shadow-md'
+                                      : 'bg-indigo-600 hover:bg-indigo-500 text-white'
                                   }`}>
                                     {isGuestLessonLocked ? (
                                       <>
@@ -1241,7 +1241,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                       await clearCourseStructureCache(courseData.slug || courseData.id, activeAcademicYear);
                       window.location.reload();
                     }}
-                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs inline-flex items-center gap-2 shadow-lg shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs inline-flex items-center gap-2 active:scale-95 transition-all cursor-pointer"
                   >
                     <RefreshCw className="w-4 h-4" />
                     <span>تحديث وإعادة تحميل المنهج</span>
@@ -1309,7 +1309,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
             <div className="glass-surface p-5 sm:p-6 rounded-3xl border border-white/5 bg-slate-900/40 shadow-xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-5 pb-3 border-b border-white/5">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-400/30 text-emerald-400 flex items-center justify-center font-black">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-400 flex items-center justify-center font-black">
                     <Sparkles className="w-5 h-5" />
                   </div>
                   <div>
@@ -1563,7 +1563,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                         ) : (
                           <button
                             onClick={() => setIsTestFinished(true)}
-                            className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs flex items-center gap-2 transition-all shadow-md active:scale-95"
+                            className="px-6 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs flex items-center gap-2 transition-all active:scale-95"
                           >
                             <Trophy className="w-4 h-4" />
                             <span>عرض النتيجة النهائية</span>
@@ -1685,7 +1685,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
 
                     <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
                       <div 
-                        className="h-full bg-gradient-to-r from-amber-500 to-yellow-400 rounded-full transition-all duration-300"
+                        className="h-full bg-amber-500 rounded-full transition-all duration-300"
                         style={{ width: `${Math.round(((currentCardIdx + 1) / flashcardsList.length) * 100)}%` }}
                       />
                     </div>
@@ -1693,7 +1693,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                     {/* Interactive 3D Flip Card */}
                     <div
                       onClick={() => setIsCardFlipped(!isCardFlipped)}
-                      className="min-h-[260px] sm:min-h-[300px] p-6 sm:p-8 rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900/90 via-slate-900/70 to-slate-950/90 shadow-2xl cursor-pointer hover:border-amber-500/40 transition-all flex flex-col justify-between relative group select-none"
+                      className="min-h-[260px] sm:min-h-[300px] p-6 sm:p-8 rounded-3xl border border-white/10 bg-slate-900/90 cursor-pointer hover:border-amber-500/40 transition-all flex flex-col justify-between relative group select-none"
                     >
                       {/* Card Header Origin */}
                       <div className="flex items-center justify-between gap-2 border-b border-white/5 pb-3">
