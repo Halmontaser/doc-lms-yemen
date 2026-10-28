@@ -71,7 +71,7 @@ export const RoomChat: React.FC<RoomChatProps> = ({ messages, setMessages, peers
               className={cn(
                 "flex flex-col max-w-[88%] rounded-2xl p-2.5 text-xs leading-relaxed shadow-sm",
                 isMe 
-                  ? "bg-gradient-to-r from-indigo-600 to-indigo-700 text-white mr-auto rounded-tl-sm" 
+                  ? "bg-indigo-600 text-white mr-auto rounded-tl-sm" 
                   : "bg-slate-900/90 border border-slate-800 text-slate-200 ml-auto rounded-tr-sm"
               )}
             >

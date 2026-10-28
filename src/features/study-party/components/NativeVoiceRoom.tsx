@@ -84,7 +84,7 @@ export const NativeVoiceRoom: React.FC<NativeVoiceRoomProps> = ({
     : peers.find(p => p.id === activeSpeaker)?.name || null;
 
   return (
-    <div className="w-full flex-1 flex flex-col justify-between p-4 sm:p-6 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 relative overflow-hidden text-right">
+    <div className="w-full flex-1 flex flex-col justify-between p-4 sm:p-6 bg-slate-950 relative overflow-hidden text-right">
       {/* Background ambient radio radial glow */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(16,185,129,0.08)_0%,_transparent_65%)] pointer-events-none" />
 
@@ -187,8 +187,8 @@ export const NativeVoiceRoom: React.FC<NativeVoiceRoomProps> = ({
             className={cn(
               "w-36 h-36 rounded-full flex flex-col items-center justify-center transition-all duration-200 cursor-pointer select-none shadow-2xl relative z-10",
               isTalking
-                ? "bg-gradient-to-tr from-emerald-600 to-teal-500 scale-95 shadow-emerald-500/50 ring-4 ring-emerald-400"
-                : "bg-gradient-to-tr from-slate-800 to-slate-700 hover:from-slate-750 hover:to-slate-650 shadow-slate-950/80 ring-2 ring-slate-600/50"
+                ? "bg-emerald-600 scale-95 shadow-emerald-500/50 ring-4 ring-emerald-400"
+                : "bg-slate-800 hover:bg-slate-700 shadow-slate-950/80 ring-2 ring-slate-600/50"
             )}
           >
             {isTalking ? (

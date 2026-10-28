@@ -55,7 +55,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8 relative z-10 text-right">
       {/* Yemeni High School Exam Countdown Banner */}
-      <div className="bg-gradient-to-r from-amber-500/15 via-indigo-500/15 to-emerald-500/15 border border-amber-500/30 p-3 sm:p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 text-xs shadow-lg">
+      <div className="bg-amber-500/10 border border-amber-500/30 p-3 sm:p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30 shrink-0">
             <Calendar className="w-4 h-4" />
@@ -88,7 +88,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             <div className="flex items-center gap-2 mb-2">
               <Sparkles className="w-5 h-5 text-indigo-400" />
               <span className="text-xs font-black uppercase tracking-widest text-indigo-400">
-                Study Party Lounge • سهرات المذاكرة وغرف التركيز الجماعية
+                غرف المذاكرة والتركيز الجماعية • بيئة الاستذكار المشترك
               </span>
             </div>
             {onClose && (
@@ -103,7 +103,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             )}
           </div>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white leading-tight">
-            {initialTitle ? `سهرة مذاكرة: ${initialTitle}` : 'سهرة المذاكرة الجماعية & غرف التركيز الحية'}
+            {initialTitle ? `جلسة تركيز: ${initialTitle}` : 'غرف المذاكرة والتركيز الجماعية & مساحات الاستذكار الحية'}
           </h2>
           <p className="text-slate-400 mt-2 text-sm max-w-2xl leading-relaxed">
             انضم الآن لجلسة مذاكرة متكاملة تدعم الراديو الصوتي الخفيف، أو الفيديو المباشر، مع مؤقت البومودورو والمفكرة المشتركة ومسابقات الأقران الوزارية.
@@ -128,7 +128,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         {/* Card 1: Native Voice Room (Optimized for Yemen 2G) */}
         <div 
           onClick={() => onStartMeet('native_voice')}
-          className="group relative bg-gradient-to-b from-slate-900 via-slate-900 to-emerald-950/30 p-6 rounded-3xl border border-emerald-500/40 hover:border-emerald-400 transition-all cursor-pointer shadow-xl hover:shadow-emerald-950/50 flex flex-col justify-between space-y-4 hover:-translate-y-1"
+          className="group relative bg-slate-900 p-6 rounded-3xl border border-emerald-500/40 hover:border-emerald-400 transition-all cursor-pointer flex flex-col justify-between space-y-4 hover:-translate-y-1"
         >
           <div className="flex items-start justify-between">
             <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30 group-hover:scale-110 transition-transform">
@@ -157,7 +157,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         {/* Card 2: In-App Interactive WebRTC Video */}
         <div 
           onClick={() => onStartMeet('in_app')}
-          className="group relative bg-gradient-to-b from-slate-900 via-slate-900 to-indigo-950/30 p-6 rounded-3xl border border-indigo-500/40 hover:border-indigo-400 transition-all cursor-pointer shadow-xl hover:shadow-indigo-950/50 flex flex-col justify-between space-y-4 hover:-translate-y-1"
+          className="group relative bg-slate-900 p-6 rounded-3xl border border-indigo-500/40 hover:border-indigo-400 transition-all cursor-pointer flex flex-col justify-between space-y-4 hover:-translate-y-1"
         >
           <div className="flex items-start justify-between">
             <div className="w-12 h-12 rounded-2xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center border border-indigo-500/30 group-hover:scale-110 transition-transform">
@@ -186,7 +186,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         {/* Card 3: Google Meet Official Session */}
         <div 
           onClick={() => onStartMeet('google_meet')}
-          className="group relative bg-gradient-to-b from-slate-900 via-slate-900 to-sky-950/30 p-6 rounded-3xl border border-slate-700/70 hover:border-sky-400 transition-all cursor-pointer shadow-xl hover:shadow-sky-950/50 flex flex-col justify-between space-y-4 hover:-translate-y-1"
+          className="group relative bg-slate-900 p-6 rounded-3xl border border-slate-700/70 hover:border-sky-400 transition-all cursor-pointer flex flex-col justify-between space-y-4 hover:-translate-y-1"
         >
           <div className="flex items-start justify-between">
             <div className="w-12 h-12 rounded-2xl bg-sky-500/20 text-sky-400 flex items-center justify-center border border-sky-500/30 group-hover:scale-110 transition-transform">
@@ -461,7 +461,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           </div>
 
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between p-3 bg-gradient-to-r from-amber-500/20 to-amber-500/10 rounded-2xl border border-amber-500/30">
+            <div className="flex items-center justify-between p-3 bg-amber-500/15 rounded-2xl border border-amber-500/30">
               <div className="flex items-center gap-3">
                 <span className="font-black text-amber-400 text-base">🥇 #1</span>
                 <div className="w-8 h-8 bg-amber-400/20 rounded-xl flex items-center justify-center font-bold text-amber-300 text-xs">س</div>

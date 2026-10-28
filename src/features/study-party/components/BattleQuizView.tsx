@@ -267,7 +267,7 @@ export const BattleQuizView: React.FC<BattleQuizViewProps> = ({
       {/* ── FINAL RESULT ARENA ── */}
       {battleStatus === 'result' && (
         <div className="flex-1 flex flex-col items-center justify-center space-y-6 text-center max-w-md mx-auto">
-          <div className="w-24 h-24 rounded-3xl bg-gradient-to-tr from-amber-500 to-amber-300 text-slate-950 flex items-center justify-center shadow-2xl shadow-amber-500/30">
+          <div className="w-24 h-24 rounded-3xl bg-amber-500 text-slate-950 flex items-center justify-center shadow-2xl shadow-amber-500/30">
             <Trophy className="w-12 h-12" />
           </div>
 

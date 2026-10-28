@@ -58,7 +58,7 @@ export const StudyToolsSidebar: React.FC<StudyToolsSidebarProps> = ({
               className={cn(
                 "py-2 px-1 rounded-xl transition-all flex flex-col items-center justify-center gap-1 cursor-pointer text-center relative",
                 isActive 
-                  ? "bg-gradient-to-b from-indigo-600 to-indigo-700 text-white shadow-md shadow-indigo-950/40" 
+                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-950/40" 
                   : "text-slate-400 hover:text-white hover:bg-slate-800/40"
               )}
               title={tab.label}

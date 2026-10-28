@@ -260,7 +260,7 @@ export const PartyView: React.FC<PartyViewProps> = ({
                   href={meetUri}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-7 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs shadow-xl shadow-emerald-900/30 flex items-center gap-2"
+                  className="px-7 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center gap-2"
                 >
                   <ExternalLink className="w-4 h-4" />
                   <span>انضم الآن عبر Google Meet ↗️</span>

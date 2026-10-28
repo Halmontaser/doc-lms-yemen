@@ -249,7 +249,7 @@ export const PomodoroTimer: React.FC = () => {
             initial={{ opacity: 0, y: 15, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.9 }}
-            className="absolute top-3 inset-x-3 bg-gradient-to-r from-emerald-600 to-teal-600 text-white p-2.5 rounded-xl shadow-xl flex items-center justify-between z-20 text-xs font-bold"
+            className="absolute top-3 inset-x-3 bg-emerald-600 text-white p-2.5 rounded-xl shadow-xl flex items-center justify-between z-20 text-xs font-bold"
           >
             <div className="flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-amber-300" />

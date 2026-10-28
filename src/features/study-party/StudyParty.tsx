@@ -234,7 +234,7 @@ export const StudyParty: React.FC<StudyPartyProps> = ({
 
       {/* Guest Observe Mode Banner */}
       {isGuest && (
-        <div className="mb-6 bg-gradient-to-r from-emerald-500/15 via-teal-500/15 to-cyan-500/15 border border-emerald-500/30 rounded-2xl p-4 flex items-center justify-between gap-3 text-xs shadow-md relative z-10">
+        <div className="mb-6 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4 flex items-center justify-between gap-3 text-xs relative z-10">
           <div className="flex items-center gap-2.5">
             <span className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400 shrink-0 text-base">👁️</span>
             <div>
@@ -248,7 +248,7 @@ export const StudyParty: React.FC<StudyPartyProps> = ({
               title: 'جلسات المذاكرة والتحدي متاحة للطلاب المسجلين',
               description: 'سجّل حسابك المجاني في ثوانٍ لتأسيس غرف المذاكرة الصوتية ومنافسة زملائك في التحديات المباشرة!'
             })}
-            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs shrink-0 cursor-pointer shadow-md active:scale-95 transition-all"
+            className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shrink-0 cursor-pointer active:scale-95 transition-all"
           >
             إنشاء حساب مجاني 🚀
           </button>
