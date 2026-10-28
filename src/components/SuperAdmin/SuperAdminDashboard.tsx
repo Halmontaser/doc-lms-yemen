@@ -96,14 +96,14 @@ export const SuperAdminDashboard: React.FC = () => {
   return (
     <div className="space-y-6 max-w-7xl mx-auto p-4 sm:p-6 text-right font-sans" dir="rtl">
       {/* ── National Presidential Top Header ───────────────────────────────── */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-slate-950 via-slate-900 to-amber-950/40 border border-amber-500/30 rounded-3xl p-6 shadow-2xl">
+      <div className="relative overflow-hidden bg-slate-900 border border-amber-500/30 rounded-3xl p-6">
         {/* Glow ambient background effect */}
         <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
         <div className="absolute bottom-0 left-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none -ml-20 -mb-20" />
 
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-700 p-0.5 shadow-xl flex items-center justify-center shrink-0">
+            <div className="w-16 h-16 rounded-2xl bg-amber-600 p-0.5 flex items-center justify-center shrink-0">
               <div className="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center text-3xl">
                 🦅
               </div>

@@ -43,7 +43,7 @@ export function SimulationViewer({ simulations = [] }: { simulations?: any[] }) 
     if (awardedSimsRef.current.has(simId) || claiming) return;
     setClaiming(true);
     try {
-      const res = await subscriptionService.awardPoints(20, 'simulation', active?.title || 'معمل المحاكاة التفاعلي', active?.sim_key);
+      const res = await subscriptionService.awardPoints(20, 'simulation', active?.title || 'المعمل الافتراضي', active?.sim_key);
       if (res.success) {
         awardedSimsRef.current.add(simId);
         setPointsEarned(true);
@@ -127,10 +127,10 @@ export function SimulationViewer({ simulations = [] }: { simulations?: any[] }) 
   };
 
   if (sims.length === 0) {
-    return <EmptyState icon={Cpu} message="لا توجد محاكاة تفاعلية لهذا الدرس" color="text-slate-400" />;
+    return <EmptyState icon={FlaskConical} message="لا توجد أنشطة معمل افتراضي لهذا الدرس" color="text-cyan-400" />;
   }
   if (!url) {
-    return <EmptyState icon={Cpu} message="تعذر تحميل رابط المحاكاة" color="text-slate-400" />;
+    return <EmptyState icon={FlaskConical} message="تعذر تحميل رابط المعمل الافتراضي" color="text-cyan-400" />;
   }
 
   return (

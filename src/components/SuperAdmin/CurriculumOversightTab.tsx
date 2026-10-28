@@ -149,7 +149,7 @@ export const CurriculumOversightTab: React.FC = () => {
               </div>
               <div className="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
                 <div 
-                  className="bg-gradient-to-l from-purple-500 to-indigo-500 h-1.5 rounded-full"
+                  className="bg-indigo-500 h-1.5 rounded-full"
                   style={{ width: `${item.quizzes_coverage_percent}%` }}
                 />
               </div>

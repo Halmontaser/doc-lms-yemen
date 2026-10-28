@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MonitorPlay, Users, Loader2, Minimize2, Maximize2 } from 'lucide-react';
+import { MonitorPlay, Users, Loader2, Minimize2, Maximize2, Radio } from 'lucide-react';
 import { generateCloudflareClassroomUrl, CLOUDFLARE_PAGES_BASE } from '../../lib/utils';
 import { supabase } from '../../lib/supabase';
 import { EmptyState } from './EmptyState';
@@ -60,7 +60,7 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
   const pagesBase = customBuckets.classrooms || customBuckets.classroom || CLOUDFLARE_PAGES_BASE || 'https://courseviewer.lms-yemen.com';
   const url = generateCloudflareClassroomUrl(activeItem || id, data, pagesBase, token || undefined);
 
-  if (!url) return <EmptyState icon={Users} message="لا توجد أنشطة قاعة OpenMAIC الذكية لهذا الدرس" color="text-slate-400" />;
+  if (!url) return <EmptyState icon={Radio} message="لا توجد حصة افتراضية مسجلة لهذا الدرس" color="text-purple-400" />;
 
   const toggleFullscreen = () => {
     if (!containerRef.current) return;

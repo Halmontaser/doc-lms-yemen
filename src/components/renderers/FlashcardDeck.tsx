@@ -16,7 +16,7 @@ export function FlashcardDeck({ flashcards }: { flashcards: any[] }) {
       <motion.div
         animate={{ rotateY: flip ? 180 : 0 }}
         transition={{ duration: 0.4 }}
-        className="w-full max-w-md aspect-[3/2] rounded-3xl bg-gradient-to-br from-slate-800/90 via-slate-800 to-slate-900 border border-emerald-500/30 p-8 flex items-center justify-center text-center cursor-pointer shadow-2xl relative overflow-hidden"
+        className="w-full max-w-md aspect-[3/2] rounded-3xl bg-slate-800 border border-emerald-500/30 p-8 flex items-center justify-center text-center cursor-pointer shadow-2xl relative overflow-hidden"
         onClick={() => setFlip(!flip)}
       >
         {card.is_custom && (

@@ -155,7 +155,7 @@ export const NationalOverviewTab: React.FC<NationalOverviewTabProps> = ({ stats,
               <div className="space-y-1">
                 <div className="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
                   <div 
-                    className="bg-gradient-to-l from-amber-400 to-emerald-400 h-1.5 rounded-full transition-all duration-500"
+                    className="bg-amber-400 h-1.5 rounded-full transition-all duration-500"
                     style={{ width: `${gov.activeEngagementPercent}%` }}
                   />
                 </div>
@@ -167,7 +167,7 @@ export const NationalOverviewTab: React.FC<NationalOverviewTabProps> = ({ stats,
 
       {/* 3. DeepTutor & Virtual Labs High-Impact Indicators */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="p-5 bg-gradient-to-br from-indigo-950/40 via-slate-900 to-slate-900 border border-indigo-900/40 rounded-3xl space-y-4">
+        <div className="p-5 bg-indigo-950/40 border border-indigo-900/40 rounded-3xl space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center">
               <BrainCircuit className="w-5 h-5" />
@@ -189,7 +189,7 @@ export const NationalOverviewTab: React.FC<NationalOverviewTabProps> = ({ stats,
           </div>
         </div>
 
-        <div className="p-5 bg-gradient-to-br from-cyan-950/40 via-slate-900 to-slate-900 border border-cyan-900/40 rounded-3xl space-y-4">
+        <div className="p-5 bg-cyan-950/40 border border-cyan-900/40 rounded-3xl space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center">
               <FlaskConical className="w-5 h-5" />

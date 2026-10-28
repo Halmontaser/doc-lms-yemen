@@ -153,7 +153,7 @@ export function HtmlViewer({
       <div className="h-11 bg-slate-900/90 border-b border-slate-800 px-3 sm:px-4 flex items-center justify-between shrink-0 text-xs font-bold text-slate-300">
         <div className="flex items-center gap-2 text-cyan-400 font-bold">
           <MonitorPlay size={16} />
-          <span className="hidden sm:inline">الدرس التفاعلي HTML</span>
+          <span className="hidden sm:inline">الدرس التفاعلي</span>
         </div>
 
         <div className="flex items-center gap-1.5">

@@ -28,7 +28,7 @@ export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; cu
   };
 
   if (!url) {
-    return <EmptyState icon={BookOpen} message="لا توجد صفحات ممسوحة لهذا الدرس" color="text-slate-400" />;
+    return <EmptyState icon={BookOpen} message="لا توجد صفحات للكتاب المدرسي لهذا الدرس" color="text-slate-400" />;
   }
 
   return (
@@ -40,7 +40,7 @@ export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; cu
       <div className="absolute top-4 right-4 z-30 bg-slate-900/90 px-3 py-1.5 rounded-xl text-slate-200 font-bold text-xs border border-white/10 flex items-center gap-3 shadow-lg backdrop-blur-md">
         <div className="flex items-center gap-2">
           <BookOpen size={14} className="text-emerald-400" />
-          <span>الكتاب التفاعلي</span>
+          <span>الكتاب المدرسي</span>
         </div>
         <div className="flex items-center gap-1 border-r border-white/10 pr-2 mr-1">
           <button

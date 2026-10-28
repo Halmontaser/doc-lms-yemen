@@ -354,7 +354,7 @@ export function VideoPlayer({ videos, onInteraction }: { videos: any[], onIntera
                     )}
                     <button
                       onClick={handleSaveRating}
-                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-xs font-black shadow-md shadow-emerald-500/20 active:scale-95 transition-all"
+                      className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black active:scale-95 transition-all"
                     >
                       تأكيد وحفظ
                     </button>

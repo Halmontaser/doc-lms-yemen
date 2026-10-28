@@ -92,7 +92,7 @@ export const RewardChildModal: React.FC<RewardChildModalProps> = ({
           ) : (
             <div className="space-y-5">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-500 to-rose-600 text-white flex items-center justify-center shadow-lg shadow-amber-500/30 shrink-0">
+                <div className="w-12 h-12 rounded-2xl bg-amber-600 text-white flex items-center justify-center shrink-0">
                   <Award className="w-6 h-6" />
                 </div>
                 <div>
@@ -145,7 +145,7 @@ export const RewardChildModal: React.FC<RewardChildModalProps> = ({
               <button
                 onClick={handleSendReward}
                 disabled={loading || points > parentGems}
-                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 disabled:opacity-50 text-white font-black text-xs shadow-lg shadow-amber-500/30 transition-all flex items-center justify-center gap-2"
+                className="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-white font-black text-xs transition-all flex items-center justify-center gap-2"
               >
                 {loading ? <span className="animate-pulse">جارٍ إرسال المكافأة...</span> : (
                   <>

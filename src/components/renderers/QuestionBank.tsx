@@ -5,7 +5,8 @@ import {
   ClipboardCheck,
   Award,
   CheckCircle,
-  X
+  X,
+  CheckSquare
 } from 'lucide-react';
 import { EmptyState } from './EmptyState';
 
@@ -29,8 +30,8 @@ export function QuestionBank({
   if (!questions || !questions.length) {
     return (
       <EmptyState
-        icon={isTest ? ClipboardCheck : HelpCircle}
-        message={isTest ? "لا يوجد اختبار تقييمي لهذا الدرس حالياً" : "لا توجد أسئلة كتاب لهذا الدرس"}
+        icon={isTest ? ClipboardCheck : CheckSquare}
+        message={isTest ? "لا يوجد اختبار تقييمي لهذا الدرس حالياً" : "لا توجد حلول كتاب متاحة لهذا الدرس"}
         color={isTest ? "text-rose-400" : "text-slate-400"}
       />
     );
@@ -101,7 +102,7 @@ export function QuestionBank({
           {isTest && !submitted && (
             <button
               onClick={handleTestSubmit}
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 text-sm font-black shadow-[0_0_20px_rgba(16,185,129,0.4)] transition-all focus:ring-4 focus:ring-emerald-400/50 active:scale-95"
+              className="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-black transition-all focus:ring-4 focus:ring-emerald-400/50 active:scale-95"
             >
               تسليم الإجابات والتقييم
             </button>

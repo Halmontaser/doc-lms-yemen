@@ -97,7 +97,7 @@ export const LinkChildModal: React.FC<LinkChildModalProps> = ({
           ) : (
             <form onSubmit={handleLink} className="space-y-5">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-500 to-blue-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/30 shrink-0">
+                <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
                   <UserPlus className="w-6 h-6" />
                 </div>
                 <div>
@@ -127,7 +127,7 @@ export const LinkChildModal: React.FC<LinkChildModalProps> = ({
               <button
                 type="submit"
                 disabled={loading || !studentUsername.trim()}
-                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 disabled:opacity-50 text-white font-black text-xs shadow-lg shadow-indigo-600/25 transition-all flex items-center justify-center gap-2"
+                className="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-black text-xs transition-all flex items-center justify-center gap-2"
               >
                 {loading ? <span className="animate-pulse">جارٍ التحقق والربط...</span> : (
                   <>

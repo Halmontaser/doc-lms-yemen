@@ -93,7 +93,7 @@ export const SetChildGoalsModal: React.FC<SetChildGoalsModalProps> = ({
 
           <form onSubmit={handleSave} className="space-y-5">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30 shrink-0">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
                 <Target className="w-6 h-6" />
               </div>
               <div>
@@ -175,7 +175,7 @@ export const SetChildGoalsModal: React.FC<SetChildGoalsModalProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 text-white font-black text-xs shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-black text-xs transition-all flex items-center justify-center gap-2"
             >
               {loading ? <span className="animate-pulse">جارٍ الحفظ...</span> : (
                 <>
