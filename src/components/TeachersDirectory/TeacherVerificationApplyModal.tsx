@@ -81,7 +81,7 @@ export const TeacherVerificationApplyModal: React.FC<TeacherVerificationApplyMod
     >
       <div className="space-y-4 text-right" dir="rtl">
         {/* Banner */}
-        <div className="bg-gradient-to-r from-sky-600/10 via-indigo-600/10 to-purple-600/10 border border-sky-500/20 rounded-2xl p-4 flex items-center gap-3">
+        <div className="bg-sky-600/10 border border-sky-500/20 rounded-2xl p-4 flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-500 flex items-center justify-center shrink-0">
             <ShieldCheck className="w-6 h-6" />
           </div>

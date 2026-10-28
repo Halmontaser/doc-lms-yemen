@@ -27,6 +27,7 @@ import {
 } from '../../services/teacherService';
 import { useAuth, GUEST_USER_ID } from '../../context/AuthContext';
 import { useSubscription } from '../../hooks/useSubscription';
+import { useAppNotifications } from '../../hooks';
 
 export interface TeacherBookingModalProps {
   teacher: TeacherProfile;
@@ -59,10 +60,12 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
 }) => {
   const { user, profile: userProfile, isGuest } = useAuth();
   const { gemsBalance } = useSubscription();
+  const { notifyBookingOrderCreated } = useAppNotifications();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [offerings, setOfferings] = useState<TeacherTutoringOffering[]>([]);
   const [availability, setAvailability] = useState<TeacherAvailabilitySlot[]>([]);
+  const [bookedSlots, setBookedSlots] = useState<{ date: string; time: string }[]>([]);
   const [loadingInitial, setLoadingInitial] = useState(true);
 
   // Form selections
@@ -112,6 +115,11 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
   }), [teacher.id, teacher.specialization]);
 
   useEffect(() => {
+    if (userProfile?.full_name && !studentName) setStudentName(userProfile.full_name);
+    if (userProfile?.whatsapp && !studentPhone) setStudentPhone(userProfile.whatsapp);
+  }, [userProfile]);
+
+  useEffect(() => {
     if (initialOffering) {
       setSelectedOffering(initialOffering);
     }
@@ -121,20 +129,24 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
     let isMounted = true;
     async function loadData() {
       try {
-        const [off, avail] = await Promise.all([
+        const [off, avail, booked] = await Promise.all([
           teacherService.getTeacherOfferings(teacher.id),
-          teacherService.getTeacherAvailability(teacher.id)
+          teacherService.getTeacherAvailability(teacher.id),
+          teacherService.getTeacherBookedSlots(teacher.id)
         ]);
         if (isMounted) {
           const effectiveList = off.length > 0 ? off : [fallbackDefaultOffering];
           setOfferings(effectiveList);
           setAvailability(avail);
+          setBookedSlots(booked);
           if (!selectedOffering) {
             setSelectedOffering(effectiveList[0]);
           }
           if (avail.length > 0) {
-            setSelectedSlot(avail[0]);
-            setBookingTime(avail[0].start_time);
+            // Find first available slot that is not booked
+            const firstOpenSlot = avail.find(s => !booked.some(b => b.time === s.start_time)) || avail[0];
+            setSelectedSlot(firstOpenSlot);
+            setBookingTime(firstOpenSlot.start_time);
           }
         }
       } catch (err) {
@@ -146,8 +158,21 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
     if (isOpen) {
       loadData();
     }
-    return () => { isMounted = false; };
-  }, [teacher.id, isOpen, fallbackDefaultOffering, selectedOffering]);
+
+    const handleAvailUpdate = (e: any) => {
+      if (!e.detail?.teacherId || e.detail?.teacherId === teacher.id) {
+        teacherService.getTeacherBookedSlots(teacher.id).then(res => {
+          if (isMounted) setBookedSlots(res);
+        });
+      }
+    };
+    window.addEventListener('teacher_availability_updated', handleAvailUpdate);
+
+    return () => {
+      isMounted = false;
+      window.removeEventListener('teacher_availability_updated', handleAvailUpdate);
+    };
+  }, [teacher.id, isOpen, fallbackDefaultOffering]);
 
   // Compute pricing
   const currentPriceYer = selectedOffering ? selectedOffering.price_yer : 4000;
@@ -173,6 +198,10 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
     try {
       const order = await teacherService.createBookingOrder({
         teacher_id: teacher.id,
+        teacher_name: teacher.full_name,
+        teacher_phone: teacher.whatsapp_number,
+        teacher_avatar: teacher.avatar_url,
+        teacher_specialization: teacher.specialization,
         student_id: user?.id || 'guest-student',
         student_name: studentName.trim(),
         student_phone: studentPhone.trim(),
@@ -195,6 +224,22 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
 
       setCreatedOrder(order);
       setStep(5); // Success step
+
+      // Notify the teacher via cross-cutting notification system
+      try {
+        await notifyBookingOrderCreated(teacher.user_id || teacher.id, {
+          orderId: order.id,
+          studentName: studentName.trim(),
+          courseTitle: selectedOffering?.title || 'جلسة تدريس خصوصية',
+          scheduledDate: bookingDate,
+          scheduledTime: bookingTime,
+          studentPhone: studentPhone.trim(),
+          price: pricingType === 'yer' ? currentPriceYer : currentPricePoints
+        });
+      } catch (notifErr) {
+        console.warn('Teacher booking notification dispatch:', notifErr);
+      }
+
       if (onOrderCreated) {
         onOrderCreated(order);
       }
@@ -209,17 +254,20 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
     }
   };
 
-  const cleanTeacherPhone = (teacher.whatsapp_number || '').replace(/[^\d]/g, '');
-  const hasValidTeacherPhone = cleanTeacherPhone.length >= 7;
+  const rawTeacherDigits = (teacher.whatsapp_number || '').replace(/[^\d]/g, '');
+  let normalizedTeacherPhone = rawTeacherDigits;
+  if (normalizedTeacherPhone.startsWith('00967')) normalizedTeacherPhone = normalizedTeacherPhone.slice(2);
+  else if (normalizedTeacherPhone.startsWith('0')) normalizedTeacherPhone = `967${normalizedTeacherPhone.slice(1)}`;
+  else if (normalizedTeacherPhone && !normalizedTeacherPhone.startsWith('967')) normalizedTeacherPhone = `967${normalizedTeacherPhone}`;
+  const hasValidTeacherPhone = /^967[71]\d{7,8}$/.test(normalizedTeacherPhone);
 
   const handleWhatsAppNotify = () => {
     if (!createdOrder || !hasValidTeacherPhone) return;
-    const phone = cleanTeacherPhone.startsWith('967') ? cleanTeacherPhone : `967${cleanTeacherPhone.replace(/^0+/, '')}`;
 
     const text = encodeURIComponent(
       `السلام عليكم أستاذ ${teacher.full_name}، أنا الطالب (${createdOrder.student_name}).\nلقد قمت بحجز (${createdOrder.offering_title}) عبر المنصة الوطنية للتعليم الذكي (LMS Yemen).\nرقم الطلب: ${createdOrder.order_code}\nالتاريخ: ${createdOrder.booking_date} الساعة ${createdOrder.booking_time}\nالموضوع: ${createdOrder.topic_description || 'مراجعة المنهج وحل أسئلة الأتمتة'}\nيرجى تأكيد الموعد وإرسال رابط قاعة الجلسة التفاعلية.`
     );
-    window.open(`https://wa.me/${phone}?text=${text}`, '_blank');
+    window.open(`https://wa.me/${normalizedTeacherPhone}?text=${text}`, '_blank');
   };
 
   const handleCopyOrderCode = () => {
@@ -231,7 +279,7 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
 
   const handleCopyAllDetails = () => {
     if (!createdOrder) return;
-    const summary = `🇾🇪 حجز موعد جلسة تدريس خصوصية (منصة LMS Yemen)\nالأستاذ: ${teacher.full_name}\nكود الحجز: ${createdOrder.order_code}\nالباقة: ${createdOrder.offering_title}\nالتاريخ: ${createdOrder.booking_date} الساعة ${createdOrder.booking_time}\nالطالب: ${createdOrder.student_name} (${createdOrder.student_phone})\nطريقة الدفع: ${createdOrder.pricing_type === 'points' ? `${createdOrder.amount_points} نقطة 💎` : `${createdOrder.amount_yer.toLocaleString('ar-YE')} ر.ي`}`;
+    const summary = `🇾🇪 حجز موعد جلسة تدريس خصوصية (منصة LMS Yemen)\nالأستاذ: ${teacher.full_name}\nكود الحجز: ${createdOrder.order_code}\nالباقة: ${createdOrder.offering_title}\nالتاريخ: ${createdOrder.booking_date} الساعة ${createdOrder.booking_time}\nالطالب: ${createdOrder.student_name} (${createdOrder.student_phone})\nطريقة الدفع: ${createdOrder.pricing_type === 'points' ? `${createdOrder.amount_points} نقطة 💎` : `${(createdOrder.amount_yer ?? 0).toLocaleString('ar-YE')} ر.ي`}`;
     navigator.clipboard.writeText(summary);
     setCopiedAll(true);
     setTimeout(() => setCopiedAll(false), 3000);
@@ -333,7 +381,7 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
 
                     <div className="text-left shrink-0">
                       <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 block font-mono">
-                        {off.price_yer.toLocaleString('ar-YE')} ر.ي
+                        {(off.price_yer ?? 0).toLocaleString('ar-YE')} ر.ي
                       </span>
                       <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold block">
                         أو {off.price_points} 💎
@@ -384,18 +432,24 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {availability.map(slot => {
                     const isSelected = selectedSlot?.id === slot.id;
+                    const isBooked = bookedSlots.some(b => b.date === bookingDate && b.time === slot.start_time);
                     return (
                       <button
                         type="button"
                         key={slot.id}
+                        disabled={isBooked}
                         onClick={() => {
-                          setSelectedSlot(slot);
-                          setBookingTime(slot.start_time);
+                          if (!isBooked) {
+                            setSelectedSlot(slot);
+                            setBookingTime(slot.start_time);
+                          }
                         }}
-                        className={`p-3 rounded-xl border text-center transition-all cursor-pointer ${
-                          isSelected
-                            ? 'bg-sky-600 text-white border-sky-600 shadow-md font-bold'
-                            : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sky-400'
+                        className={`p-3 rounded-xl border text-center transition-all ${
+                          isBooked
+                            ? 'opacity-60 bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 cursor-not-allowed'
+                            : isSelected
+                            ? 'bg-sky-600 text-white border-sky-600 shadow-md font-bold cursor-pointer'
+                            : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sky-400 cursor-pointer'
                         }`}
                       >
                         <span className="text-xs font-black block">
@@ -404,6 +458,11 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
                         <span className="text-[11px] font-mono block mt-0.5" dir="ltr">
                           {slot.start_time} - {slot.end_time}
                         </span>
+                        {isBooked && (
+                          <span className="inline-block mt-1 text-[10px] font-bold text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-900/40 px-1.5 py-0.5 rounded">
+                            محجوز ❌
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -441,6 +500,13 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
               </div>
             </div>
 
+            {bookedSlots.some(b => b.date === bookingDate && b.time === bookingTime) && (
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs font-bold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />
+                <span>هذا الموعد محجوز مسبقاً لدى الأستاذ في هذا التاريخ. يرجى اختيار موعد أو يوم آخر.</span>
+              </div>
+            )}
+
             <div className="pt-3 flex items-center justify-between">
               <Button variant="secondary" size="md" onClick={() => setStep(1)}>
                 <ChevronRight className="w-4 h-4 ml-1" />
@@ -450,7 +516,7 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
                 variant="primary"
                 size="md"
                 onClick={() => setStep(3)}
-                disabled={!bookingDate || !bookingTime}
+                disabled={!bookingDate || !bookingTime || bookedSlots.some(b => b.date === bookingDate && b.time === bookingTime)}
                 className="font-bold min-h-[44px]"
               >
                 <span>المتابعة لبيانات الطالب</span>
@@ -613,7 +679,7 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-black text-slate-900 dark:text-white">تحويل نقدي / الكريمي</span>
                     <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 font-mono">
-                      {currentPriceYer.toLocaleString('ar-YE')} ر.ي
+                      {(currentPriceYer ?? 0).toLocaleString('ar-YE')} ر.ي
                     </span>
                   </div>
                   <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
@@ -737,6 +803,20 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
               >
                 {copiedAll ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
                 <span>{copiedAll ? 'تم نسخ كامل تفاصيل الحجز بنجاح!' : 'نسخ كامل تفاصيل الحجز للمشاركة'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  handleResetAndClose();
+                  if (typeof window !== 'undefined') {
+                    window.location.href = '/my-bookings';
+                  }
+                }}
+                className="w-full py-2.5 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-indigo-600/30 min-h-[44px]"
+              >
+                <Calendar className="w-4 h-4 shrink-0" />
+                <span>متابعة حالة الطلب في قائمة حجوزاتي 📅</span>
               </button>
 
               <Button

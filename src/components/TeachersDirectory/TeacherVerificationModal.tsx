@@ -59,9 +59,9 @@ export const TeacherVerificationModal: React.FC<TeacherVerificationModalProps> =
     >
       <div className="space-y-5 text-right font-sans" dir="rtl">
         {/* Official Ministry Header */}
-        <div className="bg-gradient-to-r from-emerald-600/10 via-sky-600/10 to-indigo-600/10 border border-emerald-500/20 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-3 shadow-inner">
+        <div className="bg-emerald-600/10 border border-emerald-500/20 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center shrink-0 shadow-md">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
               <ShieldCheck className="w-7 h-7" />
             </div>
             <div>
@@ -98,7 +98,7 @@ export const TeacherVerificationModal: React.FC<TeacherVerificationModalProps> =
                 className="w-14 h-14 rounded-2xl object-cover border-2 border-emerald-500/40 shadow-md"
               />
             ) : (
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-600 to-sky-600 text-white font-black text-lg flex items-center justify-center shadow-md">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-600 text-white font-black text-lg flex items-center justify-center">
                 {(teacher.full_name || 'أ')[0]}
               </div>
             )}

@@ -451,7 +451,7 @@ export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType, 
             className={cn(
               "flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-1.5 sm:py-2.5 rounded-lg sm:rounded-xl text-xs sm:text-sm font-black transition-all active:scale-95",
               activeTab === 'public'
-                ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-950/40"
+                ? "bg-emerald-600 text-white"
                 : "text-slate-400 hover:text-slate-200"
             )}
           >
@@ -470,7 +470,7 @@ export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType, 
             className={cn(
               "flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-1.5 sm:py-2.5 rounded-lg sm:rounded-xl text-xs sm:text-sm font-black transition-all active:scale-95",
               activeTab === 'private'
-                ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-950/40"
+                ? "bg-indigo-600 text-white"
                 : "text-slate-400 hover:text-slate-200"
             )}
           >
@@ -559,8 +559,8 @@ export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType, 
                       <div className={cn(
                         "w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-black shadow-md text-[10px] sm:text-xs",
                         isMine 
-                          ? "bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 font-black ring-1 ring-emerald-400/40" 
-                          : "bg-gradient-to-tr from-cyan-600 to-blue-600 text-white font-bold ring-1 ring-cyan-400/30"
+                          ? "bg-emerald-500 text-slate-950 font-black ring-1 ring-emerald-400/40" 
+                          : "bg-cyan-600 text-white font-bold ring-1 ring-cyan-400/30"
                       )}>
                         {isMine ? <User size={13} /> : <span>طالب</span>}
                       </div>
@@ -722,8 +722,8 @@ export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType, 
             className={cn(
               "w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl font-bold transition-all shadow-md flex items-center justify-center shrink-0 disabled:opacity-40 active:scale-90",
               activeTab === 'public'
-                ? "bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 shadow-emerald-500/25"
-                : "bg-gradient-to-tr from-purple-500 to-indigo-500 text-white shadow-purple-500/25"
+                ? "bg-emerald-500 text-slate-950"
+                : "bg-indigo-500 text-white"
             )}
             title="إرسال"
           >
