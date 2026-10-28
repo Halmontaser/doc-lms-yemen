@@ -158,7 +158,7 @@ export const GuestLockedFeatureTeaser: React.FC<GuestLockedFeatureTeaserProps> =
           <div className="w-full flex flex-col sm:flex-row items-center gap-3 pt-2">
             <button
               onClick={handleRegister}
-              className="w-full sm:flex-1 py-3.5 px-6 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
+              className="w-full sm:flex-1 py-3.5 px-6 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
               <span>إنشاء حساب مجاني لتفعيل الميزة 🚀</span>

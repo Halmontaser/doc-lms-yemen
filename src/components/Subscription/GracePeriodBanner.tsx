@@ -19,7 +19,7 @@ export const GracePeriodBanner: React.FC<GracePeriodBannerProps> = ({
     <motion.div
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 border border-emerald-500/30 p-5 sm:p-6 shadow-xl text-right"
+      className="relative overflow-hidden rounded-3xl bg-emerald-950 border border-emerald-500/30 p-5 sm:p-6 text-right"
       dir="rtl"
     >
       {/* Background ambient glow */}
@@ -28,7 +28,7 @@ export const GracePeriodBanner: React.FC<GracePeriodBannerProps> = ({
 
       <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 flex items-center justify-center shrink-0 shadow-lg shadow-emerald-500/20 font-black">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0 font-black">
             <Sparkles className="w-6 h-6 animate-pulse" />
           </div>
           <div>

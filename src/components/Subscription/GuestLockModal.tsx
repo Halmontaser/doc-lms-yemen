@@ -44,7 +44,7 @@ export const GuestLockModal: React.FC<GuestLockModalProps> = ({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ duration: 0.2 }}
-          className="relative w-full max-w-md bg-gradient-to-b from-slate-900 to-slate-950 border border-emerald-500/30 rounded-3xl p-6 shadow-2xl text-slate-100 overflow-hidden"
+          className="relative w-full max-w-md bg-slate-900 border border-emerald-500/30 rounded-3xl p-6 shadow-2xl text-slate-100 overflow-hidden"
         >
           {/* Subtle Background Glow */}
           <div className="absolute -top-24 -right-24 w-48 h-48 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none" />
@@ -62,7 +62,7 @@ export const GuestLockModal: React.FC<GuestLockModalProps> = ({
           {/* Header Icon */}
           <div className="flex flex-col items-center text-center">
             <div className="relative mb-4">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-500/20 to-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-amber-400 shadow-lg shadow-emerald-950/50">
+              <div className="w-16 h-16 rounded-2xl bg-amber-500/20 border border-emerald-500/40 flex items-center justify-center text-amber-400 shadow-lg shadow-emerald-950/50">
                 <Lock className="w-8 h-8 text-amber-400" />
               </div>
               <span className="absolute -bottom-1 -right-1 p-1 bg-emerald-500 text-slate-950 rounded-full shadow-md">
@@ -109,7 +109,7 @@ export const GuestLockModal: React.FC<GuestLockModalProps> = ({
             <div className="w-full space-y-2.5">
               <button
                 onClick={handleSignUp}
-                className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 active:scale-98 transition-all cursor-pointer"
+                className="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>إنشاء حساب مجاني في ثوانٍ 🚀</span>

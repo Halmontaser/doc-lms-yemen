@@ -102,7 +102,7 @@ export const LessonUnlockModal: React.FC<LessonUnlockModalProps> = ({
           ) : (
             <div className="space-y-5">
               <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-500 to-amber-700 text-white flex items-center justify-center shadow-lg shadow-amber-500/30 shrink-0">
+                <div className="w-12 h-12 rounded-2xl bg-amber-600 text-white flex items-center justify-center shrink-0">
                   <Lock className="w-6 h-6" />
                 </div>
                 <div>
@@ -146,7 +146,7 @@ export const LessonUnlockModal: React.FC<LessonUnlockModalProps> = ({
                   <button
                     onClick={handleUnlock}
                     disabled={loading}
-                    className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-black text-sm shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center gap-2"
+                    className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-black text-sm transition-all flex items-center justify-center gap-2"
                   >
                     {loading ? (
                       <span className="animate-pulse">جارٍ فتح الدرس...</span>
