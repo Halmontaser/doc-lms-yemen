@@ -334,7 +334,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                   setUnlockingFeature(null);
                   if (!res.success) setFeatureUnlockError(res.error || 'تعذر الخصم من النقاط');
                 }}
-                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 text-white font-black text-xs shadow-lg shadow-purple-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+                className="w-full py-3.5 rounded-2xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
               >
                 <Unlock className="w-4 h-4" />
                 {unlockingFeature === 'classroom' ? 'جارٍ الفتح...' : gemsBalance < 100 ? 'نقاطك غير كافية (المطلوب 100 نقطة)' : 'فتح الحصة الافتراضية بـ 100 نقطة'}
@@ -383,7 +383,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                   setUnlockingFeature(null);
                   if (!res.success) setFeatureUnlockError(res.error || 'تعذر الخصم من النقاط');
                 }}
-                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 disabled:opacity-50 text-white font-black text-xs shadow-lg shadow-rose-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+                className="w-full py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
               >
                 <Unlock className="w-4 h-4" />
                 {unlockingFeature === 'almotahib' ? 'جارٍ الفتح...' : gemsBalance < 50 ? 'نقاطك غير كافية (المطلوب 50 نقطة)' : 'فتح الاختبار بـ 50 نقطة'}
@@ -427,12 +427,12 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                 }}
                 className={`py-2 px-3 rounded-lg text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px] ${
                   userRole === 'teacher' && teacherPerspective === 'studio'
-                    ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-md shadow-amber-500/25'
+                    ? 'bg-amber-500 text-slate-950'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
                 <Shield size={15} className="shrink-0" />
-                <span>عرض كمعلم 👨‍🏫</span>
+                <span>عرض كمعلم</span>
               </button>
               <button
                 type="button"
@@ -442,7 +442,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                 }}
                 className={`py-2 px-3 rounded-lg text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px] ${
                   userRole === 'teacher' && teacherPerspective === 'student_preview'
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md shadow-emerald-500/25'
+                    ? 'bg-emerald-500 text-white'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -485,7 +485,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                   }} 
                   className={`px-2.5 py-1 rounded-lg text-xs font-black transition-all flex items-center gap-1 cursor-pointer ${
                     userRole === 'teacher' && teacherPerspective === 'studio' 
-                      ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-md' 
+                      ? 'bg-amber-500 text-slate-950' 
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -499,7 +499,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                   }} 
                   className={`px-2.5 py-1 rounded-lg text-xs font-black transition-all flex items-center gap-1 cursor-pointer ${
                     userRole === 'teacher' && teacherPerspective === 'student_preview' 
-                      ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md' 
+                      ? 'bg-emerald-500 text-white' 
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -591,7 +591,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="sticky top-2 z-[60] bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-white p-3 sm:px-5 rounded-2xl shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4 border border-emerald-400/40 backdrop-blur-xl"
+                className="sticky top-2 z-[60] bg-emerald-600 text-white p-3 sm:px-5 rounded-2xl shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4 border border-emerald-400/40 backdrop-blur-xl"
               >
                 <div className="flex items-center gap-2 self-start sm:self-center">
                   <Eye size={18} className="text-white shrink-0 animate-pulse" />
@@ -611,7 +611,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
 
             {/* Teacher Guidance / Announcement Banner for Students */}
             {teacherAnnouncement && (
-              <div className="bg-gradient-to-r from-indigo-950/90 via-slate-900 to-indigo-950/90 border border-indigo-500/40 p-4 sm:p-5 rounded-3xl shadow-xl space-y-1.5 text-right">
+              <div className="bg-indigo-950/90 border border-indigo-500/40 p-4 sm:p-5 rounded-3xl space-y-1.5 text-right">
                 <div className="flex items-center justify-between">
                   <span className="text-xs sm:text-sm font-black text-indigo-300 flex items-center gap-2">
                     <MessageSquare size={16} className="text-indigo-400" />
@@ -727,7 +727,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                     {/* Single Unified High-Signal Status Chip */}
                     <div className="relative z-10 flex justify-center mt-0.5">
                       {isTeacherRecommended || isRec ? (
-                        <span className="text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 flex items-center gap-1 shadow-sm shadow-amber-500/20">
+                        <span className="text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 flex items-center gap-1">
                           <Sparkles size={9} />
                           <span>موصى به</span>
                         </span>
