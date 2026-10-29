@@ -237,7 +237,7 @@ export const SocialHub: React.FC = () => {
           <button
             onClick={() => setGuestLockModal({
               isOpen: true,
-              title: 'عالم الأصدقاء متاح للطلاب المسجلين',
+              title: 'ملتقى الطلاب متاح للطلاب المسجلين',
               description: 'سجّل حسابك المجاني في ثوانٍ لنشر الملخصات، التعليق، التفاعل مع زملائك، وكسب نقاط التميز!'
             })}
             className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs shrink-0 cursor-pointer shadow-md active:scale-95 transition-all"
@@ -274,7 +274,7 @@ export const SocialHub: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 flex-row-reverse">
         <div>
           <h2 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-600 flex items-center gap-2 flex-row-reverse">
-            ✨ عالم الأصدقاء والمرح ✨
+            ✨ ملتقى الطلاب والمجتمع التعليمي ✨
           </h2>
           <p className="text-slate-500 dark:text-slate-400 font-bold text-sm mt-1">
             تواصل مع زملائك، تبادل المواد التعليمية والملخصات، واكسب النقاط مع أبطال اليمن! 🇾🇪

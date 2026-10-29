@@ -3,6 +3,11 @@ import { ContactItem, Conversation, ChatMessage } from './types';
 
 export const QUICK_EMOJIS = ['🔥', '👏', '💡', '🎯', '📚', '💎', '⭐', '❤️', '👍'];
 
+export const MESSAGE_REACTIONS = ['👍', '❤️', '💡', '🔥', '👏', '😂'];
+
+export const MAX_VOICE_DURATION_SECONDS = 120; // 2 minutes max to preserve bandwidth
+export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB max upload
+
 export const QUICK_REPLIES = [
   'السلام عليكم ورحمة الله وبركاته 🌿',
   'شكراً جزيلاً أستاذي، تم الفهم والتدوين ✍️',

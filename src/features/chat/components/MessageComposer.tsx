@@ -32,6 +32,11 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
 }) => {
   const [text, setText] = useState('');
   const [showQuickReplies, setShowQuickReplies] = useState(false);
+  const [stagedAttachment, setStagedAttachment] = useState<{
+    file: File;
+    dataUrl: string;
+    isImage: boolean;
+  } | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -71,8 +76,27 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
 
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!text.trim() || disabled) return;
-    onSendMessage(text.trim(), 'text');
+    if ((!text.trim() && !stagedAttachment) || disabled) return;
+
+    if (stagedAttachment) {
+      if (stagedAttachment.isImage) {
+        onSendMessage(text.trim() || stagedAttachment.file.name, 'image', {
+          image_url: stagedAttachment.dataUrl,
+          file_name: stagedAttachment.file.name,
+          file_size: stagedAttachment.file.size
+        });
+      } else {
+        onSendMessage(text.trim() || stagedAttachment.file.name, 'file', {
+          file_url: stagedAttachment.dataUrl,
+          file_name: stagedAttachment.file.name,
+          file_size: stagedAttachment.file.size
+        });
+      }
+      setStagedAttachment(null);
+    } else {
+      onSendMessage(text.trim(), 'text');
+    }
+
     setText('');
     if (onTyping) onTyping(false);
     if (textareaRef.current) {
@@ -81,6 +105,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSubmit();
@@ -211,19 +236,11 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
 
     reader.onloadend = () => {
       const dataUrl = reader.result as string;
-      if (isImage) {
-        onSendMessage(file.name, 'image', {
-          image_url: dataUrl,
-          file_name: file.name,
-          file_size: file.size
-        });
-      } else {
-        onSendMessage(file.name, 'file', {
-          file_url: dataUrl,
-          file_name: file.name,
-          file_size: file.size
-        });
-      }
+      setStagedAttachment({
+        file,
+        dataUrl,
+        isImage
+      });
     };
 
     reader.readAsDataURL(file);
@@ -271,6 +288,41 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
               <X className="w-3.5 h-3.5" />
             </button>
           )}
+        </div>
+      )}
+
+      {/* Staged Attachment Preview Tray */}
+      {stagedAttachment && (
+        <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800/90 p-2.5 rounded-2xl border border-teal-500/40 dark:border-teal-500/30 text-xs text-right animate-in fade-in slide-in-from-bottom-1" dir="rtl">
+          <div className="flex items-center gap-3 min-w-0">
+            {stagedAttachment.isImage ? (
+              <img
+                src={stagedAttachment.dataUrl}
+                alt="معاينة"
+                className="w-12 h-12 object-cover rounded-xl border border-slate-200 dark:border-slate-700 shrink-0"
+              />
+            ) : (
+              <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0 border border-teal-200 dark:border-teal-800">
+                <Paperclip className="w-5 h-5" />
+              </div>
+            )}
+            <div className="min-w-0">
+              <p className="font-bold text-slate-800 dark:text-slate-100 truncate">
+                {stagedAttachment.file.name}
+              </p>
+              <p className="text-[10px] text-slate-400 font-mono">
+                {(stagedAttachment.file.size / (1024 * 1024)).toFixed(2)} MB
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setStagedAttachment(null)}
+            className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-all cursor-pointer"
+            title="إلغاء المرفق"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
@@ -381,6 +433,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
             disabled={disabled}
             className="p-2.5 text-slate-500 hover:text-teal-600 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-2xl transition-all cursor-pointer shrink-0"
             title="إرفاق صورة أو مستند"
+            aria-label="إرفاق صورة أو مستند"
           >
             <Paperclip className="w-4 h-4" />
           </button>
@@ -395,17 +448,19 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
               onKeyDown={handleKeyDown}
               placeholder="اكتب رسالتك هنا... (Enter للإرسال)"
               disabled={disabled}
+              aria-label="نص الرسالة"
               className="w-full pl-3 pr-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none resize-none transition-all placeholder:text-slate-400 font-medium"
             />
           </div>
 
-          {/* Voice Record Mic Button (if text is empty) OR Send Button (if text present) */}
-          {text.trim() ? (
+          {/* Voice Record Mic Button (if text or attachment is present show Send) */}
+          {text.trim() || stagedAttachment ? (
             <button
               type="submit"
-              disabled={!text.trim() || disabled}
-              className="w-10 h-10 rounded-2xl flex items-center justify-center transition-all shrink-0 cursor-pointer bg-teal-600 hover:bg-teal-500 text-white active:scale-95"
+              disabled={(!text.trim() && !stagedAttachment) || disabled}
+              className="w-10 h-10 rounded-2xl flex items-center justify-center transition-all shrink-0 cursor-pointer bg-teal-600 hover:bg-teal-500 text-white active:scale-95 shadow-sm shadow-teal-600/20"
               title="إرسال"
+              aria-label="إرسال الرسالة"
             >
               <Send className="w-4 h-4 -scale-x-100" />
             </button>
@@ -416,6 +471,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
               disabled={disabled}
               className="w-10 h-10 rounded-2xl flex items-center justify-center transition-all shrink-0 cursor-pointer shadow-sm bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-600 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 border border-slate-200 dark:border-slate-700 active:scale-95"
               title="تسجيل رسالة صوتية"
+              aria-label="تسجيل رسالة صوتية"
             >
               <Mic className="w-4 h-4" />
             </button>

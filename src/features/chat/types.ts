@@ -6,9 +6,34 @@ export type ContactFilterCategory = 'all' | 'teachers' | 'friends' | 'tutoring' 
 
 export type ConversationType = 'direct' | 'group' | 'tutoring' | 'support';
 
-export type MessageType = 'text' | 'link' | 'image' | 'file' | 'system';
+export type MessageType = 'text' | 'link' | 'image' | 'file' | 'voice' | 'system';
 
 export type MessageStatus = 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
+
+export interface QuotedReply {
+  id: string;
+  sender_name?: string;
+  content: string;
+  type?: MessageType;
+}
+
+export type MessageReactionMap = Record<string, string[]>; // emoji -> array of user_ids
+
+export interface TypingPayload {
+  conversationId: string;
+  userId: string;
+  userName: string;
+  isTyping: boolean;
+}
+
+export type PresenceStatus = 'online' | 'offline' | 'away';
+
+export interface UserPresence {
+  userId: string;
+  userName?: string;
+  status: PresenceStatus;
+  lastSeen?: string; // ISO date string
+}
 
 export interface ContactItem {
   id: string; // user id
@@ -44,6 +69,7 @@ export interface ChatParticipant {
     role?: string;
     whatsapp_number?: string | null;
     is_online?: boolean;
+    last_seen?: string | null;
   };
 }
 
@@ -61,7 +87,13 @@ export interface ChatMessage {
     link_type?: 'lesson' | 'quiz' | 'course' | 'general';
     file_name?: string;
     file_size?: number;
+    file_url?: string;
+    image_url?: string;
+    voice_url?: string;
+    voice_duration?: number;
     reaction?: string;
+    reactions?: MessageReactionMap;
+    reply_to?: QuotedReply;
     reply_to_id?: string;
     [key: string]: any;
   };

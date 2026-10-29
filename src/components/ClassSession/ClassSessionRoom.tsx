@@ -8,6 +8,7 @@ import {
   Users, 
   Share2, 
   Check, 
+  CheckCircle,
   Copy, 
   Sparkles, 
   Send, 
@@ -35,6 +36,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../context/AuthContext';
 import { ClassSession, teacherService } from '../../services/teacherService';
+import { useAppNotifications } from '../../hooks';
 import { NativeVoiceRoom } from '../../features/study-party/components/NativeVoiceRoom';
 import { BattleQuizView } from '../../features/study-party/components/BattleQuizView';
 import { Message, Peer, NetworkProfile, VideoProvider, SubjectType } from '../../features/study-party/types';
@@ -239,9 +241,11 @@ export const ClassSessionRoom: React.FC = () => {
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
   const { user, profile } = useAuth();
+  const { notifySessionLive } = useAppNotifications();
 
   const [session, setSession] = useState<ClassSession | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isFinishingSession, setIsFinishingSession] = useState(false);
 
   // Live Session Modes: 'voice_room' | 'materials' | 'simulation' | 'battle'
   const [sessionMode, setSessionMode] = useState<ClassSessionMode>('voice_room');
@@ -441,6 +445,22 @@ export const ClassSessionRoom: React.FC = () => {
     setTimeout(() => setCopiedLink(false), 2500);
   };
 
+  const handleFinishSession = async () => {
+    if (!token) return;
+    if (!window.confirm('هل أنت متأكد من إنهاء جلسة التدريس الخصوصي واعتمادها كمكتملة؟ سيتم إشعار الطالب وتحديث حالة الطلب فورياً.')) return;
+    setIsFinishingSession(true);
+    try {
+      const orderId = token.startsWith('tutor-') ? token.replace('tutor-', '') : token;
+      await teacherService.updateBookingOrderStatus(orderId, 'completed');
+      navigate('/teacher-dashboard?tab=tutoring');
+    } catch (e) {
+      console.warn('Error finishing session:', e);
+      navigate('/teacher-dashboard?tab=tutoring');
+    } finally {
+      setIsFinishingSession(false);
+    }
+  };
+
   const handleShareWhatsApp = () => {
     if (!session) return;
     const msg = `🎙️ انضم الآن للحصة التفاعلية المباشرة: "${session.title}" مع الأستاذ ${session.teacher_name || ''} عبر منصة مدرستي الذكية:\n${sessionUrl}`;
@@ -597,6 +617,18 @@ export const ClassSessionRoom: React.FC = () => {
             <Gamepad2 className="w-4 h-4" />
             <span className="hidden sm:inline">تحدي الأتمتة</span>
           </button>
+
+          {isTeacherHost && (token?.startsWith('tutor-') || session?.is_private_tutoring) && (
+            <button
+              onClick={handleFinishSession}
+              disabled={isFinishingSession}
+              className="px-3 py-2 min-h-[44px] bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shadow-md shadow-emerald-600/30 border border-emerald-400/30"
+              title="إنهاء الجلسة وتعليمها كمكتملة في سجل الطلبات"
+            >
+              <CheckCircle className="w-4 h-4 text-white shrink-0" />
+              <span>{isFinishingSession ? 'جارٍ الإنهاء...' : 'إنهاء واعتماد الجلسة'}</span>
+            </button>
+          )}
 
           <button
             onClick={handleShareWhatsApp}

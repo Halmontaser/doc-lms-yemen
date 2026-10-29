@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { 
   ArrowRight, 
+  ArrowDown,
   MessageSquare, 
   Loader2, 
   Sparkles, 
@@ -14,6 +15,7 @@ import {
 import { Conversation, ChatMessage, MessageType, QuotedReply } from '../types';
 import { MessageBubble } from './MessageBubble';
 import { MessageComposer } from './MessageComposer';
+import { formatLastSeen } from '../services/chatService';
 import { cn } from '../../../lib/utils';
 import { useAuth } from '../../../context/AuthContext';
 
@@ -98,7 +100,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
   const otherProfile = conversation.other_participant?.profile;
   const targetName = conversation.title || otherProfile?.full_name || 'محادثة';
-  const isOnline = otherProfile?.is_online ?? true;
+  const isOnline = otherProfile?.is_online ?? false;
+  const lastSeenText = formatLastSeen(otherProfile?.last_seen);
   const whatsappUrl = getWhatsAppLink && otherProfile?.whatsapp_number 
     ? getWhatsAppLink(otherProfile.whatsapp_number) 
     : null;
@@ -109,9 +112,9 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   return (
     <div className="relative flex-1 flex flex-col h-full bg-slate-50/50 dark:bg-slate-950 min-h-0">
       {/* Chat Topbar */}
-      <div className="p-3 sm:p-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-xs">
-        {/* Left Slot: Actions (Back, WhatsApp, In-Chat Search) */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+      <div className="p-3 sm:p-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-xs" dir="rtl">
+        {/* Right Slot: Back Button + Contact Info + Avatar */}
+        <div className="flex items-center gap-3">
           {onBackToList && (
             <button
               onClick={onBackToList}
@@ -119,10 +122,63 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               title="العودة للمحادثات"
               aria-label="العودة للمحادثات"
             >
-              <ArrowRight className="w-5 h-5 -scale-x-100" />
+              <ArrowRight className="w-5 h-5 text-slate-600 dark:text-slate-300" />
             </button>
           )}
 
+          <div className="relative shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-teal-600 text-white font-bold text-sm flex items-center justify-center overflow-hidden">
+              {otherProfile?.avatar_url ? (
+                <img src={otherProfile.avatar_url} alt={targetName} className="w-full h-full object-cover" />
+              ) : (
+                targetName[0] || 'م'
+              )}
+            </div>
+            {/* Online Pulse Badge */}
+            <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5">
+              {isOnline && (
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              )}
+              <span
+                className={cn(
+                  "relative inline-flex rounded-full h-3.5 w-3.5 border-2 border-white dark:border-slate-900",
+                  isOnline ? "bg-emerald-500" : "bg-slate-400"
+                )}
+                title={isOnline ? "متصل الآن" : lastSeenText}
+                aria-label={isOnline ? "متصل الآن" : lastSeenText}
+              />
+            </span>
+          </div>
+
+          <div className="text-right">
+            <h4 className="font-black text-sm text-slate-900 dark:text-white leading-tight">
+              {targetName}
+            </h4>
+            <div className="flex items-center gap-2 mt-0.5">
+              {otherProfile?.role === 'teacher' && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 px-2 py-0.5 rounded-full border border-teal-200/80 dark:border-teal-800/80">
+                  <GraduationCap className="w-3 h-3 text-teal-600 dark:text-teal-400" />
+                  <span>معلم معتمد</span>
+                </span>
+              )}
+
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold">
+                <span
+                  className={cn(
+                    "w-2 h-2 rounded-full",
+                    isOnline ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
+                  )}
+                />
+                <span className={cn(isOnline ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-slate-400 dark:text-slate-500 font-medium")}>
+                  {isOnline ? 'متصل الآن' : lastSeenText}
+                </span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Left Slot: Actions (WhatsApp, In-Chat Search, Privacy Badge) */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {/* Toggle In-chat search */}
           {onSearchChange && (
             <button
@@ -162,56 +218,6 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             <span>مشفرة</span>
           </div>
         </div>
-
-        {/* Contact Info Header (Right aligned in RTL) */}
-        <div className="flex items-center gap-3 flex-row-reverse text-right">
-          <div className="relative shrink-0">
-            <div className="w-10 h-10 rounded-2xl bg-teal-600 text-white font-bold text-sm flex items-center justify-center overflow-hidden">
-              {otherProfile?.avatar_url ? (
-                <img src={otherProfile.avatar_url} alt={targetName} className="w-full h-full object-cover" />
-              ) : (
-                targetName[0] || 'م'
-              )}
-            </div>
-            {/* Online Pulse Badge */}
-            <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5">
-              {isOnline && (
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              )}
-              <span
-                className={cn(
-                  "relative inline-flex rounded-full h-3.5 w-3.5 border-2 border-white dark:border-slate-900",
-                  isOnline ? "bg-emerald-500" : "bg-slate-400"
-                )}
-                title={isOnline ? "متصل الآن" : "غير متصل"}
-              />
-            </span>
-          </div>
-
-          <div>
-            <h4 className="font-black text-sm text-slate-900 dark:text-white leading-tight">
-              {targetName}
-            </h4>
-            <div className="flex items-center gap-1.5 justify-end mt-0.5">
-              {otherProfile?.role === 'teacher' ? (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 px-2 py-0.5 rounded-full border border-teal-200/80 dark:border-teal-800/80">
-                  <GraduationCap className="w-3 h-3 text-teal-600 dark:text-teal-400" />
-                  <span>معلم معتمد</span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                  <span
-                    className={cn(
-                      "w-2 h-2 rounded-full",
-                      isOnline ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
-                    )}
-                  />
-                  <span>{isOnline ? 'نشط الآن' : 'غير متصل'}</span>
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* In-Chat Search Bar Drawer */}
@@ -224,7 +230,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="البحث في رسائل هذه المحادثة..."
-              className="w-full pr-8 pl-8 py-1.5 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-1 focus:ring-teal-500 outline-none"
+              className="w-full pr-9 pl-9 py-1.5 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-1 focus:ring-teal-500 outline-none text-right font-medium"
               autoFocus
             />
             {searchQuery && (
@@ -322,7 +328,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           className="absolute bottom-24 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-black shadow-lg active:scale-95 transition-all cursor-pointer"
           aria-label="الانتقال إلى أحدث الرسائل"
         >
-          <ArrowRight className="w-3.5 h-3.5 rotate-90" />
+          <ArrowDown className="w-3.5 h-3.5" />
           <span>أحدث الرسائل</span>
         </button>
       )}

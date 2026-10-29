@@ -11,5 +11,6 @@ export * from './components/MessageComposer';
 export * from './components/ContactCard';
 export * from './components/ContactsList';
 export * from './components/ConversationList';
+export * from './components/AddContactModal';
 
 export { ChatLayout as default } from './components/ChatLayout';

@@ -10,6 +10,7 @@ import {
   User
 } from 'lucide-react';
 import { ContactItem } from '../types';
+import { formatLastSeen } from '../services/chatService';
 import { cn } from '../../../lib/utils';
 
 interface ContactCardProps {
@@ -70,7 +71,7 @@ export const ContactCard: React.FC<ContactCardProps> = ({
 
   return (
     <div className="p-4 bg-white/95 dark:bg-slate-900/90 backdrop-blur-md rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-xl hover:border-teal-500/50 dark:hover:border-teal-500/40 transition-all duration-300 flex flex-col justify-between gap-3 text-right group">
-      <div className="flex items-start gap-3 flex-row-reverse">
+      <div className="flex items-start gap-3">
         {/* Avatar with status indicator */}
         <div className="relative shrink-0">
           <div className="w-12 h-12 rounded-2xl bg-teal-600 text-white font-black text-lg flex items-center justify-center overflow-hidden ring-2 ring-teal-500/15 dark:ring-teal-400/20">
@@ -90,14 +91,15 @@ export const ContactCard: React.FC<ContactCardProps> = ({
                 "relative inline-flex rounded-full h-3.5 w-3.5 border-2 border-white dark:border-slate-900",
                 contact.is_online ? "bg-emerald-500" : "bg-slate-400"
               )}
-              title={contact.is_online ? "متصل الآن" : "غير متصل"}
+              title={contact.is_online ? "متصل الآن" : formatLastSeen(contact.last_seen)}
+              aria-label={contact.is_online ? "متصل الآن" : formatLastSeen(contact.last_seen)}
             />
           </span>
         </div>
 
         {/* Contact info */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1.5 flex-row-reverse justify-end flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap">
             <h4 className="font-black text-sm text-slate-900 dark:text-white truncate">
               {contact.full_name || 'مستخدم'}
             </h4>
@@ -112,6 +114,19 @@ export const ContactCard: React.FC<ContactCardProps> = ({
               {contact.specialization || contact.grade}
             </p>
           )}
+
+          {/* Online status indicator */}
+          <div className="flex items-center gap-1.5 mt-1 text-[10px] font-bold">
+            <span
+              className={cn(
+                "w-2 h-2 rounded-full",
+                contact.is_online ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
+              )}
+            />
+            <span className={cn(contact.is_online ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-slate-400 dark:text-slate-500 font-medium")}>
+              {contact.is_online ? 'متصل الآن' : formatLastSeen(contact.last_seen)}
+            </span>
+          </div>
 
           {contact.bio && (
             <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-1 leading-relaxed">

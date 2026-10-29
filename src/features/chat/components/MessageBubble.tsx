@@ -90,9 +90,26 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   const handleAudioTimeUpdate = () => {
     if (!audioRef.current) return;
     const cur = audioRef.current.currentTime;
-    const dur = audioRef.current.duration || message.metadata?.voice_duration || 1;
+    const audioDur = audioRef.current.duration;
+    const dur = (Number.isFinite(audioDur) && audioDur > 0) ? audioDur : (message.metadata?.voice_duration || 1);
     setAudioCurrentTime(cur);
-    setAudioProgress((cur / dur) * 100);
+    setAudioProgress(dur > 0 ? (cur / dur) * 100 : 0);
+  };
+
+  const handleAudioSeek = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!audioRef.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    // In RTL, audio waveform progresses right-to-left
+    const clickFromRight = rect.right - e.clientX;
+    const ratio = Math.max(0, Math.min(1, clickFromRight / rect.width));
+    const audioDur = audioRef.current.duration;
+    const dur = (Number.isFinite(audioDur) && audioDur > 0) ? audioDur : (message.metadata?.voice_duration || 1);
+    const targetTime = ratio * dur;
+    if (Number.isFinite(targetTime)) {
+      audioRef.current.currentTime = targetTime;
+      setAudioCurrentTime(targetTime);
+      setAudioProgress(ratio * 100);
+    }
   };
 
   const handleAudioEnded = () => {
@@ -124,15 +141,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         <div
           className={cn(
             "flex items-end gap-1.5 max-w-[88%] sm:max-w-[75%] relative",
-            isMe ? "flex-row-reverse" : "flex-row"
+            isMe ? "flex-row" : "flex-row-reverse"
           )}
         >
-          {/* Quick action buttons on hover */}
+          {/* Quick action buttons on hover (positioned toward screen center) */}
           <div
             className={cn(
               "flex items-center gap-0.5 transition-opacity mb-1 shrink-0",
-              "opacity-100 md:opacity-0 md:group-hover/row:opacity-100",
-              isMe ? "flex-row-reverse" : "flex-row"
+              "opacity-100 md:opacity-0 md:group-hover/row:opacity-100"
             )}
           >
             {/* Reaction Trigger Button */}
@@ -142,29 +158,36 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 onClick={() => setShowReactionPicker(prev => !prev)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer"
                 title="تفاعل"
+                aria-label="تفاعل برمز تعبيري"
               >
                 <Smile className="w-3.5 h-3.5" />
               </button>
 
-              {/* Reaction Picker Popover */}
+              {/* Reaction Picker Popover with Dismiss Backdrop */}
               {showReactionPicker && (
-                <div
-                  className={cn(
-                    "absolute bottom-full mb-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-1.5 flex items-center gap-1 z-30 animate-in fade-in zoom-in-95",
-                    isMe ? "right-0" : "left-0"
-                  )}
-                >
-                  {MESSAGE_REACTIONS.map((emoji) => (
-                    <button
-                      key={emoji}
-                      type="button"
-                      onClick={() => handleReactionClick(emoji)}
-                      className="p-1 text-base hover:scale-125 transition-transform active:scale-95 cursor-pointer rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"
-                    >
-                      {emoji}
-                    </button>
-                  ))}
-                </div>
+                <>
+                  <div
+                    className="fixed inset-0 z-20 cursor-default"
+                    onClick={() => setShowReactionPicker(false)}
+                  />
+                  <div
+                    className={cn(
+                      "absolute bottom-full mb-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-1.5 flex items-center gap-1 z-30 animate-in fade-in zoom-in-95",
+                      isMe ? "left-0" : "right-0"
+                    )}
+                  >
+                    {MESSAGE_REACTIONS.map((emoji) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        onClick={() => handleReactionClick(emoji)}
+                        className="p-1 text-base hover:scale-125 transition-transform active:scale-95 cursor-pointer rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                </>
               )}
             </div>
 
@@ -175,6 +198,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 onClick={() => onReply(message)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer"
                 title="رد على الرسالة"
+                aria-label="الرد على هذه الرسالة"
               >
                 <CornerUpLeft className="w-3.5 h-3.5" />
               </button>
@@ -200,8 +224,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
             className={cn(
               "rounded-2xl px-3.5 py-2.5 shadow-xs text-xs leading-relaxed relative break-words transition-all text-right flex flex-col gap-1.5",
               isMe
-                ? "bg-teal-600 text-white rounded-bl-xs shadow-teal-600/10"
-                : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-slate-700/80 rounded-br-xs shadow-slate-200/20 dark:shadow-none"
+                ? "bg-teal-600 text-white rounded-bl-none shadow-teal-600/10"
+                : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-slate-700/80 rounded-br-none shadow-slate-200/20 dark:shadow-none"
             )}
           >
             {/* Sender name for received messages */}
@@ -253,17 +277,22 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                       : "bg-teal-600 text-white hover:bg-teal-700"
                   )}
                   title={isPlayingAudio ? "إيقاف مؤقت" : "تشغيل"}
+                  aria-label={isPlayingAudio ? "إيقاف مؤقت للملاحظة الصوتية" : "تشغيل الملاحظة الصوتية"}
                 >
                   {isPlayingAudio ? (
                     <Pause className="w-4 h-4 fill-current" />
                   ) : (
-                    <Play className="w-4 h-4 fill-current mr-0.5" />
+                    <Play className="w-4 h-4 fill-current ms-0.5" />
                   )}
                 </button>
 
-                {/* Progress bar and Waveform */}
+                {/* Progress bar and Waveform with Click-to-Seek */}
                 <div className="flex-1 flex flex-col gap-1">
-                  <div className="w-full bg-black/15 dark:bg-white/15 h-1.5 rounded-full overflow-hidden">
+                  <div
+                    onClick={handleAudioSeek}
+                    className="w-full bg-black/15 dark:bg-white/15 h-2 rounded-full overflow-hidden cursor-pointer relative py-0.5"
+                    title="انقر لتقديم أو تأخير الصوت"
+                  >
                     <div 
                       className={cn(
                         "h-full rounded-full transition-all duration-100",

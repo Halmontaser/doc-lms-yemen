@@ -25,6 +25,26 @@ export function useContacts() {
     fetchContacts();
   }, [fetchContacts]);
 
+  // Live Online Status Subscription for Contacts
+  useEffect(() => {
+    const unsubPresence = chatService.subscribeToPresence((presence) => {
+      setContacts(prev => prev.map(c => {
+        if (c.id === presence.userId) {
+          return {
+            ...c,
+            is_online: presence.status === 'online',
+            last_seen: presence.lastSeen || c.last_seen
+          };
+        }
+        return c;
+      }));
+    });
+
+    return () => {
+      unsubPresence();
+    };
+  }, []);
+
   // Live category counters for filter pills
   const categoryCounts = useMemo(() => {
     const counts: Record<ContactFilterCategory, number> = {
@@ -65,6 +85,12 @@ export function useContacts() {
     return list;
   }, [contacts, selectedCategory, searchQuery]);
 
+  const handleAddContact = async (query: string): Promise<ContactItem> => {
+    const newContact = await chatService.addNewContact(user?.id || 'me', query);
+    setContacts(prev => [newContact, ...prev.filter(c => c.id !== newContact.id)]);
+    return newContact;
+  };
+
   return {
     contacts: filteredContacts,
     allContactsCount: contacts.length,
@@ -74,6 +100,7 @@ export function useContacts() {
     setSearchQuery,
     selectedCategory,
     setSelectedCategory,
-    refreshContacts: fetchContacts
+    refreshContacts: fetchContacts,
+    handleAddContact
   };
 }

@@ -3,10 +3,10 @@ import { FeatureManifest } from '../core/types';
 export const SocialHubManifest: FeatureManifest = {
   id: 'social-hub',
   name: 'Social Hub',
-  nameAr: 'عالم الأصدقاء والمركز الاجتماعي',
+  nameAr: 'ملتقى الطلاب',
   description: 'Student social feed, study resource sharing, friend requests, and peer-to-peer points gifting',
-  descriptionAr: 'حائط مشاركات الطلاب، تبادل المذكرات والمصادر التعليمية، الصداقة وإهداء النقاط',
-  icon: 'MessageSquare',
+  descriptionAr: 'مجتمع طلابي تفاعلي، تبادل المذكرات والملخصات المنهجية، الصداقة وإهداء النقاط',
+  icon: 'MessagesSquare',
   defaultEnabled: true,
   routes: ['/social'],
   category: 'social',
