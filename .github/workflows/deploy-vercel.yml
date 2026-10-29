@@ -1,0 +1,49 @@
+name: Deploy to Vercel
+
+on:
+  push:
+    branches:
+      - enhance/mobile-ui-clean-design
+      - main
+  workflow_dispatch:
+    inputs:
+      project_name:
+        description: 'Vercel Project Name'
+        required: false
+        default: 'lms-yemen'
+
+jobs:
+  deploy:
+    name: Deploy to Vercel Production
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Inspect Vercel Account
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          echo "=== Vercel User ==="
+          vercel whoami --token=${{ secrets.VERCEL_TOKEN }}
+          echo "=== Existing Projects ==="
+          vercel project ls --token=${{ secrets.VERCEL_TOKEN }} || true
+
+      - name: Deploy Production
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          TARGET_PROJECT="${{ github.event.inputs.project_name }}"
+          if [ -z "$TARGET_PROJECT" ]; then
+            TARGET_PROJECT="lms-yemen"
+          fi
+          echo "Deploying to project: $TARGET_PROJECT"
+          vercel deploy --prod --yes --create-if-missing --project="$TARGET_PROJECT" --token=${{ secrets.VERCEL_TOKEN }}
