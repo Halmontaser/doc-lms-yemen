@@ -21,7 +21,6 @@ import {
   ShieldCheck,
   GraduationCap,
   Bell,
-  HelpCircle,
   ExternalLink,
   ChevronDown,
   ChevronUp,
@@ -89,7 +88,7 @@ const ClassCoursesTab = React.lazy(() =>
 );
 import { cn } from '../lib/utils';
 import { resolveUrl } from '../lib/r2';
-import { Card, CardHeader, CardTitle, CardContent, Badge, Button, Input, WhatsAppIcon, Skeleton, HelpTooltip } from './ui';
+import { Card, CardHeader, CardTitle, CardContent, Badge, Button, Input, WhatsAppIcon, Skeleton } from './ui';
 import { filterCoursesByStageAndSpecialization, detectStageFromGrades, type StageTier, STAGE_TIERS } from '../utils/curriculumTaxonomy';
 
 export type TeacherPortalView =
@@ -845,10 +844,7 @@ export const TeacherDashboard: React.FC = () => {
                         <Users className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="flex items-center gap-1">
-                          <p className="text-xs text-slate-700 dark:text-slate-300 font-bold">الطلاب</p>
-                          <HelpTooltip content="إجمالي الطلاب المسجلين والمتابعين لصفحتك وفصولك المعتمدة." />
-                        </div>
+                        <p className="text-xs text-slate-700 dark:text-slate-300 font-bold">الطلاب</p>
                         <div className="flex items-baseline gap-1.5 mt-0.5">
                           <h3 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white">{teacherProfile.followers_count || 38}</h3>
                           <Badge variant="emerald" size="sm">طالب</Badge>
@@ -876,10 +872,7 @@ export const TeacherDashboard: React.FC = () => {
                         <FileCheck2 className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="flex items-center gap-1">
-                          <p className="text-xs text-slate-700 dark:text-slate-300 font-bold">الاختبارات</p>
-                          <HelpTooltip content="نماذج الاختبارات والتقييمات التي أعددتها لطلابك." />
-                        </div>
+                        <p className="text-xs text-slate-700 dark:text-slate-300 font-bold">الاختبارات</p>
                         <div className="flex items-baseline gap-1.5 mt-0.5">
                           <h3 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white">{quizzes.length || 14}</h3>
                           <Badge variant="purple" size="sm">نموذج</Badge>
@@ -907,10 +900,7 @@ export const TeacherDashboard: React.FC = () => {
                         <FileEdit className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="flex items-center gap-1">
-                          <p className="text-xs text-slate-700 dark:text-slate-300 font-bold">خطط التحضير</p>
-                          <HelpTooltip content="خطط الدروس النموذجية المحضرة إلكترونياً والمطابقة للمنهج الوزاري." />
-                        </div>
+                        <p className="text-xs text-slate-700 dark:text-slate-300 font-bold">خطط التحضير</p>
                         <div className="flex items-baseline gap-1.5 mt-0.5">
                           <h3 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white">{plans.length || 8}</h3>
                           <Badge variant="ocean" size="sm">خطة</Badge>
@@ -938,10 +928,7 @@ export const TeacherDashboard: React.FC = () => {
                         <School className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="flex items-center gap-1">
-                          <p className="text-xs text-slate-700 dark:text-slate-300 font-bold">الفصول والشعب</p>
-                          <HelpTooltip content="عدد فصول المقررات والشُعب المدرسية المربوطة بحسابك." />
-                        </div>
+                        <p className="text-xs text-slate-700 dark:text-slate-300 font-bold">الفصول والشعب</p>
                         <div className="flex items-baseline gap-1.5 mt-0.5">
                           <h3 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white">{classCount}</h3>
                           <Badge variant="emerald" size="sm">شعب</Badge>
@@ -966,11 +953,7 @@ export const TeacherDashboard: React.FC = () => {
                             <span className="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-black text-[10px]">
                               {pendingOrders.length} طلب
                             </span>
-                            <HelpTooltip content="طلبات حصص خصوصية جديدة مرسلة من الطلاب بانتظار موافقتك لتثبيت الموعد." />
                           </h3>
-                          <p className="text-[11px] text-slate-600 dark:text-slate-400">
-                            طلبات مواعيد دراسية مباشرة بانتظار موافقتك وتأكيد حجزها
-                          </p>
                         </div>
                       </div>
 
@@ -1087,7 +1070,6 @@ export const TeacherDashboard: React.FC = () => {
                         <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                           <Calendar className="w-4 h-4 text-emerald-500" />
                           <span>الحصص المباشرة</span>
-                          <HelpTooltip content="جدول الحصص التفاعلية الصوتية والمرئية المجدولة مع طلابك لليوم." />
                         </h3>
                         <span className="text-xs text-slate-600 dark:text-slate-300 font-bold">{todayFormattedArabic}</span>
                       </div>
@@ -1157,7 +1139,6 @@ export const TeacherDashboard: React.FC = () => {
                         <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                           <Sparkles className="w-4 h-4 text-sky-500" />
                           <span>بنك الاختبارات</span>
-                          <HelpTooltip content="نماذج الاختبارات والتقييمات الوزارية المؤتمتة الخاصة بمادتك." />
                         </h3>
                         <button
                           type="button"
@@ -1248,14 +1229,7 @@ export const TeacherDashboard: React.FC = () => {
                     <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
                       <BookOpen className="w-5 h-5 text-sky-600 dark:text-sky-400" />
                       <span>المقررات المسندة</span>
-                      <HelpTooltip
-                        title="المقررات المعتمدة"
-                        content={`مقررات المنهج اليمني المعتمدة وفق تخصصك (${teacherProfile?.specialization || 'التدريس العام'}) والمرحلة الدراسية (${stageLabel}). يمكنك تصفح الدروس، تحضير الخطط، وإعداد الاختبارات.`}
-                      />
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      مناهج الجمهورية اليمنية المسندة لحسابك التدريسي
-                    </p>
                   </div>
                   <button
                     type="button"
@@ -1532,14 +1506,7 @@ export const TeacherDashboard: React.FC = () => {
                       <div>
                         <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
                           <User className="w-5 h-5 text-blue-500" />
-                          <span>إعدادات الحساب والبيانات الشخصية المعتمدة (My Profile)</span>
-                          <span
-                            className="inline-flex items-center justify-center cursor-help text-slate-400 dark:text-slate-500 hover:text-blue-500 dark:hover:text-blue-400"
-                            title="هذه البيانات خاصة بحساب المعلم المعتمد لدى وزارة التربية والتعليم وإدارة المدرسة، وتحدد هويتك الرسمية."
-                            aria-label="مساعدة: بيانات حساب المعلم المعتمد"
-                          >
-                            <HelpCircle className="w-4 h-4" />
-                          </span>
+                          <span>الملف الشخصي والبيانات المعتمدة</span>
                         </h3>
                       </div>
 

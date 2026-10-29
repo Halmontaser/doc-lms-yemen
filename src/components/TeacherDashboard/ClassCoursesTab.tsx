@@ -42,7 +42,7 @@ import { CourseData } from '../CourseCard';
 import { loadCsvCache, getCsvCacheSync } from '../../data/courses-cache';
 import { filterCoursesByStageAndSpecialization, StageTier } from '../../utils/curriculumTaxonomy';
 import { BatchManagementModal } from './BatchManagementModal';
-import { WhatsAppIcon, HelpTooltip } from '../ui';
+import { WhatsAppIcon } from '../ui';
 
 export type ClassroomSubView = 'classes' | 'students' | 'batches';
 
@@ -559,30 +559,8 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
               <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20">
                 المنهج اليمني
               </span>
-              <HelpTooltip
-                title="دليل الفصول والمصطلحات"
-                content={
-                  <div className="space-y-2 text-[11px] leading-relaxed">
-                    <p>
-                      <strong className="text-white">🏫 الفصول والمقررات:</strong> فصول دراسية مربوطة بالمقررات الرسمية المسندة إليك ({specialization})، تضم الطلاب والشُعب لمتابعة المنهج.
-                    </p>
-                    <p>
-                      <strong className="text-white">👥 سجل الطلاب:</strong> قائمة الطلاب المسجلين مع إحصائيات الأداء والاختبارات والتواصل السريع عبر واتساب.
-                    </p>
-                    <p>
-                      <strong className="text-white">📚 الشُعب والدفع:</strong> تنظيم شُعب المدرسة (أ، ب، ج) والمراحل لربطها تلقائياً بأي فصل مقرر بنقرة زر واحدة.
-                    </p>
-                    <p>
-                      <strong className="text-white">🎙️ الحصة التفاعلية:</strong> غرف بث صوتي واستذكار مباشر لمشاركة الشاشة مع الطلاب.
-                    </p>
-                  </div>
-                }
-              />
             </div>
           </div>
-          <p className="text-xs text-slate-600 dark:text-slate-400 max-w-xl">
-            إدارة الفصول الدراسية، متابعة سجل الطلاب، وتنظيم الشُعب وربطها بالمقررات.
-          </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap shrink-0">

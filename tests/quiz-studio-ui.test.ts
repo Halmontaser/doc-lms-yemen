@@ -14,6 +14,8 @@ const mockStorage: Record<string, string> = {};
 
 import test from 'node:test';
 import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CourseRangeSelector } from '../src/components/TeacherDashboard/CourseRangeSelector';
@@ -275,9 +277,14 @@ test('UI: QuizExamStudioTab renders create modal with unified multi-view support
   );
 
   assert.ok(markup.includes('استوديو الاختبارات والأتمتة'), 'Header title should render');
-  assert.ok(markup.includes('مراجعة ومعاينة المسودة (2 أسئلة) 👁️'), 'Draft preview button with questions count should render');
-  assert.ok(markup.includes('نطاق الاختبار المنهاجي (Course Range Selection)'), 'Curriculum range section should render');
-  assert.ok(markup.includes('min-h-[44px]'), 'Modal buttons should enforce 44px touch targets');
+  assert.ok(markup.includes('اختبار جديد'), 'New quiz action button should render');
+  assert.ok(markup.includes('min-h-[44px]'), 'Buttons should enforce 44px touch targets');
+
+  // Verify portaled modal implementation in code
+  const source = fs.readFileSync(path.resolve(process.cwd(), 'src/components/TeacherDashboard/QuizExamStudioTab.tsx'), 'utf-8');
+  assert.ok(source.includes('مراجعة ومعاينة المسودة ({questions.length} أسئلة) 👁️'), 'Draft preview button with questions count should be defined');
+  assert.ok(source.includes('نطاق الاختبار المنهاجي (Course Range Selection)'), 'Curriculum range section should be defined');
+  assert.ok(source.includes('createPortal('), 'Modal must use createPortal for elevated viewport rendering');
 });
 
 

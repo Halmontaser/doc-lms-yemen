@@ -6,7 +6,7 @@ import {
   Printer,
   Radio,
   Layers,
-  HelpCircle,
+  FileQuestion,
   Video,
   Lock,
   Eye,
@@ -750,14 +750,7 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
             <div className="shrink-0">
               <h3 className="text-sm font-black text-white flex items-center gap-2">
                 <Sliders size={18} className="text-cyan-400" />
-                <span>مركز فحص وتشغيل الأنشطة وإتاحتها للطلاب</span>
-                <span
-                  className="inline-flex items-center justify-center cursor-help text-slate-500 hover:text-cyan-400"
-                  title="يمكنك تجربة وتشغيل أي نشاط فورياً للتأكد من رندرته، والتحكم في إظهار أو إخفاء النشاط لطلابك"
-                  aria-label="مساعدة: مركز فحص وتشغيل الأنشطة"
-                >
-                  <HelpCircle size={16} />
-                </span>
+                <span>مركز فحص وتشغيل الأنشطة</span>
               </h3>
             </div>
 
@@ -924,7 +917,7 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
               title="إضافة أسئلة إلى بنك الأسئلة"
             >
               <div className="w-11 h-11 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-300">
-                <HelpCircle size={22} />
+                <FileQuestion size={22} />
               </div>
               <h4 className="text-xs font-black text-white leading-tight">بنك الأسئلة</h4>
               <span className="inline-flex items-center gap-1 text-[10px] font-black text-sky-300 bg-sky-500/10 border border-sky-500/30 px-2 py-0.5 rounded-full">
@@ -959,7 +952,6 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
               <h3 className="text-xs sm:text-sm font-black text-white flex items-center gap-2">
                 <MessageSquare size={16} className="text-indigo-400" />
                 <span>توجيهات ورسالة أستاذ المادة للطلاب</span>
-                <span className="inline-flex cursor-help" title="اكتب ملاحظاتك، توجيهاتك، أو الواجب المطلوب من الطلاب لهذا الدرس. ستظهر هذه الرسالة لطلابك ببطاقة مميزة فور فتحهم للدرس."><HelpCircle size={14} className="text-slate-500 hover:text-indigo-400" /></span>
               </h3>
               <span className="text-[10px] text-indigo-300 bg-indigo-950/80 px-2.5 py-0.5 rounded-full border border-indigo-500/30 shrink-0">
                 تظهر في أعلى شاشة الطالب
@@ -1006,7 +998,6 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
                 <div className="flex items-center justify-between border-b border-white/10 pb-2">
                   <span className="text-xs font-black text-emerald-400 flex items-center gap-1.5">
                     <Compass size={16} /> 1. الاستكشاف والتعلم
-                    <span className="inline-flex cursor-help" title="قراءة صفحات الكتاب المطبوع، التفاعل مع الدرس الرقمي HTML ومتابعة الشروحات."><HelpCircle size={13} className="text-slate-500 hover:text-emerald-300" /></span>
                   </span>
                   <div className="flex items-center gap-1 bg-slate-950 px-2 py-0.5 rounded-lg border border-white/5">
                     <input
@@ -1042,7 +1033,6 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
                 <div className="flex items-center justify-between border-b border-white/10 pb-2">
                   <span className="text-xs font-black text-amber-400 flex items-center gap-1.5">
                     <Gamepad2 size={16} /> 2. التدريب والتفاعل
-                    <span className="inline-flex cursor-help" title="ترسيخ المفاهيم عبر البطاقات التعليمية، خوض المحاكاة المعملية الرقمية والتجارب."><HelpCircle size={13} className="text-slate-500 hover:text-amber-300" /></span>
                   </span>
                   <div className="flex items-center gap-1 bg-slate-950 px-2 py-0.5 rounded-lg border border-white/5">
                     <input
@@ -1075,7 +1065,6 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
                 <div className="flex items-center justify-between border-b border-white/10 pb-2">
                   <span className="text-xs font-black text-rose-400 flex items-center gap-1.5">
                     <Rocket size={16} /> 3. التطبيق والتقويم
-                    <span className="inline-flex cursor-help" title="حل أسئلة الكتاب والتقويم التكويني، وقياس الإتقان عبر اختبار المتأهب الوزاري المؤتمت."><HelpCircle size={13} className="text-slate-500 hover:text-rose-300" /></span>
                   </span>
                   <div className="flex items-center gap-1 bg-slate-950 px-2 py-0.5 rounded-lg border border-white/5">
                     <input
@@ -1148,7 +1137,7 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
               contentSection === 'questions' ? 'bg-sky-600 text-white font-black' : 'text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
           >
-            <HelpCircle size={14} /> بنك الأسئلة ({questions.length})
+            <FileQuestion size={14} /> بنك الأسئلة ({questions.length})
           </button>
           <button
             onClick={() => setContentSection('youtube')}

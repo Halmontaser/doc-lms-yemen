@@ -24,7 +24,6 @@ import {
   Layers, 
   ExternalLink,
   ChevronDown,
-  HelpCircle
 } from 'lucide-react';
 import { 
   TeacherProfile, 
@@ -33,7 +32,7 @@ import {
   TeacherBookingOrder, 
   teacherService 
 } from '../../services/teacherService';
-import { Button, Modal, WhatsAppIcon, HelpTooltip } from '../ui';
+import { Button, Modal, WhatsAppIcon } from '../ui';
 
 export interface TeacherTutoringTabProps {
   teacherProfile: TeacherProfile;
@@ -415,19 +414,9 @@ export const TeacherTutoringTab: React.FC<TeacherTutoringTabProps> = ({ teacherP
 
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/15 border border-blue-500/30 text-cyan-300 text-xs font-bold">
-              <ShoppingBag className="w-3.5 h-3.5 text-cyan-400" />
-              <span>إدارة التدريس الخصوصي والمواعيد والمدفوعات</span>
-            </div>
             <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
-              <span>متجر الحصص الخصوصية والمواعيد التفاعلية</span>
-              <span
-                className="inline-flex items-center justify-center cursor-help text-slate-400 hover:text-cyan-300"
-                title="تحكم بطلبات الحجز الواردة من الطلاب وأولياء الأمور، إدارة أسعار الباقات بالريال والنقاط، وتحديد فترات التوفر الأسبوعية."
-                aria-label="مساعدة: إدارة الحجوزات والباقات وفترات التوفر"
-              >
-                <HelpCircle className="w-4 h-4" />
-              </span>
+              <ShoppingBag className="w-6 h-6 text-cyan-400" />
+              <span>الحصص الخصوصية والمواعيد</span>
             </h2>
           </div>
 
@@ -447,34 +436,22 @@ export const TeacherTutoringTab: React.FC<TeacherTutoringTabProps> = ({ teacherP
         {/* KPI Cards Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
           <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 text-center">
-            <span className="text-[11px] text-slate-300 font-bold flex items-center justify-center gap-1">
-              <span>إجمالي الطلبات</span>
-              <HelpTooltip content="كل طلبات الحجوزات الواردة من الطلاب." />
-            </span>
+            <span className="text-[11px] text-slate-300 font-bold block">إجمالي الطلبات</span>
             <strong className="text-xl font-black text-white font-mono mt-0.5 block">{metrics.totalOrders}</strong>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-center">
-            <span className="text-[11px] text-amber-300 font-bold flex items-center justify-center gap-1">
-              <span>بانتظار الموافقة</span>
-              <HelpTooltip content="طلبات جديدة تنتظر قبولك أو الاعتذار لتأكيد الموعد." />
-            </span>
+            <span className="text-[11px] text-amber-300 font-bold block">بانتظار الموافقة</span>
             <strong className="text-xl font-black text-amber-400 font-mono mt-0.5 block">{metrics.pendingOrders}</strong>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-center">
-            <span className="text-[11px] text-emerald-300 font-bold flex items-center justify-center gap-1">
-              <span>الحصص المؤكدة</span>
-              <HelpTooltip content="مواعيد الحصص التفاعلية التي تم اعتمادها بنجاح مع الطلاب." />
-            </span>
+            <span className="text-[11px] text-emerald-300 font-bold block">الحصص المؤكدة</span>
             <strong className="text-xl font-black text-emerald-400 font-mono mt-0.5 block">{metrics.confirmedOrders}</strong>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 text-center">
-            <span className="text-[11px] text-cyan-300 font-bold flex items-center justify-center gap-1">
-              <span>الإيرادات الكلية</span>
-              <HelpTooltip content="مجموع العوائد المالية ونقاط التميز المحققة من الحصص الخصوصية." />
-            </span>
+            <span className="text-[11px] text-cyan-300 font-bold block">الإيرادات الكلية</span>
             <div className="flex items-center justify-center gap-2 mt-0.5 font-mono font-black text-sm text-cyan-400 flex-wrap">
               <span>{metrics.totalYer.toLocaleString('ar-YE')} ر.ي</span>
               {metrics.totalPoints > 0 && <span>• {metrics.totalPoints} 💎</span>}
@@ -857,15 +834,11 @@ export const TeacherTutoringTab: React.FC<TeacherTutoringTabProps> = ({ teacherP
                       {off.title}
                     </h4>
 
-                    <details className="group">
-                      <summary className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
-                        <HelpCircle className="w-3.5 h-3.5" />
-                        <span>تفاصيل</span>
-                      </summary>
-                      <p className="mt-2 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    {off.description && (
+                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-2">
                         {off.description}
                       </p>
-                    </details>
+                    )}
 
                     {/* Features preview */}
                     {off.features && off.features.length > 0 && (

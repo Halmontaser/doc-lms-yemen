@@ -8,7 +8,6 @@ import {
   Share2, 
   CheckCircle2, 
   Clock, 
-  HelpCircle, 
   Sparkles, 
   Copy, 
   Check, 
@@ -40,7 +39,7 @@ import {
   Filter
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { WhatsAppIcon, HelpTooltip } from '../ui';
+import { WhatsAppIcon } from '../ui';
 import { TeacherQuiz, TeacherQuizQuestion, TeacherProfile, teacherService } from '../../services/teacherService';
 import { CourseData } from '../CourseCard';
 import { loadCsvCache, getCsvCacheSync } from '../../data/courses-cache';
@@ -1755,10 +1754,6 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
           <h2 className="text-lg md:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-purple-500 dark:text-purple-400" />
             <span>استوديو الاختبارات والأتمتة</span>
-            <HelpTooltip
-              title="الأتمتة الوزارية"
-              content="صمم نماذج أتمتة وزارية متوافقة مع معايير وزارة التربية والتعليم، مع ربطها المباشر بالوحدات والدروس ومعاينتها تفاعلياً قبل النشر مع إمكانية تصديرها للطباعة A4."
-            />
           </h2>
         </div>
 

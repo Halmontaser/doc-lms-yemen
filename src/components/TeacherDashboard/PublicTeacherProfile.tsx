@@ -34,7 +34,7 @@ import {
   Zap,
   Radio,
   FileCheck,
-  HelpCircle
+  ChevronDown
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { TeacherProfile, TeacherQuiz, TeacherSession, TeacherReview, teacherService } from '../../services/teacherService';
@@ -1039,13 +1039,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                     </span>
                     <h4 className="font-bold text-slate-900 dark:text-white text-sm mt-2">{quiz.title}</h4>
                     {quiz.description && (
-                      <details className="group">
-                        <summary className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
-                          <HelpCircle className="w-3.5 h-3.5" />
-                          <span>تفاصيل</span>
-                        </summary>
-                        <p className="mt-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{quiz.description}</p>
-                      </details>
+                      <p className="mt-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">{quiz.description}</p>
                     )}
                   </div>
 
@@ -1121,13 +1115,9 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                   <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">{sess.duration_minutes} دقيقة</span>
                 </div>
                 <h4 className="font-bold text-slate-900 dark:text-white text-sm">{sess.title}</h4>
-                <details className="group">
-                  <summary className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
-                    <HelpCircle className="w-3.5 h-3.5" />
-                    <span>تفاصيل</span>
-                  </summary>
-                  <p className="mt-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">{sess.description}</p>
-                </details>
+                {sess.description && (
+                  <p className="mt-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium line-clamp-2">{sess.description}</p>
+                )}
 
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                   <span className="text-xs text-slate-700 dark:text-slate-300 font-bold">{sess.participant_count} طالب مسجل</span>
@@ -1809,7 +1799,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                 <summary className="flex items-center gap-2 text-amber-400 font-bold cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
                   <Zap className="w-4 h-4" />
                   <span>أتمتة الاختبارات الوزارية</span>
-                  <HelpCircle className="w-4 h-4 ml-auto text-slate-400 shrink-0" />
+                  <ChevronDown className="w-4 h-4 ml-auto text-slate-400 shrink-0 transition-transform group-open:rotate-180" />
                 </summary>
                 <p className="text-slate-300 text-[11px] leading-relaxed">
                   تدريب مستمر على أنماط أسئلة الاختبارات الوزارية المؤتمتة، مع تحليل استراتيجيات الحل السريع وتجنب المصائد الشائعة.
@@ -1820,7 +1810,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                 <summary className="flex items-center gap-2 text-sky-400 font-bold cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
                   <Radio className="w-4 h-4" />
                   <span>حصص تفاعلية وبث مباشر</span>
-                  <HelpCircle className="w-4 h-4 ml-auto text-slate-400 shrink-0" />
+                  <ChevronDown className="w-4 h-4 ml-auto text-slate-400 shrink-0 transition-transform group-open:rotate-180" />
                 </summary>
                 <p className="text-slate-300 text-[11px] leading-relaxed">
                   شروحات مباشرة عبر قاعات البث التفاعلي وغرف الاستذكار الجماعية مع إمكانية طرح الأسئلة الفورية ومناقشة المسائل.
@@ -1831,7 +1821,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                 <summary className="flex items-center gap-2 text-emerald-400 font-bold cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
                   <Calendar className="w-4 h-4" />
                   <span>جلسات استذكار خصوصية</span>
-                  <HelpCircle className="w-4 h-4 ml-auto text-slate-400 shrink-0" />
+                  <ChevronDown className="w-4 h-4 ml-auto text-slate-400 shrink-0 transition-transform group-open:rotate-180" />
                 </summary>
                 <p className="text-slate-300 text-[11px] leading-relaxed">
                   حجز حصص فردية مباشرة مع المعلم لتقوية المفاهيم الصعبة ومراجعة المنهج والمتابعة الأكاديمية الخاصة.

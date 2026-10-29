@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 
-describe('Teacher Dashboard Clean UI & HelpTooltip Architecture Audit Suite', () => {
+describe('Teacher Dashboard Clean UI & Fluent Architecture Audit Suite', () => {
   const helpTooltipPath = path.resolve(process.cwd(), 'src/components/ui/HelpTooltip.tsx');
   const uiIndexPath = path.resolve(process.cwd(), 'src/components/ui/index.ts');
   const dashboardPath = path.resolve(process.cwd(), 'src/components/TeacherDashboard.tsx');
@@ -13,7 +13,7 @@ describe('Teacher Dashboard Clean UI & HelpTooltip Architecture Audit Suite', ()
   const tutoringPath = path.resolve(process.cwd(), 'src/components/TeacherDashboard/TeacherTutoringTab.tsx');
 
   describe('1. HelpTooltip Design System Component Audit', () => {
-    test('HelpTooltip.tsx exists and implements interactive popover with keyboard & touch support', () => {
+    test('HelpTooltip.tsx exists in design system and implements interactive popover with keyboard & touch support', () => {
       assert.ok(fs.existsSync(helpTooltipPath), 'HelpTooltip.tsx must exist');
       const content = fs.readFileSync(helpTooltipPath, 'utf-8');
 
@@ -44,30 +44,36 @@ describe('Teacher Dashboard Clean UI & HelpTooltip Architecture Audit Suite', ()
     });
   });
 
-  describe('2. Teacher Dashboard Mobile-First & Clean Labels Audit (TeacherDashboard.tsx)', () => {
-    test('Stat cards are visible on mobile and use responsive 2x2 grid with HelpTooltips', () => {
+  describe('2. Teacher Dashboard Mobile-First & Clean Fluent UI Audit (TeacherDashboard.tsx)', () => {
+    test('Stat cards are visible on mobile and use clean concise labels without popup clutter', () => {
       const content = fs.readFileSync(dashboardPath, 'utf-8');
 
       // Un-hidden on mobile: grid-cols-2 lg:grid-cols-4
       assert.ok(content.includes('grid grid-cols-2 lg:grid-cols-4'), 'Stat cards must use grid-cols-2 lg:grid-cols-4 (no hidden lg:grid)');
       assert.ok(!content.includes('hidden lg:grid grid-cols-4 gap-3.5'), 'Stat cards must NOT be hidden on mobile');
 
-      // HelpTooltip integration on stat cards
-      assert.ok(content.includes('<HelpTooltip content="إجمالي الطلاب المسجلين والمتابعين'), 'Students stat card must have HelpTooltip');
-      assert.ok(content.includes('<HelpTooltip content="نماذج الاختبارات والتقييمات'), 'Quizzes stat card must have HelpTooltip');
-      assert.ok(content.includes('<HelpTooltip content="خطط الدروس النموذجية المحضرة'), 'Plans stat card must have HelpTooltip');
-      assert.ok(content.includes('<HelpTooltip content="عدد فصول المقررات والشُعب'), 'Classes stat card must have HelpTooltip');
+      // Clean concise labels without cognitive overload
+      assert.ok(!content.includes('<HelpTooltip content="إجمالي الطلاب المسجلين'), 'Students stat card must be clean without HelpTooltip');
+      assert.ok(!content.includes('<HelpTooltip content="نماذج الاختبارات والتقييمات'), 'Quizzes stat card must be clean without HelpTooltip');
+      assert.ok(!content.includes('<HelpTooltip content="خطط الدروس النموذجية المحضرة'), 'Plans stat card must be clean without HelpTooltip');
+      assert.ok(!content.includes('<HelpTooltip content="عدد فصول المقررات والشُعب'), 'Classes stat card must be clean without HelpTooltip');
+
+      assert.ok(content.includes('font-bold">الطلاب</p>'), 'Stat card has clean label: الطلاب');
+      assert.ok(content.includes('font-bold">الاختبارات</p>'), 'Stat card has clean label: الاختبارات');
+      assert.ok(content.includes('font-bold">خطط التحضير</p>'), 'Stat card has clean label: خطط التحضير');
+      assert.ok(content.includes('font-bold">الفصول والشعب</p>'), 'Stat card has clean label: الفصول والشعب');
     });
 
-    test('Incoming orders inbox is un-hidden on mobile and uses HelpTooltip', () => {
+    test('Incoming orders inbox is clean, un-hidden on mobile, and free of redundant subtitle text', () => {
       const content = fs.readFileSync(dashboardPath, 'utf-8');
 
       assert.ok(!content.includes('hidden lg:block p-4 md:p-5 rounded-3xl bg-amber-500/10'), 'Incoming orders must NOT be hidden on mobile');
       assert.ok(content.includes('طلبات الحجز الجديدة'), 'Must use clean short title: طلبات الحجز الجديدة');
-      assert.ok(content.includes('<HelpTooltip content="طلبات حصص خصوصية جديدة'), 'Incoming orders must have HelpTooltip');
+      assert.ok(!content.includes('<HelpTooltip content="طلبات حصص خصوصية جديدة'), 'Incoming orders must be clean without HelpTooltip');
+      assert.ok(!content.includes('طلبات مواعيد دراسية مباشرة بانتظار موافقتك وتأكيد حجزها'), 'Incoming orders must NOT have redundant explanatory subtitle');
     });
 
-    test('Split panels for Sessions & Quizzes are un-hidden on mobile with HelpTooltips', () => {
+    test('Split panels for Sessions & Quizzes are clean and free of cognitive clutter', () => {
       const content = fs.readFileSync(dashboardPath, 'utf-8');
 
       assert.ok(content.includes('grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5'), 'Split panels must use grid-cols-1 lg:grid-cols-2 (no hidden lg:grid)');
@@ -76,7 +82,8 @@ describe('Teacher Dashboard Clean UI & HelpTooltip Architecture Audit Suite', ()
       // Short clean headers
       assert.ok(content.includes('الحصص المباشرة'), 'Must have short title: الحصص المباشرة');
       assert.ok(content.includes('بنك الاختبارات'), 'Must have short title: بنك الاختبارات');
-      assert.ok(content.includes('<HelpTooltip content="جدول الحصص التفاعلية الصوتية والمرئية'), 'Sessions card must have HelpTooltip');
+      assert.ok(!content.includes('<HelpTooltip content="جدول الحصص التفاعلية الصوتية والمرئية'), 'Sessions card must NOT have HelpTooltip');
+      assert.ok(!content.includes('<HelpTooltip content="نماذج الاختبارات والتقييمات الوزارية'), 'Quizzes card must NOT have HelpTooltip');
     });
 
     test('Cockpit hero action strip shows clear short labels on all devices with responsive grid', () => {
@@ -118,13 +125,14 @@ describe('Teacher Dashboard Clean UI & HelpTooltip Architecture Audit Suite', ()
     });
   });
 
-  describe('3. Unified Classroom Hub Audit (ClassCoursesTab.tsx)', () => {
-    test('ClassCoursesTab has HelpTooltip for glossary instead of bulky banner and uses short title', () => {
+  describe('3. Unified Classroom Hub Clean UI Audit (ClassCoursesTab.tsx)', () => {
+    test('ClassCoursesTab is clean without bulky glossary popover or explanatory paragraph', () => {
       const content = fs.readFileSync(classCoursesPath, 'utf-8');
 
       assert.ok(content.includes('الفصول والمقررات'), 'Must have short title: الفصول والمقررات');
-      assert.ok(content.includes('title="دليل الفصول والمصطلحات"'), 'Must have HelpTooltip for terminology glossary');
-      assert.ok(!content.includes('دليل مصطلحات منصة LMS اليمن:'), 'Must NOT have bulky 4-line disambiguation box in DOM');
+      assert.ok(!content.includes('title="دليل الفصول والمصطلحات"'), 'Must NOT have bulky glossary popover');
+      assert.ok(!content.includes('دليل مصطلحات منصة LMS اليمن:'), 'Must NOT have bulky disambiguation box in DOM');
+      assert.ok(!content.includes('إدارة الفصول الدراسية، متابعة سجل الطلاب، وتنظيم الشُعب وربطها بالمقررات'), 'Must NOT have redundant explanatory paragraph');
     });
 
     test('ClassCoursesTab provides 3-way sub-view switcher for classes, students, and batches', () => {
@@ -171,28 +179,27 @@ describe('Teacher Dashboard Clean UI & HelpTooltip Architecture Audit Suite', ()
     });
   });
 
-  describe('4. Subpages HelpTooltip & Clean Labels Audit', () => {
-    test('LessonPlannerTab uses HelpTooltip for MoE ministerial standards', () => {
+  describe('4. Subpages Clean Fluent UI Audit (No Cognitive Overload)', () => {
+    test('LessonPlannerTab is clean and uncluttered without HelpTooltip popups', () => {
       const content = fs.readFileSync(lessonPlannerPath, 'utf-8');
 
-      assert.ok(content.includes('<HelpTooltip'), 'LessonPlannerTab must use HelpTooltip');
-      assert.ok(content.includes('title="معايير التحضير الوزاري"'), 'Must explain ministerial prep standards');
+      assert.ok(!content.includes('<HelpTooltip'), 'LessonPlannerTab must NOT use HelpTooltip');
       assert.ok(content.includes('دفتر التحضير الإلكتروني'), 'Must use clean title: دفتر التحضير الإلكتروني');
     });
 
-    test('QuizExamStudioTab uses HelpTooltip for official exam automation', () => {
+    test('QuizExamStudioTab is clean and uncluttered without HelpTooltip popups', () => {
       const content = fs.readFileSync(quizStudioPath, 'utf-8');
 
-      assert.ok(content.includes('<HelpTooltip'), 'QuizExamStudioTab must use HelpTooltip');
-      assert.ok(content.includes('title="الأتمتة الوزارية"'), 'Must explain ministerial exam automation');
+      assert.ok(!content.includes('<HelpTooltip'), 'QuizExamStudioTab must NOT use HelpTooltip');
       assert.ok(content.includes('استوديو الاختبارات والأتمتة'), 'Must use clean title: استوديو الاختبارات والأتمتة');
     });
 
-    test('TeacherTutoringTab uses HelpTooltip and clean short labels across KPIs and tabs', () => {
+    test('TeacherTutoringTab has clean KPIs without popups and clean tab labels', () => {
       const content = fs.readFileSync(tutoringPath, 'utf-8');
 
-      assert.ok(content.includes('<HelpTooltip content="كل طلبات الحجوزات الواردة من الطلاب." />'), 'Tutoring orders KPI must have HelpTooltip');
-      assert.ok(content.includes('<HelpTooltip content="مجموع العوائد المالية ونقاط التميز'), 'Revenue KPI must have HelpTooltip');
+      assert.ok(!content.includes('<HelpTooltip content="كل طلبات الحجوزات الواردة من الطلاب." />'), 'Tutoring orders KPI must NOT have HelpTooltip');
+      assert.ok(!content.includes('<HelpTooltip content="مجموع العوائد المالية ونقاط التميز'), 'Revenue KPI must NOT have HelpTooltip');
+      assert.ok(content.includes('<span>الحصص الخصوصية والمواعيد</span>'), 'Header must use clean title: الحصص الخصوصية والمواعيد');
       assert.ok(content.includes('<span>طلبات الحجز</span>'), 'Must use short tab label: طلبات الحجز');
       assert.ok(content.includes('<span>باقات التدريس</span>'), 'Must use short tab label: باقات التدريس');
       assert.ok(content.includes('<span>أوقات التوفر</span>'), 'Must use short tab label: أوقات التوفر');

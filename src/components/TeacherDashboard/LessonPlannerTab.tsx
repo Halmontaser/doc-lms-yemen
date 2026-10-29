@@ -17,7 +17,6 @@ import {
   Download,
   Share2,
   GraduationCap,
-  HelpCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../context/AuthContext';
@@ -30,7 +29,6 @@ import { fetchCourseStructure, CourseStructureData, UnitStructureSummary, Lesson
 import { CurriculumCoursePicker } from './CurriculumCoursePicker';
 import { SearchableDropdown, DropdownOption } from '../common/SearchableDropdown';
 import { filterCoursesByStageAndSpecialization, detectStageFromGrades } from '../../utils/curriculumTaxonomy';
-import { HelpTooltip } from '../ui';
 
 interface LessonPlannerTabProps {
   teacherId: string;
@@ -572,10 +570,6 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
           <h2 className="text-lg md:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
             <FileText className="w-5 h-5 text-blue-500 dark:text-blue-400" />
             <span>دفتر التحضير الإلكتروني</span>
-            <HelpTooltip
-              title="معايير التحضير الوزاري"
-              content="صمم خطط دروس نموذجية متوافقة مع معايير وزارة التربية والتعليم، مع أهداف سلوكية، استراتيجيات تدريس، تقويم مرحلي، وإمكانية الطباعة المباشرة A4."
-            />
           </h2>
         </div>
 
