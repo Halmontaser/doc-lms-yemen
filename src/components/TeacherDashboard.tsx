@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useAppContext } from '../context/AppContext';
 import {
-  LayoutDashboard,
   ShoppingBag,
   BookOpen,
   FileCheck2,
@@ -609,52 +608,6 @@ export const TeacherDashboard: React.FC = () => {
 
   return (
     <div className="space-y-6 w-full text-right font-sans" dir="rtl">
-      {/* ── STICKY IN-PAGE 7-TAB CANONICAL SUB-NAVIGATION BAR ── */}
-      <div className="sticky top-0 z-30 -mx-1 px-1 py-2 bg-slate-100/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-850">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" role="tablist" aria-label="أقسام بوابة المعلم">
-          {[
-            { id: 'dashboard' as TeacherPortalView, label: 'لوحة المعلم', icon: LayoutDashboard },
-            { id: 'courses' as TeacherPortalView, label: 'المقررات', icon: BookOpen, count: courses.length },
-            { id: 'preparation' as TeacherPortalView, label: 'التحضير', icon: FileEdit, count: plans.length },
-            { id: 'exams' as TeacherPortalView, label: 'الاختبارات', icon: FileCheck2, count: quizzes.length },
-            { id: 'classes' as TeacherPortalView, label: 'الفصول والطلاب', icon: School, count: classCount },
-            { id: 'tutoring' as TeacherPortalView, label: 'التدريس الخصوصي', icon: ShoppingBag, badge: pendingOrders.length > 0 ? pendingOrders.length : undefined },
-            { id: 'profile' as TeacherPortalView, label: 'الملف المهني', icon: User }
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const isSelected = activeView === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => handleSwitchView(tab.id)}
-                className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                  isSelected
-                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25 font-black'
-                    : 'bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-              >
-                <Icon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-white' : 'text-slate-500 dark:text-slate-400'}`} />
-                <span>{tab.label}</span>
-                {tab.count !== undefined && tab.count > 0 && (
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                    isSelected ? 'bg-blue-800 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                  }`}>
-                    {tab.count}
-                  </span>
-                )}
-                {tab.badge !== undefined && (
-                  <span className="text-[10px] px-1.5 py-0.2 rounded-full font-black bg-rose-600 text-white animate-pulse">
-                    {tab.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
 
       {/* Main View Canvas */}
       <div className="space-y-6">

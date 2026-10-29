@@ -421,6 +421,98 @@ export interface CreateBookingOrderPayload {
 const STORAGE_PREFIX = 'lms_teacher_';
 const memoryStore = new Map<string, string>();
 const realtimeBookingListeners = new Set<(event: BookingRealtimeEvent) => void>();
+let sharedSupaBookingChannel: any = null;
+let sharedBookingBc: BroadcastChannel | null = null;
+let sharedCustomEventListener: ((e: any) => void) | null = null;
+
+function ensureSharedBookingSubscription() {
+  if (!sharedSupaBookingChannel) {
+    try {
+      const channelId = 'lms_booking_realtime';
+      sharedSupaBookingChannel = supabase.channel(channelId);
+      sharedSupaBookingChannel
+        .on('broadcast', { event: 'booking_event' }, (payload: any) => {
+          if (payload?.payload) {
+            realtimeBookingListeners.forEach(fn => {
+              try { fn(payload.payload); } catch (e) { console.warn(e); }
+            });
+          }
+        })
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'teacher_booking_orders'
+          },
+          (payload: any) => {
+            if (payload?.new) {
+              const order = payload.new as TeacherBookingOrder;
+              let event: BookingRealtimeEvent | null = null;
+              if (payload.eventType === 'INSERT') {
+                event = { type: 'booking_created', order, timestamp: new Date().toISOString() };
+              } else if (payload.eventType === 'UPDATE') {
+                event = { type: 'booking_status_updated', order, timestamp: new Date().toISOString() };
+              }
+              if (event) {
+                realtimeBookingListeners.forEach(fn => {
+                  try { fn(event!); } catch (e) { console.warn(e); }
+                });
+              }
+            }
+          }
+        )
+        .subscribe();
+    } catch (e) {
+      console.warn('Realtime subscribe error:', e);
+    }
+  }
+
+  if (!sharedBookingBc && typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+    try {
+      sharedBookingBc = new BroadcastChannel('lms_booking_channel');
+      sharedBookingBc.onmessage = (msgEvent) => {
+        if (msgEvent.data) {
+          realtimeBookingListeners.forEach(fn => {
+            try { fn(msgEvent.data); } catch (e) { console.warn(e); }
+          });
+        }
+      };
+    } catch {}
+  }
+
+  if (!sharedCustomEventListener && typeof window !== 'undefined') {
+    sharedCustomEventListener = (e: any) => {
+      if (e?.detail) {
+        realtimeBookingListeners.forEach(fn => {
+          try { fn(e.detail); } catch (err) { console.warn(err); }
+        });
+      }
+    };
+    window.addEventListener('lms_booking_event', sharedCustomEventListener);
+  }
+}
+
+function cleanupSharedBookingSubscriptionIfEmpty() {
+  if (realtimeBookingListeners.size === 0) {
+    if (sharedSupaBookingChannel) {
+      try {
+        supabase.removeChannel(sharedSupaBookingChannel);
+      } catch {}
+      sharedSupaBookingChannel = null;
+    }
+    if (sharedBookingBc) {
+      try {
+        sharedBookingBc.close();
+      } catch {}
+      sharedBookingBc = null;
+    }
+    if (sharedCustomEventListener && typeof window !== 'undefined') {
+      window.removeEventListener('lms_booking_event', sharedCustomEventListener);
+      sharedCustomEventListener = null;
+    }
+  }
+}
 
 function getLocal<T>(key: string, defaultVal: T): T {
   try {
@@ -4189,80 +4281,14 @@ export const teacherService = {
       }
     };
 
-    // Register immediate in-process listener
+    // Register in-process listener and ensure shared channel connectivity
     realtimeBookingListeners.add(handleEvent);
-
-    // 1. Supabase Realtime Broadcast + Postgres changes subscription on unified channel
-    let supaChannel: any = null;
-    try {
-      const channelId = 'lms_booking_realtime';
-      supaChannel = supabase.channel(channelId);
-      supaChannel
-        .on('broadcast', { event: 'booking_event' }, (payload: any) => {
-          if (payload?.payload) {
-            handleEvent(payload.payload);
-          }
-        })
-        .on(
-          'postgres_changes',
-          {
-            event: '*',
-            schema: 'public',
-            table: 'teacher_booking_orders'
-          },
-          (payload: any) => {
-            if (payload?.new) {
-              const order = payload.new as TeacherBookingOrder;
-              if (payload.eventType === 'INSERT') {
-                handleEvent({ type: 'booking_created', order, timestamp: new Date().toISOString() });
-              } else if (payload.eventType === 'UPDATE') {
-                handleEvent({ type: 'booking_status_updated', order, timestamp: new Date().toISOString() });
-              }
-            }
-          }
-        )
-        .subscribe();
-    } catch (e) {
-      console.warn('Realtime subscribe error:', e);
-    }
-
-    // 2. Browser BroadcastChannel
-    let bc: BroadcastChannel | null = null;
-    try {
-      if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
-        bc = new BroadcastChannel('lms_booking_channel');
-        bc.onmessage = (msgEvent) => {
-          handleEvent(msgEvent.data);
-        };
-      }
-    } catch {}
-
-    // 3. Window Custom Event listener
-    const customEventListener = (e: any) => {
-      if (e?.detail) {
-        handleEvent(e.detail);
-      }
-    };
-    if (typeof window !== 'undefined') {
-      window.addEventListener('lms_booking_event', customEventListener);
-    }
+    ensureSharedBookingSubscription();
 
     // Return cleanup function to prevent memory leaks
     return () => {
       realtimeBookingListeners.delete(handleEvent);
-      if (supaChannel) {
-        try {
-          supabase.removeChannel(supaChannel);
-        } catch {}
-      }
-      if (bc) {
-        try {
-          bc.close();
-        } catch {}
-      }
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('lms_booking_event', customEventListener);
-      }
+      cleanupSharedBookingSubscriptionIfEmpty();
     };
   },
 

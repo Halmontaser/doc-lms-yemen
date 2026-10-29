@@ -99,12 +99,23 @@ describe('Teacher Dashboard Clean UI & Fluent Architecture Audit Suite', () => {
       assert.ok(content.includes('<span>الملف العام</span>'), 'Must display short label: الملف العام on all screens');
     });
 
-    test('Sticky in-page 7-tab canonical sub-navigation bar is present with >=44px touch targets', () => {
+    test('Horizontal tab bar is removed in favor of clean vertical sidebar navigation', () => {
       const content = fs.readFileSync(dashboardPath, 'utf-8');
+      const dashboardPagePath = path.resolve(process.cwd(), 'src/pages/Dashboard.tsx');
+      const dashboardPageContent = fs.readFileSync(dashboardPagePath, 'utf-8');
 
-      assert.ok(content.includes('STICKY IN-PAGE 7-TAB CANONICAL SUB-NAVIGATION BAR'), 'Must include sticky in-page 7-tab bar');
-      assert.ok(content.includes("role=\"tablist\" aria-label=\"أقسام بوابة المعلم\""), 'Must have accessible tablist role');
-      assert.ok(content.includes('min-h-[44px]'), 'Navigation tabs must maintain minimum 44px touch target');
+      // Horizontal tab bar removed
+      assert.ok(!content.includes('STICKY IN-PAGE 7-TAB CANONICAL SUB-NAVIGATION BAR'), 'Must remove horizontal in-page tab bar');
+      assert.ok(!content.includes('role="tablist" aria-label="أقسام بوابة المعلم"'), 'Horizontal tablist must be removed');
+
+      // Vertical sidebar navigation in Dashboard.tsx
+      assert.ok(dashboardPageContent.includes("navigate('/teacher-dashboard?tab=overview')"), 'Vertical sidebar must route to overview');
+      assert.ok(dashboardPageContent.includes("navigate('/teacher-dashboard?tab=courses')"), 'Vertical sidebar must route to courses');
+      assert.ok(dashboardPageContent.includes("navigate('/teacher-dashboard?tab=classes')"), 'Vertical sidebar must route to classes');
+      assert.ok(dashboardPageContent.includes("navigate('/teacher-dashboard?tab=tutoring')"), 'Vertical sidebar must route to tutoring');
+      assert.ok(dashboardPageContent.includes("navigate('/teacher-dashboard?tab=quiz-studio')"), 'Vertical sidebar must route to quiz-studio');
+      assert.ok(dashboardPageContent.includes("navigate('/teacher-dashboard?tab=lesson-planner')"), 'Vertical sidebar must route to lesson-planner');
+      assert.ok(dashboardPageContent.includes("navigate('/teacher-dashboard?tab=public-profile')"), 'Vertical sidebar must route to public-profile');
     });
 
     test('ClassCoursesTab is mounted under classes view and routes students seamlessly', () => {
@@ -117,8 +128,7 @@ describe('Teacher Dashboard Clean UI & Fluent Architecture Audit Suite', () => {
     test('TeacherDashboard uses dynamic class count and wired smart simulation action', () => {
       const content = fs.readFileSync(dashboardPath, 'utf-8');
 
-      assert.ok(content.includes('count: classCount'), 'Classes tab must use dynamic classCount');
-      assert.ok(!content.includes('count: 3'), 'Classes tab must NOT hardcode count: 3');
+      assert.ok(content.includes('classCount'), 'Teacher dashboard must track dynamic classCount');
       assert.ok(content.includes('{classCount}</h3>'), 'Classes metric card must render dynamic classCount');
       assert.ok(content.includes("setNewSessionType('openmaic_interactive')"), 'Smart simulation button must preselect openmaic_interactive');
       assert.ok(content.includes('setIsSessionModalOpen(true)'), 'Smart simulation button must open session modal');
