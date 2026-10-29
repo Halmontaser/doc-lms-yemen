@@ -215,4 +215,39 @@ describe('Teacher Dashboard Clean UI & Fluent Architecture Audit Suite', () => {
       assert.ok(content.includes('<span>أوقات التوفر</span>'), 'Must use short tab label: أوقات التوفر');
     });
   });
+
+  describe('5. Mobile Bottom Navigation Bar Audit (Dashboard.tsx)', () => {
+    const dashboardPagePath = path.resolve(process.cwd(), 'src/pages/Dashboard.tsx');
+
+    test('Teacher role has dedicated 5-tab mobile bottom bar (Home, Courses, Classes, Exams, Bookings)', () => {
+      const content = fs.readFileSync(dashboardPagePath, 'utf-8');
+
+      // Verify dedicated 5 tabs for teacher
+      assert.ok(content.includes("activeRole === 'teacher' ? ("), 'Must provide dedicated fragment for teacher role');
+      assert.ok(content.includes('label="الرئيسية"'), 'Teacher bottom nav must include الرئيسية (Home)');
+      assert.ok(content.includes('label="المقررات"'), 'Teacher bottom nav must include المقررات (Courses)');
+      assert.ok(content.includes('label="الفصول"'), 'Teacher bottom nav must include الفصول (Classes)');
+      assert.ok(content.includes('label="الاختبارات"'), 'Teacher bottom nav must include الاختبارات (Exams)');
+      assert.ok(content.includes('label="الحجوزات"'), 'Teacher bottom nav must include الحجوزات (Tutoring Bookings)');
+
+      // Verify route navigations
+      assert.ok(content.includes("navigate('/teacher-dashboard?tab=overview')"), 'Home tab routes to overview');
+      assert.ok(content.includes("navigate('/teacher-dashboard?tab=courses')"), 'Courses tab routes to courses');
+      assert.ok(content.includes("navigate('/teacher-dashboard?tab=classes')"), 'Classes tab routes to classes');
+      assert.ok(content.includes("navigate('/teacher-dashboard?tab=quiz-studio')"), 'Exams tab routes to quiz-studio');
+      assert.ok(content.includes("navigate('/teacher-dashboard?tab=tutoring')"), 'Bookings tab routes to tutoring');
+    });
+
+    test('Mobile bottom bar is theme-aware (light/dark) and enforces touch target >=50px', () => {
+      const content = fs.readFileSync(dashboardPagePath, 'utf-8');
+
+      // Light and dark background and borders
+      assert.ok(content.includes('bg-white/95 dark:bg-slate-950/95'), 'Must be theme-aware with white light mode and dark slate mode');
+      assert.ok(content.includes('border-slate-200/90 dark:border-slate-800'), 'Must use subtle border-slate-200 in light and border-slate-800 in dark');
+
+      // Touch target >= 50px
+      assert.ok(content.includes('min-h-[50px]'), 'BottomNavItem buttons must have min-h-[50px] touch target for ergonomics');
+      assert.ok(content.includes('badge !== undefined'), 'BottomNavItem must support badge rendering');
+    });
+  });
 });

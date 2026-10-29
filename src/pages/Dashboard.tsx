@@ -1354,8 +1354,8 @@ export const Dashboard: React.FC = () => {
 
       {/* Mobile Bottom Navigation */}
       {!isLearningMode && (
-        <div className="md:hidden fixed bottom-0 inset-x-0 bg-slate-950/95 backdrop-blur-lg border-t border-slate-900 pb-safe z-50 shadow-[0_-10px_40px_rgba(0,0,0,0.35)]">
-          <div className="flex items-center justify-around p-2">
+        <div className="md:hidden fixed bottom-0 inset-x-0 bg-white/95 dark:bg-slate-950/95 backdrop-blur-lg border-t border-slate-200/90 dark:border-slate-800 pb-safe z-50 shadow-[0_-10px_40px_rgba(0,0,0,0.08)] dark:shadow-[0_-10px_40px_rgba(0,0,0,0.4)]">
+          <div className="flex items-center justify-around px-1.5 py-1.5">
             {activeRole === 'school_admin' ? (
               <>
                 <BottomNavItem 
@@ -1389,115 +1389,149 @@ export const Dashboard: React.FC = () => {
                   onClick={() => navigate('/school-admin?tab=settings')}
                 />
               </>
+            ) : activeRole === 'teacher' ? (
+              <>
+                <BottomNavItem 
+                  icon={ClipboardCheck} 
+                  label="الرئيسية" 
+                  active={activeTab === 'teacher-dashboard' && (!location.search || location.search.includes('tab=overview') || location.search.includes('tab=dashboard'))} 
+                  onClick={() => navigate('/teacher-dashboard?tab=overview')}
+                />
+                <BottomNavItem 
+                  icon={BookOpen} 
+                  label="المقررات" 
+                  active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=courses') || location.search.includes('tab=curriculum'))} 
+                  onClick={() => navigate('/teacher-dashboard?tab=courses')}
+                />
+                <BottomNavItem 
+                  icon={School} 
+                  label="الفصول" 
+                  active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=classes') || location.search.includes('tab=students') || location.search.includes('tab=batches'))} 
+                  onClick={() => navigate('/teacher-dashboard?tab=classes')}
+                />
+                <BottomNavItem 
+                  icon={Sparkles} 
+                  label="الاختبارات" 
+                  active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=quiz-studio') || location.search.includes('tab=exams'))} 
+                  onClick={() => navigate('/teacher-dashboard?tab=quiz-studio')}
+                />
+                <BottomNavItem 
+                  icon={ShoppingBag} 
+                  label="الحجوزات" 
+                  active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=tutoring') || location.search.includes('tab=bookings') || location.search.includes('tab=store'))} 
+                  onClick={() => navigate('/teacher-dashboard?tab=tutoring')}
+                />
+              </>
             ) : activeRole === 'parent' ? (
-              <BottomNavItem 
-                icon={LayoutDashboard} 
-                label="لوحة الأبناء" 
-                active={activeTab === 'dashboard'} 
-                onClick={() => handleTabChange('dashboard')}
-              />
-            ) : activeRole === 'student' ? (
-              <BottomNavItem 
-                icon={LayoutDashboard} 
-                label="لوحة التحكم" 
-                active={activeTab === 'courses-v2'} 
-                onClick={() => handleTabChange('courses-v2')}
-              />
-            ) : activeRole === 'teacher' ? (
-              <BottomNavItem 
-                icon={ClipboardCheck} 
-                label="لوحة المعلم" 
-                active={activeTab === 'teacher-dashboard' && (!location.search || location.search.includes('tab=overview'))} 
-                onClick={() => navigate('/teacher-dashboard?tab=overview')}
-              />
-            ) : (
-              <BottomNavItem 
-                icon={LayoutDashboard} 
-                label="الإحصائيات" 
-                active={activeTab === 'dashboard'} 
-                onClick={() => handleTabChange('dashboard')}
-              />
-            )}
-            {activeRole === 'teacher' ? (
-              <BottomNavItem 
-                icon={BookOpen} 
-                label="المقررات" 
-                active={activeTab === 'teacher-dashboard' && location.search.includes('tab=courses')} 
-                onClick={() => navigate('/teacher-dashboard?tab=courses')}
-              />
-            ) : (
-              <BottomNavItem 
-                icon={Zap} 
-                label="المعلم الذكي" 
-                active={activeTab === 'deeptutor'} 
-                onClick={() => {
-                  if (isGuest) {
-                    setGuestLockModal({
-                      isOpen: true,
-                      title: 'المعلم الذكي DeepTutor متاح للطلاب المسجلين',
-                      description: 'معلمك الخصوصي بالذكاء الاصطناعي متاح على مدار 24 ساعة للإجابة عن أسئلتك وحل المسائل خطوة بخطوة. أنشئ حسابك المجاني في ثوانٍ لتفعيله!'
-                    });
-                    return;
-                  }
-                  handleTabChange('deeptutor');
-                }}
-              />
-            )}
-            {activeRole === 'parent' ? (
-              isStudyPartyEnabled ? (
+              <>
                 <BottomNavItem 
-                  icon={Users} 
-                  label="جلسة المذاكرة" 
-                  active={activeTab === 'study-party'} 
-                  onClick={() => handleTabChange('study-party')}
+                  icon={LayoutDashboard} 
+                  label="لوحة الأبناء" 
+                  active={activeTab === 'dashboard'} 
+                  onClick={() => handleTabChange('dashboard')}
                 />
-              ) : (
                 <BottomNavItem 
-                  icon={Target} 
-                  label="التقدم" 
+                  icon={Sparkles} 
+                  label="المناهج" 
+                  active={activeTab === 'courses-v2'} 
+                  onClick={() => handleTabChange('courses-v2')}
+                />
+                {isStudyPartyEnabled ? (
+                  <BottomNavItem 
+                    icon={Users} 
+                    label="جلسة المذاكرة" 
+                    active={activeTab === 'study-party'} 
+                    onClick={() => handleTabChange('study-party')}
+                  />
+                ) : (
+                  <BottomNavItem 
+                    icon={Target} 
+                    label="التقدم" 
+                    active={activeTab === 'progress'} 
+                    onClick={() => navigate('/settings?tab=progress')}
+                  />
+                )}
+                <BottomNavItem 
+                  icon={SettingsIcon} 
+                  label="الإعدادات" 
+                  active={activeTab === 'settings'} 
+                  onClick={() => handleTabChange('settings')}
+                />
+              </>
+            ) : activeRole === 'student' ? (
+              <>
+                <BottomNavItem 
+                  icon={LayoutDashboard} 
+                  label="لوحة التحكم" 
+                  active={activeTab === 'courses-v2'} 
+                  onClick={() => handleTabChange('courses-v2')}
+                />
+                <BottomNavItem 
+                  icon={Zap} 
+                  label="المعلم الذكي" 
+                  active={activeTab === 'deeptutor'} 
+                  onClick={() => {
+                    if (isGuest) {
+                      setGuestLockModal({
+                        isOpen: true,
+                        title: 'المعلم الذكي DeepTutor متاح للطلاب المسجلين',
+                        description: 'معلمك الخصوصي بالذكاء الاصطناعي متاح على مدار 24 ساعة للإجابة عن أسئلتك وحل المسائل خطوة بخطوة. أنشئ حسابك المجاني في ثوانٍ لتفعيله!'
+                      });
+                      return;
+                    }
+                    handleTabChange('deeptutor');
+                  }}
+                />
+                <BottomNavItem 
+                  icon={Sparkles} 
+                  label="المناهج" 
+                  active={activeTab === 'courses-v2'} 
+                  onClick={() => handleTabChange('courses-v2')}
+                />
+                <BottomNavItem 
+                  icon={Trophy} 
+                  label="تقدمي" 
                   active={activeTab === 'progress'} 
-                  onClick={() => navigate('/settings?tab=progress')}
+                  onClick={() => {
+                    if (isGuest) {
+                      setGuestLockModal({
+                        isOpen: true,
+                        title: 'سجل التقدم الدراسي متاح للطلاب المسجلين',
+                        description: 'سجّل حسابك المجاني في ثوانٍ لحفظ نسب إتقان كل درس، كسب نقاط وجواهر التفوق، وإصدار شهادات الإنجاز.'
+                      });
+                      return;
+                    }
+                    handleTabChange('progress');
+                  }}
                 />
-              )
-            ) : activeRole === 'student' ? (
-              <BottomNavItem 
-                icon={Trophy} 
-                label="تقدمي" 
-                active={activeTab === 'progress'} 
-                onClick={() => {
-                  if (isGuest) {
-                    setGuestLockModal({
-                      isOpen: true,
-                      title: 'سجل التقدم الدراسي متاح للطلاب المسجلين',
-                      description: 'سجّل حسابك المجاني في ثوانٍ لحفظ نسب إتقان كل درس، كسب نقاط وجواهر التفوق، وإصدار شهادات الإنجاز.'
-                    });
-                    return;
-                  }
-                  handleTabChange('progress');
-                }}
-              />
-            ) : activeRole === 'teacher' ? (
-              <BottomNavItem 
-                icon={Sparkles} 
-                label="الاختبارات" 
-                active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=quiz-studio') || location.search.includes('tab=exams'))} 
-                onClick={() => navigate('/teacher-dashboard?tab=quiz-studio')}
-              />
+                <BottomNavItem 
+                  icon={SettingsIcon} 
+                  label="الإعدادات" 
+                  active={activeTab === 'settings'} 
+                  onClick={() => handleTabChange('settings')}
+                />
+              </>
             ) : (
-              <BottomNavItem 
-                icon={Sparkles} 
-                label="المناهج" 
-                active={activeTab === 'courses-v2'} 
-                onClick={() => handleTabChange('courses-v2')}
-              />
-            )}
-            {activeRole === 'teacher' && (
-              <BottomNavItem 
-                icon={SettingsIcon} 
-                label="الإعدادات" 
-                active={activeTab === 'settings'} 
-                onClick={() => handleTabChange('settings')}
-              />
+              <>
+                <BottomNavItem 
+                  icon={LayoutDashboard} 
+                  label="الإحصائيات" 
+                  active={activeTab === 'dashboard'} 
+                  onClick={() => handleTabChange('dashboard')}
+                />
+                <BottomNavItem 
+                  icon={Sparkles} 
+                  label="المناهج" 
+                  active={activeTab === 'courses-v2'} 
+                  onClick={() => handleTabChange('courses-v2')}
+                />
+                <BottomNavItem 
+                  icon={SettingsIcon} 
+                  label="الإعدادات" 
+                  active={activeTab === 'settings'} 
+                  onClick={() => handleTabChange('settings')}
+                />
+              </>
             )}
           </div>
         </div>
@@ -1516,29 +1550,47 @@ export const Dashboard: React.FC = () => {
   );
 };
 
-const BottomNavItem = ({ icon: Icon, label, active = false, onClick }: { icon: any, label: string, active?: boolean, onClick?: () => void }) => (
+const BottomNavItem = ({ 
+  icon: Icon, 
+  label, 
+  active = false, 
+  badge,
+  onClick 
+}: { 
+  icon: any, 
+  label: string, 
+  active?: boolean, 
+  badge?: number | string,
+  onClick?: () => void 
+}) => (
   <button 
     onClick={onClick}
+    type="button"
     className={cn(
-      "flex flex-col items-center justify-center w-full py-2 gap-1 rounded-2xl transition-all relative",
-      active ? "text-sky-400" : "text-slate-500 hover:text-slate-300"
+      "flex flex-col items-center justify-center flex-1 py-1.5 gap-0.5 rounded-2xl transition-all relative min-h-[50px] select-none cursor-pointer",
+      active ? "text-blue-600 dark:text-sky-400" : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
     )}
   >
     {active && (
       <motion.div 
         layoutId="activeBottomTab"
-        className="absolute top-0 inset-x-6 h-1 bg-sky-400 rounded-b-full" 
+        className="absolute top-0 inset-x-4 h-1 bg-blue-600 dark:bg-sky-400 rounded-b-full shadow-sm shadow-blue-500/40" 
       />
     )}
     <div className={cn(
-      "p-1.5 rounded-xl transition-all duration-200",
-      active ? "bg-sky-500/15 text-sky-400 scale-110" : "bg-transparent text-slate-500"
+      "p-1.5 rounded-xl transition-all duration-200 relative",
+      active ? "bg-blue-500/15 dark:bg-sky-500/15 text-blue-600 dark:text-sky-400 scale-105" : "bg-transparent"
     )}>
-      <Icon className="w-6 h-6" />
+      <Icon className="w-5 h-5 shrink-0" />
+      {badge !== undefined && (
+        <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center leading-none shadow-sm">
+          {badge}
+        </span>
+      )}
     </div>
     <span className={cn(
-      "text-[10px] font-black transition-all",
-      active ? "opacity-100 translate-y-0 text-sky-400" : "opacity-70 translate-y-0.5 text-slate-500"
+      "text-[10px] font-bold tracking-tight transition-all truncate max-w-[64px]",
+      active ? "opacity-100 font-black text-blue-600 dark:text-sky-400" : "opacity-80 text-slate-600 dark:text-slate-400"
     )}>{label}</span>
   </button>
 );
