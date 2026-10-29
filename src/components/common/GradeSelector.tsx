@@ -140,6 +140,7 @@ export const GradeSelector: React.FC<GradeSelectorProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const mobileSheetRef = useRef<HTMLDivElement>(null);
 
   const [popoverPos, setPopoverPos] = useState<{
     top?: number;
@@ -262,6 +263,7 @@ export const GradeSelector: React.FC<GradeSelectorProps> = ({
       const target = event.target as Node;
       if (triggerRef.current && triggerRef.current.contains(target)) return;
       if (popoverRef.current && popoverRef.current.contains(target)) return;
+      if (mobileSheetRef.current && mobileSheetRef.current.contains(target)) return;
       if (containerRef.current && containerRef.current.contains(target)) return;
       setIsOpen(false);
     };
@@ -557,9 +559,9 @@ export const GradeSelector: React.FC<GradeSelectorProps> = ({
             <div className="md:hidden fixed inset-0 z-[9999] flex flex-col justify-end font-sans" dir="rtl">
               <div className="fixed inset-0 bg-black/70 backdrop-blur-xs" onClick={() => setIsOpen(false)} />
               <div
-                ref={popoverRef}
+                ref={mobileSheetRef}
                 className={cn(
-                  'relative z-10 w-full max-h-[85vh] rounded-t-3xl shadow-2xl p-4 flex flex-col border-t overflow-hidden',
+                  'relative z-10 w-full max-h-[85vh] rounded-t-3xl shadow-2xl p-4 pb-6 safe-area-bottom flex flex-col border-t overflow-hidden',
                   isDark ? 'bg-slate-950 text-white border-slate-800' : 'bg-white text-slate-900 border-slate-200'
                 )}
               >

@@ -44,16 +44,16 @@
 
 
 ## for teacher branch 
-- for quiz studio you need to assign the unit and and lesson connect to this test
-- i need to show preview for test , the exam should not added to 
-- fix and develop the exam studio suitable for mobile and pc and test preview
-- on lesson viwer you need to show on mobile on the teacher role , view as teacher and view as studnet
+- [x] **DONE**: for quiz studio you need to assign the unit and lesson connect to this test (Database schema migrated: `quizzes` updated with `teacher_id`, `course_slug`, `unit_code`, `unit_name`, `lesson_code`, `lesson_name`, `target_type`, `target_id`. Fully integrated with course structure picker, searchable dropdowns, and interactive quiz list filter).
+- [x] **DONE**: i need to show preview for test , the exam should not added to (In-memory interactive test preview simulator: practice mode with instant feedback + ministerial exam simulation with countdown timer without writing to DB or altering records).
+- [x] **DONE**: fix and develop the exam studio suitable for mobile and pc and test preview (Portaled all studio modals to `document.body` with `z-[9999]`, added `pb-28 md:pb-12` bottom padding and `safe-area-bottom` so mobile bottom bar never obscures buttons).
+- [x] **DONE**: on lesson viewer you need to show on mobile on the teacher role , view as teacher and view as student (Added dedicated mobile teacher role toggle `[عرض كمعلم 👨‍🏫 / عرض كطالب 🎓]` on `LessonActivityViewer` with instant perspective switching and floating return banner).
 on print of test plan ,
 - i need to create quizstudio feature of multiselect with hairachy for  lessons and units similar this will be
   in the modal called course range selecter  DONE
-- genarate lessons plan in bulk should not show for the teacher instead just for superadmin  
-- on lesson plan generate dialoge should link the lesson whether the lesson plan in context on lesson activity view  as dropdown or on teacher dashbarod
-- you need to differntiate between the my profile and promation profile so the data should be update form on edit will update the public pages and so on 
+- [x] **DONE**: genarate lessons plan in bulk should not show for the teacher instead just for superadmin (Guarded bulk generation button and modal strictly behind `isSuperAdmin` role check in `LessonPlannerTab.tsx`).
+- [x] **DONE**: on lesson plan generate dialoge should link the lesson whether the lesson plan in context on lesson activity view as dropdown or on teacher dashboard (Integrated context-aware auto-linking for course, unit, and lesson codes in both `LessonActivityViewer.tsx` and `LessonPlannerTab.tsx`).
+- [x] **DONE**: you need to differntiate between the my profile and promation profile so the data should be update form on edit will update the public pages and so on (Added dual sub-tabs in `TeacherDashboard.tsx`: 'الملف الترويجي للطلاب (المظهر العام)' with live public showcase + 'بيانات الحساب والملف الشخصي (الملف الخاص)' with official credentials and direct Supabase sync across `profiles` and `teacher_profiles`).
 - on lesson activity i need to create view on the teacher mode as attractive which allow to view and combine and custimize the lesson it should be the functional and handy and attractive , in teacher role can view the student role but the stuent should not view the teacher mode , it should be render 
 
 -
@@ -81,12 +81,44 @@ on print of test plan ,
   - **Two bugs found and fixed by applying to the bench:** (1) `fork_course_for_year` violated `uniq_course_year_map_current` when the target year already had a mapping — now demotes the old current row first; (2) the PostgREST `courses!inner(...)` embed was ambiguous because `course_year_map` has two FKs to `courses`, silently degrading every lookup to the legacy path — now uses two unambiguous queries.
   - **Still to do:** run `npm run build` and `npm run test` on a machine without the sandbox `spawn EPERM` restriction; build the admin UI for year management / "fork a new version" (backend routes + CLI exist); decide how to handle editing a *shared* row (it intentionally affects every year mapped to it).
 
+
+# downloaded protections trackers offline protections  
+  - i neeed to develop the protections layers for not coping download and create app based on the offline content downloaded no sniff and scrapp the app
+  - not allowed to donwload more than one unit in one week 
+  - create solution without effect the preformence like encriptkey or similar to this 
+
+  **Status [in-progress — code implemented, infra pending]**: anti-scraping + encrypted offline units implemented in-repo behind `CONTENT_SIGNING_MODE` (off by default). Includes server-side signed URLs, device-bound content keys (ECDH P-256 + AES-GCM), weekly 1-unit download quota (`unit_download_licenses` + `content_download_quota` RPC), access audit, rate limiting on public content endpoints, iframe content JWT, and encrypted-at-rest offline downloads. Remaining: Cloudflare R2 privatisation + Worker token enforcement (infra), and offline playback renderer wiring. See `docs/plans/content-protection-and-offline-units-plan.md`. 
+
+
+# for tutoring and teacherlist and booking and session management problems
+  - [x] **DONE**: when i select the teacher in table which is real in db on open is not show teacher name and data (Resolved prefix, slug, and UUID lookup so clicking teacher cards opens their authentic Supabase profile without fallback degradation).
+  - [x] **DONE**: instead of the dummy data for teacher you can convert to dynamic data and restore form database (Migrated `teacher_profiles` table with promotion fields, linked with `profiles` table, and hydrated live data dynamically). 
+  - enhence ui and dashboard of the studnet and parent and teacher to accomodate the new features 
+  - in student and parent you need to show list of the my booking status, 
+  - need to develop the teacher portal to deal tutoring and booking and payment 
+  - need to review this system to make it workflow ui ux.
+  - [x] **DONE**: some issue on render on the phone on render the quiz and studio plan pages  the is hide some funcitons and buttons under the botton bar in footer for so on small screen like phone when the tab in footer should be test as ui , also on render the exam is the same problems this need to be solve in urgent. (Portaled modals with z-[9999] directly to document.body, added pb-28 and safe-area-bottom padding across QuizExamStudioTab, LessonPlannerTab, and CourseRangeSelector so bottom navigation footer bar never covers action buttons). 
+  - the teacher profile responsive and clean 
+  - update the marketting with documents for teacher tutoring and teacher portal details 
+  - manage the notification between the studnet and teacher in prefect way 
+
+
+
+
+
+
+
+
+
+
+
+# i need to associalte the user wtih devices to make security check to ensure that user is not work from two devices , 
+
 # i need to create user for supervisor which request the the modification for activiity or lesson this allow to authority to ask for review and modify the the content this , create announcement , 
 ## create vedios list  of educational channal which can run make it under construction which is similar to youtube vedio 
 
-# smart filter based on the context should consider in the teacher and student , list of the courses and also list of the lesson should be aware of the context
+# smart filter based on the context should consider in the teacher and student , list of the courses and also list of the lesson should be aware of the context0 [sovled]
 
-# enhence the use pages 
 
 # create handbook to explain the context and  objective and feasablilty and and user interface logic tec which iwll be advocacy and user guide handbook 
 

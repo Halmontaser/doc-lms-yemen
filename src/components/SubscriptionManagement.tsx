@@ -112,7 +112,7 @@ export const SubscriptionManagement: React.FC = () => {
     <div className="space-y-8 max-w-7xl mx-auto p-4 sm:p-6 text-right font-sans" dir="rtl">
       {/* 0. Superadmin Switch Bar */}
       {isSuperAdmin && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 bg-gradient-to-r from-indigo-950/70 to-slate-900 border border-indigo-500/30 rounded-3xl shadow-lg">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 bg-indigo-950/70 border border-indigo-500/30 rounded-3xl">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center border border-indigo-500/30">
               <Sliders className="w-5 h-5" />
@@ -132,7 +132,7 @@ export const SubscriptionManagement: React.FC = () => {
 
           <button
             onClick={() => setViewMode('admin')}
-            className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-black text-xs rounded-2xl transition-all shadow-md shadow-indigo-600/30 flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full sm:w-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs rounded-2xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Sliders className="w-4 h-4" />
             <span>فتح استوديو إدارة الخطط والنقاط ⚙️</span>
@@ -191,7 +191,7 @@ export const SubscriptionManagement: React.FC = () => {
       {/* 3. Active Subscription Card & Points Wallet */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Active Plan Card */}
-        <div className="lg:col-span-2 bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/50 rounded-3xl border border-white/10 p-6 shadow-xl relative overflow-hidden flex flex-col justify-between">
+        <div className="lg:col-span-2 bg-slate-900 rounded-3xl border border-white/10 p-6 relative overflow-hidden flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
@@ -339,7 +339,7 @@ export const SubscriptionManagement: React.FC = () => {
           <button
             type="submit"
             disabled={subVoucherLoading || !subVoucherCode.trim()}
-            className="px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 text-white font-black text-xs transition-all shadow-md shadow-emerald-600/25 shrink-0 flex items-center justify-center gap-2"
+            className="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-black text-xs transition-all shrink-0 flex items-center justify-center gap-2"
           >
             {subVoucherLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : (
               <>
@@ -394,7 +394,7 @@ export const SubscriptionManagement: React.FC = () => {
                 className={cn(
                   "bg-slate-900/90 rounded-3xl border-2 p-6 flex flex-col justify-between transition-all relative overflow-hidden",
                   plan.id === 'annual_pro'
-                    ? "border-amber-500/80 shadow-2xl shadow-amber-500/10 bg-gradient-to-b from-slate-900 to-amber-950/20"
+                    ? "border-amber-500/80 bg-slate-900"
                     : plan.id === 'term_pass'
                     ? "border-indigo-500/80 shadow-xl shadow-indigo-500/10"
                     : "border-white/10 hover:border-white/20"
@@ -438,11 +438,11 @@ export const SubscriptionManagement: React.FC = () => {
                         document.getElementById('yemen-payment-guide')?.scrollIntoView({ behavior: 'smooth' });
                       }}
                       className={cn(
-                        "w-full py-3.5 rounded-2xl font-black text-xs transition-all shadow-lg flex items-center justify-center gap-2",
+                        "w-full py-3.5 rounded-2xl font-black text-xs transition-all flex items-center justify-center gap-2",
                         plan.id === 'annual_pro'
-                          ? "bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-white shadow-amber-500/25"
+                          ? "bg-amber-500 hover:bg-amber-400 text-white"
                           : plan.id === 'term_pass'
-                          ? "bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white shadow-indigo-600/25"
+                          ? "bg-indigo-600 hover:bg-indigo-500 text-white"
                           : "bg-white/10 hover:bg-white/15 text-white"
                       )}
                     >

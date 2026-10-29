@@ -141,7 +141,7 @@ export const AnimatedMotivationCards: React.FC<AnimatedMotivationCardsProps> = (
       category: 'المعامل التفاعلية والذكاء الاصطناعي 🔬',
       categoryIcon: FlaskConical,
       badgeBg: 'bg-cyan-500/15 border-cyan-500/30 text-cyan-300',
-      badgeText: 'PhET Simulations & DeepTutor',
+      badgeText: 'المعمل الافتراضي & المعلم الذكي AI',
       title: 'محاكاة علمية وشرح فوري بالذكاء الاصطناعي',
       description: 'جرّب المعامل الافتراضية ثلاثية الأبعاد في الفيزياء والكيمياء، واطلب مساعدة المساعد الذكي لتبسيط المفاهيم الصعبة.',
       gradientBg: 'from-cyan-950/60 via-slate-900/90 to-blue-950/70',
@@ -152,7 +152,7 @@ export const AnimatedMotivationCards: React.FC<AnimatedMotivationCardsProps> = (
       statBadge: {
         icon: Bot,
         label: 'مساعد دراسي فوري',
-        value: 'DeepTutor AI ⚡',
+        value: 'المعلم الذكي AI ⚡',
         color: 'text-cyan-300 bg-cyan-500/10 border-cyan-500/20'
       }
     },

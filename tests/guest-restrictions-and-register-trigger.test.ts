@@ -122,7 +122,7 @@ describe('Guest User Restrictions & Register Account Trigger Suite', () => {
     test('CourseViewerV2 intercepts Study Party button for guests', () => {
       const filePath = path.resolve(process.cwd(), 'src/components/CourseViewerV2.tsx');
       const content = fs.readFileSync(filePath, 'utf-8');
-      assert.ok(content.includes('سهرات المذاكرة متاحة للطلاب المسجلين'), 'Must intercept Study Party for guests');
+      assert.ok(content.includes('غرف المذاكرة والتركيز متاحة للطلاب المسجلين'), 'Must intercept Study Party for guests');
       assert.ok(content.includes('setGuestLockModal'), 'Must trigger GuestLockModal');
     });
 

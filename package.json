@@ -14,8 +14,10 @@
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
     "test": "npm run test:features",
+    "test:ui-e2e": "node scripts/test-comprehensive-ui-playwright.cjs",
+    "test:autotest": "tsx --test tests/student-teacher-booking-sync.test.ts && tsx --test tests/notifications-system.test.ts && tsx --test tests/quiz-studio-and-lesson-viewer.test.ts && tsx --test tests/teacher-profile-and-directory-hydration.test.ts",
     "test:rendering": "tsx --tsconfig tests/tsconfig.json --test tests/rendering-paths.test.ts",
-    "test:features": "tsx --test tests/features-plugin.test.ts tests/features-ui.test.ts tests/quiz-studio-ui.test.ts tests/public-quiz-flow.test.ts tests/subscription-admin.test.ts tests/school-admin.test.ts tests/super-admin.test.ts",
+    "test:features": "tsx --test tests/features-plugin.test.ts tests/features-ui.test.ts tests/quiz-studio-ui.test.ts tests/public-quiz-flow.test.ts tests/teacher-lesson-studio-render.test.ts tests/subscription-admin.test.ts tests/school-admin.test.ts tests/super-admin.test.ts",
     "expo:start": "cd lms-yemen-expo && npx expo start",
     "expo:build": "cd lms-yemen-expo && npx eas-cli build -p android --profile preview",
     "expo:prebuild": "cd lms-yemen-expo && npx expo prebuild --platform android"
@@ -23,6 +25,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1041.0",
     "@aws-sdk/s3-request-presigner": "^3.1041.0",
+    "@browserbasehq/stagehand": "^4.3.0",
     "@google/genai": "^1.29.0",
     "@supabase/supabase-js": "^2.101.1",
     "@tailwindcss/vite": "^4.1.14",
@@ -50,6 +53,7 @@
     "workbox-window": "^7.4.1"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.1",
     "@playwright/test": "^1.63.0",
     "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",

@@ -76,7 +76,7 @@ This document provides a systematic breakdown of every page and feature within t
   - **Badges**: Milestone-based rewards.
   - **Student Progress Tracker**: Visual overview of XP, hearts, and gems on the main dashboard.
 
-### 4.2 Social Hub (`/social`)
+### 4.2 ملتقى الطلاب — Social Hub (`/social`)
 - **Component**: `src/components/SocialHub.tsx`
 - **Features**:
   - School announcements and news.
@@ -109,7 +109,7 @@ Marketing and broadcast guide available at: **[TEACHER_MARKETING_PLAYBOOK.md](./
   3. **Official Class Courses & Live Sessions (`ClassCoursesTab.tsx`)**:
      - Term-based class setup with joining code, direct link, and printable QR code poster.
      - Fast batch roster import (`Batches`): copy-paste plain text student names from WhatsApp/Excel without CSV formatting hassles.
-     - Live interactive sessions and study party audio rooms (`StudyParty`).
+     - Live interactive sessions and study focus rooms (`StudyParty` / غرف المذاكرة والتركيز).
   4. **Ministerial Quiz Studio (`QuizStudioTab.tsx`)**:
      - Tailored for Yemeni automated examinations (*نظام الأتمتة الوزاري*).
      - Multiple-choice and True/False questions, difficulty weighting, correct answer mapping, and scientific explanations.

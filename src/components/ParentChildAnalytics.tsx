@@ -158,10 +158,10 @@ export const ParentChildAnalytics: React.FC<ParentChildAnalyticsProps> = ({
                       transition={{ duration: 0.8, ease: 'easeOut' }}
                       className={`h-full rounded-full ${
                         item.percent >= 85 
-                          ? 'bg-gradient-to-r from-emerald-500 to-teal-500' 
+                          ? 'bg-emerald-500' 
                           : item.percent >= 70 
-                            ? 'bg-gradient-to-r from-sky-500 to-indigo-500'
-                            : 'bg-gradient-to-r from-amber-500 to-rose-500'
+                            ? 'bg-sky-500'
+                            : 'bg-amber-500'
                       }`}
                     />
                   </div>
@@ -172,7 +172,7 @@ export const ParentChildAnalytics: React.FC<ParentChildAnalyticsProps> = ({
         </div>
 
         {/* Smart AI Advisory Card (1 col) */}
-        <div className="bg-gradient-to-br from-indigo-50 via-sky-50 to-white dark:from-slate-900 dark:via-indigo-950/30 dark:to-slate-900 p-6 rounded-2xl border border-indigo-100 dark:border-indigo-500/20 shadow-sm flex flex-col justify-between space-y-4">
+        <div className="bg-indigo-50 dark:bg-slate-900 p-6 rounded-2xl border border-indigo-100 dark:border-indigo-500/20 flex flex-col justify-between space-y-4">
           <div className="space-y-3">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 text-xs font-black">
               <Sparkles className="w-3.5 h-3.5" />
