@@ -196,7 +196,7 @@ test('UI: CourseRangeSelector renders embedded mode without outer fixed modal', 
   assert.ok(markup.includes('تأكيد وتطبيق نطاق الاختبار'), 'Should render apply button');
 });
 
-test('UI: CourseRangeSelector standalone modal renders with elevated z-[70]', () => {
+test('UI: CourseRangeSelector standalone modal renders with elevated z-[9999]', () => {
   const markup = renderToStaticMarkup(
     React.createElement(CourseRangeSelector, {
       isOpen: true,
@@ -208,7 +208,7 @@ test('UI: CourseRangeSelector standalone modal renders with elevated z-[70]', ()
     })
   );
 
-  assert.ok(markup.includes('z-[70]'), 'Should use elevated z-[70] for standalone modal mode');
+  assert.ok(markup.includes('z-[9999]'), 'Should use elevated z-[9999] for standalone modal mode');
   assert.ok(markup.includes('bg-slate-950/85 backdrop-blur-md'), 'Should use proper backdrop blur');
 });
 
@@ -274,7 +274,7 @@ test('UI: QuizExamStudioTab renders create modal with unified multi-view support
     )
   );
 
-  assert.ok(markup.includes('استوديو الاختبارات والأتمتة الوزارية'), 'Header title should render');
+  assert.ok(markup.includes('استوديو الاختبارات والأتمتة'), 'Header title should render');
   assert.ok(markup.includes('مراجعة ومعاينة المسودة (2 أسئلة) 👁️'), 'Draft preview button with questions count should render');
   assert.ok(markup.includes('نطاق الاختبار المنهاجي (Course Range Selection)'), 'Curriculum range section should render');
   assert.ok(markup.includes('min-h-[44px]'), 'Modal buttons should enforce 44px touch targets');

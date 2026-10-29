@@ -12,7 +12,7 @@ describe('Teacher Ecosystem UI/UX Review & Quality Audit Suite', () => {
 
   describe('1. VerifiedTeacherBadge Icon & Color System Audit', () => {
     test('VerifiedTeacherBadge uses reliable explicit SVG fill colors and NO purged CSS classes', () => {
-      const content = fs.readFileSync(verifiedBadgePath, 'utf-8');
+      const content = fs.readFileSync(verifiedBadgePath, 'utf-8').replace(/\r\n/g, '\n');
 
       // Must have explicit hex fills
       assert.ok(content.includes("fillColor: '#10b981'"), 'Verified tier must use explicit emerald hex (#10b981)');
@@ -32,7 +32,7 @@ describe('Teacher Ecosystem UI/UX Review & Quality Audit Suite', () => {
     });
 
     test('VerifiedTeacherBadge supports standard responsive sizes with valid Tailwind utilities', () => {
-      const content = fs.readFileSync(verifiedBadgePath, 'utf-8');
+      const content = fs.readFileSync(verifiedBadgePath, 'utf-8').replace(/\r\n/g, '\n');
 
       assert.ok(content.includes("xs: {\n      svg: 'w-4 h-4'"), 'xs size must use w-4 h-4');
       assert.ok(content.includes("sm: {\n      svg: 'w-[18px] h-[18px]'"), 'sm size must use w-[18px] h-[18px]');
