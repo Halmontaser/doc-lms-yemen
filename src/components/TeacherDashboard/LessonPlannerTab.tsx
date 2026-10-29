@@ -30,6 +30,7 @@ import { fetchCourseStructure, CourseStructureData, UnitStructureSummary, Lesson
 import { CurriculumCoursePicker } from './CurriculumCoursePicker';
 import { SearchableDropdown, DropdownOption } from '../common/SearchableDropdown';
 import { filterCoursesByStageAndSpecialization, detectStageFromGrades } from '../../utils/curriculumTaxonomy';
+import { HelpTooltip } from '../ui';
 
 interface LessonPlannerTabProps {
   teacherId: string;
@@ -570,14 +571,11 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
         <div>
           <h2 className="text-lg md:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
             <FileText className="w-5 h-5 text-blue-500 dark:text-blue-400" />
-            <span>دفتر التحضير وخطة الدرس الإلكترونية</span>
-            <span
-              className="inline-flex items-center justify-center cursor-help text-slate-400 dark:text-slate-500 hover:text-blue-500 dark:hover:text-blue-400"
-              title="صمم خطط دروس نموذجية متوافقة مع معايير وزارة التربية والتعليم، مع أهداف سلوكية واستراتيجيات تفاعلية وإمكانية الطباعة المباشرة."
-              aria-label="مساعدة: صمم خطط دروس نموذجية متوافقة مع معايير وزارة التربية والتعليم"
-            >
-              <HelpCircle className="w-4 h-4" />
-            </span>
+            <span>دفتر التحضير الإلكتروني</span>
+            <HelpTooltip
+              title="معايير التحضير الوزاري"
+              content="صمم خطط دروس نموذجية متوافقة مع معايير وزارة التربية والتعليم، مع أهداف سلوكية، استراتيجيات تدريس، تقويم مرحلي، وإمكانية الطباعة المباشرة A4."
+            />
           </h2>
         </div>
 

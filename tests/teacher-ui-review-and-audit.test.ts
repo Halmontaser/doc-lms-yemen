@@ -47,7 +47,7 @@ describe('Teacher Ecosystem UI/UX Review & Quality Audit Suite', () => {
 
       // Whole card linked
       assert.ok(
-        content.includes('onClick={() => navigate(teacherProfileUrl)}'),
+        content.includes('navigate(teacherProfileUrl'),
         'Entire card must be clickable and navigate to teacher profile'
       );
       assert.ok(

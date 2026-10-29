@@ -40,7 +40,7 @@ import {
   Filter
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { WhatsAppIcon } from '../ui';
+import { WhatsAppIcon, HelpTooltip } from '../ui';
 import { TeacherQuiz, TeacherQuizQuestion, TeacherProfile, teacherService } from '../../services/teacherService';
 import { CourseData } from '../CourseCard';
 import { loadCsvCache, getCsvCacheSync } from '../../data/courses-cache';
@@ -1754,23 +1754,20 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
         <div>
           <h2 className="text-lg md:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-purple-500 dark:text-purple-400" />
-            <span>استوديو الاختبارات والأتمتة الوزارية</span>
-            <span
-              className="inline-flex items-center justify-center cursor-help text-slate-400 dark:text-slate-500 hover:text-purple-500 dark:hover:text-purple-400"
-              title="صمم نماذج أتمتة وزارية متوافقة مع معايير وزارة التربية والتعليم، مع ربطها المباشر بالوحدات والدروس ومعاينتها تفاعلياً قبل النشر."
-              aria-label="مساعدة: صمم نماذج أتمتة وزارية متوافقة مع معايير وزارة التربية والتعليم"
-            >
-              <HelpCircle className="w-4 h-4" />
-            </span>
+            <span>استوديو الاختبارات والأتمتة</span>
+            <HelpTooltip
+              title="الأتمتة الوزارية"
+              content="صمم نماذج أتمتة وزارية متوافقة مع معايير وزارة التربية والتعليم، مع ربطها المباشر بالوحدات والدروس ومعاينتها تفاعلياً قبل النشر مع إمكانية تصديرها للطباعة A4."
+            />
           </h2>
         </div>
 
         <button
           onClick={() => setIsCreating(true)}
-          className="w-full sm:w-auto px-5 py-3 bg-purple-600 hover:bg-purple-500 text-white rounded-2xl text-xs md:text-sm font-black transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0 active:scale-95"
+          className="w-full sm:w-auto px-5 py-3 min-h-[44px] bg-purple-600 hover:bg-purple-500 text-white rounded-2xl text-xs md:text-sm font-black transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0 active:scale-95"
         >
           <Plus className="w-4 h-4" />
-          إنشاء اختبار تفاعلي جديد
+          <span>+ اختبار جديد</span>
         </button>
       </div>
 

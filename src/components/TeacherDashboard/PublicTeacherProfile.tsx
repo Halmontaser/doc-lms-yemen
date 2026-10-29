@@ -955,7 +955,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
           }`}
         >
           <Sparkles className="w-3.5 h-3.5" />
-          <span>نبذة</span>
+          <span>عن المعلم</span>
         </button>
 
         <button
@@ -967,7 +967,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
           }`}
         >
           <Calendar className={`w-3.5 h-3.5 ${activeTab === 'store' ? 'text-slate-950' : 'text-amber-500 dark:text-amber-400'}`} />
-          <span>الحصص</span>
+          <span>متجر الحصص والحجز</span>
         </button>
 
         <button
@@ -979,7 +979,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
           }`}
         >
           <FileCheck className="w-3.5 h-3.5" />
-          <span>الاختبارات</span>
+          <span>الاختبارات الوزارية</span>
         </button>
 
         <button
@@ -991,7 +991,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
           }`}
         >
           <Radio className="w-3.5 h-3.5" />
-          <span>الجلسات</span>
+          <span>الحصص التفاعلية</span>
         </button>
 
         <button
@@ -1003,7 +1003,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
           }`}
         >
           <FileText className="w-3.5 h-3.5" />
-          <span>الموارد</span>
+          <span>الموارد والملخصات</span>
         </button>
 
         <button
@@ -1015,7 +1015,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
           }`}
         >
           <Star className="w-3.5 h-3.5" />
-          <span>التقييمات</span>
+          <span>التقييمات والآراء</span>
         </button>
       </div>
 

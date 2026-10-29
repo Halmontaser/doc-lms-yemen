@@ -1,0 +1,201 @@
+import { test, describe } from 'node:test';
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+
+describe('Teacher Dashboard Clean UI & HelpTooltip Architecture Audit Suite', () => {
+  const helpTooltipPath = path.resolve(process.cwd(), 'src/components/ui/HelpTooltip.tsx');
+  const uiIndexPath = path.resolve(process.cwd(), 'src/components/ui/index.ts');
+  const dashboardPath = path.resolve(process.cwd(), 'src/components/TeacherDashboard.tsx');
+  const classCoursesPath = path.resolve(process.cwd(), 'src/components/TeacherDashboard/ClassCoursesTab.tsx');
+  const lessonPlannerPath = path.resolve(process.cwd(), 'src/components/TeacherDashboard/LessonPlannerTab.tsx');
+  const quizStudioPath = path.resolve(process.cwd(), 'src/components/TeacherDashboard/QuizExamStudioTab.tsx');
+  const tutoringPath = path.resolve(process.cwd(), 'src/components/TeacherDashboard/TeacherTutoringTab.tsx');
+
+  describe('1. HelpTooltip Design System Component Audit', () => {
+    test('HelpTooltip.tsx exists and implements interactive popover with keyboard & touch support', () => {
+      assert.ok(fs.existsSync(helpTooltipPath), 'HelpTooltip.tsx must exist');
+      const content = fs.readFileSync(helpTooltipPath, 'utf-8');
+
+      // Accessibility & attributes
+      assert.ok(content.includes('aria-haspopup="dialog"'), 'Must have aria-haspopup="dialog"');
+      assert.ok(content.includes('aria-expanded={isOpen}'), 'Must track aria-expanded');
+      assert.ok(content.includes('role="tooltip"'), 'Must declare role="tooltip"');
+      assert.ok(content.includes("e.key === 'Escape'"), 'Must close on Escape key');
+
+      // Touch & click outside dismissal
+      assert.ok(content.includes("document.addEventListener('touchstart', handleOutsideClick)"), 'Must dismiss on mobile touch outside');
+      assert.ok(content.includes("document.addEventListener('mousedown', handleOutsideClick)"), 'Must dismiss on mouse click outside');
+
+      // High-contrast and typography tokens
+      assert.ok(content.includes('bg-slate-900/95') || content.includes('bg-slate-850'), 'Must use high-contrast dark background');
+    });
+
+    test('HelpTooltip is exported from src/components/ui/index.ts', () => {
+      const content = fs.readFileSync(uiIndexPath, 'utf-8');
+      assert.ok(content.includes("export * from './HelpTooltip'"), 'ui/index.ts must export HelpTooltip');
+    });
+
+    test('HelpTooltip uses browser-safe timer types and WCAG >=44px touch target', () => {
+      const content = fs.readFileSync(helpTooltipPath, 'utf-8');
+      assert.ok(content.includes('ReturnType<typeof setTimeout>'), 'Must use ReturnType<typeof setTimeout> to avoid Node type leakage');
+      assert.ok(!content.includes('NodeJS.Timeout'), 'Must NOT leak NodeJS.Timeout into client component');
+      assert.ok(content.includes('min-w-[44px] min-h-[44px]'), 'Trigger button must maintain >=44px touch target for mobile a11y');
+    });
+  });
+
+  describe('2. Teacher Dashboard Mobile-First & Clean Labels Audit (TeacherDashboard.tsx)', () => {
+    test('Stat cards are visible on mobile and use responsive 2x2 grid with HelpTooltips', () => {
+      const content = fs.readFileSync(dashboardPath, 'utf-8');
+
+      // Un-hidden on mobile: grid-cols-2 lg:grid-cols-4
+      assert.ok(content.includes('grid grid-cols-2 lg:grid-cols-4'), 'Stat cards must use grid-cols-2 lg:grid-cols-4 (no hidden lg:grid)');
+      assert.ok(!content.includes('hidden lg:grid grid-cols-4 gap-3.5'), 'Stat cards must NOT be hidden on mobile');
+
+      // HelpTooltip integration on stat cards
+      assert.ok(content.includes('<HelpTooltip content="إجمالي الطلاب المسجلين والمتابعين'), 'Students stat card must have HelpTooltip');
+      assert.ok(content.includes('<HelpTooltip content="نماذج الاختبارات والتقييمات'), 'Quizzes stat card must have HelpTooltip');
+      assert.ok(content.includes('<HelpTooltip content="خطط الدروس النموذجية المحضرة'), 'Plans stat card must have HelpTooltip');
+      assert.ok(content.includes('<HelpTooltip content="عدد فصول المقررات والشُعب'), 'Classes stat card must have HelpTooltip');
+    });
+
+    test('Incoming orders inbox is un-hidden on mobile and uses HelpTooltip', () => {
+      const content = fs.readFileSync(dashboardPath, 'utf-8');
+
+      assert.ok(!content.includes('hidden lg:block p-4 md:p-5 rounded-3xl bg-amber-500/10'), 'Incoming orders must NOT be hidden on mobile');
+      assert.ok(content.includes('طلبات الحجز الجديدة'), 'Must use clean short title: طلبات الحجز الجديدة');
+      assert.ok(content.includes('<HelpTooltip content="طلبات حصص خصوصية جديدة'), 'Incoming orders must have HelpTooltip');
+    });
+
+    test('Split panels for Sessions & Quizzes are un-hidden on mobile with HelpTooltips', () => {
+      const content = fs.readFileSync(dashboardPath, 'utf-8');
+
+      assert.ok(content.includes('grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5'), 'Split panels must use grid-cols-1 lg:grid-cols-2 (no hidden lg:grid)');
+      assert.ok(!content.includes('hidden lg:grid grid-cols-2 gap-5'), 'Split panels must NOT be hidden on mobile');
+
+      // Short clean headers
+      assert.ok(content.includes('الحصص المباشرة'), 'Must have short title: الحصص المباشرة');
+      assert.ok(content.includes('بنك الاختبارات'), 'Must have short title: بنك الاختبارات');
+      assert.ok(content.includes('<HelpTooltip content="جدول الحصص التفاعلية الصوتية والمرئية'), 'Sessions card must have HelpTooltip');
+    });
+
+    test('Cockpit hero action strip shows clear short labels on all devices with responsive grid', () => {
+      const content = fs.readFileSync(dashboardPath, 'utf-8');
+
+      assert.ok(content.includes('grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7'), 'Cockpit strip must be responsive: 2, 4, 7 cols');
+      assert.ok(content.includes('<span>حصة تفاعلية</span>'), 'Must display short label: حصة تفاعلية on all screens');
+      assert.ok(content.includes('<span>محاكاة ذكية</span>'), 'Must display short label: محاكاة ذكية on all screens');
+      assert.ok(content.includes('<span>تحضير درس</span>'), 'Must display short label: تحضير درس on all screens');
+      assert.ok(content.includes('<span>إنشاء اختبار</span>'), 'Must display short label: إنشاء اختبار on all screens');
+      assert.ok(content.includes('<span>الفصول والطلاب</span>'), 'Must display short label: الفصول والطلاب on all screens');
+      assert.ok(content.includes('<span>التدريس الخصوصي</span>'), 'Must display short label: التدريس الخصوصي on all screens');
+      assert.ok(content.includes('<span>الملف العام</span>'), 'Must display short label: الملف العام on all screens');
+    });
+
+    test('Sticky in-page 7-tab canonical sub-navigation bar is present with >=44px touch targets', () => {
+      const content = fs.readFileSync(dashboardPath, 'utf-8');
+
+      assert.ok(content.includes('STICKY IN-PAGE 7-TAB CANONICAL SUB-NAVIGATION BAR'), 'Must include sticky in-page 7-tab bar');
+      assert.ok(content.includes("role=\"tablist\" aria-label=\"أقسام بوابة المعلم\""), 'Must have accessible tablist role');
+      assert.ok(content.includes('min-h-[44px]'), 'Navigation tabs must maintain minimum 44px touch target');
+    });
+
+    test('ClassCoursesTab is mounted under classes view and routes students seamlessly', () => {
+      const content = fs.readFileSync(dashboardPath, 'utf-8');
+
+      assert.ok(content.includes('<ClassCoursesTab'), 'Must mount ClassCoursesTab in TeacherDashboard');
+      assert.ok(content.includes("initialSubView={rawTab === 'students' ? 'students' : 'classes'}"), 'Must pass initialSubView for unified classroom routing');
+    });
+
+    test('TeacherDashboard uses dynamic class count and wired smart simulation action', () => {
+      const content = fs.readFileSync(dashboardPath, 'utf-8');
+
+      assert.ok(content.includes('count: classCount'), 'Classes tab must use dynamic classCount');
+      assert.ok(!content.includes('count: 3'), 'Classes tab must NOT hardcode count: 3');
+      assert.ok(content.includes('{classCount}</h3>'), 'Classes metric card must render dynamic classCount');
+      assert.ok(content.includes("setNewSessionType('openmaic_interactive')"), 'Smart simulation button must preselect openmaic_interactive');
+      assert.ok(content.includes('setIsSessionModalOpen(true)'), 'Smart simulation button must open session modal');
+    });
+  });
+
+  describe('3. Unified Classroom Hub Audit (ClassCoursesTab.tsx)', () => {
+    test('ClassCoursesTab has HelpTooltip for glossary instead of bulky banner and uses short title', () => {
+      const content = fs.readFileSync(classCoursesPath, 'utf-8');
+
+      assert.ok(content.includes('الفصول والمقررات'), 'Must have short title: الفصول والمقررات');
+      assert.ok(content.includes('title="دليل الفصول والمصطلحات"'), 'Must have HelpTooltip for terminology glossary');
+      assert.ok(!content.includes('دليل مصطلحات منصة LMS اليمن:'), 'Must NOT have bulky 4-line disambiguation box in DOM');
+    });
+
+    test('ClassCoursesTab provides 3-way sub-view switcher for classes, students, and batches', () => {
+      const content = fs.readFileSync(classCoursesPath, 'utf-8');
+
+      assert.ok(content.includes("activeSubView === 'classes'"), 'Must support classes sub-view');
+      assert.ok(content.includes("activeSubView === 'students'"), 'Must support students sub-view');
+      assert.ok(content.includes("activeSubView === 'batches'"), 'Must support batches sub-view');
+
+      // Sub-view buttons
+      assert.ok(content.includes('الفصول والمقررات'), 'Switcher must have الفصول والمقررات');
+      assert.ok(content.includes('سجل الطلاب'), 'Switcher must have سجل الطلاب');
+      assert.ok(content.includes('الشُعب والدفع'), 'Switcher must have الشُعب والدفع');
+    });
+
+    test('Class cards and actions maintain >=44px touch targets and short labels', () => {
+      const content = fs.readFileSync(classCoursesPath, 'utf-8');
+
+      assert.ok(content.includes('الطلاب والشُعب ('), 'Must have short label: الطلاب والشُعب');
+      assert.ok(content.includes('حصة تفاعلية'), 'Must have short label: حصة تفاعلية');
+      assert.ok(content.includes('<span>واتساب</span>'), 'Must have short label: واتساب');
+      assert.ok(content.includes('<span>تيليجرام</span>'), 'Must have short label: تيليجرام');
+      assert.ok(content.includes('<span>الملصق</span>'), 'Must have short label: الملصق');
+      assert.ok(content.includes('<span>الرابط</span>'), 'Must have short label: الرابط');
+    });
+
+    test('ClassCoursesTab safely handles phone/grade strings and syncs subtab with URL query', () => {
+      const content = fs.readFileSync(classCoursesPath, 'utf-8');
+
+      // URL search params sync
+      assert.ok(content.includes("handleSubViewChange = (view: ClassroomSubView)"), 'Must have handleSubViewChange helper');
+      assert.ok(content.includes("next.set('subtab', view)"), 'Must update subtab in search params');
+
+      // Safe phone & grade parsing
+      assert.ok(content.includes('String(s.phone)'), 'Must convert student phone to String before searching');
+      assert.ok(content.includes('String(s.grade)'), 'Must convert student grade to String before searching');
+      assert.ok(content.includes('String(st.phone)'), 'Must convert st.phone to String before regex replace');
+
+      // Yemeni grades coverage 1-12
+      assert.ok(content.includes('الصف الأول الأساسي'), 'Batch grade selector must include primary grade 1');
+      assert.ok(content.includes('الصف السادس الأساسي'), 'Batch grade selector must include primary grade 6');
+      assert.ok(content.includes('الصف التاسع الأساسي'), 'Batch grade selector must include middle grade 9');
+      assert.ok(content.includes('الصف الثاني عشر (الثالث الثانوي)'), 'Batch grade selector must include secondary grade 12');
+    });
+  });
+
+  describe('4. Subpages HelpTooltip & Clean Labels Audit', () => {
+    test('LessonPlannerTab uses HelpTooltip for MoE ministerial standards', () => {
+      const content = fs.readFileSync(lessonPlannerPath, 'utf-8');
+
+      assert.ok(content.includes('<HelpTooltip'), 'LessonPlannerTab must use HelpTooltip');
+      assert.ok(content.includes('title="معايير التحضير الوزاري"'), 'Must explain ministerial prep standards');
+      assert.ok(content.includes('دفتر التحضير الإلكتروني'), 'Must use clean title: دفتر التحضير الإلكتروني');
+    });
+
+    test('QuizExamStudioTab uses HelpTooltip for official exam automation', () => {
+      const content = fs.readFileSync(quizStudioPath, 'utf-8');
+
+      assert.ok(content.includes('<HelpTooltip'), 'QuizExamStudioTab must use HelpTooltip');
+      assert.ok(content.includes('title="الأتمتة الوزارية"'), 'Must explain ministerial exam automation');
+      assert.ok(content.includes('استوديو الاختبارات والأتمتة'), 'Must use clean title: استوديو الاختبارات والأتمتة');
+    });
+
+    test('TeacherTutoringTab uses HelpTooltip and clean short labels across KPIs and tabs', () => {
+      const content = fs.readFileSync(tutoringPath, 'utf-8');
+
+      assert.ok(content.includes('<HelpTooltip content="كل طلبات الحجوزات الواردة من الطلاب." />'), 'Tutoring orders KPI must have HelpTooltip');
+      assert.ok(content.includes('<HelpTooltip content="مجموع العوائد المالية ونقاط التميز'), 'Revenue KPI must have HelpTooltip');
+      assert.ok(content.includes('<span>طلبات الحجز</span>'), 'Must use short tab label: طلبات الحجز');
+      assert.ok(content.includes('<span>باقات التدريس</span>'), 'Must use short tab label: باقات التدريس');
+      assert.ok(content.includes('<span>أوقات التوفر</span>'), 'Must use short tab label: أوقات التوفر');
+    });
+  });
+});
