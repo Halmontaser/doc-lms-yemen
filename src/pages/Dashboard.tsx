@@ -633,9 +633,9 @@ export const Dashboard: React.FC = () => {
                 }}
               />
               <SidebarItem 
-                icon={Video} 
-                label="فصول المقررات والحصص" 
-                active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=classes') || location.search.includes('tab=sessions'))} 
+                icon={School} 
+                label="الفصول والطلاب" 
+                active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=classes') || location.search.includes('tab=sessions') || location.search.includes('tab=students'))} 
                 onClick={() => {
                   navigate('/teacher-dashboard?tab=classes');
                   setIsMobileMenuOpen(false);
@@ -665,15 +665,6 @@ export const Dashboard: React.FC = () => {
                 active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=lesson-planner') || location.search.includes('tab=preparation'))} 
                 onClick={() => {
                   navigate('/teacher-dashboard?tab=lesson-planner');
-                  setIsMobileMenuOpen(false);
-                }}
-              />
-              <SidebarItem 
-                icon={GraduationCap} 
-                label="طلابي ودعوة الصف" 
-                active={activeTab === 'teacher-dashboard' && location.search.includes('tab=students')} 
-                onClick={() => {
-                  navigate('/teacher-dashboard?tab=students');
                   setIsMobileMenuOpen(false);
                 }}
               />

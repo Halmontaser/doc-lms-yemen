@@ -42,7 +42,6 @@ import { CourseData } from '../CourseCard';
 import { loadCsvCache, getCsvCacheSync } from '../../data/courses-cache';
 import { filterCoursesByStageAndSpecialization, StageTier } from '../../utils/curriculumTaxonomy';
 import { BatchManagementModal } from './BatchManagementModal';
-import { TeacherBookingsManagerModal } from '../TeachersDirectory/TeacherBookingsManagerModal';
 import { WhatsAppIcon, HelpTooltip } from '../ui';
 
 export type ClassroomSubView = 'classes' | 'students' | 'batches';
@@ -162,39 +161,6 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
   const [sessionDesc, setSessionDesc] = useState('');
   const [sessionDuration, setSessionDuration] = useState(60);
 
-  // Tutoring Store Manager State
-  const [isTutoringStoreOpen, setIsTutoringStoreOpen] = useState(false);
-  const [teacherProfileObj, setTeacherProfileObj] = useState<TeacherProfile | null>(null);
-
-  useEffect(() => {
-    if (teacherId) {
-      teacherService.getTeacherProfile(teacherId).then(p => {
-        if (p) setTeacherProfileObj(p);
-        else {
-          setTeacherProfileObj({
-            id: teacherId,
-            user_id: teacherId,
-            full_name: teacherName || 'الأستاذ',
-            slug: teacherId,
-            specialization: specialization,
-            bio: 'معلم معتمد في منصة مدرستي اليمن',
-            school_name: 'مدارس الجمهورية اليمنية',
-            governorate: 'صنعاء',
-            stage_tier: stageTier || 'secondary',
-            grades_taught: ['10', '11', '12'],
-            rating: 5.0,
-            reviews_count: 0,
-            followers_count: 0,
-            is_verified: false,
-            is_public: true,
-            whatsapp_number: '',
-            reputation_points: 250,
-            badge_tier: 'pioneer'
-          });
-        }
-      });
-    }
-  }, [teacherId, teacherName, specialization]);
 
   // 1. Load Classes, Batches, Curriculum Courses, and Students
   const loadData = async () => {
@@ -620,33 +586,35 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap shrink-0">
-          <button
-            onClick={() => setIsTutoringStoreOpen(true)}
-            className="px-3.5 py-2.5 min-h-[44px] bg-amber-500/10 hover:bg-amber-500/20 text-amber-900 dark:text-amber-200 rounded-xl text-xs font-bold transition-all border border-amber-500/30 flex items-center gap-1.5 cursor-pointer shadow-sm"
-            title="متجر الحصص وحجوزات التدريس الخصوصي"
-          >
-            <Calendar className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-            <span>متجر الحصص</span>
-          </button>
+          {activeSubView === 'classes' && (
+            <button
+              onClick={() => setIsCreatingClass(true)}
+              className="px-4 py-2.5 min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/30 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>+ فصل جديد</span>
+            </button>
+          )}
 
-          <button
-            onClick={() => {
-              handleSubViewChange('batches');
-              setIsCreatingBatchInline(true);
-            }}
-            className="px-3.5 py-2.5 min-h-[44px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white rounded-xl text-xs font-bold transition-all border border-slate-300 dark:border-slate-700 flex items-center gap-1.5 cursor-pointer"
-          >
-            <Users className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <span>الشُعب ({batches.length})</span>
-          </button>
+          {activeSubView === 'students' && (
+            <button
+              onClick={() => setShowQrInviteModal(true)}
+              className="px-4 py-2.5 min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/30 flex items-center gap-1.5 cursor-pointer"
+            >
+              <QrCode className="w-4 h-4" />
+              <span>+ دعوة الطلاب بالباركود</span>
+            </button>
+          )}
 
-          <button
-            onClick={() => setIsCreatingClass(true)}
-            className="px-4 py-2.5 min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/30 flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>+ فصل جديد</span>
-          </button>
+          {activeSubView === 'batches' && (
+            <button
+              onClick={() => setIsCreatingBatchInline(true)}
+              className="px-4 py-2.5 min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/30 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>+ شعبة جديدة</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -2259,14 +2227,6 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
         }}
       />
 
-      {/* Teacher Tutoring Store & Bookings Management Modal */}
-      {teacherProfileObj && (
-        <TeacherBookingsManagerModal
-          teacher={teacherProfileObj}
-          isOpen={isTutoringStoreOpen}
-          onClose={() => setIsTutoringStoreOpen(false)}
-        />
-      )}
 
       {/* Floating Toast Notification (inspired by code_artifact #toastBox) */}
       <AnimatePresence>
