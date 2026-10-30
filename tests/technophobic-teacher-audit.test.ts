@@ -80,6 +80,14 @@ describe('Technophobic Teacher Persona (أ. عبد الكريم) Usability & Saf
       assert.ok(content.includes('تأكيد الحجز') || content.includes('قبول'), 'Booking acceptance must be obvious and reassuring');
       assert.ok(content.includes('اعتذار') || content.includes('رفض') || content.includes('إلغاء'), 'Must have polite refusal/cancel action');
     });
+
+    test('TeacherDashboard provides safe confirmation modal for declining booking orders to prevent accidental cancellations', () => {
+      const content = fs.readFileSync(teacherDashboardPath, 'utf-8');
+
+      assert.ok(content.includes('decliningOrder'), 'Must track decliningOrder state for confirmation modal');
+      assert.ok(content.includes('تأكيد الاعتذار عن موعد الحجز'), 'Must have explicit confirmation modal title');
+      assert.ok(content.includes('تراجع (إبقاء الحجز)'), 'Must have reassurance cancel button to keep booking');
+    });
   });
 
   describe('3. One-Tap WhatsApp Integration (Yemeni Teacher Comfort Zone)', () => {
@@ -95,6 +103,14 @@ describe('Technophobic Teacher Persona (أ. عبد الكريم) Usability & Saf
 
       assert.ok(content.includes('https://wa.me/') || content.includes('waPhone'), 'Must support WhatsApp direct communication with student');
       assert.ok(content.includes('967'), 'Phone numbers must be normalized with Yemen international country code (967)');
+    });
+
+    test('LessonPlannerTab provides 1-tap WhatsApp sharing for lesson plans with school supervisor', () => {
+      const content = fs.readFileSync(lessonPlannerPath, 'utf-8');
+
+      assert.ok(content.includes('handleWhatsAppSharePlan'), 'Must have WhatsApp lesson plan sharing function');
+      assert.ok(content.includes('https://wa.me/?text='), 'Must generate wa.me link with encoded lesson plan');
+      assert.ok(content.includes('خطة تحضير درس'), 'WhatsApp message must include clear title for supervisor');
     });
   });
 

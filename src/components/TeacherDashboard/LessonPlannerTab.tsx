@@ -24,6 +24,7 @@ import { LessonPlan, TeacherProfile, teacherService } from '../../services/teach
 import { bulkGenerateCourseLessonPlans } from '../../services/lessonPlanGenerator';
 import { PrintableLessonPlan } from './PrintableLessonPlan';
 import { CourseData } from '../CourseCard';
+import { WhatsAppIcon } from '../ui';
 import { loadCsvCache, getCsvCacheSync } from '../../data/courses-cache';
 import { fetchCourseStructure, CourseStructureData, UnitStructureSummary, LessonStructureSummary } from '../../services/courseApi';
 import { CurriculumCoursePicker } from './CurriculumCoursePicker';
@@ -547,6 +548,21 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
     }
   };
 
+  const handleWhatsAppSharePlan = (plan: LessonPlan) => {
+    const objectives = (plan.learning_objectives || []).slice(0, 3).map((obj, i) => `${i + 1}. ${obj}`).join('\n');
+    const text = `🇾🇪 *خطة تحضير درس: ${plan.title}*
+📚 *المادة:* ${plan.subject || 'الفيزياء والعلوم'}
+🏫 *الصف:* ${plan.grade || 'العام'}
+⏱️ *الزمن:* ${plan.duration_minutes || 45} دقيقة
+🎯 *أبرز الأهداف التعليمية:*
+${objectives || '- استيعاب المفاهيم الأساسية'}
+${plan.teaching_strategies?.length ? `💡 *طرق التدريس:* ${plan.teaching_strategies.join('، ')}` : ''}
+
+🔗 تم الإعداد عبر منصة LMS Yemen التعليمية`;
+
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+  };
+
   const handlePrint = (plan: LessonPlan) => {
     setSelectedPlanForPrint(plan);
     document.body.classList.add('printing-moe-plan');
@@ -707,6 +723,15 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
                 >
                   <Printer className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                   معاينة وطباعة A4
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleWhatsAppSharePlan(plan)}
+                  className="py-2.5 px-3 min-h-[40px] bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-emerald-500/20"
+                  title="مشاركة الخطة مع الموجه التربوي عبر واتساب"
+                >
+                  <WhatsAppIcon className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>واتساب</span>
                 </button>
               </div>
             </div>

@@ -87,7 +87,7 @@ const ClassCoursesTab = React.lazy(() =>
 );
 import { cn } from '../lib/utils';
 import { resolveUrl } from '../lib/r2';
-import { Card, CardHeader, CardTitle, CardContent, Badge, Button, Input, WhatsAppIcon, Skeleton } from './ui';
+import { Card, CardHeader, CardTitle, CardContent, Badge, Button, Input, WhatsAppIcon, Skeleton, Modal } from './ui';
 import { filterCoursesByStageAndSpecialization, detectStageFromGrades, type StageTier, STAGE_TIERS } from '../utils/curriculumTaxonomy';
 
 export type TeacherPortalView =
@@ -131,6 +131,7 @@ export const TeacherDashboard: React.FC = () => {
   const [pendingOrders, setPendingOrders] = useState<TeacherBookingOrder[]>([]);
   const [classCount, setClassCount] = useState<number>(0);
   const [confirmingOrderId, setConfirmingOrderId] = useState<string | null>(null);
+  const [decliningOrder, setDecliningOrder] = useState<TeacherBookingOrder | null>(null);
 
   // Modal states
   const [isPremiumModalOpen, setIsPremiumModalOpen] = useState(false);
@@ -999,7 +1000,7 @@ export const TeacherDashboard: React.FC = () => {
                                   variant="danger"
                                   size="sm"
                                   isLoading={confirmingOrderId === order.id}
-                                  onClick={() => handleQuickDeclineBooking(order)}
+                                  onClick={() => setDecliningOrder(order)}
                                   className="text-[11px] font-bold h-8 px-2.5"
                                 >
                                   <X className="w-3 h-3 ml-1" />
@@ -2223,6 +2224,65 @@ export const TeacherDashboard: React.FC = () => {
         <React.Suspense fallback={null}>
           <PrintableLessonPlan plan={selectedPrintPlan} />
         </React.Suspense>
+
+        {/* نافذة تأكيد الاعتذار لحماية الأستاذ من النقرات غير المقصودة */}
+        {decliningOrder && (
+          <Modal
+            isOpen={!!decliningOrder}
+            onClose={() => setDecliningOrder(null)}
+            title="تأكيد الاعتذار عن موعد الحجز"
+            description="حرصاً على علاقتك بطلابك، يرجى تأكيد الاعتذار ليتم إشعار الطالب بلطف"
+            maxWidth="sm"
+          >
+            <div className="space-y-4 text-right" dir="rtl">
+              <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-900 dark:text-amber-200 text-xs leading-relaxed space-y-1.5">
+                <p className="font-bold">
+                  هل ترغب فعلاً في الاعتذار عن موعد الطالب{' '}
+                  <span className="text-amber-700 dark:text-amber-100 underline decoration-amber-400">
+                    {decliningOrder.student_name}
+                  </span>؟
+                </p>
+                <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80">
+                  سيصل إشعار لطيف للطالب يوضح انشغال جدولكم مع إمكانية اختياره لموعد بديل يناسبكم لاحقاً.
+                </p>
+              </div>
+
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 space-y-1">
+                <div>• <strong>المادة:</strong> {decliningOrder.offering_title}</div>
+                <div>• <strong>الموعد المقترح:</strong> {decliningOrder.requested_slot}</div>
+                {decliningOrder.student_phone && (
+                  <div>• <strong>رقم الطالب:</strong> {decliningOrder.student_phone}</div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setDecliningOrder(null)}
+                  className="text-xs font-bold min-h-[40px] px-4 cursor-pointer"
+                >
+                  تراجع (إبقاء الحجز)
+                </Button>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  isLoading={confirmingOrderId === decliningOrder.id}
+                  onClick={async () => {
+                    const targetOrder = decliningOrder;
+                    await handleQuickDeclineBooking(targetOrder);
+                    setDecliningOrder(null);
+                  }}
+                  className="text-xs font-black min-h-[40px] px-4 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5 ml-1" />
+                  تأكيد الاعتذار الآن
+                </Button>
+              </div>
+            </div>
+          </Modal>
+        )}
+
 
     </div>
   );
