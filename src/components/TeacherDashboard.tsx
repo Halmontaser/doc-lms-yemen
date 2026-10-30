@@ -2249,7 +2249,7 @@ export const TeacherDashboard: React.FC = () => {
 
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 space-y-1">
                 <div>• <strong>المادة:</strong> {decliningOrder.offering_title}</div>
-                <div>• <strong>الموعد المقترح:</strong> {decliningOrder.requested_slot}</div>
+                <div>• <strong>الموعد المقترح:</strong> {decliningOrder.booking_date ? `${decliningOrder.booking_date} (${decliningOrder.booking_time})` : 'حسب الاتفاق'}</div>
                 {decliningOrder.student_phone && (
                   <div>• <strong>رقم الطالب:</strong> {decliningOrder.student_phone}</div>
                 )}

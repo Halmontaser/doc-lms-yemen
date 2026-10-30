@@ -550,7 +550,8 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
 
   const handleWhatsAppSharePlan = (plan: LessonPlan) => {
     const objectives = (plan.learning_objectives || []).slice(0, 3).map((obj, i) => `${i + 1}. ${obj}`).join('\n');
-    const text = `🇾🇪 *خطة تحضير درس: ${plan.title}*
+    const teacherHeader = teacherProfile?.full_name ? `👨‍🏫 *المعلم:* ${teacherProfile.full_name}\n` : '';
+    const text = `🇾🇪 *خطة تحضير درس: ${plan.title}*\n${teacherHeader}
 📚 *المادة:* ${plan.subject || 'الفيزياء والعلوم'}
 🏫 *الصف:* ${plan.grade || 'العام'}
 ⏱️ *الزمن:* ${plan.duration_minutes || 45} دقيقة

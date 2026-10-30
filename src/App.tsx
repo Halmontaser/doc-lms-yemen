@@ -176,6 +176,7 @@ function AppContent() {
       <Route path="/t/:slug" element={<div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 p-4 md:p-8"><PublicTeacherProfile /></div>} />
       <Route path="/session/:token" element={<ClassSessionRoom />} />
       <Route path="/join-class/:code" element={<JoinClassCoursePage />} />
+      <Route path="/join-class" element={<JoinClassCoursePage />} />
       <Route path="/school/:slug" element={<PublicSchoolPage />} />
       <Route path="/s/:slug" element={<PublicSchoolPage />} />
       <Route path="/teachers" element={<TeachersDirectoryPage />} />

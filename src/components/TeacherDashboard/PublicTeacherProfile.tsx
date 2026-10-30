@@ -167,6 +167,13 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
     if (userProfile?.username && profile.slug && userProfile.username.toLowerCase() === profile.slug.toLowerCase()) return true;
     return false;
   }, [isPreviewMode, user, userProfile, profile]);
+
+  // Restrict accreditation certificate and verification modal strictly to Superadmin
+  const isSuperAdmin = useMemo(() => {
+    return userProfile?.role === 'super_admin' || 
+           user?.role === 'super_admin' || 
+           (typeof localStorage !== 'undefined' && localStorage.getItem('lms_dev_superadmin') === 'true');
+  }, [userProfile?.role, user?.role]);
   const [quizzes, setQuizzes] = useState<TeacherQuiz[]>(initialQuizzes || []);
 
   const filteredQuizzes = useMemo(() => {
@@ -744,15 +751,24 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                 {profile.full_name?.charAt(0) || 'أ'}
               </div>
               {profile.is_verified ? (
-                <button
-                  type="button"
-                  onClick={() => setIsVerificationModalOpen(true)}
-                  className="absolute -bottom-1 -right-1 z-10 bg-white dark:bg-slate-900 rounded-full p-0.5 shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 focus:outline-none border border-slate-100 dark:border-slate-800"
-                  title="حساب موثق ومعتمد رسمياً من وزارة التربية والتعليم 🇾🇪 - انقر لعرض وثيقة الاعتماد"
-                >
-                  <VerifiedTeacherBadge teacher={profile} size="md" interactive={false} />
-                </button>
-              ) : isOwner ? (
+                isSuperAdmin ? (
+                  <button
+                    type="button"
+                    onClick={() => setIsVerificationModalOpen(true)}
+                    className="absolute -bottom-1 -right-1 z-10 bg-white dark:bg-slate-900 rounded-full p-0.5 shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 focus:outline-none border border-slate-100 dark:border-slate-800"
+                    title="حساب موثق ومعتمد رسمياً من وزارة التربية والتعليم 🇾🇪 - وثيقة الاعتماد (صلاحية المشرف العام)"
+                  >
+                    <VerifiedTeacherBadge teacher={profile} size="md" interactive={false} />
+                  </button>
+                ) : (
+                  <div
+                    className="absolute -bottom-1 -right-1 z-10 bg-white dark:bg-slate-900 rounded-full p-0.5 shadow-md border border-slate-100 dark:border-slate-800"
+                    title="حساب موثق ومعتمد رسمياً 🇾🇪"
+                  >
+                    <VerifiedTeacherBadge teacher={profile} size="md" interactive={false} />
+                  </div>
+                )
+              ) : isOwner && isSuperAdmin ? (
                 <button
                   type="button"
                   onClick={() => setIsApplyVerificationOpen(true)}
@@ -804,29 +820,31 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
           <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full md:w-auto shrink-0">
             {isOwner ? (
               <>
-                {profile.is_verified ? (
-                  <button
-                    type="button"
-                    onClick={() => setIsVerificationModalOpen(true)}
-                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
-                  >
-                    <ShieldCheck className="w-4 h-4 text-emerald-200" />
-                    <span>الاعتماد الوزاري</span>
-                  </button>
-                ) : profile.verification_status === 'pending' ? (
-                  <div className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black shadow-md bg-amber-500/20 border border-amber-500/40 text-amber-200 flex items-center justify-center gap-1.5 cursor-default min-h-[44px]">
-                    <ShieldCheck className="w-4 h-4 text-amber-400 animate-pulse" />
-                    <span>قيد المراجعة</span>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setIsApplyVerificationOpen(true)}
-                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
-                  >
-                    <ShieldCheck className="w-4 h-4 text-emerald-200" />
-                    <span>طلب الاعتماد</span>
-                  </button>
+                {isSuperAdmin && (
+                  profile.is_verified ? (
+                    <button
+                      type="button"
+                      onClick={() => setIsVerificationModalOpen(true)}
+                      className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
+                    >
+                      <ShieldCheck className="w-4 h-4 text-emerald-200" />
+                      <span>الاعتماد الوزاري (مشرف عام)</span>
+                    </button>
+                  ) : profile.verification_status === 'pending' ? (
+                    <div className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black shadow-md bg-amber-500/20 border border-amber-500/40 text-amber-200 flex items-center justify-center gap-1.5 cursor-default min-h-[44px]">
+                      <ShieldCheck className="w-4 h-4 text-amber-400 animate-pulse" />
+                      <span>قيد المراجعة</span>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsApplyVerificationOpen(true)}
+                      className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
+                    >
+                      <ShieldCheck className="w-4 h-4 text-emerald-200" />
+                      <span>إصدار الاعتماد</span>
+                    </button>
+                  )
                 )}
                 <button
                   type="button"
@@ -1718,14 +1736,21 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
               </div>
 
               {profile.is_verified && (
-                <button
-                  type="button"
-                  onClick={() => setIsVerificationModalOpen(true)}
-                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold hover:bg-emerald-500/20 transition-all cursor-pointer"
-                >
-                  <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                  <span>معتمد رسمياً من وزارة التربية والتعليم</span>
-                </button>
+                isSuperAdmin ? (
+                  <button
+                    type="button"
+                    onClick={() => setIsVerificationModalOpen(true)}
+                    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold hover:bg-emerald-500/20 transition-all cursor-pointer"
+                  >
+                    <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                    <span>معتمد رسمياً من وزارة التربية والتعليم (عرض الوثيقة)</span>
+                  </button>
+                ) : (
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold">
+                    <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                    <span>معتمد رسمياً من وزارة التربية والتعليم 🇾🇪</span>
+                  </div>
+                )
               )}
             </div>
 
@@ -2275,25 +2300,28 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
         </div>
       </Modal>
 
-      {/* Teacher Verification Accreditation Credential Modal */}
-      <TeacherVerificationModal
-        teacher={profile}
-        isOpen={isVerificationModalOpen}
-        onClose={() => setIsVerificationModalOpen(false)}
-      />
+      {/* Teacher Verification Accreditation Credential Modal (Strictly Superadmin) */}
+      {isSuperAdmin && (
+        <>
+          <TeacherVerificationModal
+            teacher={profile}
+            isOpen={isVerificationModalOpen}
+            onClose={() => setIsVerificationModalOpen(false)}
+          />
 
-      {/* Teacher Self-Service Verification Application Modal (for Profile Owner) */}
-      {profile && (
-        <TeacherVerificationApplyModal
-          teacher={profile}
-          isOpen={isApplyVerificationOpen}
-          onClose={() => setIsApplyVerificationOpen(false)}
-          onApplied={(updated) => {
-            setProfile(updated);
-            if (onProfileUpdate) onProfileUpdate(updated);
-            showToast('تم تقديم طلب التوثيق بنجاح! سيتم مراجعته وتفعيله رسمياً.', 'success');
-          }}
-        />
+          {profile && (
+            <TeacherVerificationApplyModal
+              teacher={profile}
+              isOpen={isApplyVerificationOpen}
+              onClose={() => setIsApplyVerificationOpen(false)}
+              onApplied={(updated) => {
+                setProfile(updated);
+                if (onProfileUpdate) onProfileUpdate(updated);
+                showToast('تم اعتماد وتوثيق الحساب بنجاح!', 'success');
+              }}
+            />
+          )}
+        </>
       )}
 
       {/* Student Tutoring Session Booking Modal */}

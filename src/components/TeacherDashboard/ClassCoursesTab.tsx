@@ -26,8 +26,19 @@ import {
   FileSpreadsheet,
   Layers,
   GraduationCap,
-  Search
+  Search,
+  Edit3,
+  FileEdit,
+  Upload,
+  KeyRound,
+  CheckSquare,
+  Square,
+  ToggleLeft,
+  ToggleRight,
+  ArrowRightLeft
 } from 'lucide-react';
+import { PrintableStudentCards } from './PrintableStudentCards';
+import { PrintableClassRoster } from './PrintableClassRoster';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   ClassCourse, 
@@ -35,6 +46,7 @@ import {
   ClassStudent, 
   StudentBatch, 
   TeacherProfile,
+  TeacherStudentContact,
   teacherService 
 } from '../../services/teacherService';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -135,6 +147,111 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
   const [studentSearch, setStudentSearch] = useState('');
   const [studentModalTab, setStudentModalTab] = useState<'roster' | 'batch_auto' | 'roster_select' | 'bulk_text' | 'share'>('roster');
 
+  // Generation & Student Management Suite States
+  const [isPrintCardsOpen, setIsPrintCardsOpen] = useState(false);
+  const [isPrintRosterOpen, setIsPrintRosterOpen] = useState(false);
+  const [isWhatsAppBroadcastOpen, setIsWhatsAppBroadcastOpen] = useState(false);
+  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
+  const [movingStudent, setMovingStudent] = useState<ClassStudent | null>(null);
+  const [isMoveModalOpen, setIsMoveModalOpen] = useState(false);
+  const [targetClassId, setTargetClassId] = useState<string>('');
+  const [moveCopyMode, setMoveCopyMode] = useState<'move' | 'copy'>('move');
+  const [isExecutingMove, setIsExecutingMove] = useState(false);
+  const [isGeneratingCodes, setIsGeneratingCodes] = useState(false);
+
+  const handleToggleSelectStudent = (id: string) => {
+    setSelectedStudentIds(prev => 
+      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+    );
+  };
+
+  const handleSelectAllStudents = () => {
+    if (selectedStudentIds.length === enrolledStudents.length) {
+      setSelectedStudentIds([]);
+    } else {
+      setSelectedStudentIds(enrolledStudents.map(s => s.id));
+    }
+  };
+
+  const handleBulkRemoveStudents = async () => {
+    if (!managingClass || selectedStudentIds.length === 0) return;
+    if (!window.confirm(`هل أنت متأكد من حذف ${selectedStudentIds.length} طالب من الفصل الدراسي؟`)) return;
+
+    for (const sid of selectedStudentIds) {
+      const student = enrolledStudents.find(s => s.id === sid);
+      if (student) {
+        await teacherService.removeStudentFromClass(
+          managingClass.id, 
+          student.student_id || student.id || student.student_code || ''
+        );
+      }
+    }
+    setSelectedStudentIds([]);
+    await loadEnrolled(managingClass.id);
+    await loadData();
+    showToast('تم حذف الطلاب المحددين من الفصل بنجاح.');
+  };
+
+  const handleExecuteMoveStudent = async () => {
+    if (!managingClass || !targetClassId) return;
+    setIsExecutingMove(true);
+    try {
+      if (movingStudent) {
+        const res = await teacherService.moveStudentBetweenClasses({
+          studentIdOrCode: movingStudent.student_id || movingStudent.student_code || movingStudent.id,
+          fromClassId: managingClass.id,
+          toClassId: targetClassId,
+          copyOnly: moveCopyMode === 'copy'
+        });
+        showToast(res.message);
+      } else if (selectedStudentIds.length > 0) {
+        let count = 0;
+        for (const sid of selectedStudentIds) {
+          const s = enrolledStudents.find(x => x.id === sid);
+          if (s) {
+            await teacherService.moveStudentBetweenClasses({
+              studentIdOrCode: s.student_id || s.student_code || s.id,
+              fromClassId: managingClass.id,
+              toClassId: targetClassId,
+              copyOnly: moveCopyMode === 'copy'
+            });
+            count++;
+          }
+        }
+        showToast(`تم ${moveCopyMode === 'copy' ? 'نسخ' : 'نقل'} ${count} طالب إلى الفصل الجديد بنجاح!`);
+        setSelectedStudentIds([]);
+      }
+      setIsMoveModalOpen(false);
+      setMovingStudent(null);
+      setTargetClassId('');
+      await loadEnrolled(managingClass.id);
+      await loadData();
+    } catch (e) {
+      console.error(e);
+      showToast('حدث خطأ أثناء نقل الطالب.', 'error');
+    } finally {
+      setIsExecutingMove(false);
+    }
+  };
+
+  const handleGenerateCodes = async () => {
+    if (!managingClass) return;
+    setIsGeneratingCodes(true);
+    try {
+      const res = await teacherService.generateMissingStudentCodes(managingClass.id);
+      await loadEnrolled(managingClass.id);
+      if (res.updatedCount > 0) {
+        showToast(`تم توليد وتحديث ${res.updatedCount} كود تسجيل بنجاح! ✨`);
+      } else {
+        showToast('جميع الطلاب يملكون أكواد تسجيل مسبقاً.');
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsGeneratingCodes(false);
+    }
+  };
+
   // Multi-select roster state
   const [teacherDirectoryStudents, setTeacherDirectoryStudents] = useState<any[]>([]);
   const [selectedDirectoryStudentIds, setSelectedDirectoryStudentIds] = useState<string[]>([]);
@@ -151,10 +268,42 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
   const [subject, setSubject] = useState(specialization);
   const [grade, setGrade] = useState('10');
   const [term, setTerm] = useState('1');
+  const [startDate, setStartDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [endDate, setEndDate] = useState(() => {
+    const d = new Date();
+    d.setMonth(d.getMonth() + 4);
+    return d.toISOString().split('T')[0];
+  });
   const [durationMonths, setDurationMonths] = useState(4);
   const [maxStudents, setMaxStudents] = useState(60);
   const [description, setDescription] = useState('');
   const [initialBatchId, setInitialBatchId] = useState<string>('');
+  const [isActive, setIsActive] = useState(true);
+  const [isPublished, setIsPublished] = useState(true);
+
+  // Edit Class Form State
+  const [editingClass, setEditingClass] = useState<ClassCourse | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editSubject, setEditSubject] = useState('');
+  const [editGrade, setEditGrade] = useState('10');
+  const [editTerm, setEditTerm] = useState('1');
+  const [editStartDate, setEditStartDate] = useState('');
+  const [editEndDate, setEditEndDate] = useState('');
+  const [editMaxStudents, setEditMaxStudents] = useState(60);
+  const [editDescription, setEditDescription] = useState('');
+  const [editIsActive, setEditIsActive] = useState(true);
+  const [editIsPublished, setEditIsPublished] = useState(true);
+
+  // CSV File & Structured Import State
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [parsedCsvStudents, setParsedCsvStudents] = useState<Array<{ name: string; phone?: string; school?: string }>>([]);
+  const [importedCodesSummary, setImportedCodesSummary] = useState<ClassStudent[]>([]);
+
+  // Followers & Direct Contacts State
+  const [followersList, setFollowersList] = useState<TeacherStudentContact[]>([]);
+  const [loadingFollowers, setLoadingFollowers] = useState(false);
+  const [followerSearch, setFollowerSearch] = useState('');
+  const [selectedFollowerIds, setSelectedFollowerIds] = useState<string[]>([]);
 
   // New Session Form State
   const [sessionTitle, setSessionTitle] = useState('');
@@ -348,10 +497,6 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
     }
 
     setSaving(true);
-    const now = new Date();
-    const end = new Date(now);
-    end.setMonth(end.getMonth() + durationMonths);
-
     const matchedCourse = allCourses.find(c => c.subject_code === selectedCourseSlug);
 
     try {
@@ -363,10 +508,12 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
         subject,
         grade,
         term,
-        start_date: now.toISOString().split('T')[0],
-        end_date: end.toISOString().split('T')[0],
+        start_date: startDate,
+        end_date: endDate,
         max_students: maxStudents,
-        is_public: true,
+        is_public: isPublished,
+        is_active: isActive,
+        is_published: isPublished,
         tenant_id: null,
         description
       });
@@ -389,6 +536,236 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
     } finally {
       setSaving(false);
     }
+  };
+
+  // Start Editing Class
+  const handleStartEditClass = (cls: ClassCourse) => {
+    setEditingClass(cls);
+    setEditTitle(cls.title);
+    setEditSubject(cls.subject);
+    setEditGrade(cls.grade);
+    setEditTerm(cls.term || '1');
+    setEditStartDate(cls.start_date || new Date().toISOString().split('T')[0]);
+    setEditEndDate(cls.end_date || '');
+    setEditMaxStudents(cls.max_students || 60);
+    setEditDescription(cls.description || '');
+    setEditIsActive(cls.is_active !== false);
+    setEditIsPublished(cls.is_published !== false);
+  };
+
+  // Save Class Edits
+  const handleSaveEditClass = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingClass) return;
+    setSaving(true);
+    try {
+      const updated = await teacherService.updateClassCourse(
+        editingClass.id,
+        {
+          title: editTitle.trim(),
+          subject: editSubject,
+          grade: editGrade,
+          term: editTerm,
+          start_date: editStartDate,
+          end_date: editEndDate,
+          max_students: editMaxStudents,
+          description: editDescription.trim(),
+          is_active: editIsActive,
+          is_published: editIsPublished
+        },
+        teacherId
+      );
+      setClasses(prev => prev.map(c => c.id === updated.id ? updated : c));
+      if (managingClass && managingClass.id === updated.id) {
+        setManagingClass(updated);
+      }
+      setEditingClass(null);
+      showToast('تم تحديث وتعديل بيانات الفصل بنجاح! 💾', 'success');
+    } catch (err) {
+      console.error('Save edit class error:', err);
+      showToast('حدث خطأ أثناء حفظ تعديلات الفصل.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Toggle Class Active Status
+  const handleToggleClassActive = async (cls: ClassCourse, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    const nextVal = !(cls.is_active !== false);
+    try {
+      const updated = await teacherService.updateClassCourse(cls.id, { is_active: nextVal }, teacherId);
+      setClasses(prev => prev.map(c => c.id === cls.id ? updated : c));
+      if (managingClass?.id === cls.id) setManagingClass(updated);
+      showToast(nextVal ? 'تم تفعيل الفصل بنجاح 🟢' : 'تم إيقاف الفصل مؤقتاً ⏸️', 'info');
+    } catch (err) {
+      showToast('تعذر تغيير حالة تفعيل الفصل', 'error');
+    }
+  };
+
+  // Toggle Class Published Status
+  const handleToggleClassPublished = async (cls: ClassCourse, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    const nextVal = !(cls.is_published !== false);
+    try {
+      const updated = await teacherService.updateClassCourse(cls.id, { is_published: nextVal }, teacherId);
+      setClasses(prev => prev.map(c => c.id === cls.id ? updated : c));
+      if (managingClass?.id === cls.id) setManagingClass(updated);
+      showToast(nextVal ? 'تم نشر الفصل للطلاب 🌐' : 'تم جعل الفصل مسودة خاصة 🔒', 'info');
+    } catch (err) {
+      showToast('تعذر تغيير حالة نشر الفصل', 'error');
+    }
+  };
+
+  // Parse CSV Lines
+  const parseCsvContent = (content: string) => {
+    const lines = content.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const parsed: Array<{ name: string; phone?: string; school?: string }> = [];
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (i === 0 && (line.includes('الاسم') || line.toLowerCase().includes('name') || line.includes('اسم الطالب'))) {
+        continue;
+      }
+      const parts = line.split(/[,;\t]+/).map(p => p.trim());
+      if (parts.length === 0 || !parts[0]) continue;
+
+      let name = parts[0];
+      let phone = parts[1] || '';
+      let school = parts[2] || '';
+
+      if (/^[0-9+]{7,}$/.test(name) && parts[1]) {
+        phone = name;
+        name = parts[1];
+      }
+
+      parsed.push({ name, phone, school });
+    }
+    return parsed;
+  };
+
+  // Handle CSV file selection
+  const handleCsvFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCsvFile(file);
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const text = event.target?.result as string;
+      const parsed = parseCsvContent(text);
+      setParsedCsvStudents(parsed);
+      setBulkText(text);
+      if (parsed.length > 0) {
+        showToast(`تم التعرف على (${parsed.length}) طالب من الملف بنجاح!`, 'info');
+      } else {
+        showToast('تعذر استخراج بيانات الطلاب من الملف. يرجى التأكد من التنسيق.', 'error');
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  };
+
+  // Execute Structured CSV Import
+  const handleExecuteCsvImport = async () => {
+    if (!managingClass) return;
+    let listToImport = parsedCsvStudents;
+    if (listToImport.length === 0 && bulkText.trim()) {
+      listToImport = parseCsvContent(bulkText);
+    }
+    if (listToImport.length === 0) {
+      showToast('يرجى اختيار ملف CSV أو لصق أسماء وأرقام الطلاب.', 'error');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const res = await teacherService.importStudentsFromCsv(
+        managingClass.id,
+        listToImport,
+        teacherId,
+        selectedBatchForEnrollment || undefined
+      );
+      setImportedCodesSummary(res.importedStudents);
+      setBulkFeedback(`تم استيراد ${res.addedCount} طالب بنجاح وتوليد أكواد التسجيل الخاصة بهم! 🚀`);
+      showToast(`تم استيراد ${res.addedCount} طالب وتوليد الأكواد بنجاح!`, 'success');
+      setBulkText('');
+      setParsedCsvStudents([]);
+      setCsvFile(null);
+      const updated = await teacherService.getClassCourseEnrolledStudents(managingClass.id);
+      setEnrolledStudents(updated);
+      loadData();
+    } catch (err) {
+      console.error('CSV import error:', err);
+      showToast('حدث خطأ أثناء استيراد الكشف.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Load followers & contacts
+  const handleLoadFollowers = async () => {
+    setLoadingFollowers(true);
+    try {
+      const list = await teacherService.getTeacherFollowersAndStudents(teacherId);
+      setFollowersList(list);
+    } catch (e) {
+      console.warn('Load followers error:', e);
+    } finally {
+      setLoadingFollowers(false);
+    }
+  };
+
+  // Enroll selected followers
+  const handleEnrollSelectedFollowers = async () => {
+    if (!managingClass || selectedFollowerIds.length === 0) return;
+    setSaving(true);
+    try {
+      const contactsToEnroll = followersList.filter(f => selectedFollowerIds.includes(f.id));
+      await teacherService.autoEnrollStudentsInClass(
+        managingClass.id,
+        selectedFollowerIds,
+        teacherId,
+        selectedBatchForEnrollment || undefined,
+        'roster_select',
+        contactsToEnroll.map(c => ({ id: c.id, name: c.name, phone: c.phone, school: c.school }))
+      );
+      showToast(`تمت إضافة (${selectedFollowerIds.length}) طلاب من المتابعين بنجاح!`, 'success');
+      setSelectedFollowerIds([]);
+      const updated = await teacherService.getClassCourseEnrolledStudents(managingClass.id);
+      setEnrolledStudents(updated);
+      loadData();
+    } catch (err) {
+      console.error('Enroll followers error:', err);
+      showToast('تعذر إضافة الطلاب المحددين.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Copy single student code
+  const handleCopyStudentCode = (codeStr: string) => {
+    navigator.clipboard.writeText(codeStr);
+    showToast(`تم نسخ كود الطالب: ${codeStr}`, 'success');
+  };
+
+  // 1-Tap WhatsApp Student Invite
+  const handleWhatsAppStudentInvite = (cls: ClassCourse, student: ClassStudent) => {
+    const codeVal = student.student_code || cls.invite_code;
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://lms-yemen.com';
+    const link = `${origin}/join-class/${codeVal}`;
+    const text = `🇾🇪 *دعوة انضمام خاصة لفصل دراسي - LMS Yemen*
+عزيزي الطالب *${student.student_name}*، تمت إضافتك إلى فصل:
+📚 *${cls.title}*
+👨‍🏫 *المعلم:* الأستاذ ${teacherName || 'معلمك'}
+🔑 *كودك الخاص لتفعيل المقعد والتسجيل:* *${codeVal}*
+
+اضغط على الرابط التالي لتفعيل مقعدك والدخول فوراً:
+${link}
+
+أهلاً بك معنا ونتمنى لك التوفيق والنجاح! 🌟`;
+
+    const phone = student.student_phone ? (student.student_phone.startsWith('967') ? student.student_phone : `967${student.student_phone.replace(/^0+/, '')}`) : '';
+    const url = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   // Launch live session
@@ -545,57 +922,6 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
 
   return (
     <div className="space-y-6" dir="rtl">
-      {/* Top Banner & Control Suite */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 md:p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <div className="p-2.5 rounded-2xl bg-blue-500/10 text-blue-500 dark:text-blue-400 border border-blue-500/20">
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg md:text-xl font-black text-slate-900 dark:text-white">
-                الفصول والمقررات
-              </h2>
-              <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20">
-                المنهج اليمني
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
-          {activeSubView === 'classes' && (
-            <button
-              onClick={() => setIsCreatingClass(true)}
-              className="px-4 py-2.5 min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/30 flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>+ فصل جديد</span>
-            </button>
-          )}
-
-          {activeSubView === 'students' && (
-            <button
-              onClick={() => setShowQrInviteModal(true)}
-              className="px-4 py-2.5 min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/30 flex items-center gap-1.5 cursor-pointer"
-            >
-              <QrCode className="w-4 h-4" />
-              <span>+ دعوة الطلاب بالباركود</span>
-            </button>
-          )}
-
-          {activeSubView === 'batches' && (
-            <button
-              onClick={() => setIsCreatingBatchInline(true)}
-              className="px-4 py-2.5 min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/30 flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>+ شعبة جديدة</span>
-            </button>
-          )}
-        </div>
-      </div>
-
       {/* 3-WAY SUB-VIEW SWITCHER: Classes & Courses | Students Roster | Batches & Sections */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1.5 shadow-sm">
         <div className="grid grid-cols-3 gap-1.5" role="tablist" aria-label="أقسام الفصول والطلاب">
@@ -709,6 +1035,15 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
             );
           })}
         </div>
+
+        <button
+          type="button"
+          onClick={() => setIsCreatingClass(true)}
+          className="px-3.5 py-1.5 min-h-[36px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/20 flex items-center gap-1.5 cursor-pointer shrink-0"
+        >
+          <Plus className="w-4 h-4" />
+          <span>+ فصل جديد</span>
+        </button>
       </div>
 
       {/* ClassCourses Grid */}
@@ -741,7 +1076,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
               <div>
                 {/* Badges */}
                 <div className="flex items-start justify-between gap-3 mb-3">
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-300 border border-blue-500/20">
                       {cls.subject} • الصف {cls.grade}
                     </span>
@@ -750,11 +1085,46 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                         {cls.course_title}
                       </span>
                     )}
-                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-500/20 flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      متبقي {cls.days_remaining ?? 60} يوماً
-                    </span>
+
+                    {/* Active Property Badge & Toggle */}
+                    <button
+                      type="button"
+                      onClick={(e) => handleToggleClassActive(cls, e)}
+                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border flex items-center gap-1 transition-all cursor-pointer ${
+                        cls.is_active !== false
+                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20 hover:bg-emerald-500/20'
+                          : 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20 hover:bg-rose-500/20'
+                      }`}
+                      title="انقر لتبديل حالة تفعيل الفصل"
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full ${cls.is_active !== false ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
+                      <span>{cls.is_active !== false ? 'نشط' : 'متوقف'}</span>
+                    </button>
+
+                    {/* Publish Property Badge & Toggle */}
+                    <button
+                      type="button"
+                      onClick={(e) => handleToggleClassPublished(cls, e)}
+                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border flex items-center gap-1 transition-all cursor-pointer ${
+                        cls.is_published !== false
+                          ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/20 hover:bg-sky-500/20'
+                          : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20 hover:bg-amber-500/20'
+                      }`}
+                      title="انقر لتبديل حالة نشر الفصل"
+                    >
+                      <span>{cls.is_published !== false ? '🌐 منشور' : '🔒 مسودة'}</span>
+                    </button>
                   </div>
+
+                  {/* Edit Class Button */}
+                  <button
+                    type="button"
+                    onClick={() => handleStartEditClass(cls)}
+                    className="p-1.5 text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 hover:bg-blue-500/10 rounded-xl transition-colors cursor-pointer shrink-0"
+                    title="تعديل بيانات الفصل"
+                  >
+                    <Edit3 className="w-4 h-4" />
+                  </button>
                 </div>
 
                 <h3 className="font-bold text-slate-900 dark:text-white text-base mb-1.5">{cls.title}</h3>
@@ -762,16 +1132,31 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                   <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 mb-3 leading-relaxed">{cls.description}</p>
                 )}
 
-                {/* Class Stats & Code Bar */}
-                <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl my-3 flex items-center justify-between text-xs border border-slate-200 dark:border-slate-800/60">
-                  <div className="flex items-center gap-4">
-                    <span className="text-slate-700 dark:text-slate-300 font-medium">
-                      الطلاب: <strong className="text-slate-900 dark:text-white font-bold">{cls.students_count ?? 0} / {cls.max_students}</strong>
-                    </span>
-                    <span className="text-slate-700 dark:text-slate-300 font-medium">
-                      الحصص: <strong className="text-emerald-700 dark:text-emerald-400 font-bold">{cls.sessions_count ?? 0}</strong>
+                {/* Class Stats, Start Date & Code Bar */}
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl my-3 space-y-2 text-xs border border-slate-200 dark:border-slate-800/60">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium">
+                      <Calendar className="w-3.5 h-3.5 text-blue-500" />
+                      <span>البداية:</span>
+                      <strong className="text-slate-900 dark:text-white font-bold">{cls.start_date || 'اليوم'}</strong>
+                      {cls.end_date && (
+                        <span className="text-slate-400 text-[11px] mr-1">(النهاية: {cls.end_date})</span>
+                      )}
+                    </div>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                      متبقي {cls.days_remaining ?? 60} يوماً
                     </span>
                   </div>
+
+                  <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800/80">
+                    <div className="flex items-center gap-4">
+                      <span className="text-slate-700 dark:text-slate-300 font-medium">
+                        الطلاب: <strong className="text-slate-900 dark:text-white font-bold">{cls.students_count ?? 0} / {cls.max_students}</strong>
+                      </span>
+                      <span className="text-slate-700 dark:text-slate-300 font-medium">
+                        الحصص: <strong className="text-emerald-700 dark:text-emerald-400 font-bold">{cls.sessions_count ?? 0}</strong>
+                      </span>
+                    </div>
 
                   <div className="flex items-center gap-1 font-mono text-xs bg-slate-100 dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-slate-300 dark:border-slate-700">
                     <span className="text-slate-700 dark:text-slate-300 font-medium">كود:</span>
@@ -779,6 +1164,8 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                   </div>
                 </div>
               </div>
+
+            </div>
 
               {/* Action Suite */}
               <div className="space-y-2 border-t border-slate-100 dark:border-slate-800/80 pt-3">
@@ -1556,12 +1943,47 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                   </div>
                 )}
 
+                {/* Starting Date & Ending Date in Create Modal */}
+                <div className="grid grid-cols-2 gap-3 p-3 bg-slate-800/40 rounded-2xl border border-slate-700/60">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-200 mb-1 flex items-center gap-1">
+                      <Calendar className="w-3.5 h-3.5 text-blue-400" />
+                      تاريخ بدء الفصل (Starting Date)
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-200 mb-1">تاريخ انتهاء الفصل</label>
+                    <input
+                      type="date"
+                      required
+                      value={endDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Duration & Capacity */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-200 mb-1">مدة الفصل (فترة محددة)</label>
+                    <label className="block text-xs font-bold text-slate-200 mb-1">المدة التقديرية</label>
                     <select
                       value={durationMonths}
-                      onChange={(e) => setDurationMonths(Number(e.target.value))}
+                      onChange={(e) => {
+                        const m = Number(e.target.value);
+                        setDurationMonths(m);
+                        const d = new Date(startDate || Date.now());
+                        d.setMonth(d.getMonth() + m);
+                        setEndDate(d.toISOString().split('T')[0]);
+                      }}
                       className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
                     >
                       <option value={4}>فصل دراسي كامل (4 أشهر)</option>
@@ -1580,6 +2002,36 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                       onChange={(e) => setMaxStudents(Number(e.target.value))}
                       className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
                     />
+                  </div>
+                </div>
+
+                {/* Active and Publish Properties in Create Modal */}
+                <div className="grid grid-cols-2 gap-3 p-3 bg-slate-800/40 rounded-2xl border border-slate-700/60">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-white">حالة الفصل (Active):</span>
+                    <button
+                      type="button"
+                      onClick={() => setIsActive(!isActive)}
+                      className={`px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                        isActive ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-slate-800 text-slate-400 border border-slate-700'
+                      }`}
+                    >
+                      <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />
+                      {isActive ? 'نشط' : 'متوقف'}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-white">النشر (Publish):</span>
+                    <button
+                      type="button"
+                      onClick={() => setIsPublished(!isPublished)}
+                      className={`px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                        isPublished ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30' : 'bg-slate-800 text-slate-400 border border-slate-700'
+                      }`}
+                    >
+                      {isPublished ? '🌐 منشور' : '🔒 مسودة'}
+                    </button>
                   </div>
                 </div>
 
@@ -1622,6 +2074,169 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
         )}
       </AnimatePresence>
 
+      {/* EDIT CLASSCOURSE MODAL */}
+      <AnimatePresence>
+        {editingClass && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-right my-8"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-5">
+                <button
+                  type="button"
+                  onClick={() => setEditingClass(null)}
+                  className="p-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-base font-black text-white">تعديل بيانات الفصل الدراسي ✏️</h3>
+                  <Edit3 className="w-5 h-5 text-blue-400" />
+                </div>
+              </div>
+
+              <form onSubmit={handleSaveEditClass} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-200 mb-1">عنوان الفصل الدراسي</label>
+                  <input
+                    type="text"
+                    required
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    className="w-full px-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-medium focus:ring-2 focus:ring-blue-500/30 outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-200 mb-1">المادة</label>
+                    <input
+                      type="text"
+                      required
+                      value={editSubject}
+                      onChange={(e) => setEditSubject(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-200 mb-1">الصف</label>
+                    <select
+                      value={editGrade}
+                      onChange={(e) => setEditGrade(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
+                    >
+                      {['7','8','9','10','11','12'].map(g => (
+                        <option key={g} value={g}>الصف {g}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Starting Date & Ending Date in Edit Modal */}
+                <div className="grid grid-cols-2 gap-3 p-3 bg-slate-800/40 rounded-2xl border border-slate-700/60">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-200 mb-1 flex items-center gap-1">
+                      <Calendar className="w-3.5 h-3.5 text-blue-400" />
+                      تاريخ بدء الفصل (Start Date)
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={editStartDate}
+                      onChange={(e) => setEditStartDate(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-200 mb-1">تاريخ انتهاء الفصل</label>
+                    <input
+                      type="date"
+                      required
+                      value={editEndDate}
+                      onChange={(e) => setEditEndDate(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-200 mb-1">الحد الأقصى للطلاب</label>
+                  <input
+                    type="number"
+                    min={10}
+                    max={250}
+                    value={editMaxStudents}
+                    onChange={(e) => setEditMaxStudents(Number(e.target.value))}
+                    className="w-full px-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-200 mb-1">وصف الفصل أو تعليمات للطلاب</label>
+                  <textarea
+                    rows={2}
+                    value={editDescription}
+                    onChange={(e) => setEditDescription(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs outline-none"
+                  />
+                </div>
+
+                {/* Active and Publish Properties in Edit Modal */}
+                <div className="grid grid-cols-2 gap-3 p-3 bg-slate-800/40 rounded-2xl border border-slate-700/60">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-white">حالة الفصل (Active):</span>
+                    <button
+                      type="button"
+                      onClick={() => setEditIsActive(!editIsActive)}
+                      className={`px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                        editIsActive ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-slate-800 text-slate-400 border border-slate-700'
+                      }`}
+                    >
+                      <span className={`w-2 h-2 rounded-full ${editIsActive ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />
+                      {editIsActive ? 'نشط' : 'متوقف'}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-white">النشر (Publish):</span>
+                    <button
+                      type="button"
+                      onClick={() => setEditIsPublished(!editIsPublished)}
+                      className={`px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                        editIsPublished ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30' : 'bg-slate-800 text-slate-400 border border-slate-700'
+                      }`}
+                    >
+                      {editIsPublished ? '🌐 منشور' : '🔒 مسودة'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setEditingClass(null)}
+                    className="px-4 py-2.5 text-xs text-slate-400 hover:text-white font-bold cursor-pointer"
+                  >
+                    إلغاء
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/20 cursor-pointer disabled:opacity-50"
+                  >
+                    {saving ? 'جاري الحفظ...' : 'حفظ التعديلات 💾'}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       {/* STUDENT & BATCH MANAGEMENT MODAL */}
       <AnimatePresence>
         {managingClass && (
@@ -1640,26 +2255,60 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-right my-8 space-y-4 cursor-default"
             >
-              {/* Header */}
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              {/* Header with Start Date, Badges and Edit Button */}
+              <div className="flex items-center justify-between pb-3 border-b border-slate-800 flex-wrap gap-2">
                 <div className="flex items-center gap-2.5">
                   <div className="p-2 rounded-xl bg-blue-500/10 text-blue-400">
                     <Users className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-black text-white">{managingClass.title}</h3>
-                    <p className="text-xs text-slate-300">
-                      إدارة الطلاب والشُعب والتسجيل المزدوج (التلقائي والانضمام بالرابط)
-                    </p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-base font-black text-white">{managingClass.title}</h3>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                        managingClass.is_active !== false
+                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                          : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                      }`}>
+                        {managingClass.is_active !== false ? '🟢 نشط' : '⏸️ متوقف'}
+                      </span>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                        managingClass.is_published !== false
+                          ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                          : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                      }`}>
+                        {managingClass.is_published !== false ? '🌐 منشور' : '🔒 مسودة'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs text-slate-300 mt-1 flex-wrap">
+                      <span className="flex items-center gap-1 font-bold text-blue-300">
+                        <Calendar className="w-3.5 h-3.5" />
+                        تاريخ البداية: {managingClass.start_date || 'اليوم'}
+                      </span>
+                      {managingClass.end_date && (
+                        <span>• النهاية: {managingClass.end_date}</span>
+                      )}
+                      <span>• كود الفصل: <strong className="font-mono text-white">{managingClass.invite_code}</strong></span>
+                    </div>
                   </div>
                 </div>
 
-                <button
-                  onClick={() => setManagingClass(null)}
-                  className="p-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleStartEditClass(managingClass)}
+                    className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-blue-300 hover:text-white rounded-xl text-xs font-bold border border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer min-h-[36px]"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>تعديل الفصل</span>
+                  </button>
+
+                  <button
+                    onClick={() => setManagingClass(null)}
+                    className="p-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
 
               {/* Tabs */}
@@ -1733,6 +2382,53 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
               {/* Tab 1: Enrolled Roster */}
               {studentModalTab === 'roster' && (
                 <div className="space-y-3">
+                  {/* Generation & Printing Suite Bar */}
+                  <div className="flex items-center gap-1.5 flex-wrap p-2.5 bg-slate-800/60 rounded-2xl border border-slate-700/60">
+                    <span className="text-[11px] font-bold text-slate-300 ml-1">حزمة التوليد والطباعة ⚡:</span>
+                    
+                    <button
+                      type="button"
+                      onClick={() => setIsPrintCardsOpen(true)}
+                      className="px-2.5 py-1.5 bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
+                      title="طباعة بطاقات دخول الطلاب الرقمية A4"
+                    >
+                      <Printer className="w-3.5 h-3.5 text-blue-400" />
+                      <span>بطاقات الدخول (A4)</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsPrintRosterOpen(true)}
+                      className="px-2.5 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
+                      title="كشف الحضور وتقويم الطلاب الوزاري A4 وإكسل"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>كشف الحضور الوزاري</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleGenerateCodes}
+                      disabled={isGeneratingCodes}
+                      className="px-2.5 py-1.5 bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 disabled:opacity-50"
+                      title="توليد وتحديث أكواد STU الفريدة لجميع الطلاب غير المسجلين"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+                      <span>{isGeneratingCodes ? 'جاري التوليد...' : 'توليد الأكواد'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsWhatsAppBroadcastOpen(true)}
+                      className="px-2.5 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
+                      title="توليد رسالة دعوة جماعية لأولياء الأمور عبر واتساب"
+                    >
+                      <WhatsAppIcon className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>دعوة واتساب جماعية</span>
+                    </button>
+                  </div>
+
+                  {/* Search and Select-All Bar */}
                   <div className="flex items-center justify-between gap-3">
                     <div className="relative flex-1">
                       <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
@@ -1744,7 +2440,57 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                         className="w-full pr-9 pl-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-400 text-xs font-bold outline-none focus:border-blue-500 min-h-[40px]"
                       />
                     </div>
+
+                    {enrolledStudents.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleSelectAllStudents}
+                        className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 min-h-[40px]"
+                      >
+                        {selectedStudentIds.length === enrolledStudents.length ? (
+                          <CheckSquare className="w-4 h-4 text-blue-400" />
+                        ) : (
+                          <Square className="w-4 h-4 text-slate-400" />
+                        )}
+                        <span>تحديد الكل ({selectedStudentIds.length})</span>
+                      </button>
+                    )}
                   </div>
+
+                  {/* Bulk Actions Floating Bar */}
+                  {selectedStudentIds.length > 0 && (
+                    <div className="flex items-center justify-between p-2.5 bg-blue-950/80 border border-blue-500/40 rounded-xl text-xs font-bold text-blue-200">
+                      <span>تم تحديد {selectedStudentIds.length} طالب</span>
+                      <div className="flex items-center gap-2">
+                        {classes.filter(c => c.id !== managingClass?.id).length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMovingStudent(null);
+                              setIsMoveModalOpen(true);
+                            }}
+                            className="px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold cursor-pointer transition-colors"
+                          >
+                            نقل / نسخ المحددين لفصل آخر
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={handleBulkRemoveStudents}
+                          className="px-3 py-1 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-bold cursor-pointer transition-colors"
+                        >
+                          حذف المحددين من الفصل
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedStudentIds([])}
+                          className="text-slate-400 hover:text-white text-xs px-1 cursor-pointer"
+                        >
+                          إلغاء التحديد
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   {loadingEnrolled ? (
                     <div className="text-center py-10 text-xs text-slate-300 font-bold">جاري تحميل الطلاب...</div>
@@ -1761,32 +2507,98 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                       {enrolledStudents
                         .filter(s => !studentSearch || (s.student_name || '').toLowerCase().includes(studentSearch.toLowerCase()))
                         .map(s => (
-                          <div key={s.id} className="p-3 text-xs flex items-center justify-between hover:bg-slate-800/40 transition-colors">
-                            <div className="space-y-0.5">
-                              <div className="flex items-center gap-2">
-                                <span className="font-bold text-white">{s.student_name}</span>
-                                {s.batch_name && (
-                                  <span className="text-[10px] font-bold px-2 py-0.2 rounded-md bg-purple-500/15 text-purple-300 border border-purple-500/30">
-                                    {s.batch_name}
-                                  </span>
+                          <div key={s.id} className="p-3 text-xs flex items-center justify-between hover:bg-slate-800/40 transition-colors gap-2">
+                            <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                              {/* Selection Checkbox */}
+                              <button
+                                type="button"
+                                onClick={() => handleToggleSelectStudent(s.id)}
+                                className="text-slate-400 hover:text-blue-400 cursor-pointer shrink-0"
+                              >
+                                {selectedStudentIds.includes(s.id) ? (
+                                  <CheckSquare className="w-4 h-4 text-blue-400" />
+                                ) : (
+                                  <Square className="w-4 h-4 text-slate-500" />
                                 )}
-                              </div>
-                              <div className="text-xs text-slate-300">
-                                {s.school_name ? `${s.school_name} • ` : ''}
-                                طريقة الانضمام:{' '}
-                                <span className="text-white font-bold">
-                                  {s.enrollment_type === 'batch_auto' ? 'إضافة تلقائية بالدفعة' : s.enrollment_type === 'roster_select' ? 'إضافة من كشف المعلم' : s.enrollment_type === 'csv_import' ? 'استيراد كشف' : 'انضمام بالرابط'}
-                                </span>
+                              </button>
+
+                              <div className="space-y-1 min-w-0 flex-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="font-bold text-white text-xs truncate">{s.student_name}</span>
+                                  {s.batch_name && (
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-300 border border-purple-500/30">
+                                      {s.batch_name}
+                                    </span>
+                                  )}
+                                  {s.is_registered ? (
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                      ✓ مسجل بالمنصة
+                                    </span>
+                                  ) : (
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                                      ⏳ بانتظار التسجيل بالكود
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="text-[11px] text-slate-400 flex items-center gap-2 flex-wrap">
+                                  {s.student_phone && <span>الهاتف: {s.student_phone} •</span>}
+                                  {s.school_name && <span>{s.school_name} •</span>}
+                                  <span>طريقة الانضمام: <strong className="text-slate-300">{s.enrollment_type === 'batch_auto' ? 'دفعة' : s.enrollment_type === 'csv_import' ? 'استيراد CSV' : s.enrollment_type === 'roster_select' ? 'متابعون' : 'رابط'}</strong></span>
+                                </div>
+
+                                {/* Student Code & 1-Tap WhatsApp Actions */}
+                                {s.student_code && (
+                                  <div className="flex items-center gap-2 pt-1 flex-wrap">
+                                    <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-800 text-blue-300 border border-slate-700">
+                                      كود الطالب: {s.student_code}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCopyStudentCode(s.student_code!)}
+                                      className="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded text-[10px] font-bold transition-colors cursor-pointer"
+                                    >
+                                      نسخ الكود
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleWhatsAppStudentInvite(managingClass, s)}
+                                      className="px-2 py-0.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 rounded text-[10px] font-bold transition-colors flex items-center gap-1 cursor-pointer border border-emerald-500/20"
+                                      title="إرسال كود التسجيل للطالب عبر واتساب"
+                                    >
+                                      <WhatsAppIcon className="w-3 h-3 text-emerald-400" />
+                                      <span>واتساب</span>
+                                    </button>
+                                  </div>
+                                )}
                               </div>
                             </div>
 
-                            <button
-                              onClick={() => handleRemoveStudent(s.student_id)}
-                              className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
-                              title="إزالة الطالب من الفصل"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                            <div className="flex items-center gap-1 shrink-0">
+                              {/* Move to another Class */}
+                              {classes.filter(c => c.id !== managingClass?.id).length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setMovingStudent(s);
+                                    setIsMoveModalOpen(true);
+                                  }}
+                                  className="p-2 text-slate-400 hover:text-blue-400 hover:bg-blue-500/10 rounded-lg transition-colors cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
+                                  title="نقل أو نسخ الطالب إلى فصل آخر"
+                                >
+                                  <ArrowRightLeft className="w-4 h-4" />
+                                </button>
+                              )}
+
+                              {/* Remove from Class */}
+                              <button
+                                onClick={() => handleRemoveStudent(s.student_id || s.id || s.student_code || '')}
+                                className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
+                                title="إزالة الطالب من الفصل"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
                           </div>
                         ))}
                     </div>
@@ -1847,105 +2659,221 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                 </div>
               )}
 
-              {/* Tab 3: Roster Multi-Select */}
+              {/* Tab 3: Select from Followers & Contacts */}
               {studentModalTab === 'roster_select' && (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-white">اختر طلاباً من كشفك المدرسي لإضافتهم تلقائياً:</span>
+                <div className="space-y-4 p-4 bg-slate-800/30 rounded-2xl border border-slate-800 text-xs">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                      <h4 className="font-bold text-white text-xs">إضافة طلاب من المتابعين وقائمة جهات الاتصال 👥</h4>
+                      <p className="text-xs text-slate-300 mt-0.5 font-medium">
+                        حدد الطلاب من متابعيك في المنصة أو الذين سبق لهم الحجز معك لإضافتهم مباشرة إلى هذا الفصل.
+                      </p>
+                    </div>
+
                     <button
                       type="button"
-                      onClick={() => {
-                        if (selectedDirectoryStudentIds.length === teacherDirectoryStudents.length) {
-                          setSelectedDirectoryStudentIds([]);
-                        } else {
-                          setSelectedDirectoryStudentIds(teacherDirectoryStudents.map(s => s.id));
-                        }
-                      }}
-                      className="text-blue-400 hover:underline cursor-pointer"
+                      onClick={handleLoadFollowers}
+                      className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-blue-300 rounded-lg text-xs font-bold border border-slate-700 cursor-pointer"
                     >
-                      {selectedDirectoryStudentIds.length === teacherDirectoryStudents.length ? 'إلغاء التحديد' : 'تحديد الكل'}
+                      تحديث القائمة 🔄
                     </button>
                   </div>
 
-                  <div className="max-h-60 overflow-y-auto divide-y divide-slate-800 border border-slate-800 rounded-2xl bg-slate-900/60">
-                    {teacherDirectoryStudents.map(s => {
-                      const isSelected = selectedDirectoryStudentIds.includes(s.id);
-                      const isAlreadyEnrolled = enrolledStudents.some(e => e.student_id === s.id);
-                      return (
-                        <label key={s.id} className="p-3 text-xs flex items-center justify-between hover:bg-slate-800/40 cursor-pointer">
-                          <div className="flex items-center gap-2.5">
-                            <input
-                              type="checkbox"
-                              disabled={isAlreadyEnrolled}
-                              checked={isSelected || isAlreadyEnrolled}
-                              onChange={(e) => {
-                                if (e.target.checked) {
-                                  setSelectedDirectoryStudentIds(prev => [...prev, s.id]);
-                                } else {
-                                  setSelectedDirectoryStudentIds(prev => prev.filter(id => id !== s.id));
-                                }
-                              }}
-                              className="w-4 h-4 rounded text-blue-600 bg-slate-800 border-slate-700"
-                            />
-                            <div>
-                              <span className="font-bold text-white block">{s.name}</span>
-                              <span className="text-[10px] text-slate-400">{s.school} • الصف {s.grade}</span>
-                            </div>
-                          </div>
+                  {/* Followers Search & Select All */}
+                  <div className="flex items-center justify-between gap-2">
+                    <input
+                      type="text"
+                      value={followerSearch}
+                      onChange={(e) => setFollowerSearch(e.target.value)}
+                      placeholder="بحث بالاسم أو الهاتف في المتابعين..."
+                      className="flex-1 px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
+                    />
 
-                          {isAlreadyEnrolled && (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20">
-                              مسجل بالفعل
-                            </span>
-                          )}
-                        </label>
-                      );
-                    })}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const available = (followersList.length > 0 ? followersList : teacherDirectoryStudents)
+                          .filter(s => !enrolledStudents.some(e => e.student_id === s.id));
+                        if (selectedFollowerIds.length === available.length) {
+                          setSelectedFollowerIds([]);
+                        } else {
+                          setSelectedFollowerIds(available.map(a => a.id));
+                        }
+                      }}
+                      className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold border border-slate-700 cursor-pointer shrink-0"
+                    >
+                      {selectedFollowerIds.length > 0 ? 'إلغاء التحديد' : 'تحديد الكل'}
+                    </button>
+                  </div>
+
+                  <div className="max-h-60 overflow-y-auto space-y-1.5 border border-slate-800 rounded-xl p-2 bg-slate-900/60">
+                    {loadingFollowers ? (
+                      <div className="text-center py-6 text-slate-400 font-bold">جاري تحميل المتابعين...</div>
+                    ) : (followersList.length > 0 ? followersList : teacherDirectoryStudents)
+                      .filter(s => !followerSearch || s.name.toLowerCase().includes(followerSearch.toLowerCase()) || (s.phone && s.phone.includes(followerSearch)))
+                      .map(s => {
+                        const isAlreadyEnrolled = enrolledStudents.some(e => e.student_id === s.id);
+                        const isSelected = selectedFollowerIds.includes(s.id);
+                        return (
+                          <label
+                            key={s.id}
+                            className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
+                              isAlreadyEnrolled
+                                ? 'bg-slate-800/20 border-slate-800/40 opacity-50 cursor-not-allowed'
+                                : isSelected
+                                  ? 'bg-blue-600/10 border-blue-500/40 text-white'
+                                  : 'bg-slate-800/40 border-slate-700/60 hover:bg-slate-800 text-slate-300'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <input
+                                type="checkbox"
+                                disabled={isAlreadyEnrolled}
+                                checked={isSelected || isAlreadyEnrolled}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedFollowerIds(prev => [...prev, s.id]);
+                                  } else {
+                                    setSelectedFollowerIds(prev => prev.filter(id => id !== s.id));
+                                  }
+                                }}
+                                className="w-4 h-4 rounded text-blue-600 bg-slate-800 border-slate-700"
+                              />
+                              <div>
+                                <span className="font-bold text-white block text-xs">{s.name}</span>
+                                <span className="text-[10px] text-slate-400">
+                                  {s.phone ? `هاتف: ${s.phone} • ` : ''}
+                                  {s.school || 'طالب متميز'}
+                                  {s.source && (
+                                    <span className="mr-1 text-blue-400">({s.source === 'follower' ? 'متابع' : s.source === 'booking' ? 'حجز خصوصي' : 'طالب'})</span>
+                                  )}
+                                </span>
+                              </div>
+                            </div>
+
+                            {isAlreadyEnrolled && (
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20">
+                                مسجل بالفعل
+                              </span>
+                            )}
+                          </label>
+                        );
+                      })}
                   </div>
 
                   <button
                     type="button"
-                    disabled={selectedDirectoryStudentIds.length === 0 || saving}
-                    onClick={handleEnrollSelectedStudents}
+                    disabled={selectedFollowerIds.length === 0 || saving}
+                    onClick={handleEnrollSelectedFollowers}
                     className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/20 cursor-pointer disabled:opacity-50"
                   >
-                    {saving ? 'جاري الإضافة...' : `إضافة الطلاب المحددين (${selectedDirectoryStudentIds.length}) تلقائياً`}
+                    {saving ? 'جاري الإضافة...' : `إضافة الطلاب المحددين (${selectedFollowerIds.length}) إلى الفصل الآن`}
                   </button>
                 </div>
               )}
 
-              {/* Tab 4: Bulk Text / CSV */}
+              {/* Tab 4: CSV File Uploader & Structured Import with Unique Student Codes */}
               {studentModalTab === 'bulk_text' && (
-                <div className="space-y-3 p-4 bg-slate-800/30 rounded-2xl border border-slate-800 text-xs">
-                  <div>
-                    <h4 className="font-bold text-white">استيراد كشف الطلاب عبر الأرقام أو الأسماء</h4>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      الصق قائمة أرقام هواتف الطلاب (مثل: 771234567) أو أسماءهم مفصولة بأسطر جديدة أو فواصل:
-                    </p>
+                <div className="space-y-4 p-4 bg-slate-800/30 rounded-2xl border border-slate-800 text-xs">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                      <h4 className="font-bold text-white text-xs">استيراد كشف الطلاب عبر ملف CSV أو نص (مع توليد أكواد تسجيل) 📄</h4>
+                      <p className="text-[11px] text-slate-300 mt-0.5 font-medium">
+                        للطلاب غير المسجلين بالمنصة: سيقوم النظام بتوليد كود انضمام مخصص لكل طالب وإتاحته للمشاركة بالواتساب!
+                      </p>
+                    </div>
+
+                    <a
+                      href="data:text/csv;charset=utf-8,%EF%BB%BF%D8%A7%D8%B3%D9%85%20%D8%A7%D9%84%D8%B7%D8%A7%D9%84%D8%A8%2C%D8%B1%D9%82%D9%85%20%D8%A7%D9%84%D9%87%D8%A7%D8%AA%D9%81%2C%D8%A7%D9%84%D9%85%D8%AF%D8%B1%D8%B3%D8%A9%0A%D8%A3%D8%AD%D9%85%D8%AF%20%D8%B9%D9%84%D9%8A%20%D8%A7%D9%84%D8%AD%D9%8A%D9%85%D9%8A%2C771234567%2C%D8%AB%D8%A7%D9%86%D9%88%D9%8A%D8%A9%20%D8%A7%D9%84%D9%83%D9%88%D9%8A%D8%AA%0A%D9%85%D8%AD%D9%85%D8%AF%20%D9%8A%D8%AD%D9%8A%D9%89%20%D8%A7%D9%84%D9%88%D8%B2%D9%8A%D8%B1%2C733456789%2C%D8%AC%D9%85%D8%A7%D9%84%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D9%86%D8%A7%D8%B5%D8%B1"
+                      download="sample_students_template.csv"
+                      className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-blue-300 rounded-lg text-[11px] font-bold border border-slate-700 flex items-center gap-1 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>تحميل نموذج CSV تجريبي</span>
+                    </a>
                   </div>
 
-                  <textarea
-                    rows={4}
-                    value={bulkText}
-                    onChange={(e) => setBulkText(e.target.value)}
-                    placeholder="770000001&#10;770000002&#10;أحمد صالح المهتدي&#10;730000003"
-                    className="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white font-mono text-xs outline-none focus:border-blue-500"
-                  />
+                  {/* CSV File Upload Dropzone */}
+                  <div className="p-4 bg-slate-900/80 border-2 border-dashed border-slate-700 rounded-2xl text-center space-y-2">
+                    <Upload className="w-6 h-6 text-purple-400 mx-auto" />
+                    <div>
+                      <label className="cursor-pointer text-xs font-bold text-blue-400 hover:text-blue-300 underline">
+                        اضغط لرفع ملف كشف الطلاب (.csv أو .txt)
+                        <input
+                          type="file"
+                          accept=".csv,.txt"
+                          onChange={handleCsvFileUpload}
+                          className="hidden"
+                        />
+                      </label>
+                      <span className="text-slate-400 text-[11px] block mt-0.5">أو الصق الكشف في المربع أدناه مباشرة</span>
+                    </div>
+                    {csvFile && (
+                      <div className="text-[11px] font-bold text-emerald-400">
+                        ✓ تم اختيار الملف: {csvFile.name} ({parsedCsvStudents.length} طالب تم التعرف عليهم)
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                      لصق قائمة الطلاب (التنسيق: الاسم, رقم الهاتف, المدرسة):
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={bulkText}
+                      onChange={(e) => {
+                        setBulkText(e.target.value);
+                        setParsedCsvStudents(parseCsvContent(e.target.value));
+                      }}
+                      placeholder="أحمد علي الحيمي, 771234567, ثانوية الكويت&#10;محمد يحيى الوزير, 733456789, جمال عبد الناصر"
+                      className="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white font-mono text-xs outline-none focus:border-blue-500"
+                    />
+                  </div>
+
+                  {/* Live Parsed Preview Table */}
+                  {parsedCsvStudents.length > 0 && (
+                    <div className="space-y-1.5 p-3 bg-slate-900 rounded-xl border border-slate-700">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-white">
+                        <span>معاينة الطلاب المكتشفين ({parsedCsvStudents.length} طالب):</span>
+                        <span className="text-purple-300">جاهز للتوليد والاستيراد</span>
+                      </div>
+                      <div className="max-h-36 overflow-y-auto divide-y divide-slate-800 text-[11px]">
+                        {parsedCsvStudents.slice(0, 10).map((st, i) => (
+                          <div key={i} className="py-1 flex items-center justify-between">
+                            <span className="font-bold text-white">{i + 1}. {st.name}</span>
+                            <span className="text-slate-400">{st.phone || 'بدون هاتف'} {st.school ? `• ${st.school}` : ''}</span>
+                          </div>
+                        ))}
+                        {parsedCsvStudents.length > 10 && (
+                          <div className="pt-1 text-slate-500 text-center font-bold">
+                            ...و {parsedCsvStudents.length - 10} طالب إضافي
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
 
                   {bulkFeedback && (
-                    <div className="p-2.5 bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 rounded-xl font-bold">
+                    <div className="p-3 bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 rounded-xl font-bold text-xs">
                       {bulkFeedback}
                     </div>
                   )}
 
-                  <button
-                    type="button"
-                    disabled={!bulkText.trim() || saving}
-                    onClick={handleBulkTextImport}
-                    className="w-full py-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-purple-600/20 cursor-pointer disabled:opacity-50"
-                  >
-                    {saving ? 'جاري الاستيراد...' : 'استيراد وإضافة الكشف تلقائياً'}
-                  </button>
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-[11px] text-slate-400">
+                      سيتم إنشاء أكواد انضمام فورية للطلاب غير المسجلين.
+                    </span>
+
+                    <button
+                      type="button"
+                      disabled={parsedCsvStudents.length === 0 || saving}
+                      onClick={handleExecuteCsvImport}
+                      className="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-purple-600/20 cursor-pointer disabled:opacity-50"
+                    >
+                      {saving ? 'جاري الاستيراد والتوليد...' : `استيراد وتوليد أكواد (${parsedCsvStudents.length}) طالب الآن 🚀`}
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -2208,6 +3136,208 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
           loadData();
         }}
       />
+
+      {/* PRINTABLE STUDENT CARDS MODAL (A4) */}
+      <PrintableStudentCards
+        isOpen={isPrintCardsOpen}
+        onClose={() => setIsPrintCardsOpen(false)}
+        classCourse={managingClass}
+        students={enrolledStudents}
+      />
+
+      {/* PRINTABLE MOE CLASS ROSTER MODAL (A4 / EXCEL) */}
+      <PrintableClassRoster
+        isOpen={isPrintRosterOpen}
+        onClose={() => setIsPrintRosterOpen(false)}
+        classCourse={managingClass}
+        students={enrolledStudents}
+      />
+
+      {/* MOVE / COPY STUDENT TO ANOTHER CLASS MODAL */}
+      <AnimatePresence>
+        {isMoveModalOpen && (
+          <div 
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto cursor-pointer"
+            dir="rtl"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setIsMoveModalOpen(false);
+                setMovingStudent(null);
+              }
+            }}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-md p-6 shadow-2xl space-y-4 cursor-default text-right"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                    <ArrowRightLeft className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-white text-sm">
+                      {movingStudent ? `نقل / نسخ الطالب: ${movingStudent.student_name}` : `نقل / نسخ (${selectedStudentIds.length}) طلاب محدّدين`}
+                    </h3>
+                    <p className="text-[11px] text-slate-400 font-medium">اختر الفصل المستهدف ونوع العملية</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    setIsMoveModalOpen(false);
+                    setMovingStudent(null);
+                  }}
+                  className="text-slate-400 hover:text-white p-1"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Action Mode Toggle: Move vs Copy */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-300 block">نوع العملية:</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setMoveCopyMode('move')}
+                    className={`p-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer text-center ${
+                      moveCopyMode === 'move'
+                        ? 'bg-blue-600/30 border-blue-500 text-blue-200 shadow-sm'
+                        : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    نقل نهائي (حذف من هذا الفصل)
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setMoveCopyMode('copy')}
+                    className={`p-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer text-center ${
+                      moveCopyMode === 'copy'
+                        ? 'bg-emerald-600/30 border-emerald-500 text-emerald-200 shadow-sm'
+                        : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    نسخ (إبقاء الطالب في كلا الفصلين)
+                  </button>
+                </div>
+              </div>
+
+              {/* Target Class Dropdown */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-300 block">الفصل الدراسي المستهدف *</label>
+                <select
+                  value={targetClassId}
+                  onChange={(e) => setTargetClassId(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none focus:border-blue-500 min-h-[42px]"
+                >
+                  <option value="">-- اختر فصلاً من فصولك --</option>
+                  {classes.filter(c => c.id !== managingClass?.id).map(c => (
+                    <option key={c.id} value={c.id}>
+                      {c.title} • {c.subject} (الصف {c.grade})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMoveModalOpen(false);
+                    setMovingStudent(null);
+                  }}
+                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold"
+                >
+                  إلغاء
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExecuteMoveStudent}
+                  disabled={!targetClassId || isExecutingMove}
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5"
+                >
+                  {isExecutingMove ? 'جاري التنفيذ...' : moveCopyMode === 'copy' ? 'تأكيد النسخ' : 'تأكيد النقل'}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* WHATSAPP BROADCAST MODAL */}
+      <AnimatePresence>
+        {isWhatsAppBroadcastOpen && managingClass && (
+          <div 
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto cursor-pointer"
+            dir="rtl"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setIsWhatsAppBroadcastOpen(false);
+            }}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-lg p-6 shadow-2xl space-y-4 cursor-default text-right"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                    <WhatsAppIcon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-white text-sm">رسالة دعوة أولياء الأمور والطلاب الجماعية 💬</h3>
+                    <p className="text-[11px] text-slate-400 font-medium">جاهزة للنسخ أو الإرسال الفوري لقروبات واتساب</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setIsWhatsAppBroadcastOpen(false)}
+                  className="text-slate-400 hover:text-white p-1"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Message Preview Box */}
+              <div className="p-3.5 bg-slate-950/60 border border-slate-800 rounded-2xl space-y-2 max-h-60 overflow-y-auto text-xs font-sans text-slate-300 leading-relaxed whitespace-pre-line">
+                {`السلام عليكم ورحمة الله وبركاته، أولياء الأمور والطلاب الكرام 🇾🇪✨\n\nندعوكم للانضمام إلى الفصل الدراسي الإلكتروني عبر منصة مدرستي اليمنية الذكية:\n\n📚 المادة: ${managingClass.subject}\n🏫 الفصل: ${managingClass.title} (الصف ${managingClass.grade})\n👨‍🏫 المعلم: ${managingClass.teacher_name || 'معلم المادة'}\n\n🔗 رابط الانضمام المباشر:\nhttps://lms-yemen.com/join-class/${managingClass.invite_code}\n\nأكواد تفعيل الطلاب المقيدين:\n${enrolledStudents.map((s, i) => `${i+1}. ${s.student_name}: ${s.student_code || '---'}`).join('\n')}\n\nيرجى الدخول وتفعيل الحساب لمتابعة الدروس والاختبارات المؤتمتة.`}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const text = `السلام عليكم ورحمة الله وبركاته، أولياء الأمور والطلاب الكرام 🇾🇪✨\n\nندعوكم للانضمام إلى الفصل الدراسي الإلكتروني عبر منصة مدرستي اليمنية الذكية:\n\n📚 المادة: ${managingClass.subject}\n🏫 الفصل: ${managingClass.title} (الصف ${managingClass.grade})\n👨‍🏫 المعلم: ${managingClass.teacher_name || 'معلم المادة'}\n\n🔗 رابط الانضمام المباشر:\nhttps://lms-yemen.com/join-class/${managingClass.invite_code}\n\nأكواد تفعيل الطلاب المقيدين:\n${enrolledStudents.map((s, i) => `${i+1}. ${s.student_name}: ${s.student_code || '---'}`).join('\n')}\n\nيرجى الدخول وتفعيل الحساب لمتابعة الدروس والاختبارات المؤتمتة.`;
+                    navigator.clipboard.writeText(text);
+                    showToast('تم نسخ نص الرسالة بالكامل بنجاح! 📋');
+                  }}
+                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>نسخ الرسالة</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const text = `السلام عليكم ورحمة الله وبركاته، أولياء الأمور والطلاب الكرام 🇾🇪✨\n\nندعوكم للانضمام إلى الفصل الدراسي الإلكتروني عبر منصة مدرستي اليمنية الذكية:\n\n📚 المادة: ${managingClass.subject}\n🏫 الفصل: ${managingClass.title} (الصف ${managingClass.grade})\n👨‍🏫 المعلم: ${managingClass.teacher_name || 'معلم المادة'}\n\n🔗 رابط الانضمام المباشر:\nhttps://lms-yemen.com/join-class/${managingClass.invite_code}\n\nأكواد تفعيل الطلاب المقيدين:\n${enrolledStudents.map((s, i) => `${i+1}. ${s.student_name}: ${s.student_code || '---'}`).join('\n')}\n\nيرجى الدخول وتفعيل الحساب لمتابعة الدروس والاختبارات المؤتمتة.`;
+                    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+                  }}
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black flex items-center gap-1.5 shadow-md shadow-emerald-600/20 cursor-pointer"
+                >
+                  <WhatsAppIcon className="w-3.5 h-3.5" />
+                  <span>إرسال عبر واتساب</span>
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
 
       {/* Floating Toast Notification (inspired by code_artifact #toastBox) */}

@@ -230,7 +230,10 @@ export interface BatchStudentItem {
   student_id: string;
   student_name?: string;
   student_phone?: string;
+  student_code?: string;
+  is_registered?: boolean;
   school_name?: string;
+  created_at?: string;
   added_at?: string;
 }
 
@@ -249,6 +252,8 @@ export interface ClassCourse {
   end_date: string;
   max_students: number;
   is_public: boolean;
+  is_active: boolean;
+  is_published: boolean;
   tenant_id?: string | null;
   invite_code: string;
   description?: string;
@@ -258,6 +263,7 @@ export interface ClassCourse {
   batch_count?: number;
   days_remaining?: number;
   created_at?: string;
+  updated_at?: string;
 }
 
 export interface ClassStudent {
@@ -266,6 +272,8 @@ export interface ClassStudent {
   student_id: string;
   student_name?: string;
   student_phone?: string;
+  student_code?: string;
+  is_registered?: boolean;
   school_name?: string;
   batch_id?: string;
   batch_name?: string;
@@ -273,6 +281,16 @@ export interface ClassStudent {
   enrolled_by?: string;
   status: 'enrolled' | 'completed' | 'dropped';
   enrolled_at: string;
+}
+
+export interface TeacherStudentContact {
+  id: string;
+  name: string;
+  phone?: string;
+  grade?: string;
+  school?: string;
+  avatar?: string;
+  source: 'follower' | 'booking' | 'student';
 }
 
 export interface ClassSession {
@@ -2047,7 +2065,9 @@ export const teacherService = {
             start_date: c.start_date,
             end_date: c.end_date,
             max_students: c.max_students || 60,
-            is_public: c.is_public ?? true,
+            is_public: c.is_published ?? (c.is_public ?? true),
+            is_active: c.is_active ?? (c.status !== 'archived'),
+            is_published: c.is_published ?? (c.is_public ?? true),
             tenant_id: c.tenant_id,
             invite_code: (c.invite_code || '').toUpperCase(),
             description: c.description,
@@ -2077,6 +2097,8 @@ export const teacherService = {
         end_date: '2026-12-31',
         max_students: 50,
         is_public: true,
+        is_active: true,
+        is_published: true,
         tenant_id: null,
         invite_code: 'PHY10-ALROWAAD',
         description: 'شعبة دراسية مكثفة تغطي منهاج الفيزياء الوزاري لطلاب الصف العاشر، مع جلسات أسبوعية تفاعلية وحل نماذج الأتمتة.',
@@ -2137,11 +2159,13 @@ export const teacherService = {
       start_date: data.start_date || now.toISOString().split('T')[0],
       end_date: data.end_date || defaultEnd.toISOString().split('T')[0],
       max_students: data.max_students || 60,
-      is_public: data.is_public ?? true,
+      is_public: data.is_published ?? (data.is_public ?? true),
+      is_active: data.is_active ?? (data.status ? data.status === 'active' : true),
+      is_published: data.is_published ?? (data.is_public ?? true),
       tenant_id: data.tenant_id || null,
       invite_code: code,
       description: data.description || '',
-      status: 'active',
+      status: data.is_active === false ? 'archived' : (data.status || 'active'),
       students_count: 0,
       sessions_count: 0,
       batch_count: 0,
@@ -2164,6 +2188,8 @@ export const teacherService = {
         end_date: newClass.end_date,
         max_students: newClass.max_students,
         is_public: newClass.is_public,
+        is_active: newClass.is_active,
+        is_published: newClass.is_published,
         tenant_id: newClass.tenant_id,
         invite_code: newClass.invite_code,
         description: newClass.description,
@@ -2180,11 +2206,99 @@ export const teacherService = {
   },
 
   /**
+   * Update an existing ClassCourse (teacher edits class details, start_date, active, published, etc.)
+   */
+  async updateClassCourse(classId: string, updates: Partial<ClassCourse>, teacherId: string): Promise<ClassCourse> {
+    const payload: any = {
+      updated_at: new Date().toISOString()
+    };
+    if (updates.title !== undefined) payload.title = updates.title;
+    if (updates.subject !== undefined) payload.subject = updates.subject;
+    if (updates.grade !== undefined) payload.grade = updates.grade;
+    if (updates.term !== undefined) payload.term = updates.term;
+    if (updates.start_date !== undefined) payload.start_date = updates.start_date;
+    if (updates.end_date !== undefined) payload.end_date = updates.end_date;
+    if (updates.max_students !== undefined) payload.max_students = updates.max_students;
+    if (updates.description !== undefined) payload.description = updates.description;
+    if (updates.is_active !== undefined) {
+      payload.is_active = updates.is_active;
+      payload.status = updates.is_active ? 'active' : 'archived';
+    }
+    if (updates.is_published !== undefined) {
+      payload.is_published = updates.is_published;
+      payload.is_public = updates.is_published;
+    }
+    if (updates.status !== undefined) payload.status = updates.status;
+
+    try {
+      await supabase.from('class_courses').update(payload).eq('id', classId);
+    } catch (e) {
+      console.warn('DB update class_course fallback:', e);
+    }
+
+    const current = await this.getClassCourses(teacherId);
+    let updatedClass: ClassCourse | null = null;
+    const updated = current.map(c => {
+      if (c.id === classId) {
+        updatedClass = {
+          ...c,
+          ...updates,
+          is_active: updates.is_active !== undefined ? updates.is_active : (c.is_active ?? true),
+          is_published: updates.is_published !== undefined ? updates.is_published : (c.is_published ?? true),
+          status: updates.is_active !== undefined ? (updates.is_active ? 'active' : 'archived') : (updates.status || c.status),
+          updated_at: payload.updated_at
+        };
+        return updatedClass;
+      }
+      return c;
+    });
+
+    setLocal(`class_courses_${teacherId}`, updated);
+    return updatedClass || (await this.getClassCourses(teacherId)).find(c => c.id === classId)!;
+  },
+
+  /**
    * Fetch ClassCourse preview by invite code for join page
    */
-  async getClassCourseByCode(inviteCode: string): Promise<ClassCourse | null> {
-    const cleanCode = inviteCode.trim().toUpperCase();
+  async getClassCourseByCode(inviteCodeOrStudentCode: string): Promise<ClassCourse | null> {
+    const cleanCode = inviteCodeOrStudentCode.trim().toUpperCase();
     try {
+      // 1. If it's a student personal registration code (e.g. STU-123456)
+      if (cleanCode.startsWith('STU-') || cleanCode.length >= 6) {
+        const { data: studentMatch } = await supabase
+          .from('class_students')
+          .select('*, class_courses(*)')
+          .eq('student_code', cleanCode)
+          .maybeSingle();
+
+        if (studentMatch && studentMatch.class_courses) {
+          const c = studentMatch.class_courses;
+          return {
+            id: c.id,
+            teacher_id: c.teacher_id,
+            course_id: c.course_id,
+            course_slug: c.course_slug,
+            course_title: c.course_title,
+            title: c.title,
+            subject: c.subject,
+            grade: c.grade,
+            term: c.term || '1',
+            start_date: c.start_date,
+            end_date: c.end_date,
+            max_students: c.max_students || 60,
+            is_public: c.is_public ?? true,
+            is_active: c.is_active ?? true,
+            is_published: c.is_published ?? true,
+            tenant_id: c.tenant_id,
+            invite_code: c.invite_code,
+            description: c.description,
+            status: c.status || 'active',
+            created_at: c.created_at
+          };
+        }
+      }
+
+      // 2. Standard class invite code
       const { data, error } = await supabase
         .from('class_courses')
         .select('*, class_students(count)')
@@ -2206,6 +2320,8 @@ export const teacherService = {
           end_date: data.end_date,
           max_students: data.max_students || 60,
           is_public: data.is_public ?? true,
+          is_active: data.is_active ?? true,
+          is_published: data.is_published ?? true,
           tenant_id: data.tenant_id,
           invite_code: data.invite_code,
           description: data.description,
@@ -2224,12 +2340,43 @@ export const teacherService = {
    * Enroll student in a ClassCourse by invite code with capacity check
    */
   async enrollStudentByCode(
-    inviteCode: string, 
+    inviteOrStudentCode: string, 
     studentId: string, 
     studentName?: string
-  ): Promise<{ success: boolean; message: string; classCourse?: ClassCourse }> {
-    const cleanCode = inviteCode.trim().toUpperCase();
+  ): Promise<{ success: boolean; message: string; classCourse?: ClassCourse; studentRecord?: ClassStudent }> {
+    const cleanCode = inviteOrStudentCode.trim().toUpperCase();
+
     try {
+      // 1. Check if it's a personal pre-enrolled student_code (e.g. STU-123456)
+      if (cleanCode.startsWith('STU-') || cleanCode.length >= 6) {
+        const { data: studentMatch, error: sErr } = await supabase
+          .from('class_students')
+          .select('*, class_courses(*)')
+          .eq('student_code', cleanCode)
+          .maybeSingle();
+
+        if (!sErr && studentMatch) {
+          await supabase
+            .from('class_students')
+            .update({
+              student_id: studentId,
+              student_name: studentName || studentMatch.student_name,
+              is_registered: true,
+              status: 'enrolled'
+            })
+            .eq('id', studentMatch.id);
+
+          const classCourse = studentMatch.class_courses;
+          return {
+            success: true,
+            message: `أهلاً بك يا ${studentName || studentMatch.student_name}! تم تفعيل مقعدك بنجاح في ${classCourse?.title || 'الفصل'}!`,
+            classCourse,
+            studentRecord: studentMatch
+          };
+        }
+      }
+
+      // 2. Standard class invite code
       const { data: classData, error } = await supabase
         .from('class_courses')
         .select('*, class_students(count)')
@@ -2237,6 +2384,13 @@ export const teacherService = {
         .maybeSingle();
 
       if (classData) {
+        if (classData.is_published === false) {
+          return { success: false, message: 'هذا الفصل ما زال في مرحلة المسودة الخاصة ولم يتم نشره للطلاب بعد.' };
+        }
+        if (classData.is_active === false) {
+          return { success: false, message: 'عذراً، هذا الفصل متوقف مؤقتاً من قِبل المعلم.' };
+        }
+
         const currentCount = classData.class_students?.[0]?.count || 0;
         if (classData.max_students && currentCount >= classData.max_students) {
           return { success: false, message: 'عذراً، وصل هذا الفصل إلى الحد الأقصى من السعة الاستيعابية للطلاب.' };
@@ -2245,7 +2399,9 @@ export const teacherService = {
         await supabase.from('class_students').upsert({
           class_course_id: classData.id,
           student_id: studentId,
+          student_name: studentName,
           enrollment_type: 'code',
+          is_registered: true,
           status: 'enrolled'
         }, { onConflict: 'class_course_id, student_id' });
 
@@ -2409,6 +2565,49 @@ export const teacherService = {
   },
 
   /**
+   * Remove student from Batch
+   */
+  async removeStudentFromBatch(batchId: string, studentId: string): Promise<void> {
+    try {
+      await supabase
+        .from('batch_students')
+        .delete()
+        .eq('batch_id', batchId)
+        .or(`student_id.eq.${studentId},id.eq.${studentId}`);
+    } catch (e) {
+      console.warn('DB removeStudentFromBatch fallback:', e);
+    }
+    const current = await this.getBatchStudents(batchId);
+    setLocal(`batch_students_${batchId}`, current.filter(s => s.student_id !== studentId && s.id !== studentId));
+  },
+
+  /**
+   * Move student from one Batch to another
+   */
+  async moveStudentBetweenBatches(params: {
+    studentId: string;
+    fromBatchId: string;
+    toBatchId: string;
+    copyOnly?: boolean;
+  }): Promise<void> {
+    const { studentId, fromBatchId, toBatchId, copyOnly } = params;
+    const fromStudents = await this.getBatchStudents(fromBatchId);
+    const target = fromStudents.find(s => s.student_id === studentId || s.id === studentId);
+    if (!target) return;
+
+    await this.addStudentsToBatch(toBatchId, [target.student_id || target.id], [{
+      id: target.student_id || target.id,
+      name: target.student_name,
+      phone: target.student_phone,
+      school: target.school_name
+    }]);
+
+    if (!copyOnly) {
+      await this.removeStudentFromBatch(fromBatchId, studentId);
+    }
+  },
+
+  /**
    * 1-Click Auto-Enroll an entire Batch into a ClassCourse
    */
   async enrollBatchInClassCourse(
@@ -2510,6 +2709,156 @@ export const teacherService = {
   },
 
   /**
+   * Import students from structured CSV / text data into ClassCourse
+   * For unregistered students, automatically generates a unique joining student_code (e.g. STU-123456)
+   */
+  async importStudentsFromCsv(
+    classCourseId: string,
+    students: Array<{ name: string; phone?: string; school?: string }>,
+    teacherId: string,
+    batchId?: string
+  ): Promise<{ addedCount: number; importedStudents: ClassStudent[] }> {
+    if (!students || students.length === 0) {
+      return { addedCount: 0, importedStudents: [] };
+    }
+
+    const rowsToInsert: any[] = [];
+    const importedList: ClassStudent[] = [];
+
+    for (let i = 0; i < students.length; i++) {
+      const s = students[i];
+      const cleanName = s.name.trim();
+      if (!cleanName) continue;
+
+      let cleanPhone = s.phone?.trim().replace(/[^0-9+]/g, '');
+      if (cleanPhone) {
+        if (cleanPhone.startsWith('0')) cleanPhone = cleanPhone.slice(1);
+        if (cleanPhone.startsWith('+967')) cleanPhone = cleanPhone.slice(4);
+        if (cleanPhone.startsWith('967')) cleanPhone = cleanPhone.slice(3);
+      }
+
+      const randomCode = Math.floor(100000 + Math.random() * 900000);
+      const studentCode = `STU-${randomCode}`;
+      const tempId = `unreg-${crypto.randomUUID()}`;
+
+      const classStudentRow: ClassStudent = {
+        id: `cs-${Date.now()}-${i}-${Math.random().toString(36).substring(2, 6)}`,
+        class_course_id: classCourseId,
+        student_id: tempId,
+        student_name: cleanName,
+        student_phone: cleanPhone || undefined,
+        student_code: studentCode,
+        is_registered: false,
+        school_name: s.school?.trim() || undefined,
+        batch_id: batchId || undefined,
+        enrollment_type: 'csv_import',
+        enrolled_by: teacherId,
+        status: 'enrolled',
+        enrolled_at: new Date().toISOString()
+      };
+
+      importedList.push(classStudentRow);
+      rowsToInsert.push({
+        id: classStudentRow.id,
+        class_course_id: classCourseId,
+        student_id: tempId,
+        student_name: cleanName,
+        student_phone: cleanPhone || null,
+        student_code: studentCode,
+        is_registered: false,
+        school_name: s.school?.trim() || null,
+        batch_id: batchId || null,
+        enrollment_type: 'csv_import',
+        enrolled_by: teacherId,
+        status: 'enrolled',
+        enrolled_at: classStudentRow.enrolled_at
+      });
+    }
+
+    try {
+      if (rowsToInsert.length > 0) {
+        await supabase.from('class_students').insert(rowsToInsert);
+      }
+    } catch (e) {
+      console.warn('DB importStudentsFromCsv fallback:', e);
+    }
+
+    const current = await this.getClassCourseEnrolledStudents(classCourseId);
+    const updated = [...importedList, ...current];
+    setLocal(`class_students_${classCourseId}`, updated);
+
+    return { addedCount: importedList.length, importedStudents: importedList };
+  },
+
+  /**
+   * Fetch followers, previous tutoring students, and direct contacts for teacher class enrollment
+   */
+  async getTeacherFollowersAndStudents(teacherId: string): Promise<TeacherStudentContact[]> {
+    const contactsMap = new Map<string, TeacherStudentContact>();
+
+    try {
+      // 1. Fetch real followers joined with profiles
+      const { data: followers, error: fErr } = await supabase
+        .from('teacher_followers')
+        .select('*, follower:profiles!follower_id(id, full_name, phone, avatar_url, role)')
+        .eq('teacher_id', teacherId);
+
+      if (!fErr && followers) {
+        for (const f of followers) {
+          const prof = f.follower;
+          if (prof && prof.id) {
+            contactsMap.set(prof.id, {
+              id: prof.id,
+              name: prof.full_name || 'طالب متابع',
+              phone: prof.phone || undefined,
+              avatar: prof.avatar_url || undefined,
+              grade: '10',
+              source: 'follower'
+            });
+          }
+        }
+      }
+
+      // 2. Fetch booking orders students
+      const { data: bookings, error: bErr } = await supabase
+        .from('teacher_booking_orders')
+        .select('student_id, student_name, student_phone')
+        .eq('teacher_id', teacherId);
+
+      if (!bErr && bookings) {
+        for (const b of bookings) {
+          if (b.student_id && !contactsMap.has(b.student_id)) {
+            contactsMap.set(b.student_id, {
+              id: b.student_id,
+              name: b.student_name || 'طالب حجز',
+              phone: b.student_phone || undefined,
+              grade: '11',
+              source: 'booking'
+            });
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('DB getTeacherFollowersAndStudents fallback:', e);
+    }
+
+    if (contactsMap.size === 0) {
+      const mockContacts: TeacherStudentContact[] = [
+        { id: 'fol-1', name: 'أحمد صالح المهتدي', phone: '771234567', grade: '10', school: 'ثانوية الكويت', source: 'follower' },
+        { id: 'fol-2', name: 'مريم طارق السقاف', phone: '733987654', grade: '10', school: 'بلقيس للبنات', source: 'follower' },
+        { id: 'fol-3', name: 'عمر خالد الوصابي', phone: '711554433', grade: '11', school: 'جمال عبد الناصر', source: 'booking' },
+        { id: 'fol-4', name: 'فاطمة محمد الأهدل', phone: '777889900', grade: '10', school: 'مجمع الثورة', source: 'follower' },
+        { id: 'fol-5', name: 'يحيى عبد الكريم شمسان', phone: '700112233', grade: '12', school: 'عدن النموذجية', source: 'student' },
+        { id: 'fol-6', name: 'سارة عبد الله الحكيمي', phone: '735667788', grade: '11', school: 'ثانوية تعز الكبرى', source: 'follower' },
+        { id: 'fol-7', name: 'بلال نبيل الزبيري', phone: '719988776', grade: '10', school: 'الشهيد السلال', source: 'follower' }
+      ];
+      return mockContacts;
+    }
+
+    return Array.from(contactsMap.values());
+  },
+
+  /**
    * Bulk import students from phone numbers / names list
    */
   async bulkImportStudentsFromText(
@@ -2577,6 +2926,8 @@ export const teacherService = {
           student_id: d.student_id,
           student_name: d.profiles?.full_name || d.student_name || 'طالب مسجل',
           student_phone: d.profiles?.phone || d.student_phone,
+          student_code: d.student_code,
+          is_registered: d.is_registered ?? Boolean(d.profiles?.full_name || d.profiles?.phone),
           school_name: d.profiles?.school_name || d.school_name,
           batch_id: d.batch_id,
           batch_name: d.student_batches?.name,
@@ -2635,12 +2986,119 @@ export const teacherService = {
         .from('class_students')
         .delete()
         .eq('class_course_id', classCourseId)
-        .eq('student_id', studentId);
+        .or(`student_id.eq.${studentId},id.eq.${studentId},student_code.eq.${studentId}`);
     } catch (e) {
       console.warn('DB removeStudentFromClass fallback:', e);
     }
     const current = await this.getClassCourseEnrolledStudents(classCourseId);
-    setLocal(`class_students_${classCourseId}`, current.filter(c => c.student_id !== studentId));
+    setLocal(`class_students_${classCourseId}`, current.filter(c => c.student_id !== studentId && c.id !== studentId && c.student_code !== studentId));
+  },
+
+  /**
+   * Move or Copy student between ClassCourses
+   */
+  async moveStudentBetweenClasses(params: {
+    studentIdOrCode: string;
+    fromClassId: string;
+    toClassId: string;
+    copyOnly?: boolean;
+  }): Promise<{ success: boolean; message: string }> {
+    const { studentIdOrCode, fromClassId, toClassId, copyOnly } = params;
+    const enrolledFrom = await this.getClassCourseEnrolledStudents(fromClassId);
+    const student = enrolledFrom.find(s => s.student_id === studentIdOrCode || s.id === studentIdOrCode || s.student_code === studentIdOrCode);
+
+    if (!student) {
+      return { success: false, message: 'تعذر العثور على بيانات الطالب في الفصل الحالي.' };
+    }
+
+    const enrolledTo = await this.getClassCourseEnrolledStudents(toClassId);
+    const alreadyEnrolled = enrolledTo.some(s => 
+      (student.student_id && s.student_id === student.student_id) || 
+      (student.student_code && s.student_code === student.student_code)
+    );
+
+    if (alreadyEnrolled) {
+      return { success: false, message: 'الطالب مسجل بالفعل في الفصل المحدد مسبقاً.' };
+    }
+
+    const newStudentRow: ClassStudent = {
+      id: `cs-mov-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      class_course_id: toClassId,
+      student_id: student.student_id,
+      student_name: student.student_name,
+      student_phone: student.student_phone,
+      student_code: student.student_code,
+      is_registered: student.is_registered ?? false,
+      school_name: student.school_name,
+      batch_id: student.batch_id,
+      batch_name: student.batch_name,
+      enrollment_type: 'roster_select',
+      status: 'enrolled',
+      enrolled_at: new Date().toISOString()
+    };
+
+    try {
+      await supabase.from('class_students').insert({
+        id: newStudentRow.id,
+        class_course_id: toClassId,
+        student_id: newStudentRow.student_id,
+        student_name: newStudentRow.student_name,
+        student_phone: newStudentRow.student_phone,
+        student_code: newStudentRow.student_code,
+        is_registered: newStudentRow.is_registered,
+        school_name: newStudentRow.school_name,
+        batch_id: newStudentRow.batch_id || null,
+        batch_name: newStudentRow.batch_name || null,
+        enrollment_type: 'roster_select',
+        status: 'enrolled',
+        enrolled_at: newStudentRow.enrolled_at
+      });
+    } catch (e) {
+      console.warn('DB moveStudent insert fallback:', e);
+    }
+
+    setLocal(`class_students_${toClassId}`, [...enrolledTo, newStudentRow]);
+
+    if (!copyOnly) {
+      await this.removeStudentFromClass(fromClassId, studentIdOrCode);
+    }
+
+    return { 
+      success: true, 
+      message: copyOnly 
+        ? `تم نسخ الطالب (${student.student_name}) إلى الفصل الجديد بنجاح!` 
+        : `تم نقل الطالب (${student.student_name}) إلى الفصل الجديد بنجاح!` 
+    };
+  },
+
+  /**
+   * Bulk generate unique student codes (STU-xxxxxx) for any unregistered students without code
+   */
+  async generateMissingStudentCodes(classCourseId: string): Promise<{ updatedCount: number }> {
+    const enrolled = await this.getClassCourseEnrolledStudents(classCourseId);
+    let updatedCount = 0;
+
+    const updated = enrolled.map(s => {
+      if (!s.student_code) {
+        const newCode = `STU-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+        updatedCount++;
+        supabase
+          .from('class_students')
+          .update({ student_code: newCode })
+          .eq('class_course_id', classCourseId)
+          .eq('id', s.id)
+          .then();
+
+        return { ...s, student_code: newCode };
+      }
+      return s;
+    });
+
+    if (updatedCount > 0) {
+      setLocal(`class_students_${classCourseId}`, updated);
+    }
+
+    return { updatedCount };
   },
 
   /**
