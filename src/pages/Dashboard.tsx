@@ -43,7 +43,8 @@ import {
   Calendar,
   ShoppingBag,
   Timer,
-  MessagesSquare
+  MessagesSquare,
+  FileCheck2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation, Routes, Route, Navigate, useParams } from 'react-router-dom';
@@ -1410,13 +1411,13 @@ export const Dashboard: React.FC = () => {
                   onClick={() => navigate('/teacher-dashboard?tab=classes')}
                 />
                 <BottomNavItem 
-                  icon={Sparkles} 
+                  icon={FileCheck2} 
                   label="الاختبارات" 
                   active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=quiz-studio') || location.search.includes('tab=exams'))} 
                   onClick={() => navigate('/teacher-dashboard?tab=quiz-studio')}
                 />
                 <BottomNavItem 
-                  icon={ShoppingBag} 
+                  icon={Calendar} 
                   label="الحجوزات" 
                   active={activeTab === 'teacher-dashboard' && (location.search.includes('tab=tutoring') || location.search.includes('tab=bookings') || location.search.includes('tab=store'))} 
                   onClick={() => navigate('/teacher-dashboard?tab=tutoring')}
@@ -1589,7 +1590,7 @@ const BottomNavItem = ({
       )}
     </div>
     <span className={cn(
-      "text-[10px] font-bold tracking-tight transition-all truncate max-w-[64px]",
+      "text-[11px] font-bold tracking-tight transition-all truncate max-w-[68px]",
       active ? "opacity-100 font-black text-blue-600 dark:text-sky-400" : "opacity-80 text-slate-600 dark:text-slate-400"
     )}>{label}</span>
   </button>
