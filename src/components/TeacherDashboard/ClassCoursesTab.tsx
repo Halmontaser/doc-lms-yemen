@@ -604,14 +604,15 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
             role="tab"
             aria-selected={activeSubView === 'classes'}
             onClick={() => handleSubViewChange('classes')}
-            className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+            className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer ${
               activeSubView === 'classes'
                 ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30 font-black'
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
             <BookOpen className="w-4 h-4 shrink-0" />
-            <span className="truncate">الفصول والمقررات</span>
+            <span className="hidden sm:inline">الفصول والمقررات</span>
+            <span className="sm:hidden font-bold">الفصول</span>
             <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${activeSubView === 'classes' ? 'bg-blue-800 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
               {classes.length}
             </span>
@@ -622,14 +623,15 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
             role="tab"
             aria-selected={activeSubView === 'students'}
             onClick={() => handleSubViewChange('students')}
-            className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+            className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer ${
               activeSubView === 'students'
                 ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30 font-black'
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
             <Users className="w-4 h-4 shrink-0" />
-            <span className="truncate">سجل الطلاب</span>
+            <span className="hidden sm:inline">سجل الطلاب</span>
+            <span className="sm:hidden font-bold">الطلاب</span>
             <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${activeSubView === 'students' ? 'bg-blue-800 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
               {teacherDirectoryStudents.length}
             </span>
@@ -640,14 +642,15 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
             role="tab"
             aria-selected={activeSubView === 'batches'}
             onClick={() => handleSubViewChange('batches')}
-            className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+            className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer ${
               activeSubView === 'batches'
                 ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30 font-black'
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
             <Layers className="w-4 h-4 shrink-0" />
-            <span className="truncate">الشُعب والدفع</span>
+            <span className="hidden sm:inline">الشُعب والدفع</span>
+            <span className="sm:hidden font-bold">الشُعب</span>
             <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${activeSubView === 'batches' ? 'bg-blue-800 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
               {batches.length}
             </span>
@@ -684,6 +687,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
           {teacherAssignedCourses.slice(0, 6).map(c => {
             const isSelected = selectedCourseFilter === c.subject_code;
             const count = classes.filter(cls => cls.course_slug === c.subject_code).length;
+            const gradeLabel = c.grade ? ` (صف ${c.grade})` : '';
             return (
               <button
                 key={c.subject_code}
@@ -695,7 +699,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
                     : 'bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <span>{c.title}</span>
+                <span>{c.title}{gradeLabel}</span>
                 {count > 0 && (
                   <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isSelected ? 'bg-blue-800 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'}`}>
                     {count}
