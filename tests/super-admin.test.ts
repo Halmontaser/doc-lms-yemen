@@ -265,3 +265,49 @@ test('Super Admin: School Subscription Provisioning, Bulk Vouchers, and Broadcas
   assert.ok(broadcastRes.id.startsWith('nb_'));
   assert.strictEqual(broadcastRes.target_audience, 'schools');
 });
+
+test('Super Admin: National User Subscription, Points Control, and Targeted Notifications', async () => {
+  // 1. Update user subscription
+  const subRes = await superAdminService.updateUserSubscription('usr_test_student_01', 'annual_pro', 180, 'grant');
+  assert.strictEqual(subRes.success, true);
+  assert.strictEqual(subRes.planId, 'annual_pro');
+  assert.ok(subRes.expiresAt);
+
+  // 2. Adjust user points (gems)
+  const ptsRes = await superAdminService.adjustUserPoints('usr_test_student_01', 150, 'تكريم لتفوق الطالب في الرياضيات');
+  assert.strictEqual(ptsRes.success, true);
+  assert.ok(typeof ptsRes.newGems === 'number');
+
+  // 3. Batch grant points
+  const batchRes = await superAdminService.batchGrantPoints({
+    target: 'students',
+    amount: 75,
+    note: 'مكافأة بمناسبة التفوق الدراسي'
+  });
+  assert.strictEqual(batchRes.success, true);
+  assert.strictEqual(batchRes.amount, 75);
+
+  // 4. Send targeted direct notification
+  const notifRes = await superAdminService.sendDirectNotification({
+    userId: 'usr_test_student_01',
+    title: 'تنبيه مباشر من المشرف العام',
+    message: 'تم مراجعة طلبك والموافقة عليه.',
+    type: 'system',
+    link: '/dashboard'
+  });
+  assert.strictEqual(notifRes.success, true);
+  assert.strictEqual(notifRes.userId, 'usr_test_student_01');
+
+  // 5. Generate bulk point vouchers
+  const ptVouchers = await superAdminService.generateBulkPointVouchers(100, 5, 'PTS-TEST');
+  assert.strictEqual(ptVouchers.success, true);
+  assert.strictEqual(ptVouchers.count, 5);
+  assert.strictEqual(ptVouchers.codes?.length, 5);
+  assert.ok(ptVouchers.codes?.every(c => c.startsWith('PTS-TEST-')));
+
+  // 6. Get vouchers registry list
+  const registry = await superAdminService.getVouchersList();
+  assert.ok(Array.isArray(registry));
+  assert.ok(registry.length >= 1);
+});
+

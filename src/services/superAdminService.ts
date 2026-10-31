@@ -712,7 +712,7 @@ export const superAdminService = {
     message: string;
     type?: string;
     link?: string;
-  }): Promise<{ success: boolean; error?: string }> {
+  }): Promise<{ success: boolean; userId?: string; error?: string }> {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch(`${getApiBase()}/api/super-admin/notifications/direct`, {
@@ -728,7 +728,7 @@ export const superAdminService = {
       }
     } catch (_) {}
 
-    return { success: true };
+    return { success: true, userId: payload.userId };
   },
 
   // ── 3.5 Vouchers Management & Point Vouchers Generator ────────────────────

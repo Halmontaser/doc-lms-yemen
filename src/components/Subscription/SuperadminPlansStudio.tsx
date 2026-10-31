@@ -27,7 +27,8 @@ import {
   Download,
   Copy,
   Printer,
-  ShieldCheck
+  ShieldCheck,
+  Search
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
@@ -851,6 +852,177 @@ export const SuperadminPlansStudio: React.FC<SuperadminPlansStudioProps> = ({
               </div>
             </div>
           )}
+
+          {/* ── VOUCHERS REGISTRY TABLE ── */}
+          <div className="bg-slate-900 p-6 rounded-3xl border border-slate-800 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+              <div>
+                <h4 className="text-base font-black text-white flex items-center gap-2">
+                  <CreditCard className="w-4 h-4 text-amber-400" />
+                  <span>سجل الكروت والتفعيل الموحد (Vouchers Registry)</span>
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">
+                    {vouchersRegistry.length} كرت
+                  </span>
+                </h4>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  متابعة حالة الكروت الموزعة للمدارس والطلاب مع إمكانية البحث والفلترة والنسخ
+                </p>
+              </div>
+
+              {/* Filter and Search Bar */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-bold">
+                  {(['all', 'subscription', 'points'] as const).map(tab => (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => setRegistryFilter(tab)}
+                      className={cn(
+                        "px-3 py-1 rounded-lg transition-all cursor-pointer",
+                        registryFilter === tab
+                          ? "bg-indigo-600 text-white shadow-sm"
+                          : "text-slate-400 hover:text-white"
+                      )}
+                    >
+                      {tab === 'all' ? 'الكل' : tab === 'subscription' ? 'كروت باقات 🎟️' : 'كروت نقاط 💎'}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={registrySearch}
+                    onChange={(e) => setRegistrySearch(e.target.value)}
+                    placeholder="بحث بالكود أو الباقة..."
+                    className="bg-slate-950 border border-slate-800 text-white rounded-xl pr-8 pl-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500 w-44"
+                  />
+                  {registrySearch && (
+                    <button
+                      onClick={() => setRegistrySearch('')}
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Vouchers Table */}
+            {(() => {
+              const filtered = vouchersRegistry.filter(v => {
+                if (registryFilter === 'subscription' && v.voucher_type !== 'subscription') return false;
+                if (registryFilter === 'points' && v.voucher_type !== 'points') return false;
+                if (registrySearch.trim()) {
+                  const q = registrySearch.toLowerCase().trim();
+                  return (v.code && v.code.toLowerCase().includes(q)) ||
+                         (v.plan_id && v.plan_id.toLowerCase().includes(q));
+                }
+                return true;
+              });
+
+              if (filtered.length === 0) {
+                return (
+                  <div className="p-8 text-center bg-slate-950/50 rounded-2xl border border-slate-800/80 space-y-2">
+                    <Gift className="w-8 h-8 text-slate-600 mx-auto" />
+                    <p className="text-xs font-bold text-slate-400">لا توجد كروت مطابقة لمعايير البحث الحالية.</p>
+                  </div>
+                );
+              }
+
+              return (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-right text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-800 text-slate-400 font-bold">
+                        <th className="pb-3 pr-2">كود الكرت (Voucher Code)</th>
+                        <th className="pb-3 px-3">النوع</th>
+                        <th className="pb-3 px-3">القيمة / الباقة</th>
+                        <th className="pb-3 px-3">تاريخ التوليد</th>
+                        <th className="pb-3 px-3">الحالة</th>
+                        <th className="pb-3 pl-2 text-left">إجراء</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60 font-medium">
+                      {filtered.map(voucher => (
+                        <tr key={voucher.id || voucher.code} className="hover:bg-slate-800/30 transition-colors">
+                          <td className="py-3 pr-2">
+                            <span className="font-mono font-bold text-amber-400 tracking-wider">
+                              {voucher.code}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3">
+                            {voucher.voucher_type === 'points' ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 text-[11px] font-bold">
+                                <Gem className="w-3 h-3" />
+                                <span>شحن نقاط</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-400 border border-purple-500/20 text-[11px] font-bold">
+                                <CreditCard className="w-3 h-3" />
+                                <span>باقة اشتراك</span>
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 px-3 text-slate-200">
+                            {voucher.voucher_type === 'points' ? (
+                              <span className="font-bold text-cyan-300 font-mono">
+                                +{voucher.amount || 100} 💎
+                              </span>
+                            ) : (
+                              <div className="space-y-0.5">
+                                <span className="font-bold text-white block">
+                                  {voucher.plan_id === 'term_pass' ? 'باقة الترم الدراسي' :
+                                   voucher.plan_id === 'annual_pro' ? 'الباقة السنوية VIP' :
+                                   voucher.plan_id === 'school_license' ? 'ترخيص المدرسة' :
+                                   voucher.plan_id || 'اشتراك قياسي'}
+                                </span>
+                                {voucher.duration_days && (
+                                  <span className="text-[10px] text-slate-500 block font-mono">
+                                    صلاحية {voucher.duration_days} يوم
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-3 text-slate-400 font-mono text-[11px]">
+                            {voucher.created_at ? voucher.created_at.slice(0, 10) : '2026-10-31'}
+                          </td>
+                          <td className="py-3 px-3">
+                            {voucher.is_redeemed ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 text-[10px] font-bold">
+                                <Check className="w-3 h-3" />
+                                <span>تم الاستخدام ({voucher.redeemed_at ? voucher.redeemed_at.slice(0, 10) : 'مفعل'})</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">
+                                <Sparkles className="w-3 h-3" />
+                                <span>متاح للاستخدام 🟢</span>
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 pl-2 text-left">
+                            <button
+                              onClick={() => {
+                                navigator.clipboard.writeText(voucher.code);
+                                showToast(`تم نسخ الكود: ${voucher.code}`);
+                              }}
+                              className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-lg transition-all cursor-pointer"
+                              title="نسخ الكود"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
+          </div>
         </div>
       )}
 
