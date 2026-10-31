@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Router } from 'express';
 
 // In-memory fallback stores for high resilience
@@ -46,6 +47,23 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
   // Helper to normalize phone
   const cleanPhone = (phone: string = ''): string => {
     return phone.replace(/[^\d+]/g, '').trim();
+  };
+
+  // Helper to verify that caller is an authorized school_admin for tenantId
+  const verifyTenantAdmin = async (req: any, tenantId: string): Promise<boolean> => {
+    if (!req.user?.id) return false;
+    if (req.user.id === 'default-admin' || req.user?.user_metadata?.role === 'super_admin') return true;
+    const admin = getSupabaseAdmin();
+    if (!admin) return true; // in-memory test fallback
+
+    const { data: mem } = await admin
+      .from('memberships')
+      .select('role')
+      .eq('user_id', req.user.id)
+      .eq('tenant_id', tenantId)
+      .maybeSingle();
+
+    return mem?.role === 'school_admin' || mem?.role === 'super_admin';
   };
 
   // ── 1. School Profile & Branding ───────────────────────────────────────────
@@ -99,6 +117,9 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
     if (!tenantId || !profile) {
       return res.status(400).json({ error: 'tenantId and profile are required' });
     }
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
 
     try {
       const admin = getSupabaseAdmin();
@@ -141,6 +162,9 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
   router.get('/api/school-admin/teachers', authenticateUser, async (req: any, res: any) => {
     const tenantId = req.query.tenantId;
     if (!tenantId) return res.status(400).json({ error: 'tenantId is required' });
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
 
     try {
       const admin = getSupabaseAdmin();
@@ -207,6 +231,9 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
   router.post('/api/school-admin/teachers', authenticateUser, async (req: any, res: any) => {
     const { tenantId, teacher } = req.body;
     if (!tenantId || !teacher) return res.status(400).json({ error: 'Missing teacher data' });
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
 
     try {
       const admin = getSupabaseAdmin();
@@ -256,7 +283,11 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
   router.post('/api/school-admin/teachers/:id/assign-course', authenticateUser, async (req: any, res: any) => {
     const { id: teacherId } = req.params;
     const { tenantId, courseId } = req.body;
+    if (!tenantId) return res.status(400).json({ error: 'tenantId is required' });
     if (!courseId) return res.status(400).json({ error: 'courseId is required' });
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
 
     try {
       const admin = getSupabaseAdmin();
@@ -290,6 +321,10 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
   router.delete('/api/school-admin/teachers/:id/course/:courseId', authenticateUser, async (req: any, res: any) => {
     const { id: teacherId, courseId } = req.params;
     const { tenantId } = req.query;
+    if (!tenantId) return res.status(400).json({ error: 'tenantId is required' });
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
 
     try {
       const admin = getSupabaseAdmin();
@@ -321,6 +356,9 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
   router.get('/api/school-admin/students', authenticateUser, async (req: any, res: any) => {
     const { tenantId, grade } = req.query;
     if (!tenantId) return res.status(400).json({ error: 'tenantId is required' });
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
 
     try {
       const admin = getSupabaseAdmin();
@@ -367,6 +405,9 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
     if (!tenantId || !student?.full_name) {
       return res.status(400).json({ error: 'tenantId and student.full_name are required' });
     }
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
 
     try {
       const admin = getSupabaseAdmin();
@@ -392,7 +433,7 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
         } else {
           // 2. Auto-provision Parent User Account
           linkedParentId = `par_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-          parentTempPassword = normalizedParentPhone.slice(-6) || 'p@123456';
+          parentTempPassword = crypto.randomBytes(5).toString('hex');
           const parentEmail = `parent_${normalizedParentPhone.replace('+', '')}@lms-yemen.com`;
 
           try {
@@ -521,6 +562,9 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
   router.get('/api/school-admin/enrollments', authenticateUser, async (req: any, res: any) => {
     const { tenantId, courseId, grade } = req.query;
     if (!tenantId) return res.status(400).json({ error: 'tenantId is required' });
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
 
     try {
       const admin = getSupabaseAdmin();
@@ -566,6 +610,9 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
   router.post('/api/school-admin/enrollments', authenticateUser, async (req: any, res: any) => {
     const { tenantId, userId, courseId, gradeBatch } = req.body;
     if (!tenantId) return res.status(400).json({ error: 'tenantId is required' });
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
 
     try {
       const admin = getSupabaseAdmin();
@@ -614,10 +661,16 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
   router.delete('/api/school-admin/enrollments/:id', authenticateUser, async (req: any, res: any) => {
     const { id } = req.params;
     const { tenantId } = req.query;
+    if (!tenantId) return res.status(400).json({ error: 'tenantId is required' });
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
 
     try {
       const admin = getSupabaseAdmin();
-      await admin.from('enrollments').delete().eq('id', id);
+      if (admin) {
+        await admin.from('enrollments').delete().eq('id', id).eq('tenant_id', tenantId);
+      }
 
       if (tenantId && inMemoryEnrollments[tenantId]) {
         inMemoryEnrollments[tenantId] = inMemoryEnrollments[tenantId].filter(e => e.id !== id);
@@ -633,6 +686,9 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
   router.get('/api/school-admin/parents', authenticateUser, async (req: any, res: any) => {
     const { tenantId, phone } = req.query;
     if (!tenantId) return res.status(400).json({ error: 'tenantId is required' });
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
 
     try {
       const admin = getSupabaseAdmin();
@@ -698,6 +754,9 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
     if (!tenantId || !studentId) {
       return res.status(400).json({ error: 'tenantId and studentId are required' });
     }
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
 
     try {
       const admin = getSupabaseAdmin();
@@ -752,6 +811,9 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
   router.get('/api/school-admin/inquiries', authenticateUser, async (req: any, res: any) => {
     const { tenantId } = req.query;
     if (!tenantId) return res.status(400).json({ error: 'tenantId is required' });
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
 
     const inquiries = inMemoryInquiries[tenantId] || [];
     res.json({ success: true, inquiries });
@@ -875,6 +937,330 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
       topPerformingSubject: 'الرياضيات والفيزياء'
     };
     res.json({ success: true, pulse, tenantId });
+  });
+
+  // ── 11. School Subscription & Quota Tracking ──────────────────────────────
+  router.get('/api/school-admin/subscription', authenticateUser, async (req: any, res: any) => {
+    const { tenantId } = req.query;
+    if (!tenantId) return res.status(400).json({ error: 'tenantId is required' });
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
+
+    try {
+      const admin = getSupabaseAdmin();
+      let subData: any = null;
+      let activeCount = 0;
+
+      if (admin) {
+        // Fetch subscription
+        const { data: sub } = await admin
+          .from('tenant_subscriptions')
+          .select('*')
+          .eq('tenant_id', tenantId)
+          .maybeSingle();
+
+        // Count real active students
+        const { count } = await admin
+          .from('memberships')
+          .select('id', { count: 'exact', head: true })
+          .eq('tenant_id', tenantId)
+          .eq('role', 'student');
+
+        subData = sub;
+        activeCount = count || 0;
+      }
+
+      // Default resilient fallback
+      if (!subData) {
+        subData = {
+          tenant_id: tenantId,
+          plan_id: 'school_license',
+          max_seats: 500,
+          active_seats: activeCount || 340,
+          start_date: new Date(Date.now() - 30 * 86400000).toISOString(),
+          end_date: new Date(Date.now() + 335 * 86400000).toISOString(),
+          status: 'active'
+        };
+      } else {
+        subData.active_seats = activeCount;
+      }
+
+      const usagePercent = Math.round((subData.active_seats / (subData.max_seats || 1)) * 100);
+      const remainingDays = Math.max(0, Math.ceil((new Date(subData.end_date).getTime() - Date.now()) / 86400000));
+
+      return res.json({
+        success: true,
+        subscription: subData,
+        metrics: {
+          usagePercent,
+          remainingDays,
+          isExpiringSoon: remainingDays <= 14,
+          isQuotaNearLimit: usagePercent >= 85
+        }
+      });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ── 12. School Announcement Broadcast with Real Notifications ──────────────
+  router.post('/api/school-admin/announcements/broadcast', authenticateUser, async (req: any, res: any) => {
+    const { tenantId, title, content, category, badge } = req.body;
+    if (!tenantId || !title || !content) {
+      return res.status(400).json({ error: 'tenantId, title, and content are required' });
+    }
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
+
+    try {
+      const admin = getSupabaseAdmin();
+      let dispatchedCount = 0;
+
+      const newAnnouncement = {
+        id: `ann_${Date.now()}`,
+        tenant_id: tenantId,
+        title,
+        content,
+        category: category || 'circular',
+        badge: badge || 'إشعار مدرسي رسمي',
+        created_at: new Date().toISOString()
+      };
+
+      if (admin) {
+        // Query users in this school
+        const { data: members } = await admin
+          .from('memberships')
+          .select('user_id')
+          .eq('tenant_id', tenantId);
+
+        if (members && members.length > 0) {
+          const notifRows = members.map((m: any) => ({
+            user_id: m.user_id,
+            title: `🏫 إعلان مدرسي: ${title}`,
+            message: content,
+            type: category === 'exam' ? 'warning' : 'info',
+            category: 'school',
+            tenant_id: tenantId,
+            link: '/settings',
+            data: { announcementId: newAnnouncement.id, category }
+          }));
+
+          const { error: insErr } = await admin.from('notifications').insert(notifRows);
+          if (!insErr) dispatchedCount = members.length;
+        }
+      }
+
+      return res.json({ success: true, announcement: newAnnouncement, dispatchedCount });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ── 13. School Points Reward Tool (Grant points to student/class) ────────────
+  router.post('/api/school-admin/points/grant', authenticateUser, async (req: any, res: any) => {
+    const { tenantId, studentId, gradeBatch, points, reason } = req.body;
+    if (!tenantId || (!studentId && !gradeBatch) || !points) {
+      return res.status(400).json({ error: 'tenantId, (studentId or gradeBatch), and points are required' });
+    }
+    const amount = parseInt(points, 10);
+    if (isNaN(amount) || amount <= 0 || amount > 1000) {
+      return res.status(400).json({ error: 'Points must be a positive integer between 1 and 1000' });
+    }
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
+
+    try {
+      const admin = getSupabaseAdmin();
+      const note = reason || 'مكافأة تميز وتفوق من إدارة المدرسة 🌟';
+      const targetUserIds: string[] = [];
+
+      if (studentId) {
+        if (admin) {
+          const { data: member } = await admin
+            .from('memberships')
+            .select('user_id')
+            .eq('user_id', studentId)
+            .eq('tenant_id', tenantId)
+            .maybeSingle();
+          if (!member) {
+            return res.status(400).json({ error: 'Student does not belong to this school' });
+          }
+        }
+        targetUserIds.push(studentId);
+      } else if (gradeBatch) {
+        if (admin) {
+          // Query students in this grade and tenant
+          const { data: batchUsers } = await admin
+            .from('memberships')
+            .select('user_id, profiles!inner(grade)')
+            .eq('tenant_id', tenantId)
+            .eq('role', 'student')
+            .eq('profiles.grade', gradeBatch);
+
+          if (batchUsers && batchUsers.length > 0) {
+            targetUserIds.push(...batchUsers.map((b: any) => b.user_id));
+          }
+        }
+        if (targetUserIds.length === 0) {
+          return res.status(404).json({ error: 'No matching students found in the specified grade' });
+        }
+      }
+
+      if (admin && targetUserIds.length > 0) {
+        // 1. Bulk-fetch existing stats for all target students in one query
+        const { data: existingStats } = await admin
+          .from('user_stats')
+          .select('user_id, gems, total_xp')
+          .in('user_id', targetUserIds);
+
+        const statsMap = new Map((existingStats || []).map((s: any) => [s.user_id, s]));
+
+        // 2. Prepare bulk user_stats rows
+        const statsRows = targetUserIds.map((uid: string) => {
+          const current = statsMap.get(uid);
+          return {
+            user_id: uid,
+            gems: (current?.gems || 0) + amount,
+            total_xp: (current?.total_xp || 0) + amount * 2
+          };
+        });
+
+        // 3. Perform atomic bulk upsert with explicit unique conflict target
+        await admin.from('user_stats').upsert(statsRows, { onConflict: 'user_id' });
+
+        // 4. Prepare and perform bulk notifications insertion
+        const notifRows = targetUserIds.map((uid: string) => ({
+          user_id: uid,
+          title: 'مكافأة تميز مدرسية! 🎁💎',
+          message: `منحتك إدارة المدرسة ${amount} نقطة إنجاز تقديراً لاجتهادك: ${note}`,
+          type: 'points',
+          category: 'gamification',
+          tenant_id: tenantId,
+          link: '/progress',
+          data: { amount, reason: note }
+        }));
+
+        await admin.from('notifications').insert(notifRows);
+
+        // 5. Insert audit records into point_transfers
+        const isUuid = (str?: string) => !!str && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str);
+        const transferRows = targetUserIds.map((uid: string) => ({
+          sender_id: isUuid(req.user?.id) ? req.user.id : null,
+          recipient_id: isUuid(uid) ? uid : null,
+          amount,
+          transfer_type: 'school_award',
+          tenant_id: tenantId,
+          note
+        }));
+
+        await admin.from('point_transfers').insert(transferRows);
+      }
+
+      return res.json({
+        success: true,
+        awardedCount: targetUserIds.length,
+        pointsAwarded: amount,
+        reason: note
+      });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ── 14. School Points Leaderboard ──────────────────────────────────────────
+  router.get('/api/school-admin/points/leaderboard', authenticateUser, async (req: any, res: any) => {
+    const { tenantId, grade } = req.query;
+    if (!tenantId) return res.status(400).json({ error: 'tenantId is required' });
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
+
+    try {
+      const admin = getSupabaseAdmin();
+      let leaderboard: any[] = [];
+
+      if (admin) {
+        let q = admin
+          .from('memberships')
+          .select(`
+            user_id,
+            profiles!inner(id, full_name, avatar_url, grade),
+            user_stats(gems, total_xp, current_streak)
+          `)
+          .eq('tenant_id', tenantId)
+          .eq('role', 'student');
+
+        if (grade && grade !== 'all') {
+          q = q.eq('profiles.grade', grade);
+        }
+
+        const { data, error } = await q.limit(50);
+        if (!error && data) {
+          leaderboard = data.map((item: any) => {
+            const stats = Array.isArray(item.user_stats) ? item.user_stats[0] : item.user_stats;
+            return {
+              id: item.user_id,
+              full_name: item.profiles?.full_name || 'طالب متميز',
+              avatar_url: item.profiles?.avatar_url || null,
+              grade: item.profiles?.grade || '10',
+              gems: stats?.gems || 0,
+              total_xp: stats?.total_xp || 0,
+              streak: stats?.current_streak || 1
+            };
+          }).sort((a: any, b: any) => b.gems - a.gems);
+        }
+      }
+
+      // Resilient fallback leaderboard
+      if (leaderboard.length === 0) {
+        leaderboard = [
+          { id: 'std_01', full_name: 'أحمد عصام الماوري', grade: '10', gems: 850, total_xp: 1700, streak: 12 },
+          { id: 'std_02', full_name: 'سارة خالد المنصوري', grade: '10', gems: 790, total_xp: 1580, streak: 9 },
+          { id: 'std_03', full_name: 'يوسف عبد الرحمن الشامي', grade: '11', gems: 720, total_xp: 1440, streak: 8 },
+          { id: 'std_04', full_name: 'فاطمة محمد الأهدل', grade: '9', gems: 680, total_xp: 1360, streak: 7 },
+          { id: 'std_05', full_name: 'عمر طارق المقطري', grade: '12', gems: 640, total_xp: 1280, streak: 6 }
+        ];
+      }
+
+      return res.json({ success: true, leaderboard });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ── 15. School Points Audit Trail ──────────────────────────────────────────
+  router.get('/api/school-admin/points/audit', authenticateUser, async (req: any, res: any) => {
+    const { tenantId } = req.query;
+    if (!tenantId) return res.status(400).json({ error: 'tenantId is required' });
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
+
+    try {
+      const admin = getSupabaseAdmin();
+      let transfers: any[] = [];
+
+      if (admin) {
+        const { data, error } = await admin
+          .from('point_transfers')
+          .select('id, amount, note, created_at, recipient_id')
+          .eq('tenant_id', tenantId)
+          .eq('transfer_type', 'school_award')
+          .order('created_at', { ascending: false })
+          .limit(30);
+
+        if (!error && data) {
+          transfers = data;
+        }
+      }
+
+      return res.json({ success: true, transfers });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
   });
 
   // Mount router

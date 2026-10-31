@@ -128,4 +128,31 @@ describe('Teacher Class Management & Enhancement Suite (الدفعة والمق�
       assert.ok(content.includes('is_registered: true'), 'Must mark student registered upon claiming code');
     });
   });
+  describe('7. Security, Hijacking Protection & Print Isolation Audit', () => {
+    test('enrollStudentByCode returns success: false for non-existent code', async () => {
+      const res = await teacherService.enrollStudentByCode('BOGUS-CODE-999999', 'student-uid-test');
+      assert.strictEqual(res.success, false, 'Invalid code must return success: false');
+      assert.ok(res.message.includes('غير صحيح') || res.message.includes('غير موجود'), 'Message must indicate invalid code');
+    });
+
+    test('Print CSS includes #moe-printable-class-roster and #moe-printable-student-cards', () => {
+      const indexCss = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf-8');
+      assert.ok(indexCss.includes('#moe-printable-class-roster'), 'Must register roster in print stylesheet');
+      assert.ok(indexCss.includes('#moe-printable-student-cards'), 'Must register student cards in print stylesheet');
+      assert.ok(indexCss.includes('body.printing-moe-roster #root'), 'Must isolate root during roster print');
+      assert.ok(indexCss.includes('body.printing-moe-cards #root'), 'Must isolate root during cards print');
+    });
+
+    test('PrintableStudentCards uses offline QRCode generation without external network reliance', () => {
+      const cardsCode = fs.readFileSync(path.resolve(process.cwd(), 'src/components/TeacherDashboard/PrintableStudentCards.tsx'), 'utf-8');
+      assert.ok(cardsCode.includes("import QRCode from 'qrcode'"), 'Must import offline qrcode module');
+      assert.ok(cardsCode.includes('QRCode.toDataURL'), 'Must invoke QRCode.toDataURL for local rendering');
+    });
+
+    test('PrintableClassRoster renders dual MoE and Yemen emblems', () => {
+      const rosterCode = fs.readFileSync(path.resolve(process.cwd(), 'src/components/TeacherDashboard/PrintableClassRoster.tsx'), 'utf-8');
+      assert.ok(rosterCode.includes('/yemen-emblem.svg'), 'Must include Yemen Republic Emblem');
+      assert.ok(rosterCode.includes('/moe-yemen-logo.png'), 'Must include MoE logo for dual-emblem standard');
+    });
+  });
 });

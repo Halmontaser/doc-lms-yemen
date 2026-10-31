@@ -159,6 +159,18 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
   const [isExecutingMove, setIsExecutingMove] = useState(false);
   const [isGeneratingCodes, setIsGeneratingCodes] = useState(false);
 
+  const loadEnrolled = async (classId: string) => {
+    setLoadingEnrolled(true);
+    try {
+      const updated = await teacherService.getClassCourseEnrolledStudents(classId);
+      setEnrolledStudents(updated);
+    } catch (err) {
+      console.warn('Error reloading enrolled students:', err);
+    } finally {
+      setLoadingEnrolled(false);
+    }
+  };
+
   const handleToggleSelectStudent = (id: string) => {
     setSelectedStudentIds(prev => 
       prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
@@ -719,14 +731,12 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
     if (!managingClass || selectedFollowerIds.length === 0) return;
     setSaving(true);
     try {
-      const contactsToEnroll = followersList.filter(f => selectedFollowerIds.includes(f.id));
       await teacherService.autoEnrollStudentsInClass(
         managingClass.id,
         selectedFollowerIds,
         teacherId,
         selectedBatchForEnrollment || undefined,
-        'roster_select',
-        contactsToEnroll.map(c => ({ id: c.id, name: c.name, phone: c.phone, school: c.school }))
+        'roster_select'
       );
       showToast(`تمت إضافة (${selectedFollowerIds.length}) طلاب من المتابعين بنجاح!`, 'success');
       setSelectedFollowerIds([]);

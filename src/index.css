@@ -3310,14 +3310,26 @@ html.light .glass-card h4 {
   body:has(#moe-printable-lesson-plan) #root,
   body.printing-moe-plan #root,
   body:has(#moe-printable-quiz-paper) #root,
-  body.printing-moe-quiz #root {
+  body.printing-moe-quiz #root,
+  body:has(#moe-printable-vouchers-sheet) #root,
+  body.printing-moe-vouchers #root,
+  body:has(#moe-printable-class-roster) #root,
+  body.printing-moe-roster #root,
+  body:has(#moe-printable-student-cards) #root,
+  body.printing-moe-cards #root {
     display: none !important;
   }
 
   body:has(#moe-printable-lesson-plan),
   body.printing-moe-plan,
   body:has(#moe-printable-quiz-paper),
-  body.printing-moe-quiz {
+  body.printing-moe-quiz,
+  body:has(#moe-printable-vouchers-sheet),
+  body.printing-moe-vouchers,
+  body:has(#moe-printable-class-roster),
+  body.printing-moe-roster,
+  body:has(#moe-printable-student-cards),
+  body.printing-moe-cards {
     background: #ffffff !important;
     color: #000000 !important;
     margin: 0 !important;
@@ -3325,7 +3337,10 @@ html.light .glass-card h4 {
   }
 
   #moe-printable-lesson-plan,
-  #moe-printable-quiz-paper {
+  #moe-printable-quiz-paper,
+  #moe-printable-vouchers-sheet,
+  #moe-printable-class-roster,
+  #moe-printable-student-cards {
     display: block !important;
     position: relative !important;
     width: 100% !important;
@@ -3340,7 +3355,10 @@ html.light .glass-card h4 {
   }
 
   #moe-printable-lesson-plan *,
-  #moe-printable-quiz-paper * {
+  #moe-printable-quiz-paper *,
+  #moe-printable-vouchers-sheet *,
+  #moe-printable-class-roster *,
+  #moe-printable-student-cards * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }

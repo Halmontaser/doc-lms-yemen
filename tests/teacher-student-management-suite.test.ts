@@ -1,7 +1,26 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { teacherService, StudentBatch, ClassCourse, ClassStudent } from '../src/services/teacherService';
+import { describe, it, beforeEach } from 'node:test';
+import assert from 'node:assert';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
+import { teacherService, StudentBatch, ClassCourse, ClassStudent } from '../src/services/teacherService';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const expect = (actual: any) => ({
+  toContain: (item: any) => assert.ok(actual && actual.includes(item), `Expected to contain ${item}`),
+  toBe: (expected: any) => assert.strictEqual(actual, expected),
+  toEqual: (expected: any) => assert.deepStrictEqual(actual, expected),
+  toBeTruthy: () => assert.ok(actual),
+  toBeDefined: () => assert.ok(actual !== undefined),
+  toBeGreaterThan: (n: number) => assert.ok(actual > n),
+  toBeGreaterThanOrEqual: (n: number) => assert.ok(actual >= n),
+  toMatch: (re: RegExp) => assert.match(String(actual), re),
+  not: {
+    toBe: (expected: any) => assert.notStrictEqual(actual, expected)
+  }
+});
 
 describe('Teacher & Student Management Enhanced Suite', () => {
   const teacherId = 'test-teacher-suite-101';

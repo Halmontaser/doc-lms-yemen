@@ -20,7 +20,11 @@ export const PrintableClassRoster: React.FC<PrintableClassRosterProps> = ({
   if (typeof document === 'undefined') return null;
 
   const handlePrint = () => {
+    document.body.classList.add('printing-moe-roster');
     window.print();
+    setTimeout(() => {
+      document.body.classList.remove('printing-moe-roster');
+    }, 1000);
   };
 
   const handleExportCSV = () => {
@@ -210,9 +214,9 @@ export const PrintableClassRoster: React.FC<PrintableClassRosterProps> = ({
                 <div className="text-[10px] font-bold">العام الدراسي 2026-2027 م</div>
               </div>
 
-              <div className="text-left space-y-0.5 text-xs font-bold">
-                <div>منصة مدرستي الذكية 🇾🇪</div>
-                <div className="text-[10px]">نظام الإدارة المدرسية الموحد</div>
+              <div className="text-left space-y-0.5 flex flex-col items-end">
+                <img src="/moe-yemen-logo.png" alt="شعار وزارة التربية والتعليم" className="h-8 w-auto object-contain" onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
+                <div className="text-[10px] font-bold">منصة مدرستي الذكية 🇾🇪</div>
                 <div className="text-[9px] font-mono">{new Date().toLocaleDateString('ar-YE')}</div>
               </div>
             </div>

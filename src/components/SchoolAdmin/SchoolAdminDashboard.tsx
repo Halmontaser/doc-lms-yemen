@@ -22,7 +22,13 @@ import {
   Award,
   Activity,
   Clock,
-  Target
+  Target,
+  CreditCard,
+  Trophy,
+  Gem,
+  AlertTriangle,
+  ChevronLeft,
+  X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../context/AuthContext';
@@ -60,13 +66,19 @@ const SchoolPrintCenter = React.lazy(() =>
 const SchoolSettingsTab = React.lazy(() => 
   import('./SchoolSettingsTab').then(m => ({ default: m.SchoolSettingsTab }))
 );
+const SchoolSubscriptionTab = React.lazy(() => 
+  import('./SchoolSubscriptionTab').then(m => ({ default: m.SchoolSubscriptionTab }))
+);
+const SchoolPointsHub = React.lazy(() => 
+  import('./SchoolPointsHub').then(m => ({ default: m.SchoolPointsHub }))
+);
 
 export const SchoolAdminDashboard: React.FC = () => {
   const { activeTenant, user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const tenantId = searchParams.get('tenantId') || searchParams.get('tenant') || activeTenant?.slug || activeTenant?.id || 'al-rowad';
 
-  const validTabs: Record<string, 'overview' | 'wizard' | 'teachers' | 'students' | 'enrollments' | 'parents' | 'inquiries' | 'print-center' | 'settings'> = {
+  const validTabs: Record<string, 'overview' | 'wizard' | 'teachers' | 'students' | 'enrollments' | 'parents' | 'inquiries' | 'print-center' | 'settings' | 'subscription' | 'points'> = {
     overview: 'overview',
     wizard: 'wizard',
     teachers: 'teachers',
@@ -76,15 +88,19 @@ export const SchoolAdminDashboard: React.FC = () => {
     inquiries: 'inquiries',
     'print-center': 'print-center',
     print: 'print-center',
-    settings: 'settings'
+    settings: 'settings',
+    subscription: 'subscription',
+    sub: 'subscription',
+    points: 'points',
+    rewards: 'points'
   };
 
   const initialTabParam = searchParams.get('tab');
-  const [activeTab, setActiveTabState] = useState<'overview' | 'wizard' | 'teachers' | 'students' | 'enrollments' | 'parents' | 'inquiries' | 'print-center' | 'settings'>(
+  const [activeTab, setActiveTabState] = useState<'overview' | 'wizard' | 'teachers' | 'students' | 'enrollments' | 'parents' | 'inquiries' | 'print-center' | 'settings' | 'subscription' | 'points'>(
     (initialTabParam && validTabs[initialTabParam]) || 'overview'
   );
 
-  const setActiveTab = (tab: 'overview' | 'wizard' | 'teachers' | 'students' | 'enrollments' | 'parents' | 'inquiries' | 'print-center' | 'settings') => {
+  const setActiveTab = (tab: 'overview' | 'wizard' | 'teachers' | 'students' | 'enrollments' | 'parents' | 'inquiries' | 'print-center' | 'settings' | 'subscription' | 'points') => {
     setActiveTabState(tab);
     setSearchParams(prev => {
       const next = new URLSearchParams(prev);
@@ -106,6 +122,14 @@ export const SchoolAdminDashboard: React.FC = () => {
   const [students, setStudents] = useState<SchoolStudent[]>([]);
   const [inquiriesCount, setInquiriesCount] = useState(0);
   const [pulse, setPulse] = useState<SchoolAcademicPulse | null>(null);
+  const [subData, setSubData] = useState<any>(null);
+  const [isQuotaDismissed, setIsQuotaDismissed] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem(`lms_quota_alert_snoozed_${tenantId}`) === 'true';
+    } catch (_) {
+      return false;
+    }
+  });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -115,12 +139,13 @@ export const SchoolAdminDashboard: React.FC = () => {
   const loadAllSchoolData = async () => {
     setLoading(true);
     try {
-      const [profData, teachData, studData, inqData, pulseData] = await Promise.all([
+      const [profData, teachData, studData, inqData, pulseData, subRes] = await Promise.all([
         schoolAdminService.getSchoolProfile(tenantId),
         schoolAdminService.getTeachers(tenantId),
         schoolAdminService.getStudents(tenantId),
         schoolAdminService.getInquiries(tenantId),
-        schoolAdminService.getSchoolAcademicPulse(tenantId)
+        schoolAdminService.getSchoolAcademicPulse(tenantId),
+        schoolAdminService.getSchoolSubscriptionAndQuota(tenantId)
       ]);
 
       setProfile(profData);
@@ -128,6 +153,7 @@ export const SchoolAdminDashboard: React.FC = () => {
       setStudents(studData);
       setInquiriesCount(inqData.filter(i => i.status === 'pending').length);
       setPulse(pulseData);
+      setSubData(subRes);
     } finally {
       setLoading(false);
     }
@@ -148,6 +174,8 @@ export const SchoolAdminDashboard: React.FC = () => {
     { id: 'teachers', label: 'إدارة المعلمين والمقررات', icon: Users },
     { id: 'students', label: 'شؤون الطلاب وقيد الصفوف', icon: GraduationCap },
     { id: 'enrollments', label: 'إدارة التسجيل والمواد', icon: BookOpen },
+    { id: 'subscription', label: 'ترخيص المدرسة والكوتة', icon: CreditCard },
+    { id: 'points', label: 'إدارة النقاط والتحفيز', icon: Trophy },
     { id: 'parents', label: 'أولياء الأمور بالهاتف (Phone ID)', icon: Phone },
     { id: 'print-center', label: 'مركز الطباعة والوثائق الرسمية', icon: Printer },
     { id: 'wizard', label: 'معالج التهيئة (5 خطوات)', icon: Sparkles },
@@ -209,6 +237,57 @@ export const SchoolAdminDashboard: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Proactive Quota Warning Banner */}
+      {subData?.metrics?.usagePercent >= 85 && (!isQuotaDismissed || subData.metrics.usagePercent >= 95) && (
+        <div className={cn(
+          "p-4 rounded-3xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all shadow-lg animate-in fade-in duration-300 relative",
+          subData.metrics.usagePercent >= 95
+            ? "bg-rose-500/15 border-rose-500/30 text-rose-200"
+            : "bg-amber-500/15 border-amber-500/30 text-amber-200"
+        )}>
+          <div className="flex items-center gap-3">
+            <div className={cn(
+              "w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 font-bold",
+              subData.metrics.usagePercent >= 95 ? "bg-rose-500/20 text-rose-400" : "bg-amber-500/20 text-amber-400"
+            )}>
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="text-sm font-black flex items-center gap-2">
+                <span>{subData.metrics.usagePercent >= 95 ? '⚠️ تنبيه حرج: كوتة مقاعد المدرسة شارفت على الامتلاء التام!' : '⚠️ تنبيه سعة المقاعد المرخصة'}</span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full font-mono bg-black/30">
+                  {subData.metrics.usagePercent}% مستخدم
+                </span>
+              </h4>
+              <p className="text-xs opacity-90 mt-0.5">
+                تم استهلاك {subData.subscription?.active_seats || students.length} من أصل {subData.subscription?.max_seats || 500} مقعداً مرخصاً للمدرسة.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 self-start sm:self-center">
+            <button
+              onClick={() => setActiveTab('subscription')}
+              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs border border-white/20 shrink-0 transition-colors cursor-pointer flex items-center gap-1.5"
+            >
+              <span>شحن كود أو ترقية السعة</span>
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            {subData.metrics.usagePercent < 95 && (
+              <button
+                onClick={() => {
+                  try { sessionStorage.setItem(`lms_quota_alert_snoozed_${tenantId}`, 'true'); } catch (_) {}
+                  setIsQuotaDismissed(true);
+                }}
+                className="p-2 text-slate-400 hover:text-white hover:bg-slate-900/60 rounded-xl transition-colors cursor-pointer"
+                title="إخفاء التنبيه مؤقتاً"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Navigation Tabs Bar */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-800">
@@ -463,6 +542,16 @@ export const SchoolAdminDashboard: React.FC = () => {
           {/* TAB: ENROLLMENTS */}
           {activeTab === 'enrollments' && (
             <SchoolEnrollmentsTab tenantId={tenantId} />
+          )}
+
+          {/* TAB: SUBSCRIPTION & QUOTA */}
+          {activeTab === 'subscription' && (
+            <SchoolSubscriptionTab tenantId={tenantId} />
+          )}
+
+          {/* TAB: POINTS & GAMIFICATION HUB */}
+          {activeTab === 'points' && (
+            <SchoolPointsHub tenantId={tenantId} />
           )}
 
           {/* TAB: PARENTS */}

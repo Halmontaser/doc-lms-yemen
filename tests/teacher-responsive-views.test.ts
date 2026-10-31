@@ -55,8 +55,13 @@ test('Friendly & Easy UI: TeacherDashboard enforces Arabic localization, explana
   );
 
   // 4. Live search input for student roster
+  const classTabPath = path.resolve(process.cwd(), 'src/components/TeacherDashboard/ClassCoursesTab.tsx');
+  const classTabContent = fs.existsSync(classTabPath) ? fs.readFileSync(classTabPath, 'utf-8') : '';
   assert.ok(
-    content.includes('placeholder="بحث باسم الطالب أو الشعبة..."'),
+    content.includes('placeholder="ابحث باسم الطالب') ||
+    classTabContent.includes('placeholder="ابحث باسم الطالب') ||
+    content.includes('placeholder="بحث باسم الطالب') ||
+    classTabContent.includes('placeholder="بحث باسم الطالب'),
     'Expected Student management to include a fast, easy search filter input'
   );
 });

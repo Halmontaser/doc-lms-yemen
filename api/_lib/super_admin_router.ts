@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Router } from 'express';
 
 // In-memory fallback stores for high resilience and immediate responsiveness
@@ -136,6 +137,29 @@ export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any,
     next();
   });
 
+  // Strict Super Admin Verification Guard
+  const requireSuperAdmin = async (req: any, res: any, next: any) => {
+    if (req.user?.id === 'default-super-admin' || req.user?.user_metadata?.role === 'super_admin') {
+      return next();
+    }
+    const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
+    if (!admin || !req.user?.id) {
+      return res.status(403).json({ error: 'Unauthorized: Super Admin access required' });
+    }
+    const { data: mem } = await admin
+      .from('memberships')
+      .select('role, tenants!inner(slug)')
+      .eq('user_id', req.user.id)
+      .eq('tenants.slug', 'general')
+      .eq('role', 'super_admin')
+      .maybeSingle();
+
+    if (!mem) {
+      return res.status(403).json({ error: 'Unauthorized: Super Admin access required' });
+    }
+    next();
+  };
+
   // ── 1. National Overview & Stats ───────────────────────────────────────────
   router.get('/api/super-admin/stats', auth, async (req: any, res: any) => {
     try {
@@ -191,7 +215,7 @@ export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any,
     }
   });
 
-  router.post('/api/super-admin/schools/verify', auth, async (req: any, res: any) => {
+  router.post('/api/super-admin/schools/verify', auth, requireSuperAdmin, async (req: any, res: any) => {
     try {
       const { schoolId, status } = req.body;
       if (!schoolId || !status) {
@@ -211,7 +235,7 @@ export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any,
   });
 
   // ── 3. National User Directory & Roles ─────────────────────────────────────
-  router.get('/api/super-admin/users', auth, async (req: any, res: any) => {
+  router.get('/api/super-admin/users', auth, requireSuperAdmin, async (req: any, res: any) => {
     try {
       const { q, role } = req.query;
       let users = [
@@ -303,7 +327,7 @@ export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any,
     }
   });
 
-  router.post('/api/super-admin/users/role', auth, async (req: any, res: any) => {
+  router.post('/api/super-admin/users/role', auth, requireSuperAdmin, async (req: any, res: any) => {
     try {
       const { userId, newRole } = req.body;
       if (!userId || !newRole) {
@@ -347,7 +371,7 @@ export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any,
     }
   });
 
-  router.post('/api/super-admin/broadcasts', auth, async (req: any, res: any) => {
+  router.post('/api/super-admin/broadcasts', auth, requireSuperAdmin, async (req: any, res: any) => {
     try {
       const { title, message, target_audience, priority } = req.body;
       if (!title || !message) {
@@ -361,12 +385,174 @@ export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any,
         target_audience: target_audience || 'all',
         priority: priority || 'normal',
         created_at: new Date().toISOString(),
-        created_by: 'المشرف العام الوطني',
+        created_by: 'المشرف العام الوطني / وزارة التربية والتعليم',
         is_active: true
       };
 
       inMemoryBroadcasts.unshift(newBroadcast);
-      return res.json({ success: true, broadcast: newBroadcast });
+
+      // Fan out notifications to target audience in Supabase
+      let dispatchedCount = 0;
+      const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
+      if (admin) {
+        try {
+          let userQuery = admin.from('profiles').select('id');
+          if (target_audience === 'schools') {
+            userQuery = userQuery.eq('role', 'school_admin');
+          } else if (target_audience === 'teachers') {
+            userQuery = userQuery.eq('role', 'teacher');
+          } else if (target_audience === 'parents') {
+            userQuery = userQuery.eq('role', 'parent');
+          } else if (target_audience === 'students') {
+            userQuery = userQuery.eq('role', 'student');
+          }
+
+          const { data: targetUsers, error: userErr } = await userQuery.limit(5000);
+          if (!userErr && targetUsers && targetUsers.length > 0) {
+            const notifType = priority === 'critical' ? 'error' : (priority === 'urgent' ? 'warning' : 'system');
+            const notifRows = targetUsers.map((u: any) => ({
+              user_id: u.id,
+              title: `📢 تعميم رسمي: ${title}`,
+              message: message,
+              type: notifType,
+              category: 'system',
+              link: '/announcements',
+              data: { broadcastId: newBroadcast.id, priority, target_audience }
+            }));
+
+            // Chunk inserts by 500 to adhere to PostgREST payload limits
+            const chunkSize = 500;
+            for (let i = 0; i < notifRows.length; i += chunkSize) {
+              const chunk = notifRows.slice(i, i + chunkSize);
+              await admin.from('notifications').insert(chunk);
+            }
+            dispatchedCount = targetUsers.length;
+          }
+        } catch (notifErr) {
+          console.warn('[Broadcast Fan-out Warning]:', notifErr);
+        }
+      }
+
+      return res.json({ success: true, broadcast: newBroadcast, dispatchedCount });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ── 5.1 School Subscription & Quota Provisioning ───────────────────────────
+  router.post('/api/super-admin/schools/subscription', auth, requireSuperAdmin, async (req: any, res: any) => {
+    try {
+      const { tenantId, planId, maxSeats, durationDays } = req.body;
+      if (!tenantId || !planId) {
+        return res.status(400).json({ error: 'tenantId and planId are required' });
+      }
+
+      const seats = parseInt(maxSeats, 10) || 500;
+      const days = parseInt(durationDays, 10) || 365;
+      const startDate = new Date().toISOString();
+      const endDate = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+
+      const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
+      let subscriptionRecord: any = {
+        tenant_id: tenantId,
+        plan_id: planId,
+        max_seats: seats,
+        active_seats: 0,
+        start_date: startDate,
+        end_date: endDate,
+        status: 'active',
+        updated_at: new Date().toISOString()
+      };
+
+      if (admin) {
+        // Count current active student memberships for this tenant
+        const { count } = await admin
+          .from('memberships')
+          .select('id', { count: 'exact', head: true })
+          .eq('tenant_id', tenantId)
+          .eq('role', 'student');
+
+        subscriptionRecord.active_seats = count || 0;
+
+        const { data, error } = await admin
+          .from('tenant_subscriptions')
+          .upsert(subscriptionRecord, { onConflict: 'tenant_id' })
+          .select()
+          .single();
+
+        if (!error && data) subscriptionRecord = data;
+
+        // Dispatch confirmation notification to school admin
+        const { data: admins } = await admin
+          .from('memberships')
+          .select('user_id')
+          .eq('tenant_id', tenantId)
+          .eq('role', 'school_admin');
+
+        if (admins && admins.length > 0) {
+          const notifRows = admins.map((a: any) => ({
+            user_id: a.user_id,
+            title: 'تم اعتماد وتحديث ترخيص المدرسة بنجاح 🏫',
+            message: `تم تفعيل باقة (${planId}) لكوتة ${seats} طالباً حتى تاريخ ${endDate.slice(0, 10)}.`,
+            type: 'success',
+            category: 'system',
+            link: '/school-admin?tab=subscription',
+            tenant_id: tenantId,
+            data: { planId, maxSeats: seats, endDate }
+          }));
+          await admin.from('notifications').insert(notifRows);
+        }
+      }
+
+      return res.json({ success: true, subscription: subscriptionRecord });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ── 5.2 Bulk Subscription Vouchers Generator ──────────────────────────────
+  router.post('/api/super-admin/vouchers/generate-bulk', auth, requireSuperAdmin, async (req: any, res: any) => {
+    try {
+      const { planId, count, durationDays, codePrefix, tenantId } = req.body;
+      const totalCount = Math.min(Math.max(parseInt(count, 10) || 10, 1), 500);
+      const plan = planId || 'term_pass';
+      const days = parseInt(durationDays, 10) || 120;
+      const prefix = (codePrefix || 'LMS-SCH').trim().toUpperCase();
+
+      const voucherRows: any[] = [];
+      const generatedCodes: string[] = [];
+
+      for (let i = 0; i < totalCount; i++) {
+        const rand = crypto.randomBytes(3).toString('hex').toUpperCase();
+        const rand2 = crypto.randomBytes(3).toString('hex').toUpperCase();
+        const code = `${prefix}-${rand}-${rand2}`;
+        generatedCodes.push(code);
+
+        voucherRows.push({
+          code,
+          plan_id: plan,
+          duration_days: days,
+          is_redeemed: false,
+          tenant_id: tenantId || null,
+          created_at: new Date().toISOString()
+        });
+      }
+
+      const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
+      if (admin) {
+        const { error } = await admin.from('subscription_vouchers').insert(voucherRows);
+        if (error) {
+          console.warn('[Vouchers Insert Warning]:', error.message);
+        }
+      }
+
+      return res.json({
+        success: true,
+        count: totalCount,
+        planId: plan,
+        durationDays: days,
+        codes: generatedCodes
+      });
     } catch (err: any) {
       return res.status(500).json({ error: err.message });
     }

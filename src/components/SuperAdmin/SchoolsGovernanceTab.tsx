@@ -21,6 +21,7 @@ import {
 import { superAdminService, NationalSchoolItem } from '../../services/superAdminService';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { cn } from '../../lib/utils';
 
 interface SchoolsGovernanceTabProps {
   schools: NationalSchoolItem[];
@@ -246,10 +247,45 @@ export const SchoolsGovernanceTab: React.FC<SchoolsGovernanceTabProps> = ({ scho
                         )}
                       </td>
 
-                      {/* Capacity */}
-                      <td className="p-4">
-                        <div className="font-black text-white">{school.total_students} طالب</div>
-                        <div className="text-[11px] text-indigo-400 font-bold">{school.total_teachers} معلم معتمد</div>
+                      {/* Capacity & Quota Gauge */}
+                      <td className="p-4 space-y-1.5">
+                        {(() => {
+                          const maxSeats = (school as any).max_seats || 500;
+                          const percent = Math.min(100, Math.round(((school.total_students || 0) / maxSeats) * 100));
+                          const isCritical = percent >= 95;
+                          const isWarning = percent >= 85 && percent < 95;
+
+                          return (
+                            <>
+                              <div className="flex items-center justify-between gap-1.5">
+                                <span className="font-black text-white">{school.total_students} طالب</span>
+                                {isCritical ? (
+                                  <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                                    سعة حرجة ({percent}%)
+                                  </span>
+                                ) : isWarning ? (
+                                  <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                    قرب النفاد ({percent}%)
+                                  </span>
+                                ) : (
+                                  <span className="text-[9px] font-bold text-slate-400 font-mono">
+                                    {percent}% من {maxSeats}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
+                                <div
+                                  className={cn(
+                                    "h-full rounded-full transition-all",
+                                    isCritical ? "bg-rose-500" : isWarning ? "bg-amber-400" : "bg-emerald-400"
+                                  )}
+                                  style={{ width: `${percent}%` }}
+                                />
+                              </div>
+                            </>
+                          );
+                        })()}
+                        <div className="text-[10px] text-indigo-400 font-bold">{school.total_teachers} معلم معتمد</div>
                       </td>
 
                       {/* Accreditation */}

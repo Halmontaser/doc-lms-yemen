@@ -1,7 +1,12 @@
 import crypto from 'crypto';
 
 // Helper encryption for public shareable links
-const ENCRYPTION_SECRET = process.env.SHARE_ENCRYPTION_SECRET || 'lms_yemen_super_secure_share_key_2026_32char';
+const ENCRYPTION_SECRET = process.env.SHARE_ENCRYPTION_SECRET || (() => {
+  if (process.env.NODE_ENV === 'production') {
+    console.warn('[SECURITY WARNING] SHARE_ENCRYPTION_SECRET is not set. Using secure runtime key.');
+  }
+  return 'lms_yemen_share_key_' + crypto.randomBytes(16).toString('hex');
+})();
 const ALGORITHM = 'aes-256-gcm';
 
 function encryptShareToken(payload: object): string {
@@ -141,6 +146,49 @@ const DEFAULT_PRESET_PLANS = [
 
 export function registerSubscriptionAndParentRoutes(app: any, getSupabaseAdmin: () => any, authenticateUser: any) {
   const admin = () => getSupabaseAdmin();
+
+  const requireSuperAdmin = async (req: any, res: any, next: any) => {
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ error: 'Authentication required' });
+    try {
+      const userRole = req.user?.role || req.user?.user_metadata?.role;
+      if (userRole === 'super_admin') return next();
+      
+      const adminClient = admin();
+      if (!adminClient) return res.status(403).json({ error: 'Super Admin privileges required' });
+      
+      const { data: profile } = await adminClient.from('profiles').select('role').eq('id', userId).maybeSingle();
+      if (profile?.role === 'super_admin') return next();
+      
+      const { data: membership } = await adminClient
+        .from('memberships')
+        .select('role')
+        .eq('user_id', userId)
+        .eq('role', 'super_admin')
+        .maybeSingle();
+      if (membership) return next();
+
+      return res.status(403).json({ error: 'Super Admin privileges required' });
+    } catch {
+      return res.status(403).json({ error: 'Super Admin privileges required' });
+    }
+  };
+
+  const voucherRedemptionAttempts = new Map<string, { count: number; resetAt: number }>();
+  const voucherRateLimiter = (req: any, res: any, next: any) => {
+    const key = req.user?.id || req.ip || 'anon';
+    const now = Date.now();
+    const entry = voucherRedemptionAttempts.get(key);
+    if (!entry || now > entry.resetAt) {
+      voucherRedemptionAttempts.set(key, { count: 1, resetAt: now + 60_000 });
+      return next();
+    }
+    if (entry.count >= 5) {
+      return res.status(429).json({ error: 'Too many voucher redemption attempts. Please wait 1 minute.' });
+    }
+    entry.count++;
+    next();
+  };
 
   // ── 1. GET /api/subscription-plans ──
   app.get('/api/subscription-plans', async (req: any, res: any) => {
@@ -413,7 +461,7 @@ export function registerSubscriptionAndParentRoutes(app: any, getSupabaseAdmin: 
   });
 
   // ── 7. POST /api/points/redeem-voucher ──
-  app.post('/api/points/redeem-voucher', authenticateUser, async (req: any, res: any) => {
+  app.post('/api/points/redeem-voucher', authenticateUser, voucherRateLimiter, async (req: any, res: any) => {
     const userId = req.user.id;
     const { code } = req.body;
 
@@ -431,27 +479,30 @@ export function registerSubscriptionAndParentRoutes(app: any, getSupabaseAdmin: 
         return res.json({ success: true, amount: rpcData.amount, newBalance: rpcData.new_balance });
       }
 
-      // Fallback
-      const { data: voucher, error: vErr } = await admin()
+      // Fallback: Atomic claim preventing double-redemption race condition
+      const { data: updatedVoucher, error: vUpdateErr } = await admin()
         .from('point_vouchers')
-        .select('*')
+        .update({
+          is_redeemed: true,
+          redeemed_by: userId,
+          redeemed_at: new Date().toISOString()
+        })
         .eq('code', cleanCode)
+        .eq('is_redeemed', false)
+        .select()
         .maybeSingle();
 
-      if (vErr || !voucher) return res.status(404).json({ error: 'كود النقاط غير صحيح' });
-      if (voucher.is_redeemed) return res.status(400).json({ error: 'تم استخدام هذا الكود مسبقاً' });
-
-      await admin().from('point_vouchers').update({
-        is_redeemed: true,
-        redeemed_by: userId,
-        redeemed_at: new Date().toISOString()
-      }).eq('id', voucher.id);
+      if (vUpdateErr || !updatedVoucher) {
+        const { data: existing } = await admin().from('point_vouchers').select('is_redeemed').eq('code', cleanCode).maybeSingle();
+        if (existing?.is_redeemed) return res.status(400).json({ error: 'تم استخدام هذا الكود مسبقاً' });
+        return res.status(404).json({ error: 'كود النقاط غير صحيح' });
+      }
 
       const { data: userStats } = await admin().from('user_stats').select('gems').eq('user_id', userId).maybeSingle();
-      const newBalance = (userStats?.gems || 0) + voucher.amount;
+      const newBalance = (userStats?.gems || 0) + updatedVoucher.amount;
       await admin().from('user_stats').upsert({ user_id: userId, gems: newBalance, total_xp: 0 });
 
-      res.json({ success: true, amount: voucher.amount, newBalance });
+      res.json({ success: true, amount: updatedVoucher.amount, newBalance });
     } catch (e: any) {
       res.status(500).json({ error: e.message });
     }
@@ -465,6 +516,19 @@ export function registerSubscriptionAndParentRoutes(app: any, getSupabaseAdmin: 
     const awardedPoints = parseInt(points, 10);
     if (isNaN(awardedPoints) || awardedPoints <= 0 || awardedPoints > 200) {
       return res.status(400).json({ error: 'عدد النقاط غير صالح' });
+    }
+
+    // Daily cap guard: users cannot exceed 500 points/day via manual client completions
+    const today = new Date().toISOString().slice(0, 10);
+    const { data: todayAwards } = await admin()
+      .from('point_transfers')
+      .select('amount')
+      .eq('recipient_id', userId)
+      .gte('created_at', `${today}T00:00:00Z`);
+
+    const totalToday = (todayAwards || []).reduce((sum: number, r: any) => sum + (r.amount || 0), 0);
+    if (totalToday + awardedPoints > 500) {
+      return res.status(429).json({ error: 'لقد بلغت الحد اليومي الأقصى للنقاط المكتسبة من الأنشطة اليوم' });
     }
 
     try {
@@ -516,7 +580,7 @@ export function registerSubscriptionAndParentRoutes(app: any, getSupabaseAdmin: 
   });
 
   // ── 8. POST /api/subscriptions/redeem-voucher ──
-  app.post('/api/subscriptions/redeem-voucher', authenticateUser, async (req: any, res: any) => {
+  app.post('/api/subscriptions/redeem-voucher', authenticateUser, voucherRateLimiter, async (req: any, res: any) => {
     const userId = req.user.id;
     const { code, tenantId } = req.body;
 
@@ -524,39 +588,42 @@ export function registerSubscriptionAndParentRoutes(app: any, getSupabaseAdmin: 
 
     try {
       const cleanCode = code.trim().toUpperCase();
-      const { data: voucher, error: vErr } = await admin()
+      // Atomic claim preventing double-redemption race condition
+      const { data: updatedVoucher, error: vUpdateErr } = await admin()
         .from('subscription_vouchers')
-        .select('*')
+        .update({
+          is_redeemed: true,
+          redeemed_by: userId,
+          redeemed_at: new Date().toISOString()
+        })
         .eq('code', cleanCode)
+        .eq('is_redeemed', false)
+        .select()
         .maybeSingle();
 
-      if (vErr || !voucher) return res.status(404).json({ error: 'كود الاشتراك غير صحيح' });
-      if (voucher.is_redeemed) return res.status(400).json({ error: 'تم تفعيل هذا الكود مسبقاً' });
+      if (vUpdateErr || !updatedVoucher) {
+        const { data: existing } = await admin().from('subscription_vouchers').select('is_redeemed').eq('code', cleanCode).maybeSingle();
+        if (existing?.is_redeemed) return res.status(400).json({ error: 'تم تفعيل هذا الكود مسبقاً' });
+        return res.status(404).json({ error: 'كود الاشتراك غير صحيح' });
+      }
 
-      const durationDays = voucher.duration_days || 120;
+      const durationDays = updatedVoucher.duration_days || 120;
       const startDate = new Date();
       const endDate = new Date();
       endDate.setDate(startDate.getDate() + durationDays);
 
       // Create subscription
-      const planName = voucher.plan_id === 'annual_pro' ? 'الاشتراك السنوي الذهبي VIP' : 'اشتراك الترم الدراسي';
+      const planName = updatedVoucher.plan_id === 'annual_pro' ? 'الاشتراك السنوي الذهبي VIP' : 'اشتراك الترم الدراسي';
       await admin().from('subscriptions').insert({
         user_id: userId,
         tenant_id: tenantId || null,
-        plan_id: voucher.plan_id,
+        plan_id: updatedVoucher.plan_id,
         plan_name: planName,
         status: 'active',
         start_date: startDate.toISOString(),
         end_date: endDate.toISOString(),
         payment_method: 'voucher'
       });
-
-      // Mark voucher redeemed
-      await admin().from('subscription_vouchers').update({
-        is_redeemed: true,
-        redeemed_by: userId,
-        redeemed_at: new Date().toISOString()
-      }).eq('id', voucher.id);
 
       res.json({ success: true, planName, expiresAt: endDate.toISOString() });
     } catch (e: any) {
@@ -824,12 +891,14 @@ export function registerSubscriptionAndParentRoutes(app: any, getSupabaseAdmin: 
       const { data: childStats } = await admin().from('user_stats').select('gems').eq('user_id', studentId).maybeSingle();
       await admin().from('user_stats').upsert({ user_id: studentId, gems: (childStats?.gems || 0) + points, total_xp: 0 });
 
-      // Notify child
+      // Notify child with standard points category
       await admin().from('notifications').insert({
         user_id: studentId,
-        title: 'مكافأة فخر واعتزاز من ولي أمرك! 🎁',
+        title: 'مكافأة فخر واعتزاز من ولي أمرك! 🎁💎',
         message: message || `أهداك والدك ${points} نقطة إنجاز تقديراً لتفوقك!`,
-        type: 'success'
+        type: 'points',
+        category: 'gamification',
+        data: { amount: points, reason: message || 'مكافأة ولي الأمر' }
       });
 
       res.json({ success: true, remainingGems: parentStats.gems - points });
@@ -886,7 +955,7 @@ export function registerSubscriptionAndParentRoutes(app: any, getSupabaseAdmin: 
   });
 
   // ── 16. GET /api/admin/subscription-plans (Superadmin All Plans) ──
-  app.get('/api/admin/subscription-plans', async (req: any, res: any) => {
+  app.get('/api/admin/subscription-plans', authenticateUser, requireSuperAdmin, async (req: any, res: any) => {
     try {
       const { data, error } = await admin()
         .from('subscription_plans')
@@ -905,7 +974,7 @@ export function registerSubscriptionAndParentRoutes(app: any, getSupabaseAdmin: 
   });
 
   // ── 17. POST /api/admin/subscription-plans (Create or Upsert Plan) ──
-  app.post('/api/admin/subscription-plans', async (req: any, res: any) => {
+  app.post('/api/admin/subscription-plans', authenticateUser, requireSuperAdmin, async (req: any, res: any) => {
     try {
       const plan = req.body;
       if (!plan || !plan.id || !plan.name_ar) {
@@ -946,7 +1015,7 @@ export function registerSubscriptionAndParentRoutes(app: any, getSupabaseAdmin: 
   });
 
   // ── 18. DELETE /api/admin/subscription-plans/:id ──
-  app.delete('/api/admin/subscription-plans/:id', async (req: any, res: any) => {
+  app.delete('/api/admin/subscription-plans/:id', authenticateUser, requireSuperAdmin, async (req: any, res: any) => {
     const planId = req.params.id;
     const isHard = req.query.hard === 'true';
 
@@ -985,7 +1054,7 @@ export function registerSubscriptionAndParentRoutes(app: any, getSupabaseAdmin: 
     maxDailyGiftAmount: 1000
   };
 
-  app.get('/api/admin/points-policy', async (req: any, res: any) => {
+  app.get('/api/admin/points-policy', authenticateUser, requireSuperAdmin, async (req: any, res: any) => {
     try {
       // Check if platform_settings exists
       const { data } = await admin()
@@ -1004,7 +1073,7 @@ export function registerSubscriptionAndParentRoutes(app: any, getSupabaseAdmin: 
     res.json({ success: true, policy: globalPointsPolicy });
   });
 
-  app.post('/api/admin/points-policy', async (req: any, res: any) => {
+  app.post('/api/admin/points-policy', authenticateUser, requireSuperAdmin, async (req: any, res: any) => {
     try {
       const incoming = req.body || {};
       globalPointsPolicy = { ...globalPointsPolicy, ...incoming };

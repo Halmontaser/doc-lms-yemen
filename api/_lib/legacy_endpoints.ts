@@ -14,6 +14,10 @@ export const addLegacyEndpoints = (app: any) => {
     if (!subject || !unit || !lesson) {
       return res.status(400).json({ error: "Missing params" });
     }
+    const safeRegex = /^[a-zA-Z0-9_\u0600-\u06FF-]+$/;
+    if (!safeRegex.test(String(subject)) || !safeRegex.test(String(unit)) || !safeRegex.test(String(lesson))) {
+      return res.status(400).json({ error: "Invalid parameter format" });
+    }
 
     try {
       const courseDataPath = path.join(finalJsonDir, `${subject}.json`);
@@ -104,6 +108,9 @@ export const addLegacyEndpoints = (app: any) => {
 
   app.get('/api/html/*', (req: any, res: any) => {
     const subPath = decodeURIComponent(req.path.replace(/^\/api\/html\//, ''));
+    if (subPath.includes('..') || subPath.startsWith('//') || subPath.includes('\\')) {
+      return res.status(400).json({ error: "Invalid path" });
+    }
     const r2PublicUrl = process.env.VITE_R2_PUBLIC_URL || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev';
     const cleanR2Url = r2PublicUrl.endsWith('/') ? r2PublicUrl.slice(0, -1) : r2PublicUrl;
     
@@ -141,6 +148,9 @@ export const addLegacyEndpoints = (app: any) => {
     if (!match) return res.status(400).json({ error: "Invalid classroom path" });
 
     const classroomId = match[1];
+    if (!/^[a-zA-Z0-9_-]+$/.test(classroomId)) {
+      return res.status(400).json({ error: "Invalid classroom identifier" });
+    }
     const remainingPath = match[2];
 
     if (remainingPath === '/classroom.zip') {

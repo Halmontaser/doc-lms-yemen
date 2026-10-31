@@ -4021,20 +4021,35 @@ async function startServer() {
     }
   });
 
-  // ── Generic Proxy to bypass CORS ──
+  // ── Generic Proxy to bypass CORS (Hardened against SSRF & Reflected XSS) ──
   app.get('/api/proxy', async (req: any, res: any) => {
     const targetUrl = req.query.url;
     if (!targetUrl) {
       return res.status(400).json({ error: "Missing url parameter" });
     }
     try {
+      // Only allow HTTPS from R2, Supabase, and authoritative domain lms-yemen.com
+      const allowed = ['r2.dev', 'cloudflarestorage.com', 'supabase.co', 'lms-yemen.com'];
+      const parsed = new URL(targetUrl);
+      if (parsed.protocol !== 'https:') {
+        return res.status(403).json({ error: 'Only HTTPS URLs are allowed' });
+      }
+      const isAllowedHost = allowed.some(h => parsed.hostname === h || parsed.hostname.endsWith('.' + h));
+      if (!isAllowedHost) {
+        return res.status(403).json({ error: 'Untrusted origin' });
+      }
+
       const fetchRes = await fetch(targetUrl);
       if (!fetchRes.ok) {
         return res.status(fetchRes.status).json({ error: `Proxy fetch failed: ${fetchRes.statusText}` });
       }
       res.setHeader('Access-Control-Allow-Origin', '*');
-      const contentType = fetchRes.headers.get('content-type');
-      if (contentType) res.setHeader('Content-Type', contentType);
+      const contentType = fetchRes.headers.get('content-type') || 'application/octet-stream';
+      if (contentType.includes('text/html') || contentType.includes('image/svg+xml')) {
+        res.setHeader('Content-Security-Policy', "default-src 'none'");
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+      }
+      res.setHeader('Content-Type', contentType);
       const buf = Buffer.from(await fetchRes.arrayBuffer());
       return res.send(buf);
     } catch (e: any) {

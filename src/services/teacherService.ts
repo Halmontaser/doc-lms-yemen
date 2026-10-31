@@ -58,6 +58,7 @@ export interface CustomFlashcard {
   back: string;
   is_custom?: boolean;
   added_by_name?: string;
+  school_name?: string;
   created_at?: string;
 }
 
@@ -73,6 +74,7 @@ export interface CustomQuestion {
   points?: number;
   is_custom?: boolean;
   added_by_name?: string;
+  school_name?: string;
   created_at?: string;
 }
 
@@ -85,6 +87,7 @@ export interface CustomYoutubeResource {
   duration?: string;
   is_custom?: boolean;
   added_by_name?: string;
+  school_name?: string;
   created_at?: string;
 }
 
@@ -127,6 +130,7 @@ export interface LessonPlan {
   is_public: boolean;
   is_master?: boolean;
   custom_activities?: CustomActivityAssets;
+  school_name?: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -151,6 +155,7 @@ export interface TeacherSession {
   status: 'scheduled' | 'live' | 'completed' | 'cancelled';
   participant_count: number;
   classroom_url?: string;
+  school_name?: string;
   created_at?: string;
 }
 
@@ -195,6 +200,7 @@ export interface TeacherQuiz {
   is_ministerial_style?: boolean;
   is_public?: boolean;
   questions?: TeacherQuizQuestion[];
+  school_name?: string;
   created_at?: string;
   attempts_count?: number;
   average_score?: number;
@@ -262,6 +268,7 @@ export interface ClassCourse {
   sessions_count?: number;
   batch_count?: number;
   days_remaining?: number;
+  school_name?: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -315,6 +322,7 @@ export interface ClassSession {
   status: 'scheduled' | 'live' | 'completed' | 'cancelled';
   active_peers_count?: number;
   is_private_tutoring?: boolean;
+  school_name?: string;
   created_at?: string;
 }
 
@@ -334,6 +342,7 @@ export interface TeacherTutoringOffering {
   max_students: number;
   features: string[];
   is_active: boolean;
+  school_name?: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -347,6 +356,7 @@ export interface TeacherAvailabilitySlot {
   slot_type?: 'any' | 'one_on_one' | 'small_group';
   slot_label?: string;
   is_active: boolean;
+  school_name?: string;
   created_at?: string;
 }
 
@@ -2121,6 +2131,8 @@ export const teacherService = {
         end_date: '2027-01-15',
         max_students: 80,
         is_public: true,
+        is_active: true,
+        is_published: true,
         tenant_id: null,
         invite_code: 'PHY12-MINISTRY',
         description: 'فصل وزاري مخصص لطلاب الثالث ثانوي لحل نماذج السنوات السابقة والتدريب على السرعة ودقة الإجابة.',
@@ -2246,6 +2258,9 @@ export const teacherService = {
           is_active: updates.is_active !== undefined ? updates.is_active : (c.is_active ?? true),
           is_published: updates.is_published !== undefined ? updates.is_published : (c.is_published ?? true),
           status: updates.is_active !== undefined ? (updates.is_active ? 'active' : 'archived') : (updates.status || c.status),
+          days_remaining: updates.end_date
+            ? Math.max(0, Math.ceil((new Date(updates.end_date).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
+            : c.days_remaining,
           updated_at: payload.updated_at
         };
         return updatedClass;
@@ -2356,6 +2371,24 @@ export const teacherService = {
           .maybeSingle();
 
         if (!sErr && studentMatch) {
+          // Prevent student code hijacking
+          if (studentMatch.is_registered && studentMatch.student_id && studentMatch.student_id !== studentId) {
+            return {
+              success: false,
+              message: 'هذا الكود تم تفعيله مسبقاً بحساب طالب آخر. إذا كنت صاحب الكود، يرجى تسجيل الدخول بحسابك الأصلي.'
+            };
+          }
+
+          const classCourse = studentMatch.class_courses;
+          if (classCourse) {
+            if (classCourse.is_published === false) {
+              return { success: false, message: 'هذا الفصل ما زال في مرحلة المسودة الخاصة ولم يتم نشره للطلاب بعد.' };
+            }
+            if (classCourse.is_active === false) {
+              return { success: false, message: 'عذراً، هذا الفصل متوقف مؤقتاً من قِبل المعلم.' };
+            }
+          }
+
           await supabase
             .from('class_students')
             .update({
@@ -2366,12 +2399,19 @@ export const teacherService = {
             })
             .eq('id', studentMatch.id);
 
-          const classCourse = studentMatch.class_courses;
+          const updatedStudentRecord = {
+            ...studentMatch,
+            student_id: studentId,
+            student_name: studentName || studentMatch.student_name,
+            is_registered: true,
+            status: 'enrolled'
+          };
+
           return {
             success: true,
             message: `أهلاً بك يا ${studentName || studentMatch.student_name}! تم تفعيل مقعدك بنجاح في ${classCourse?.title || 'الفصل'}!`,
             classCourse,
-            studentRecord: studentMatch
+            studentRecord: updatedStudentRecord
           };
         }
       }
@@ -2411,9 +2451,10 @@ export const teacherService = {
       console.warn('DB enroll student fallback:', e);
     }
 
+    // Explicit failure for invalid or unrecognised codes
     return { 
-      success: true, 
-      message: 'تم انضمامك إلى فصل المقرر بنجاح!'
+      success: false, 
+      message: 'رمز الفصل أو كود الطالب غير صحيح أو غير موجود. يرجى التحقق من الكود والمحاولة مجدداً.'
     };
   },
 
@@ -3018,7 +3059,15 @@ export const teacherService = {
     );
 
     if (alreadyEnrolled) {
-      return { success: false, message: 'الطالب مسجل بالفعل في الفصل المحدد مسبقاً.' };
+      return { success: false, message: 'الطالب مسجل بالفعل في الفصل المحدد مسبقاً.' }
+
+    const targetClass = await this.getClassCourseById(toClassId);
+    if (targetClass?.max_students && enrolledTo.length >= targetClass.max_students) {
+      return { 
+        success: false, 
+        message: `تعذر النقل: وصل الفصل الهدف "${targetClass.title}" إلى الحد الأقصى من السعة الاستيعابية (${targetClass.max_students} طالب).` 
+      };
+    };
     }
 
     const newStudentRow: ClassStudent = {

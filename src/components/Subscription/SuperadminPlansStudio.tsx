@@ -22,7 +22,12 @@ import {
   ExternalLink,
   ChevronRight,
   TrendingUp,
-  Info
+  Info,
+  Building2,
+  Download,
+  Copy,
+  Printer,
+  ShieldCheck
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
@@ -33,6 +38,8 @@ import {
   DEFAULT_POINTS_POLICY,
   PLAN_PRESETS
 } from '../../services/subscriptionAdminService';
+import { superAdminService, NationalSchoolItem } from '../../services/superAdminService';
+import { PrintableVouchersSheet } from './PrintableVouchersSheet';
 import confetti from 'canvas-confetti';
 
 interface SuperadminPlansStudioProps {
@@ -42,10 +49,26 @@ interface SuperadminPlansStudioProps {
 export const SuperadminPlansStudio: React.FC<SuperadminPlansStudioProps> = ({
   onBackToUserView
 }) => {
-  const [activeTab, setActiveTab] = useState<'plans' | 'points_policy'>('plans');
+  const [activeTab, setActiveTab] = useState<'plans' | 'school_licenses' | 'bulk_vouchers' | 'points_policy'>('plans');
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [policy, setPolicy] = useState<PointsPolicy>(DEFAULT_POINTS_POLICY);
+  const [schools, setSchools] = useState<NationalSchoolItem[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // School license modal state
+  const [selectedSchoolForLicense, setSelectedSchoolForLicense] = useState<NationalSchoolItem | null>(null);
+  const [assigningPlanId, setAssigningPlanId] = useState('school_license');
+  const [assigningMaxSeats, setAssigningMaxSeats] = useState(500);
+  const [assigningDurationDays, setAssigningDurationDays] = useState(365);
+  const [savingLicense, setSavingLicense] = useState(false);
+
+  // Bulk vouchers state
+  const [voucherPlanId, setVoucherPlanId] = useState('term_pass');
+  const [voucherCount, setVoucherCount] = useState(25);
+  const [voucherDuration, setVoucherDuration] = useState(120);
+  const [voucherPrefix, setVoucherPrefix] = useState('LMS-SCH');
+  const [generatedBatchCodes, setGeneratedBatchCodes] = useState<string[]>([]);
+  const [generatingVouchers, setGeneratingVouchers] = useState(false);
 
   // Edit / Create Plan modal state
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
@@ -58,6 +81,8 @@ export const SuperadminPlansStudio: React.FC<SuperadminPlansStudioProps> = ({
   // Policy save state
   const [savingPolicy, setSavingPolicy] = useState(false);
   const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [showPrintSheet, setShowPrintSheet] = useState(false);
+  const [simScenario, setSimScenario] = useState<'conservative' | 'standard' | 'peak_exam'>('standard');
 
   const showToast = (text: string, type: 'success' | 'error' = 'success') => {
     setToastMessage({ type, text });
@@ -73,17 +98,83 @@ export const SuperadminPlansStudio: React.FC<SuperadminPlansStudioProps> = ({
   const loadData = async () => {
     setLoading(true);
     try {
-      const [fetchedPlans, fetchedPolicy] = await Promise.all([
+      const [fetchedPlans, fetchedPolicy, fetchedSchools] = await Promise.all([
         SubscriptionAdminService.getAdminPlans(),
-        SubscriptionAdminService.getPointsPolicy()
+        SubscriptionAdminService.getPointsPolicy(),
+        superAdminService.getSchools()
       ]);
       setPlans(fetchedPlans);
       setPolicy(fetchedPolicy);
+      setSchools(fetchedSchools);
     } catch (err) {
       console.error('Failed loading admin plans/policy:', err);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleAssignLicense = async () => {
+    if (!selectedSchoolForLicense) return;
+    setSavingLicense(true);
+    try {
+      await superAdminService.assignSchoolSubscription(
+        selectedSchoolForLicense.id || selectedSchoolForLicense.slug,
+        assigningPlanId,
+        assigningMaxSeats,
+        assigningDurationDays
+      );
+      showToast(`🎯 تم اعتماد ترخيص (${assigningPlanId}) لمدرسة ${selectedSchoolForLicense.name} بنجاح!`);
+      confetti({ particleCount: 50, spread: 60 });
+      setSelectedSchoolForLicense(null);
+      loadData();
+    } catch (e: any) {
+      showToast(e.message || 'فشل تحديث ترخيص المدرسة', 'error');
+    } finally {
+      setSavingLicense(false);
+    }
+  };
+
+  const handleGenerateBulkVouchers = async () => {
+    setGeneratingVouchers(true);
+    try {
+      const res = await superAdminService.generateBulkSubscriptionVouchers(
+        voucherPlanId,
+        voucherCount,
+        voucherDuration,
+        voucherPrefix
+      );
+      if (res.success && res.codes) {
+        setGeneratedBatchCodes(res.codes);
+        showToast(`🎉 تم توليد ${res.codes.length} كود تفعيل بنجاح!`);
+        confetti({ particleCount: 70, spread: 80 });
+      }
+    } catch (e: any) {
+      showToast(e.message || 'فشل توليد أكواد التفعيل', 'error');
+    } finally {
+      setGeneratingVouchers(false);
+    }
+  };
+
+  const exportVouchersToCSV = () => {
+    if (generatedBatchCodes.length === 0) return;
+    const headers = ['م', 'كود التفعيل (Voucher Code)', 'الباقة', 'المدة (يوم)', 'تاريخ التوليد'];
+    const rows = generatedBatchCodes.map((code, idx) => [
+      idx + 1,
+      `"${code}"`,
+      `"${voucherPlanId}"`,
+      voucherDuration,
+      `"${new Date().toISOString().slice(0, 10)}"`
+    ]);
+    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `vouchers_${voucherPrefix}_${Date.now()}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   // ── Plan Handlers ──
@@ -296,6 +387,32 @@ export const SuperadminPlansStudio: React.FC<SuperadminPlansStudioProps> = ({
         </button>
 
         <button
+          onClick={() => setActiveTab('school_licenses')}
+          className={cn(
+            "px-6 py-2.5 rounded-xl font-black text-xs sm:text-sm transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap",
+            activeTab === 'school_licenses'
+              ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/30"
+              : "text-slate-400 hover:text-white"
+          )}
+        >
+          <Building2 className="w-4 h-4 text-emerald-400" />
+          <span>تراخيص المدارس والكوتة ({schools.length})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('bulk_vouchers')}
+          className={cn(
+            "px-6 py-2.5 rounded-xl font-black text-xs sm:text-sm transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap",
+            activeTab === 'bulk_vouchers'
+              ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/30"
+              : "text-slate-400 hover:text-white"
+          )}
+        >
+          <Gift className="w-4 h-4 text-amber-400" />
+          <span>كروت الشحن بالجملة</span>
+        </button>
+
+        <button
           onClick={() => setActiveTab('points_policy')}
           className={cn(
             "px-6 py-2.5 rounded-xl font-black text-xs sm:text-sm transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap",
@@ -457,6 +574,274 @@ export const SuperadminPlansStudio: React.FC<SuperadminPlansStudioProps> = ({
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* ── TAB: SCHOOL LICENSES & QUOTAS ── */}
+      {activeTab === 'school_licenses' && (
+        <div className="space-y-6">
+          <div className="bg-slate-900 p-6 rounded-3xl border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <h3 className="text-lg font-black text-white flex items-center gap-2">
+                <Building2 className="w-5 h-5 text-emerald-400" />
+                <span>إدارة تراخيص المدارس وكوتة مقاعد الطلاب</span>
+              </h3>
+              <p className="text-xs text-slate-400 mt-1">
+                تحديد حزم التراخيص المعتمدة وسقف مقاعد الطلاب (Max Seats) لكل مدرسة ومتابعة الاستهلاك.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {schools.map(school => (
+              <div key={school.id || school.slug} className="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 space-y-4 hover:border-slate-700 transition-all">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h4 className="text-sm font-black text-white">{school.name}</h4>
+                    <span className="text-[11px] text-slate-400">{school.governorate} • {school.city}</span>
+                  </div>
+                  <span className={cn(
+                    "text-[10px] font-black px-2.5 py-1 rounded-full border",
+                    school.accreditation_status === 'certified' 
+                      ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                      : "bg-amber-500/10 text-amber-400 border-amber-500/30"
+                  )}>
+                    {school.accreditation_status === 'certified' ? 'معتمدة رسمياً' : 'قيد التدقيق'}
+                  </span>
+                </div>
+
+                <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-800/80 space-y-2 text-xs">
+                  <div className="flex justify-between items-center text-slate-300">
+                    <span className="text-slate-400">الباقة الحالية:</span>
+                    <span className="font-bold text-indigo-400 font-mono">{school.plan_tier || 'school_license'}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-slate-300">
+                    <span className="text-slate-400">إجمالي الطلاب المسجلين:</span>
+                    <span className="font-bold text-white font-mono">{school.total_students || 0} طالب</span>
+                  </div>
+                  <div className="flex justify-between items-center text-slate-300">
+                    <span className="text-slate-400">المعلمون المعتمدون:</span>
+                    <span className="font-bold text-white font-mono">{school.total_teachers || 0} معلم</span>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => {
+                    setSelectedSchoolForLicense(school);
+                    setAssigningPlanId(school.plan_tier || 'school_license');
+                    setAssigningMaxSeats(school.total_students ? Math.max(school.total_students + 100, 500) : 500);
+                  }}
+                  className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-lg shadow-emerald-600/20"
+                >
+                  <Sliders className="w-3.5 h-3.5" />
+                  <span>تعديل الباقة والكوتة ⚙️</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── TAB: BULK VOUCHERS STUDIO ── */}
+      {activeTab === 'bulk_vouchers' && (
+        <div className="space-y-6">
+          <div className="bg-slate-900 p-6 rounded-3xl border border-slate-800 space-y-4">
+            <div>
+              <h3 className="text-lg font-black text-white flex items-center gap-2">
+                <Gift className="w-5 h-5 text-amber-400" />
+                <span>استوديو توليد كروت الشحن الورقية والرقمية بالجملة (Bulk Vouchers)</span>
+              </h3>
+              <p className="text-xs text-slate-400 mt-1">
+                توليد دفعات كروت التفعيل للمقاصف والمكتبات المدرسية مع تصدير مباشر لملفات Excel/CSV وطباعة A4.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2">
+              <div>
+                <label className="text-[11px] font-bold text-slate-400 block mb-1">الخطة المستهدفة:</label>
+                <select
+                  value={voucherPlanId}
+                  onChange={(e) => setVoucherPlanId(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                >
+                  <option value="term_pass">باقة الفصل الدراسي (ترم كامل)</option>
+                  <option value="annual_pro">باقة التفوق السنوية VIP</option>
+                  <option value="school_license">ترخيص المدرسة الشامل</option>
+                  <option value="low_data_2g_saver">باقة التوفير الريفية 2G</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-slate-400 block mb-1">عدد الكروت المطلوبة:</label>
+                <select
+                  value={voucherCount}
+                  onChange={(e) => setVoucherCount(parseInt(e.target.value, 10))}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                >
+                  <option value={10}>10 كروت</option>
+                  <option value={25}>25 كرت (دفعة صفية)</option>
+                  <option value={50}>50 كرت (دفعة مقصف)</option>
+                  <option value={100}>100 كرت (دفعة مدرسة)</option>
+                  <option value={250}>250 كرت (حزمة كبرى)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-slate-400 block mb-1">مدة الصلاحية (بالأيام):</label>
+                <input
+                  type="number"
+                  value={voucherDuration}
+                  onChange={(e) => setVoucherDuration(parseInt(e.target.value, 10) || 120)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-slate-400 block mb-1">بادئة الكود (Prefix):</label>
+                <input
+                  type="text"
+                  value={voucherPrefix}
+                  onChange={(e) => setVoucherPrefix(e.target.value.toUpperCase())}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white uppercase focus:outline-none focus:border-amber-500 font-mono"
+                  placeholder="LMS-ROWAD"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 pt-3">
+              <button
+                onClick={handleGenerateBulkVouchers}
+                disabled={generatingVouchers}
+                className="px-6 py-2.5 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-black rounded-xl text-xs flex items-center gap-2 transition-all cursor-pointer shadow-lg shadow-amber-500/20"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>{generatingVouchers ? 'جارٍ توليد الأكواد...' : 'توليد الدفعة الآن 🚀'}</span>
+              </button>
+
+              {generatedBatchCodes.length > 0 && (
+                <>
+                  <button
+                    onClick={exportVouchersToCSV}
+                    className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
+                  >
+                    <Download className="w-4 h-4 text-emerald-400" />
+                    <span>تصدير CSV ({generatedBatchCodes.length})</span>
+                  </button>
+                  <button
+                    onClick={() => setShowPrintSheet(true)}
+                    className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer border border-slate-700"
+                  >
+                    <Printer className="w-4 h-4 text-sky-400" />
+                    <span>طباعة شبكة الكروت (A4)</span>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {generatedBatchCodes.length > 0 && (
+            <div className="bg-slate-900 p-6 rounded-3xl border border-slate-800 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-300">الأكواد المنشأة في الدفعة الحالية ({generatedBatchCodes.length}):</span>
+                <span className="text-[11px] text-amber-400 font-mono">جاهزة للنسخ أو التصدير</span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 max-h-72 overflow-y-auto p-1">
+                {generatedBatchCodes.map((code, idx) => (
+                  <div
+                    key={idx}
+                    onClick={() => {
+                      navigator.clipboard.writeText(code);
+                      showToast(`تم نسخ الكود: ${code}`);
+                    }}
+                    className="p-2.5 bg-slate-950 border border-slate-800 hover:border-amber-500/50 rounded-xl text-center cursor-pointer transition-all group"
+                  >
+                    <span className="text-xs font-mono font-bold text-slate-200 group-hover:text-amber-400 block truncate">
+                      {code}
+                    </span>
+                    <span className="text-[9px] text-slate-500 block mt-0.5">انقر للنسخ</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── MODAL: ASSIGN SCHOOL LICENSE & QUOTA ── */}
+      {selectedSchoolForLicense && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-slate-900 border border-emerald-500/40 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-black text-white flex items-center gap-2">
+                <Building2 className="w-5 h-5 text-emerald-400" />
+                <span>ترخيص مدرسة: {selectedSchoolForLicense.name}</span>
+              </h3>
+              <button
+                onClick={() => setSelectedSchoolForLicense(null)}
+                className="text-slate-400 hover:text-white p-1"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-bold text-slate-400 block mb-1">اختر باقة الترخيص:</label>
+                <select
+                  value={assigningPlanId}
+                  onChange={(e) => setAssigningPlanId(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
+                >
+                  <option value="school_license">ترخيص المدارس المعتمدة الكامل (School License)</option>
+                  <option value="school_starter">باقة البداية المدرسية (School Starter)</option>
+                  <option value="pro">باقة التفوق المدرسية Pro</option>
+                  <option value="enterprise">ترخيص المدارس الكبرى Enterprise</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-400 block mb-1">كوتة مقاعد الطلاب المرخصة (Max Seats):</label>
+                <input
+                  type="number"
+                  value={assigningMaxSeats}
+                  onChange={(e) => setAssigningMaxSeats(parseInt(e.target.value, 10) || 100)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+                  placeholder="مثال: 500"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-400 block mb-1">مدة الترخيص (بالأيام):</label>
+                <input
+                  type="number"
+                  value={assigningDurationDays}
+                  onChange={(e) => setAssigningDurationDays(parseInt(e.target.value, 10) || 365)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="pt-2 flex items-center justify-end gap-2">
+              <button
+                onClick={() => setSelectedSchoolForLicense(null)}
+                className="px-4 py-2 text-xs font-bold text-slate-400 hover:text-white"
+              >
+                إلغاء
+              </button>
+              <button
+                onClick={handleAssignLicense}
+                disabled={savingLicense}
+                className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl text-xs transition-all cursor-pointer shadow-lg shadow-emerald-500/20"
+              >
+                {savingLicense ? 'جارٍ الحفظ...' : 'اعتماد وتفعيل الترخيص 🌟'}
+              </button>
+            </div>
+          </motion.div>
         </div>
       )}
 
@@ -667,6 +1052,95 @@ export const SuperadminPlansStudio: React.FC<SuperadminPlansStudioProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Section D: Points Economy & Inflation Simulator */}
+          {(() => {
+            const multipliers = {
+              conservative: { lessons: 1, quizzes: 0.5, unlocks: 0.5, tickets: 0.1, label: 'نشاط محافظ (درس يومياً)' },
+              standard: { lessons: 2, quizzes: 1, unlocks: 1, tickets: 0.2, label: 'نشاط قياسي (درسان + اختبار)' },
+              peak_exam: { lessons: 4, quizzes: 2, unlocks: 2, tickets: 0.5, label: 'موسم الامتحانات (نشاط مكثف)' }
+            }[simScenario];
+
+            const dailyEarned = Math.round((policy.lessonCompletionReward * multipliers.lessons) + (policy.quizMasteryReward * multipliers.quizzes));
+            const dailyBurned = Math.max(1, Math.round((policy.defaultLessonUnlockCost * multipliers.unlocks) + (policy.defaultClassroomTicketCost * multipliers.tickets)));
+            const economyRatio = parseFloat((dailyEarned / dailyBurned).toFixed(2));
+            const isHealthy = economyRatio >= 1.0 && economyRatio <= 2.5;
+
+            return (
+              <div className="bg-slate-900 p-6 rounded-3xl border border-slate-800 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center">
+                      <TrendingUp className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-black text-white">مُحاكي التدفق المالي والتوازن الاقتصادي للنقاط</h3>
+                      <p className="text-xs text-slate-400">تحليل فوري لمعدل الاكتساب مقابل معدل الحرق لمنع التضخم وفق دليل المنصة</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 self-start sm:self-center">
+                    <div className="bg-slate-950 p-1 rounded-xl border border-slate-800 flex items-center gap-1 text-[11px]">
+                      {(['conservative', 'standard', 'peak_exam'] as const).map((sc) => (
+                        <button
+                          key={sc}
+                          type="button"
+                          onClick={() => setSimScenario(sc)}
+                          className={cn(
+                            "px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer",
+                            simScenario === sc
+                              ? "bg-cyan-600 text-white shadow-sm"
+                              : "text-slate-400 hover:text-white"
+                          )}
+                        >
+                          {sc === 'conservative' ? 'محافظ' : sc === 'standard' ? 'قياسي' : 'موسم الامتحانات'}
+                        </button>
+                      ))}
+                    </div>
+                    <span className={cn(
+                      "text-xs font-black px-3 py-1 rounded-full border",
+                      isHealthy
+                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                        : economyRatio > 2.5
+                          ? "bg-amber-500/10 text-amber-400 border-amber-500/30"
+                          : "bg-rose-500/10 text-rose-400 border-rose-500/30"
+                    )}>
+                      {isHealthy
+                        ? "اقتصاد متوازن ومثالي (Healthy) 🟢"
+                        : economyRatio > 2.5
+                          ? "مخاطر تضخم في النقاط (Inflation Risk) ⚠️"
+                          : "شح نقاط قد يثبط الطلاب (Deflation) 🟡"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+                  <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-1 text-center">
+                    <span className="text-[11px] text-slate-400 block font-bold">معدل الاكتساب اليومي للطالب:</span>
+                    <span className="text-xl font-black text-amber-400 font-mono">
+                      +{dailyEarned} 💎
+                    </span>
+                    <span className="text-[10px] text-slate-500 block">({multipliers.label})</span>
+                  </div>
+
+                  <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-1 text-center">
+                    <span className="text-[11px] text-slate-400 block font-bold">معدل الحرق والاستهلاك اليومي:</span>
+                    <span className="text-xl font-black text-cyan-400 font-mono">
+                      -{dailyBurned} 💎
+                    </span>
+                    <span className="text-[10px] text-slate-500 block">({multipliers.unlocks} دروس + {multipliers.tickets} تذاكر)</span>
+                  </div>
+
+                  <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-1 text-center">
+                    <span className="text-[11px] text-slate-400 block font-bold">معامل التوازن الاقتصادي (Ratio):</span>
+                    <span className="text-xl font-black text-emerald-400 font-mono">
+                      {economyRatio}x
+                    </span>
+                    <span className="text-[10px] text-slate-500 block">المعيار الموصى به: 1.2x إلى 2.0x</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Action Save Bar */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 bg-slate-900 rounded-2xl border border-slate-800">
@@ -971,6 +1445,21 @@ export const SuperadminPlansStudio: React.FC<SuperadminPlansStudioProps> = ({
           </div>
         )}
       </AnimatePresence>
+
+      {/* Printable Vouchers A4 Grid Sheet Portal */}
+      <PrintableVouchersSheet
+        isOpen={showPrintSheet}
+        onClose={() => setShowPrintSheet(false)}
+        vouchers={generatedBatchCodes.map((code, idx) => ({
+          code,
+          planName: plans.find(p => p.id === voucherPlanId)?.name_ar || 'باقة التفوق الفصلي والامتحانات',
+          schoolName: schools.find(s => s.slug && voucherPrefix.toLowerCase().includes(s.slug.toLowerCase()))?.name || 'مدارس الجمهورية اليمنية',
+          serialNumber: `SN-${String(idx + 1).padStart(4, '0')}`
+        }))}
+        schoolName={schools.find(s => s.slug && voucherPrefix.toLowerCase().includes(s.slug.toLowerCase()))?.name || 'مدارس الجمهورية اليمنية'}
+        planName={plans.find(p => p.id === voucherPlanId)?.name_ar || 'باقة التفوق الفصلي والامتحانات'}
+        batchId={`BATCH-${voucherPrefix}-${new Date().getFullYear()}`}
+      />
     </div>
   );
 };

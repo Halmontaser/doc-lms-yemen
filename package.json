@@ -20,7 +20,13 @@
     "test:features": "tsx --test tests/features-plugin.test.ts tests/features-ui.test.ts tests/quiz-studio-ui.test.ts tests/public-quiz-flow.test.ts tests/teacher-lesson-studio-render.test.ts tests/subscription-admin.test.ts tests/school-admin.test.ts tests/super-admin.test.ts",
     "expo:start": "cd lms-yemen-expo && npx expo start",
     "expo:build": "cd lms-yemen-expo && npx eas-cli build -p android --profile preview",
-    "expo:prebuild": "cd lms-yemen-expo && npx expo prebuild --platform android"
+    "expo:prebuild": "cd lms-yemen-expo && npx expo prebuild --platform android",
+    "strix:check": "tsx scripts/strix-cloud-client.ts check",
+    "strix:assets": "tsx scripts/strix-cloud-client.ts assets",
+    "strix:verify": "tsx scripts/strix-cloud-client.ts verify",
+    "strix:scan": "tsx scripts/strix-cloud-client.ts scan:start",
+    "strix:status": "tsx scripts/strix-cloud-client.ts scan:status",
+    "strix:report": "tsx scripts/strix-cloud-client.ts report"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1041.0",
@@ -30,6 +36,7 @@
     "@supabase/supabase-js": "^2.101.1",
     "@tailwindcss/vite": "^4.1.14",
     "@types/canvas-confetti": "^1.9.0",
+    "@types/qrcode": "^1.5.6",
     "@vitejs/plugin-react": "^5.0.4",
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
@@ -43,6 +50,7 @@
     "lucide-react": "^0.546.0",
     "mathjax-full": "^3.2.1",
     "motion": "^12.23.24",
+    "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.13.2",

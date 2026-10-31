@@ -583,6 +583,8 @@ export class SubscriptionAdminService {
     const storage = this.getStorage();
     if (storage) {
       storage.setItem(this.STORAGE_KEY_POLICY, JSON.stringify(policy));
+      // Also synchronize with lms_admin_points_policy for isSubscriptionEnforced() in subscriptionService
+      storage.setItem('lms_admin_points_policy', JSON.stringify(policy));
       if (typeof window !== 'undefined' && window.dispatchEvent) {
         window.dispatchEvent(new CustomEvent('lms_points_policy_updated', { detail: { policy } }));
       }

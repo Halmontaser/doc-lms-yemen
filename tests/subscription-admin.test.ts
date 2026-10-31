@@ -242,3 +242,45 @@ test('Backend API: Superadmin Subscription Plans & Points Policy endpoints', asy
     server.close();
   }
 });
+
+test('Subscription Quota: Safe denominator math and warning/critical threshold transitions', () => {
+  const calculateQuotaState = (active: number, max: number, isSnoozed: boolean) => {
+    const safeMax = max > 0 ? max : 500;
+    const usagePercent = Math.min(100, Math.round(((active || 0) / safeMax) * 100));
+    const isWarning = usagePercent >= 85 && usagePercent < 95;
+    const isCritical = usagePercent >= 95;
+    const shouldDisplayBanner = usagePercent >= 85 && (!isSnoozed || usagePercent >= 95);
+
+    return { safeMax, usagePercent, isWarning, isCritical, shouldDisplayBanner };
+  };
+
+  // 1. Division-by-zero protection when max is 0 or negative
+  const zeroMax = calculateQuotaState(50, 0, false);
+  assert.strictEqual(zeroMax.safeMax, 500);
+  assert.strictEqual(zeroMax.usagePercent, 10);
+  assert.strictEqual(zeroMax.shouldDisplayBanner, false);
+
+  // 2. Normal usage (70% - no banner)
+  const normal = calculateQuotaState(350, 500, false);
+  assert.strictEqual(normal.usagePercent, 70);
+  assert.strictEqual(normal.isWarning, false);
+  assert.strictEqual(normal.isCritical, false);
+  assert.strictEqual(normal.shouldDisplayBanner, false);
+
+  // 3. Warning threshold (88% - dismissible when snoozed)
+  const warning = calculateQuotaState(440, 500, false);
+  assert.strictEqual(warning.usagePercent, 88);
+  assert.strictEqual(warning.isWarning, true);
+  assert.strictEqual(warning.isCritical, false);
+  assert.strictEqual(warning.shouldDisplayBanner, true);
+
+  const warningSnoozed = calculateQuotaState(440, 500, true);
+  assert.strictEqual(warningSnoozed.shouldDisplayBanner, false, 'Warning banner must be dismissible when snoozed');
+
+  // 4. Critical threshold (96% - persistent even when snoozed)
+  const critical = calculateQuotaState(480, 500, true);
+  assert.strictEqual(critical.usagePercent, 96);
+  assert.strictEqual(critical.isWarning, false);
+  assert.strictEqual(critical.isCritical, true);
+  assert.strictEqual(critical.shouldDisplayBanner, true, 'Critical banner (>=95%) MUST NOT be dismissible');
+});

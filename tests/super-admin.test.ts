@@ -235,5 +235,33 @@ test('Super Admin: Express Router routes are properly registered and functional'
   assert.ok(registeredPaths.some(p => p.includes('POST /api/super-admin/users/role')), 'Must have POST /api/super-admin/users/role');
   assert.ok(registeredPaths.some(p => p.includes('GET /api/super-admin/curriculum/health')), 'Must have GET /api/super-admin/curriculum/health');
   assert.ok(registeredPaths.some(p => p.includes('GET /api/super-admin/broadcasts')), 'Must have GET /api/super-admin/broadcasts');
+  assert.ok(registeredPaths.some(p => p.includes('POST /api/super-admin/schools/subscription')), 'Must have POST /api/super-admin/schools/subscription');
+  assert.ok(registeredPaths.some(p => p.includes('POST /api/super-admin/vouchers/generate-bulk')), 'Must have POST /api/super-admin/vouchers/generate-bulk');
   assert.ok(registeredPaths.some(p => p.includes('GET /api/super-admin/health')), 'Must have GET /api/super-admin/health');
+});
+
+test('Super Admin: School Subscription Provisioning, Bulk Vouchers, and Broadcast Fan-out', async () => {
+  // 1. Assign School Subscription
+  const subRes = await superAdminService.assignSchoolSubscription('school_alrowad_01', 'school_license', 600, 365);
+  assert.strictEqual(subRes.success, true);
+  assert.strictEqual(subRes.subscription.max_seats, 600);
+
+  // 2. Generate Bulk Vouchers
+  const voucherBatch = await superAdminService.generateBulkSubscriptionVouchers('term_pass', 15, 120, 'LMS-SCH-TEST');
+  assert.strictEqual(voucherBatch.success, true);
+  assert.strictEqual(voucherBatch.count, 15);
+  assert.strictEqual(voucherBatch.codes.length, 15);
+  assert.ok(voucherBatch.codes.every(c => c.startsWith('LMS-SCH-TEST-')));
+
+  // 3. Broadcast Fan-out
+  const broadcastRes = await superAdminService.sendNationalBroadcast({
+    title: 'تنبيه موعد إغلاق فترة تسجيل الامتحانات',
+    message: 'يرجى من مدراء المدارس سرعة اعتماد القوائم النهائية.',
+    target_audience: 'schools',
+    priority: 'urgent',
+    created_by: 'المشرف العام',
+    is_active: true
+  });
+  assert.ok(broadcastRes.id.startsWith('nb_'));
+  assert.strictEqual(broadcastRes.target_audience, 'schools');
 });

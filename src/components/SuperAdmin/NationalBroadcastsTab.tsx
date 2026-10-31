@@ -13,14 +13,18 @@ import {
   Sparkles,
   ToggleLeft,
   ToggleRight,
-  Loader2
+  Loader2,
+  Volume2
 } from 'lucide-react';
 import { superAdminService, NationalBroadcast } from '../../services/superAdminService';
+import { playNotificationChime } from '../../hooks/useAppNotifications';
+import confetti from 'canvas-confetti';
 
 export const NationalBroadcastsTab: React.FC = () => {
   const [broadcasts, setBroadcasts] = useState<NationalBroadcast[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
 
   // Form
   const [title, setTitle] = useState('');
@@ -48,7 +52,7 @@ export const NationalBroadcastsTab: React.FC = () => {
 
     setSending(true);
     try {
-      await superAdminService.sendNationalBroadcast({
+      const result = await superAdminService.sendNationalBroadcast({
         title,
         message,
         target_audience: targetAudience,
@@ -56,9 +60,14 @@ export const NationalBroadcastsTab: React.FC = () => {
         created_by: 'المشرف العام الوطني / وزارة التربية والتعليم',
         is_active: true
       });
+
+      playNotificationChime();
+      confetti({ particleCount: 50, spread: 60 });
+      setStatusFeedback(`✅ تم تعميم الإشعار بنجاح! تم إيصاله إلى مستخدمي الفئة المستهدفة (${targetAudience}).`);
       setTitle('');
       setMessage('');
       loadBroadcasts();
+      setTimeout(() => setStatusFeedback(null), 5000);
     } finally {
       setSending(false);
     }
@@ -88,6 +97,13 @@ export const NationalBroadcastsTab: React.FC = () => {
           <span>بث حي مباشر (Push & Feeds)</span>
         </div>
       </div>
+
+      {statusFeedback && (
+        <div className="p-4 bg-emerald-500/15 border border-emerald-500/30 rounded-2xl text-emerald-300 text-xs font-black flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{statusFeedback}</span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Create Broadcast Form (5 cols) */}

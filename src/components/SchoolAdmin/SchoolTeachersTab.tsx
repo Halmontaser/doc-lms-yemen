@@ -41,6 +41,7 @@ const AVAILABLE_CURRICULUM_COURSES = [
 
 export const SchoolTeachersTab: React.FC<SchoolTeachersTabProps> = ({ tenantId }) => {
   const [teachers, setTeachers] = useState<SchoolTeacher[]>([]);
+  const [curriculumCourses, setCurriculumCourses] = useState<any[]>(AVAILABLE_CURRICULUM_COURSES);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -56,7 +57,17 @@ export const SchoolTeachersTab: React.FC<SchoolTeachersTabProps> = ({ tenantId }
 
   useEffect(() => {
     loadTeachers();
+    loadCourses();
   }, [tenantId]);
+
+  const loadCourses = async () => {
+    try {
+      const dynamicCourses = await schoolAdminService.getDynamicCurriculumCourses();
+      if (dynamicCourses && dynamicCourses.length > 0) {
+        setCurriculumCourses(dynamicCourses);
+      }
+    } catch (_) {}
+  };
 
   const loadTeachers = async () => {
     setLoading(true);
@@ -208,7 +219,7 @@ export const SchoolTeachersTab: React.FC<SchoolTeachersTabProps> = ({ tenantId }
                   <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
                     {teacher.assigned_course_ids && teacher.assigned_course_ids.length > 0 ? (
                       teacher.assigned_course_ids.map(cid => {
-                        const course = AVAILABLE_CURRICULUM_COURSES.find(c => c.id === cid);
+                        const course = curriculumCourses.find(c => c.id === cid);
                         return (
                           <span
                             key={cid}
@@ -301,7 +312,7 @@ export const SchoolTeachersTab: React.FC<SchoolTeachersTabProps> = ({ tenantId }
                 <div>
                   <label className="block text-xs font-bold text-slate-300 mb-2">إسناد المواد والمقررات فورياً:</label>
                   <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto p-2 bg-slate-950/50 rounded-xl border border-slate-800">
-                    {AVAILABLE_CURRICULUM_COURSES.map(course => (
+                    {curriculumCourses.map(course => (
                       <label key={course.id} className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-800/80 cursor-pointer text-xs text-slate-300">
                         <input
                           type="checkbox"
@@ -353,7 +364,7 @@ export const SchoolTeachersTab: React.FC<SchoolTeachersTabProps> = ({ tenantId }
               </div>
 
               <div className="space-y-2 max-h-64 overflow-y-auto p-1">
-                {AVAILABLE_CURRICULUM_COURSES.map(course => {
+                {curriculumCourses.map(course => {
                   const isAssigned = activeAssignTeacher.assigned_course_ids?.includes(course.id);
                   return (
                     <div

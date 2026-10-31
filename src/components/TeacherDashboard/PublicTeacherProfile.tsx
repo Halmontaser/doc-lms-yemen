@@ -172,7 +172,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
   const isSuperAdmin = useMemo(() => {
     return userProfile?.role === 'super_admin' || 
            user?.role === 'super_admin' || 
-           (typeof localStorage !== 'undefined' && localStorage.getItem('lms_dev_superadmin') === 'true');
+           (Boolean(import.meta.env?.DEV) && typeof localStorage !== 'undefined' && localStorage.getItem('lms_dev_superadmin') === 'true');
   }, [userProfile?.role, user?.role]);
   const [quizzes, setQuizzes] = useState<TeacherQuiz[]>(initialQuizzes || []);
 
@@ -785,7 +785,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                 <h1 className="text-2xl md:text-3xl font-black text-white">{profile.full_name}</h1>
                 {isOwner && (
                   <Badge variant={profile.is_public !== false ? 'ocean' : 'neutral'} dot size="sm">
-                    {profile.is_public !== false ? 'متاح في الدليل' : 'ملف خاص'}
+                    {profile.is_public !== false ? 'متاح في دليل المعلمين' : 'ملف خاص'}
                   </Badge>
                 )}
               </div>
@@ -846,6 +846,15 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                     </button>
                   )
                 )}
+                <button
+                  type="button"
+                  onClick={() => setIsFilterModalOpen(true)}
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer bg-slate-800 hover:bg-slate-700 text-teal-200 border border-teal-500/30 flex items-center justify-center gap-1.5 active:scale-95 min-h-[44px]"
+                  title="تخصيص المواد والمراحل"
+                >
+                  <Filter className="w-4 h-4 text-teal-400" />
+                  <span>تخصيص المواد</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setIsStoreManagerOpen(true)}

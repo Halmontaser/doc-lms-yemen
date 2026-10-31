@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import QRCode from 'qrcode';
 import { createPortal } from 'react-dom';
 import { Printer, X, Download, QrCode } from 'lucide-react';
 import type { ClassCourse, ClassStudent } from '../../services/teacherService';
@@ -16,11 +17,38 @@ export const PrintableStudentCards: React.FC<PrintableStudentCardsProps> = ({
   isOpen,
   onClose
 }) => {
+  const [qrCodeUrls, setQrCodeUrls] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let isMounted = true;
+    async function generateQrs() {
+      const urls: Record<string, string> = {};
+      for (const student of students) {
+        const code = student.student_code || classCourse?.invite_code || '';
+        const joinUrl = `https://lms-yemen.com/join-class/${code}`;
+        try {
+          urls[code] = await QRCode.toDataURL(joinUrl, { margin: 1, width: 140 });
+        } catch (e) {
+          urls[code] = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(joinUrl)}`;
+        }
+      }
+      if (isMounted) setQrCodeUrls(urls);
+    }
+    if (isOpen && classCourse && students.length > 0) {
+      generateQrs();
+    }
+    return () => { isMounted = false; };
+  }, [isOpen, classCourse, students]);
+
   if (!isOpen || !classCourse) return null;
   if (typeof document === 'undefined') return null;
 
   const handlePrint = () => {
+    document.body.classList.add('printing-moe-cards');
     window.print();
+    setTimeout(() => {
+      document.body.classList.remove('printing-moe-cards');
+    }, 1000);
   };
 
   return (
@@ -75,7 +103,7 @@ export const PrintableStudentCards: React.FC<PrintableStudentCardsProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {students.map((student, idx) => {
                 const joinUrl = `https://lms-yemen.com/join-class/${student.student_code || classCourse.invite_code}`;
-                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(joinUrl)}`;
+                const qrUrl = qrCodeUrls[student.student_code || classCourse.invite_code] || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(joinUrl)}`;
 
                 return (
                   <div 
@@ -156,7 +184,7 @@ export const PrintableStudentCards: React.FC<PrintableStudentCardsProps> = ({
           <div className="w-full max-w-[210mm] mx-auto grid grid-cols-2 gap-4">
             {students.map((student, idx) => {
               const joinUrl = `https://lms-yemen.com/join-class/${student.student_code || classCourse.invite_code}`;
-              const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(joinUrl)}`;
+              const qrUrl = qrCodeUrls[student.student_code || classCourse.invite_code] || `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(joinUrl)}`;
 
               return (
                 <div 

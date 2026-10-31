@@ -243,6 +243,10 @@ test('School Admin: Express Router routes are properly registered and functional
   assert.ok(registeredPaths.some(p => p.includes('POST /api/school-admin/students')));
   assert.ok(registeredPaths.some(p => p.includes('GET /api/school-admin/enrollments')));
   assert.ok(registeredPaths.some(p => p.includes('POST /api/school-admin/enrollments')));
+  assert.ok(registeredPaths.some(p => p.includes('GET /api/school-admin/subscription')));
+  assert.ok(registeredPaths.some(p => p.includes('POST /api/school-admin/announcements/broadcast')));
+  assert.ok(registeredPaths.some(p => p.includes('POST /api/school-admin/points/grant')));
+  assert.ok(registeredPaths.some(p => p.includes('GET /api/school-admin/points/leaderboard')));
 });
 
 test('School Admin: WhatsApp broadcast templates and CSV export utilities', async () => {
@@ -445,6 +449,48 @@ test('School Admin: getPublicSchoolShowcase dynamically resolves fallback school
   assert.strictEqual(showcaseUnknown.slug, 'completely-unknown-school-xyz');
   assert.strictEqual(showcaseUnknown.name, 'مدرسة الرواد النموذجية الأهلية');
   assert.ok(showcaseUnknown.features.length >= 4);
+});
+
+test('School Admin: School Subscription, Quota, Points Hub, and Announcements', async () => {
+  const tenantId = 'school_alamal_01';
+
+  // 1. Subscription & Quota Tracking
+  const subData = await schoolAdminService.getSchoolSubscriptionAndQuota(tenantId);
+  assert.ok(subData.success);
+  assert.ok(subData.subscription.max_seats > 0);
+  assert.ok(typeof subData.metrics.usagePercent === 'number');
+  assert.ok(typeof subData.metrics.remainingDays === 'number');
+
+  // 2. School Announcement Broadcast
+  const annRes = await schoolAdminService.publishSchoolAnnouncement(tenantId, {
+    tenant_id: tenantId,
+    title: 'انطلاق دوري المذاكرة التنافسي',
+    content: 'تدعو إدارة المدرسة جميع الطلاب للمشاركة في تحديات المعامل الافتراضية الأسبوعية.',
+    category: 'event',
+    badge: 'فعالية مدرسية'
+  });
+  assert.ok(annRes.id.startsWith('ann_'));
+  assert.strictEqual(annRes.title, 'انطلاق دوري المذاكرة التنافسي');
+
+  // 3. School Points Reward Tool
+  const grantRes = await schoolAdminService.grantStudentPoints(tenantId, {
+    studentId: 'std_test_01',
+    points: 50,
+    reason: 'تكريم التفوق في مادة الرياضيات'
+  });
+  assert.strictEqual(grantRes.success, true);
+  assert.strictEqual(grantRes.pointsAwarded, 50);
+
+  // 4. School Points Leaderboard
+  const leaderboard = await schoolAdminService.getSchoolPointsLeaderboard(tenantId, 'all');
+  assert.ok(Array.isArray(leaderboard));
+  assert.ok(leaderboard.length > 0);
+  assert.ok(leaderboard[0].gems >= leaderboard[1].gems, 'Leaderboard must be sorted descending by gems');
+
+  // 5. Dynamic Courses Catalog
+  const courses = await schoolAdminService.getDynamicCurriculumCourses();
+  assert.ok(Array.isArray(courses));
+  assert.ok(courses.length >= 10);
 });
 
 

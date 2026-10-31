@@ -679,6 +679,32 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Quick Health Chips: beside the tabs on tablet+; hidden on phones because the
+            tab row already carries the same counts and every pixel of sticky height costs
+            the teacher screen space while teaching. */}
+        <div className="hidden sm:flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 mt-2 pt-2 border-t border-white/10 text-[11px] sm:text-xs">
+          <div className="bg-slate-950/70 px-2.5 sm:px-3 py-1.5 rounded-xl border border-white/5 shrink-0 flex items-center gap-1.5">
+            <span className="text-slate-400">البطاقات:</span>
+            <span className="font-black text-amber-300">
+              {effectiveFlashcards.length} {customCounts.flashcards > 0 ? `(+${customCounts.flashcards})` : ''}
+            </span>
+          </div>
+
+          <div className="bg-slate-950/70 px-2.5 sm:px-3 py-1.5 rounded-xl border border-white/5 shrink-0 flex items-center gap-1.5">
+            <span className="text-slate-400">بنك الأسئلة:</span>
+            <span className="font-black text-sky-300">
+              {effectiveQuestions.length} {customCounts.questions > 0 ? `(+${customCounts.questions})` : ''}
+            </span>
+          </div>
+
+          <div className="bg-slate-950/70 px-2.5 sm:px-3 py-1.5 rounded-xl border border-white/5 shrink-0 flex items-center gap-1.5">
+            <span className="text-slate-400">الفيديوهات:</span>
+            <span className="font-black text-rose-300">
+              {effectiveYoutube.length} {customCounts.youtube > 0 ? `(+${customCounts.youtube})` : ''}
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* 2. Studio Tabs Navigation */}

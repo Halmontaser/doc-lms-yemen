@@ -46,8 +46,11 @@ export const JoinClassCoursePage: React.FC = () => {
         const preview = await teacherService.getClassCourseByCode(activeCode);
         if (preview) {
           setClassDetails(preview);
-        } else if (urlCode) {
-          setError('لم يتم العثور على فصل أو كود دعوة مطابق. يرجى التحقق من الكود.');
+        } else {
+          setClassDetails(null);
+          if (urlCode || activeCode.length >= 4) {
+            setError('لم يتم العثور على فصل أو كود دعوة مطابق. يرجى التحقق من الكود.');
+          }
         }
       } catch (err) {
         console.warn('Class preview fetch error:', err);
@@ -60,6 +63,10 @@ export const JoinClassCoursePage: React.FC = () => {
 
   const handleJoinClass = async () => {
     if (!activeCode) return;
+    if (!classDetails) {
+      setError('يرجى التحقق من صحة كود الفصل أو كود الطالب أولاً.');
+      return;
+    }
     if (!user) {
       navigate(`/auth?mode=signup&redirect=${encodeURIComponent(window.location.pathname)}`);
       return;
@@ -200,7 +207,7 @@ export const JoinClassCoursePage: React.FC = () => {
           <div className="space-y-3">
             <button
               onClick={handleJoinClass}
-              disabled={loading || !activeCode}
+              disabled={loading || !activeCode || !classDetails || fetchingClass}
               className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs rounded-xl transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-blue-600/30"
             >
               {loading ? (
