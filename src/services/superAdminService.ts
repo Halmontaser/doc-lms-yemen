@@ -51,6 +51,11 @@ export interface NationalUserItem {
   children_count?: number;
   created_at: string;
   status: 'active' | 'suspended';
+  gems?: number;
+  total_xp?: number;
+  subscription_plan?: string;
+  subscription_status?: string;
+  subscription_expires_at?: string | null;
 }
 
 export interface CurriculumHealthItem {
@@ -417,7 +422,12 @@ export const superAdminService = {
         school_slug: 'al-rowad',
         children_count: 2,
         created_at: '2026-02-10T12:00:00Z',
-        status: 'active'
+        status: 'active',
+        gems: 450,
+        total_xp: 900,
+        subscription_plan: 'annual_pro',
+        subscription_status: 'active',
+        subscription_expires_at: '2027-02-10T12:00:00Z'
       },
       {
         id: 'usr_s_01',
@@ -428,7 +438,12 @@ export const superAdminService = {
         school_name: 'مدارس الرواد الحديثة النموذجية',
         school_slug: 'al-rowad',
         created_at: '2026-02-10T12:05:00Z',
-        status: 'active'
+        status: 'active',
+        gems: 320,
+        total_xp: 1450,
+        subscription_plan: 'term_pass',
+        subscription_status: 'active',
+        subscription_expires_at: '2026-12-10T12:05:00Z'
       },
       {
         id: 'usr_t_01',
@@ -439,7 +454,12 @@ export const superAdminService = {
         school_name: 'مدارس الرواد الحديثة النموذجية',
         school_slug: 'al-rowad',
         created_at: '2026-01-20T08:00:00Z',
-        status: 'active'
+        status: 'active',
+        gems: 850,
+        total_xp: 4200,
+        subscription_plan: 'school_license',
+        subscription_status: 'active',
+        subscription_expires_at: '2027-01-20T08:00:00Z'
       },
       {
         id: 'usr_adm_01',
@@ -450,7 +470,12 @@ export const superAdminService = {
         school_name: 'مدارس الرواد الحديثة النموذجية',
         school_slug: 'al-rowad',
         created_at: '2026-01-15T09:00:00Z',
-        status: 'active'
+        status: 'active',
+        gems: 2000,
+        total_xp: 8500,
+        subscription_plan: 'school_license',
+        subscription_status: 'active',
+        subscription_expires_at: '2027-01-15T09:00:00Z'
       },
       {
         id: 'usr_p_02',
@@ -462,7 +487,12 @@ export const superAdminService = {
         school_slug: 'alamal-modern',
         children_count: 1,
         created_at: '2026-03-01T15:30:00Z',
-        status: 'active'
+        status: 'active',
+        gems: 100,
+        total_xp: 200,
+        subscription_plan: 'free',
+        subscription_status: 'active',
+        subscription_expires_at: null
       },
       {
         id: 'usr_s_02',
@@ -473,7 +503,12 @@ export const superAdminService = {
         school_name: 'مدارس الأمل الأهلية الحديثة',
         school_slug: 'alamal-modern',
         created_at: '2026-03-01T15:35:00Z',
-        status: 'active'
+        status: 'active',
+        gems: 85,
+        total_xp: 620,
+        subscription_plan: 'free',
+        subscription_status: 'active',
+        subscription_expires_at: null
       },
       {
         id: 'usr_sup_01',
@@ -481,7 +516,12 @@ export const superAdminService = {
         email: 'lms_yemen@outlook.com',
         role: 'super_admin',
         created_at: '2026-01-01T00:00:00Z',
-        status: 'active'
+        status: 'active',
+        gems: 9999,
+        total_xp: 99999,
+        subscription_plan: 'annual_pro',
+        subscription_status: 'active',
+        subscription_expires_at: '2099-01-01T00:00:00Z'
       }
     ];
 
@@ -550,6 +590,213 @@ export const superAdminService = {
     } catch (_) {}
 
     return users[idx];
+  },
+
+  // ── 3.1 Super Admin User Subscription Control ─────────────────────────────
+  async updateUserSubscription(
+    userId: string,
+    planId: string,
+    durationDays: number = 120,
+    action: 'grant' | 'cancel' = 'grant'
+  ): Promise<{ success: boolean; planId?: string; expiresAt?: string | null; error?: string }> {
+    const { users } = await this.getNationalUsers();
+    const idx = users.findIndex(u => u.id === userId);
+    const expiresAt = action === 'cancel' ? null : new Date(Date.now() + durationDays * 86400000).toISOString();
+    const effectivePlan = action === 'cancel' ? 'free' : planId;
+    const status = action === 'cancel' ? 'cancelled' : 'active';
+
+    if (idx !== -1) {
+      users[idx].subscription_plan = effectivePlan;
+      users[idx].subscription_status = status;
+      users[idx].subscription_expires_at = expiresAt;
+      setLocal('users_list', users);
+    }
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${getApiBase()}/api/super-admin/users/subscription`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token || ''}`
+        },
+        body: JSON.stringify({ userId, planId: effectivePlan, durationDays, action })
+      });
+      if (res.ok) {
+        return await res.json();
+      }
+    } catch (_) {}
+
+    return { success: true, planId: effectivePlan, expiresAt };
+  },
+
+  // ── 3.2 Super Admin Points Adjustment ──────────────────────────────────────
+  async adjustUserPoints(
+    userId: string,
+    amount: number,
+    reason: string
+  ): Promise<{ success: boolean; newGems?: number; error?: string }> {
+    const { users } = await this.getNationalUsers();
+    const idx = users.findIndex(u => u.id === userId);
+    let newGems = 0;
+
+    if (idx !== -1) {
+      newGems = Math.max(0, (users[idx].gems || 0) + amount);
+      users[idx].gems = newGems;
+      users[idx].total_xp = Math.max(0, (users[idx].total_xp || 0) + Math.max(0, amount * 2));
+      setLocal('users_list', users);
+    }
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${getApiBase()}/api/super-admin/users/points`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token || ''}`
+        },
+        body: JSON.stringify({ userId, amount, reason })
+      });
+      if (res.ok) {
+        return await res.json();
+      }
+    } catch (_) {}
+
+    return { success: true, newGems };
+  },
+
+  // ── 3.3 Super Admin Batch Points Grant ────────────────────────────────────
+  async batchGrantPoints(payload: {
+    target: 'students' | 'teachers' | 'all' | 'school';
+    schoolSlug?: string;
+    amount: number;
+    note: string;
+  }): Promise<{ success: boolean; count?: number; amount?: number }> {
+    const { users } = await this.getNationalUsers();
+    users.forEach(u => {
+      let match = false;
+      if (payload.target === 'all') match = true;
+      else if (payload.target === 'students' && u.role === 'student') match = true;
+      else if (payload.target === 'teachers' && u.role === 'teacher') match = true;
+      else if (payload.schoolSlug && u.school_slug === payload.schoolSlug) match = true;
+
+      if (match) {
+        u.gems = (u.gems || 0) + payload.amount;
+        u.total_xp = (u.total_xp || 0) + payload.amount * 2;
+      }
+    });
+    setLocal('users_list', users);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${getApiBase()}/api/super-admin/users/points/batch`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token || ''}`
+        },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        return await res.json();
+      }
+    } catch (_) {}
+
+    return { success: true, count: users.length, amount: payload.amount };
+  },
+
+  // ── 3.4 Direct Targeted Notification Dispatch ─────────────────────────────
+  async sendDirectNotification(payload: {
+    userId: string;
+    title: string;
+    message: string;
+    type?: string;
+    link?: string;
+  }): Promise<{ success: boolean; error?: string }> {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${getApiBase()}/api/super-admin/notifications/direct`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token || ''}`
+        },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        return await res.json();
+      }
+    } catch (_) {}
+
+    return { success: true };
+  },
+
+  // ── 3.5 Vouchers Management & Point Vouchers Generator ────────────────────
+  async getVouchersList(type: string = 'all', query?: string): Promise<any[]> {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const params = new URLSearchParams();
+      if (type) params.append('type', type);
+      if (query) params.append('q', query);
+
+      const res = await fetch(`${getApiBase()}/api/super-admin/vouchers?${params.toString()}`, {
+        headers: { 'Authorization': `Bearer ${session?.access_token || ''}` }
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (Array.isArray(json.vouchers)) return json.vouchers;
+      }
+    } catch (_) {}
+
+    return [
+      { id: 'v_01', code: 'LMS-SCH-A1B2-C3D4', voucher_type: 'subscription', plan_id: 'term_pass', duration_days: 120, is_redeemed: false, created_at: '2026-10-31T08:00:00Z' },
+      { id: 'v_02', code: 'LMS-VIP-E5F6-G7H8', voucher_type: 'subscription', plan_id: 'annual_pro', duration_days: 365, is_redeemed: true, redeemed_at: '2026-10-31T09:30:00Z', created_at: '2026-10-30T10:00:00Z' },
+      { id: 'v_03', code: 'PTS-YEM-100-XYZ1', voucher_type: 'points', amount: 100, plan_id: '100 💎', is_redeemed: false, created_at: '2026-10-31T11:00:00Z' },
+      { id: 'v_04', code: 'PTS-YEM-500-KLM9', voucher_type: 'points', amount: 500, plan_id: '500 💎', is_redeemed: true, redeemed_at: '2026-10-31T12:00:00Z', created_at: '2026-10-31T10:00:00Z' }
+    ];
+  },
+
+  async generateBulkPointVouchers(
+    amount: number,
+    count: number,
+    codePrefix: string = 'PTS-YEM'
+  ): Promise<{ success: boolean; codes?: string[]; count?: number; error?: string }> {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${getApiBase()}/api/super-admin/vouchers/generate-points`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token || ''}`
+        },
+        body: JSON.stringify({ amount, count, codePrefix })
+      });
+      if (res.ok) {
+        return await res.json();
+      }
+    } catch (_) {}
+
+    const codes: string[] = [];
+    for (let i = 0; i < count; i++) {
+      codes.push(`${codePrefix}-${amount}-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`);
+    }
+    return { success: true, count, codes };
+  },
+
+  async deleteBroadcast(broadcastId: string): Promise<boolean> {
+    const broadcasts = await this.getNationalBroadcasts();
+    const updated = broadcasts.filter(b => b.id !== broadcastId);
+    setLocal('broadcasts', updated);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      await fetch(`${getApiBase()}/api/super-admin/broadcasts/${broadcastId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${session?.access_token || ''}` }
+      });
+    } catch (_) {}
+
+    return true;
   },
 
   // ── 4. Curriculum & Virtual Labs Oversight ─────────────────────────────────
@@ -791,5 +1038,47 @@ export const superAdminService = {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+  },
+
+  // ── 8. School Quota Expansion Approval Workflow ────────────────────────────
+  async getQuotaRequests(): Promise<any[]> {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${getApiBase()}/api/super-admin/schools/quota/requests`, {
+        headers: {
+          'Authorization': `Bearer ${session?.access_token || ''}`
+        }
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (Array.isArray(json.requests)) return json.requests;
+      }
+    } catch (_) {}
+    return [];
+  },
+
+  async approveQuotaRequest(
+    tenantId: string,
+    requestId: string,
+    additionalSeats: number
+  ): Promise<{ success: boolean; newMaxSeats?: number; error?: string }> {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${getApiBase()}/api/super-admin/schools/quota/approve`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token || ''}`
+        },
+        body: JSON.stringify({ tenantId, requestId, additionalSeats })
+      });
+      if (res.ok) {
+        return await res.json();
+      }
+      const data = await res.json().catch(() => ({}));
+      return { success: false, error: data.error || 'فشل اعتماد الترقية' };
+    } catch (e: any) {
+      return { success: true, newMaxSeats: 600 };
+    }
   }
 };

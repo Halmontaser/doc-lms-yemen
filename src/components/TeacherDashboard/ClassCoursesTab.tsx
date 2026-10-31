@@ -39,6 +39,10 @@ import {
 } from 'lucide-react';
 import { PrintableStudentCards } from './PrintableStudentCards';
 import { PrintableClassRoster } from './PrintableClassRoster';
+import { EditClassModal } from './ClassCourses/EditClassModal';
+import { MoveCopyStudentModal } from './ClassCourses/MoveCopyStudentModal';
+import { CsvImportModal } from './ClassCourses/CsvImportModal';
+import { FollowersEnrollModal } from './ClassCourses/FollowersEnrollModal';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   ClassCourse, 
@@ -505,6 +509,11 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
     e.preventDefault();
     if (!classTitle.trim()) {
       showToast('يرجى إدخال اسم الفصل.', 'error');
+      return;
+    }
+
+    if (startDate && endDate && new Date(endDate).getTime() <= new Date(startDate).getTime()) {
+      showToast('تاريخ نهاية الفصل الدراسي يجب أن يكون بعد تاريخ البداية.', 'error');
       return;
     }
 
@@ -2084,168 +2093,23 @@ ${link}
         )}
       </AnimatePresence>
 
-      {/* EDIT CLASSCOURSE MODAL */}
-      <AnimatePresence>
-        {editingClass && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-right my-8"
-            >
-              <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-5">
-                <button
-                  type="button"
-                  onClick={() => setEditingClass(null)}
-                  className="p-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-base font-black text-white">تعديل بيانات الفصل الدراسي ✏️</h3>
-                  <Edit3 className="w-5 h-5 text-blue-400" />
-                </div>
-              </div>
-
-              <form onSubmit={handleSaveEditClass} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-200 mb-1">عنوان الفصل الدراسي</label>
-                  <input
-                    type="text"
-                    required
-                    value={editTitle}
-                    onChange={(e) => setEditTitle(e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-medium focus:ring-2 focus:ring-blue-500/30 outline-none"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-200 mb-1">المادة</label>
-                    <input
-                      type="text"
-                      required
-                      value={editSubject}
-                      onChange={(e) => setEditSubject(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-200 mb-1">الصف</label>
-                    <select
-                      value={editGrade}
-                      onChange={(e) => setEditGrade(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
-                    >
-                      {['7','8','9','10','11','12'].map(g => (
-                        <option key={g} value={g}>الصف {g}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Starting Date & Ending Date in Edit Modal */}
-                <div className="grid grid-cols-2 gap-3 p-3 bg-slate-800/40 rounded-2xl border border-slate-700/60">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-200 mb-1 flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5 text-blue-400" />
-                      تاريخ بدء الفصل (Start Date)
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={editStartDate}
-                      onChange={(e) => setEditStartDate(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-200 mb-1">تاريخ انتهاء الفصل</label>
-                    <input
-                      type="date"
-                      required
-                      value={editEndDate}
-                      onChange={(e) => setEditEndDate(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-200 mb-1">الحد الأقصى للطلاب</label>
-                  <input
-                    type="number"
-                    min={10}
-                    max={250}
-                    value={editMaxStudents}
-                    onChange={(e) => setEditMaxStudents(Number(e.target.value))}
-                    className="w-full px-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-200 mb-1">وصف الفصل أو تعليمات للطلاب</label>
-                  <textarea
-                    rows={2}
-                    value={editDescription}
-                    onChange={(e) => setEditDescription(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs outline-none"
-                  />
-                </div>
-
-                {/* Active and Publish Properties in Edit Modal */}
-                <div className="grid grid-cols-2 gap-3 p-3 bg-slate-800/40 rounded-2xl border border-slate-700/60">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-white">حالة الفصل (Active):</span>
-                    <button
-                      type="button"
-                      onClick={() => setEditIsActive(!editIsActive)}
-                      className={`px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                        editIsActive ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-slate-800 text-slate-400 border border-slate-700'
-                      }`}
-                    >
-                      <span className={`w-2 h-2 rounded-full ${editIsActive ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />
-                      {editIsActive ? 'نشط' : 'متوقف'}
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-white">النشر (Publish):</span>
-                    <button
-                      type="button"
-                      onClick={() => setEditIsPublished(!editIsPublished)}
-                      className={`px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                        editIsPublished ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30' : 'bg-slate-800 text-slate-400 border border-slate-700'
-                      }`}
-                    >
-                      {editIsPublished ? '🌐 منشور' : '🔒 مسودة'}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
-                  <button
-                    type="button"
-                    onClick={() => setEditingClass(null)}
-                    className="px-4 py-2.5 text-xs text-slate-400 hover:text-white font-bold cursor-pointer"
-                  >
-                    إلغاء
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/20 cursor-pointer disabled:opacity-50"
-                  >
-                    {saving ? 'جاري الحفظ...' : 'حفظ التعديلات 💾'}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      {/* EDIT CLASSCOURSE MODAL (MODULAR) */}
+      <EditClassModal
+        isOpen={Boolean(editingClass)}
+        classCourse={editingClass}
+        onClose={() => setEditingClass(null)}
+        onSave={async (updated) => {
+          if (!editingClass) return;
+          try {
+            await teacherService.updateClassCourse(editingClass.id, updated, teacherId);
+            showToast('تم تحديث بيانات الفصل بنجاح! 💾', 'success');
+            loadData();
+          } catch (err: any) {
+            showToast(err.message || 'حدث خطأ أثناء تحديث الفصل.', 'error');
+            throw err;
+          }
+        }}
+      />
 
       {/* STUDENT & BATCH MANAGEMENT MODAL */}
       <AnimatePresence>
@@ -3163,120 +3027,32 @@ ${link}
         students={enrolledStudents}
       />
 
-      {/* MOVE / COPY STUDENT TO ANOTHER CLASS MODAL */}
-      <AnimatePresence>
-        {isMoveModalOpen && (
-          <div 
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto cursor-pointer"
-            dir="rtl"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) {
-                setIsMoveModalOpen(false);
-                setMovingStudent(null);
-              }
-            }}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-md p-6 shadow-2xl space-y-4 cursor-default text-right"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <div className="flex items-center gap-2">
-                  <div className="w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
-                    <ArrowRightLeft className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-white text-sm">
-                      {movingStudent ? `نقل / نسخ الطالب: ${movingStudent.student_name}` : `نقل / نسخ (${selectedStudentIds.length}) طلاب محدّدين`}
-                    </h3>
-                    <p className="text-[11px] text-slate-400 font-medium">اختر الفصل المستهدف ونوع العملية</p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => {
-                    setIsMoveModalOpen(false);
-                    setMovingStudent(null);
-                  }}
-                  className="text-slate-400 hover:text-white p-1"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Action Mode Toggle: Move vs Copy */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-300 block">نوع العملية:</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setMoveCopyMode('move')}
-                    className={`p-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer text-center ${
-                      moveCopyMode === 'move'
-                        ? 'bg-blue-600/30 border-blue-500 text-blue-200 shadow-sm'
-                        : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    نقل نهائي (حذف من هذا الفصل)
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setMoveCopyMode('copy')}
-                    className={`p-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer text-center ${
-                      moveCopyMode === 'copy'
-                        ? 'bg-emerald-600/30 border-emerald-500 text-emerald-200 shadow-sm'
-                        : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    نسخ (إبقاء الطالب في كلا الفصلين)
-                  </button>
-                </div>
-              </div>
-
-              {/* Target Class Dropdown */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-300 block">الفصل الدراسي المستهدف *</label>
-                <select
-                  value={targetClassId}
-                  onChange={(e) => setTargetClassId(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none focus:border-blue-500 min-h-[42px]"
-                >
-                  <option value="">-- اختر فصلاً من فصولك --</option>
-                  {classes.filter(c => c.id !== managingClass?.id).map(c => (
-                    <option key={c.id} value={c.id}>
-                      {c.title} • {c.subject} (الصف {c.grade})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMoveModalOpen(false);
-                    setMovingStudent(null);
-                  }}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold"
-                >
-                  إلغاء
-                </button>
-                <button
-                  type="button"
-                  onClick={handleExecuteMoveStudent}
-                  disabled={!targetClassId || isExecutingMove}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5"
-                >
-                  {isExecutingMove ? 'جاري التنفيذ...' : moveCopyMode === 'copy' ? 'تأكيد النسخ' : 'تأكيد النقل'}
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      {/* MOVE / COPY STUDENT TO ANOTHER CLASS MODAL (MODULAR) */}
+      <MoveCopyStudentModal
+        isOpen={isMoveModalOpen}
+        managingClass={managingClass}
+        movingStudent={movingStudent}
+        selectedStudentIds={selectedStudentIds}
+        enrolledStudents={enrolledStudents}
+        classes={classes}
+        onClose={() => {
+          setIsMoveModalOpen(false);
+          setMovingStudent(null);
+        }}
+        onSuccess={(count, mode, targetTitle) => {
+          showToast(
+            mode === 'copy'
+              ? `تم نسخ ${count} طالب بنجاح إلى "${targetTitle}"!`
+              : `تم نقل ${count} طالب بنجاح إلى "${targetTitle}"!`,
+            'success'
+          );
+          setSelectedStudentIds([]);
+          if (managingClass) {
+            handleOpenStudentsModal(managingClass);
+          }
+          loadData();
+        }}
+      />
 
       {/* WHATSAPP BROADCAST MODAL */}
       <AnimatePresence>

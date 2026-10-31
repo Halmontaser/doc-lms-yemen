@@ -1120,7 +1120,7 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
 
         // 2. Prepare bulk user_stats rows
         const statsRows = targetUserIds.map((uid: string) => {
-          const current = statsMap.get(uid);
+          const current = statsMap.get(uid) as any;
           return {
             user_id: uid,
             gems: (current?.gems || 0) + amount,
@@ -1157,6 +1157,44 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
         }));
 
         await admin.from('point_transfers').insert(transferRows);
+
+        // 6. Notify linked parent(s) about the student's excellence award
+        try {
+          const { data: parentLinks } = await admin
+            .from('parent_student')
+            .select('parent_id, student_id')
+            .in('student_id', targetUserIds);
+
+          if (parentLinks && parentLinks.length > 0) {
+            const studentIds = Array.from(new Set(parentLinks.map((l: any) => l.student_id)));
+            const { data: profiles } = await admin
+              .from('profiles')
+              .select('id, full_name')
+              .in('id', studentIds);
+
+            const nameMap = new Map<string, string>();
+            if (profiles) {
+              profiles.forEach((p: any) => nameMap.set(p.id, p.full_name || 'ابنكم'));
+            }
+
+            const parentNotifs = parentLinks.map((l: any) => {
+              const studentName = nameMap.get(l.student_id) || 'ابنكم';
+              return {
+                user_id: l.parent_id,
+                title: `🌟 مكافأة تميز وتفوق لابنكم ${studentName}!`,
+                message: `منحت إدارة المدرسة الطالب ${studentName} (${amount} نقطة تميز وجواهر 💎) تقديراً لاجتهاده: ${note}`,
+                type: 'points',
+                category: 'gamification',
+                tenant_id: tenantId,
+                link: '/parent',
+                data: { studentId: l.student_id, amount, reason: note }
+              };
+            });
+            await admin.from('notifications').insert(parentNotifs);
+          }
+        } catch (parentAwardErr) {
+          console.warn('[Parent Points Award Notification Warning]:', parentAwardErr);
+        }
       }
 
       return res.json({
@@ -1258,6 +1296,108 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
       }
 
       return res.json({ success: true, transfers });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  // In-memory fallback for quota requests
+  const inMemoryQuotaRequests: Record<string, any[]> = {};
+
+  // ── 16. School Quota Expansion Request Workflow ────────────────────────────
+  router.post('/api/school-admin/quota/request', authenticateUser, async (req: any, res: any) => {
+    const { tenantId, requestedSeats, reason } = req.body;
+    if (!tenantId) return res.status(400).json({ error: 'tenantId is required' });
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
+
+    const seats = parseInt(requestedSeats, 10);
+    if (isNaN(seats) || seats <= 0 || seats > 2000) {
+      return res.status(400).json({ error: 'Requested seats must be between 1 and 2000' });
+    }
+
+    const newRequest = {
+      id: `quota_req_${Date.now()}`,
+      tenant_id: tenantId,
+      requested_seats: seats,
+      reason: reason || 'طلب ترقية السعة لتسجيل طلاب جدد في الفصل الدراسي',
+      status: 'pending',
+      requested_by: req.user.id,
+      created_at: new Date().toISOString()
+    };
+
+    try {
+      const admin = getSupabaseAdmin();
+      if (admin) {
+        const settingKey = 'school_quota_expansion_requests';
+        const { data: settingRow } = await admin
+          .from('platform_settings')
+          .select('value')
+          .eq('key', settingKey)
+          .maybeSingle();
+
+        const currentRequests = Array.isArray(settingRow?.value) ? settingRow.value : [];
+        const updated = [newRequest, ...currentRequests.slice(0, 99)];
+
+        await admin.from('platform_settings').upsert({
+          key: settingKey,
+          value: updated,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'key' });
+
+        // Dispatch alert notification to super admins
+        const { data: superAdmins } = await admin
+          .from('memberships')
+          .select('user_id')
+          .eq('role', 'super_admin');
+
+        if (superAdmins && superAdmins.length > 0) {
+          const notifs = superAdmins.map((sa: any) => ({
+            user_id: sa.user_id,
+            title: `🏫 طلب ترقية كوتة مقاعد: ${tenantId}`,
+            message: `قدمت إدارة مدرسة ${tenantId} طلباً لزيادة سعة المقاعد بمقدار +${seats} مقعد إضافي: ${newRequest.reason}`,
+            type: 'warning',
+            category: 'school',
+            link: '/super-admin?tab=schools',
+            data: { tenantId, requestId: newRequest.id, requestedSeats: seats }
+          }));
+          await admin.from('notifications').insert(notifs);
+        }
+      }
+
+      if (!inMemoryQuotaRequests[tenantId]) inMemoryQuotaRequests[tenantId] = [];
+      inMemoryQuotaRequests[tenantId].unshift(newRequest);
+
+      return res.json({ success: true, request: newRequest });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  router.get('/api/school-admin/quota/requests', authenticateUser, async (req: any, res: any) => {
+    const { tenantId } = req.query;
+    if (!tenantId) return res.status(400).json({ error: 'tenantId is required' });
+    if (!(await verifyTenantAdmin(req, tenantId))) {
+      return res.status(403).json({ error: 'Unauthorized: School Admin access required for this school' });
+    }
+
+    try {
+      const admin = getSupabaseAdmin();
+      if (admin) {
+        const { data: settingRow } = await admin
+          .from('platform_settings')
+          .select('value')
+          .eq('key', 'school_quota_expansion_requests')
+          .maybeSingle();
+
+        if (Array.isArray(settingRow?.value)) {
+          const tenantRequests = settingRow.value.filter((r: any) => r.tenant_id === tenantId);
+          return res.json({ success: true, requests: tenantRequests });
+        }
+      }
+
+      return res.json({ success: true, requests: inMemoryQuotaRequests[tenantId] || [] });
     } catch (err: any) {
       return res.status(500).json({ error: err.message });
     }

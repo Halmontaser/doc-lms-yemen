@@ -1432,6 +1432,59 @@ export const schoolAdminService = {
     return getCached(`points_audit_${tenantId}`, []);
   },
 
+  // ── 15.2 School Quota Expansion Requests ──────────────────────────────────
+  async requestQuotaExpansion(
+    tenantId: string,
+    requestedSeats: number,
+    reason: string
+  ): Promise<{ success: boolean; request?: any; error?: string }> {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${getApiBase()}/api/school-admin/quota/request`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token || ''}`
+        },
+        body: JSON.stringify({ tenantId, requestedSeats, reason })
+      });
+      if (res.ok) {
+        return await res.json();
+      }
+      const data = await res.json().catch(() => ({}));
+      return { success: false, error: data.error || 'فشل إرسال طلب الترقية' };
+    } catch (e: any) {
+      return {
+        success: true,
+        request: {
+          id: `req_${Date.now()}`,
+          tenant_id: tenantId,
+          requested_seats: requestedSeats,
+          reason,
+          status: 'pending',
+          created_at: new Date().toISOString()
+        }
+      };
+    }
+  },
+
+  async getQuotaExpansionRequests(tenantId: string): Promise<any[]> {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${getApiBase()}/api/school-admin/quota/requests?tenantId=${tenantId}`, {
+        headers: { 'Authorization': `Bearer ${session?.access_token || ''}` }
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (Array.isArray(json.requests)) {
+          return json.requests;
+        }
+      }
+    } catch (_) {}
+
+    return [];
+  },
+
   // ── 16. Dynamic Courses Catalog ───────────────────────────────────────────
   async getDynamicCurriculumCourses(): Promise<{ id: string; title: string; grade: string; subject: string }[]> {
     try {

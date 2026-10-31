@@ -107,6 +107,107 @@ const inMemorySchools: any[] = [
   }
 ];
 
+const inMemoryUsers: any[] = [
+  {
+    id: 'usr_p_01',
+    full_name: 'عصام عبد الله الماوري',
+    phone: '771234567',
+    email: 'parent_967771234567@lms-yemen.com',
+    role: 'parent',
+    school_name: 'مدارس الرواد الحديثة النموذجية',
+    school_slug: 'al-rowad',
+    children_count: 2,
+    created_at: '2026-02-10T12:00:00Z',
+    status: 'active',
+    gems: 450,
+    total_xp: 900,
+    subscription_plan: 'annual_pro',
+    subscription_status: 'active',
+    subscription_expires_at: '2027-02-10T12:00:00Z'
+  },
+  {
+    id: 'usr_s_01',
+    full_name: 'أحمد عصام الماوري',
+    email: 'std_ahmed_alrowad@nexus-internal.com',
+    role: 'student',
+    grade: '10',
+    school_name: 'مدارس الرواد الحديثة النموذجية',
+    school_slug: 'al-rowad',
+    created_at: '2026-02-10T12:05:00Z',
+    status: 'active',
+    gems: 320,
+    total_xp: 1450,
+    subscription_plan: 'term_pass',
+    subscription_status: 'active',
+    subscription_expires_at: '2026-12-10T12:05:00Z'
+  },
+  {
+    id: 'usr_t_01',
+    full_name: 'أ. طه الحكيمي',
+    phone: '772345678',
+    email: 'taha.hakimi@edu.ye',
+    role: 'teacher',
+    school_name: 'مدارس الرواد الحديثة النموذجية',
+    school_slug: 'al-rowad',
+    created_at: '2026-01-20T08:00:00Z',
+    status: 'active',
+    gems: 850,
+    total_xp: 4200,
+    subscription_plan: 'school_license',
+    subscription_status: 'active',
+    subscription_expires_at: '2027-01-20T08:00:00Z'
+  },
+  {
+    id: 'usr_adm_01',
+    full_name: 'د. خالد عبد الله المنصوري',
+    phone: '771234567',
+    email: 'admin@alrowad.edu.ye',
+    role: 'school_admin',
+    school_name: 'مدارس الرواد الحديثة النموذجية',
+    school_slug: 'al-rowad',
+    created_at: '2026-01-15T09:00:00Z',
+    status: 'active',
+    gems: 2000,
+    total_xp: 8500,
+    subscription_plan: 'school_license',
+    subscription_status: 'active',
+    subscription_expires_at: '2027-01-15T09:00:00Z'
+  },
+  {
+    id: 'usr_p_02',
+    full_name: 'محمد علي الأسدي',
+    phone: '779876543',
+    email: 'parent_967779876543@lms-yemen.com',
+    role: 'parent',
+    school_name: 'مدارس الأمل الأهلية الحديثة',
+    school_slug: 'alamal-modern',
+    children_count: 1,
+    created_at: '2026-03-01T15:30:00Z',
+    status: 'active',
+    gems: 100,
+    total_xp: 200,
+    subscription_plan: 'free',
+    subscription_status: 'active',
+    subscription_expires_at: null
+  },
+  {
+    id: 'usr_s_02',
+    full_name: 'بلال محمد الأسدي',
+    email: 'std_bilal_alamal@nexus-internal.com',
+    role: 'student',
+    grade: '11',
+    school_name: 'مدارس الأمل الأهلية الحديثة',
+    school_slug: 'alamal-modern',
+    created_at: '2026-03-01T15:35:00Z',
+    status: 'active',
+    gems: 85,
+    total_xp: 620,
+    subscription_plan: 'free',
+    subscription_status: 'active',
+    subscription_expires_at: null
+  }
+];
+
 const inMemoryBroadcasts: any[] = [
   {
     id: 'nb_01',
@@ -234,80 +335,11 @@ export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any,
     }
   });
 
-  // ── 3. National User Directory & Roles ─────────────────────────────────────
+  // ── 3. National User Directory, Subscription & Points Control ─────────────
   router.get('/api/super-admin/users', auth, requireSuperAdmin, async (req: any, res: any) => {
     try {
       const { q, role } = req.query;
-      let users = [
-        {
-          id: 'usr_p_01',
-          full_name: 'عصام عبد الله الماوري',
-          phone: '771234567',
-          email: 'parent_967771234567@lms-yemen.com',
-          role: 'parent',
-          school_name: 'مدارس الرواد الحديثة النموذجية',
-          school_slug: 'al-rowad',
-          children_count: 2,
-          created_at: '2026-02-10T12:00:00Z',
-          status: 'active'
-        },
-        {
-          id: 'usr_s_01',
-          full_name: 'أحمد عصام الماوري',
-          email: 'std_ahmed_alrowad@nexus-internal.com',
-          role: 'student',
-          grade: '10',
-          school_name: 'مدارس الرواد الحديثة النموذجية',
-          school_slug: 'al-rowad',
-          created_at: '2026-02-10T12:05:00Z',
-          status: 'active'
-        },
-        {
-          id: 'usr_t_01',
-          full_name: 'أ. طه الحكيمي',
-          phone: '772345678',
-          email: 'taha.hakimi@edu.ye',
-          role: 'teacher',
-          school_name: 'مدارس الرواد الحديثة النموذجية',
-          school_slug: 'al-rowad',
-          created_at: '2026-01-20T08:00:00Z',
-          status: 'active'
-        },
-        {
-          id: 'usr_adm_01',
-          full_name: 'د. خالد عبد الله المنصوري',
-          phone: '771234567',
-          email: 'admin@alrowad.edu.ye',
-          role: 'school_admin',
-          school_name: 'مدارس الرواد الحديثة النموذجية',
-          school_slug: 'al-rowad',
-          created_at: '2026-01-15T09:00:00Z',
-          status: 'active'
-        },
-        {
-          id: 'usr_p_02',
-          full_name: 'محمد علي الأسدي',
-          phone: '779876543',
-          email: 'parent_967779876543@lms-yemen.com',
-          role: 'parent',
-          school_name: 'مدارس الأمل الأهلية الحديثة',
-          school_slug: 'alamal-modern',
-          children_count: 1,
-          created_at: '2026-03-01T15:30:00Z',
-          status: 'active'
-        },
-        {
-          id: 'usr_s_02',
-          full_name: 'بلال محمد الأسدي',
-          email: 'std_bilal_alamal@nexus-internal.com',
-          role: 'student',
-          grade: '11',
-          school_name: 'مدارس الأمل الأهلية الحديثة',
-          school_slug: 'alamal-modern',
-          created_at: '2026-03-01T15:35:00Z',
-          status: 'active'
-        }
-      ];
+      let users = [...inMemoryUsers];
 
       if (role && role !== 'all') {
         users = users.filter(u => u.role === role);
@@ -315,9 +347,10 @@ export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any,
       if (q && String(q).trim()) {
         const query = String(q).toLowerCase().trim();
         users = users.filter(u => 
-          u.full_name.toLowerCase().includes(query) ||
+          u.full_name?.toLowerCase().includes(query) ||
           (u.email && u.email.toLowerCase().includes(query)) ||
-          (u.phone && u.phone.includes(query))
+          (u.phone && u.phone.includes(query)) ||
+          u.id?.toLowerCase().includes(query)
         );
       }
 
@@ -334,12 +367,323 @@ export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any,
         return res.status(400).json({ error: 'userId and newRole are required' });
       }
 
+      const user = inMemoryUsers.find(u => u.id === userId);
+      if (user) {
+        user.role = newRole;
+      }
+
       const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
       if (admin) {
         await admin.from('profiles').update({ role: newRole }).eq('id', userId);
       }
 
       return res.json({ success: true, userId, newRole });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ── 3.1 Control User Subscription ──────────────────────────────────────────
+  router.post('/api/super-admin/users/subscription', auth, requireSuperAdmin, async (req: any, res: any) => {
+    try {
+      const { userId, planId, durationDays, action } = req.body;
+      if (!userId) return res.status(400).json({ error: 'userId is required' });
+
+      const days = parseInt(durationDays, 10) || 120;
+      const expiresAt = action === 'cancel' ? null : new Date(Date.now() + days * 86400000).toISOString();
+      const status = action === 'cancel' ? 'cancelled' : 'active';
+      const effectivePlan = action === 'cancel' ? 'free' : (planId || 'term_pass');
+
+      // Update in-memory
+      const user = inMemoryUsers.find(u => u.id === userId);
+      if (user) {
+        user.subscription_plan = effectivePlan;
+        user.subscription_status = status;
+        user.subscription_expires_at = expiresAt;
+      }
+
+      const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
+      if (admin) {
+        await admin.from('subscriptions').upsert({
+          user_id: userId,
+          plan_id: effectivePlan,
+          status,
+          renewal_date: expiresAt,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id' });
+
+        // Dispatch notification
+        const planLabels: Record<string, string> = {
+          term_pass: 'اشتراك الفصل الدراسي (ترم كامل)',
+          annual_pro: 'الاشتراك السنوي الذهبي VIP',
+          school_license: 'ترخيص المدرسة المعتمدة',
+          free: 'الخطة الأساسية'
+        };
+        const title = action === 'cancel' ? 'إشعار إلغاء الاشتراك' : '🎉 تفعيل اشتراك معتمد من المشرف العام!';
+        const message = action === 'cancel'
+          ? 'تم إلغاء أو انتهاء باقة اشتراكك من قبل الإدارة العامة للمنصة.'
+          : `تم بنجاح تفعيل باقة "${planLabels[effectivePlan] || effectivePlan}" لحسابك حتى تاريخ ${expiresAt?.slice(0, 10)}.`;
+
+        await admin.from('notifications').insert({
+          user_id: userId,
+          title,
+          message,
+          type: 'subscription',
+          category: 'academic',
+          link: '/subscriptions',
+          data: { planId: effectivePlan, expiresAt, status }
+        });
+      }
+
+      return res.json({ success: true, userId, planId: effectivePlan, status, expiresAt });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ── 3.2 Adjust User Points (Gems) ─────────────────────────────────────────
+  router.post('/api/super-admin/users/points', auth, requireSuperAdmin, async (req: any, res: any) => {
+    try {
+      const { userId, amount, reason } = req.body;
+      if (!userId || amount === undefined) {
+        return res.status(400).json({ error: 'userId and amount are required' });
+      }
+
+      const pts = parseInt(amount, 10) || 0;
+      const note = reason || 'مكافأة إدارية معتمدة من المشرف العام';
+
+      // Update in-memory
+      const user = inMemoryUsers.find(u => u.id === userId);
+      if (user) {
+        user.gems = Math.max(0, (user.gems || 0) + pts);
+        user.total_xp = Math.max(0, (user.total_xp || 0) + Math.max(0, pts * 2));
+      }
+
+      const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
+      if (admin) {
+        const { data: currentStats } = await admin
+          .from('user_stats')
+          .select('gems, total_xp')
+          .eq('user_id', userId)
+          .maybeSingle();
+
+        const newGems = Math.max(0, (currentStats?.gems || 0) + pts);
+        const newXp = Math.max(0, (currentStats?.total_xp || 0) + Math.max(0, pts * 2));
+
+        await admin.from('user_stats').upsert({
+          user_id: userId,
+          gems: newGems,
+          total_xp: newXp,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id' });
+
+        await admin.from('notifications').insert({
+          user_id: userId,
+          title: pts >= 0 ? '🎁 تم منحك نقاط إنجاز جديدة!' : 'إشعار تعديل رصيد النقاط',
+          message: pts >= 0
+            ? `منحك المشرف العام +${pts} نقطة إنجاز (💎) تقديراً لاجتهادك: ${note}`
+            : `تم تعديل رصيدك بمقدار ${pts} نقطة: ${note}`,
+          type: 'points',
+          category: 'gamification',
+          link: '/rewards',
+          data: { amount: pts, reason: note }
+        });
+      }
+
+      return res.json({ success: true, userId, newGems: user?.gems, pointsAdded: pts });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ── 3.3 Batch Grant Points ────────────────────────────────────────────────
+  router.post('/api/super-admin/users/points/batch', auth, requireSuperAdmin, async (req: any, res: any) => {
+    try {
+      const { target, schoolSlug, amount, note } = req.body;
+      const pts = parseInt(amount, 10) || 50;
+      const reasonNote = note || 'مكافأة تكريمية وطنية عامة';
+
+      inMemoryUsers.forEach(u => {
+        let match = false;
+        if (target === 'all') match = true;
+        else if (target === 'students' && u.role === 'student') match = true;
+        else if (target === 'teachers' && u.role === 'teacher') match = true;
+        else if (schoolSlug && u.school_slug === schoolSlug) match = true;
+
+        if (match) {
+          u.gems = (u.gems || 0) + pts;
+          u.total_xp = (u.total_xp || 0) + pts * 2;
+        }
+      });
+
+      const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
+      let countAffected = 0;
+      if (admin) {
+        let query = admin.from('profiles').select('id');
+        if (target === 'students') query = query.eq('role', 'student');
+        else if (target === 'teachers') query = query.eq('role', 'teacher');
+        
+        const { data: users } = await query.limit(2000);
+        if (users && users.length > 0) {
+          countAffected = users.length;
+          const notifs = users.map((u: any) => ({
+            user_id: u.id,
+            title: '🎉 مكافأة نقاط وطنية من وزارة التربية والتعليم!',
+            message: `حصلت على +${pts} نقطة إنجاز في محفظتك: ${reasonNote}`,
+            type: 'points',
+            category: 'gamification',
+            link: '/rewards',
+            data: { amount: pts, note: reasonNote }
+          }));
+
+          const chunkSize = 250;
+          for (let i = 0; i < notifs.length; i += chunkSize) {
+            await admin.from('notifications').insert(notifs.slice(i, i + chunkSize));
+          }
+        }
+      }
+
+      return res.json({ success: true, count: countAffected || inMemoryUsers.length, amount: pts });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ── 3.4 Direct Targeted Notification ─────────────────────────────────────
+  router.post('/api/super-admin/notifications/direct', auth, requireSuperAdmin, async (req: any, res: any) => {
+    try {
+      const { userId, title, message, type, link } = req.body;
+      if (!userId || !title || !message) {
+        return res.status(400).json({ error: 'userId, title, and message are required' });
+      }
+
+      const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
+      if (admin) {
+        await admin.from('notifications').insert({
+          user_id: userId,
+          title,
+          message,
+          type: type || 'system',
+          category: 'system',
+          link: link || '/announcements',
+          data: { from: 'super_admin' }
+        });
+
+        try {
+          const channel = admin.channel('app-notifications-broadcast');
+          await channel.send({
+            type: 'broadcast',
+            event: 'notification_created',
+            payload: { user_id: userId, title, message, type: type || 'system', link }
+          });
+        } catch (_) {}
+      }
+
+      return res.json({ success: true, userId, title });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ── 3.5 Vouchers Listing & Point Vouchers Generator ───────────────────────
+  router.get('/api/super-admin/vouchers', auth, requireSuperAdmin, async (req: any, res: any) => {
+    try {
+      const { type, q } = req.query;
+      const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
+      let vouchersList: any[] = [];
+
+      if (admin) {
+        if (!type || type === 'all' || type === 'subscription') {
+          const { data: subs } = await admin
+            .from('subscription_vouchers')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(100);
+          if (subs) {
+            vouchersList.push(...subs.map((s: any) => ({ ...s, voucher_type: 'subscription' })));
+          }
+        }
+
+        if (!type || type === 'all' || type === 'points') {
+          const { data: pts } = await admin
+            .from('point_vouchers')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(100);
+          if (pts) {
+            vouchersList.push(...pts.map((p: any) => ({ ...p, voucher_type: 'points', plan_id: `${p.amount} 💎` })));
+          }
+        }
+      }
+
+      if (vouchersList.length === 0) {
+        vouchersList = [
+          { id: 'v_01', code: 'LMS-SCH-A1B2-C3D4', voucher_type: 'subscription', plan_id: 'term_pass', duration_days: 120, is_redeemed: false, created_at: '2026-10-31T08:00:00Z' },
+          { id: 'v_02', code: 'LMS-VIP-E5F6-G7H8', voucher_type: 'subscription', plan_id: 'annual_pro', duration_days: 365, is_redeemed: true, redeemed_at: '2026-10-31T09:30:00Z', created_at: '2026-10-30T10:00:00Z' },
+          { id: 'v_03', code: 'PTS-YEM-100-XYZ1', voucher_type: 'points', amount: 100, plan_id: '100 💎', is_redeemed: false, created_at: '2026-10-31T11:00:00Z' },
+          { id: 'v_04', code: 'PTS-YEM-500-KLM9', voucher_type: 'points', amount: 500, plan_id: '500 💎', is_redeemed: true, redeemed_at: '2026-10-31T12:00:00Z', created_at: '2026-10-31T10:00:00Z' }
+        ];
+      }
+
+      if (q && String(q).trim()) {
+        const query = String(q).toUpperCase().trim();
+        vouchersList = vouchersList.filter(v => v.code?.includes(query));
+      }
+
+      return res.json({ success: true, vouchers: vouchersList });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  router.post('/api/super-admin/vouchers/generate-points', auth, requireSuperAdmin, async (req: any, res: any) => {
+    try {
+      const { amount, count, codePrefix } = req.body;
+      const ptsAmount = parseInt(amount, 10) || 100;
+      const totalCount = Math.min(Math.max(parseInt(count, 10) || 10, 1), 500);
+      const prefix = (codePrefix || 'PTS-YEM').trim().toUpperCase();
+
+      const voucherRows: any[] = [];
+      const generatedCodes: string[] = [];
+
+      for (let i = 0; i < totalCount; i++) {
+        const rand = crypto.randomBytes(3).toString('hex').toUpperCase();
+        const rand2 = crypto.randomBytes(3).toString('hex').toUpperCase();
+        const code = `${prefix}-${ptsAmount}-${rand}-${rand2}`;
+        generatedCodes.push(code);
+
+        voucherRows.push({
+          code,
+          amount: ptsAmount,
+          is_redeemed: false,
+          created_at: new Date().toISOString()
+        });
+      }
+
+      const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
+      if (admin) {
+        await admin.from('point_vouchers').insert(voucherRows);
+      }
+
+      return res.json({
+        success: true,
+        count: totalCount,
+        amount: ptsAmount,
+        codes: generatedCodes
+      });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  router.delete('/api/super-admin/broadcasts/:id', auth, requireSuperAdmin, async (req: any, res: any) => {
+    try {
+      const { id } = req.params;
+      const idx = inMemoryBroadcasts.findIndex(b => b.id === id);
+      if (idx !== -1) {
+        inMemoryBroadcasts.splice(idx, 1);
+      }
+      return res.json({ success: true, id });
     } catch (err: any) {
       return res.status(500).json({ error: err.message });
     }
@@ -453,8 +797,24 @@ export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any,
       const endDate = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
 
       const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
+      let resolvedTenantId = tenantId;
+
+      if (admin) {
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tenantId);
+        if (!isUuid) {
+          const { data: tData } = await admin
+            .from('tenants')
+            .select('id')
+            .eq('slug', tenantId)
+            .maybeSingle();
+          if (tData?.id) {
+            resolvedTenantId = tData.id;
+          }
+        }
+      }
+
       let subscriptionRecord: any = {
-        tenant_id: tenantId,
+        tenant_id: resolvedTenantId,
         plan_id: planId,
         max_seats: seats,
         active_seats: 0,
@@ -469,24 +829,44 @@ export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any,
         const { count } = await admin
           .from('memberships')
           .select('id', { count: 'exact', head: true })
-          .eq('tenant_id', tenantId)
+          .eq('tenant_id', resolvedTenantId)
           .eq('role', 'student');
 
         subscriptionRecord.active_seats = count || 0;
 
-        const { data, error } = await admin
+        // Check if an existing subscription row exists to safely update without relying on onConflict constraints
+        const { data: existingSub } = await admin
           .from('tenant_subscriptions')
-          .upsert(subscriptionRecord, { onConflict: 'tenant_id' })
-          .select()
-          .single();
+          .select('id')
+          .eq('tenant_id', resolvedTenantId)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
 
-        if (!error && data) subscriptionRecord = data;
+        if (existingSub?.id) {
+          const { data, error } = await admin
+            .from('tenant_subscriptions')
+            .update(subscriptionRecord)
+            .eq('id', existingSub.id)
+            .select()
+            .single();
+
+          if (!error && data) subscriptionRecord = data;
+        } else {
+          const { data, error } = await admin
+            .from('tenant_subscriptions')
+            .insert(subscriptionRecord)
+            .select()
+            .single();
+
+          if (!error && data) subscriptionRecord = data;
+        }
 
         // Dispatch confirmation notification to school admin
         const { data: admins } = await admin
           .from('memberships')
           .select('user_id')
-          .eq('tenant_id', tenantId)
+          .in('tenant_id', [resolvedTenantId, tenantId])
           .eq('role', 'school_admin');
 
         if (admins && admins.length > 0) {
@@ -497,7 +877,7 @@ export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any,
             type: 'success',
             category: 'system',
             link: '/school-admin?tab=subscription',
-            tenant_id: tenantId,
+            tenant_id: resolvedTenantId,
             data: { planId, maxSeats: seats, endDate }
           }));
           await admin.from('notifications').insert(notifRows);
@@ -505,6 +885,139 @@ export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any,
       }
 
       return res.json({ success: true, subscription: subscriptionRecord });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ── 5.1.1 Approve School Quota Expansion Request ───────────────────────────
+  router.post('/api/super-admin/schools/quota/approve', auth, requireSuperAdmin, async (req: any, res: any) => {
+    try {
+      const { tenantId, requestId, additionalSeats } = req.body;
+      if (!tenantId) return res.status(400).json({ error: 'tenantId is required' });
+      const seatsToAdd = parseInt(additionalSeats, 10);
+      if (isNaN(seatsToAdd) || seatsToAdd <= 0 || seatsToAdd > 5000) {
+        return res.status(400).json({ error: 'additionalSeats must be a positive number up to 5000' });
+      }
+
+      const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
+      let newMaxSeats = 500;
+      let resolvedTenantId = tenantId;
+
+      if (admin) {
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tenantId);
+        if (!isUuid) {
+          const { data: tData } = await admin
+            .from('tenants')
+            .select('id')
+            .eq('slug', tenantId)
+            .maybeSingle();
+          if (tData?.id) {
+            resolvedTenantId = tData.id;
+          }
+        }
+
+        // 1. Fetch current subscription
+        const { data: currentSub } = await admin
+          .from('tenant_subscriptions')
+          .select('id, max_seats, active_seats, plan_id, end_date')
+          .eq('tenant_id', resolvedTenantId)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (currentSub?.id) {
+          newMaxSeats = (currentSub.max_seats || 500) + seatsToAdd;
+          await admin
+            .from('tenant_subscriptions')
+            .update({
+              max_seats: newMaxSeats,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', currentSub.id);
+        } else {
+          newMaxSeats = 500 + seatsToAdd;
+          await admin
+            .from('tenant_subscriptions')
+            .insert({
+              tenant_id: resolvedTenantId,
+              plan_id: 'school_license',
+              max_seats: newMaxSeats,
+              active_seats: 0,
+              start_date: new Date().toISOString(),
+              end_date: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+              status: 'active',
+              updated_at: new Date().toISOString()
+            });
+        }
+
+        // 2. Mark specific request as approved in platform_settings
+        const settingKey = 'school_quota_expansion_requests';
+        const { data: settingRow } = await admin
+          .from('platform_settings')
+          .select('value')
+          .eq('key', settingKey)
+          .maybeSingle();
+
+        if (Array.isArray(settingRow?.value)) {
+          const updatedRequests = settingRow.value.map((r: any) => {
+            const match = requestId ? r.id === requestId : (r.tenant_id === tenantId && r.status === 'pending');
+            if (match) {
+              return { ...r, status: 'approved', approved_at: new Date().toISOString() };
+            }
+            return r;
+          });
+          await admin.from('platform_settings').upsert({
+            key: settingKey,
+            value: updatedRequests,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'key' });
+        }
+
+        // 3. Notify school admins about the quota upgrade
+        const { data: admins } = await admin
+          .from('memberships')
+          .select('user_id')
+          .in('tenant_id', [resolvedTenantId, tenantId])
+          .eq('role', 'school_admin');
+
+        if (admins && admins.length > 0) {
+          const notifs = admins.map((a: any) => ({
+            user_id: a.user_id,
+            title: '🎉 تمت الموافقة على ترقية سعة مقاعد المدرسة!',
+            message: `اعتمدت وزارة التربية زيادة كوتة مدرستكم بمقدار +${seatsToAdd} مقعداً، لتصل السعة الإجمالية إلى ${newMaxSeats} مقعداً مرخصاً.`,
+            type: 'success',
+            category: 'system',
+            link: '/school-admin?tab=subscription',
+            tenant_id: resolvedTenantId,
+            data: { additionalSeats: seatsToAdd, totalSeats: newMaxSeats }
+          }));
+          await admin.from('notifications').insert(notifs);
+        }
+      }
+
+      return res.json({ success: true, tenantId: resolvedTenantId, newMaxSeats, seatsAdded: seatsToAdd });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  router.get('/api/super-admin/schools/quota/requests', auth, requireSuperAdmin, async (req: any, res: any) => {
+    try {
+      const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
+      let requests: any[] = [];
+      if (admin) {
+        const { data: settingRow } = await admin
+          .from('platform_settings')
+          .select('value')
+          .eq('key', 'school_quota_expansion_requests')
+          .maybeSingle();
+
+        if (Array.isArray(settingRow?.value)) {
+          requests = settingRow.value;
+        }
+      }
+      return res.json({ success: true, requests });
     } catch (err: any) {
       return res.status(500).json({ error: err.message });
     }

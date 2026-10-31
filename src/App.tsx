@@ -40,6 +40,9 @@ const ClassSessionRoom = lazy(() =>
 const JoinClassCoursePage = lazy(() =>
   import('./pages/JoinClassCoursePage').then((m) => ({ default: m.JoinClassCoursePage }))
 );
+const RedeemVoucherPage = lazy(() =>
+  import('./pages/RedeemVoucherPage').then((m) => ({ default: m.RedeemVoucherPage }))
+);
 const PublicSchoolPage = lazy(() =>
   import('./pages/PublicSchoolPage').then((m) => ({ default: m.PublicSchoolPage }))
 );
@@ -177,6 +180,8 @@ function AppContent() {
       <Route path="/session/:token" element={<ClassSessionRoom />} />
       <Route path="/join-class/:code" element={<JoinClassCoursePage />} />
       <Route path="/join-class" element={<JoinClassCoursePage />} />
+      <Route path="/redeem/:code" element={<RedeemVoucherPage />} />
+      <Route path="/redeem" element={<RedeemVoucherPage />} />
       <Route path="/school/:slug" element={<PublicSchoolPage />} />
       <Route path="/s/:slug" element={<PublicSchoolPage />} />
       <Route path="/teachers" element={<TeachersDirectoryPage />} />

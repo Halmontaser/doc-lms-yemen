@@ -254,6 +254,7 @@ export interface ClassCourse {
   subject: string;
   grade: string;
   term: string;
+  section_name?: string;
   start_date: string;
   end_date: string;
   max_students: number;
@@ -545,10 +546,10 @@ function cleanupSharedBookingSubscriptionIfEmpty() {
 function getLocal<T>(key: string, defaultVal: T): T {
   try {
     if (typeof localStorage !== 'undefined') {
-      const raw = localStorage.getItem(STORAGE_PREFIX + key);
+      const raw = localStorage.getItem(STORAGE_PREFIX + key) ?? localStorage.getItem(key);
       return raw ? JSON.parse(raw) : defaultVal;
     }
-    const mem = memoryStore.get(STORAGE_PREFIX + key);
+    const mem = memoryStore.get(STORAGE_PREFIX + key) ?? memoryStore.get(key);
     return mem ? JSON.parse(mem) : defaultVal;
   } catch {
     return defaultVal;
@@ -782,6 +783,20 @@ export function isTeacherMatchingCourse(
   }
 
   return false;
+}
+
+
+const UNAMBIGUOUS_CHARSET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+
+export function generateStudentCode(existingCodes?: Set<string>): string {
+  let code = '';
+  do {
+    code = 'STU-';
+    for (let i = 0; i < 6; i++) {
+      code += UNAMBIGUOUS_CHARSET.charAt(Math.floor(Math.random() * UNAMBIGUOUS_CHARSET.length));
+    }
+  } while (existingCodes && existingCodes.has(code));
+  return code;
 }
 
 export const teacherService = {
@@ -2221,6 +2236,12 @@ export const teacherService = {
    * Update an existing ClassCourse (teacher edits class details, start_date, active, published, etc.)
    */
   async updateClassCourse(classId: string, updates: Partial<ClassCourse>, teacherId: string): Promise<ClassCourse> {
+    if (updates.start_date && updates.end_date) {
+      if (new Date(updates.end_date).getTime() <= new Date(updates.start_date).getTime()) {
+        throw new Error('تاريخ نهاية الفصل يجب أن يكون بعد تاريخ البدء');
+      }
+    }
+
     const payload: any = {
       updated_at: new Date().toISOString()
     };
@@ -2270,6 +2291,63 @@ export const teacherService = {
 
     setLocal(`class_courses_${teacherId}`, updated);
     return updatedClass || (await this.getClassCourses(teacherId)).find(c => c.id === classId)!;
+  },
+
+  /**
+   * Fetch ClassCourse by ID with fallback to local cache
+   */
+  async getClassCourseById(classId: string): Promise<ClassCourse | null> {
+    try {
+      const { data, error } = await supabase
+        .from('class_courses')
+        .select('*')
+        .eq('id', classId)
+        .maybeSingle();
+
+      if (data && !error) {
+        return {
+          id: data.id,
+          teacher_id: data.teacher_id,
+          teacher_name: data.teacher_name,
+          course_slug: data.course_slug,
+          course_title: data.course_title,
+          subject: data.subject,
+          grade: data.grade,
+          term: data.term,
+          section_name: data.section_name,
+          title: data.title,
+          description: data.description,
+          start_date: data.start_date,
+          end_date: data.end_date,
+          max_students: data.max_students,
+          is_public: data.is_public ?? true,
+          is_active: data.is_active ?? true,
+          is_published: data.is_published ?? true,
+          status: data.status || 'active',
+          invite_code: data.invite_code,
+          students_count: data.students_count || 0,
+          created_at: data.created_at
+        };
+      }
+    } catch (e) {
+      console.warn('DB getClassCourseById fallback:', e);
+    }
+
+    const single = getLocal<ClassCourse | null>(`class_course_${classId}`, null);
+    if (single) return single;
+
+    if (typeof localStorage !== 'undefined') {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('class_courses_')) {
+          const list = getLocal<ClassCourse[]>(key, []);
+          const match = list.find(c => c.id === classId);
+          if (match) return match;
+        }
+      }
+    }
+
+    return null;
   },
 
   /**
@@ -2778,8 +2856,7 @@ export const teacherService = {
         if (cleanPhone.startsWith('967')) cleanPhone = cleanPhone.slice(3);
       }
 
-      const randomCode = Math.floor(100000 + Math.random() * 900000);
-      const studentCode = `STU-${randomCode}`;
+      const studentCode = generateStudentCode();
       const tempId = `unreg-${crypto.randomUUID()}`;
 
       const classStudentRow: ClassStudent = {
@@ -3059,7 +3136,8 @@ export const teacherService = {
     );
 
     if (alreadyEnrolled) {
-      return { success: false, message: 'الطالب مسجل بالفعل في الفصل المحدد مسبقاً.' }
+      return { success: false, message: 'الطالب مسجل بالفعل في الفصل المحدد مسبقاً.' };
+    }
 
     const targetClass = await this.getClassCourseById(toClassId);
     if (targetClass?.max_students && enrolledTo.length >= targetClass.max_students) {
@@ -3067,7 +3145,6 @@ export const teacherService = {
         success: false, 
         message: `تعذر النقل: وصل الفصل الهدف "${targetClass.title}" إلى الحد الأقصى من السعة الاستيعابية (${targetClass.max_students} طالب).` 
       };
-    };
     }
 
     const newStudentRow: ClassStudent = {
@@ -3121,6 +3198,118 @@ export const teacherService = {
   },
 
   /**
+   * Bulk move or copy multiple students between ClassCourses in a single roundtrip
+   */
+  async moveStudentsBulk(params: {
+    studentIdsOrCodes: string[];
+    fromClassId: string;
+    toClassId: string;
+    copyOnly?: boolean;
+  }): Promise<{ success: boolean; movedCount: number; message: string }> {
+    const { studentIdsOrCodes, fromClassId, toClassId, copyOnly } = params;
+    if (!studentIdsOrCodes || studentIdsOrCodes.length === 0) {
+      return { success: false, movedCount: 0, message: 'لم يتم تحديد أي طالب للنقل أو النسخ.' };
+    }
+
+    const [enrolledFrom, enrolledTo, targetClass] = await Promise.all([
+      this.getClassCourseEnrolledStudents(fromClassId),
+      this.getClassCourseEnrolledStudents(toClassId),
+      this.getClassCourseById(toClassId)
+    ]);
+
+    const studentsToProcess = enrolledFrom.filter(s => 
+      studentIdsOrCodes.includes(s.id) || 
+      (s.student_id && studentIdsOrCodes.includes(s.student_id)) || 
+      (s.student_code && studentIdsOrCodes.includes(s.student_code))
+    );
+
+    if (studentsToProcess.length === 0) {
+      return { success: false, movedCount: 0, message: 'تعذر العثور على أي من الطلاب المحددين في الفصل الحالي.' };
+    }
+
+    // Filter out students already in target class
+    const notYetEnrolled = studentsToProcess.filter(student => 
+      !enrolledTo.some(s => 
+        (student.student_id && s.student_id === student.student_id) || 
+        (student.student_code && s.student_code === student.student_code)
+      )
+    );
+
+    if (notYetEnrolled.length === 0) {
+      return { success: false, movedCount: 0, message: 'جميع الطلاب المحددين مسجلون بالفعل في الفصل الهدف مسبقاً.' };
+    }
+
+    // Check target capacity
+    if (targetClass?.max_students && (enrolledTo.length + notYetEnrolled.length > targetClass.max_students)) {
+      const remainingSlots = Math.max(0, targetClass.max_students - enrolledTo.length);
+      return {
+        success: false,
+        movedCount: 0,
+        message: `تعذر النقل: المقاعد المتبقية في الفصل الهدف (${remainingSlots}) أقل من عدد الطلاب المطلوب نقلهم (${notYetEnrolled.length}).`
+      };
+    }
+
+    const newRows: ClassStudent[] = notYetEnrolled.map((student, idx) => ({
+      id: `cs-mov-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 6)}`,
+      class_course_id: toClassId,
+      student_id: student.student_id,
+      student_name: student.student_name,
+      student_phone: student.student_phone,
+      student_code: student.student_code || generateStudentCode(),
+      is_registered: student.is_registered ?? false,
+      school_name: student.school_name,
+      batch_id: student.batch_id,
+      batch_name: student.batch_name,
+      enrollment_type: 'roster_select',
+      status: 'enrolled',
+      enrolled_at: new Date().toISOString()
+    }));
+
+    try {
+      await supabase.from('class_students').insert(newRows.map(r => ({
+        id: r.id,
+        class_course_id: r.class_course_id,
+        student_id: r.student_id,
+        student_name: r.student_name,
+        student_phone: r.student_phone,
+        student_code: r.student_code,
+        is_registered: r.is_registered,
+        school_name: r.school_name,
+        batch_id: r.batch_id || null,
+        batch_name: r.batch_name || null,
+        enrollment_type: 'roster_select',
+        status: 'enrolled',
+        enrolled_at: r.enrolled_at
+      })));
+
+      if (!copyOnly) {
+        const sourceRowIds = notYetEnrolled.map(s => s.id);
+        await supabase
+          .from('class_students')
+          .delete()
+          .eq('class_course_id', fromClassId)
+          .in('id', sourceRowIds);
+      }
+    } catch (e) {
+      console.warn('DB moveStudentsBulk fallback:', e);
+    }
+
+    // Atomically update local caches
+    setLocal(`class_students_${toClassId}`, [...enrolledTo, ...newRows]);
+    if (!copyOnly) {
+      const removedIds = new Set(notYetEnrolled.map(s => s.id));
+      setLocal(`class_students_${fromClassId}`, enrolledFrom.filter(s => !removedIds.has(s.id)));
+    }
+
+    const actionText = copyOnly ? 'نسخ' : 'نقل';
+    return {
+      success: true,
+      movedCount: newRows.length,
+      message: `تم ${actionText} ${newRows.length} طالب بنجاح إلى ${targetClass?.title || 'الفصل الهدف'}!`
+    };
+  },
+
+  /**
    * Bulk generate unique student codes (STU-xxxxxx) for any unregistered students without code
    */
   async generateMissingStudentCodes(classCourseId: string): Promise<{ updatedCount: number }> {
@@ -3129,7 +3318,7 @@ export const teacherService = {
 
     const updated = enrolled.map(s => {
       if (!s.student_code) {
-        const newCode = `STU-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+        const newCode = generateStudentCode();
         updatedCount++;
         supabase
           .from('class_students')

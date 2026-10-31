@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Building2, 
   Search, 
@@ -37,6 +37,32 @@ export const SchoolsGovernanceTab: React.FC<SchoolsGovernanceTabProps> = ({ scho
   const [statusFilter, setStatusFilter] = useState('all');
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [quotaRequests, setQuotaRequests] = useState<any[]>([]);
+  const [approvingRequestId, setApprovingRequestId] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadQuotaRequests();
+  }, []);
+
+  const loadQuotaRequests = async () => {
+    try {
+      const reqs = await superAdminService.getQuotaRequests();
+      setQuotaRequests(reqs);
+    } catch (_) {}
+  };
+
+  const handleApproveQuota = async (tenantId: string, reqId: string, additionalSeats: number) => {
+    setApprovingRequestId(reqId);
+    try {
+      const res = await superAdminService.approveQuotaRequest(tenantId, reqId, additionalSeats);
+      if (res.success) {
+        onRefresh();
+        loadQuotaRequests();
+      }
+    } finally {
+      setApprovingRequestId(null);
+    }
+  };
 
   // New School Form State
   const [newSchoolName, setNewSchoolName] = useState('');
@@ -283,6 +309,27 @@ export const SchoolsGovernanceTab: React.FC<SchoolsGovernanceTabProps> = ({ scho
                                 />
                               </div>
                             </>
+                          );
+                        })()}
+                        {(() => {
+                          const schoolReq = quotaRequests.find(r => 
+                            (r.tenant_id === school.slug || r.tenant_id === school.id) && r.status === 'pending'
+                          );
+                          if (!schoolReq) return null;
+
+                          return (
+                            <div className="mt-2 p-2 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-center justify-between gap-1.5 text-xs animate-pulse">
+                              <span className="text-[10px] font-bold text-amber-300">
+                                طلب توسيع: +{schoolReq.requested_seats} مقعد
+                              </span>
+                              <button
+                                onClick={() => handleApproveQuota(school.slug || school.id, schoolReq.id, schoolReq.requested_seats)}
+                                disabled={approvingRequestId === schoolReq.id}
+                                className="px-2 py-0.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded text-[10px] transition-all cursor-pointer shadow-sm"
+                              >
+                                {approvingRequestId === schoolReq.id ? 'جارٍ الاعتماد...' : 'موافقة فورية ✓'}
+                              </button>
+                            </div>
                           );
                         })()}
                         <div className="text-[10px] text-indigo-400 font-bold">{school.total_teachers} معلم معتمد</div>

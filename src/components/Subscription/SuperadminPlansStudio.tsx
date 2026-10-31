@@ -63,12 +63,17 @@ export const SuperadminPlansStudio: React.FC<SuperadminPlansStudioProps> = ({
   const [savingLicense, setSavingLicense] = useState(false);
 
   // Bulk vouchers state
+  const [voucherType, setVoucherType] = useState<'subscription' | 'points'>('subscription');
   const [voucherPlanId, setVoucherPlanId] = useState('term_pass');
+  const [voucherPointsAmount, setVoucherPointsAmount] = useState(100);
   const [voucherCount, setVoucherCount] = useState(25);
   const [voucherDuration, setVoucherDuration] = useState(120);
   const [voucherPrefix, setVoucherPrefix] = useState('LMS-SCH');
   const [generatedBatchCodes, setGeneratedBatchCodes] = useState<string[]>([]);
   const [generatingVouchers, setGeneratingVouchers] = useState(false);
+  const [vouchersRegistry, setVouchersRegistry] = useState<any[]>([]);
+  const [registryFilter, setRegistryFilter] = useState<'all' | 'subscription' | 'points'>('all');
+  const [registrySearch, setRegistrySearch] = useState('');
 
   // Edit / Create Plan modal state
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
@@ -98,14 +103,16 @@ export const SuperadminPlansStudio: React.FC<SuperadminPlansStudioProps> = ({
   const loadData = async () => {
     setLoading(true);
     try {
-      const [fetchedPlans, fetchedPolicy, fetchedSchools] = await Promise.all([
+      const [fetchedPlans, fetchedPolicy, fetchedSchools, fetchedVouchers] = await Promise.all([
         SubscriptionAdminService.getAdminPlans(),
         SubscriptionAdminService.getPointsPolicy(),
-        superAdminService.getSchools()
+        superAdminService.getSchools(),
+        superAdminService.getVouchersList()
       ]);
       setPlans(fetchedPlans);
       setPolicy(fetchedPolicy);
       setSchools(fetchedSchools);
+      setVouchersRegistry(fetchedVouchers);
     } catch (err) {
       console.error('Failed loading admin plans/policy:', err);
     } finally {
@@ -137,16 +144,33 @@ export const SuperadminPlansStudio: React.FC<SuperadminPlansStudioProps> = ({
   const handleGenerateBulkVouchers = async () => {
     setGeneratingVouchers(true);
     try {
-      const res = await superAdminService.generateBulkSubscriptionVouchers(
-        voucherPlanId,
-        voucherCount,
-        voucherDuration,
-        voucherPrefix
-      );
-      if (res.success && res.codes) {
-        setGeneratedBatchCodes(res.codes);
-        showToast(`🎉 تم توليد ${res.codes.length} كود تفعيل بنجاح!`);
-        confetti({ particleCount: 70, spread: 80 });
+      if (voucherType === 'points') {
+        const res = await superAdminService.generateBulkPointVouchers(
+          voucherPointsAmount,
+          voucherCount,
+          voucherPrefix || 'PTS-YEM'
+        );
+        if (res.success && res.codes) {
+          setGeneratedBatchCodes(res.codes);
+          showToast(`🎉 تم توليد ${res.codes.length} كرت نقاط (${voucherPointsAmount} 💎) بنجاح!`);
+          confetti({ particleCount: 70, spread: 80 });
+          const updated = await superAdminService.getVouchersList();
+          setVouchersRegistry(updated);
+        }
+      } else {
+        const res = await superAdminService.generateBulkSubscriptionVouchers(
+          voucherPlanId,
+          voucherCount,
+          voucherDuration,
+          voucherPrefix
+        );
+        if (res.success && res.codes) {
+          setGeneratedBatchCodes(res.codes);
+          showToast(`🎉 تم توليد ${res.codes.length} كود تفعيل اشتراك بنجاح!`);
+          confetti({ particleCount: 70, spread: 80 });
+          const updated = await superAdminService.getVouchersList();
+          setVouchersRegistry(updated);
+        }
       }
     } catch (e: any) {
       showToast(e.message || 'فشل توليد أكواد التفعيل', 'error');

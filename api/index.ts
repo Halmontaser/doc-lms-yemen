@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import express, { Router } from 'express';
@@ -8,10 +9,13 @@ import fsPromises from 'fs/promises';
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 import { resolveAcademicYear, resolveYearContext, parseYearParam, resolveCourseForYear, listAvailableYears, listCourseVersions, invalidateActiveYearCache, DEFAULT_ACADEMIC_YEAR } from '../src/lib/academicYear';
+import { registerSubscriptionAndParentRoutes } from './_lib/subscriptions_and_parent_router';
+import { registerStudyPartyRoutes } from '../src/features/study-party/server/router';
+import { registerSocialHubRoutes } from '../src/features/social-hub/server/router';
 import { registerContentProtectionRoutes } from './_lib/content_protection_router';
 import { registerSchoolAdminRoutes } from './_lib/school_admin_router';
 import { registerSuperAdminRoutes } from './_lib/super_admin_router';
-export { registerSchoolAdminRoutes, registerSuperAdminRoutes };
+export { registerSchoolAdminRoutes, registerSuperAdminRoutes, registerSubscriptionAndParentRoutes };
 import { createRateLimiter } from '../src/services/contentProtection';
 
 dotenv.config();
@@ -162,6 +166,9 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
+registerSubscriptionAndParentRoutes(app, getSupabaseAdmin, authenticateUser);
+registerStudyPartyRoutes(app);
+registerSocialHubRoutes(app);
 registerSchoolAdminRoutes(app, getSupabaseAdmin, authenticateUser);
 registerSuperAdminRoutes(app, getSupabaseAdmin, authenticateUser);
 registerContentProtectionRoutes(app, getSupabaseAdmin, authenticateUser);

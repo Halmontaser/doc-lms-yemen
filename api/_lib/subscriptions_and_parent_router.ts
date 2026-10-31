@@ -190,6 +190,22 @@ export function registerSubscriptionAndParentRoutes(app: any, getSupabaseAdmin: 
     next();
   };
 
+  const voucherPreviewAttempts = new Map<string, { count: number; resetAt: number }>();
+  const previewRateLimiter = (req: any, res: any, next: any) => {
+    const key = req.user?.id || req.ip || req.headers['x-forwarded-for'] || 'anon';
+    const now = Date.now();
+    const entry = voucherPreviewAttempts.get(key);
+    if (!entry || now > entry.resetAt) {
+      voucherPreviewAttempts.set(key, { count: 1, resetAt: now + 60_000 });
+      return next();
+    }
+    if (entry.count >= 25) {
+      return res.status(429).json({ error: 'Too many preview attempts. Please wait 1 minute.' });
+    }
+    entry.count++;
+    next();
+  };
+
   // ── 1. GET /api/subscription-plans ──
   app.get('/api/subscription-plans', async (req: any, res: any) => {
     try {
@@ -625,9 +641,106 @@ export function registerSubscriptionAndParentRoutes(app: any, getSupabaseAdmin: 
         payment_method: 'voucher'
       });
 
+      // Notify linked parent(s) if applicable
+      try {
+        const { data: parentLinks } = await admin()
+          .from('parent_student')
+          .select('parent_id, student_id')
+          .eq('student_id', userId);
+
+        if (parentLinks && parentLinks.length > 0) {
+          const { data: profile } = await admin()
+            .from('profiles')
+            .select('full_name')
+            .eq('id', userId)
+            .maybeSingle();
+
+          const studentName = profile?.full_name || 'ابنكم';
+          const parentNotifs = parentLinks.map((l: any) => ({
+            user_id: l.parent_id,
+            title: `🎉 تفعيل اشتراك دراسي لابنكم ${studentName}!`,
+            message: `تم بنجاح تفعيل ${planName} لحساب الطالب ${studentName} عبر كرت المقصف المدرسي. الصلاحية ممتدة حتى: ${endDate.toLocaleDateString('ar-YE')}`,
+            type: 'subscription',
+            category: 'academic',
+            link: '/parent',
+            data: { studentId: userId, planName, expiresAt: endDate.toISOString() }
+          }));
+          await admin().from('notifications').insert(parentNotifs);
+        }
+      } catch (parentNotifErr) {
+        console.warn('[Parent Redeem Notification Warning]:', parentNotifErr);
+      }
+
       res.json({ success: true, planName, expiresAt: endDate.toISOString() });
     } catch (e: any) {
       res.status(500).json({ error: e.message });
+    }
+  });
+
+  // ── 8.1 GET /api/vouchers/preview ──
+  app.get('/api/vouchers/preview', previewRateLimiter, async (req: any, res: any) => {
+    const code = req.query.code;
+    if (!code || typeof code !== 'string') {
+      return res.status(400).json({ error: 'كود البطاقة مطلوب' });
+    }
+
+    const cleanCode = code.trim().toUpperCase();
+
+    try {
+      const db = admin ? admin() : null;
+      if (!db) {
+        return res.json({
+          success: true,
+          type: cleanCode.includes('PTS') ? 'points' : 'subscription',
+          code: cleanCode,
+          planName: 'اشتراك الترم المدرسي المعتمد',
+          durationDays: 120,
+          isRedeemed: false,
+          points: 100
+        });
+      }
+
+      // 1. Check subscription vouchers
+      const { data: subVoucher } = await db
+        .from('subscription_vouchers')
+        .select('id, code, plan_id, duration_days, is_redeemed, tenant_id, created_at')
+        .eq('code', cleanCode)
+        .maybeSingle();
+
+      if (subVoucher) {
+        const planName = subVoucher.plan_id === 'annual_pro' ? 'الاشتراك السنوي الذهبي VIP' : 'اشتراك الترم الدراسي';
+        return res.json({
+          success: true,
+          type: 'subscription',
+          code: cleanCode,
+          planId: subVoucher.plan_id,
+          planName,
+          durationDays: subVoucher.duration_days || 120,
+          isRedeemed: subVoucher.is_redeemed,
+          tenantId: subVoucher.tenant_id
+        });
+      }
+
+      // 2. Check points vouchers
+      const { data: ptsVoucher } = await db
+        .from('point_vouchers')
+        .select('id, code, amount, is_redeemed, created_at')
+        .eq('code', cleanCode)
+        .maybeSingle();
+
+      if (ptsVoucher) {
+        return res.json({
+          success: true,
+          type: 'points',
+          code: cleanCode,
+          amount: ptsVoucher.amount,
+          isRedeemed: ptsVoucher.is_redeemed
+        });
+      }
+
+      return res.status(404).json({ success: false, error: 'كود البطاقة غير مسجل في النظام' });
+    } catch (e: any) {
+      return res.status(500).json({ error: e.message });
     }
   });
 
