@@ -680,20 +680,72 @@ export const SuperadminPlansStudio: React.FC<SuperadminPlansStudioProps> = ({
               </p>
             </div>
 
+            {/* Voucher Type Toggle */}
+            <div className="flex items-center gap-2 p-1 bg-slate-950 rounded-2xl w-fit border border-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  setVoucherType('subscription');
+                  setVoucherPrefix('LMS-SCH');
+                }}
+                className={`px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+                  voucherType === 'subscription'
+                    ? 'bg-amber-500 text-slate-950 shadow-md'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <CreditCard className="w-3.5 h-3.5" />
+                <span>كروت اشتراكات باقات</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setVoucherType('points');
+                  setVoucherPrefix('PTS-YEM');
+                }}
+                className={`px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+                  voucherType === 'points'
+                    ? 'bg-cyan-500 text-slate-950 shadow-md'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Gem className="w-3.5 h-3.5" />
+                <span>كروت شحن نقاط 💎 (Gems)</span>
+              </button>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2">
-              <div>
-                <label className="text-[11px] font-bold text-slate-400 block mb-1">الخطة المستهدفة:</label>
-                <select
-                  value={voucherPlanId}
-                  onChange={(e) => setVoucherPlanId(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
-                >
-                  <option value="term_pass">باقة الفصل الدراسي (ترم كامل)</option>
-                  <option value="annual_pro">باقة التفوق السنوية VIP</option>
-                  <option value="school_license">ترخيص المدرسة الشامل</option>
-                  <option value="low_data_2g_saver">باقة التوفير الريفية 2G</option>
-                </select>
-              </div>
+              {voucherType === 'subscription' ? (
+                <div>
+                  <label className="text-[11px] font-bold text-slate-400 block mb-1">الخطة المستهدفة:</label>
+                  <select
+                    value={voucherPlanId}
+                    onChange={(e) => setVoucherPlanId(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                  >
+                    <option value="term_pass">باقة الفصل الدراسي (ترم كامل)</option>
+                    <option value="annual_pro">باقة التفوق السنوية VIP</option>
+                    <option value="school_license">ترخيص المدرسة الشامل</option>
+                    <option value="low_data_2g_saver">باقة التوفير الريفية 2G</option>
+                  </select>
+                </div>
+              ) : (
+                <div>
+                  <label className="text-[11px] font-bold text-slate-400 block mb-1">رصيد النقاط (💎):</label>
+                  <select
+                    value={voucherPointsAmount}
+                    onChange={(e) => setVoucherPointsAmount(parseInt(e.target.value, 10))}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500 font-bold"
+                  >
+                    <option value={50}>50 نقطة (شحن خفيف)</option>
+                    <option value={100}>100 نقطة (شحن دراسي قياسي)</option>
+                    <option value={250}>250 نقطة (حزمة تفوق)</option>
+                    <option value={500}>500 نقطة (شحن VIP ذهبي)</option>
+                    <option value={1000}>1,000 نقطة (حزمة مؤسسية كبرى)</option>
+                  </select>
+                </div>
+              )}
 
               <div>
                 <label className="text-[11px] font-bold text-slate-400 block mb-1">عدد الكروت المطلوبة:</label>
@@ -727,7 +779,7 @@ export const SuperadminPlansStudio: React.FC<SuperadminPlansStudioProps> = ({
                   value={voucherPrefix}
                   onChange={(e) => setVoucherPrefix(e.target.value.toUpperCase())}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white uppercase focus:outline-none focus:border-amber-500 font-mono"
-                  placeholder="LMS-ROWAD"
+                  placeholder={voucherType === 'points' ? 'PTS-YEM' : 'LMS-ROWAD'}
                 />
               </div>
             </div>
@@ -736,10 +788,20 @@ export const SuperadminPlansStudio: React.FC<SuperadminPlansStudioProps> = ({
               <button
                 onClick={handleGenerateBulkVouchers}
                 disabled={generatingVouchers}
-                className="px-6 py-2.5 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-black rounded-xl text-xs flex items-center gap-2 transition-all cursor-pointer shadow-lg shadow-amber-500/20"
+                className={`px-6 py-2.5 disabled:opacity-50 text-slate-950 font-black rounded-xl text-xs flex items-center gap-2 transition-all cursor-pointer shadow-lg ${
+                  voucherType === 'points'
+                    ? 'bg-cyan-500 hover:bg-cyan-400 shadow-cyan-500/20'
+                    : 'bg-amber-500 hover:bg-amber-400 shadow-amber-500/20'
+                }`}
               >
                 <Sparkles className="w-4 h-4" />
-                <span>{generatingVouchers ? 'جارٍ توليد الأكواد...' : 'توليد الدفعة الآن 🚀'}</span>
+                <span>
+                  {generatingVouchers 
+                    ? 'جارٍ توليد الأكواد...' 
+                    : voucherType === 'points' 
+                      ? `توليد ${voucherCount} كرت نقاط (${voucherPointsAmount} 💎) 🚀` 
+                      : 'توليد الدفعة الآن 🚀'}
+                </span>
               </button>
 
               {generatedBatchCodes.length > 0 && (
