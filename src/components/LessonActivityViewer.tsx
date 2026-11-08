@@ -21,6 +21,11 @@ import { NoteSection } from './NoteSection';
 import { LMSQuizEmbed } from './LMSQuizEmbed';
 import { useLessonPlanAssets } from '../hooks/useLessonPlanAssets';
 import { TeacherLessonActionBar } from './TeacherDashboard/TeacherLessonActionBar';
+import { ActivityResponsibilityActionBar } from './ActivityResponsibilityActionBar';
+
+const CreateAmendmentModal = React.lazy(() => 
+  import('./MoeSupervision/modals/CreateAmendmentModal').then(m => ({ default: m.CreateAmendmentModal }))
+);
 
 const TeacherLessonStudio = React.lazy(() => 
   import('./TeacherDashboard/TeacherLessonStudio').then(m => ({ default: m.TeacherLessonStudio }))
@@ -32,6 +37,7 @@ const PrintableLessonPlan = React.lazy(() =>
   import('./TeacherDashboard/PrintableLessonPlan').then(m => ({ default: m.PrintableLessonPlan }))
 );
 import type { LessonPlan } from '../services/teacherService';
+import type { SpecializationCode } from '../types/moeSupervision';
 import { cleanUnitCode, cleanLessonCode, COURSE_FOLDERS, generateHtmlUrl, R2_HTML_BASE } from '../lib/utils';
 
 export interface LessonActivityData {
@@ -145,6 +151,29 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
 
   const [isTeacherPlanModalOpen, setIsTeacherPlanModalOpen] = useState(false);
   const [selectedPlanForPrint, setSelectedPlanForPrint] = useState<LessonPlan | null>(null);
+
+  // Supervisor Contextual Amendments state & Pure RBAC Specialization
+  const [isSupervisorAmendmentOpen, setIsSupervisorAmendmentOpen] = useState(false);
+  const [supervisorAmendmentPrefill, setSupervisorAmendmentPrefill] = useState<any>(null);
+
+  const supervisorSpecialization: SpecializationCode = (() => {
+    const spec = (user?.user_metadata?.specialization || profile?.city || data?.course_slug || data?.subject_code || '').toLowerCase();
+    if (spec.includes('فيزياء') || spec.includes('phy')) return 'phy';
+    if (spec.includes('كيمياء') || spec.includes('chem')) return 'chem';
+    if (spec.includes('أحياء') || spec.includes('احياء') || spec.includes('bio')) return 'bio';
+    if (spec.includes('رياضيات') || spec.includes('math')) return 'math';
+    if (spec.includes('عربي') || spec.includes('ar')) return 'ar';
+    if (spec.includes('إنجليزي') || spec.includes('انجليزي') || spec.includes('eng')) return 'eng';
+    if (spec.includes('قرآن') || spec.includes('qrn')) return 'qrn';
+    if (spec.includes('إسلامية') || spec.includes('اسلامية') || spec.includes('islm')) return 'islm';
+    if (spec.includes('علوم') || spec.includes('sci')) return 'sci';
+    return 'phy';
+  })();
+
+  const handleTriggerAmendment = useCallback((prefill: any) => {
+    setSupervisorAmendmentPrefill(prefill);
+    setIsSupervisorAmendmentOpen(true);
+  }, []);
 
   const handlePrintLessonPlan = useCallback((planToPrint?: LessonPlan) => {
     const target = planToPrint || plan;
@@ -458,8 +487,8 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
           </div>
         )}
 
-        {/* Streamlined Lesson Utilities Bar (No duplicate title or duplicate mastery wheel) */}
-        <div className="flex items-center justify-between gap-2 sm:gap-3 bg-slate-900/60 border border-white/10 backdrop-blur-md p-2.5 sm:px-4 rounded-2xl shadow-md">
+        {/* Streamlined Lesson Utilities Bar with Actions based on Activity Type & Responsibility */}
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 bg-slate-900/60 border border-white/10 backdrop-blur-md p-2.5 sm:px-4 rounded-2xl shadow-md">
           <div className="flex items-center gap-2">
             <button 
               onClick={() => setIsNotesSidebarOpen(true)} 
@@ -473,6 +502,20 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
               <span className="hidden xs:inline sm:inline">النقاشات والملاحظات</span>
               <span className="xs:hidden sm:hidden">النقاشات</span>
             </button>
+          </div>
+
+          {/* Middle: Actions based on Activity Type & Responsibility */}
+          <div className="flex-1 min-w-[200px] max-w-xl mx-auto order-last sm:order-none w-full sm:w-auto">
+            <ActivityResponsibilityActionBar
+              activityType={activeActivity || (currentPhase?.activities[0]?.id as any) || 'printed'}
+              lessonData={data}
+              userRole={userRole}
+              user={user}
+              profile={profile}
+              compact={false}
+              onTriggerAmendment={handleTriggerAmendment}
+              onOpenNotes={() => setIsNotesSidebarOpen(true)}
+            />
           </div>
 
           <div className="flex items-center gap-2">
@@ -782,8 +825,21 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                     </h3>
                   </div>
 
-                  {/* Left: Comment Button + Close Button (clearly separated) */}
+                  {/* Left: Actions based on Activity Type & Responsibility + Comment Button + Close Button */}
                   <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <ActivityResponsibilityActionBar
+                      activityType={activeActivity}
+                      lessonData={data}
+                      userRole={userRole}
+                      user={user}
+                      profile={profile}
+                      compact={true}
+                      onTriggerAmendment={handleTriggerAmendment}
+                      onOpenNotes={() => setIsNotesSidebarOpen(true)}
+                    />
+
+                    <div className="h-5 w-px bg-white/10 hidden sm:block" />
+
                     <button
                       onClick={() => setIsNotesSidebarOpen(true)}
                       className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25 transition-all text-[11px] sm:text-xs font-bold active:scale-95 shadow-sm"
@@ -830,6 +886,23 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
             onClose={() => setIsTeacherPlanModalOpen(false)}
             onSave={saveCustomPlan}
             onPrint={handlePrintLessonPlan}
+          />
+        </React.Suspense>
+      )}
+
+      {/* Supervisor In-Context Curriculum Amendment Modal */}
+      {isSupervisorAmendmentOpen && (
+        <React.Suspense fallback={null}>
+          <CreateAmendmentModal
+            isOpen={isSupervisorAmendmentOpen}
+            onClose={() => setIsSupervisorAmendmentOpen(false)}
+            supervisorSpecialization={supervisorSpecialization}
+            supervisorName={profile?.full_name || user?.user_metadata?.full_name || 'مشرف وزارة التربية والتعليم'}
+            prefill={supervisorAmendmentPrefill}
+            onCreated={(amendment) => {
+              console.log('In-context amendment created from LessonActivityViewer:', amendment);
+              setIsSupervisorAmendmentOpen(false);
+            }}
           />
         </React.Suspense>
       )}
