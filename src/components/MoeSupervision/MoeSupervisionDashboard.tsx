@@ -162,9 +162,29 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
     { id: 'primary', label: 'المرحلة الابتدائية (1 - 6)', icon: '🎒' }
   ];
 
-  if (user && !isAuthorized) {
+  if (!user) {
     return (
-      <div className="max-w-xl mx-auto my-16 p-8 bg-slate-900 border border-red-500/30 rounded-3xl text-center space-y-4" dir="rtl">
+      <div className="max-w-xl mx-auto my-16 p-8 bg-slate-900 border border-amber-500/30 rounded-3xl text-center space-y-4 font-sans" dir="rtl">
+        <div className="w-16 h-16 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto text-2xl font-bold">
+          🔒
+        </div>
+        <h2 className="text-xl font-black text-white">تسجيل دخول موجهي وزارة التربية والتعليم 🇾🇪</h2>
+        <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          يرجى تسجيل الدخول بحساب الموجه الوزاري المعتمد أو حساب المشرف العام للوصول إلى لوحة الرقابة والمصادقة على المناهج.
+        </p>
+        <a
+          href="/auth?redirect=/moe-inspection"
+          className="inline-block px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-slate-950 rounded-2xl text-xs font-black transition-all shadow-md shadow-emerald-600/20"
+        >
+          الانتقال لصفحة تسجيل الدخول
+        </a>
+      </div>
+    );
+  }
+
+  if (!isAuthorized) {
+    return (
+      <div className="max-w-xl mx-auto my-16 p-8 bg-slate-900 border border-red-500/30 rounded-3xl text-center space-y-4 font-sans" dir="rtl">
         <div className="w-16 h-16 rounded-2xl bg-red-500/20 text-red-400 flex items-center justify-center mx-auto text-2xl font-bold">
           🛡️
         </div>

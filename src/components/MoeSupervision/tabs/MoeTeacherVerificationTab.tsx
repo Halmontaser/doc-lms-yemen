@@ -180,9 +180,13 @@ export const MoeTeacherVerificationTab: React.FC<MoeTeacherVerificationTabProps>
                       <Button
                         onClick={() => handleApprove(teacher.id, 'verified')}
                         disabled={actionLoadingId === teacher.id}
-                        className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold py-1.5"
+                        className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold py-1.5 flex items-center justify-center gap-1"
                       >
-                        اعتماد رسمي 🇾🇪
+                        {actionLoadingId === teacher.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <span>اعتماد رسمي 🇾🇪</span>
+                        )}
                       </Button>
                       <Button
                         onClick={() => handleApprove(teacher.id, 'master')}

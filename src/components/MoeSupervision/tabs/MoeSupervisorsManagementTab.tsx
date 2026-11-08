@@ -41,8 +41,11 @@ export const MoeSupervisorsManagementTab: React.FC = () => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
-    loadSupervisors();
-  }, [specializationFilter, stageFilter, statusFilter]);
+    const timer = setTimeout(() => {
+      loadSupervisors();
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search, specializationFilter, stageFilter, statusFilter]);
 
   const loadSupervisors = async () => {
     setLoading(true);

@@ -17,7 +17,7 @@ import {
   AmendmentType, 
   SpecializationCode 
 } from '../../../types/moeSupervision';
-import { StageTier } from '../../../utils/curriculumTaxonomy';
+import { StageTier, getGradesForStage } from '../../../utils/curriculumTaxonomy';
 import { moeSupervisionService } from '../../../services/moeSupervisionService';
 
 export interface CreateAmendmentModalProps {
@@ -47,8 +47,12 @@ export const CreateAmendmentModal: React.FC<CreateAmendmentModalProps> = ({
   prefill,
   onCreated
 }) => {
+  const availableGrades = getGradesForStage(supervisorStage);
   const [type, setType] = useState<AmendmentType>(prefill?.type || 'lesson_update');
-  const [grade, setGrade] = useState<string>(prefill?.grade || '12');
+  const [grade, setGrade] = useState<string>(() => {
+    if (prefill?.grade && availableGrades.includes(prefill.grade)) return prefill.grade;
+    return availableGrades[availableGrades.length - 1] || '12';
+  });
   const [courseName, setCourseName] = useState<string>(prefill?.courseName || 'الفيزياء - الثالث الثانوي');
   const [lessonTitle, setLessonTitle] = useState<string>(prefill?.lessonTitle || '');
   const [targetElementId, setTargetElementId] = useState<string>(prefill?.targetElementId || '');
@@ -58,21 +62,34 @@ export const CreateAmendmentModal: React.FC<CreateAmendmentModalProps> = ({
   const [priority, setPriority] = useState<'critical' | 'high' | 'normal'>('high');
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Sync if prefill changes
   React.useEffect(() => {
     if (prefill) {
       if (prefill.type) setType(prefill.type);
-      if (prefill.grade) setGrade(prefill.grade);
+      if (prefill.grade && availableGrades.includes(prefill.grade)) setGrade(prefill.grade);
       if (prefill.courseName) setCourseName(prefill.courseName);
       if (prefill.lessonTitle) setLessonTitle(prefill.lessonTitle);
       if (prefill.targetElementId) setTargetElementId(prefill.targetElementId);
     }
-  }, [prefill]);
+  }, [prefill, supervisorStage]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!lessonTitle.trim() || !issueDescription.trim() || !suggestedAmendment.trim()) return;
+    if (!lessonTitle.trim()) {
+      setError('يرجى كتابة عنوان الدرس المستهدف.');
+      return;
+    }
+    if (!issueDescription.trim()) {
+      setError('يرجى وصف الملاحظة أو الخلل المنهجي المرصود.');
+      return;
+    }
+    if (!suggestedAmendment.trim()) {
+      setError('يرجى إدخال التعديل الوزاري المقترح بدقة.');
+      return;
+    }
+    setError(null);
 
     setSubmitting(true);
     try {
@@ -127,6 +144,13 @@ export const CreateAmendmentModal: React.FC<CreateAmendmentModalProps> = ({
       maxWidth="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-right font-sans" dir="rtl">
+        {error && (
+          <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs rounded-xl flex items-center gap-2 font-bold">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
         {/* SLA Notification Banner */}
         <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-3 flex items-center justify-between text-xs">
           <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
@@ -173,14 +197,13 @@ export const CreateAmendmentModal: React.FC<CreateAmendmentModalProps> = ({
             <select
               value={grade}
               onChange={e => setGrade(e.target.value)}
-              className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+              className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold"
             >
-              <option value="12">الصف الثالث الثانوي (12)</option>
-              <option value="11">الصف الثاني الثانوي (11)</option>
-              <option value="10">الصف الأول الثانوي (10)</option>
-              <option value="9">الصف التاسع الأساسي (9)</option>
-              <option value="8">الصف الثامن الأساسي (8)</option>
-              <option value="7">الصف السابع الأساسي (7)</option>
+              {availableGrades.map(g => (
+                <option key={g} value={g}>
+                  {g === '12' ? 'الصف الثالث الثانوي (12)' : g === '11' ? 'الصف الثاني الثانوي (11)' : g === '10' ? 'الصف الأول الثانوي (10)' : g === '9' ? 'الصف التاسع الأساسي (9)' : g === '8' ? 'الصف الثامن الأساسي (8)' : g === '7' ? 'الصف السابع الأساسي (7)' : `الصف ${g} الابتدائي`}
+                </option>
+              ))}
             </select>
           </div>
 

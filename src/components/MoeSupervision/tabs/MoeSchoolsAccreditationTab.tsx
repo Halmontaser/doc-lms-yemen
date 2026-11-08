@@ -10,7 +10,8 @@ import {
   Loader2,
   Phone,
   Mail,
-  Users
+  Users,
+  FileText
 } from 'lucide-react';
 import { NationalSchoolItem } from '../../../services/superAdminService';
 import { moeSupervisionService } from '../../../services/moeSupervisionService';
@@ -187,7 +188,7 @@ export const MoeSchoolsAccreditationTab: React.FC<MoeSchoolsAccreditationTabProp
                   <Button
                     onClick={() => handleVerify(school.id, 'certified')}
                     disabled={actionLoadingId === school.id}
-                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold py-1.5"
+                    className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold py-1.5"
                   >
                     اعتماد ترخيص المدرسة 🇾🇪
                   </Button>
@@ -195,9 +196,19 @@ export const MoeSchoolsAccreditationTab: React.FC<MoeSchoolsAccreditationTabProp
                   <button
                     onClick={() => handleVerify(school.id, 'suspended')}
                     disabled={actionLoadingId === school.id}
-                    className="w-full py-1.5 text-slate-500 hover:text-rose-600 border border-slate-200 dark:border-slate-700 hover:border-rose-400 rounded-xl text-[11px] font-bold transition-colors"
+                    className="flex-1 py-1.5 text-slate-500 hover:text-rose-600 border border-slate-200 dark:border-slate-700 hover:border-rose-400 rounded-xl text-[11px] font-bold transition-colors"
                   >
                     تعليق الاعتماد مؤقتاً
+                  </button>
+                )}
+
+                {onOpenPrintReport && (
+                  <button
+                    onClick={onOpenPrintReport}
+                    className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-850 hover:bg-emerald-500/10 hover:border-emerald-500/30 text-slate-600 dark:text-slate-300 transition-colors shrink-0"
+                    title="طباعة استمارة التفتيش والرقابة الوزارية A4"
+                  >
+                    <FileText className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   </button>
                 )}
               </div>
