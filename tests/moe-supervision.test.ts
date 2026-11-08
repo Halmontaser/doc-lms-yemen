@@ -267,7 +267,19 @@ test('MOE Supervision UI: Modals and Official Printable Inspection Report', asyn
 
   // 4. PrintableMoeInspectionReport Rendering
   if (typeof (globalThis as any).document === 'undefined') {
-    (globalThis as any).document = { body: {} };
+    (globalThis as any).document = { 
+      body: { 
+        classList: { 
+          add: () => {}, 
+          remove: () => {} 
+        } 
+      } 
+    };
+  } else if (!(globalThis as any).document.body.classList) {
+    (globalThis as any).document.body.classList = {
+      add: () => {},
+      remove: () => {}
+    };
   }
   const markupReport = renderToStaticMarkup(
     React.createElement(PrintableMoeInspectionReport, {
@@ -326,4 +338,27 @@ test('MOE Supervision: Auth Redirection and Scope Lock for Supervisors', () => {
   const superAdminScope = getEnforcedScope(true);
   assert.equal(superAdminScope.canSwitchSpecialization, true);
   assert.equal(superAdminScope.canManageSupervisors, true);
+});
+
+test('MOE Supervision: MoE Print Architecture CSS Isolation and Validation Resilience', async () => {
+  const fs = await import('fs');
+  const path = await import('path');
+
+  // 1. Verify src/index.css includes MOE Print Architecture rules
+  const cssPath = path.resolve(process.cwd(), 'src/index.css');
+  const cssContent = fs.readFileSync(cssPath, 'utf-8');
+
+  assert.ok(cssContent.includes('#moe-printable-inspection-report'), 'CSS must define #moe-printable-inspection-report');
+  assert.ok(cssContent.includes('body:has(#moe-printable-inspection-report) #root'), 'CSS must isolate #root during inspection report print');
+  assert.ok(cssContent.includes('printing-moe-inspection'), 'CSS must support printing-moe-inspection class');
+
+  // 2. Validate stage-adaptive grade taxonomy in CreateAmendmentModal
+  const { getGradesForStage } = await import('../src/utils/curriculumTaxonomy');
+  const secondaryGrades = getGradesForStage('secondary');
+  const middleGrades = getGradesForStage('middle');
+  const primaryGrades = getGradesForStage('primary');
+
+  assert.deepEqual(secondaryGrades, ['10', '11', '12'], 'Secondary grades should be 10, 11, 12');
+  assert.deepEqual(middleGrades, ['7', '8', '9'], 'Middle grades should be 7, 8, 9');
+  assert.deepEqual(primaryGrades, ['1', '2', '3', '4', '5', '6'], 'Primary grades should be 1-6');
 });

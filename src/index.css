@@ -3316,7 +3316,9 @@ html.light .glass-card h4 {
   body:has(#moe-printable-class-roster) #root,
   body.printing-moe-roster #root,
   body:has(#moe-printable-student-cards) #root,
-  body.printing-moe-cards #root {
+  body.printing-moe-cards #root,
+  body:has(#moe-printable-inspection-report) #root,
+  body.printing-moe-inspection #root {
     display: none !important;
   }
 
@@ -3329,7 +3331,9 @@ html.light .glass-card h4 {
   body:has(#moe-printable-class-roster),
   body.printing-moe-roster,
   body:has(#moe-printable-student-cards),
-  body.printing-moe-cards {
+  body.printing-moe-cards,
+  body:has(#moe-printable-inspection-report),
+  body.printing-moe-inspection {
     background: #ffffff !important;
     color: #000000 !important;
     margin: 0 !important;
@@ -3340,7 +3344,8 @@ html.light .glass-card h4 {
   #moe-printable-quiz-paper,
   #moe-printable-vouchers-sheet,
   #moe-printable-class-roster,
-  #moe-printable-student-cards {
+  #moe-printable-student-cards,
+  #moe-printable-inspection-report {
     display: block !important;
     position: relative !important;
     width: 100% !important;
@@ -3358,7 +3363,8 @@ html.light .glass-card h4 {
   #moe-printable-quiz-paper *,
   #moe-printable-vouchers-sheet *,
   #moe-printable-class-roster *,
-  #moe-printable-student-cards * {
+  #moe-printable-student-cards *,
+  #moe-printable-inspection-report * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }

@@ -30,6 +30,15 @@ export const PrintableMoeInspectionReport: React.FC<PrintableMoeInspectionReport
     day: 'numeric'
   });
 
+  React.useEffect(() => {
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.add('printing-moe-inspection');
+      return () => {
+        document.body.classList.remove('printing-moe-inspection');
+      };
+    }
+  }, []);
+
   const handlePrint = () => {
     window.print();
   };

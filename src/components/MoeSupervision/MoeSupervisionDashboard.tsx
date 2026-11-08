@@ -46,7 +46,7 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
   initialSpecialization,
   initialStage
 }) => {
-  const { user, profile } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
 
   // Determine supervisor authorization & roles
   const isDefaultAdmin = ['lms_yemen@outlook.com', 'halmontaser1@gmail.com'].includes(user?.email || '');
@@ -161,6 +161,18 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
     { id: 'middle', label: 'المرحلة الإعدادية (7 - 9)', icon: '🏫' },
     { id: 'primary', label: 'المرحلة الابتدائية (1 - 6)', icon: '🎒' }
   ];
+
+  if (authLoading) {
+    return (
+      <div className="max-w-xl mx-auto my-24 p-8 text-center space-y-3 font-sans" dir="rtl">
+        <Loader2 className="w-8 h-8 animate-spin text-emerald-500 mx-auto" />
+        <h3 className="text-sm font-black text-slate-800 dark:text-slate-200">
+          جارٍ التحقق من الهوية وصلاحيات الاعتماد الوزاري...
+        </h3>
+        <p className="text-xs text-slate-400">يرجى الانتظار لحظات</p>
+      </div>
+    );
+  }
 
   if (!user) {
     return (

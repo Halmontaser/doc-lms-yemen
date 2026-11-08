@@ -7,7 +7,8 @@ import {
   Bookmark, 
   CheckCircle2, 
   ShieldCheck,
-  Sparkles
+  Sparkles,
+  AlertCircle
 } from 'lucide-react';
 import { Modal, Button } from '../../ui';
 import { 
@@ -68,6 +69,7 @@ export const AddMoeResourceModal: React.FC<AddMoeResourceModalProps> = ({
 
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   React.useEffect(() => {
     if (prefill) {
@@ -78,8 +80,51 @@ export const AddMoeResourceModal: React.FC<AddMoeResourceModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!lessonTitle.trim() || !title.trim()) return;
+    if (!courseName.trim()) {
+      setError('يرجى تحديد اسم المقرر الدراسي.');
+      return;
+    }
+    if (!lessonTitle.trim()) {
+      setError('يرجى كتابة عنوان الدرس المستهدف.');
+      return;
+    }
+    if (!title.trim()) {
+      setError('يرجى كتابة عنوان المورد الوزاري.');
+      return;
+    }
 
+    if (resourceType === 'question') {
+      if (!questionText.trim()) {
+        setError('يرجى كتابة نص السؤال المؤتمت.');
+        return;
+      }
+      const filledOptions = [opt0.trim(), opt1.trim(), opt2.trim(), opt3.trim()].filter(Boolean);
+      if (filledOptions.length < 2) {
+        setError('يرجى إدخال خيارين على الأقل للسؤال المؤتمت.');
+        return;
+      }
+      if (!scientificExplanation.trim()) {
+        setError('يرجى كتابة التعليل العلمي النموذجي المعتمد من موجه المادة.');
+        return;
+      }
+    } else if (resourceType === 'video') {
+      if (!videoUrl.trim()) {
+        setError('يرجى إدخال رابط فيديو الشرح المعتمد.');
+        return;
+      }
+    } else if (resourceType === 'flashcard') {
+      if (!cardFront.trim() || !cardBack.trim()) {
+        setError('يرجى كتابة وجه وظهر بطاقة القانون/المفهوم.');
+        return;
+      }
+    } else if (resourceType === 'document') {
+      if (!docUrl.trim()) {
+        setError('يرجى إدخال رابط المستند أو المذكرة الإثرائية.');
+        return;
+      }
+    }
+
+    setError(null);
     setSubmitting(true);
     try {
       const payload: any = {};
@@ -140,6 +185,13 @@ export const AddMoeResourceModal: React.FC<AddMoeResourceModalProps> = ({
       maxWidth="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-right font-sans" dir="rtl">
+        {error && (
+          <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs rounded-xl flex items-center gap-2 font-bold">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
         {/* Accreditation Banner */}
         <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-3 flex items-center justify-between text-xs">
           <div className="flex items-center gap-2 text-amber-900 dark:text-amber-300">
