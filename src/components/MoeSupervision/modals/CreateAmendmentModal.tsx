@@ -17,12 +17,14 @@ import {
   AmendmentType, 
   SpecializationCode 
 } from '../../../types/moeSupervision';
+import { StageTier } from '../../../utils/curriculumTaxonomy';
 import { moeSupervisionService } from '../../../services/moeSupervisionService';
 
 export interface CreateAmendmentModalProps {
   isOpen: boolean;
   onClose: () => void;
   supervisorSpecialization: SpecializationCode;
+  supervisorStage?: StageTier;
   supervisorName: string;
   prefill?: {
     courseId?: string;
@@ -40,6 +42,7 @@ export const CreateAmendmentModal: React.FC<CreateAmendmentModalProps> = ({
   isOpen,
   onClose,
   supervisorSpecialization,
+  supervisorStage = 'secondary',
   supervisorName,
   prefill,
   onCreated
@@ -88,7 +91,7 @@ export const CreateAmendmentModal: React.FC<CreateAmendmentModalProps> = ({
         priority,
         supervisor_name: supervisorName,
         supervisor_specialization: supervisorSpecialization.toUpperCase()
-      }, supervisorSpecialization);
+      }, supervisorSpecialization, supervisorStage);
 
       setSuccess(true);
       if (onCreated) onCreated(created);

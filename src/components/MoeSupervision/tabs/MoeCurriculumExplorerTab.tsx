@@ -14,12 +14,14 @@ import {
   Loader2,
   FileText
 } from 'lucide-react';
-import { SpecializationCode, AmendmentType } from '../../../types/moeSupervision';
+import { SpecializationCode, AmendmentType, EducationalStage } from '../../../types/moeSupervision';
+import { StageTier, STAGE_TIERS, getGradesForStage } from '../../../utils/curriculumTaxonomy';
 import { moeSupervisionService } from '../../../services/moeSupervisionService';
 import { Button } from '../../ui';
 
 export interface MoeCurriculumExplorerTabProps {
   specialization: SpecializationCode;
+  stageTier?: StageTier;
   onOpenCreateAmendment: (prefill: {
     courseId: string;
     courseName: string;
@@ -38,6 +40,7 @@ export interface MoeCurriculumExplorerTabProps {
 
 export const MoeCurriculumExplorerTab: React.FC<MoeCurriculumExplorerTabProps> = ({
   specialization,
+  stageTier = 'secondary',
   onOpenCreateAmendment,
   onOpenAddResource
 }) => {
@@ -46,19 +49,29 @@ export const MoeCurriculumExplorerTab: React.FC<MoeCurriculumExplorerTabProps> =
   const [selectedGrade, setSelectedGrade] = useState<string>('all');
   const [selectedCourse, setSelectedCourse] = useState<any | null>(null);
 
+  // Compute available grades dynamically for this stage
+  const availableGrades = ['all', ...getGradesForStage(stageTier)];
+
   useEffect(() => {
+    // Reset grade filter to 'all' if current selectedGrade is not in the new stage
+    if (selectedGrade !== 'all' && !availableGrades.includes(selectedGrade)) {
+      setSelectedGrade('all');
+    }
     loadCourses();
-  }, [specialization, selectedGrade]);
+  }, [specialization, selectedGrade, stageTier]);
 
   const loadCourses = async () => {
     setLoading(true);
     try {
-      const list = await moeSupervisionService.getScopedCurriculumCourses(specialization, selectedGrade);
+      const list = await moeSupervisionService.getScopedCurriculumCourses(
+        specialization, 
+        selectedGrade,
+        stageTier
+      );
       setCourses(list);
       if (list.length > 0 && !selectedCourse) {
         setSelectedCourse(list[0]);
       } else if (list.length > 0 && selectedCourse) {
-        // Keep or update selection
         const found = list.find(c => c.id === selectedCourse.id);
         setSelectedCourse(found || list[0]);
       } else {
@@ -105,12 +118,12 @@ export const MoeCurriculumExplorerTab: React.FC<MoeCurriculumExplorerTabProps> =
         </div>
 
         {/* Grade Filter Bar */}
-        <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs font-bold">
-          {['all', '12', '11', '10', '9', '8', '7'].map(gr => (
+        <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs font-bold overflow-x-auto">
+          {availableGrades.map(gr => (
             <button
               key={gr}
               onClick={() => setSelectedGrade(gr)}
-              className={`px-2.5 py-1 rounded-xl transition-all ${
+              className={`px-2.5 py-1 rounded-xl transition-all whitespace-nowrap ${
                 selectedGrade === gr
                   ? 'bg-purple-600 text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'

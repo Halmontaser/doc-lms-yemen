@@ -35,7 +35,7 @@ test('MOE Supervision: 4 Working Days SLA Calculation Logic', () => {
   assert.ok(breachedInfo.label.includes('تجاوز مهلة الـ 4 أيام عمل'));
 });
 
-test('MOE Supervision: Express API Router Endpoints & Health Check', async () => {
+test('MOE Supervision: Express API Router Endpoints & SuperAdmin Supervisors Generation', async () => {
   const app = express();
   app.use(express.json());
   registerMoeSupervisionRoutes(app);
@@ -52,8 +52,7 @@ test('MOE Supervision: Express API Router Endpoints & Health Check', async () =>
     const jsonOverview = await resOverview.json();
     assert.equal(jsonOverview.success, true);
     assert.equal(jsonOverview.dossierNumber, 'MOE-ITD-LMS-YE-2026/089');
-    assert.equal(jsonOverview.componentsCount, 9);
-    assert.ok(jsonOverview.kpis.pilotSchoolsCount >= 100);
+    assert.ok(jsonOverview.kpis.totalSupervisorsCount >= 4);
 
     // 2. Amendments List
     const resAmendments = await fetch(`${baseUrl}/api/moe-supervision/amendments`);
@@ -63,12 +62,13 @@ test('MOE Supervision: Express API Router Endpoints & Health Check', async () =>
     assert.ok(Array.isArray(jsonAmendments.amendments));
     assert.ok(jsonAmendments.amendments.length > 0);
 
-    // 3. Create Amendment with automatic 4-Day SLA
+    // 3. Create Amendment with automatic 4-Day SLA & Stage
     const resCreate = await fetch(`${baseUrl}/api/moe-supervision/amendments`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         specialization_code: 'phy',
+        stage: 'secondary',
         type: 'question_correction',
         grade: '12',
         course_id: 'phy12',
@@ -85,6 +85,7 @@ test('MOE Supervision: Express API Router Endpoints & Health Check', async () =>
     const jsonCreate = await resCreate.json();
     assert.equal(jsonCreate.success, true);
     assert.equal(jsonCreate.amendment.sla_business_days, 4);
+    assert.equal(jsonCreate.amendment.stage, 'secondary');
     assert.ok(jsonCreate.amendment.sla_deadline);
 
     // 4. Update Amendment Status
@@ -102,60 +103,79 @@ test('MOE Supervision: Express API Router Endpoints & Health Check', async () =>
     assert.equal(jsonPatch.amendment.status, 'verified');
     assert.ok(jsonPatch.amendment.verified_at);
 
-    // 5. Nine Components Health
-    const resNine = await fetch(`${baseUrl}/api/moe-supervision/nine-components`);
-    assert.equal(resNine.status, 200);
-    const jsonNine = await resNine.json();
-    assert.equal(jsonNine.components.length, 9);
-    assert.ok(jsonNine.components.some((c: any) => c.name.includes('عارض المناهج')));
-    assert.ok(jsonNine.components.some((c: any) => c.name.includes('معامل PhET')));
-    assert.ok(jsonNine.components.some((c: any) => c.name.includes('الأتمتة الوزارية OMR')));
+    // 5. SuperAdmin-Only Supervisors Management: List
+    const resSups = await fetch(`${baseUrl}/api/moe-supervision/supervisors`);
+    assert.equal(resSups.status, 200);
+    const jsonSups = await resSups.json();
+    assert.equal(jsonSups.success, true);
+    assert.ok(Array.isArray(jsonSups.supervisors));
+    assert.ok(jsonSups.supervisors.length >= 4);
 
-    // 6. 100 Pilot Schools
-    const resPilot = await fetch(`${baseUrl}/api/moe-supervision/pilot-schools`);
-    assert.equal(resPilot.status, 200);
-    const jsonPilot = await resPilot.json();
-    assert.equal(jsonPilot.totalCount, 100);
-    assert.ok(jsonPilot.schools.length > 0);
+    // 6. SuperAdmin-Only Supervisors Management: Generate Account
+    const resNewSup = await fetch(`${baseUrl}/api/moe-supervision/supervisors`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        full_name: 'أ. إبراهيم محمد العديني',
+        specialization_code: 'bio',
+        assigned_stage: 'secondary',
+        governorate: 'تعز',
+        directorate: 'القاهرة'
+      })
+    });
+    assert.equal(resNewSup.status, 201);
+    const jsonNewSup = await resNewSup.json();
+    assert.equal(jsonNewSup.success, true);
+    assert.equal(jsonNewSup.supervisor.full_name, 'أ. إبراهيم محمد العديني');
+    assert.equal(jsonNewSup.supervisor.specialization_code, 'bio');
+    assert.equal(jsonNewSup.supervisor.assigned_stage, 'secondary');
+    assert.ok(jsonNewSup.supervisor.employee_id.startsWith('MOE-SUP-2026-'));
+    assert.ok(jsonNewSup.supervisor.email.includes('sup_bio_'));
+    assert.ok(jsonNewSup.supervisor.temporary_password.includes('Moe@2026#BIO'));
+
+    // 7. Toggle Supervisor Status
+    const newSupId = jsonNewSup.supervisor.id;
+    const resToggle = await fetch(`${baseUrl}/api/moe-supervision/supervisors/${newSupId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'suspended' })
+    });
+    assert.equal(resToggle.status, 200);
+    const jsonToggle = await resToggle.json();
+    assert.equal(jsonToggle.supervisor.status, 'suspended');
+
   } finally {
     server.close();
   }
 });
 
-test('MOE Supervision: Specialization Scoping for Courses and Resources', async () => {
-  // 1. Physics Courses Scoping
-  const phyCourses = await moeSupervisionService.getScopedCurriculumCourses('phy');
-  assert.ok(phyCourses.length > 0);
-  phyCourses.forEach(c => {
-    assert.ok(
-      c.subject.includes('فيزياء') || c.title.includes('فيزياء') || c.subject_code.startsWith('phy'),
-      `Course ${c.title} must match Physics specialization`
-    );
+test('MOE Supervision: Specialization and Stage Scoping for Courses and Resources', async () => {
+  // 1. Secondary Physics Courses Scoping (grades 10, 11, 12 only)
+  const secPhyCourses = await moeSupervisionService.getScopedCurriculumCourses('phy', 'all', 'secondary');
+  assert.ok(secPhyCourses.length > 0);
+  secPhyCourses.forEach(c => {
+    assert.ok(['10', '11', '12'].includes(String(c.grade)), `Secondary courses must only be 10, 11, or 12. Got: ${c.grade}`);
+    assert.ok(c.subject.includes('فيزياء') || c.title.includes('فيزياء') || c.subject_code.startsWith('phy'));
   });
 
-  // 2. Chemistry Courses Scoping
-  const chemCourses = await moeSupervisionService.getScopedCurriculumCourses('chem');
-  assert.ok(chemCourses.length > 0);
-  chemCourses.forEach(c => {
-    assert.ok(
-      c.subject.includes('كيمياء') || c.title.includes('كيمياء') || c.subject_code.startsWith('chm'),
-      `Course ${c.title} must match Chemistry specialization`
-    );
+  // 2. Middle Science Courses Scoping (grades 7, 8, 9 only)
+  const midSciCourses = await moeSupervisionService.getScopedCurriculumCourses('sci', 'all', 'middle');
+  assert.ok(midSciCourses.length > 0);
+  midSciCourses.forEach(c => {
+    assert.ok(['7', '8', '9'].includes(String(c.grade)), `Middle courses must only be 7, 8, or 9. Got: ${c.grade}`);
   });
 
-  // 3. Quran & Islamic Courses Scoping
-  const qrnCourses = await moeSupervisionService.getScopedCurriculumCourses('qrn');
-  assert.ok(qrnCourses.length > 0);
-  qrnCourses.forEach(c => {
-    assert.ok(
-      c.subject.includes('قرآن') || c.title.includes('قرآن') || c.subject.includes('إسلام') || c.subject_code.startsWith('qrn') || c.subject_code.startsWith('iman'),
-      `Course ${c.title} must match Quran/Islamic specialization`
-    );
+  // 3. Primary Courses Scoping (grades 1 - 6)
+  const priCourses = await moeSupervisionService.getScopedCurriculumCourses('all', 'all', 'primary');
+  assert.ok(priCourses.length > 0);
+  priCourses.forEach(c => {
+    assert.ok(['1', '2', '3', '4', '5', '6'].includes(String(c.grade)), `Primary courses must only be 1-6. Got: ${c.grade}`);
   });
 
-  // 4. Publishing Official MoE Resource with Scientific Explanation
+  // 4. Publishing Official MoE Resource with Stage & Scientific Explanation
   const newResource = await moeSupervisionService.publishResource({
     specialization_code: 'phy',
+    stage: 'secondary',
     course_name: 'الفيزياء - الصف الثالث الثانوي',
     lesson_title: 'المفاعلة الحثية',
     resource_type: 'question',
@@ -167,16 +187,17 @@ test('MOE Supervision: Specialization Scoping for Courses and Resources', async 
       scientific_explanation: 'العلاقة طردية بثبوت معامل الحث الذاتي X_L = 2*pi*f*L'
     },
     author_name: 'أ. د. عبد الرقيب الشامي'
-  }, 'phy');
+  }, 'phy', 'secondary');
 
   assert.ok(newResource.id);
   assert.equal(newResource.is_ministerial_certified, true);
+  assert.equal(newResource.stage, 'secondary');
   assert.equal(newResource.payload.scientific_explanation, 'العلاقة طردية بثبوت معامل الحث الذاتي X_L = 2*pi*f*L');
 
   // Verify retrieval
-  const resourcesList = await moeSupervisionService.getPublishedResources('phy');
+  const resourcesList = await moeSupervisionService.getPublishedResources('phy', 'secondary');
   const found = resourcesList.find(r => r.id === newResource.id);
-  assert.ok(found, 'Newly published resource must appear in specialization resources list');
+  assert.ok(found, 'Newly published resource must appear in specialization & stage resources list');
 
   // Clean up
   await moeSupervisionService.deleteResource(newResource.id);
@@ -204,6 +225,7 @@ test('MOE Supervision UI: Modals and Official Printable Inspection Report', asyn
   const { renderToStaticMarkup } = await import('react-dom/server');
   const { CreateAmendmentModal } = await import('../src/components/MoeSupervision/modals/CreateAmendmentModal');
   const { AddMoeResourceModal } = await import('../src/components/MoeSupervision/modals/AddMoeResourceModal');
+  const { CreateSupervisorModal } = await import('../src/components/MoeSupervision/modals/CreateSupervisorModal');
   const { PrintableMoeInspectionReport } = await import('../src/components/MoeSupervision/printable/PrintableMoeInspectionReport');
 
   // 1. CreateAmendmentModal Rendering
@@ -231,7 +253,19 @@ test('MOE Supervision UI: Modals and Official Printable Inspection Report', asyn
   assert.ok(markupAddRes.includes('نشر مورد إثرائي وزاري معتمد'), 'Should render resource modal title');
   assert.ok(markupAddRes.includes('التعليل العلمي المعتمد من موجه المادة'), 'Should render scientific explanation box');
 
-  // 3. PrintableMoeInspectionReport Rendering
+  // 3. CreateSupervisorModal Rendering (SuperAdmin Account Generation)
+  const markupSupModal = renderToStaticMarkup(
+    React.createElement(CreateSupervisorModal, {
+      isOpen: true,
+      onClose: () => {},
+      onCreated: () => {}
+    })
+  );
+  assert.ok(markupSupModal.includes('توليد حساب موجه وزاري جديد'), 'Should render supervisor generator modal');
+  assert.ok(markupSupModal.includes('اسم الموجه الرباعي'), 'Should render full name input');
+  assert.ok(markupSupModal.includes('المرحلة الدراسية المسندة'), 'Should render stage scope selector');
+
+  // 4. PrintableMoeInspectionReport Rendering
   if (typeof (globalThis as any).document === 'undefined') {
     (globalThis as any).document = { body: {} };
   }

@@ -5,32 +5,31 @@ import {
   BookOpen, 
   Sparkles, 
   Building2, 
-  Cpu, 
   Users, 
-  Printer, 
-  ExternalLink, 
-  RotateCw, 
   CheckCircle2, 
-  AlertTriangle,
-  FileText,
-  HelpCircle,
-  Video,
-  Layers,
-  ChevronLeft
+  AlertTriangle, 
+  FileText, 
+  Filter, 
+  Layers, 
+  PlusCircle, 
+  RefreshCw, 
+  Loader2,
+  ExternalLink,
+  ChevronLeft,
+  GraduationCap
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { SpecializationCode, AmendmentType, MoeDashboardKPIs } from '../../types/moeSupervision';
+import { SpecializationCode, AmendmentType, MoeDashboardKPIs, EducationalStage } from '../../types/moeSupervision';
+import { StageTier, STAGE_TIERS } from '../../utils/curriculumTaxonomy';
 import { moeSupervisionService } from '../../services/moeSupervisionService';
-import { CURRICULUM_TAXONOMY, normalizeArabicText } from '../../utils/curriculumTaxonomy';
 
 // Sub Tabs
 import { MoeAmendmentsTrackerTab } from './tabs/MoeAmendmentsTrackerTab';
 import { MoeCurriculumExplorerTab } from './tabs/MoeCurriculumExplorerTab';
 import { MoeResourcesStudioTab } from './tabs/MoeResourcesStudioTab';
-import { MoePilotSchoolsTab } from './tabs/MoePilotSchoolsTab';
-import { MoeNineComponentsTab } from './tabs/MoeNineComponentsTab';
 import { MoeTeacherVerificationTab } from './tabs/MoeTeacherVerificationTab';
 import { MoeSchoolsAccreditationTab } from './tabs/MoeSchoolsAccreditationTab';
+import { MoeSupervisorsManagementTab } from './tabs/MoeSupervisorsManagementTab';
 
 // Modals & Printable
 import { CreateAmendmentModal } from './modals/CreateAmendmentModal';
@@ -39,10 +38,12 @@ import { PrintableMoeInspectionReport } from './printable/PrintableMoeInspection
 
 export interface MoeSupervisionDashboardProps {
   initialSpecialization?: SpecializationCode;
+  initialStage?: StageTier;
 }
 
 export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = ({
-  initialSpecialization
+  initialSpecialization,
+  initialStage
 }) => {
   const { user, profile } = useAuth();
 
@@ -63,9 +64,21 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
     return 'phy';
   })();
 
+  // Extract user stage scope if supervisor
+  const detectedStage: StageTier = initialStage || (() => {
+    if (isSuperAdmin) return 'all';
+    const st = (user?.user_metadata?.assigned_stage || user?.user_metadata?.stage || '').toLowerCase();
+    if (st.includes('middle') || st.includes('إعداد') || st.includes('أساس')) return 'middle';
+    if (st.includes('primary') || st.includes('ابتدائ')) return 'primary';
+    if (st.includes('secondary') || st.includes('ثانو')) return 'secondary';
+    return 'secondary';
+  })();
+
   const [activeSpecialization, setActiveSpecialization] = useState<SpecializationCode>(detectedSpecialization);
+  const [activeStage, setActiveStage] = useState<StageTier>(detectedStage);
+
   const [activeTab, setActiveTab] = useState<
-    'amendments' | 'explorer' | 'resources' | 'pilot_schools' | 'nine_components' | 'teachers' | 'schools'
+    'amendments' | 'explorer' | 'resources' | 'teachers' | 'schools' | 'supervisors'
   >('amendments');
 
   const [kpis, setKpis] = useState<MoeDashboardKPIs | null>(null);
@@ -83,12 +96,12 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
 
   useEffect(() => {
     loadOverview();
-  }, [activeSpecialization]);
+  }, [activeSpecialization, activeStage]);
 
   const loadOverview = async () => {
     setLoading(true);
     try {
-      const data = await moeSupervisionService.getOverview(activeSpecialization);
+      const data = await moeSupervisionService.getOverview(activeSpecialization, activeStage);
       setKpis(data.kpis);
     } finally {
       setLoading(false);
@@ -127,6 +140,13 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
     { id: 'soc', label: 'الاجتماعيات 🗺️' }
   ];
 
+  const stageOptions: { id: StageTier; label: string; icon: string }[] = [
+    { id: 'all', label: 'جميع المراحل (1 - 12)', icon: '🌐' },
+    { id: 'secondary', label: 'المرحلة الثانوية (10 - 12)', icon: '🎓' },
+    { id: 'middle', label: 'المرحلة الإعدادية (7 - 9)', icon: '🏫' },
+    { id: 'primary', label: 'المرحلة الابتدائية (1 - 6)', icon: '🎒' }
+  ];
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto p-4 sm:p-6 text-right font-sans" dir="rtl">
       {/* ── Official Presidential/Ministerial Header ───────────────────────── */}
@@ -138,70 +158,103 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
         <div className="relative z-10 space-y-5">
           {/* Top Bar: Symmetrical Logos & Title */}
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 pb-4 border-b border-slate-800">
-            {/* Republic Emblem & Label */}
+            {/* Right Emblem: Republic of Yemen */}
             <div className="flex items-center gap-3">
               <img
                 src="/yemen-emblem.svg"
                 alt="شعار الجمهورية اليمنية"
-                className="h-12 w-auto object-contain filter drop-shadow-md"
+                className="w-14 h-14 object-contain shrink-0 drop-shadow-md"
+                onError={(e) => {
+                  (e.target as HTMLElement).style.display = 'none';
+                }}
               />
-              <div>
-                <span className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider block">
+              <div className="space-y-0.5">
+                <span className="text-[11px] font-bold text-emerald-400 tracking-wider block">
                   الجمهورية اليمنية • وزارة التربية والتعليم
                 </span>
-                <h1 className="text-lg sm:text-xl font-black text-white mt-0.5">
-                  بوابة الرقابة الوزارية والتوجيه التربوي لمتابعة المدارس والمحتوى 🇾🇪
+                <h1 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
+                  <span>بوابة التوجيه والرقابة الوزارية العليا 🇾🇪</span>
                 </h1>
-                <span className="text-[11px] text-slate-400 block mt-0.5">
-                  الإدارة العامة لنظم وتكنولوجيا المعلومات والتعليم الإلكتروني • قطاع المناهج والتوجيه
-                </span>
+                <p className="text-xs text-slate-300">
+                  لوحة القيادة الإشرافية الموحدة لموجهي المواد الأكاديمية والمشرف العام
+                </p>
               </div>
             </div>
 
-            {/* Ministry Seal & Clearance Dossier Actions */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              {/* Direct Link to Technical Clearance Dossier A4 */}
+            {/* Left Actions: Print Dossier & Quick Actions */}
+            <div className="flex items-center gap-2 flex-wrap">
               <a
                 href="/marketing/message_to_deputy_minister/TECHNICAL_CLEARANCE_DOSSIER.html"
                 target="_blank"
                 rel="noreferrer"
-                className="px-3.5 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 rounded-2xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-md"
-                title="عرض المذكرة الوزارية الرسمية المرفوعة للوزير ونائب الوزير"
+                className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-2xl text-xs font-bold transition-all flex items-center gap-1.5 border border-amber-500/30"
+                title="عرض ملف الإبراء الفني المعتمد الموجه لنائب الوزير"
               >
-                <FileText className="w-3.5 h-3.5 text-emerald-400" />
-                <span>ملف الترخيص الوزاري (A4)</span>
-                <ExternalLink className="w-3 h-3 text-emerald-400/80" />
+                <FileText className="w-4 h-4 text-amber-400" />
+                <span>ملف الإبراء الفني (A4)</span>
               </a>
 
-              {/* Print Official Inspection Report */}
               <button
                 onClick={handlePrintA4Report}
-                className="px-3.5 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-2xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-md shadow-purple-600/30"
-                title="طباعة استمارة التوجيه الوزاري الميداني A4"
+                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black rounded-2xl text-xs transition-all flex items-center gap-1.5 shadow-lg shadow-emerald-600/20"
               >
-                <Printer className="w-3.5 h-3.5" />
-                <span>طباعة استمارة التوجيه A4</span>
+                <ShieldCheck className="w-4 h-4" />
+                <span>طباعة تقرير تفتيش A4</span>
               </button>
             </div>
           </div>
 
-          {/* Specialization Switcher Bar (For SuperAdmin / Oversight Leads) */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-black text-slate-300 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                <span>نطاق التخصص الوزاري:</span>
+          {/* Scope Filters: Specialization Switcher & Stage Switcher */}
+          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pt-1">
+            {/* 1. Stage Switcher (فلتر المرحلة الدراسية) */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-bold text-slate-400 flex items-center gap-1.5">
+                <GraduationCap className="w-3.5 h-3.5 text-blue-400" />
+                <span>المرحلة الدراسية:</span>
+              </span>
+              {isSuperAdmin ? (
+                <div className="flex items-center gap-1 bg-slate-950/70 p-1 rounded-2xl border border-slate-800">
+                  {stageOptions.map(opt => (
+                    <button
+                      key={opt.id}
+                      onClick={() => setActiveStage(opt.id)}
+                      className={`px-3 py-1 rounded-xl text-xs font-bold transition-all border flex items-center gap-1 ${
+                        activeStage === opt.id
+                          ? 'bg-blue-600 text-white border-blue-500 shadow-sm'
+                          : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:border-slate-500'
+                      }`}
+                    >
+                      <span>{opt.icon}</span>
+                      <span>{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <span className="px-3 py-1 rounded-xl bg-blue-500/20 text-blue-300 border border-blue-500/30 text-xs font-bold flex items-center gap-1.5">
+                  <GraduationCap className="w-3.5 h-3.5 text-blue-300" />
+                  <span>
+                    {activeStage === 'secondary' ? 'المرحلة الثانوية (10-12)' : activeStage === 'middle' ? 'المرحلة الإعدادية (7-9)' : activeStage === 'primary' ? 'المرحلة الابتدائية (1-6)' : 'جميع المراحل'} (نطاق مقيد)
+                  </span>
+                </span>
+              )}
+            </div>
+
+            {/* 2. Specialization Switcher (محول التخصص) */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-bold text-slate-400 flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
+                <span>تخصص الموجه:</span>
               </span>
 
               {isSuperAdmin ? (
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex items-center gap-1 flex-wrap bg-slate-950/70 p-1 rounded-2xl border border-slate-800">
                   {specializationOptions.map(opt => (
                     <button
                       key={opt.id}
                       onClick={() => setActiveSpecialization(opt.id)}
                       className={`px-3 py-1 rounded-xl text-xs font-bold transition-all border ${
                         activeSpecialization === opt.id
-                          ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-sm'
+                          ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-sm font-black'
                           : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:border-slate-500'
                       }`}
                     >
@@ -214,10 +267,6 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
                   تخصص {activeSpecialization.toUpperCase()} (مقيد ومعتمد)
                 </span>
               )}
-            </div>
-
-            <div className="text-[11px] font-mono text-slate-400">
-              رقم الإيداع الوزاري: <strong className="text-emerald-400">MOE-ITD-LMS-YE-2026/089</strong>
             </div>
           </div>
         </div>
@@ -235,7 +284,7 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
             4 أيام عمل
           </div>
           <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-bold block">
-            تعهد التحديث في أقل من 96 ساعة
+            تعهد التحديث في أقل من 96 ساعة عمل
           </span>
         </div>
 
@@ -249,35 +298,35 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
             {kpis?.totalAmendments || 18}
           </div>
           <span className="text-[10px] text-purple-600 dark:text-purple-400 font-bold block">
-            {kpis?.verifiedAmendments || 9} مصادق عليها وزارياً
+            {kpis?.verifiedAmendments || 9} مصادق عليها وزارياً 🇾🇪
           </span>
         </div>
 
         {/* KPI 3: Published MoE Certified Resources */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 shadow-xs space-y-1">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-slate-500 dark:text-slate-400 font-bold">الموارد الإثرائية المنشورة</span>
+            <span className="text-slate-500 dark:text-slate-400 font-bold">الموارد الإثرائية المعتمدة</span>
             <Sparkles className="w-4 h-4 text-amber-500" />
           </div>
           <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
             {kpis?.totalPublishedResources || 24}
           </div>
           <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold block">
-            فيديوهات وأسئلة بتعليل علمي
+            فيديوهات وأسئلة بتعليل علمي موجه
           </span>
         </div>
 
-        {/* KPI 4: 100 Pilot Schools & 4 Months Free Trial */}
+        {/* KPI 4: Supervisors & Accredited Teachers */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 shadow-xs space-y-1">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-slate-500 dark:text-slate-400 font-bold">عينة الترخيص التجريبي</span>
-            <Building2 className="w-4 h-4 text-cyan-500" />
+            <span className="text-slate-500 dark:text-slate-400 font-bold">الموجهون والكوادر</span>
+            <Users className="w-4 h-4 text-cyan-500" />
           </div>
           <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-            100 مدرسة
+            {kpis?.totalSupervisorsCount || 4} موجهين
           </div>
           <span className="text-[10px] text-cyan-600 dark:text-cyan-400 font-bold block">
-            الإتاحة المجانية: متبقي {kpis?.freeTrialDaysRemaining || 98} يوماً
+            {kpis?.verifiedTeachersCount || 28} معلماً معتمداً رسمياً
           </span>
         </div>
       </div>
@@ -288,10 +337,9 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
           { id: 'amendments', label: 'طلبات التعديل والـ SLA (4 أيام)', icon: Clock },
           { id: 'explorer', label: 'مستكشف المناهج التفاعلي', icon: BookOpen },
           { id: 'resources', label: 'استوديو الموارد الوزارية المعتمدة', icon: Sparkles },
-          { id: 'pilot_schools', label: 'مدارس العينة التجريبية (100)', icon: Building2 },
-          { id: 'nine_components', label: 'سلامة المكونات التسعة', icon: Cpu },
           { id: 'teachers', label: 'توثيق واعتماد المعلمين', icon: Users },
-          { id: 'schools', label: 'حوكمة وتراخيص المدارس', icon: Building2 }
+          { id: 'schools', label: 'حوكمة وتراخيص المدارس', icon: Building2 },
+          ...(isSuperAdmin ? [{ id: 'supervisors', label: 'إدارة وتوليد حسابات الموجهين 🇾🇪', icon: ShieldCheck }] : [])
         ].map(tab => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -299,31 +347,33 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`px-4 py-2.5 rounded-2xl whitespace-nowrap transition-all flex items-center gap-2 border ${
+              className={`px-4 py-2.5 rounded-2xl flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-purple-600 text-white border-purple-600 shadow-md shadow-purple-600/20'
-                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-purple-300'
+                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 font-black shadow-md'
+                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
               }`}
             >
-              <Icon className="w-4 h-4 shrink-0" />
+              <Icon className="w-4 h-4" />
               <span>{tab.label}</span>
             </button>
           );
         })}
       </div>
 
-      {/* ── Active Tab Content ─────────────────────────────────────────────── */}
-      <div className="pt-2">
+      {/* ── Tab Panels Content ─────────────────────────────────────────────── */}
+      <div className="pt-1">
         {activeTab === 'amendments' && (
           <MoeAmendmentsTrackerTab
             specialization={activeSpecialization}
-            onOpenCreateModal={() => handleOpenCreateAmendment()}
+            stageTier={activeStage}
+            onOpenCreateAmendment={handleOpenCreateAmendment}
           />
         )}
 
         {activeTab === 'explorer' && (
           <MoeCurriculumExplorerTab
             specialization={activeSpecialization}
+            stageTier={activeStage}
             onOpenCreateAmendment={handleOpenCreateAmendment}
             onOpenAddResource={handleOpenAddResource}
           />
@@ -332,16 +382,9 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
         {activeTab === 'resources' && (
           <MoeResourcesStudioTab
             specialization={activeSpecialization}
-            onOpenAddModal={() => handleOpenAddResource()}
+            stageTier={activeStage}
+            onOpenAddResource={handleOpenAddResource}
           />
-        )}
-
-        {activeTab === 'pilot_schools' && (
-          <MoePilotSchoolsTab />
-        )}
-
-        {activeTab === 'nine_components' && (
-          <MoeNineComponentsTab />
         )}
 
         {activeTab === 'teachers' && (
@@ -351,39 +394,54 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
         )}
 
         {activeTab === 'schools' && (
-          <MoeSchoolsAccreditationTab />
+          <MoeSchoolsAccreditationTab
+            onOpenPrintReport={handlePrintA4Report}
+          />
+        )}
+
+        {activeTab === 'supervisors' && isSuperAdmin && (
+          <MoeSupervisorsManagementTab />
         )}
       </div>
 
-      {/* ── Modals & Printable Container ──────────────────────────────────── */}
-      <CreateAmendmentModal
-        isOpen={isAmendmentModalOpen}
-        onClose={() => setIsAmendmentModalOpen(false)}
-        supervisorSpecialization={activeSpecialization}
-        supervisorName={supervisorName}
-        prefill={amendmentPrefill}
-        onCreated={() => loadOverview()}
-      />
+      {/* ── Modals & Print Engine ──────────────────────────────────────────── */}
+      {isAmendmentModalOpen && (
+        <CreateAmendmentModal
+          isOpen={isAmendmentModalOpen}
+          onClose={() => setIsAmendmentModalOpen(false)}
+          prefill={amendmentPrefill}
+          supervisorSpecialization={activeSpecialization}
+          supervisorStage={activeStage}
+          supervisorName={supervisorName}
+          onCreated={() => loadOverview()}
+        />
+      )}
 
-      <AddMoeResourceModal
-        isOpen={isResourceModalOpen}
-        onClose={() => setIsResourceModalOpen(false)}
-        supervisorSpecialization={activeSpecialization}
-        supervisorName={supervisorName}
-        prefill={resourcePrefill}
-        onPublished={() => loadOverview()}
-      />
+      {isResourceModalOpen && (
+        <AddMoeResourceModal
+          isOpen={isResourceModalOpen}
+          onClose={() => setIsResourceModalOpen(false)}
+          prefill={resourcePrefill}
+          supervisorSpecialization={activeSpecialization}
+          supervisorStage={activeStage}
+          supervisorName={supervisorName}
+          onPublished={() => loadOverview()}
+        />
+      )}
 
+      {/* Official A4 Print Report Modal/Overlay */}
       {isPrintReportReady && (
         <PrintableMoeInspectionReport
+          onClose={() => setIsPrintReportReady(false)}
           data={{
+            schoolName: 'ثانوية جمال عبد الناصر للمتفوقين',
+            governorate: 'أمانة العاصمة / صنعاء',
+            date: new Date().toLocaleDateString('ar-YE'),
             supervisorName,
             specialization: activeSpecialization.toUpperCase(),
-            governorate: 'أمانة العاصمة / صنعاء',
-            schoolName: 'عينة المدارس التجريبية الـ 100 (Sandbox Pilot)',
-            evaluationScore: 'معتمد'
+            evaluationScore: 'ممتاز',
+            summaryText: 'مستوفٍ لكافة المعايير الوزارية، مع الاستمرار في تفعيل محاكاة PhET والالتزام الكامل ببنك أسئلة الأتمتة الوزارية OMR.'
           }}
-          onClose={() => setIsPrintReportReady(false)}
         />
       )}
     </div>

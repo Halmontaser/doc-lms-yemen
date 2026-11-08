@@ -22,8 +22,10 @@ import {
   CurriculumAmendmentRequest, 
   AmendmentType, 
   AmendmentStatus, 
-  SpecializationCode 
+  SpecializationCode,
+  EducationalStage 
 } from '../../../types/moeSupervision';
+import { StageTier } from '../../../utils/curriculumTaxonomy';
 import { 
   moeSupervisionService, 
   getSlaRemainingInfo 
@@ -32,13 +34,21 @@ import { Button } from '../../ui';
 
 export interface MoeAmendmentsTrackerTabProps {
   specialization: SpecializationCode;
-  onOpenCreateModal: () => void;
+  stageTier?: StageTier;
+  onOpenCreateModal?: () => void;
+  onOpenCreateAmendment?: (prefill?: any) => void;
 }
 
 export const MoeAmendmentsTrackerTab: React.FC<MoeAmendmentsTrackerTabProps> = ({
   specialization,
-  onOpenCreateModal
+  stageTier = 'secondary',
+  onOpenCreateModal,
+  onOpenCreateAmendment
 }) => {
+  const triggerCreate = () => {
+    if (onOpenCreateAmendment) onOpenCreateAmendment();
+    else if (onOpenCreateModal) onOpenCreateModal();
+  };
   const [amendments, setAmendments] = useState<CurriculumAmendmentRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -49,13 +59,14 @@ export const MoeAmendmentsTrackerTab: React.FC<MoeAmendmentsTrackerTabProps> = (
 
   useEffect(() => {
     loadAmendments();
-  }, [specialization, statusFilter, typeFilter, slaOverdueOnly]);
+  }, [specialization, stageTier, statusFilter, typeFilter, slaOverdueOnly]);
 
   const loadAmendments = async () => {
     setLoading(true);
     try {
       const data = await moeSupervisionService.getAmendmentRequests({
         specialization,
+        stage: stageTier,
         status: statusFilter,
         type: typeFilter,
         slaOverdue: slaOverdueOnly,
@@ -127,7 +138,7 @@ export const MoeAmendmentsTrackerTab: React.FC<MoeAmendmentsTrackerTabProps> = (
         </div>
 
         <Button
-          onClick={onOpenCreateModal}
+          onClick={triggerCreate}
           className="bg-purple-600 hover:bg-purple-500 text-white rounded-2xl text-xs font-bold shadow-md shadow-purple-600/20 flex items-center gap-1.5"
         >
           <Plus className="w-4 h-4" />

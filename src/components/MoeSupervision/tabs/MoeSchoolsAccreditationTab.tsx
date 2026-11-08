@@ -16,7 +16,13 @@ import { NationalSchoolItem } from '../../../services/superAdminService';
 import { moeSupervisionService } from '../../../services/moeSupervisionService';
 import { Button } from '../../ui';
 
-export const MoeSchoolsAccreditationTab: React.FC = () => {
+export interface MoeSchoolsAccreditationTabProps {
+  onOpenPrintReport?: () => void;
+}
+
+export const MoeSchoolsAccreditationTab: React.FC<MoeSchoolsAccreditationTabProps> = ({
+  onOpenPrintReport
+}) => {
   const [schools, setSchools] = useState<NationalSchoolItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [governorateFilter, setGovernorateFilter] = useState<string>('all');

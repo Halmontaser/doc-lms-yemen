@@ -12,19 +12,28 @@ import {
   ExternalLink,
   Loader2
 } from 'lucide-react';
-import { MoePublishedResource, SpecializationCode } from '../../../types/moeSupervision';
+import { MoePublishedResource, SpecializationCode, EducationalStage } from '../../../types/moeSupervision';
+import { StageTier } from '../../../utils/curriculumTaxonomy';
 import { moeSupervisionService } from '../../../services/moeSupervisionService';
 import { Button } from '../../ui';
 
 export interface MoeResourcesStudioTabProps {
   specialization: SpecializationCode;
-  onOpenAddModal: () => void;
+  stageTier?: StageTier;
+  onOpenAddModal?: () => void;
+  onOpenAddResource?: (prefill?: any) => void;
 }
 
 export const MoeResourcesStudioTab: React.FC<MoeResourcesStudioTabProps> = ({
   specialization,
-  onOpenAddModal
+  stageTier = 'secondary',
+  onOpenAddModal,
+  onOpenAddResource
 }) => {
+  const triggerAdd = () => {
+    if (onOpenAddResource) onOpenAddResource();
+    else if (onOpenAddModal) onOpenAddModal();
+  };
   const [resources, setResources] = useState<MoePublishedResource[]>([]);
   const [loading, setLoading] = useState(true);
   const [typeFilter, setTypeFilter] = useState<string>('all');
@@ -32,12 +41,12 @@ export const MoeResourcesStudioTab: React.FC<MoeResourcesStudioTabProps> = ({
 
   useEffect(() => {
     loadResources();
-  }, [specialization]);
+  }, [specialization, stageTier]);
 
   const loadResources = async () => {
     setLoading(true);
     try {
-      const data = await moeSupervisionService.getPublishedResources(specialization);
+      const data = await moeSupervisionService.getPublishedResources(specialization, stageTier);
       setResources(data);
     } finally {
       setLoading(false);
@@ -74,7 +83,7 @@ export const MoeResourcesStudioTab: React.FC<MoeResourcesStudioTabProps> = ({
         </div>
 
         <Button
-          onClick={onOpenAddModal}
+          onClick={triggerAdd}
           className="bg-amber-600 hover:bg-amber-500 text-white rounded-2xl text-xs font-bold shadow-md shadow-amber-600/20 flex items-center gap-1.5"
         >
           <Plus className="w-4 h-4" />

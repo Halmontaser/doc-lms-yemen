@@ -12,14 +12,17 @@ import {
 import { Modal, Button } from '../../ui';
 import { 
   MoePublishedResource, 
-  SpecializationCode 
+  SpecializationCode,
+  EducationalStage
 } from '../../../types/moeSupervision';
+import { StageTier } from '../../../utils/curriculumTaxonomy';
 import { moeSupervisionService } from '../../../services/moeSupervisionService';
 
 export interface AddMoeResourceModalProps {
   isOpen: boolean;
   onClose: () => void;
   supervisorSpecialization: SpecializationCode;
+  supervisorStage?: StageTier;
   supervisorName: string;
   prefill?: {
     courseId?: string;
@@ -34,6 +37,7 @@ export const AddMoeResourceModal: React.FC<AddMoeResourceModalProps> = ({
   isOpen,
   onClose,
   supervisorSpecialization,
+  supervisorStage = 'secondary',
   supervisorName,
   prefill,
   onPublished
@@ -107,7 +111,7 @@ export const AddMoeResourceModal: React.FC<AddMoeResourceModalProps> = ({
         author_name: supervisorName,
         author_role: `موجه أول مادة ${supervisorSpecialization.toUpperCase()} - وزارة التربية والتعليم`,
         is_ministerial_certified: true
-      }, supervisorSpecialization);
+      }, supervisorSpecialization, supervisorStage);
 
       setSuccess(true);
       if (onPublished) onPublished(published);

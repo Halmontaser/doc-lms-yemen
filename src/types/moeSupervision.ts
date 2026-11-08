@@ -1,3 +1,5 @@
+import { StageTier } from '../utils/curriculumTaxonomy';
+
 export type SpecializationCode = 
   | 'phy' 
   | 'chem' 
@@ -10,6 +12,8 @@ export type SpecializationCode =
   | 'soc' 
   | 'sci' 
   | 'all';
+
+export type EducationalStage = StageTier; // 'secondary' | 'middle' | 'primary' | 'all'
 
 export type AmendmentType = 
   | 'lesson_update' 
@@ -30,6 +34,7 @@ export type SlaStatus = 'on_schedule' | 'warning' | 'breached';
 export interface CurriculumAmendmentRequest {
   id: string;
   specialization_code: SpecializationCode;
+  stage?: EducationalStage;
   type: AmendmentType;
   grade: string;
   course_id: string;
@@ -56,6 +61,7 @@ export interface CurriculumAmendmentRequest {
 export interface MoePublishedResource {
   id: string;
   specialization_code: SpecializationCode;
+  stage?: EducationalStage;
   course_id: string;
   course_name: string;
   lesson_id: string;
@@ -80,29 +86,40 @@ export interface MoePublishedResource {
   created_at: string;
 }
 
-export interface PilotSchoolItem {
+export interface SupervisorUser {
   id: string;
-  name: string;
+  full_name: string;
+  employee_id: string; // e.g. MOE-SUP-2026-042
+  email: string;
+  role: 'supervisor';
+  specialization_code: SpecializationCode;
+  assigned_stage: EducationalStage;
   governorate: string;
-  city?: string;
-  manager_name: string;
-  type: 'public' | 'private';
-  students_count: number;
-  teachers_count: number;
-  phet_labs_active: boolean;
-  omr_quizzes_active: boolean;
-  curriculum_pacing_percent: number;
-  license_number: string;
-  status: 'active' | 'attention_needed';
+  directorate?: string;
+  phone?: string;
+  temporary_password?: string;
+  status: 'active' | 'suspended';
+  permissions: {
+    can_verify_teachers: boolean;
+    can_certify_resources: boolean;
+    can_accredit_schools: boolean;
+    can_approve_amendments: boolean;
+  };
+  created_at: string;
+  created_by?: string;
 }
 
-export interface NineComponentsHealthItem {
-  id: string;
-  name: string;
-  name_en: string;
-  status: 'operational' | 'degraded';
-  uptime_percent: number;
-  description: string;
+export interface CreateSupervisorDto {
+  full_name: string;
+  employee_id?: string;
+  specialization_code: SpecializationCode;
+  assigned_stage: EducationalStage;
+  governorate: string;
+  directorate?: string;
+  phone?: string;
+  email?: string;
+  password?: string;
+  permissions?: Partial<SupervisorUser['permissions']>;
 }
 
 export interface MoeDashboardKPIs {
@@ -112,7 +129,8 @@ export interface MoeDashboardKPIs {
   verifiedAmendments: number;
   slaBreachedCount: number;
   totalPublishedResources: number;
-  pilotSchoolsCount: number;
-  pilotSchoolsAvgPacing: number;
-  freeTrialDaysRemaining: number;
+  totalSupervisorsCount: number;
+  activeSupervisorsCount: number;
+  verifiedTeachersCount: number;
+  accreditedSchoolsCount: number;
 }

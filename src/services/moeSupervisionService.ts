@@ -2,15 +2,20 @@ import { supabase } from '../lib/supabase';
 import { 
   CurriculumAmendmentRequest, 
   MoePublishedResource, 
-  PilotSchoolItem, 
-  NineComponentsHealthItem, 
+  SupervisorUser,
+  CreateSupervisorDto,
   MoeDashboardKPIs,
   SpecializationCode,
+  EducationalStage,
   AmendmentStatus
 } from '../types/moeSupervision';
 import { 
   CURRICULUM_TAXONOMY, 
   isCourseMatchingSpecialization, 
+  filterCoursesByStageAndSpecialization,
+  STAGE_TIERS,
+  getGradesForStage,
+  StageTier,
   normalizeArabicText 
 } from '../utils/curriculumTaxonomy';
 import { teacherService, TeacherProfile } from './teacherService';
@@ -100,11 +105,11 @@ export function getSlaRemainingInfo(deadlineIso: string): {
 
 export const moeSupervisionService = {
   // ── 1. Overview & KPIs ───────────────────────────────────────────────────
-  async getOverview(specialization?: SpecializationCode): Promise<{
+  async getOverview(specialization?: SpecializationCode, stage?: EducationalStage): Promise<{
     kpis: MoeDashboardKPIs;
     dossierNumber: string;
-    componentsCount: number;
     activeSpecialization: string;
+    activeStage: string;
   }> {
     const defaultKpis: MoeDashboardKPIs = {
       totalAmendments: 18,
@@ -113,65 +118,43 @@ export const moeSupervisionService = {
       verifiedAmendments: 9,
       slaBreachedCount: 1,
       totalPublishedResources: 24,
-      pilotSchoolsCount: 100,
-      pilotSchoolsAvgPacing: 92,
-      freeTrialDaysRemaining: 98
+      totalSupervisorsCount: 4,
+      activeSupervisorsCount: 4,
+      verifiedTeachersCount: 28,
+      accreditedSchoolsCount: 64
     };
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      const specParam = specialization ? `?specialization=${specialization}` : '';
-      const res = await fetch(`${getApiBase()}/api/moe-supervision/overview${specParam}`, {
+      const params = new URLSearchParams();
+      if (specialization) params.set('specialization', specialization);
+      if (stage) params.set('stage', stage);
+
+      const qs = params.toString() ? `?${params.toString()}` : '';
+      const res = await fetch(`${getApiBase()}/api/moe-supervision/overview${qs}`, {
         headers: { 'Authorization': `Bearer ${session?.access_token || ''}` }
       });
       if (res.ok) {
         const json = await res.json();
         if (json.kpis) {
-          setLocal(`kpis_${specialization || 'all'}`, json);
+          setLocal(`kpis_${specialization || 'all'}_${stage || 'all'}`, json);
           return json;
         }
       }
     } catch (_) {}
 
-    return getLocal(`kpis_${specialization || 'all'}`, {
+    return getLocal(`kpis_${specialization || 'all'}_${stage || 'all'}`, {
       kpis: defaultKpis,
       dossierNumber: 'MOE-ITD-LMS-YE-2026/089',
-      componentsCount: 9,
-      activeSpecialization: specialization || 'all'
+      activeSpecialization: specialization || 'all',
+      activeStage: stage || 'all'
     });
   },
 
-  // ── 2. Nine Components Health ────────────────────────────────────────────
-  async getNineComponents(): Promise<NineComponentsHealthItem[]> {
-    const defaultComponents: NineComponentsHealthItem[] = [
-      { id: 'comp_1', name: 'عارض المناهج الرقمية HD', name_en: 'HD Digital Curriculum Viewer', status: 'operational', uptime_percent: 99.9, description: 'تحويل الكتب لنصوص تفاعلية خفيفة مقسمة لـ 7 مسارات تعلم لكل درس.' },
-      { id: 'comp_2', name: 'معامل PhET STEM الذكية', name_en: 'Interactive STEM & PhET Labs', status: 'operational', uptime_percent: 99.8, description: 'مختبرات تفاعلية 3D في الفيزياء والكيمياء تعمل بلمس الشاشة دون استهلاك شبكة.' },
-      { id: 'comp_3', name: 'محاكي الأتمتة الوزارية OMR', name_en: 'OMR Ministerial Exam Simulator', status: 'operational', uptime_percent: 100, description: 'ورقة التظليل الرسمية وبنك الأسئلة المقنن من 2018 حتى 2026 مع شروحات نموذجية.' },
-      { id: 'comp_4', name: 'استوديو المعلم والطباعة A4', name_en: 'Teacher Studio & A4 Print Engine', status: 'operational', uptime_percent: 100, description: 'توليد دفاتر التحضير والاختبارات وطباعتها ورقياً بالترويسة الوزارية المتناظرة.' },
-      { id: 'comp_5', name: 'محرك التنافس والمسابقات المنهجية', name_en: 'Live Inter-Class Quiz Arena', status: 'operational', uptime_percent: 99.7, description: 'منافسات علمية مباشرة لتعزيز الشغف بالعلوم والرياضيات بين الطلاب.' },
-      { id: 'comp_6', name: 'معمل اللغات الصوتي التفاعلي', name_en: 'English Crescent Audio Lab', status: 'operational', uptime_percent: 99.6, description: 'تمارين الاستماع وتدريب النطق لمنهاج اللغة الإنجليزية المعتمد.' },
-      { id: 'comp_7', name: 'ذكاء DeepTutor السقراطي', name_en: 'Socratic DeepTutor AI', status: 'operational', uptime_percent: 99.9, description: 'مساعد ذكي محكوم بنصوص المنهج اليمني لمنع الغش وترسيخ التفكير النقدي.' },
-      { id: 'comp_8', name: 'بوابة التوجيه والرقابة الوزارية', name_en: 'MOE Supervision & Editorial Portal', status: 'operational', uptime_percent: 100, description: 'لوحة القيادة التوجيهية لموجهي الوزارة للرقابة المنهجية وتدقيق المدارس والمعلمين.' },
-      { id: 'comp_9', name: 'محرك الأوفلاين والكاش PWA', name_en: 'Offline PWA & Ultra-Low Bandwidth Engine', status: 'operational', uptime_percent: 100, description: 'تخزين محلي IndexedDB بحجم < 150KB للدرس لضمان التعلم دون كهرباء أو إنترنت.' }
-    ];
-
-    try {
-      const res = await fetch(`${getApiBase()}/api/moe-supervision/nine-components`);
-      if (res.ok) {
-        const json = await res.json();
-        if (Array.isArray(json.components)) {
-          setLocal('nine_components', json.components);
-          return json.components;
-        }
-      }
-    } catch (_) {}
-
-    return getLocal<NineComponentsHealthItem[]>('nine_components', defaultComponents);
-  },
-
-  // ── 3. Amendments Tracker ────────────────────────────────────────────────
+  // ── 2. Amendments Tracker (with Stage & Specialization) ────────────────────
   async getAmendmentRequests(filter?: {
     specialization?: string;
+    stage?: string;
     status?: string;
     type?: string;
     slaOverdue?: boolean;
@@ -181,6 +164,7 @@ export const moeSupervisionService = {
       {
         id: 'amend_phy_01',
         specialization_code: 'phy',
+        stage: 'secondary',
         type: 'question_correction',
         grade: '12',
         course_id: 'phy12',
@@ -203,6 +187,7 @@ export const moeSupervisionService = {
       {
         id: 'amend_chem_02',
         specialization_code: 'chem',
+        stage: 'secondary',
         type: 'yt_video_correction',
         grade: '11',
         course_id: 'chem11',
@@ -226,6 +211,7 @@ export const moeSupervisionService = {
       {
         id: 'amend_qrn_03',
         specialization_code: 'qrn',
+        stage: 'middle',
         type: 'html_content_amendment',
         grade: '9',
         course_id: 'quran9p1',
@@ -245,7 +231,7 @@ export const moeSupervisionService = {
         supervisor_specialization: 'القرآن الكريم والدراسات الإسلامية',
         created_at: new Date(Date.now() - 96 * 3600 * 1000).toISOString(),
         applied_at: new Date(Date.now() - 48 * 3600 * 1000).toISOString(),
-        verified_at: new Date(Date.now() - 6 * 3600 * 1000).toISOString(),
+        verified_at: new Date(Date.now() - 10 * 3600 * 1000).toISOString(),
         supervisor_notes: 'تم فحص التعديل والمطابقة مع مصحف المدينة المعتمد وزارياً، واعتماده رسمياً.'
       }
     ];
@@ -255,10 +241,11 @@ export const moeSupervisionService = {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const params = new URLSearchParams();
-      if (filter?.specialization) params.append('specialization', filter.specialization);
-      if (filter?.status) params.append('status', filter.status);
-      if (filter?.type) params.append('type', filter.type);
-      if (filter?.slaOverdue) params.append('slaOverdue', 'true');
+      if (filter?.specialization && filter.specialization !== 'all') params.set('specialization', filter.specialization);
+      if (filter?.stage && filter.stage !== 'all') params.set('stage', filter.stage);
+      if (filter?.status && filter.status !== 'all') params.set('status', filter.status);
+      if (filter?.type && filter.type !== 'all') params.set('type', filter.type);
+      if (filter?.slaOverdue) params.set('slaOverdue', 'true');
 
       const res = await fetch(`${getApiBase()}/api/moe-supervision/amendments?${params.toString()}`, {
         headers: { 'Authorization': `Bearer ${session?.access_token || ''}` }
@@ -272,30 +259,30 @@ export const moeSupervisionService = {
       }
     } catch (_) {}
 
-    // In-memory / cache filtering
-    if (filter) {
-      if (filter.specialization && filter.specialization !== 'all') {
-        list = list.filter(a => a.specialization_code === filter.specialization);
-      }
-      if (filter.status && filter.status !== 'all') {
-        list = list.filter(a => a.status === filter.status);
-      }
-      if (filter.type && filter.type !== 'all') {
-        list = list.filter(a => a.type === filter.type);
-      }
-      if (filter.slaOverdue) {
-        list = list.filter(a => new Date().getTime() > new Date(a.sla_deadline).getTime() && a.status !== 'verified');
-      }
-      if (filter.search && filter.search.trim()) {
-        const q = filter.search.toLowerCase().trim();
-        list = list.filter(a => 
-          a.course_name.toLowerCase().includes(q) ||
-          a.lesson_title.toLowerCase().includes(q) ||
-          a.issue_description.toLowerCase().includes(q) ||
-          a.suggested_amendment.toLowerCase().includes(q) ||
-          a.supervisor_name.toLowerCase().includes(q)
-        );
-      }
+    // Apply Client Filters
+    if (filter?.specialization && filter.specialization !== 'all') {
+      list = list.filter(a => a.specialization_code === filter.specialization);
+    }
+    if (filter?.stage && filter.stage !== 'all') {
+      list = list.filter(a => a.stage === filter.stage);
+    }
+    if (filter?.status && filter.status !== 'all') {
+      list = list.filter(a => a.status === filter.status);
+    }
+    if (filter?.type && filter.type !== 'all') {
+      list = list.filter(a => a.type === filter.type);
+    }
+    if (filter?.slaOverdue) {
+      list = list.filter(a => new Date().getTime() > new Date(a.sla_deadline).getTime() && a.status !== 'verified');
+    }
+    if (filter?.search) {
+      const q = filter.search.toLowerCase();
+      list = list.filter(a => 
+        a.course_name.toLowerCase().includes(q) ||
+        a.lesson_title.toLowerCase().includes(q) ||
+        a.issue_description.toLowerCase().includes(q) ||
+        a.supervisor_name.toLowerCase().includes(q)
+      );
     }
 
     return list;
@@ -303,14 +290,26 @@ export const moeSupervisionService = {
 
   async createAmendmentRequest(
     data: Partial<CurriculumAmendmentRequest>,
-    supervisorSpecialization: SpecializationCode = 'phy'
+    supervisorSpecialization: SpecializationCode = 'phy',
+    stage?: EducationalStage
   ): Promise<CurriculumAmendmentRequest> {
     const now = new Date();
+    const id = `amend_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    const grade = String(data.grade || '12');
+    const computedStage: EducationalStage = stage || data.stage || (() => {
+      const g = parseInt(grade, 10);
+      if (g >= 10 && g <= 12) return 'secondary';
+      if (g >= 7 && g <= 9) return 'middle';
+      if (g >= 1 && g <= 6) return 'primary';
+      return 'secondary';
+    })();
+
     const newAmendment: CurriculumAmendmentRequest = {
-      id: `amend_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      id,
       specialization_code: data.specialization_code || supervisorSpecialization,
+      stage: computedStage,
       type: data.type || 'lesson_update',
-      grade: String(data.grade || '12'),
+      grade,
       course_id: data.course_id || 'course_default',
       course_name: data.course_name || 'المقرر الدراسي',
       lesson_id: data.lesson_id || 'lesson_default',
@@ -349,28 +348,25 @@ export const moeSupervisionService = {
   },
 
   async updateAmendmentStatus(
-    id: string,
+    id: string, 
     status: AmendmentStatus,
     supervisorNotes?: string
-  ): Promise<CurriculumAmendmentRequest> {
+  ): Promise<boolean> {
     const list = await this.getAmendmentRequests();
     const idx = list.findIndex(a => a.id === id);
-    if (idx === -1) {
-      throw new Error('Amendment request not found');
+    if (idx !== -1) {
+      list[idx].status = status;
+      if (supervisorNotes) {
+        list[idx].supervisor_notes = supervisorNotes;
+      }
+      if (status === 'applied') {
+        list[idx].applied_at = new Date().toISOString();
+      }
+      if (status === 'verified') {
+        list[idx].verified_at = new Date().toISOString();
+      }
+      setLocal('amendments_list', list);
     }
-
-    list[idx].status = status;
-    if (supervisorNotes) {
-      list[idx].supervisor_notes = supervisorNotes;
-    }
-    if (status === 'applied') {
-      list[idx].applied_at = new Date().toISOString();
-    }
-    if (status === 'verified') {
-      list[idx].verified_at = new Date().toISOString();
-    }
-
-    setLocal('amendments_list', list);
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -384,51 +380,54 @@ export const moeSupervisionService = {
       });
     } catch (_) {}
 
-    return list[idx];
+    return true;
   },
 
-  // ── 4. Published Official MoE Resources Studio ───────────────────────────
-  async getPublishedResources(specialization?: string, lessonId?: string): Promise<MoePublishedResource[]> {
+  // ── 3. Published Resources Studio ─────────────────────────────────────────
+  async getPublishedResources(specialization?: string, stage?: string): Promise<MoePublishedResource[]> {
     const defaultResources: MoePublishedResource[] = [
       {
         id: 'res_phy_01',
         specialization_code: 'phy',
+        stage: 'secondary',
         course_id: 'phy12',
-        course_name: 'الفيزياء - الثالث الثانوي',
+        course_name: 'الفيزياء - الصف الثالث الثانوي',
         lesson_id: 'phy12_ch4_l2',
-        lesson_title: 'المفاعلة الحثية ودائرة تيار متردد',
+        lesson_title: 'المفاعلة الحثية',
         resource_type: 'question',
-        title: 'سؤال وزاري نموذجي مؤتمت 2026: حساب المفاعلة الحثية عند تغير التردد',
-        description: 'نموذج سؤال وزاري مكرر في اختبارات الأتمتة مع خطوات الحل والتعليل العلمي المعتمد.',
+        title: 'سؤال وزاري معتمد: أثر تردد المصدر على المفاعلة الحثية',
+        description: 'سؤال OMR مؤتمت مع التعليل العلمي المعتمد من موجه أول الفيزياء.',
         payload: {
-          question_text: 'ملف حث عديم المقاومة معامل حثه الذاتي (0.1 H) متصل بمصدر تيار متردد تردده (50 Hz). إذا زاد التردد إلى (100 Hz)، فإن مفاعلته الحثية:',
-          options: ['تقل إلى النصف', 'تتضاعف', 'تزداد إلى أربعة أمثالها', 'تظل ثابتة'],
-          correct_option: 1,
-          scientific_explanation: 'وفق القانون X_L = 2*pi*f*L، العلاقة بين المفاعلة الحثية والتردد طردية بثبوت معامل الحث؛ لذلك عند مضاعفة التردد تتضاعف المفاعلة الحثية.'
+          question_text: 'عند مضاعفة تردد تيار متردد يمر في ملف حث نقي، فإن المفاعلة الحثية له:',
+          options: ['تتضاعف مرتين', 'تقل إلى النصف', 'تتضاعف 4 مرات', 'تظل ثابتة لا تتغير'],
+          correct_option: 0,
+          scientific_explanation: 'المفاعلة الحثية X_L تتناسب طردياً مع التردد f وفق القانون X_L = 2*pi*f*L، لذلك مضاعفة التردد تؤدي مباشرة إلى مضاعفة المفاعلة الحثية مرتين.'
         },
         author_name: 'أ. د. عبد الرقيب الشامي',
-        author_role: 'رئيس فريق التوجيه التربوي لمادة الفيزياء',
+        author_role: 'موجه أول مادة الفيزياء - وزارة التربية والتعليم',
         is_ministerial_certified: true,
-        created_at: '2026-03-01T10:00:00Z'
+        created_at: new Date(Date.now() - 72 * 3600 * 1000).toISOString()
       },
       {
         id: 'res_chem_02',
         specialization_code: 'chem',
-        course_id: 'chem12',
-        course_name: 'الكيمياء - الثالث الثانوي',
-        lesson_id: 'chem12_ch1_l3',
-        lesson_title: 'الخلايا الجلفانية وجهد القطب القياسي',
+        stage: 'secondary',
+        course_id: 'chem11',
+        course_name: 'الكيمياء - الصف الثاني الثانوي',
+        lesson_id: 'chem11_ch2_l1',
+        lesson_title: 'الروابط الكيميائية',
         resource_type: 'video',
-        title: 'شرح معتمد لمعمل PhET: تجربة الخلايا الكهروكيميائية وحساب القوة الدافعة',
-        description: 'فيديو تعليمي تفاعلي يربط تجربة معمل PhET الافتراضي بالمعادلات الوزارية المقررة.',
+        title: 'فيديو شرح وزاري موثق: التهجين الجزيئي وأشكال لويس',
+        description: 'تسجيل مرئي بدقة عالية مطابق لمفردات كتاب الكيمياء المعتمد بصنعاء.',
         payload: {
-          video_url: 'https://www.youtube.com/watch?v=mock_chem_galvanic_ye',
-          video_duration: '14:20'
+          video_url: 'https://www.youtube.com/watch?v=mock_moe_chem',
+          video_duration: '18:45',
+          scientific_explanation: 'يتضمن الفيديو تفصيل أنواع التهجين sp, sp2, sp3 ومقارنتها بزوايا الروابط المقررة في المنهج اليمني.'
         },
         author_name: 'أ. وفاء حميد الدين',
-        author_role: 'موجه أول مادة الكيمياء - أمانة العاصمة',
+        author_role: 'موجه أول مادة الكيمياء - وزارة التربية والتعليم',
         is_ministerial_certified: true,
-        created_at: '2026-03-02T11:30:00Z'
+        created_at: new Date(Date.now() - 36 * 3600 * 1000).toISOString()
       }
     ];
 
@@ -437,10 +436,11 @@ export const moeSupervisionService = {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const params = new URLSearchParams();
-      if (specialization) params.append('specialization', specialization);
-      if (lessonId) params.append('lessonId', lessonId);
+      if (specialization && specialization !== 'all') params.set('specialization', specialization);
+      if (stage && stage !== 'all') params.set('stage', stage);
 
-      const res = await fetch(`${getApiBase()}/api/moe-supervision/resources?${params.toString()}`, {
+      const qs = params.toString() ? `?${params.toString()}` : '';
+      const res = await fetch(`${getApiBase()}/api/moe-supervision/resources${qs}`, {
         headers: { 'Authorization': `Bearer ${session?.access_token || ''}` }
       });
       if (res.ok) {
@@ -455,8 +455,8 @@ export const moeSupervisionService = {
     if (specialization && specialization !== 'all') {
       list = list.filter(r => r.specialization_code === specialization);
     }
-    if (lessonId) {
-      list = list.filter(r => r.lesson_id === lessonId);
+    if (stage && stage !== 'all') {
+      list = list.filter(r => r.stage === stage);
     }
 
     return list;
@@ -464,11 +464,13 @@ export const moeSupervisionService = {
 
   async publishResource(
     resource: Partial<MoePublishedResource>,
-    supervisorSpecialization: SpecializationCode = 'phy'
+    supervisorSpecialization: SpecializationCode = 'phy',
+    stage?: EducationalStage
   ): Promise<MoePublishedResource> {
     const newResource: MoePublishedResource = {
       id: `res_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
       specialization_code: resource.specialization_code || supervisorSpecialization,
+      stage: stage || resource.stage || 'secondary',
       course_id: resource.course_id || 'course_default',
       course_name: resource.course_name || 'المقرر الدراسي',
       lesson_id: resource.lesson_id || 'lesson_default',
@@ -518,43 +520,14 @@ export const moeSupervisionService = {
     return true;
   },
 
-  // ── 5. 100 Pilot Schools Tracker ─────────────────────────────────────────
-  async getPilotSchools(governorate?: string): Promise<PilotSchoolItem[]> {
-    const defaultSchools: PilotSchoolItem[] = [
-      { id: 'pilot_01', name: 'ثانوية جمال عبد الناصر للمتفوقين', governorate: 'أمانة العاصمة / صنعاء', city: 'التحرير', manager_name: 'أ. محمد القاضي', type: 'public', students_count: 520, teachers_count: 36, phet_labs_active: true, omr_quizzes_active: true, curriculum_pacing_percent: 96, license_number: 'MOE-PILOT-SAN-001', status: 'active' },
-      { id: 'pilot_02', name: 'مدارس الرواد الحديثة النموذجية', governorate: 'أمانة العاصمة / صنعاء', city: 'حدة', manager_name: 'د. خالد عبد الله المنصوري', type: 'private', students_count: 480, teachers_count: 32, phet_labs_active: true, omr_quizzes_active: true, curriculum_pacing_percent: 94, license_number: 'MOE-PILOT-SAN-002', status: 'active' },
-      { id: 'pilot_03', name: 'ثانوية البيحاني النموذجية', governorate: 'عدن', city: 'صيرة', manager_name: 'أ. رمزي اليافعي', type: 'public', students_count: 390, teachers_count: 26, phet_labs_active: true, omr_quizzes_active: true, curriculum_pacing_percent: 91, license_number: 'MOE-PILOT-ADN-003', status: 'active' },
-      { id: 'pilot_04', name: 'مدارس الأمل الأهلية الحديثة', governorate: 'أمانة العاصمة / صنعاء', city: 'السبعين', manager_name: 'أ. عبد الرحمن الشامي', type: 'private', students_count: 310, teachers_count: 24, phet_labs_active: true, omr_quizzes_active: true, curriculum_pacing_percent: 89, license_number: 'MOE-PILOT-SAN-004', status: 'active' },
-      { id: 'pilot_05', name: 'ثانوية ناصر النموذجية بنين', governorate: 'تعز', city: 'المظفر', manager_name: 'أ. وليد الشرعبي', type: 'public', students_count: 440, teachers_count: 29, phet_labs_active: true, omr_quizzes_active: true, curriculum_pacing_percent: 88, license_number: 'MOE-PILOT-TAZ-005', status: 'active' },
-      { id: 'pilot_06', name: 'مجمع السعيد التربوي للبنات', governorate: 'إب', city: 'الظهار', manager_name: 'أ. أروى المليكي', type: 'public', students_count: 510, teachers_count: 34, phet_labs_active: true, omr_quizzes_active: true, curriculum_pacing_percent: 92, license_number: 'MOE-PILOT-IBB-006', status: 'active' },
-      { id: 'pilot_07', name: 'ثانوية المكلا النموذجية للبنين', governorate: 'حضرموت', city: 'المكلا', manager_name: 'أ. فؤاد باعباد', type: 'public', students_count: 380, teachers_count: 25, phet_labs_active: true, omr_quizzes_active: true, curriculum_pacing_percent: 95, license_number: 'MOE-PILOT-HAD-007', status: 'active' },
-      { id: 'pilot_08', name: 'مدرسة الثورة الأساسية الثانوية', governorate: 'الحديدة', city: 'الحوك', manager_name: 'أ. سالم حكمي', type: 'public', students_count: 290, teachers_count: 18, phet_labs_active: false, omr_quizzes_active: true, curriculum_pacing_percent: 82, license_number: 'MOE-PILOT-HOD-008', status: 'attention_needed' }
-    ];
-
-    let list = getLocal<PilotSchoolItem[]>('pilot_schools', defaultSchools);
-
-    try {
-      const params = governorate ? `?governorate=${governorate}` : '';
-      const res = await fetch(`${getApiBase()}/api/moe-supervision/pilot-schools${params}`);
-      if (res.ok) {
-        const json = await res.json();
-        if (Array.isArray(json.schools)) {
-          list = json.schools;
-          setLocal('pilot_schools', list);
-        }
-      }
-    } catch (_) {}
-
-    if (governorate && governorate !== 'all') {
-      list = list.filter(s => s.governorate.includes(governorate));
-    }
-
-    return list;
-  },
-
-  // ── 6. Scoped Curriculum Explorer ────────────────────────────────────────
-  async getScopedCurriculumCourses(specialization?: string, gradeFilter?: string): Promise<any[]> {
+  // ── 4. Scoped Curriculum Explorer (Stage & Specialization) ─────────────────
+  async getScopedCurriculumCourses(
+    specialization?: string, 
+    gradeFilter?: string,
+    stageTier: StageTier = 'secondary'
+  ): Promise<any[]> {
     const rawCourses = [
+      // الثانوية (Secondary: 10 - 12)
       { id: 'phy12', title: 'الفيزياء - الثالث الثانوي', grade: '12', subject: 'الفيزياء', subject_code: 'phy12', units_count: 6, lessons_count: 32, phet_count: 14, questions_count: 420 },
       { id: 'phy11', title: 'الفيزياء - الثاني الثانوي', grade: '11', subject: 'الفيزياء', subject_code: 'phy11', units_count: 5, lessons_count: 28, phet_count: 10, questions_count: 310 },
       { id: 'phy10', title: 'الفيزياء - الأول الثانوي', grade: '10', subject: 'الفيزياء', subject_code: 'phy10', units_count: 4, lessons_count: 24, phet_count: 8, questions_count: 260 },
@@ -564,21 +537,30 @@ export const moeSupervisionService = {
       { id: 'math12', title: 'الرياضيات - الثالث الثانوي العلمي', grade: '12', subject: 'الرياضيات', subject_code: 'math12', units_count: 7, lessons_count: 42, phet_count: 4, questions_count: 560 },
       { id: 'qrn12', title: 'القرآن الكريم وعلومه - الثالث الثانوي', grade: '12', subject: 'القرآن الكريم', subject_code: 'qrn12', units_count: 4, lessons_count: 20, phet_count: 0, questions_count: 290 },
       { id: 'iman12', title: 'التربية الإسلامية - الثالث الثانوي', grade: '12', subject: 'التربية الإسلامية', subject_code: 'iman12', units_count: 5, lessons_count: 25, phet_count: 0, questions_count: 310 },
-      { id: 'ar9', title: 'اللغة العربية (نحو وقراءة) - التاسع الأساسي', grade: '9', subject: 'اللغة العربية', subject_code: 'ar9', units_count: 6, lessons_count: 30, phet_count: 0, questions_count: 340 },
       { id: 'eng12', title: 'English Crescent - Grade 12', grade: '12', subject: 'اللغة الإنجليزية', subject_code: 'eng12', units_count: 8, lessons_count: 36, phet_count: 0, questions_count: 380 },
-      { id: 'sci9', title: 'العلوم العامة - التاسع الأساسي', grade: '9', subject: 'العلوم العامة', subject_code: 'sci9', units_count: 6, lessons_count: 32, phet_count: 8, questions_count: 360 }
+
+      // الإعدادية / الأساسية العليا (Middle: 7 - 9)
+      { id: 'sci9', title: 'العلوم العامة - التاسع الأساسي', grade: '9', subject: 'العلوم العامة', subject_code: 'sci9', units_count: 6, lessons_count: 32, phet_count: 8, questions_count: 360 },
+      { id: 'sci8', title: 'العلوم العامة - الثامن الأساسي', grade: '8', subject: 'العلوم العامة', subject_code: 'sci8', units_count: 5, lessons_count: 26, phet_count: 6, questions_count: 280 },
+      { id: 'sci7', title: 'العلوم العامة - السابع الأساسي', grade: '7', subject: 'العلوم العامة', subject_code: 'sci7', units_count: 5, lessons_count: 24, phet_count: 5, questions_count: 250 },
+      { id: 'math9', title: 'الرياضيات - التاسع الأساسي', grade: '9', subject: 'الرياضيات', subject_code: 'math9', units_count: 6, lessons_count: 36, phet_count: 2, questions_count: 380 },
+      { id: 'ar9', title: 'اللغة العربية - التاسع الأساسي', grade: '9', subject: 'اللغة العربية', subject_code: 'ar9', units_count: 6, lessons_count: 30, phet_count: 0, questions_count: 340 },
+      { id: 'qrn9', title: 'القرآن الكريم - التاسع الأساسي', grade: '9', subject: 'القرآن الكريم', subject_code: 'qrn9', units_count: 4, lessons_count: 22, phet_count: 0, questions_count: 290 },
+
+      // الابتدائية / الأساسية الأولى (Primary: 1 - 6)
+      { id: 'sci6', title: 'العلوم - السادس الأساسي', grade: '6', subject: 'العلوم العامة', subject_code: 'sci6', units_count: 4, lessons_count: 20, phet_count: 4, questions_count: 210 },
+      { id: 'math6', title: 'الرياضيات - السادس الأساسي', grade: '6', subject: 'الرياضيات', subject_code: 'math6', units_count: 5, lessons_count: 24, phet_count: 2, questions_count: 240 },
+      { id: 'ar6', title: 'اللغة العربية - السادس الأساسي', grade: '6', subject: 'اللغة العربية', subject_code: 'ar6', units_count: 5, lessons_count: 22, phet_count: 0, questions_count: 220 }
     ];
 
-    let filtered = [...rawCourses];
+    // Filter using curriculumTaxonomy stage & specialization matcher
+    let filtered = filterCoursesByStageAndSpecialization(
+      rawCourses,
+      specialization || 'all',
+      stageTier
+    );
 
-    // Filter by Specialization using curriculumTaxonomy matcher
-    if (specialization && specialization !== 'all') {
-      filtered = filtered.filter(course => 
-        isCourseMatchingSpecialization(course, specialization)
-      );
-    }
-
-    // Filter by Grade
+    // Filter by specific grade button if chosen
     if (gradeFilter && gradeFilter !== 'all') {
       filtered = filtered.filter(c => c.grade === gradeFilter);
     }
@@ -586,7 +568,236 @@ export const moeSupervisionService = {
     return filtered;
   },
 
-  // ── 7. Teacher Verification Integration ──────────────────────────────────
+  // ── 5. SuperAdmin-Only Supervisors Accounts Management ────────────────────
+  async getSupervisors(filters?: {
+    specialization?: string;
+    stage?: string;
+    status?: string;
+    search?: string;
+  }): Promise<SupervisorUser[]> {
+    const defaultSupervisors: SupervisorUser[] = [
+      {
+        id: 'sup_01',
+        full_name: 'أ. د. عبد الرقيب الشامي',
+        employee_id: 'MOE-SUP-2026-101',
+        email: 'sup_phy_shami@moe.lms-yemen.com',
+        role: 'supervisor',
+        specialization_code: 'phy',
+        assigned_stage: 'secondary',
+        governorate: 'أمانة العاصمة / صنعاء',
+        directorate: 'التحرير',
+        phone: '777123401',
+        temporary_password: 'Moe@2026#Phy',
+        status: 'active',
+        permissions: {
+          can_verify_teachers: true,
+          can_certify_resources: true,
+          can_accredit_schools: true,
+          can_approve_amendments: true
+        },
+        created_at: new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString(),
+        created_by: 'Super Admin'
+      },
+      {
+        id: 'sup_02',
+        full_name: 'أ. وفاء حميد الدين',
+        employee_id: 'MOE-SUP-2026-102',
+        email: 'sup_chem_wafaa@moe.lms-yemen.com',
+        role: 'supervisor',
+        specialization_code: 'chem',
+        assigned_stage: 'secondary',
+        governorate: 'أمانة العاصمة / صنعاء',
+        directorate: 'معين',
+        phone: '777123402',
+        temporary_password: 'Moe@2026#Chem',
+        status: 'active',
+        permissions: {
+          can_verify_teachers: true,
+          can_certify_resources: true,
+          can_accredit_schools: true,
+          can_approve_amendments: true
+        },
+        created_at: new Date(Date.now() - 25 * 24 * 3600 * 1000).toISOString(),
+        created_by: 'Super Admin'
+      },
+      {
+        id: 'sup_03',
+        full_name: 'الشيخ / يحيى الكبسي',
+        employee_id: 'MOE-SUP-2026-103',
+        email: 'sup_qrn_kibsi@moe.lms-yemen.com',
+        role: 'supervisor',
+        specialization_code: 'qrn',
+        assigned_stage: 'middle',
+        governorate: 'أمانة العاصمة / صنعاء',
+        directorate: 'السبعين',
+        phone: '777123403',
+        temporary_password: 'Moe@2026#Qrn',
+        status: 'active',
+        permissions: {
+          can_verify_teachers: true,
+          can_certify_resources: true,
+          can_accredit_schools: false,
+          can_approve_amendments: true
+        },
+        created_at: new Date(Date.now() - 20 * 24 * 3600 * 1000).toISOString(),
+        created_by: 'Super Admin'
+      },
+      {
+        id: 'sup_04',
+        full_name: 'أ. عبد الله الحكيمي',
+        employee_id: 'MOE-SUP-2026-104',
+        email: 'sup_math_hakimi@moe.lms-yemen.com',
+        role: 'supervisor',
+        specialization_code: 'math',
+        assigned_stage: 'secondary',
+        governorate: 'تعز',
+        directorate: 'المظفر',
+        phone: '777123404',
+        temporary_password: 'Moe@2026#Math',
+        status: 'active',
+        permissions: {
+          can_verify_teachers: true,
+          can_certify_resources: true,
+          can_accredit_schools: true,
+          can_approve_amendments: true
+        },
+        created_at: new Date(Date.now() - 15 * 24 * 3600 * 1000).toISOString(),
+        created_by: 'Super Admin'
+      }
+    ];
+
+    let list = getLocal<SupervisorUser[]>('supervisors_list', defaultSupervisors);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const params = new URLSearchParams();
+      if (filters?.specialization && filters.specialization !== 'all') params.set('specialization', filters.specialization);
+      if (filters?.stage && filters.stage !== 'all') params.set('stage', filters.stage);
+      if (filters?.status && filters.status !== 'all') params.set('status', filters.status);
+      if (filters?.search) params.set('search', filters.search);
+
+      const qs = params.toString() ? `?${params.toString()}` : '';
+      const res = await fetch(`${getApiBase()}/api/moe-supervision/supervisors${qs}`, {
+        headers: { 'Authorization': `Bearer ${session?.access_token || ''}` }
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (Array.isArray(json.supervisors)) {
+          list = json.supervisors;
+          setLocal('supervisors_list', list);
+        }
+      }
+    } catch (_) {}
+
+    if (filters?.specialization && filters.specialization !== 'all') {
+      list = list.filter(s => s.specialization_code === filters.specialization);
+    }
+    if (filters?.stage && filters.stage !== 'all') {
+      list = list.filter(s => s.assigned_stage === filters.stage || s.assigned_stage === 'all');
+    }
+    if (filters?.status && filters.status !== 'all') {
+      list = list.filter(s => s.status === filters.status);
+    }
+    if (filters?.search) {
+      const q = filters.search.toLowerCase();
+      list = list.filter(s =>
+        s.full_name.toLowerCase().includes(q) ||
+        s.employee_id.toLowerCase().includes(q) ||
+        s.email.toLowerCase().includes(q)
+      );
+    }
+
+    return list;
+  },
+
+  async createSupervisor(data: CreateSupervisorDto): Promise<SupervisorUser> {
+    const randomSuffix = Math.floor(100 + Math.random() * 900);
+    const employee_id = data.employee_id?.trim() || `MOE-SUP-2026-${randomSuffix}`;
+    const email = data.email?.trim() || `sup_${data.specialization_code}_${randomSuffix}@moe.lms-yemen.com`;
+    const temporary_password = data.password?.trim() || `Moe@2026#${data.specialization_code.toUpperCase()}`;
+
+    const newSupervisor: SupervisorUser = {
+      id: `sup_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      full_name: data.full_name.trim(),
+      employee_id,
+      email,
+      role: 'supervisor',
+      specialization_code: data.specialization_code,
+      assigned_stage: data.assigned_stage || 'secondary',
+      governorate: data.governorate?.trim() || 'أمانة العاصمة / صنعاء',
+      directorate: data.directorate?.trim(),
+      phone: data.phone?.trim(),
+      temporary_password,
+      status: 'active',
+      permissions: {
+        can_verify_teachers: data.permissions?.can_verify_teachers ?? true,
+        can_certify_resources: data.permissions?.can_certify_resources ?? true,
+        can_accredit_schools: data.permissions?.can_accredit_schools ?? false,
+        can_approve_amendments: data.permissions?.can_approve_amendments ?? true
+      },
+      created_at: new Date().toISOString(),
+      created_by: 'Super Admin'
+    };
+
+    const current = await this.getSupervisors();
+    current.unshift(newSupervisor);
+    setLocal('supervisors_list', current);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      await fetch(`${getApiBase()}/api/moe-supervision/supervisors`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token || ''}`
+        },
+        body: JSON.stringify(data)
+      });
+    } catch (_) {}
+
+    return newSupervisor;
+  },
+
+  async updateSupervisor(id: string, updates: Partial<SupervisorUser>): Promise<SupervisorUser> {
+    const list = await this.getSupervisors();
+    const idx = list.findIndex(s => s.id === id);
+    if (idx !== -1) {
+      list[idx] = { ...list[idx], ...updates };
+      setLocal('supervisors_list', list);
+    }
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      await fetch(`${getApiBase()}/api/moe-supervision/supervisors/${id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token || ''}`
+        },
+        body: JSON.stringify(updates)
+      });
+    } catch (_) {}
+
+    return list[idx];
+  },
+
+  async deleteSupervisor(id: string): Promise<boolean> {
+    const list = await this.getSupervisors();
+    const filtered = list.filter(s => s.id !== id);
+    setLocal('supervisors_list', filtered);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      await fetch(`${getApiBase()}/api/moe-supervision/supervisors/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${session?.access_token || ''}` }
+      });
+    } catch (_) {}
+
+    return true;
+  },
+
+  // ── 6. Teacher Verification Integration ──────────────────────────────────
   async getTeacherVerificationRequests(specialization?: string, status: string = 'all'): Promise<TeacherProfile[]> {
     const defaultTeachers: TeacherProfile[] = [
       {
@@ -598,113 +809,138 @@ export const moeSupervisionService = {
         bio: 'معلم أول فيزياء، حاصل على دبلوم تدريس العلوم التفاعلية، مدرب معتمد لتجارب PhET.',
         governorate: 'أمانة العاصمة / صنعاء',
         school_name: 'ثانوية عبد الناصر للمتفوقين',
-        whatsapp_number: '967771239874',
-        reputation_points: 340,
+        whatsapp_number: '777654321',
+        is_verified: true,
+        reputation_points: 180,
         badge_tier: 'verified',
-        is_verified: false,
-        verification_status: 'pending',
-        slug: 'hani-al-mikhlafi'
+        slug: 'hani-mikhlafi'
       },
       {
         id: 't_req_02',
-        full_name: 'أ. دلال عبد الله باوزير',
+        full_name: 'أ. مروة نبيل القدسي',
         specialization: 'الكيمياء',
-        grades_taught: ['11', '12'],
+        grades_taught: ['10', '11'],
         stage_tier: 'secondary',
-        bio: 'معلمة كيمياء متميزة، مشاركة في إعداد نماذج الأتمتة الوزارية في محافظة حضرموت.',
-        governorate: 'حضرموت',
-        school_name: 'ثانوية المكلا النموذجية للبنات',
-        whatsapp_number: '967735443322',
-        reputation_points: 410,
+        bio: 'معلمة كيمياء، خبيرة في تصميم بنوك الأسئلة المؤتمتة والشروحات المرئية للمنهج اليمني.',
+        governorate: 'تعز',
+        school_name: 'مجمع ناصر التربوي',
+        whatsapp_number: '777890123',
+        is_verified: true,
+        reputation_points: 240,
         badge_tier: 'master',
-        is_verified: false,
-        verification_status: 'pending',
-        slug: 'dalal-bawazir'
+        slug: 'marwa-qudsi'
       },
       {
         id: 't_req_03',
-        full_name: 'الشيخ / عادل غالب الحبيشي',
-        specialization: 'القرآن الكريم والدراسات الإسلامية',
-        grades_taught: ['7', '8', '9', '10', '11', '12'],
-        stage_tier: 'all',
-        bio: 'مجاز بالقراءات العشر، موجه مادة القرآن الكريم بمديرية الظهار بإب.',
+        full_name: 'أ. طارق عبد الوهاب الشرعبي',
+        specialization: 'الرياضيات',
+        grades_taught: ['7', '8', '9'],
+        stage_tier: 'middle',
+        bio: 'معلم أول رياضيات للمرحلة الأساسية، حائز على وسام التميز الرقمي في تبسيط الهندسة والجبر.',
         governorate: 'إب',
-        school_name: 'مجمع السعيد التربوي',
-        whatsapp_number: '967770998877',
-        reputation_points: 520,
-        badge_tier: 'pioneer',
+        school_name: 'مدرسة الثورة الأساسية',
+        whatsapp_number: '771234888',
         is_verified: false,
-        verification_status: 'pending',
-        slug: 'adel-al-hubaishi'
+        reputation_points: 90,
+        badge_tier: 'novice',
+        slug: 'tariq-sharaabi'
       }
     ];
 
-    let list = getLocal<TeacherProfile[]>('teacher_verification_list', defaultTeachers);
+    let teachers = getLocal<TeacherProfile[]>('teacher_verification_list', defaultTeachers);
 
-    // Apply specialization filter
-    if (specialization && specialization !== 'all') {
-      list = list.filter(t => {
-        const catIds = CURRICULUM_TAXONOMY.find(c => c.id === specialization);
-        if (!catIds) return true;
-        const normalizedSpec = normalizeArabicText(t.specialization);
-        return catIds.names.some(n => normalizedSpec.includes(normalizeArabicText(n)));
-      });
-    }
-
-    if (status && status !== 'all') {
-      list = list.filter(t => (t.verification_status || 'pending') === status);
-    }
-
-    return list;
-  },
-
-  async approveTeacherVerification(
-    teacherId: string,
-    tier: 'verified' | 'master' | 'pioneer' = 'verified'
-  ): Promise<TeacherProfile> {
-    const list = await this.getTeacherVerificationRequests();
-    const idx = list.findIndex(t => t.id === teacherId);
-    const code = `MOE-YE-2026-${teacherId.slice(0, 8).toUpperCase()}`;
-
-    if (idx !== -1) {
-      list[idx].is_verified = true;
-      list[idx].verification_status = 'verified';
-      list[idx].badge_tier = tier;
-      list[idx].verified_at = new Date().toISOString();
-      list[idx].accreditation_number = code;
-      setLocal('teacher_verification_list', list);
-    }
-
-    // Connect to core teacherService for unified consistency
     try {
-      await teacherService.verifyTeacher(teacherId, true, tier);
+      const dbTeachers = await teacherService.getPublicTeachersList({
+        subject: specialization === 'all' ? undefined : specialization
+      });
+      if (dbTeachers.length > 0) {
+        teachers = dbTeachers;
+        setLocal('teacher_verification_list', teachers);
+      }
     } catch (_) {}
 
-    return list[idx];
+    if (specialization && specialization !== 'all') {
+      teachers = teachers.filter(t => 
+        isCourseMatchingSpecialization({ subject: t.specialization, title: t.specialization }, specialization)
+      );
+    }
+
+    if (status === 'verified') {
+      teachers = teachers.filter(t => t.is_verified);
+    } else if (status === 'pending') {
+      teachers = teachers.filter(t => !t.is_verified);
+    }
+
+    return teachers;
   },
 
-  async rejectTeacherVerification(
-    teacherId: string,
-    reason: string
-  ): Promise<TeacherProfile> {
+  async verifyTeacher(
+    teacherId: string, 
+    badgeTier: 'verified' | 'master' | 'pioneer' | 'novice' = 'verified',
+    reputationBonus: number = 100
+  ): Promise<boolean> {
     const list = await this.getTeacherVerificationRequests();
     const idx = list.findIndex(t => t.id === teacherId);
-
     if (idx !== -1) {
-      list[idx].is_verified = false;
-      list[idx].verification_status = 'unverified';
+      list[idx].is_verified = true;
+      list[idx].badge_tier = badgeTier;
+      list[idx].reputation_points = (list[idx].reputation_points || 0) + reputationBonus;
       setLocal('teacher_verification_list', list);
     }
 
-    return list[idx];
+    try {
+      await teacherService.updateTeacherProfile(teacherId, {
+        is_verified: true,
+        badge_tier: badgeTier
+      });
+    } catch (_) {}
+
+    return true;
   },
 
-  // ── 8. Schools Oversight Integration ─────────────────────────────────────
-  async getSchoolsOversight(governorate?: string, status?: string): Promise<NationalSchoolItem[]> {
-    return superAdminService.getSchools({ governorate, status });
+  async approveTeacherVerification(teacherId: string, badgeTier: 'verified' | 'master' | 'pioneer' = 'verified'): Promise<any> {
+    await this.verifyTeacher(teacherId, badgeTier);
+    return {
+      id: teacherId,
+      is_verified: true,
+      badge_tier: badgeTier,
+      accreditation_number: `MOE-YE-2026-${Math.floor(1000 + Math.random() * 9000)}`
+    };
   },
 
-  async certifySchool(schoolId: string, status: 'certified' | 'suspended'): Promise<NationalSchoolItem> {
-    return superAdminService.verifySchool(schoolId, status);
+  async rejectTeacherVerification(teacherId: string, _reason?: string): Promise<boolean> {
+    const list = await this.getTeacherVerificationRequests();
+    const idx = list.findIndex(t => t.id === teacherId);
+    if (idx !== -1) {
+      list[idx].is_verified = false;
+      setLocal('teacher_verification_list', list);
+    }
+    return true;
+  },
+
+  // ── 7. Schools Accreditation Integration ──────────────────────────────────
+  async getAccreditedSchools(governorate?: string, status: string = 'all'): Promise<NationalSchoolItem[]> {
+    return superAdminService.getSchools({
+      governorate: governorate === 'all' ? undefined : governorate,
+      status: status === 'all' ? undefined : status
+    });
+  },
+
+  async getSchoolsOversight(governorate?: string, status: string = 'all'): Promise<NationalSchoolItem[]> {
+    return this.getAccreditedSchools(governorate, status);
+  },
+
+  async updateSchoolAccreditation(
+    schoolId: string, 
+    status: 'certified' | 'pending' | 'suspended',
+    _licenseNumber?: string
+  ): Promise<boolean> {
+    await superAdminService.verifySchool(schoolId, status);
+    return true;
+  },
+
+  async certifySchool(schoolId: string, status: 'certified' | 'pending' | 'suspended'): Promise<any> {
+    await this.updateSchoolAccreditation(schoolId, status);
+    return { id: schoolId, accreditation_status: status };
   }
 };
