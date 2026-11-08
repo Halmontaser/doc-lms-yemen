@@ -31,4 +31,6 @@ expo-lms-yemen/
 /scratch/
 test-results/
 *.tmp
+.worktrees/
+worktrees/
 
