@@ -466,3 +466,21 @@ test('MOE Supervision: In-Viewer Activity Contextual Actions & Responsibility Sc
   assert.ok(studentActions.some(a => a.onClickAction === 'report_issue'));
 });
 
+test('MOE Supervision: CourseList & Dashboard Navigation Scoping for Supervisor', async () => {
+  const fs = await import('fs');
+  const path = await import('path');
+
+  // 1. Validate Dashboard active tab resolution logic
+  const dashboardContent = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/Dashboard.tsx'), 'utf-8');
+  assert.ok(dashboardContent.includes("path.startsWith('/moe-inspection')"), 'Dashboard must map /moe-inspection');
+  assert.ok(dashboardContent.includes("isSupervisor ? 'moe-inspection'"), 'Dashboard must default supervisor to moe-inspection');
+  assert.ok(dashboardContent.includes("activeRole === 'supervisor'"), 'Dashboard must have dedicated supervisor sidebar branch');
+
+  // 2. Validate CourseListV2 supervisor rules
+  const courseListContent = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/CourseListV2.tsx'), 'utf-8');
+  assert.ok(courseListContent.includes("userRole !== 'supervisor'"), 'CourseListV2 must exempt supervisor from grade 10 fallback');
+  assert.ok(courseListContent.includes("showAllOption={userRole === 'teacher' || userRole === 'supervisor' || userRole === 'super_admin'}"), 'CourseListV2 must allow all grades option for supervisor');
+  assert.ok(courseListContent.includes("userRole === 'supervisor' &&"), 'CourseListV2 must render supervisor banner');
+});
+
+
