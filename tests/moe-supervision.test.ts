@@ -399,3 +399,70 @@ test('MOE Supervision: Pure RBAC Zero-Hardcoding Security & Real Curriculum Scop
   assert.ok(grades.includes('11'), 'Must include grade 11 physics');
   assert.ok(grades.includes('12'), 'Must include grade 12 physics');
 });
+
+test('MOE Supervision: In-Viewer Activity Contextual Actions & Responsibility Scoping', async () => {
+  const { 
+    getActivityActions, 
+    resolveUserResponsibility,
+    buildSupervisorAmendmentPrefill 
+  } = await import('../src/utils/activityResponsibilityActions');
+
+  const lessonData = {
+    lesson_code: 'phy12_l1',
+    lesson_name: 'المفاعلة الحثية في دوائر التيار المتردد',
+    subject_code: 'phy12',
+    subject_name: 'الفيزياء',
+    course_slug: 'phy12p1'
+  };
+
+  // 1. Supervisor viewing YouTube video
+  const supRole = resolveUserResponsibility(
+    { email: 'sup_phy_official@moe.lms-yemen.com' },
+    { role: 'supervisor' },
+    'student'
+  );
+  assert.equal(supRole, 'supervisor');
+
+  const videoActions = getActivityActions('videos', supRole, lessonData);
+  assert.ok(videoActions.length >= 2);
+  const primaryVideoAction = videoActions.find(a => a.isPrimary);
+  assert.equal(primaryVideoAction?.onClickAction, 'amendment');
+  assert.equal(primaryVideoAction?.amendmentPrefill?.type, 'yt_video_correction');
+  assert.equal(primaryVideoAction?.amendmentPrefill?.targetElementId, 'youtube_resources');
+
+  // 2. Supervisor viewing questions
+  const questionsActions = getActivityActions('questions', supRole, lessonData);
+  const primaryQuestionAction = questionsActions.find(a => a.isPrimary);
+  assert.equal(primaryQuestionAction?.amendmentPrefill?.type, 'question_correction');
+  assert.equal(primaryQuestionAction?.amendmentPrefill?.targetElementId, 'questions_bank');
+
+  // 3. Supervisor viewing interactive HTML lesson
+  const htmlActions = getActivityActions('html_file', supRole, lessonData);
+  const primaryHtmlAction = htmlActions.find(a => a.isPrimary);
+  assert.equal(primaryHtmlAction?.amendmentPrefill?.type, 'html_content_amendment');
+  assert.equal(primaryHtmlAction?.amendmentPrefill?.targetElementId, 'lesson_html');
+
+  // 4. Teacher viewing questions
+  const teacherRole = resolveUserResponsibility(
+    { email: 'teacher@school.ye' },
+    { role: 'teacher' },
+    'teacher'
+  );
+  assert.equal(teacherRole, 'teacher');
+  const teacherQuestionsActions = getActivityActions('questions', teacherRole, lessonData);
+  assert.ok(teacherQuestionsActions.some(a => a.onClickAction === 'exam_studio'));
+  assert.ok(teacherQuestionsActions.some(a => a.onClickAction === 'assign_homework'));
+
+  // 5. Student viewing lesson
+  const studentRole = resolveUserResponsibility(
+    { email: 'student@school.ye' },
+    { role: 'student' },
+    'student'
+  );
+  assert.equal(studentRole, 'student');
+  const studentActions = getActivityActions('html_file', studentRole, lessonData);
+  assert.ok(studentActions.some(a => a.onClickAction === 'bookmark'));
+  assert.ok(studentActions.some(a => a.onClickAction === 'share'));
+  assert.ok(studentActions.some(a => a.onClickAction === 'report_issue'));
+});
+
