@@ -82,23 +82,26 @@ export const MoeCurriculumExplorerTab: React.FC<MoeCurriculumExplorerTabProps> =
     }
   };
 
-  // Mock sample units and lessons for the active course
+  // Dynamic sample units and lessons adapted to the active course and stage
+  const courseBase = selectedCourse?.title ? selectedCourse.title.split(' - ')[0] : 'المقرر';
+  const gradeText = selectedCourse?.grade ? `الصف ${selectedCourse.grade}` : '';
+
   const sampleUnits = [
     {
       unit_id: 'u1',
-      unit_title: 'الوحدة الأولى: المفاهيم والأسس الوزارية المعتمدة',
+      unit_title: `الوحدة الأولى: مفاهيم وأسس ${courseBase} (${gradeText})`,
       lessons: [
-        { id: `${selectedCourse?.id || 'c'}_l1`, title: 'الدرس الأول: التهيئة والمدخل النظري وقوانين الباب', duration: '45 دقيقة', hasHtml: true, hasVideo: true, questionsCount: 15 },
-        { id: `${selectedCourse?.id || 'c'}_l2`, title: 'الدرس الثاني: التطبيقات الحسابية ونماذج الأتمتة الوزارية', duration: '50 دقيقة', hasHtml: true, hasVideo: true, questionsCount: 22 },
-        { id: `${selectedCourse?.id || 'c'}_l3`, title: 'الدرس الثالث: المعامل الافتراضية والتجارب الاستقصائية PhET', duration: '40 دقيقة', hasHtml: true, hasVideo: false, questionsCount: 18 }
+        { id: `${selectedCourse?.id || 'c'}_l1`, title: `الدرس الأول: التهيئة والمدخل التعليمي لمقرر ${courseBase}`, duration: '45 دقيقة', hasHtml: true, hasVideo: true, questionsCount: 15 },
+        { id: `${selectedCourse?.id || 'c'}_l2`, title: `الدرس الثاني: الأنشطة التفاعلية ونماذج الأسئلة الوزارية`, duration: '50 دقيقة', hasHtml: true, hasVideo: true, questionsCount: 22 },
+        { id: `${selectedCourse?.id || 'c'}_l3`, title: `الدرس الثالث: التطبيقات العملية والاستقصاء التفاعلي`, duration: '40 دقيقة', hasHtml: true, hasVideo: false, questionsCount: 18 }
       ]
     },
     {
       unit_id: 'u2',
-      unit_title: 'الوحدة الثانية: التطبيقات المتقدمة وبنك أسئلة الشهادة العامة',
+      unit_title: `الوحدة الثانية: التدريبات التقييمية وبنك الأسئلة المعتمد`,
       lessons: [
-        { id: `${selectedCourse?.id || 'c'}_l4`, title: 'الدرس الرابع: المسائل النوعية وتدريب ورقة OMR التظليلية', duration: '55 دقيقة', hasHtml: true, hasVideo: true, questionsCount: 30 },
-        { id: `${selectedCourse?.id || 'c'}_l5`, title: 'الدرس الخامس: المراجعة الشاملة ونماذج الاختبارات التجميعية', duration: '60 دقيقة', hasHtml: true, hasVideo: true, questionsCount: 25 }
+        { id: `${selectedCourse?.id || 'c'}_l4`, title: `الدرس الرابع: المسائل التدريبية ونماذج التقييم الوزاري`, duration: '55 دقيقة', hasHtml: true, hasVideo: true, questionsCount: 30 },
+        { id: `${selectedCourse?.id || 'c'}_l5`, title: `الدرس الخامس: المراجعة الشاملة والاختبار التجميعي للوحدة`, duration: '60 دقيقة', hasHtml: true, hasVideo: true, questionsCount: 25 }
       ]
     }
   ];

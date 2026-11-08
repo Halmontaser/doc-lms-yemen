@@ -69,7 +69,7 @@ export const CreateSupervisorModal: React.FC<CreateSupervisorModalProps> = ({
 ━━━━━━━━━━━━━━━━━━━━
 معرف الدخول: ${createdSupervisor.email}
 كلمة المرور المؤقتة: ${createdSupervisor.temporary_password}
-رابط البوابة الوزارية: https://lms-yemen.com/moe-inspection
+رابط البوابة الوزارية: ${typeof window !== 'undefined' ? window.location.origin : 'https://lms-yemen.com'}/moe-inspection
 ━━━━━━━━━━━━━━━━━━━━
 ⚠️ الحساب صادر حصرياً من المشرف العام ومقيد بنطاق تخصص الموجه.`;
 
@@ -128,8 +128,8 @@ export const CreateSupervisorModal: React.FC<CreateSupervisorModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto" dir="rtl">
-      <div className="relative w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden my-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md" dir="rtl">
+      <div className="relative w-full max-w-xl max-h-[92vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden my-auto">
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
           <div className="flex items-center gap-3">
@@ -156,7 +156,7 @@ export const CreateSupervisorModal: React.FC<CreateSupervisorModalProps> = ({
         {/* Modal Body */}
         {createdSupervisor ? (
           /* SUCCESS VIEW: Generated Credentials Card */
-          <div className="p-6 space-y-5">
+          <div className="p-6 space-y-5 overflow-y-auto">
             <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-500/10 via-slate-900/40 to-purple-500/10 border-2 border-emerald-500/30 space-y-4">
               <div className="flex items-center justify-between border-b border-emerald-500/20 pb-3">
                 <div className="flex items-center gap-2">
@@ -232,7 +232,7 @@ export const CreateSupervisorModal: React.FC<CreateSupervisorModalProps> = ({
           </div>
         ) : (
           /* FORM VIEW: Generate Supervisor */
-          <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto">
             {error && (
               <div className="p-3 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs flex items-center gap-2 font-bold">
                 <AlertCircle className="w-4 h-4 shrink-0" />

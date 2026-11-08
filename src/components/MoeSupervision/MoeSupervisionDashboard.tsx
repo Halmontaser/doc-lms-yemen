@@ -16,7 +16,8 @@ import {
   Loader2,
   ExternalLink,
   ChevronLeft,
-  GraduationCap
+  GraduationCap,
+  Lock
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { SpecializationCode, AmendmentType, MoeDashboardKPIs, EducationalStage } from '../../types/moeSupervision';
@@ -106,6 +107,7 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
 
   // Printable report state
   const [isPrintReportReady, setIsPrintReportReady] = useState(false);
+  const [emblemError, setEmblemError] = useState(false);
 
   useEffect(() => {
     loadOverview();
@@ -193,14 +195,18 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 pb-4 border-b border-slate-800">
             {/* Right Emblem: Republic of Yemen */}
             <div className="flex items-center gap-3">
-              <img
-                src="/yemen-emblem.svg"
-                alt="شعار الجمهورية اليمنية"
-                className="w-14 h-14 object-contain shrink-0 drop-shadow-md"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = 'none';
-                }}
-              />
+              {!emblemError ? (
+                <img
+                  src="/yemen-emblem.svg"
+                  alt="شعار الجمهورية اليمنية"
+                  className="w-14 h-14 object-contain shrink-0 drop-shadow-md"
+                  onError={() => setEmblemError(true)}
+                />
+              ) : (
+                <div className="w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-500/30 text-amber-300 flex items-center justify-center text-2xl font-black shrink-0">
+                  🇾🇪
+                </div>
+              )}
               <div className="space-y-0.5">
                 <span className="text-[11px] font-bold text-emerald-400 tracking-wider block">
                   الجمهورية اليمنية • وزارة التربية والتعليم
@@ -263,10 +269,14 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
                   ))}
                 </div>
               ) : (
-                <span className="px-3 py-1 rounded-xl bg-blue-500/20 text-blue-300 border border-blue-500/30 text-xs font-bold flex items-center gap-1.5">
+                <span
+                  className="px-3 py-1 rounded-xl bg-blue-500/20 text-blue-300 border border-blue-500/30 text-xs font-bold flex items-center gap-1.5"
+                  title="نطاق المرحلة معتمد ومقفل رسمياً بقرار وزاري"
+                >
+                  <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   <GraduationCap className="w-3.5 h-3.5 text-blue-300" />
                   <span>
-                    {activeStage === 'secondary' ? 'المرحلة الثانوية (10-12)' : activeStage === 'middle' ? 'المرحلة الإعدادية (7-9)' : activeStage === 'primary' ? 'المرحلة الابتدائية (1-6)' : 'جميع المراحل'} (نطاق مقيد)
+                    {activeStage === 'secondary' ? 'المرحلة الثانوية (10-12)' : activeStage === 'middle' ? 'المرحلة الإعدادية (7-9)' : activeStage === 'primary' ? 'المرحلة الابتدائية (1-6)' : 'جميع المراحل'} (نطاق مقيد ومعتمد)
                   </span>
                 </span>
               )}
@@ -296,8 +306,12 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
                   ))}
                 </div>
               ) : (
-                <span className="px-3 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold">
-                  تخصص {activeSpecialization.toUpperCase()} (مقيد ومعتمد)
+                <span
+                  className="px-3 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5"
+                  title="نطاق التخصص معتمد ومقفل رسمياً بقرار وزاري"
+                >
+                  <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span>تخصص {activeSpecialization.toUpperCase()} (مقيد ومعتمد)</span>
                 </span>
               )}
             </div>

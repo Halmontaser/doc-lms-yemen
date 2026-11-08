@@ -54,11 +54,16 @@ export const MoeTeacherVerificationTab: React.FC<MoeTeacherVerificationTabProps>
   };
 
   const handleReject = async (teacherId: string) => {
-    const reason = prompt('يرجى كتابة سبب عدم اكتمال التوثيق أو طلب استيفاء البيانات:');
-    if (!reason) return;
+    let reason: string | null = null;
+    try {
+      reason = window.prompt('يرجى كتابة سبب عدم اكتمال التوثيق أو طلب استيفاء البيانات:');
+    } catch {
+      reason = 'يرجى استيفاء وثائق المؤهل والترخيص الوزاري المعتمد.';
+    }
+    if (!reason || !reason.trim()) return;
     setActionLoadingId(teacherId);
     try {
-      await moeSupervisionService.rejectTeacherVerification(teacherId, reason);
+      await moeSupervisionService.rejectTeacherVerification(teacherId, reason.trim());
       await loadTeachers();
     } finally {
       setActionLoadingId(null);

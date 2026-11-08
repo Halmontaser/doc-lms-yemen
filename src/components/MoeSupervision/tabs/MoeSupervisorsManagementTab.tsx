@@ -84,7 +84,7 @@ export const MoeSupervisorsManagementTab: React.FC = () => {
 المرحلة: ${sup.assigned_stage}
 معرف الدخول: ${sup.email}
 كلمة المرور: ${sup.temporary_password || 'مخصصة'}
-الرابط: https://lms-yemen.com/moe-inspection`;
+الرابط: ${typeof window !== 'undefined' ? window.location.origin : 'https://lms-yemen.com'}/moe-inspection`;
 
     navigator.clipboard?.writeText(text);
     setCopiedId(sup.id);

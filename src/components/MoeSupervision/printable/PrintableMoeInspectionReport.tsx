@@ -1,5 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { Printer, X, ShieldCheck } from 'lucide-react';
 
 export interface PrintableMoeInspectionReportProps {
   data: {
@@ -29,9 +30,51 @@ export const PrintableMoeInspectionReport: React.FC<PrintableMoeInspectionReport
     day: 'numeric'
   });
 
+  const handlePrint = () => {
+    window.print();
+  };
+
   const content = (
-    <div id="moe-printable-inspection-report" className="hidden print:block font-sans" dir="rtl">
-      <div className="w-full max-w-[210mm] min-h-[272mm] mx-auto p-[10mm] bg-white text-slate-950 flex flex-col justify-between border-2 border-slate-900 box-border">
+    <div className="fixed inset-0 z-[99999] flex flex-col items-center justify-start bg-slate-950/85 backdrop-blur-md p-2 sm:p-4 overflow-y-auto print:p-0 print:bg-white print:static" dir="rtl">
+      {/* On-screen Preview Toolbar (Hidden in Print) */}
+      <div className="w-full max-w-[210mm] mb-3 flex items-center justify-between bg-slate-900 border border-slate-700/80 rounded-2xl p-3 text-white shadow-xl print:hidden shrink-0">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+            <ShieldCheck className="w-4 h-4" />
+          </div>
+          <div>
+            <h4 className="text-xs sm:text-sm font-black text-white">
+              معاينة استمارة التوجيه الفني والرقابة الوزارية المعتمدة 🇾🇪
+            </h4>
+            <span className="text-[10px] text-slate-400">
+              جاهزة للطباعة بصيغة قياسية A4 معتمدة بوزارة التربية والتعليم
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handlePrint}
+            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black rounded-xl text-xs flex items-center gap-1.5 transition-all shadow-md shadow-emerald-600/20 cursor-pointer"
+          >
+            <Printer className="w-4 h-4" />
+            <span>طباعة الاستمارة الآن</span>
+          </button>
+
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+              title="إغلاق المعاينة"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* A4 Sheet Paper */}
+      <div id="moe-printable-inspection-report" className="w-full max-w-[210mm] min-h-[272mm] mx-auto p-[8mm] sm:p-[10mm] bg-white text-slate-950 flex flex-col justify-between border-2 border-slate-900 rounded-xl print:rounded-none shadow-2xl print:shadow-none box-border font-sans print:p-[10mm] print:border-2 print:border-slate-900 print:w-full print:max-w-none">
         {/* Top Tier: Symmetrical Official Header */}
         <div className="border-b-2 border-slate-900 pb-2 mb-3">
           <div className="grid grid-cols-[80px_1fr_80px] items-center text-center gap-2">
@@ -41,6 +84,9 @@ export const PrintableMoeInspectionReport: React.FC<PrintableMoeInspectionReport
                 src="/yemen-emblem.svg"
                 alt="شعار الجمهورية اليمنية"
                 className="h-11 w-auto object-contain mx-auto"
+                onError={(e) => {
+                  (e.target as HTMLElement).style.display = 'none';
+                }}
               />
               <span className="text-[9.5px] font-black text-slate-900 mt-1">الجمهورية اليمنية</span>
             </div>
@@ -62,6 +108,9 @@ export const PrintableMoeInspectionReport: React.FC<PrintableMoeInspectionReport
                 src="/moe-yemen-logo.png"
                 alt="شعار وزارة التربية والتعليم"
                 className="h-11 w-auto object-contain mx-auto"
+                onError={(e) => {
+                  (e.target as HTMLElement).style.display = 'none';
+                }}
               />
               <span className="text-[9.5px] font-black text-slate-900 mt-1">وزارة التربية والتعليم</span>
             </div>
@@ -86,7 +135,7 @@ export const PrintableMoeInspectionReport: React.FC<PrintableMoeInspectionReport
             </div>
             <div>
               <span className="font-bold text-slate-700 block text-[9.5px]">المؤسسة / المدرسة الخاضعة للرقابة:</span>
-              <span className="font-black text-slate-950 text-[11px]">{data.schoolName || 'عينة المدارس التجريبية (Sandbox Pilot)'}</span>
+              <span className="font-black text-slate-950 text-[11px]">{data.schoolName || 'مؤسسة تعليمية معتمدة'}</span>
             </div>
             <div>
               <span className="font-bold text-slate-700 block text-[9.5px]">المقرر والصف الدراسي:</span>
@@ -101,8 +150,8 @@ export const PrintableMoeInspectionReport: React.FC<PrintableMoeInspectionReport
           {/* 10-Item Supervisory Criteria Matrix */}
           <div>
             <div className="text-[11px] font-black text-slate-900 border-b border-slate-300 pb-1 mb-1.5 flex items-center justify-between">
-              <span>بنود التقييم والمطابقة التربوية والتكنولوجية (المعايير العشرة):</span>
-              <span className="text-[9.5px] text-slate-600 font-bold">مهلة المعالجة المعتمدة: 4 أيام عمل</span>
+              <span>بنود التقييم والمطابقة التربوية والتكنولوجية (المعايير المعتمدة):</span>
+              <span className="text-[9.5px] text-slate-600 font-bold">مهلة المعالجة المعتمدة: 4 أيام عمل (96 ساعة)</span>
             </div>
 
             <table className="w-full border-collapse border border-slate-800 text-[9.5px] text-right">

@@ -262,11 +262,13 @@ export const MoeAmendmentsTrackerTab: React.FC<MoeAmendmentsTrackerTabProps> = (
                     {getStatusBadge(item.status)}
                     <span
                       className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border flex items-center gap-1 ${
-                        sla.status === 'breached'
-                          ? 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30 font-black'
-                          : sla.status === 'warning'
-                            ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30'
-                            : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
+                        item.status === 'verified'
+                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
+                          : sla.status === 'breached'
+                            ? 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30 font-black'
+                            : sla.status === 'warning'
+                              ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30'
+                              : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
                       }`}
                     >
                       <Clock className="w-3 h-3" />
