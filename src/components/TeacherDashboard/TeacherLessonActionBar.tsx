@@ -50,6 +50,9 @@ export const TeacherLessonActionBar: React.FC<TeacherLessonActionBarProps> = ({
               <span className="text-[10px] text-blue-300 font-bold bg-blue-900/60 px-2 py-0.5 rounded-full border border-blue-500/30">
                 خاص بالمعلم
               </span>
+              <span className="hidden sm:inline-flex text-[10px] text-amber-300 font-bold bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-500/30">
+                مسؤولية التدريس وإدارة الأنشطة 👨‍🏫
+              </span>
             </h3>
           </div>
 
