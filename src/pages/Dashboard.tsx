@@ -189,14 +189,15 @@ export const Dashboard: React.FC = () => {
     }
   }, [activeRole, isSuperAdmin, location.pathname, location.search, navigate]);
 
-  // Determine active tab from URL (for school_admin default is school-admin, teacher default is teacher-dashboard, parent/admin default is dashboard, student default is courses-v2)
+  // Determine active tab from URL (for school_admin default is school-admin, supervisor default is moe-inspection, teacher default is teacher-dashboard, parent/admin default is dashboard, student default is courses-v2)
   const getActiveTab = (): string => {
     const path = location.pathname;
     if (path.startsWith('/super-admin') || path.startsWith('/admin')) return 'super-admin';
-    if (path === '/') return isSuperAdmin ? 'super-admin' : activeRole === 'school_admin' ? 'school-admin' : activeRole === 'teacher' ? 'teacher-dashboard' : isParentOrAdmin ? 'dashboard' : 'courses-v2';
+    if (path.startsWith('/moe-inspection') || path.startsWith('/supervision')) return 'moe-inspection';
+    if (path === '/') return isSuperAdmin ? 'super-admin' : isSupervisor ? 'moe-inspection' : activeRole === 'school_admin' ? 'school-admin' : activeRole === 'teacher' ? 'teacher-dashboard' : isParentOrAdmin ? 'dashboard' : 'courses-v2';
     if (path.startsWith('/school-admin')) return 'school-admin';
     if (path.startsWith('/courses-v2')) return 'courses-v2';
-    if (path.startsWith('/dashboard')) return activeRole === 'teacher' ? 'teacher-dashboard' : 'dashboard';
+    if (path.startsWith('/dashboard')) return activeRole === 'teacher' ? 'teacher-dashboard' : isSupervisor ? 'moe-inspection' : 'dashboard';
     if (path.startsWith('/deeptutor')) return 'deeptutor';
     if (path.startsWith('/courses')) return 'courses';
     if (path.startsWith('/my-courses')) return 'my-courses';
@@ -221,7 +222,7 @@ export const Dashboard: React.FC = () => {
     if (path.startsWith('/teachers')) return 'teachers';
     if (path.startsWith('/my-bookings')) return 'my-bookings';
     if (path.startsWith('/parent-bookings') || path.startsWith('/bookings')) return 'bookings';
-    return isSuperAdmin ? 'super-admin' : activeRole === 'school_admin' ? 'school-admin' : activeRole === 'teacher' ? 'teacher-dashboard' : isParentOrAdmin ? 'dashboard' : 'courses-v2';
+    return isSuperAdmin ? 'super-admin' : isSupervisor ? 'moe-inspection' : activeRole === 'school_admin' ? 'school-admin' : activeRole === 'teacher' ? 'teacher-dashboard' : isParentOrAdmin ? 'dashboard' : 'courses-v2';
   };
 
   const activeTab = getActiveTab();
@@ -704,6 +705,72 @@ export const Dashboard: React.FC = () => {
                   onClick={() => handleTabChange('chat')}
                 />
               )}
+            </>
+          ) : activeRole === 'supervisor' ? (
+            <>
+              <SidebarItem 
+                icon={ShieldCheck} 
+                label="لوحة التوجيه الوزاري 🇾🇪" 
+                active={activeTab === 'moe-inspection' && (!location.search || location.search.includes('tab=overview'))} 
+                onClick={() => {
+                  navigate('/moe-inspection');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={BookOpen} 
+                label="مستكشف وتدقيق المناهج" 
+                active={activeTab === 'moe-inspection' && location.search.includes('tab=curriculum')} 
+                onClick={() => {
+                  navigate('/moe-inspection?tab=curriculum');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={FileText} 
+                label="سجل طلبات التعديل" 
+                active={activeTab === 'moe-inspection' && location.search.includes('tab=amendments')} 
+                onClick={() => {
+                  navigate('/moe-inspection?tab=amendments');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={Sparkles} 
+                label="استوديو الموارد الإثرائية" 
+                active={activeTab === 'moe-inspection' && location.search.includes('tab=resources')} 
+                onClick={() => {
+                  navigate('/moe-inspection?tab=resources');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={Users} 
+                label="اعتماد المعلمين الميدانيين" 
+                active={activeTab === 'moe-inspection' && location.search.includes('tab=teachers')} 
+                onClick={() => {
+                  navigate('/moe-inspection?tab=teachers');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={Building2} 
+                label="اعتماد المدارس الأهلية والحكومية" 
+                active={activeTab === 'moe-inspection' && location.search.includes('tab=schools')} 
+                onClick={() => {
+                  navigate('/moe-inspection?tab=schools');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
+              <SidebarItem 
+                icon={Layers} 
+                label="تصفح كافة المقررات العامة" 
+                active={activeTab === 'courses-v2'} 
+                onClick={() => {
+                  navigate('/courses-v2');
+                  setIsMobileMenuOpen(false);
+                }}
+              />
             </>
           ) : (
             <>
@@ -1542,6 +1609,39 @@ export const Dashboard: React.FC = () => {
                     }
                     handleTabChange('progress');
                   }}
+                />
+                <BottomNavItem 
+                  icon={SettingsIcon} 
+                  label="الإعدادات" 
+                  active={activeTab === 'settings'} 
+                  onClick={() => handleTabChange('settings')}
+                />
+              </>
+            ) : activeRole === 'supervisor' ? (
+              <>
+                <BottomNavItem 
+                  icon={ShieldCheck} 
+                  label="الرقابة الوزارية" 
+                  active={activeTab === 'moe-inspection' && (!location.search || location.search.includes('tab=overview'))} 
+                  onClick={() => navigate('/moe-inspection')}
+                />
+                <BottomNavItem 
+                  icon={BookOpen} 
+                  label="مستكشف المناهج" 
+                  active={activeTab === 'moe-inspection' && location.search.includes('tab=curriculum')} 
+                  onClick={() => navigate('/moe-inspection?tab=curriculum')}
+                />
+                <BottomNavItem 
+                  icon={FileText} 
+                  label="طلبات التعديل" 
+                  active={activeTab === 'moe-inspection' && location.search.includes('tab=amendments')} 
+                  onClick={() => navigate('/moe-inspection?tab=amendments')}
+                />
+                <BottomNavItem 
+                  icon={Sparkles} 
+                  label="المقررات" 
+                  active={activeTab === 'courses-v2'} 
+                  onClick={() => handleTabChange('courses-v2')}
                 />
                 <BottomNavItem 
                   icon={SettingsIcon} 
