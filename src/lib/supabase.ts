@@ -39,7 +39,7 @@ export type Profile = {
   avatar_url: string | null;
   phone: string | null;
   whatsapp: string | null;
-  role: 'student' | 'parent' | 'teacher' | 'school_admin' | 'super_admin' | null;
+  role: 'student' | 'parent' | 'teacher' | 'school_admin' | 'super_admin' | 'supervisor' | null;
   grade: string | null;
   city: string | null;
   address: string | null;
@@ -63,7 +63,7 @@ export type Membership = {
   id: string;
   user_id: string;
   tenant_id: string;
-  role: 'super_admin' | 'school_admin' | 'teacher' | 'student' | 'parent';
+  role: 'super_admin' | 'school_admin' | 'teacher' | 'student' | 'parent' | 'supervisor';
   tenants: Tenant;
 };
 

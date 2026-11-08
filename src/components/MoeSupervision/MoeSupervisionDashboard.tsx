@@ -47,8 +47,11 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
 }) => {
   const { user, profile } = useAuth();
 
-  // Determine supervisor specialization or default to phy/all
-  const isSuperAdmin = user?.email === 'lms_yemen@outlook.com' || profile?.role === 'super_admin';
+  // Determine supervisor authorization & roles
+  const isDefaultAdmin = ['lms_yemen@outlook.com', 'halmontaser1@gmail.com'].includes(user?.email || '');
+  const isSuperAdmin = isDefaultAdmin || profile?.role === 'super_admin' || user?.user_metadata?.role === 'super_admin';
+  const isSupervisor = profile?.role === 'supervisor' || user?.user_metadata?.role === 'supervisor' || (user?.email && user.email.startsWith('sup_'));
+  const isAuthorized = isSuperAdmin || isSupervisor;
   
   // Extract user specialization if supervisor
   const detectedSpecialization: SpecializationCode = initialSpecialization || (() => {
@@ -61,6 +64,8 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
     if (spec.includes('أحياء') || spec.includes('bio')) return 'bio';
     if (spec.includes('عربي') || spec.includes('ar')) return 'ar';
     if (spec.includes('إنجليزي') || spec.includes('eng')) return 'eng';
+    if (spec.includes('علوم') || spec.includes('sci')) return 'sci';
+    if (spec.includes('اجتماع') || spec.includes('soc')) return 'soc';
     return 'phy';
   })();
 
@@ -76,6 +81,14 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
 
   const [activeSpecialization, setActiveSpecialization] = useState<SpecializationCode>(detectedSpecialization);
   const [activeStage, setActiveStage] = useState<StageTier>(detectedStage);
+
+  // Lock scopes for non-superadmin supervisors whenever user state updates
+  useEffect(() => {
+    if (!isSuperAdmin && isSupervisor) {
+      setActiveSpecialization(detectedSpecialization);
+      setActiveStage(detectedStage);
+    }
+  }, [isSuperAdmin, isSupervisor, detectedSpecialization, detectedStage]);
 
   const [activeTab, setActiveTab] = useState<
     'amendments' | 'explorer' | 'resources' | 'teachers' | 'schools' | 'supervisors'
@@ -146,6 +159,26 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
     { id: 'middle', label: 'المرحلة الإعدادية (7 - 9)', icon: '🏫' },
     { id: 'primary', label: 'المرحلة الابتدائية (1 - 6)', icon: '🎒' }
   ];
+
+  if (user && !isAuthorized) {
+    return (
+      <div className="max-w-xl mx-auto my-16 p-8 bg-slate-900 border border-red-500/30 rounded-3xl text-center space-y-4" dir="rtl">
+        <div className="w-16 h-16 rounded-2xl bg-red-500/20 text-red-400 flex items-center justify-center mx-auto text-2xl font-bold">
+          🛡️
+        </div>
+        <h2 className="text-xl font-black text-white">بوابة التوجيه والرقابة الوزارية العليا 🇾🇪</h2>
+        <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          هذه البوابة السيادية مخصصة حصرياً لموجهي وزارة التربية والتعليم والإدارة العليا. لا تتوفر لحسابك صلاحيات الوصول لهذه المنطقة.
+        </p>
+        <a
+          href="/dashboard"
+          className="inline-block px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-2xl text-xs font-bold transition-all border border-slate-700"
+        >
+          العودة للوحة التحكم
+        </a>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto p-4 sm:p-6 text-right font-sans" dir="rtl">

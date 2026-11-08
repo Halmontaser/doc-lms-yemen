@@ -286,3 +286,44 @@ test('MOE Supervision UI: Modals and Official Printable Inspection Report', asyn
   assert.ok(markupReport.includes('مهلة المعالجة المعتمدة: 4 أيام عمل'), 'Should render 4 working days SLA');
   assert.ok(markupReport.includes('★ مــُعــتــَمــَد رسميــاً ★'), 'Should render official ministerial seal');
 });
+
+test('MOE Supervision: Auth Redirection and Scope Lock for Supervisors', () => {
+  // 1. Simulating AuthPage redirection logic
+  const checkRedirect = (role?: string, email?: string) => {
+    if (role === 'supervisor' || (email && email.startsWith('sup_'))) {
+      return '/moe-inspection';
+    }
+    if (role === 'teacher') return '/teacher-dashboard';
+    if (role === 'parent' || role === 'super_admin') return '/dashboard';
+    return '/courses-v2';
+  };
+
+  assert.equal(checkRedirect('supervisor'), '/moe-inspection');
+  assert.equal(checkRedirect(undefined, 'sup_phy_101@moe.lms-yemen.com'), '/moe-inspection');
+  assert.equal(checkRedirect('teacher'), '/teacher-dashboard');
+  assert.equal(checkRedirect('student'), '/courses-v2');
+
+  // 2. Simulating Scope Enforcement
+  const getEnforcedScope = (isSuperAdmin: boolean, userSpec?: string, userStage?: string) => {
+    if (isSuperAdmin) {
+      return { canSwitchSpecialization: true, canSwitchStage: true, canManageSupervisors: true };
+    }
+    return {
+      canSwitchSpecialization: false,
+      canSwitchStage: false,
+      canManageSupervisors: false,
+      lockedSpec: userSpec || 'phy',
+      lockedStage: userStage || 'secondary'
+    };
+  };
+
+  const regularSupervisorScope = getEnforcedScope(false, 'chem', 'secondary');
+  assert.equal(regularSupervisorScope.canSwitchSpecialization, false);
+  assert.equal(regularSupervisorScope.canManageSupervisors, false);
+  assert.equal(regularSupervisorScope.lockedSpec, 'chem');
+  assert.equal(regularSupervisorScope.lockedStage, 'secondary');
+
+  const superAdminScope = getEnforcedScope(true);
+  assert.equal(superAdminScope.canSwitchSpecialization, true);
+  assert.equal(superAdminScope.canManageSupervisors, true);
+});

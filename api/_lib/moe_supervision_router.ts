@@ -563,6 +563,31 @@ export function registerMoeSupervisionRoutes(app: any, optionalAuthMiddleware?: 
         created_by: req.user?.email || 'Super Admin'
       };
 
+      // Optional Supabase Auth admin provisioning
+      try {
+        const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+        const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+        if (serviceRoleKey && supabaseUrl) {
+          const { createClient } = await import('@supabase/supabase-js');
+          const adminClient = createClient(supabaseUrl, serviceRoleKey);
+          await adminClient.auth.admin.createUser({
+            email,
+            password: temporary_password,
+            email_confirm: true,
+            user_metadata: {
+              role: 'supervisor',
+              full_name: data.full_name.trim(),
+              specialization: data.specialization_code,
+              assigned_stage: data.assigned_stage || 'secondary',
+              employee_id,
+              governorate: data.governorate?.trim() || 'أمانة العاصمة / صنعاء'
+            }
+          });
+        }
+      } catch (authErr) {
+        console.warn('Supabase Auth supervisor provisioning note (using resilient fallback):', authErr);
+      }
+
       inMemorySupervisors.unshift(newSupervisor);
       res.status(201).json({ success: true, supervisor: newSupervisor });
     } catch (err: any) {

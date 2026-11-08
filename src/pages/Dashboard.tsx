@@ -44,7 +44,8 @@ import {
   ShoppingBag,
   Timer,
   MessagesSquare,
-  FileCheck2
+  FileCheck2,
+  ShieldCheck
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation, Routes, Route, Navigate, useParams } from 'react-router-dom';
@@ -128,16 +129,24 @@ export const Dashboard: React.FC = () => {
     memberships.some(m => m.role === 'parent')
   );
 
+  const isSupervisor = !isSuperAdmin && (
+    profile?.role === 'supervisor' ||
+    (user?.user_metadata?.role as string | undefined) === 'supervisor' ||
+    (user?.email && user.email.startsWith('sup_'))
+  );
+
   const activeRole: string = isSuperAdmin
     ? 'super_admin'
-    : isParent
-      ? 'parent'
-      : (memberships.find(m => m.tenant_id === activeTenant?.id)?.role 
-         || profile?.role 
-         || (user?.user_metadata?.role as any) 
-         || 'student');
+    : isSupervisor
+      ? 'supervisor'
+      : isParent
+        ? 'parent'
+        : (memberships.find(m => m.tenant_id === activeTenant?.id)?.role 
+           || profile?.role 
+           || (user?.user_metadata?.role as any) 
+           || 'student');
 
-  const isParentOrAdmin = activeRole === 'parent' || isSuperAdmin || activeRole === 'school_admin';
+  const isParentOrAdmin = activeRole === 'parent' || isSuperAdmin || activeRole === 'school_admin' || isSupervisor;
 
   // Ensure user with school_admin, parent or teacher role is automatically redirected
   useEffect(() => {
@@ -145,6 +154,12 @@ export const Dashboard: React.FC = () => {
       const isExplicitBrowse = location.search.includes('browse=true') || location.pathname.split('/').filter(Boolean).length > 1;
       if ((location.pathname === '/' || location.pathname === '/admin') && !isExplicitBrowse) {
         navigate('/super-admin', { replace: true });
+        return;
+      }
+    } else if (isSupervisor) {
+      const isExplicitBrowse = location.search.includes('browse=true') || location.pathname.split('/').filter(Boolean).length > 1;
+      if ((location.pathname === '/' || location.pathname === '/dashboard') && !isExplicitBrowse) {
+        navigate('/moe-inspection', { replace: true });
         return;
       }
     } else if (activeRole === 'school_admin') {
@@ -888,7 +903,7 @@ export const Dashboard: React.FC = () => {
                     <span className="truncate max-w-[80px] sm:max-w-[120px]">{activeTenant?.name || 'لم يتم اختيار مدرسة'}</span>
                   </div>
                   <span className="hidden sm:inline-flex items-center justify-center px-2.5 py-1.5 bg-sky-600 dark:bg-[#000080] text-white rounded-xl text-[10px] md:text-xs font-black uppercase tracking-wider shadow-sm border border-sky-500/50 dark:border-[#000080]/50">
-                    {activeRole === 'super_admin' ? 'مدير عام' : activeRole === 'school_admin' ? 'مدير مدرسة' : activeRole === 'teacher' ? 'معلم' : activeRole === 'student' ? 'طالب' : activeRole === 'parent' ? 'ولي أمر' : 'زائر'}
+                    {activeRole === 'super_admin' ? 'مدير عام' : activeRole === 'supervisor' ? 'موجه وزارة 🇾🇪' : activeRole === 'school_admin' ? 'مدير مدرسة' : activeRole === 'teacher' ? 'معلم' : activeRole === 'student' ? 'طالب' : activeRole === 'parent' ? 'ولي أمر' : 'زائر'}
                   </span>
                   <ChevronDown className={cn("w-3.5 h-3.5 md:w-4 md:h-4 text-slate-600 dark:text-slate-300 transition-transform", isTenantMenuOpen && "rotate-180")} />
                 </div>
@@ -1022,7 +1037,7 @@ export const Dashboard: React.FC = () => {
                               {profile?.username ? `@${profile.username}` : user?.email || ''}
                             </div>
                             <span className="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-black bg-sky-500/15 text-sky-400 border border-sky-500/20">
-                              {activeRole === 'super_admin' ? 'مدير عام' : activeRole === 'school_admin' ? 'مدير مدرسة' : activeRole === 'teacher' ? 'معلم' : activeRole === 'student' ? 'طالب' : activeRole === 'parent' ? 'ولي أمر' : 'مستخدم'}
+                              {activeRole === 'super_admin' ? 'مدير عام' : activeRole === 'supervisor' ? 'موجه وزارة 🇾🇪' : activeRole === 'school_admin' ? 'مدير مدرسة' : activeRole === 'teacher' ? 'معلم' : activeRole === 'student' ? 'طالب' : activeRole === 'parent' ? 'ولي أمر' : 'مستخدم'}
                             </span>
                           </div>
                         </div>
@@ -1117,6 +1132,24 @@ export const Dashboard: React.FC = () => {
                             </div>
                           </div>
                         </button>
+
+                        {(isSupervisor || isSuperAdmin) && (
+                          <button
+                            onClick={() => {
+                              setIsUserMenuOpen(false);
+                              navigate('/moe-inspection');
+                            }}
+                            className="w-full p-2.5 rounded-xl transition-all flex items-center gap-3 hover:bg-emerald-500/10 text-emerald-300 hover:text-emerald-200 group"
+                          >
+                            <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center group-hover:bg-emerald-500/30 transition-colors shrink-0">
+                              <ShieldCheck className="w-4 h-4" />
+                            </div>
+                            <div className="flex-1">
+                              <div className="text-xs font-bold text-emerald-300 group-hover:text-emerald-200">بوابة التوجيه والرقابة الوزارية 🇾🇪</div>
+                              <div className="text-[10px] text-slate-400">لوحة الموجهين وتدقيق المناهج</div>
+                            </div>
+                          </button>
+                        )}
 
                         <button
                           onClick={() => {
