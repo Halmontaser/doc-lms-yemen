@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate, Routes, Route, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
-import { Search, X, Loader2, RotateCcw, Download, Filter, ChevronDown, Check, Sparkles, Gift, ArrowRight, Gem, CalendarDays, Archive, GraduationCap } from 'lucide-react';
+import { Search, X, Loader2, RotateCcw, Download, Filter, ChevronDown, Check, Sparkles, Gift, ArrowRight, Gem, CalendarDays, Archive, GraduationCap, ShieldCheck, FileText } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CourseCard, type CourseData } from '../components/CourseCard';
 import { FilterBar } from '../components/FilterBar';
@@ -152,8 +152,8 @@ export const CourseListV2: React.FC = () => {
     }
 
     if (paramGrade && paramGrade !== selectedGrade) {
-      if (paramGrade === 'all' && userRole !== 'teacher') {
-        // Ignore 'all' if not a teacher
+      if (paramGrade === 'all' && userRole !== 'teacher' && userRole !== 'supervisor' && userRole !== 'super_admin') {
+        // Ignore 'all' if not a teacher, supervisor or super_admin
       } else {
         setSelectedGrade(paramGrade);
       }
@@ -165,9 +165,9 @@ export const CourseListV2: React.FC = () => {
     if (paramEnrolled === 'true') setShowEnrolledOnly(true);
   }, []);
 
-  // Enforce rule: non-teachers cannot select "all" grades
+  // Enforce rule: students cannot select "all" grades (teachers, supervisors, and admins can inspect all)
   useEffect(() => {
-    if (selectedGrade === 'all' && userRole !== 'teacher' && (userRole as string) !== 'admin') {
+    if (selectedGrade === 'all' && userRole !== 'teacher' && userRole !== 'supervisor' && userRole !== 'super_admin') {
       setSelectedGrade('10'); // Default fallback for students if somehow set to 'all'
     }
   }, [selectedGrade, userRole, setSelectedGrade]);
@@ -412,6 +412,50 @@ export const CourseListV2: React.FC = () => {
               </div>
             </div>
 
+            {/* ═══ Supervisor Supervision & Pedagogical Cockpit Banner ═══ */}
+            {userRole === 'supervisor' && (
+              <div className="bg-gradient-to-r from-sky-950/90 via-indigo-950/80 to-slate-900 border border-sky-500/30 p-4 sm:p-5 rounded-3xl shadow-xl backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4" dir="rtl">
+                <div className="flex items-start sm:items-center gap-3">
+                  <div className="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 shrink-0 shadow-inner">
+                    <ShieldCheck className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm sm:text-base font-black text-white">
+                        بوابة الموجه التربوي — تصفح وتدقيق المناهج المعتمدة 🇾🇪
+                      </h3>
+                      <span className="text-[10px] font-black text-sky-300 bg-sky-900/60 px-2.5 py-0.5 rounded-full border border-sky-500/30">
+                        صلاحيات تفتيش كاملة
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                      أنت تتصفح المناهج بصلاحيات موجه وزارة التربية. يمكنك فحص الأنشطة التفاعلية، رفع طلبات التعديل المنهجي، أو التوجه المباشر إلى مستكشف المناهج.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/moe-inspection?tab=curriculum')}
+                    className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black text-xs transition-all shadow-md active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Sparkles size={14} className="text-amber-300" />
+                    <span>قمرة مستكشف المناهج الوزارية</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate('/moe-inspection?tab=amendments')}
+                    className="px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-800 text-slate-200 hover:text-white border border-white/10 font-bold text-xs transition-all shadow-sm active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <FileText size={14} className="text-sky-400" />
+                    <span>سجل طلبات التعديل</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* ═══ App Bar: Search · Grade · Terms · Actions ═══ */}
             <div className="flex flex-col gap-3">
               {/* Single unified row: Search → Grade (middle) → Terms → Actions */}
@@ -440,7 +484,7 @@ export const CourseListV2: React.FC = () => {
                     size="sm"
                     counts={Object.fromEntries(availableGradesMap)}
                     countUnit="مقرر"
-                    showAllOption={userRole === 'teacher'}
+                    showAllOption={userRole === 'teacher' || userRole === 'supervisor' || userRole === 'super_admin'}
                     isAllSelected={selectedGrade === 'all'}
                     onSelectAll={() => setSelectedGrade('all')}
                     allCount={rootCoursesCount}
