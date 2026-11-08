@@ -11,6 +11,7 @@ import { registerSocialHubRoutes } from './src/features/social-hub/server/router
 import { registerSubscriptionAndParentRoutes } from './api/_lib/subscriptions_and_parent_router';
 import { registerSchoolAdminRoutes } from './api/_lib/school_admin_router';
 import { registerSuperAdminRoutes } from './api/_lib/super_admin_router';
+import { registerMoeSupervisionRoutes } from './api/_lib/moe_supervision_router';
 import { registerContentProtectionRoutes } from './api/_lib/content_protection_router';
 import { createRateLimiter } from './src/services/contentProtection';
 import {
@@ -157,6 +158,7 @@ async function startServer() {
   registerSocialHubRoutes(app);
   registerSchoolAdminRoutes(app, () => supabaseAdmin, authenticateUser);
   registerSuperAdminRoutes(app, () => supabaseAdmin, authenticateUser);
+  registerMoeSupervisionRoutes(app, () => supabaseAdmin, authenticateUser);
   registerContentProtectionRoutes(app, () => supabaseAdmin, authenticateUser);
 
   // --- LMS Partner Integration Endpoints ---

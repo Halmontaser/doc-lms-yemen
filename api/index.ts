@@ -15,7 +15,8 @@ import { registerSocialHubRoutes } from '../src/features/social-hub/server/route
 import { registerContentProtectionRoutes } from './_lib/content_protection_router';
 import { registerSchoolAdminRoutes } from './_lib/school_admin_router';
 import { registerSuperAdminRoutes } from './_lib/super_admin_router';
-export { registerSchoolAdminRoutes, registerSuperAdminRoutes, registerSubscriptionAndParentRoutes };
+import { registerMoeSupervisionRoutes } from './_lib/moe_supervision_router';
+export { registerSchoolAdminRoutes, registerSuperAdminRoutes, registerMoeSupervisionRoutes, registerSubscriptionAndParentRoutes };
 import { createRateLimiter } from '../src/services/contentProtection';
 
 dotenv.config();
@@ -171,6 +172,7 @@ registerStudyPartyRoutes(app);
 registerSocialHubRoutes(app);
 registerSchoolAdminRoutes(app, getSupabaseAdmin, authenticateUser);
 registerSuperAdminRoutes(app, getSupabaseAdmin, authenticateUser);
+registerMoeSupervisionRoutes(app, getSupabaseAdmin, authenticateUser);
 registerContentProtectionRoutes(app, getSupabaseAdmin, authenticateUser);
 
 app.post('/api/lms/embed-token', authenticateUser, async (req: any, res: any) => {

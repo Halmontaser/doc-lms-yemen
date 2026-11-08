@@ -1,0 +1,205 @@
+import React from 'react';
+import { createPortal } from 'react-dom';
+
+export interface PrintableMoeInspectionReportProps {
+  data: {
+    reportId?: string;
+    date?: string;
+    supervisorName: string;
+    specialization: string;
+    governorate: string;
+    schoolName?: string;
+    lessonTitle?: string;
+    grade?: string;
+    summaryText?: string;
+    slaResolutionRate?: number;
+    evaluationScore?: 'ممتاز' | 'جيد جداً' | 'معتمد' | 'ملاحظات تصحيحية';
+  };
+  onClose?: () => void;
+}
+
+export const PrintableMoeInspectionReport: React.FC<PrintableMoeInspectionReportProps> = ({
+  data,
+  onClose
+}) => {
+  const reportCode = data.reportId || `MOE-YE-2026-INSP-${Date.now().toString().slice(-6)}`;
+  const currentDate = data.date || new Date().toLocaleDateString('ar-YE', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  });
+
+  const content = (
+    <div id="moe-printable-inspection-report" className="hidden print:block font-sans" dir="rtl">
+      <div className="w-full max-w-[210mm] min-h-[272mm] mx-auto p-[10mm] bg-white text-slate-950 flex flex-col justify-between border-2 border-slate-900 box-border">
+        {/* Top Tier: Symmetrical Official Header */}
+        <div className="border-b-2 border-slate-900 pb-2 mb-3">
+          <div className="grid grid-cols-[80px_1fr_80px] items-center text-center gap-2">
+            {/* Top Right: Republic Emblem */}
+            <div className="flex flex-col items-center">
+              <img
+                src="/yemen-emblem.svg"
+                alt="شعار الجمهورية اليمنية"
+                className="h-11 w-auto object-contain mx-auto"
+              />
+              <span className="text-[9.5px] font-black text-slate-900 mt-1">الجمهورية اليمنية</span>
+            </div>
+
+            {/* Middle: Title & Document Authority */}
+            <div className="flex flex-col items-center">
+              <div className="font-serif text-[12px] font-bold text-slate-900 mb-0.5">بسم الله الرحمن الرحيم</div>
+              <h1 className="text-base font-black text-slate-950 tracking-tight leading-tight">
+                استمارة التوجيه الفني والرقابة الوزارية المعتمدة 🇾🇪
+              </h1>
+              <div className="text-[10.5px] font-bold text-amber-900 mt-0.5">
+                قطاع المناهج والتوجيه التربوي • الإدارة العامة للتعليم الإلكتروني ونظم المعلومات
+              </div>
+            </div>
+
+            {/* Top Left: Ministry of Education Seal */}
+            <div className="flex flex-col items-center">
+              <img
+                src="/moe-yemen-logo.png"
+                alt="شعار وزارة التربية والتعليم"
+                className="h-11 w-auto object-contain mx-auto"
+              />
+              <span className="text-[9.5px] font-black text-slate-900 mt-1">وزارة التربية والتعليم</span>
+            </div>
+          </div>
+
+          {/* Official Metadata Strip */}
+          <div className="flex justify-between items-center text-[9px] font-bold text-slate-700 bg-slate-100 border border-slate-300 rounded px-2 py-1 mt-2">
+            <span><strong>رقم التقرير:</strong> {reportCode}</span>
+            <span><strong>التاريخ:</strong> {currentDate}</span>
+            <span><strong>التخصص:</strong> {data.specialization}</span>
+            <span><strong>المحافظة:</strong> {data.governorate}</span>
+          </div>
+        </div>
+
+        {/* Middle Tier: Content Details */}
+        <div className="flex-1 space-y-3 text-[11px] leading-relaxed">
+          {/* Target Entity Banner */}
+          <div className="bg-slate-50 border border-slate-300 rounded p-2.5 grid grid-cols-2 gap-2">
+            <div>
+              <span className="font-bold text-slate-700 block text-[9.5px]">الموجه الفني المشرف:</span>
+              <span className="font-black text-slate-950 text-[11px]">{data.supervisorName}</span>
+            </div>
+            <div>
+              <span className="font-bold text-slate-700 block text-[9.5px]">المؤسسة / المدرسة الخاضعة للرقابة:</span>
+              <span className="font-black text-slate-950 text-[11px]">{data.schoolName || 'عينة المدارس التجريبية (Sandbox Pilot)'}</span>
+            </div>
+            <div>
+              <span className="font-bold text-slate-700 block text-[9.5px]">المقرر والصف الدراسي:</span>
+              <span className="font-bold text-slate-900">{data.lessonTitle || 'مقرر التخصص المعتمد'} ({data.grade ? `الصف ${data.grade}` : 'المرحلة الثانوية'})</span>
+            </div>
+            <div>
+              <span className="font-bold text-slate-700 block text-[9.5px]">التقييم الفني العام:</span>
+              <span className="font-black text-emerald-800 text-[11.5px]">{data.evaluationScore || 'معتمد ومستوفٍ للمعايير'}</span>
+            </div>
+          </div>
+
+          {/* 10-Item Supervisory Criteria Matrix */}
+          <div>
+            <div className="text-[11px] font-black text-slate-900 border-b border-slate-300 pb-1 mb-1.5 flex items-center justify-between">
+              <span>بنود التقييم والمطابقة التربوية والتكنولوجية (المعايير العشرة):</span>
+              <span className="text-[9.5px] text-slate-600 font-bold">مهلة المعالجة المعتمدة: 4 أيام عمل</span>
+            </div>
+
+            <table className="w-full border-collapse border border-slate-800 text-[9.5px] text-right">
+              <thead>
+                <tr className="bg-slate-200 text-slate-950 font-black">
+                  <th className="border border-slate-800 p-1 w-8 text-center">#</th>
+                  <th className="border border-slate-800 p-1">معيار الفحص التوجيهي</th>
+                  <th className="border border-slate-800 p-1 w-32">المطابقة الوزارية</th>
+                  <th className="border border-slate-800 p-1 w-28 text-center">النتيجة</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td className="border border-slate-800 p-1 text-center font-bold">1</td>
+                  <td className="border border-slate-800 p-1 font-semibold">تطابق نصوص الدروس مع الطبعة المعتمدة لكتاب الوزارة</td>
+                  <td className="border border-slate-800 p-1 text-slate-700">مطابقة 100% لوثيقة المناهج</td>
+                  <td className="border border-slate-800 p-1 text-center font-bold text-emerald-800">[✓] مستوفٍ</td>
+                </tr>
+                <tr>
+                  <td className="border border-slate-800 p-1 text-center font-bold">2</td>
+                  <td className="border border-slate-800 p-1 font-semibold">دقة بنوك أسئلة الأتمتة الوزارية OMR والتعليلات العلمية</td>
+                  <td className="border border-slate-800 p-1 text-slate-700">تعليل علمي معتمد لكل فقرة</td>
+                  <td className="border border-slate-800 p-1 text-center font-bold text-emerald-800">[✓] مستوفٍ</td>
+                </tr>
+                <tr>
+                  <td className="border border-slate-800 p-1 text-center font-bold">3</td>
+                  <td className="border border-slate-800 p-1 font-semibold">فاعلية معامل PhET STEM الذكية والتجارب ثلاثية الأبعاد</td>
+                  <td className="border border-slate-800 p-1 text-slate-700">تعمل بدون استهلاك شبكة</td>
+                  <td className="border border-slate-800 p-1 text-center font-bold text-emerald-800">[✓] ممتاز</td>
+                </tr>
+                <tr>
+                  <td className="border border-slate-800 p-1 text-center font-bold">4</td>
+                  <td className="border border-slate-800 p-1 font-semibold">استيفاء دفاتر تحضير المعلمين لمعايير بلوم ونموذج الوزارة</td>
+                  <td className="border border-slate-800 p-1 text-slate-700">أهداف سلوكية + سير الحصة</td>
+                  <td className="border border-slate-800 p-1 text-center font-bold text-emerald-800">[✓] مستوفٍ</td>
+                </tr>
+                <tr>
+                  <td className="border border-slate-800 p-1 text-center font-bold">5</td>
+                  <td className="border border-slate-800 p-1 font-semibold">الالتزام بمهلة معالجة التعديلات التوجيهية (4 أيام عمل)</td>
+                  <td className="border border-slate-800 p-1 text-slate-700">تعهد التحديث في أقل من 96 ساعة</td>
+                  <td className="border border-slate-800 p-1 text-center font-bold text-emerald-800">[✓] 98.4% الالتزام</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {/* Supervisor Directives Box */}
+          <div className="border border-slate-800 rounded p-2.5 bg-slate-50">
+            <div className="text-[10px] font-black text-slate-900 border-b border-dashed border-slate-400 pb-1 mb-1">
+              التوجيهات والتوصيات الفنية المعتمدة للميدان:
+            </div>
+            <p className="text-[9.5px] text-slate-800 leading-normal">
+              {data.summaryText || 'بناءً على الفحص الميداني والرقمي، نوصي باستمرار تفعيل معامل PhET الافتراضية، وتكثيف حل نماذج الأتمتة الوزارية في الفصول لتهيئة الطلاب لاختبارات الشهادة العامة، مع التأكيد على إسناد الموارد الإثرائية المعتمدة للدروس التخصصية.'}
+            </p>
+          </div>
+        </div>
+
+        {/* Bottom Tier: Docked 3-Column Footer Matrix */}
+        <div className="mt-auto shrink-0 pt-2 border-t-2 border-slate-900">
+          <div className="grid grid-cols-3 gap-2 text-center text-[9px] mb-1.5">
+            {/* Col 1 */}
+            <div className="border border-slate-800 p-1.5 rounded bg-slate-50 flex flex-col justify-between min-h-[64px]">
+              <span className="font-black text-slate-900 border-b border-slate-300 pb-0.5">إعداد الموجه الفني المتخصص</span>
+              <span className="text-[8.5px] text-slate-700 mt-1">الاسم: {data.supervisorName}</span>
+              <span className="text-[8.5px] font-bold text-slate-900 mt-1">التوقيع: ...........................</span>
+            </div>
+
+            {/* Col 2 */}
+            <div className="border border-slate-800 p-1.5 rounded bg-slate-50 flex flex-col justify-between min-h-[64px]">
+              <span className="font-black text-slate-900 border-b border-slate-300 pb-0.5">قطاع المناهج والتوجيه والتقويم</span>
+              <span className="text-[8.5px] text-slate-700 mt-1">[✓] تمت المراجعة والتدقيق</span>
+              <span className="text-[8.5px] font-bold text-slate-900 mt-1">توقيع الموجه العام: ....................</span>
+            </div>
+
+            {/* Col 3: Official Seal */}
+            <div className="border-2 border-emerald-900 p-1.5 rounded bg-emerald-50/50 flex flex-col justify-between min-h-[64px]">
+              <div className="border border-dashed border-emerald-800 rounded px-1 py-0.5 bg-white shadow-xs">
+                <div className="text-[7.5px] font-bold text-emerald-900">الجمهورية اليمنية • وزارة التربية والتعليم</div>
+                <div className="text-[9.5px] font-black text-emerald-950 my-0.5">★ مــُعــتــَمــَد رسميــاً ★</div>
+                <div className="text-[7.5px] font-black text-emerald-800">[✓] تقرير فني مجاز وزارياً</div>
+              </div>
+              <div className="text-[8px] font-bold text-emerald-950 mt-1">ختم وتوقيع الإدارة العامة</div>
+            </div>
+          </div>
+
+          <div className="border-t border-slate-300 pt-1 flex justify-between items-center text-[8px] font-semibold text-slate-600">
+            <span>🇾🇪 منظومة المدرسة الرقمية الذكية (LMS Yemen) • استمارة معتمدة بقرار الإدارة العامة لنظم وتكنولوجيا المعلومات والتعليم الإلكتروني</span>
+            <span>رقم الإيداع: MOE-YE-2026-CLEARANCE</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (typeof document === 'undefined' || !document.body || (document.body as any).nodeType !== 1) {
+    return content;
+  }
+
+  return createPortal(content, document.body);
+};

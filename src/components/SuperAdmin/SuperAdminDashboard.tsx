@@ -142,6 +142,14 @@ export const SuperAdminDashboard: React.FC = () => {
             </button>
 
             <a
+              href="/moe-inspection"
+              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl text-xs font-black transition-all flex items-center gap-1.5 shadow-lg shadow-emerald-600/25 border border-emerald-400/40"
+            >
+              <ShieldCheck className="w-4 h-4 text-emerald-200" />
+              <span>بوابة الرقابة الوزارية والتوجيه 🇾🇪</span>
+            </a>
+
+            <a
               href="/courses-v2"
               target="_blank"
               rel="noreferrer"

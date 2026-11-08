@@ -84,6 +84,7 @@ const Settings = lazy(() => import('../components/Settings').then(m => ({ defaul
 const TeacherDashboard = lazy(() => import('../components/TeacherDashboard').then(m => ({ default: m.TeacherDashboard })));
 const SchoolAdminDashboard = lazy(() => import('../components/SchoolAdmin/SchoolAdminDashboard').then(m => ({ default: m.SchoolAdminDashboard })));
 const SuperAdminDashboard = lazy(() => import('../components/SuperAdmin/SuperAdminDashboard').then(m => ({ default: m.SuperAdminDashboard })));
+const MoeSupervisionDashboard = lazy(() => import('../components/MoeSupervision/MoeSupervisionDashboard').then(m => ({ default: m.MoeSupervisionDashboard })));
 const TeachersList = lazy(() => import('../components/TeachersDirectory/TeachersList').then(m => ({ default: m.TeachersList })));
 const MyBookingsView = lazy(() => import('../components/TeachersDirectory/MyBookingsView').then(m => ({ default: m.MyBookingsView })));
 const ChatLayout = lazy(() => import('../features/chat').then(m => ({ default: m.ChatLayout })));
@@ -1346,6 +1347,8 @@ export const Dashboard: React.FC = () => {
               <Route path="/settings" element={isGuest ? <GuestLockedFeatureTeaser feature="settings" /> : <Settings />} />
               <Route path="/teacher-dashboard/*" element={<TeacherDashboard />} />
               <Route path="/super-admin/*" element={<SuperAdminDashboard />} />
+              <Route path="/moe-inspection/*" element={<MoeSupervisionDashboard />} />
+              <Route path="/supervision" element={<Navigate to="/moe-inspection" replace />} />
               <Route path="/admin" element={<Navigate to="/super-admin" replace />} />
               <Route path="/classroom/:id" element={<ClassroomTest />} />
             </Routes>
