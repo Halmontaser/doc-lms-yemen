@@ -337,8 +337,11 @@ export function filterCoursesByStageAndSpecialization<T extends {
     }
 
     // 2. Stage Grade Check
-    if (stageTier !== 'all' && c.grade != null && !stageGrades.includes(String(c.grade))) {
-      return false;
+    if (stageTier !== 'all') {
+      const gStr = c.grade != null ? String(c.grade) : null;
+      if (!gStr || !stageGrades.includes(gStr)) {
+        return false;
+      }
     }
 
     // 3. Specialization Check

@@ -104,27 +104,37 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
-  // Determine user role with robust fallbacks
-  const admins = ['lms_yemen@outlook.com', 'halmontaser1@gmail.com'];
-  const isDefaultAdmin = admins.includes(user?.email || '');
-  const isParent = !isDefaultAdmin && (
+  // Determine user role with robust RBAC fallbacks (Strictly zero hardcoded emails)
+  const isSuperAdmin = Boolean(
+    profile?.role === 'super_admin' || 
+    memberships.some(m => m.role === 'super_admin') || 
+    (user?.user_metadata?.role as string | undefined) === 'super_admin'
+  );
+  const isSupervisor = Boolean(
+    profile?.role === 'supervisor' ||
+    (user?.user_metadata?.role as string | undefined) === 'supervisor' ||
+    (user?.email && user.email.startsWith('sup_')) ||
+    memberships.some(m => m.role === 'supervisor')
+  );
+  const isParent = !isSuperAdmin && !isSupervisor && Boolean(
     profile?.role === 'parent' ||
     (user?.user_metadata?.role as string | undefined) === 'parent' ||
     memberships.some(m => m.role === 'parent')
   );
-  const isSuperAdmin = isDefaultAdmin || profile?.role === 'super_admin' || memberships.some(m => m.role === 'super_admin');
   const activeRole = isSuperAdmin 
     ? 'super_admin' 
-    : isParent
-      ? 'parent'
-      : (profile?.role 
-         || memberships.find(m => m.tenant_id === activeTenant?.id)?.role 
-         || memberships[0]?.role 
-         || (user?.user_metadata?.role as string | undefined));
+    : isSupervisor
+      ? 'supervisor'
+      : isParent
+        ? 'parent'
+        : (profile?.role 
+           || memberships.find(m => m.tenant_id === activeTenant?.id)?.role 
+           || memberships[0]?.role 
+           || (user?.user_metadata?.role as string | undefined));
 
-  // Non-students (parents, super_admin, school_admin, teacher) NEVER need student onboarding!
-  const isParentOrStaff = ['parent', 'super_admin', 'school_admin', 'teacher'].includes(activeRole || '');
-  const isStudent = activeRole === 'student' || (!activeRole && !memberships.some(m => ['super_admin', 'parent', 'teacher', 'school_admin'].includes(m.role)));
+  // Non-students (parents, super_admin, school_admin, teacher, supervisor) NEVER need student onboarding!
+  const isParentOrStaff = ['parent', 'super_admin', 'school_admin', 'teacher', 'supervisor'].includes(activeRole || '') || isSupervisor;
+  const isStudent = !isParentOrStaff && (activeRole === 'student' || (!activeRole && !memberships.some(m => ['super_admin', 'parent', 'teacher', 'school_admin', 'supervisor'].includes(m.role))));
 
   const needsOnboarding = !isParentOrStaff && isStudent && !profile?.grade && !onboardingComplete;
 

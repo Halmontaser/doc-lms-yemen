@@ -118,21 +118,23 @@ export const Dashboard: React.FC = () => {
   const location = useLocation();
   const [guestLockModal, setGuestLockModal] = useState<{ isOpen: boolean; title?: string; description?: string } | null>(null);
 
-  const isDefaultAdmin = ['lms_yemen@outlook.com', 'halmontaser1@gmail.com'].includes(user?.email || '');
-  const isSuperAdmin = isDefaultAdmin 
-    || memberships.some(m => m.role === 'super_admin') 
-    || profile?.role === 'super_admin';
-
-  const isParent = !isSuperAdmin && (
-    profile?.role === 'parent' || 
-    (user?.user_metadata?.role as string | undefined) === 'parent' || 
-    memberships.some(m => m.role === 'parent')
+  const isSuperAdmin = (
+    profile?.role === 'super_admin' ||
+    memberships.some(m => m.role === 'super_admin') || 
+    (user?.user_metadata?.role as string | undefined) === 'super_admin'
   );
 
   const isSupervisor = !isSuperAdmin && (
     profile?.role === 'supervisor' ||
     (user?.user_metadata?.role as string | undefined) === 'supervisor' ||
-    (user?.email && user.email.startsWith('sup_'))
+    (user?.email && user.email.startsWith('sup_')) ||
+    memberships.some(m => m.role === 'supervisor')
+  );
+
+  const isParent = !isSuperAdmin && !isSupervisor && (
+    profile?.role === 'parent' || 
+    (user?.user_metadata?.role as string | undefined) === 'parent' || 
+    memberships.some(m => m.role === 'parent')
   );
 
   const activeRole: string = isSuperAdmin

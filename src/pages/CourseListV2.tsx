@@ -83,8 +83,8 @@ export const CourseListV2: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   
   const userRole = useMemo(() => {
-    const isDefaultAdmin = ['lms_yemen@outlook.com', 'halmontaser1@gmail.com'].includes(user?.email || '');
-    if (isDefaultAdmin || profile?.role === 'super_admin' || memberships.some(m => m.role === 'super_admin')) return 'super_admin';
+    if (profile?.role === 'super_admin' || memberships.some(m => m.role === 'super_admin') || (user?.user_metadata?.role as string | undefined) === 'super_admin') return 'super_admin';
+    if (profile?.role === 'supervisor' || memberships.some(m => m.role === 'supervisor') || (user?.user_metadata?.role as string | undefined) === 'supervisor' || (user?.email && user.email.startsWith('sup_'))) return 'supervisor';
     if (profile?.role === 'parent' || (user?.user_metadata?.role as string | undefined) === 'parent' || memberships.some(m => m.role === 'parent')) return 'parent';
     if (!activeTenant) return profile?.role || 'student';
     const m = memberships.find(m => m.tenant_id === activeTenant.id);

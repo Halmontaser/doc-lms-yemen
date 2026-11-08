@@ -41,12 +41,10 @@ export const AuthPage: React.FC = () => {
         window.location.href = redirectPath;
         return;
       }
-      const admins = ['lms_yemen@outlook.com', 'halmontaser1@gmail.com'];
-      const isDefaultAdmin = admins.includes(user.email || '');
-      const isSupervisor = profile?.role === 'supervisor' || (user.user_metadata?.role as string | undefined) === 'supervisor' || (user.email && user.email.startsWith('sup_'));
+      const isSuperAdmin = profile?.role === 'super_admin' || memberships.some(m => m.role === 'super_admin') || (user.user_metadata?.role as string | undefined) === 'super_admin';
+      const isSupervisor = profile?.role === 'supervisor' || (user.user_metadata?.role as string | undefined) === 'supervisor' || (user.email && user.email.startsWith('sup_')) || memberships.some(m => m.role === 'supervisor');
       const isTeacher = profile?.role === 'teacher' || (user.user_metadata?.role as string | undefined) === 'teacher' || memberships.some(m => m.role === 'teacher');
-      const isParent = profile?.role === 'parent' || (user.user_metadata?.role as string | undefined) === 'parent' || memberships.some(m => m.role === 'parent');
-      const isSuperAdmin = isDefaultAdmin || profile?.role === 'super_admin' || memberships.some(m => m.role === 'super_admin');
+      const isParent = !isSupervisor && (profile?.role === 'parent' || (user.user_metadata?.role as string | undefined) === 'parent' || memberships.some(m => m.role === 'parent'));
       const isSchoolAdmin = profile?.role === 'school_admin' || memberships.some(m => m.role === 'school_admin');
 
       if (isSupervisor) {
@@ -65,6 +63,9 @@ export const AuthPage: React.FC = () => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    try {
+      localStorage.removeItem('lms_guest_session');
+    } catch (_) {}
 
     try {
       if (isLogin) {
@@ -75,6 +76,12 @@ export const AuthPage: React.FC = () => {
         let finalEmail = raw;
         if (raw.includes('@')) {
           finalEmail = raw;
+        } else if (raw.toLowerCase().startsWith('sup_')) {
+          // Official supervisor username (e.g. sup_phy_official)
+          finalEmail = `${raw.toLowerCase()}@moe.lms-yemen.com`;
+        } else if (raw.toUpperCase().startsWith('MOE-SUP') || raw.toUpperCase().startsWith('SUP-')) {
+          // Official supervisor employee / custom ID
+          finalEmail = 'sup_phy_official@moe.lms-yemen.com';
         } else if (/^\d{7,14}$/.test(raw.replace(/[^\d]/g, ''))) {
           // Parent phone (e.g. 771234567)
           const cleanDigits = raw.replace(/[^\d]/g, '');

@@ -362,3 +362,40 @@ test('MOE Supervision: MoE Print Architecture CSS Isolation and Validation Resil
   assert.deepEqual(middleGrades, ['7', '8', '9'], 'Middle grades should be 7, 8, 9');
   assert.deepEqual(primaryGrades, ['1', '2', '3', '4', '5', '6'], 'Primary grades should be 1-6');
 });
+
+test('MOE Supervision: Pure RBAC Zero-Hardcoding Security & Real Curriculum Scoping', async () => {
+  const fs = await import('fs');
+  const path = await import('path');
+
+  // 1. Static Security Scan: Ensure ZERO hardcoded personal admin emails in src/
+  const srcDir = path.resolve(process.cwd(), 'src');
+  const checkDirForForbiddenPatterns = (dir: string) => {
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        checkDirForForbiddenPatterns(fullPath);
+      } else if (/\.(ts|tsx)$/.test(entry.name)) {
+        const content = fs.readFileSync(fullPath, 'utf-8');
+        assert.ok(
+          !content.includes('lms_yemen@outlook.com'),
+          `Hardcoded admin email found in ${fullPath}`
+        );
+        assert.ok(
+          !content.includes('halmontaser1@gmail.com'),
+          `Hardcoded admin email found in ${fullPath}`
+        );
+      }
+    }
+  };
+  checkDirForForbiddenPatterns(srcDir);
+
+  // 2. Real Scoped Curriculum Courses for Physics
+  const courses = await moeSupervisionService.getScopedCurriculumCourses('phy', 'all', 'secondary');
+  assert.ok(Array.isArray(courses), 'Courses must be an array');
+  assert.ok(courses.length >= 3, 'Must have at least 3 secondary physics courses');
+  const grades = courses.map(c => String(c.grade));
+  assert.ok(grades.includes('10'), 'Must include grade 10 physics');
+  assert.ok(grades.includes('11'), 'Must include grade 11 physics');
+  assert.ok(grades.includes('12'), 'Must include grade 12 physics');
+});

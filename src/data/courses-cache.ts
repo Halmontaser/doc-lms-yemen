@@ -76,10 +76,29 @@ function parseRow(row: string): CourseData | null {
 let _csvCache: CourseData[] | null = null;
 let _loadPromise: Promise<CourseData[]> | null = null;
 
-/** Load CSV cache — fast, no DB needed. */
-export function loadCsvCache(): Promise<CourseData[]> {
-  if (_csvCache) return Promise.resolve(_csvCache);
+/** Load CSV cache — fast, no DB needed. Works in browser and Node.js test environments. */
+export async function loadCsvCache(): Promise<CourseData[]> {
+  if (_csvCache && _csvCache.length > 0) return _csvCache;
   if (_loadPromise) return _loadPromise;
+
+  const isNode = typeof process !== 'undefined' && Boolean((process as any).versions?.node);
+  if (isNode) {
+    try {
+      const fs = await import('node:fs');
+      const path = await import('node:path');
+      const csvPath = path.resolve(process.cwd(), 'public/courses_data.csv');
+      if (fs.existsSync(csvPath)) {
+        const text = fs.readFileSync(csvPath, 'utf-8');
+        _csvCache = text
+          .split('\n')
+          .map((line: string) => line.trim())
+          .filter((line: string) => line.length > 0)
+          .map(parseRow)
+          .filter((c: any): c is CourseData => c !== null);
+        return _csvCache;
+      }
+    } catch (_) {}
+  }
 
   _loadPromise = fetch('/courses_data.csv')
     .then(res => res.text())

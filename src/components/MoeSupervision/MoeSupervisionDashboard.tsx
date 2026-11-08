@@ -48,9 +48,8 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
 }) => {
   const { user, profile, loading: authLoading } = useAuth();
 
-  // Determine supervisor authorization & roles
-  const isDefaultAdmin = ['lms_yemen@outlook.com', 'halmontaser1@gmail.com'].includes(user?.email || '');
-  const isSuperAdmin = isDefaultAdmin || profile?.role === 'super_admin' || user?.user_metadata?.role === 'super_admin';
+  // Determine supervisor authorization & roles via Pure RBAC
+  const isSuperAdmin = profile?.role === 'super_admin' || user?.user_metadata?.role === 'super_admin';
   const isSupervisor = profile?.role === 'supervisor' || user?.user_metadata?.role === 'supervisor' || (user?.email && user.email.startsWith('sup_'));
   const isAuthorized = isSuperAdmin || isSupervisor;
   

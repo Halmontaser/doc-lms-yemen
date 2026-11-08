@@ -22,7 +22,8 @@ interface AuthContextType {
   fetchEnrollments: (userId: string, tenantId: string) => Promise<void>;
 }
 
-export const DEFAULT_ADMINS = ['lms_yemen@outlook.com', 'halmontaser1@gmail.com'];
+// Zero hardcoded admin credentials - pure RBAC authorization via Supabase profiles & memberships
+export const DEFAULT_ADMINS: string[] = [];
 export const GUEST_USER_ID = 'guest-student-session';
 export const GUEST_SESSION_KEY = 'lms_guest_session';
 
@@ -75,7 +76,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
   const [isGuest, setIsGuest] = useState<boolean>(() => {
     try {
-      return typeof window !== 'undefined' && !!localStorage.getItem(GUEST_SESSION_KEY);
+      if (typeof window === 'undefined') return false;
+      // If there is an active Supabase session stored in localStorage, user is NOT a guest
+      const hasSupabaseSession = Object.keys(localStorage).some(k => 
+        (k.startsWith('sb-') || k.includes('supabase.auth')) && 
+        localStorage.getItem(k)?.includes('access_token')
+      );
+      if (hasSupabaseSession) {
+        localStorage.removeItem(GUEST_SESSION_KEY);
+        return false;
+      }
+      return !!localStorage.getItem(GUEST_SESSION_KEY);
     } catch {
       return false;
     }
@@ -300,10 +311,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         supabase.from('memberships').select('*, tenants(*)').eq('user_id', userId)
       ]);
 
-      const isDefaultAdmin = DEFAULT_ADMINS.includes(user?.email || '');
       const userMetaRole = user?.user_metadata?.role;
-      const isParent = profileRes.data?.role === 'parent' || userMetaRole === 'parent';
-      const initialRole = isDefaultAdmin ? 'super_admin' : (isParent ? 'parent' : (profileRes.data?.role || userMetaRole || 'student'));
+      const isSuperAdmin = profileRes.data?.role === 'super_admin' || userMetaRole === 'super_admin' || (membershipRes.data || []).some(m => m.role === 'super_admin');
+      const isSupervisor = profileRes.data?.role === 'supervisor' || userMetaRole === 'supervisor' || (user?.email && user.email.startsWith('sup_')) || (membershipRes.data || []).some(m => m.role === 'supervisor');
+      const isParent = !isSuperAdmin && !isSupervisor && (profileRes.data?.role === 'parent' || userMetaRole === 'parent');
+      const initialRole = isSuperAdmin ? 'super_admin' : (isSupervisor ? 'supervisor' : (isParent ? 'parent' : (profileRes.data?.role || userMetaRole || 'student')));
 
       if (profileRes.data) {
         setProfile({
@@ -332,7 +344,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       let generalMembership = userMemberships.find(m => m.tenants?.slug === 'general');
 
       // Sync parent role in general tenant membership if detected as parent
-      if (generalMembership && generalMembership.role === 'student' && isParent && !isDefaultAdmin) {
+      if (generalMembership && generalMembership.role === 'student' && isParent && !isSuperAdmin) {
         console.log('Syncing parent role in General tenant...');
         generalMembership.role = 'parent';
         supabase
@@ -358,8 +370,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (generalTenant) {
           console.log('Enrolling user in General tenant...');
-          const userRole = isParent ? 'parent' : (profileRes.data?.role || user?.user_metadata?.role || 'student');
-          const finalRole = isDefaultAdmin ? 'super_admin' : userRole;
+          const finalRole = initialRole;
 
           const { data: newMembership, error: enrollError } = await supabase
             .from('memberships')
@@ -379,21 +390,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         } else {
           console.warn('General tenant not found. Please ensure it is created by an admin.');
-        }
-      }
-
-      // Check if we need to upgrade admins to super_admin in general tenant
-      if (generalMembership && DEFAULT_ADMINS.includes(user?.email || '') && generalMembership.role !== 'super_admin') {
-        console.log('Upgrading admin to super_admin in General tenant...');
-        const { data: updatedMembership, error: updateError } = await supabase
-          .from('memberships')
-          .update({ role: 'super_admin' })
-          .eq('id', generalMembership.id)
-          .select('*, tenants(*)')
-          .maybeSingle();
-        
-        if (!updateError && updatedMembership) {
-          userMemberships = userMemberships.map(m => m.id === updatedMembership.id ? updatedMembership : m);
         }
       }
 

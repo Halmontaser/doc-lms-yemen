@@ -513,7 +513,7 @@ export const superAdminService = {
       {
         id: 'usr_sup_01',
         full_name: 'المشرف العام الوطني',
-        email: 'lms_yemen@outlook.com',
+        email: 'admin@moe.lms-yemen.com',
         role: 'super_admin',
         created_at: '2026-01-01T00:00:00Z',
         status: 'active',

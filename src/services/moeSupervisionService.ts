@@ -20,6 +20,7 @@ import {
 } from '../utils/curriculumTaxonomy';
 import { teacherService, TeacherProfile } from './teacherService';
 import { superAdminService, NationalSchoolItem } from './superAdminService';
+import { loadCsvCache, getCsvCacheSync } from '../data/courses-cache';
 
 const STORAGE_PREFIX = 'lms_moe_supervision_';
 const memoryCache: Record<string, any> = {};
@@ -526,32 +527,44 @@ export const moeSupervisionService = {
     gradeFilter?: string,
     stageTier: StageTier = 'secondary'
   ): Promise<any[]> {
-    const rawCourses = [
-      // الثانوية (Secondary: 10 - 12)
-      { id: 'phy12', title: 'الفيزياء - الثالث الثانوي', grade: '12', subject: 'الفيزياء', subject_code: 'phy12', units_count: 6, lessons_count: 32, phet_count: 14, questions_count: 420 },
-      { id: 'phy11', title: 'الفيزياء - الثاني الثانوي', grade: '11', subject: 'الفيزياء', subject_code: 'phy11', units_count: 5, lessons_count: 28, phet_count: 10, questions_count: 310 },
-      { id: 'phy10', title: 'الفيزياء - الأول الثانوي', grade: '10', subject: 'الفيزياء', subject_code: 'phy10', units_count: 4, lessons_count: 24, phet_count: 8, questions_count: 260 },
-      { id: 'chm12', title: 'الكيمياء - الثالث الثانوي', grade: '12', subject: 'الكيمياء', subject_code: 'chm12', units_count: 5, lessons_count: 30, phet_count: 12, questions_count: 390 },
-      { id: 'chm11', title: 'الكيمياء - الثاني الثانوي', grade: '11', subject: 'الكيمياء', subject_code: 'chm11', units_count: 5, lessons_count: 26, phet_count: 9, questions_count: 280 },
-      { id: 'bio12', title: 'الأحياء والجيولوجيا - الثالث الثانوي', grade: '12', subject: 'الأحياء', subject_code: 'bio12', units_count: 6, lessons_count: 34, phet_count: 6, questions_count: 350 },
-      { id: 'math12', title: 'الرياضيات - الثالث الثانوي العلمي', grade: '12', subject: 'الرياضيات', subject_code: 'math12', units_count: 7, lessons_count: 42, phet_count: 4, questions_count: 560 },
-      { id: 'qrn12', title: 'القرآن الكريم وعلومه - الثالث الثانوي', grade: '12', subject: 'القرآن الكريم', subject_code: 'qrn12', units_count: 4, lessons_count: 20, phet_count: 0, questions_count: 290 },
-      { id: 'iman12', title: 'التربية الإسلامية - الثالث الثانوي', grade: '12', subject: 'التربية الإسلامية', subject_code: 'iman12', units_count: 5, lessons_count: 25, phet_count: 0, questions_count: 310 },
-      { id: 'eng12', title: 'English Crescent - Grade 12', grade: '12', subject: 'اللغة الإنجليزية', subject_code: 'eng12', units_count: 8, lessons_count: 36, phet_count: 0, questions_count: 380 },
+    let rawCourses: any[] = [];
+    try {
+      const cached = getCsvCacheSync();
+      if (cached && cached.length > 0) {
+        rawCourses = cached;
+      } else {
+        const loaded = await loadCsvCache();
+        rawCourses = loaded || [];
+      }
+    } catch (_) {}
 
-      // الإعدادية / الأساسية العليا (Middle: 7 - 9)
-      { id: 'sci9', title: 'العلوم العامة - التاسع الأساسي', grade: '9', subject: 'العلوم العامة', subject_code: 'sci9', units_count: 6, lessons_count: 32, phet_count: 8, questions_count: 360 },
-      { id: 'sci8', title: 'العلوم العامة - الثامن الأساسي', grade: '8', subject: 'العلوم العامة', subject_code: 'sci8', units_count: 5, lessons_count: 26, phet_count: 6, questions_count: 280 },
-      { id: 'sci7', title: 'العلوم العامة - السابع الأساسي', grade: '7', subject: 'العلوم العامة', subject_code: 'sci7', units_count: 5, lessons_count: 24, phet_count: 5, questions_count: 250 },
-      { id: 'math9', title: 'الرياضيات - التاسع الأساسي', grade: '9', subject: 'الرياضيات', subject_code: 'math9', units_count: 6, lessons_count: 36, phet_count: 2, questions_count: 380 },
-      { id: 'ar9', title: 'اللغة العربية - التاسع الأساسي', grade: '9', subject: 'اللغة العربية', subject_code: 'ar9', units_count: 6, lessons_count: 30, phet_count: 0, questions_count: 340 },
-      { id: 'qrn9', title: 'القرآن الكريم - التاسع الأساسي', grade: '9', subject: 'القرآن الكريم', subject_code: 'qrn9', units_count: 4, lessons_count: 22, phet_count: 0, questions_count: 290 },
+    // Fallback if cache is not available
+    if (!rawCourses || rawCourses.length === 0) {
+      rawCourses = [
+        // الثانوية (Secondary: 10 - 12)
+        { id: 'phy12p1', title: 'الفيزياء - الثالث الثانوي', grade: 12, subject: 'الفيزياء', subject_code: 'phy12p1', units_count: 9, lessons_count: 72 },
+        { id: 'phy11p1', title: 'الفيزياء - الثاني الثانوي', grade: 11, subject: 'الفيزياء', subject_code: 'phy11p1', units_count: 10, lessons_count: 70 },
+        { id: 'phy10p1', title: 'الفيزياء - الأول الثانوي', grade: 10, subject: 'الفيزياء', subject_code: 'phy10p1', units_count: 8, lessons_count: 40 },
+        { id: 'chm12p1', title: 'الكيمياء - الثالث الثانوي', grade: 12, subject: 'الكيمياء', subject_code: 'chm12p1', units_count: 5, lessons_count: 30 },
+        { id: 'chm11p1', title: 'الكيمياء - الثاني الثانوي', grade: 11, subject: 'الكيمياء', subject_code: 'chm11p1', units_count: 5, lessons_count: 26 },
+        { id: 'bio12p1', title: 'الأحياء والجيولوجيا - الثالث الثانوي', grade: 12, subject: 'الأحياء', subject_code: 'bio12p1', units_count: 6, lessons_count: 34 },
+        { id: 'math12p1', title: 'الرياضيات - الثالث الثانوي العلمي', grade: 12, subject: 'الرياضيات', subject_code: 'math12p1', units_count: 7, lessons_count: 42 },
+        { id: 'qrn12p1', title: 'القرآن الكريم وعلومه - الثالث الثانوي', grade: 12, subject: 'القرآن الكريم', subject_code: 'qrn12p1', units_count: 4, lessons_count: 20 },
+        { id: 'eng12p1', title: 'English Crescent - Grade 12', grade: 12, subject: 'اللغة الإنجليزية', subject_code: 'eng12p1', units_count: 8, lessons_count: 36 },
 
-      // الابتدائية / الأساسية الأولى (Primary: 1 - 6)
-      { id: 'sci6', title: 'العلوم - السادس الأساسي', grade: '6', subject: 'العلوم العامة', subject_code: 'sci6', units_count: 4, lessons_count: 20, phet_count: 4, questions_count: 210 },
-      { id: 'math6', title: 'الرياضيات - السادس الأساسي', grade: '6', subject: 'الرياضيات', subject_code: 'math6', units_count: 5, lessons_count: 24, phet_count: 2, questions_count: 240 },
-      { id: 'ar6', title: 'اللغة العربية - السادس الأساسي', grade: '6', subject: 'اللغة العربية', subject_code: 'ar6', units_count: 5, lessons_count: 22, phet_count: 0, questions_count: 220 }
-    ];
+        // الإعدادية / الأساسية العليا (Middle: 7 - 9)
+        { id: 'sci9p1', title: 'العلوم العامة - التاسع الأساسي', grade: 9, subject: 'العلوم العامة', subject_code: 'sci9p1', units_count: 6, lessons_count: 32 },
+        { id: 'sci8p1', title: 'العلوم العامة - الثامن الأساسي', grade: 8, subject: 'العلوم العامة', subject_code: 'sci8p1', units_count: 5, lessons_count: 26 },
+        { id: 'sci7p1', title: 'العلوم العامة - السابع الأساسي', grade: 7, subject: 'العلوم العامة', subject_code: 'sci7p1', units_count: 5, lessons_count: 24 },
+        { id: 'math9p1', title: 'الرياضيات - التاسع الأساسي', grade: 9, subject: 'الرياضيات', subject_code: 'math9p1', units_count: 6, lessons_count: 36 },
+        { id: 'ar9p1', title: 'اللغة العربية - التاسع الأساسي', grade: 9, subject: 'اللغة العربية', subject_code: 'ar9p1', units_count: 6, lessons_count: 30 },
+
+        // الابتدائية / الأساسية الأولى (Primary: 1 - 6)
+        { id: 'sci6p1', title: 'العلوم - السادس الأساسي', grade: 6, subject: 'العلوم العامة', subject_code: 'sci6p1', units_count: 4, lessons_count: 20 },
+        { id: 'math6p1', title: 'الرياضيات - السادس الأساسي', grade: 6, subject: 'الرياضيات', subject_code: 'math6p1', units_count: 5, lessons_count: 24 },
+        { id: 'ar6p1', title: 'اللغة العربية - السادس الأساسي', grade: 6, subject: 'اللغة العربية', subject_code: 'ar6p1', units_count: 5, lessons_count: 22 }
+      ];
+    }
 
     // Filter using curriculumTaxonomy stage & specialization matcher
     let filtered = filterCoursesByStageAndSpecialization(
@@ -562,7 +575,7 @@ export const moeSupervisionService = {
 
     // Filter by specific grade button if chosen
     if (gradeFilter && gradeFilter !== 'all') {
-      filtered = filtered.filter(c => c.grade === gradeFilter);
+      filtered = filtered.filter(c => String(c.grade) === String(gradeFilter));
     }
 
     return filtered;
