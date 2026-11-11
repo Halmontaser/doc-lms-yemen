@@ -276,7 +276,7 @@ export const moeSupervisionService = {
     if (filter?.slaOverdue) {
       list = list.filter(a => new Date().getTime() > new Date(a.sla_deadline).getTime() && a.status !== 'verified');
     }
-    if (filter?.search) {
+    if (filter?.search && typeof filter.search === 'string') {
       const q = filter.search.toLowerCase();
       list = list.filter(a => 
         a.course_name.toLowerCase().includes(q) ||
