@@ -49,12 +49,13 @@ export interface ActivityActionItem {
     | 'amendment' 
     | 'notes' 
     | 'bookmark' 
+    | 'completed'
     | 'share' 
     | 'exam_studio' 
     | 'assign_homework' 
     | 'endorse' 
     | 'print' 
-    | 'classroom'
+    | 'classroom' 
     | 'report_issue';
 }
 
@@ -534,6 +535,17 @@ export function getActivityActions(
   // 3. STUDENT / PARENT ACTIONS
   return [
     {
+      id: 'mark_completed',
+      label: 'توثيق وإتمام إنجاز النشاط ✓',
+      description: 'تأكيد إكمال استيعاب هذا النشاط واحتساب نقاط الإتقان في الدرس',
+      icon: 'CheckSquare',
+      badge: 'إنجاز',
+      badgeColor: 'emerald',
+      category: 'learning',
+      isPrimary: true,
+      onClickAction: 'completed'
+    },
+    {
       id: 'bookmark',
       label: 'حفظ النشاط في المفضلة والمراجعة ⭐',
       description: 'إضافة هذا النشاط إلى قائمة الاستذكار السريع قبل الاختبارات',
@@ -541,7 +553,6 @@ export function getActivityActions(
       badge: 'مفضلة',
       badgeColor: 'amber',
       category: 'learning',
-      isPrimary: true,
       onClickAction: 'bookmark'
     },
     {
@@ -550,7 +561,7 @@ export function getActivityActions(
       description: 'كتابة ملاحظات أو قوانين أو أسئلة للمناقشة مع أستاذ المادة',
       icon: 'MessageSquare',
       badge: 'كشكولي',
-      badgeColor: 'emerald',
+      badgeColor: 'sky',
       category: 'learning',
       onClickAction: 'notes'
     },

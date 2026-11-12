@@ -6,7 +6,7 @@ import {
   Gamepad2, Presentation, PenTool, Users, ClipboardCheck, Beaker, Monitor,
   Eye, Sparkles, Navigation, Brain, Flame, Trophy, User, Shield, Rocket,
   GraduationCap, Lightbulb, Compass, Award, Star, Wand2, Dices, Cpu, MessageSquare, MessageSquareQuote,
-  Lock, Unlock, Gem, Radio, CheckSquare, FlaskConical
+  Lock, Unlock, Gem, Radio, CheckSquare, FlaskConical, Check, CheckCircle2
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
@@ -22,6 +22,7 @@ import { LMSQuizEmbed } from './LMSQuizEmbed';
 import { useLessonPlanAssets } from '../hooks/useLessonPlanAssets';
 import { TeacherLessonActionBar } from './TeacherDashboard/TeacherLessonActionBar';
 import { ActivityResponsibilityActionBar } from './ActivityResponsibilityActionBar';
+import { useLessonAllActivitiesState } from '../utils/lessonActivityStateManager';
 
 const CreateAmendmentModal = React.lazy(() => 
   import('./MoeSupervision/modals/CreateAmendmentModal').then(m => ({ default: m.CreateAmendmentModal }))
@@ -93,6 +94,13 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
   const visitedActivities = appContext.visitedActivities;
   const getLessonMastery = appContext.getLessonMastery;
   const getViewCount = appContext.getViewCount || ((actId: string) => Object.keys(visitedActivities || {}).filter(k => k.endsWith(`_${actId}`)).length + 1);
+
+  // Reactive multi-activity state management (Instant sync across cards, modal, & action bar)
+  const { 
+    getActivityState, 
+    toggleActivityBookmark, 
+    toggleActivityCompleted 
+  } = useLessonAllActivitiesState(data?.lesson_code);
 
   const handleLearnerInteraction = useCallback((action: string, detail: Record<string, unknown>) => {
     if (!data?.lesson_code) return;
@@ -670,6 +678,53 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
               </div>
             )}
 
+            {/* Lesson Activities Mastery & Progress Tracker Banner */}
+            {(() => {
+              const allAvailableActivities = phases.flatMap(p => p.activities).filter(a => a.available);
+              const completedCount = allAvailableActivities.filter(a => {
+                const s = getActivityState(a.id);
+                return s.completed || !!visitedActivities[`${data.lesson_code}_${a.id}`];
+              }).length;
+              const progressPct = allAvailableActivities.length > 0 
+                ? Math.min(100, Math.round((completedCount / allAvailableActivities.length) * 100)) 
+                : 0;
+              const masteryInfo = getMasteryLevel(progressPct);
+
+              return (
+                <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-950/70 border border-white/10 p-2.5 sm:px-4 rounded-2xl shadow-md backdrop-blur-md">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-400/30 flex items-center justify-center shrink-0">
+                      <CheckCircle2 size={16} />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-black text-white">إنجاز أنشطة الدرس</span>
+                        <span className="text-[10px] font-black text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-500/30">
+                          {completedCount} من {allAvailableActivities.length} مكتمل
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 max-w-xs mx-2 hidden md:block">
+                    <div className="h-2 w-full bg-slate-900 rounded-full overflow-hidden p-0.5 border border-white/5">
+                      <div 
+                        className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 rounded-full transition-all duration-500"
+                        style={{ width: `${progressPct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold text-slate-400 hidden sm:inline">{progressPct}% استيعاب</span>
+                    <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full border ${progressPct >= 70 ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40' : 'bg-slate-900 text-slate-300 border-white/10'}`}>
+                      {masteryInfo.label}
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
+
             {/* Phases Navigator Tabs (Steps) */}
             <div className="flex overflow-x-auto gap-2 sm:gap-4 pb-2 pt-1 justify-start sm:justify-center no-scrollbar px-1">
               {phases.map((phase) => {
@@ -679,7 +734,7 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                   <button
                     key={phase.id}
                     onClick={() => setActivePhase(phase.id)}
-                    className={`flex items-center gap-1.5 sm:gap-2.5 px-3 sm:px-5 py-2 sm:py-3 rounded-xl sm:rounded-2xl font-black transition-all text-xs sm:text-sm border shadow-md shrink-0 active:scale-95 ${
+                    className={`flex items-center gap-1.5 sm:gap-2.5 px-3 sm:px-5 py-2 sm:py-3 rounded-xl sm:rounded-2xl font-black transition-all text-xs sm:text-sm border shadow-md shrink-0 active:scale-95 cursor-pointer ${
                       isActive
                         ? `${phase.activeColor} text-white ${phase.shadowColor} scale-[1.02] sm:scale-105 -translate-y-0.5 ${phase.borderColor}`
                         : 'bg-slate-900/80 border-white/10 text-slate-400 hover:bg-slate-800/90 hover:text-white'
@@ -709,7 +764,11 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
               }).map((act) => {
                 const ActIcon = act.icon;
                 const isAvailable = act.available;
-                const iv = !!visitedActivities[`${data.lesson_code}_${act.id}`];
+                const actState = getActivityState(act.id);
+                const isCompleted = actState.completed || !!visitedActivities[`${data.lesson_code}_${act.id}`];
+                const isBookmarked = actState.bookmarked;
+                const isEndorsed = actState.endorsed;
+                const isAssigned = actState.assigned;
                 const vv = getViewCount(act.id);
                 const isTeacherRecommended = recommendedActivity === act.id;
                 const isRec = isTeacherRecommended || (isAdaptiveMode && recommendedActivityId === act.id && isAvailable);
@@ -730,8 +789,8 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                 return (
                   <motion.div
                     key={act.id}
-                    whileHover={isAvailable ? { y: -6, scale: 1.05 } : {}}
-                    whileTap={isAvailable ? { scale: 0.95 } : {}}
+                    whileHover={isAvailable ? { y: -6, scale: 1.03 } : {}}
+                    whileTap={isAvailable ? { scale: 0.97 } : {}}
                     onClick={() => {
                       if (!isAvailable) return;
                       if (data.lesson_code) markActivityVisited(data.lesson_code, act.id);
@@ -740,10 +799,48 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                     }}
                     className={`group relative flex flex-col items-center gap-2 p-3 sm:p-5 rounded-2xl sm:rounded-[2rem] transition-all duration-300 ${isBig ? 'col-span-full max-w-md mx-auto sm:p-6' : ''} ${
                       isAvailable
-                        ? `cursor-pointer bg-gradient-to-b ${cc.bg} border border-white/10 hover:border-white/20 shadow-lg sm:shadow-xl hover:shadow-2xl hover:shadow-black/50 ring-1 ring-inset ${cc.ring}`
+                        ? `cursor-pointer bg-gradient-to-b ${cc.bg} border ${
+                            isEndorsed 
+                              ? 'border-emerald-400/60 shadow-emerald-500/20' 
+                              : isCompleted 
+                                ? 'border-emerald-500/40 shadow-emerald-500/15'
+                                : 'border-white/10 hover:border-white/25'
+                          } shadow-lg sm:shadow-xl hover:shadow-2xl ring-1 ring-inset ${
+                            isEndorsed ? 'ring-emerald-400/40' : isCompleted ? 'ring-emerald-500/30' : cc.ring
+                          }`
                         : 'cursor-not-allowed bg-slate-900/40 border border-white/5 opacity-40 grayscale-[40%]'
                     }`}
                   >
+                    {/* Quick Bookmark Star Button in card header */}
+                    {isAvailable && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleActivityBookmark(act.id);
+                        }}
+                        className={`absolute top-2.5 right-2.5 z-20 p-1.5 rounded-full transition-all active:scale-90 cursor-pointer ${
+                          isBookmarked 
+                            ? 'bg-amber-500/25 text-amber-400 border border-amber-400/50 shadow-xs opacity-100' 
+                            : 'bg-black/30 text-white/40 hover:text-white hover:bg-black/60 border border-white/5 opacity-60 sm:opacity-0 group-hover:opacity-100 focus:opacity-100'
+                        }`}
+                        title={isBookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
+                      >
+                        <Star size={11} className={isBookmarked ? 'fill-amber-400' : ''} />
+                      </button>
+                    )}
+
+                    {/* Official MOE Endorsement Shield Badge */}
+                    {isEndorsed && (
+                      <div 
+                        className="absolute top-2.5 left-2.5 z-20 flex items-center gap-1 bg-emerald-950/90 border border-emerald-400/50 text-emerald-300 px-1.5 py-0.5 rounded-full text-[9px] font-black shadow-xs"
+                        title="معتمد وموثق وزارياً 🇾🇪"
+                      >
+                        <Shield size={10} className="text-emerald-400" />
+                        <span className="hidden xs:inline">معتمد 🇾🇪</span>
+                      </div>
+                    )}
+
                     {isAvailable && (
                       <div className={`absolute top-0 right-0 ${isBig ? 'w-32 h-32' : 'w-16 h-16 sm:w-20 sm:h-20'} bg-gradient-to-br ${cc.glow} to-transparent rounded-full blur-2xl pointer-events-none opacity-30 group-hover:opacity-70 transition-opacity`} />
                     )}
@@ -767,16 +864,27 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                       <span>{isAvailable ? `${vv} مشاهدة` : 'غير متوفر'}</span>
                     </div>
 
-                    {/* Single Unified High-Signal Status Chip */}
+                    {/* Single Unified High-Signal Status Chip with Rich Badges */}
                     <div className="relative z-10 flex justify-center mt-0.5">
-                      {isTeacherRecommended || isRec ? (
-                        <span className="text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 flex items-center gap-1">
-                          <Sparkles size={9} />
-                          <span>موصى به</span>
+                      {isEndorsed ? (
+                        <span className="text-[9px] font-black px-2.5 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-400/50 text-emerald-300 flex items-center gap-1 shadow-xs">
+                          <Shield size={9} className="text-emerald-400" />
+                          <span>معتمد وزارياً 🇾🇪</span>
                         </span>
-                      ) : iv ? (
-                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
-                          ✓ مكتمل
+                      ) : isAssigned ? (
+                        <span className="text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-950/90 border border-indigo-400/50 text-indigo-300 flex items-center gap-1">
+                          <BookOpen size={9} />
+                          <span>واجب صفي 📚</span>
+                        </span>
+                      ) : isTeacherRecommended || isRec ? (
+                        <span className="text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 flex items-center gap-1 shadow-xs">
+                          <Sparkles size={9} />
+                          <span>موصى به ✨</span>
+                        </span>
+                      ) : isCompleted ? (
+                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center gap-1">
+                          <Check size={9} />
+                          <span>تم الإنجاز ✓</span>
                         </span>
                       ) : isAvailable ? (
                         <span className="text-[9px] font-medium px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300">

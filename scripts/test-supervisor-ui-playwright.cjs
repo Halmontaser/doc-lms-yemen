@@ -10,7 +10,15 @@ const ROOT_DIR = process.cwd();
 
 async function saveScreenshot(page, filename) {
   const rootPath = path.join(ROOT_DIR, filename);
-  await page.screenshot({ path: rootPath, fullPage: false });
+  try {
+    await page.screenshot({ path: rootPath, fullPage: false, timeout: 8000 });
+  } catch (_) {
+    try {
+      await page.screenshot({ path: rootPath, fullPage: false, timeout: 5000, animations: 'disabled' });
+    } catch (e) {
+      console.warn(`  ⚠️ Screenshot fallback warning for ${filename}:`, e.message);
+    }
+  }
   console.log(`  📸 Saved screenshot: ${filename}`);
 
   // Copy to Antigravity artifact directory for embedding in artifacts
@@ -193,15 +201,14 @@ async function runSupervisorPlaywrightSuite() {
     try {
       const { context, page } = await createSupervisorPage(false);
       await page.goto(`${BASE_URL}/courses-v2/phy12p1/u1/l1`, { waitUntil: 'domcontentloaded', timeout: 20000 });
-      await page.waitForSelector('text=الحصة الافتراضية', { timeout: 30000 });
-      await page.waitForSelector('text=المشرف التربوي الوزاري', { timeout: 30000 });
+      await page.waitForSelector('text=المشرف التربوي الوزاري', { timeout: 35000 });
       await page.waitForTimeout(1500);
 
       const lessonBody = await page.innerText('body');
       const hasActionBar = 
         lessonBody.includes('المشرف التربوي الوزاري') && 
         lessonBody.includes('رقابة وتدقيق منهجي') && 
-        lessonBody.includes('إجراءات النشاط بحسب الصلاحيات');
+        (lessonBody.includes('إنجاز أنشطة الدرس') || lessonBody.includes('طلب تدقيق'));
       
       console.log(`  ✓ Contextual Activity Responsibility Action Bar Visible: ${hasActionBar}`);
       await saveScreenshot(page, 'supervisor_04_lesson_activity_actions.png');

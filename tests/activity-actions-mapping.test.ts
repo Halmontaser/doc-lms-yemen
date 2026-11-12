@@ -6,6 +6,14 @@ import {
   getRoleResponsibilityInfo,
   buildSupervisorAmendmentPrefill
 } from '../src/utils/activityResponsibilityActions';
+import { 
+  getLessonActivityState, 
+  setLessonActivityState, 
+  toggleActivityBookmark, 
+  toggleActivityCompleted,
+  toggleActivityEndorsed,
+  toggleActivityAssigned
+} from '../src/utils/lessonActivityStateManager';
 
 test('Activity Actions Mapping: Pure RBAC Responsibility Resolution', () => {
   // 1. Supervisor user
@@ -126,9 +134,65 @@ test('Activity Actions Mapping: Student Learning Actions', () => {
   };
 
   const studentActions = getActivityActions('html_file', 'student', dummyLesson);
+  assert.ok(studentActions.some(a => a.id === 'mark_completed' || a.label.includes('إتمام')));
   assert.ok(studentActions.some(a => a.id === 'bookmark' || a.label.includes('المفضلة')));
   assert.ok(studentActions.some(a => a.id === 'report_issue' || a.label.includes('إبلاغ')));
   assert.ok(studentActions.some(a => a.id === 'share' || a.label.includes('مشاركة')));
+});
+
+test('Activity Actions Mapping: Reactive Lesson Activity State Manager', () => {
+  // Initial read when window is undefined or empty
+  const initial = getLessonActivityState('phy12_l1', 'videos');
+  assert.equal(typeof initial.completed, 'boolean');
+  assert.equal(typeof initial.bookmarked, 'boolean');
+  assert.equal(typeof initial.endorsed, 'boolean');
+
+  // Simulated browser environment
+  const mockStorage: Record<string, string> = {};
+  (global as any).window = {
+    dispatchEvent: () => true
+  };
+  (global as any).localStorage = {
+    getItem: (key: string) => mockStorage[key] || null,
+    setItem: (key: string, val: string) => { mockStorage[key] = String(val); },
+    removeItem: (key: string) => { delete mockStorage[key]; }
+  };
+
+  try {
+    // 1. Toggle completed
+    const isCompleted = toggleActivityCompleted('phy12_l1', 'videos');
+    assert.equal(isCompleted, true);
+    let st = getLessonActivityState('phy12_l1', 'videos');
+    assert.equal(st.completed, true);
+    assert.equal(st.visited, true);
+
+    // 2. Toggle bookmark
+    const isBm = toggleActivityBookmark('phy12_l1', 'videos');
+    assert.equal(isBm, true);
+    st = getLessonActivityState('phy12_l1', 'videos');
+    assert.equal(st.bookmarked, true);
+
+    // Toggle bookmark off
+    const isBmOff = toggleActivityBookmark('phy12_l1', 'videos');
+    assert.equal(isBmOff, false);
+    st = getLessonActivityState('phy12_l1', 'videos');
+    assert.equal(st.bookmarked, false);
+
+    // 3. Toggle endorsed (MOE supervisor official badge)
+    const isEnd = toggleActivityEndorsed('phy12_l1', 'videos');
+    assert.equal(isEnd, true);
+    st = getLessonActivityState('phy12_l1', 'videos');
+    assert.equal(st.endorsed, true);
+
+    // 4. Toggle assigned (Teacher homework badge)
+    const isAssigned = toggleActivityAssigned('phy12_l1', 'videos');
+    assert.equal(isAssigned, true);
+    st = getLessonActivityState('phy12_l1', 'videos');
+    assert.equal(st.assigned, true);
+  } finally {
+    delete (global as any).window;
+    delete (global as any).localStorage;
+  }
 });
 
 test('Activity Actions Mapping: buildSupervisorAmendmentPrefill', () => {
