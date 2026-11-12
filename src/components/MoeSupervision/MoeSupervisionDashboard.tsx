@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { 
   ShieldCheck, 
   Clock, 
@@ -50,7 +51,7 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
 
   // Determine supervisor authorization & roles via Pure RBAC
   const isSuperAdmin = profile?.role === 'super_admin' || user?.user_metadata?.role === 'super_admin';
-  const isSupervisor = profile?.role === 'supervisor' || user?.user_metadata?.role === 'supervisor' || (user?.email && user.email.startsWith('sup_'));
+  const isSupervisor = profile?.role === 'supervisor' || user?.user_metadata?.role === 'supervisor' || (!!user?.email && user.email.startsWith('sup_') && user.email.endsWith('@moe.lms-yemen.com'));
   const isAuthorized = isSuperAdmin || isSupervisor;
   
   // Extract user specialization if supervisor
@@ -90,9 +91,34 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
     }
   }, [isSuperAdmin, isSupervisor, detectedSpecialization, detectedStage]);
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const resolveTab = (t: string | null): 'amendments' | 'explorer' | 'resources' | 'teachers' | 'schools' | 'supervisors' => {
+    if (!t) return 'amendments';
+    if (t === 'curriculum' || t === 'explorer') return 'explorer';
+    if (['amendments', 'resources', 'teachers', 'schools', 'supervisors'].includes(t)) {
+      return t as any;
+    }
+    return 'amendments';
+  };
+
   const [activeTab, setActiveTab] = useState<
     'amendments' | 'explorer' | 'resources' | 'teachers' | 'schools' | 'supervisors'
-  >('amendments');
+  >(() => resolveTab(searchParams.get('tab')));
+
+  // Sync state if URL search query changes externally
+  useEffect(() => {
+    const nextTab = resolveTab(searchParams.get('tab'));
+    if (nextTab !== activeTab) {
+      setActiveTab(nextTab);
+    }
+  }, [searchParams]);
+
+  const handleTabChange = (newTab: 'amendments' | 'explorer' | 'resources' | 'teachers' | 'schools' | 'supervisors') => {
+    setActiveTab(newTab);
+    const newParams = new URLSearchParams(searchParams);
+    newParams.set('tab', newTab);
+    setSearchParams(newParams, { replace: true });
+  };
 
   const [kpis, setKpis] = useState<MoeDashboardKPIs | null>(null);
   const [loading, setLoading] = useState(true);
@@ -424,7 +450,7 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() => handleTabChange(tab.id as any)}
               className={`px-4 py-2.5 rounded-2xl flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
                 isActive
                   ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 font-black shadow-md'

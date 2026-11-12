@@ -73,34 +73,33 @@ async function runSupervisorPlaywrightSuite() {
 
   const results = [];
 
-  try {
-    // Setup Desktop Context
-    const desktopContext = await browser.newContext({
-      viewport: { width: 1440, height: 900 },
+  const createSupervisorPage = async (isMobile = false) => {
+    const context = await browser.newContext({
+      viewport: isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+      isMobile,
       locale: 'ar-YE'
     });
-    const desktopPage = await desktopContext.newPage();
-
-    // ── Helper: Authenticate as Supervisor ──
-    console.log('🔑 Injecting supervisor authentication credentials into localStorage...');
-    await desktopPage.goto(`${BASE_URL}/auth`, { waitUntil: 'domcontentloaded', timeout: 20000 });
-    await desktopPage.evaluate((sess) => {
+    await context.addInitScript((sess) => {
       localStorage.removeItem('lms_guest_session');
       localStorage.setItem('sb-okpruwomwojoshrbdewg-auth-token', JSON.stringify(sess));
       localStorage.setItem('lms_auth_user', JSON.stringify(sess.user));
     }, supervisorSession);
-    await desktopPage.waitForTimeout(1000);
+    const page = await context.newPage();
+    return { context, page };
+  };
 
+  try {
     // =========================================================================
     // Scenario 1: Supervisor Dashboard Overview (/moe-inspection)
     // =========================================================================
     console.log('\n🖥️ [Scenario 1] Navigating to MOE Supervision Dashboard (/moe-inspection)...');
     try {
-      await desktopPage.goto(`${BASE_URL}/moe-inspection`, { waitUntil: 'domcontentloaded', timeout: 20000 });
-      await desktopPage.waitForSelector('text=بوابة التوجيه والرقابة الوزارية العليا', { timeout: 30000 });
-      await desktopPage.waitForTimeout(1500);
+      const { context, page } = await createSupervisorPage(false);
+      await page.goto(`${BASE_URL}/moe-inspection`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await page.waitForSelector('text=بوابة التوجيه والرقابة الوزارية العليا', { timeout: 30000 });
+      await page.waitForTimeout(1500);
 
-      const headerText = await desktopPage.innerText('body');
+      const headerText = await page.innerText('body');
       const hasSupervisorHeader = 
         headerText.includes('التوجيه الوزاري') || 
         headerText.includes('بوابة التوجيه والرقابة الوزارية العليا') ||
@@ -108,7 +107,8 @@ async function runSupervisorPlaywrightSuite() {
         headerText.includes('موجه وزارة');
       
       console.log(`  ✓ Header and Supervisor Identity Rendered: ${hasSupervisorHeader}`);
-      await saveScreenshot(desktopPage, 'supervisor_01_dashboard_overview.png');
+      await saveScreenshot(page, 'supervisor_01_dashboard_overview.png');
+      await context.close();
       results.push({ 
         scenario: 'Scenario 1: Supervisor Dashboard Overview', 
         status: hasSupervisorHeader ? 'PASSED' : 'FAILED' 
@@ -121,38 +121,34 @@ async function runSupervisorPlaywrightSuite() {
     // =========================================================================
     // Scenario 2: Curriculum Explorer Cockpit (/moe-inspection?tab=explorer)
     // =========================================================================
-    console.log('\n📚 [Scenario 2] Switching to Curriculum Explorer Cockpit...');
+    console.log('\n📚 [Scenario 2] Navigating to Curriculum Explorer Tab (?tab=explorer)...');
     try {
-      const explorerTabBtn = desktopPage.locator('button:has-text("مستكشف المناهج التفاعلي")').first();
-      if (await explorerTabBtn.isVisible()) {
-        await explorerTabBtn.click();
-      } else {
-        await desktopPage.goto(`${BASE_URL}/moe-inspection?tab=explorer`, { waitUntil: 'domcontentloaded', timeout: 20000 });
-      }
-      
-      await desktopPage.waitForSelector('text=قمرة التفتيش الميداني', { timeout: 30000 });
-      await desktopPage.waitForSelector('text=الفيزياء', { timeout: 30000 });
-      await desktopPage.waitForTimeout(1500);
+      const { context, page } = await createSupervisorPage(false);
+      await page.goto(`${BASE_URL}/moe-inspection?tab=explorer`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await page.waitForSelector('text=قمرة التفتيش', { timeout: 30000 });
+      await page.waitForSelector('text=الفيزياء', { timeout: 30000 });
+      await page.waitForTimeout(1500);
 
-      const bodyText = await desktopPage.innerText('body');
+      const bodyText = await page.innerText('body');
       const hasPhysicsCourses = 
         bodyText.includes('الفيزياء') || 
         bodyText.includes('phy12p1') || 
         bodyText.includes('phy10p1') ||
-        bodyText.includes('قمرة التفتيش الميداني');
+        bodyText.includes('قمرة التفتيش');
       
       console.log(`  ✓ Physics Specialization Courses Displayed: ${hasPhysicsCourses}`);
 
       // Click on the Grade 12 Physics course to expand units and lessons
-      const courseCard = desktopPage.locator('button:has-text("الفيزياء"), div:has-text("الفيزياء")').first();
+      const courseCard = page.locator('button:has-text("الفيزياء"), div:has-text("الفيزياء")').first();
       if (await courseCard.isVisible()) {
         try {
           await courseCard.click();
-          await desktopPage.waitForTimeout(1500);
+          await page.waitForTimeout(1500);
         } catch (e) {}
       }
 
-      await saveScreenshot(desktopPage, 'supervisor_02_curriculum_explorer.png');
+      await saveScreenshot(page, 'supervisor_02_curriculum_explorer.png');
+      await context.close();
       results.push({ 
         scenario: 'Scenario 2: Curriculum Explorer Cockpit', 
         status: hasPhysicsCourses ? 'PASSED' : 'FAILED' 
@@ -167,18 +163,20 @@ async function runSupervisorPlaywrightSuite() {
     // =========================================================================
     console.log('\n📖 [Scenario 3] Navigating to Course Catalog (/courses-v2)...');
     try {
-      await desktopPage.goto(`${BASE_URL}/courses-v2`, { waitUntil: 'domcontentloaded', timeout: 20000 });
-      await desktopPage.waitForSelector('text=بوابة الموجه التربوي', { timeout: 30000 });
-      await desktopPage.waitForTimeout(1500);
+      const { context, page } = await createSupervisorPage(false);
+      await page.goto(`${BASE_URL}/courses-v2`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await page.waitForSelector('text=بوابة الموجه التربوي', { timeout: 30000 });
+      await page.waitForTimeout(1500);
 
-      const catalogBody = await desktopPage.innerText('body');
+      const catalogBody = await page.innerText('body');
       const hasSupervisorBanner = 
         catalogBody.includes('بوابة الموجه التربوي') || 
         catalogBody.includes('تصفح وتدقيق المناهج المعتمدة') || 
         catalogBody.includes('صلاحيات موجه وزارة التربية');
       
       console.log(`  ✓ Supervisor Supervision Banner Visible: ${hasSupervisorBanner}`);
-      await saveScreenshot(desktopPage, 'supervisor_03_courselist_banner.png');
+      await saveScreenshot(page, 'supervisor_03_courselist_banner.png');
+      await context.close();
       results.push({ 
         scenario: 'Scenario 3: CourseListV2 Supervisor Banner & Catalog', 
         status: hasSupervisorBanner ? 'PASSED' : 'FAILED' 
@@ -193,40 +191,42 @@ async function runSupervisorPlaywrightSuite() {
     // =========================================================================
     console.log('\n⚡ [Scenario 4] Navigating to Physics Lesson Viewer (/courses-v2/phy12p1/u1/l1)...');
     try {
-      await desktopPage.goto(`${BASE_URL}/courses-v2/phy12p1/u1/l1`, { waitUntil: 'domcontentloaded', timeout: 20000 });
-      await desktopPage.waitForSelector('text=الحصة الافتراضية', { timeout: 30000 });
-      await desktopPage.waitForSelector('text=المشرف التربوي الوزاري', { timeout: 30000 });
-      await desktopPage.waitForTimeout(1500);
+      const { context, page } = await createSupervisorPage(false);
+      await page.goto(`${BASE_URL}/courses-v2/phy12p1/u1/l1`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await page.waitForSelector('text=الحصة الافتراضية', { timeout: 30000 });
+      await page.waitForSelector('text=المشرف التربوي الوزاري', { timeout: 30000 });
+      await page.waitForTimeout(1500);
 
-      const lessonBody = await desktopPage.innerText('body');
+      const lessonBody = await page.innerText('body');
       const hasActionBar = 
         lessonBody.includes('المشرف التربوي الوزاري') && 
         lessonBody.includes('رقابة وتدقيق منهجي') && 
         lessonBody.includes('إجراءات النشاط بحسب الصلاحيات');
       
       console.log(`  ✓ Contextual Activity Responsibility Action Bar Visible: ${hasActionBar}`);
-      await saveScreenshot(desktopPage, 'supervisor_04_lesson_activity_actions.png');
+      await saveScreenshot(page, 'supervisor_04_lesson_activity_actions.png');
 
       // Click primary action button to test opening in-context amendment modal
-      const primaryActionBtn = desktopPage.locator('button:has-text("ملاحظة توجيهية"), button:has-text("طلب تدقيق")').first();
+      const primaryActionBtn = page.locator('button:has-text("ملاحظة توجيهية"), button:has-text("طلب تدقيق")').first();
       if (await primaryActionBtn.isVisible()) {
         try {
           await primaryActionBtn.click();
-          await desktopPage.waitForTimeout(1200);
+          await page.waitForTimeout(1200);
           console.log('  ✓ In-context Amendment Request Modal opened!');
-          await saveScreenshot(desktopPage, 'supervisor_04b_amendment_modal.png');
+          await saveScreenshot(page, 'supervisor_04b_amendment_modal.png');
 
           // Close modal
-          const closeBtn = desktopPage.locator('button:has-text("إلغاء"), button[aria-label="Close"], button:has-text("✕")').first();
+          const closeBtn = page.locator('button:has-text("إلغاء"), button[aria-label="Close"], button:has-text("✕")').first();
           if (await closeBtn.isVisible()) {
             await closeBtn.click();
-            await desktopPage.waitForTimeout(500);
+            await page.waitForTimeout(500);
           }
         } catch (e) {
           console.warn('  Modal interaction note:', e.message);
         }
       }
 
+      await context.close();
       results.push({ 
         scenario: 'Scenario 4: Lesson Activity Viewer Contextual Actions', 
         status: hasActionBar ? 'PASSED' : 'FAILED' 
@@ -236,40 +236,25 @@ async function runSupervisorPlaywrightSuite() {
       results.push({ scenario: 'Scenario 4: Lesson Activity Viewer Contextual Actions', status: 'FAILED', error: err.message });
     }
 
-    await desktopContext.close();
-
     // =========================================================================
     // Scenario 5: Mobile Viewport & Dedicated Supervisor Bottom Bar (Mobile 390x844)
     // =========================================================================
     console.log('\n📱 [Scenario 5] Testing Mobile Viewport & Dedicated Supervisor Bottom Bar...');
     try {
-      const mobileContext = await browser.newContext({
-        viewport: { width: 390, height: 844 },
-        isMobile: true,
-        locale: 'ar-YE'
-      });
+      const { context, page } = await createSupervisorPage(true);
+      await page.goto(`${BASE_URL}/moe-inspection`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await page.waitForSelector('text=بوابة التوجيه والرقابة الوزارية العليا', { timeout: 30000 });
+      await page.waitForTimeout(1500);
 
-      // Inject auth directly into context before page loads
-      await mobileContext.addInitScript((sess) => {
-        localStorage.removeItem('lms_guest_session');
-        localStorage.setItem('sb-okpruwomwojoshrbdewg-auth-token', JSON.stringify(sess));
-        localStorage.setItem('lms_auth_user', JSON.stringify(sess.user));
-      }, supervisorSession);
-
-      const mobilePage = await mobileContext.newPage();
-      await mobilePage.goto(`${BASE_URL}/moe-inspection`, { waitUntil: 'domcontentloaded', timeout: 20000 });
-      await mobilePage.waitForSelector('text=بوابة التوجيه والرقابة الوزارية العليا', { timeout: 30000 });
-      await mobilePage.waitForTimeout(1500);
-
-      const mobileBody = await mobilePage.innerText('body');
+      const mobileBody = await page.innerText('body');
       const hasMobileSupervisorNav = 
         mobileBody.includes('التوجيه الوزاري') || 
         mobileBody.includes('بوابة التوجيه') ||
         mobileBody.includes('المناهج');
       
       console.log(`  ✓ Mobile Supervisor UI & Navigation Rendered: ${hasMobileSupervisorNav}`);
-      await saveScreenshot(mobilePage, 'supervisor_05_mobile_navigation.png');
-      await mobileContext.close();
+      await saveScreenshot(page, 'supervisor_05_mobile_navigation.png');
+      await context.close();
 
       results.push({ 
         scenario: 'Scenario 5: Mobile Viewport & Supervisor Bottom Nav', 

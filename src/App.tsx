@@ -113,7 +113,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const isSupervisor = Boolean(
     profile?.role === 'supervisor' ||
     (user?.user_metadata?.role as string | undefined) === 'supervisor' ||
-    (user?.email && user.email.startsWith('sup_')) ||
+    (!!user?.email && user.email.startsWith('sup_') && user.email.endsWith('@moe.lms-yemen.com')) ||
     memberships.some(m => m.role === 'supervisor')
   );
   const isParent = !isSuperAdmin && !isSupervisor && Boolean(

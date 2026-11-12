@@ -302,7 +302,7 @@ test('MOE Supervision UI: Modals and Official Printable Inspection Report', asyn
 test('MOE Supervision: Auth Redirection and Scope Lock for Supervisors', () => {
   // 1. Simulating AuthPage redirection logic
   const checkRedirect = (role?: string, email?: string) => {
-    if (role === 'supervisor' || (email && email.startsWith('sup_'))) {
+    if (role === 'supervisor' || (email && email.startsWith('sup_') && email.endsWith('@moe.lms-yemen.com'))) {
       return '/moe-inspection';
     }
     if (role === 'teacher') return '/teacher-dashboard';
@@ -312,6 +312,7 @@ test('MOE Supervision: Auth Redirection and Scope Lock for Supervisors', () => {
 
   assert.equal(checkRedirect('supervisor'), '/moe-inspection');
   assert.equal(checkRedirect(undefined, 'sup_phy_101@moe.lms-yemen.com'), '/moe-inspection');
+  assert.equal(checkRedirect(undefined, 'sup_spoof@attacker.com'), '/courses-v2');
   assert.equal(checkRedirect('teacher'), '/teacher-dashboard');
   assert.equal(checkRedirect('student'), '/courses-v2');
 

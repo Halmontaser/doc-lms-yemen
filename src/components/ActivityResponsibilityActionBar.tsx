@@ -28,6 +28,7 @@ import {
   getActivityActions, 
   resolveUserResponsibility, 
   getRoleResponsibilityInfo,
+  buildSupervisorAmendmentPrefill,
   ActivityActionItem,
   ResponsibilityRole,
   CoreActivityType
@@ -138,13 +139,15 @@ export const ActivityResponsibilityActionBar: React.FC<ActivityResponsibilityAct
     setIsOpen(false);
 
     switch (action.onClickAction) {
-      case 'amendment':
-        if (onTriggerAmendment && action.amendmentPrefill) {
-          onTriggerAmendment(action.amendmentPrefill);
+      case 'amendment': {
+        const prefill = action.amendmentPrefill || buildSupervisorAmendmentPrefill(activityType, lessonData);
+        if (onTriggerAmendment) {
+          onTriggerAmendment(prefill);
         } else {
           showToast('طلب التعديل الوزاري قيد المعالجة المباشرة');
         }
         break;
+      }
 
       case 'notes':
         if (onOpenNotes) {

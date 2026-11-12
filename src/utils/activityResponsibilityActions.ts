@@ -74,7 +74,7 @@ export function resolveUserResponsibility(
   if (
     profileRole === 'supervisor' ||
     userMetadataRole === 'supervisor' ||
-    userEmail.startsWith('sup_') ||
+    (userEmail.startsWith('sup_') && userEmail.endsWith('@moe.lms-yemen.com')) ||
     profileRole === 'super_admin' ||
     userMetadataRole === 'super_admin'
   ) {

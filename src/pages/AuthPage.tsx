@@ -42,7 +42,7 @@ export const AuthPage: React.FC = () => {
         return;
       }
       const isSuperAdmin = profile?.role === 'super_admin' || memberships.some(m => m.role === 'super_admin') || (user.user_metadata?.role as string | undefined) === 'super_admin';
-      const isSupervisor = profile?.role === 'supervisor' || (user.user_metadata?.role as string | undefined) === 'supervisor' || (user.email && user.email.startsWith('sup_')) || memberships.some(m => m.role === 'supervisor');
+      const isSupervisor = profile?.role === 'supervisor' || (user.user_metadata?.role as string | undefined) === 'supervisor' || (!!user.email && user.email.startsWith('sup_') && user.email.endsWith('@moe.lms-yemen.com')) || memberships.some(m => m.role === 'supervisor');
       const isTeacher = profile?.role === 'teacher' || (user.user_metadata?.role as string | undefined) === 'teacher' || memberships.some(m => m.role === 'teacher');
       const isParent = !isSupervisor && (profile?.role === 'parent' || (user.user_metadata?.role as string | undefined) === 'parent' || memberships.some(m => m.role === 'parent'));
       const isSchoolAdmin = profile?.role === 'school_admin' || memberships.some(m => m.role === 'school_admin');
@@ -110,7 +110,7 @@ export const AuthPage: React.FC = () => {
             } catch (_) {}
           }
 
-          if (roleToRedirect === 'supervisor' || userMetaRole === 'supervisor' || finalEmail.startsWith('sup_')) {
+          if (roleToRedirect === 'supervisor' || userMetaRole === 'supervisor' || (finalEmail.startsWith('sup_') && finalEmail.endsWith('@moe.lms-yemen.com'))) {
             window.location.href = '/moe-inspection';
           } else if (roleToRedirect === 'teacher' || userMetaRole === 'teacher') {
             window.location.href = '/teacher-dashboard';

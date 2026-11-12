@@ -196,7 +196,7 @@ export const MoeCurriculumExplorerTab: React.FC<MoeCurriculumExplorerTabProps> =
         <div>
           <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
             <BookOpen className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-            <span>مستكشف المناهج الوزاري وقمرة التفتيش الميداني 🇾🇪</span>
+            <span>مستكشف وتدقيق المناهج وقمرة التفتيش الوزاري 🇾🇪</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             تصفح مقررات تخصص <strong className="text-emerald-600 dark:text-emerald-400 font-bold">({specialization.toUpperCase()})</strong> وتقديم طلبات التدقيق من سياق الدروس مباشرة

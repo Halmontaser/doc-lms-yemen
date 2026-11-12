@@ -84,7 +84,7 @@ export const CourseListV2: React.FC = () => {
   
   const userRole = useMemo(() => {
     if (profile?.role === 'super_admin' || memberships.some(m => m.role === 'super_admin') || (user?.user_metadata?.role as string | undefined) === 'super_admin') return 'super_admin';
-    if (profile?.role === 'supervisor' || memberships.some(m => m.role === 'supervisor') || (user?.user_metadata?.role as string | undefined) === 'supervisor' || (user?.email && user.email.startsWith('sup_'))) return 'supervisor';
+    if (profile?.role === 'supervisor' || memberships.some(m => m.role === 'supervisor') || (user?.user_metadata?.role as string | undefined) === 'supervisor' || (!!user?.email && user.email.startsWith('sup_') && user.email.endsWith('@moe.lms-yemen.com'))) return 'supervisor';
     if (profile?.role === 'parent' || (user?.user_metadata?.role as string | undefined) === 'parent' || memberships.some(m => m.role === 'parent')) return 'parent';
     if (!activeTenant) return profile?.role || 'student';
     const m = memberships.find(m => m.tenant_id === activeTenant.id);
@@ -437,7 +437,7 @@ export const CourseListV2: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end shrink-0">
                   <button
                     type="button"
-                    onClick={() => navigate('/moe-inspection?tab=curriculum')}
+                    onClick={() => navigate('/moe-inspection?tab=explorer')}
                     className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black text-xs transition-all shadow-md active:scale-95 flex items-center gap-1.5 cursor-pointer"
                   >
                     <Sparkles size={14} className="text-amber-300" />

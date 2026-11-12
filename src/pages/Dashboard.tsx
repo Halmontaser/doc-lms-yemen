@@ -127,7 +127,7 @@ export const Dashboard: React.FC = () => {
   const isSupervisor = !isSuperAdmin && (
     profile?.role === 'supervisor' ||
     (user?.user_metadata?.role as string | undefined) === 'supervisor' ||
-    (user?.email && user.email.startsWith('sup_')) ||
+    (!!user?.email && user.email.startsWith('sup_') && user.email.endsWith('@moe.lms-yemen.com')) ||
     memberships.some(m => m.role === 'supervisor')
   );
 
@@ -720,9 +720,9 @@ export const Dashboard: React.FC = () => {
               <SidebarItem 
                 icon={BookOpen} 
                 label="مستكشف وتدقيق المناهج" 
-                active={activeTab === 'moe-inspection' && location.search.includes('tab=curriculum')} 
+                active={activeTab === 'moe-inspection' && (location.search.includes('tab=explorer') || location.search.includes('tab=curriculum'))} 
                 onClick={() => {
-                  navigate('/moe-inspection?tab=curriculum');
+                  navigate('/moe-inspection?tab=explorer');
                   setIsMobileMenuOpen(false);
                 }}
               />
@@ -1628,8 +1628,8 @@ export const Dashboard: React.FC = () => {
                 <BottomNavItem 
                   icon={BookOpen} 
                   label="مستكشف المناهج" 
-                  active={activeTab === 'moe-inspection' && location.search.includes('tab=curriculum')} 
-                  onClick={() => navigate('/moe-inspection?tab=curriculum')}
+                  active={activeTab === 'moe-inspection' && (location.search.includes('tab=explorer') || location.search.includes('tab=curriculum'))} 
+                  onClick={() => navigate('/moe-inspection?tab=explorer')}
                 />
                 <BottomNavItem 
                   icon={FileText} 

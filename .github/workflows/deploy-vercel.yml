@@ -47,3 +47,13 @@ jobs:
           fi
           echo "Deploying to project: $TARGET_PROJECT"
           vercel deploy --prod --yes --create-if-missing --project="$TARGET_PROJECT" --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Verify API Health and Fetch Runtime Logs
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          sleep 3
+          echo "=== Pinging Health Endpoint ==="
+          curl -sI https://lms-yemen.vercel.app/api/health || true
+          echo "=== Fetching Vercel Runtime Logs ==="
+          vercel logs https://lms-yemen.vercel.app --token=${{ secrets.VERCEL_TOKEN }} -n 30 || true
