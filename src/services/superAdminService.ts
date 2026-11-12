@@ -99,6 +99,7 @@ export const getApiBase = (): string => {
 };
 
 function getLocal<T>(key: string, defaultVal: T): T {
+  if (typeof localStorage === 'undefined') return defaultVal;
   try {
     const raw = localStorage.getItem(STORAGE_PREFIX + key);
     return raw ? JSON.parse(raw) : defaultVal;
@@ -108,6 +109,7 @@ function getLocal<T>(key: string, defaultVal: T): T {
 }
 
 function setLocal<T>(key: string, val: T): void {
+  if (typeof localStorage === 'undefined') return;
   try {
     localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(val));
   } catch (e) {
