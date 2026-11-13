@@ -49,6 +49,9 @@ const PublicSchoolPage = lazy(() =>
 const TeachersDirectoryPage = lazy(() =>
   import('./pages/TeachersDirectoryPage').then((m) => ({ default: m.TeachersDirectoryPage }))
 );
+const PrivacyPolicyPage = lazy(() =>
+  import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage }))
+);
 
 /** Shown only while a route chunk streams in — a skeleton of the app shell, not a spinner flash. */
 function RouteFallback() {
@@ -196,6 +199,9 @@ function AppContent() {
       <Route path="/s/:slug" element={<PublicSchoolPage />} />
       <Route path="/teachers" element={<TeachersDirectoryPage />} />
       <Route path="/teachers-directory" element={<TeachersDirectoryPage />} />
+      <Route path="/copyright" element={<PrivacyPolicyPage defaultTab="moe_curriculum" />} />
+      <Route path="/privacy" element={<PrivacyPolicyPage defaultTab="student_privacy" />} />
+      <Route path="/terms" element={<PrivacyPolicyPage defaultTab="account_deletion_security" />} />
 
       <Route 
         path="/*" 

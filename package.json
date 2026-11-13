@@ -14,6 +14,7 @@
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
     "test": "npm run test:features",
+    "test:copyright": "tsx tests/activity-copyright.test.ts",
     "test:ui-e2e": "node scripts/test-comprehensive-ui-playwright.cjs",
     "test:autotest": "tsx --test tests/student-teacher-booking-sync.test.ts && tsx --test tests/notifications-system.test.ts && tsx --test tests/quiz-studio-and-lesson-viewer.test.ts && tsx --test tests/teacher-profile-and-directory-hydration.test.ts",
     "test:rendering": "tsx --tsconfig tests/tsconfig.json --test tests/rendering-paths.test.ts",

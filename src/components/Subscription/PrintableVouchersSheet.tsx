@@ -278,10 +278,15 @@ export const PrintableVouchersSheet: React.FC<PrintableVouchersSheetProps> = ({
               </div>
 
               {/* PAGE FOOTER DOCKED AT BOTTOM */}
-              <div className="border-t border-slate-400 pt-1.5 mt-2 flex justify-between items-center text-[8px] text-slate-600 shrink-0">
-                <span>وثيقة رسمية صادرة عن قطاع المناهج والتوجيه والتقويم التربوي 🇾🇪</span>
-                <span>تاريخ الطباعة: {new Date().toLocaleDateString('ar-YE')}</span>
-                <span>ختم الاعتماد الرقمي للمدرسة ★★★</span>
+              <div className="border-t border-slate-400 pt-1.5 mt-2 flex justify-between items-center text-[8px] text-slate-700 shrink-0 font-bold">
+                <div className="flex items-center gap-1.5">
+                  <span>🇾🇪</span>
+                  <span>© وثيقة بطاقات شحن معتمدة من وزارة التربية والتعليم - قطاع المناهج والتوجيه والتقويم</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-slate-700">
+                  <img src="/logo.png" alt="" className="h-3.5 w-3.5 object-contain" />
+                  <span>أتمتة وتوليد رقمي عبر منصة مدرستي الذكية (LMS Yemen)</span>
+                </div>
               </div>
             </div>
           ))}

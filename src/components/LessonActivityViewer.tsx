@@ -40,6 +40,7 @@ const PrintableLessonPlan = React.lazy(() =>
 import type { LessonPlan } from '../services/teacherService';
 import type { SpecializationCode } from '../types/moeSupervision';
 import { cleanUnitCode, cleanLessonCode, COURSE_FOLDERS, generateHtmlUrl, R2_HTML_BASE } from '../lib/utils';
+import { getActivityCopyright } from '../lib/copyrightManager';
 
 export interface LessonActivityData {
   id?: string;
@@ -931,6 +932,18 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                     <h3 className="text-xs sm:text-sm font-black text-white truncate">
                       {currentPhase?.activities.find(a => a.id === activeActivity)?.label || 'النشاط'}
                     </h3>
+                    {(() => {
+                      const cp = getActivityCopyright(activeActivity || undefined);
+                      return (
+                        <span
+                          className={`hidden md:inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${cp.colorClass} transition-all`}
+                          title={cp.legalNotice}
+                        >
+                          <span>{cp.owner === 'moe' ? '🇾🇪' : cp.owner === 'lms' ? '🖥️' : '📺'}</span>
+                          <span>{cp.badgeLabel}</span>
+                        </span>
+                      );
+                    })()}
                   </div>
 
                   {/* Left: Actions based on Activity Type & Responsibility + Comment Button + Close Button */}

@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { LogIn, UserPlus, Mail, Lock, Loader2, GraduationCap, User, Sparkles, Smartphone, BookOpen, MessageCircle } from 'lucide-react';
+import { LogIn, UserPlus, Mail, Lock, Loader2, GraduationCap, User, Sparkles, Smartphone, BookOpen, MessageCircle, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { cn } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { AnimatedLogo } from '../components/AnimatedLogo';
 import { WhatsAppIcon } from '../components/ui';
+import { CopyrightPolicyModal } from '../components/Legal/CopyrightPolicyModal';
+import { COPYRIGHT_POLICY_VERSION } from '../docs/privacyPolicyContent';
 
 export const AuthPage: React.FC = () => {
   const { user, profile, memberships, loading: authLoading, loginAsGuest, isGuest } = useAuth();
@@ -33,6 +35,9 @@ export const AuthPage: React.FC = () => {
   const [schoolName, setSchoolName] = useState('');
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [referralCode, setReferralCode] = useState(initialRef);
+  const [studentGrade, setStudentGrade] = useState('10');
+  const [agreedToPolicy, setAgreedToPolicy] = useState(false);
+  const [isCopyrightModalOpen, setIsCopyrightModalOpen] = useState(false);
 
   useEffect(() => {
     // Only redirect authenticated non-guest users away from auth
@@ -124,6 +129,14 @@ export const AuthPage: React.FC = () => {
         }
       } else {
         // Sign Up Mode
+        if (!agreedToPolicy) {
+          throw new Error('يرجى قراءة والموافقة على ميثاق حقوق الملكية الفكرية وسياسة الخصوصية للمتابعة.');
+        }
+
+        if (role === 'student' && parseInt(studentGrade, 10) < 7) {
+          throw new Error('وفقاً لمعايير حماية بيانات الأطفال القاصرين، حسابات طلاب الصفوف (1 إلى 6) تتطلب إشراف ولي الأمر ويجب إنشاؤها عبر حساب ولي أمر.');
+        }
+
         const trimmedEmail = email.trim();
         if (!trimmedEmail.includes('@')) {
           throw new Error('يرجى إدخال بريد إلكتروني صحيح.');
@@ -136,13 +149,15 @@ export const AuthPage: React.FC = () => {
             data: {
               full_name: fullName.trim(),
               role: role,
-              grade: null,
+              grade: role === 'student' ? studentGrade : null,
               specialization: role === 'teacher' ? specialization : null,
               grades_taught: role === 'teacher' ? gradesTaught : null,
               governorate: role === 'teacher' ? governorate : null,
               school_name: role === 'teacher' ? schoolName.trim() : null,
               whatsapp: role === 'teacher' ? whatsappNumber.trim() : null,
-              referral_code: referralCode ? referralCode.trim() : null
+              referral_code: referralCode ? referralCode.trim() : null,
+              privacy_accepted_at: new Date().toISOString(),
+              privacy_version: COPYRIGHT_POLICY_VERSION
             },
           },
         });
@@ -296,6 +311,16 @@ export const AuthPage: React.FC = () => {
             </svg>
             <span>المتابعة السريعة بواسطة Google</span>
           </button>
+          <p className="text-[10px] text-slate-400 text-center mt-1.5 font-medium">
+            المتابعة تعني موافقتك على{' '}
+            <button
+              type="button"
+              onClick={() => setIsCopyrightModalOpen(true)}
+              className="text-emerald-400 hover:text-emerald-300 underline font-bold cursor-pointer"
+            >
+              ميثاق الملكية والخصوصية
+            </button>
+          </p>
         </div>
 
         {/* Divider */}
@@ -424,6 +449,50 @@ export const AuthPage: React.FC = () => {
                 </div>
               </div>
 
+              {/* Student Grade Picker & Child Protection Notice */}
+              {role === 'student' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1 text-right">الصف الدراسي</label>
+                  <select
+                    value={studentGrade}
+                    onChange={(e) => setStudentGrade(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-950/90 border border-white/15 rounded-xl text-white text-sm focus:border-emerald-500 outline-none text-right cursor-pointer"
+                  >
+                    <option value="12">الصف الثالث الثانوي (12)</option>
+                    <option value="11">الصف الثاني الثانوي (11)</option>
+                    <option value="10">الصف الأول الثانوي (10)</option>
+                    <option value="9">الصف التاسع الأساسي (9)</option>
+                    <option value="8">الصف الثامن الأساسي (8)</option>
+                    <option value="7">الصف السابع الأساسي (7)</option>
+                    <option value="6">الصف السادس الأساسي (6) - يتطلب إشراف ولي أمر</option>
+                    <option value="5">الصف الخامس الأساسي (5) - يتطلب إشراف ولي أمر</option>
+                    <option value="4">الصف الرابع الأساسي (4) - يتطلب إشراف ولي أمر</option>
+                    <option value="3">الصف الثالث الأساسي (3) - يتطلب إشراف ولي أمر</option>
+                    <option value="2">الصف الثاني الأساسي (2) - يتطلب إشراف ولي أمر</option>
+                    <option value="1">الصف الأول الأساسي (1) - يتطلب إشراف ولي أمر</option>
+                  </select>
+
+                  {parseInt(studentGrade, 10) < 7 && (
+                    <div className="mt-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-start gap-2 text-right">
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+                      <div className="space-y-1">
+                        <p className="font-bold">تنبيه حماية خصوصية الأطفال (الصفوف 1 - 6):</p>
+                        <p className="text-[11px] text-amber-200/90 leading-relaxed">
+                          وفقاً للمعايير التربوية لحماية القاصرين، حسابات المرحلة الابتدائية يجب إنشاؤها عبر حساب (ولي أمر) لضمان الخصوصية والإشراف المباشر.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setRole('parent')}
+                          className="text-[11px] font-bold text-emerald-400 hover:underline inline-block mt-0.5 cursor-pointer"
+                        >
+                          ← التبديل إلى حساب "ولي أمر" لإنشاء الحساب
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-bold text-slate-300 mb-1 text-right">الاسم الكامل</label>
                 <input
@@ -477,6 +546,29 @@ export const AuthPage: React.FC = () => {
                   dir="ltr"
                 />
               </div>
+
+              {/* Mandatory Copyright & Privacy Consent Checkbox */}
+              <div className="pt-2 pb-1">
+                <label className="flex items-start gap-2.5 cursor-pointer select-none text-right" dir="rtl">
+                  <input
+                    type="checkbox"
+                    checked={agreedToPolicy}
+                    onChange={(e) => setAgreedToPolicy(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 rounded border-white/20 bg-slate-950 text-emerald-500 focus:ring-emerald-500 cursor-pointer shrink-0"
+                  />
+                  <span className="text-xs text-slate-300 leading-snug">
+                    أوافق على{' '}
+                    <button
+                      type="button"
+                      onClick={(e) => { e.preventDefault(); setIsCopyrightModalOpen(true); }}
+                      className="text-emerald-400 hover:text-emerald-300 font-bold underline cursor-pointer"
+                    >
+                      ميثاق الملكية الفكرية وسياسة الخصوصية
+                    </button>
+                    {' '}وشروط الاستخدام وحماية بيانات الطلاب
+                  </span>
+                </label>
+              </div>
             </>
           )}
 
@@ -528,7 +620,26 @@ export const AuthPage: React.FC = () => {
             <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
             <span>مساعدة عبر واتساب</span>
           </a>
+
+          <span className="text-slate-600">•</span>
+
+          <button
+            type="button"
+            onClick={() => setIsCopyrightModalOpen(true)}
+            className="inline-flex items-center gap-1 text-slate-400 hover:text-amber-400 font-bold transition-colors cursor-pointer"
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span>ميثاق الملكية والخصوصية</span>
+          </button>
         </div>
+
+        {/* Legal Copyright & Privacy Modal */}
+        <CopyrightPolicyModal
+          isOpen={isCopyrightModalOpen}
+          onClose={() => setIsCopyrightModalOpen(false)}
+          onAccept={() => setAgreedToPolicy(true)}
+          showAcceptButton={!isLogin}
+        />
       </motion.div>
     </div>
   );

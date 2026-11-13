@@ -83,7 +83,14 @@ export const PrintableMoeInspectionReport: React.FC<PrintableMoeInspectionReport
       </div>
 
       {/* A4 Sheet Paper */}
-      <div id="moe-printable-inspection-report" className="w-full max-w-[210mm] min-h-[272mm] mx-auto p-[8mm] sm:p-[10mm] bg-white text-slate-950 flex flex-col justify-between border-2 border-slate-900 rounded-xl print:rounded-none shadow-2xl print:shadow-none box-border font-sans print:p-[10mm] print:border-2 print:border-slate-900 print:w-full print:max-w-none">
+      <div id="moe-printable-inspection-report" className="w-full max-w-[210mm] min-h-[272mm] mx-auto p-[8mm] sm:p-[10mm] bg-white text-slate-950 flex flex-col justify-between border-2 border-slate-900 rounded-xl print:rounded-none shadow-2xl print:shadow-none box-border font-sans print:p-[10mm] print:border-2 print:border-slate-900 print:w-full print:max-w-none relative overflow-hidden">
+        {/* Subtle Platform Watermark */}
+        <img 
+          src="/logo.png" 
+          alt="" 
+          className="absolute inset-0 m-auto w-64 h-64 object-contain opacity-[0.035] pointer-events-none select-none -rotate-12 print:opacity-[0.035]" 
+        />
+
         {/* Top Tier: Symmetrical Official Header */}
         <div className="border-b-2 border-slate-900 pb-2 mb-3">
           <div className="grid grid-cols-[80px_1fr_80px] items-center text-center gap-2">
@@ -246,9 +253,17 @@ export const PrintableMoeInspectionReport: React.FC<PrintableMoeInspectionReport
             </div>
           </div>
 
-          <div className="border-t border-slate-300 pt-1 flex justify-between items-center text-[8px] font-semibold text-slate-600">
-            <span>🇾🇪 منظومة المدرسة الرقمية الذكية (LMS Yemen) • استمارة معتمدة بقرار الإدارة العامة لنظم وتكنولوجيا المعلومات والتعليم الإلكتروني</span>
-            <span>رقم الإيداع: MOE-YE-2026-CLEARANCE</span>
+          <div className="border-t-2 border-slate-900 pt-1 flex justify-between items-center text-[8px] font-bold text-slate-800">
+            <div className="flex items-center gap-1.5">
+              <span>🇾🇪</span>
+              <span>© وثيقة تفتيش وتوجيه رسمية • جميع الحقوق محفوظة لوزارة التربية والتعليم - الجمهورية اليمنية</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <img src="/logo.png" alt="LMS Yemen" className="h-3 w-3 object-contain inline" />
+              <span className="text-[7.5px] text-slate-600">منظومة مدرستي الذكية LMS Yemen</span>
+              <span>•</span>
+              <span>رمز الاعتماد: MOE-YE-2026-CR</span>
+            </div>
           </div>
         </div>
       </div>

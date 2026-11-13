@@ -73,6 +73,17 @@ export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; cu
         title="Printed Pages Reader"
         allowFullScreen
       />
+
+      {/* MoE Official Textbook Copyright Banner */}
+      <div className="absolute bottom-2 left-4 right-4 z-30 bg-slate-900/90 border border-white/10 rounded-xl px-3 py-1.5 flex items-center justify-between text-[10px] text-slate-300 backdrop-blur-md shadow-lg pointer-events-none">
+        <div className="flex items-center gap-1.5 font-bold text-slate-200">
+          <span>🇾🇪</span>
+          <span>© جميع حقوق المناهج والكتب المدرسية محفوظة لوزارة التربية والتعليم - الجمهورية اليمنية</span>
+        </div>
+        <span className="text-[9px] text-slate-400 font-medium hidden sm:inline">
+          مستخرج من الكتاب المدرسي الرسمي المصرح به
+        </span>
+      </div>
     </div>
   );
 }

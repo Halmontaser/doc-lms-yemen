@@ -232,9 +232,12 @@ export const PrintableStudentCards: React.FC<PrintableStudentCardsProps> = ({
                     </div>
                   </div>
 
-                  <div className="text-[8px] text-slate-700 border-t border-slate-400 pt-1 flex items-center justify-between">
-                    <span>منصة مدرستي الذكية • lms-yemen.com/join-class</span>
-                    <span>خط القص ✂️</span>
+                  <div className="text-[7.5px] text-slate-700 border-t border-slate-400 pt-1 flex items-center justify-between font-bold">
+                    <div className="flex items-center gap-1">
+                      <img src="/logo.png" alt="" className="h-3 w-3 object-contain inline-block" />
+                      <span>منصة مدرستي الذكية LMS Yemen</span>
+                    </div>
+                    <span>© وزارة التربية والتعليم 🇾🇪 • خط القص ✂️</span>
                   </div>
                 </div>
               );

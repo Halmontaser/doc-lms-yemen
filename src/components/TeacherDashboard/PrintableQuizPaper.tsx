@@ -19,7 +19,12 @@ export const PrintableQuizPaper: React.FC<PrintableQuizPaperProps> = ({ quiz, qu
       className="fixed inset-0 z-[999999] bg-white text-slate-950 p-0 overflow-y-auto hidden print:block font-serif text-right"
       dir="rtl"
     >
-      <div className="w-full max-w-[210mm] min-h-[272mm] mx-auto border-2 border-slate-950 p-3 sm:p-4 rounded-none bg-white text-slate-950 shadow-none moe-page-container flex flex-col justify-between">
+      <div className="w-full max-w-[210mm] min-h-[272mm] mx-auto border-2 border-slate-950 p-3 sm:p-4 rounded-none bg-white text-slate-950 shadow-none moe-page-container flex flex-col justify-between relative overflow-hidden">
+        {/* Subtle Platform Logo Watermark */}
+        <div className="absolute inset-0 pointer-events-none flex items-center justify-center opacity-[0.035] select-none -rotate-12 z-0">
+          <img src="/logo.png" alt="" className="w-80 h-80 object-contain grayscale" />
+        </div>
+
         {/* TOP TIER: MoE Dual-Logo Header */}
         <div className="shrink-0 space-y-2">
           <div className="border-b-2 border-slate-950 pb-2 break-inside-avoid">
@@ -175,9 +180,15 @@ export const PrintableQuizPaper: React.FC<PrintableQuizPaperProps> = ({ quiz, qu
             </tbody>
           </table>
 
-          <div className="text-[9px] text-slate-500 flex justify-between items-center pt-1 border-t border-slate-300">
-            <span>منصة مدرستي الذكية - الجمهورية اليمنية 🇾🇪</span>
-            <span>وثيقة اختبار رسمي مؤتمتة رقمياً</span>
+          <div className="text-[8.5px] text-slate-800 font-bold flex justify-between items-center pt-1.5 border-t border-slate-300 break-inside-avoid">
+            <div className="flex items-center gap-1.5">
+              <span>🇾🇪</span>
+              <span>© أسئلة وتقويم المناهج معتمدة وزارياً • وزارة التربية والتعليم - الجمهورية اليمنية</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-slate-700">
+              <img src="/logo.png" alt="LMS Yemen" className="h-3.5 w-3.5 object-contain" />
+              <span>أتمتة وتنسيق الاختبار عبر منصة مدرستي الذكية (LMS Yemen)</span>
+            </div>
           </div>
         </div>
       </div>

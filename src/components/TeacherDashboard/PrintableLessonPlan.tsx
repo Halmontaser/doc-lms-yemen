@@ -22,7 +22,12 @@ export const PrintableLessonPlan: React.FC<PrintableLessonPlanProps> = ({ plan }
       className="fixed inset-0 z-[999999] bg-white text-slate-950 p-0 overflow-y-auto hidden print:block font-serif text-right"
       dir="rtl"
     >
-      <div className="w-full max-w-[210mm] min-h-[272mm] mx-auto border-2 border-slate-950 p-3 sm:p-4 rounded-none bg-white text-slate-950 shadow-none moe-page-container flex flex-col justify-between">
+      <div className="w-full max-w-[210mm] min-h-[272mm] mx-auto border-2 border-slate-950 p-3 sm:p-4 rounded-none bg-white text-slate-950 shadow-none moe-page-container flex flex-col justify-between relative overflow-hidden">
+        {/* Subtle Platform Logo Watermark */}
+        <div className="absolute inset-0 pointer-events-none flex items-center justify-center opacity-[0.035] select-none -rotate-12 z-0">
+          <img src="/logo.png" alt="" className="w-80 h-80 object-contain grayscale" />
+        </div>
+
         {/* TOP TIER: Official Header & Metadata */}
         <div className="shrink-0 space-y-2">
           {/* MoE Official Header with Dual Logos */}
@@ -219,10 +224,16 @@ export const PrintableLessonPlan: React.FC<PrintableLessonPlanProps> = ({ plan }
             </div>
           </div>
 
-          {/* Accreditation Footer Strip */}
-          <div className="pt-1 border-t border-slate-300 flex justify-between items-center text-[8.5px] font-semibold text-slate-500 break-inside-avoid">
-            <span>🇾🇪 وثيقة تحضير وتدريس رسمية معتمدة وفق المعايير الوزارية للجمهورية اليمنية</span>
-            <span>منصة مدرستي اليمنية الذكية • رمز الاعتماد: MOE-YE-2026-APPRV</span>
+          {/* Accreditation Footer Strip & Symmetrical Platform Side Note */}
+          <div className="pt-1.5 border-t border-slate-300 flex justify-between items-center text-[8.5px] font-bold text-slate-800 break-inside-avoid">
+            <div className="flex items-center gap-1.5">
+              <span>🇾🇪</span>
+              <span>© جميع حقوق المناهج والوثائق التعليمية محفوظة لوزارة التربية والتعليم - الجمهورية اليمنية</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-slate-700">
+              <img src="/logo.png" alt="LMS Yemen" className="h-3.5 w-3.5 object-contain" />
+              <span>مؤتمت عبر منصة مدرستي الذكية (LMS Yemen) • رمز الاعتماد: MOE-YE-2026-CR</span>
+            </div>
           </div>
         </div>
       </div>

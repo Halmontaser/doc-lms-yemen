@@ -199,7 +199,14 @@ export const PrintableClassRoster: React.FC<PrintableClassRosterProps> = ({
           className="hidden print:block fixed inset-0 z-[999999] bg-white text-slate-950 p-6 font-serif text-right"
           dir="rtl"
         >
-          <div className="w-full max-w-[210mm] mx-auto border-2 border-slate-950 p-4 space-y-3">
+          <div className="w-full max-w-[210mm] mx-auto border-2 border-slate-950 p-4 space-y-3 relative overflow-hidden">
+            {/* Subtle Platform Watermark */}
+            <img 
+              src="/logo.png" 
+              alt="" 
+              className="absolute inset-0 m-auto w-64 h-64 object-contain opacity-[0.035] pointer-events-none select-none -rotate-12 print:opacity-[0.035]" 
+            />
+
             {/* MoE Official Header */}
             <div className="flex items-center justify-between border-b-2 border-slate-950 pb-2">
               <div className="text-right space-y-0.5">
@@ -276,6 +283,18 @@ export const PrintableClassRoster: React.FC<PrintableClassRosterProps> = ({
               <div>توقيع معلم المادة: ______________</div>
               <div>توقيع المشرف التربوي: ______________</div>
               <div>اعتماد مدير المدرسة والختم: ______________</div>
+            </div>
+
+            {/* MoE & Platform Bottom Strip */}
+            <div className="pt-3 mt-4 border-t border-slate-400 flex justify-between items-center text-[8.5px] font-bold text-slate-700">
+              <div className="flex items-center gap-1.5">
+                <span>🇾🇪</span>
+                <span>© سجل رسمي معتمد • جميع الحقوق محفوظة لوزارة التربية والتعليم - الجمهورية اليمنية</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-slate-700">
+                <img src="/logo.png" alt="LMS Yemen" className="h-3.5 w-3.5 object-contain" />
+                <span>أتمتة ورصد رقمي عبر منصة مدرستي الذكية LMS Yemen • رمز الاعتماد: MOE-YE-2026-CR</span>
+              </div>
             </div>
           </div>
         </div>,
