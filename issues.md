@@ -102,7 +102,12 @@ on print of test plan ,
   - update the marketting with documents for teacher tutoring and teacher portal details 
   - manage the notification between the studnet and teacher in prefect way 
 
+# privacy policy create and enhence from legal and add to auth for user to approve the agremment
+- [x] **DONE**: Full 5-section legal charter created (`privacyPolicyContent.ts`), centralized activity copyright registry (`copyrightManager.ts`), standalone routes `/copyright`, `/privacy`, `/terms`, interactive modal (`CopyrightPolicyModal.tsx`), and mandatory consent checkbox with audit timestamp on signup in `AuthPage.tsx`.
+- [x] **DONE**: MoE Yemen textbook copyright banner on PDF extracted pages (`PrintedPagesViewer.tsx`), platform logo watermark and accreditation footer strip on all A4 printables (`PrintableLessonPlan`, `PrintableQuizPaper`, `PrintableClassRoster`, `PrintableStudentCards`, `PrintableMoeInspectionReport`).
 
+# the student less than grade 7 should be created only by parents 
+- [x] **DONE**: Child protection guardrail for Grades 1–6 implemented in `AuthPage.tsx` with warning banner and blocking direct registration for `< Grade 7` unless registered under parental supervision. 
 
 
 
@@ -120,5 +125,6 @@ on print of test plan ,
 # smart filter based on the context should consider in the teacher and student , list of the courses and also list of the lesson should be aware of the context0 [sovled]
 
 
-# create handbook to explain the context and  objective and feasablilty and and user interface logic tec which iwll be advocacy and user guide handbook 
+# improve the control for superadmin: controler access panal which grant permission to course related and users roles , for subscription, and hide or lock feature so i need to make comperhansive the control panal with control everything first do by backend when is doing greate in backend i need to make work in the frontend, reconstruct the database amd make the code cleaner 
 
+# 
