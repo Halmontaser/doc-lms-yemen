@@ -3,6 +3,16 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "installCommand": "npm install --ignore-scripts",
+  "functions": {
+    "api/index.ts": {
+      "memory": 1024,
+      "maxDuration": 30
+    },
+    "api/health.ts": {
+      "memory": 256,
+      "maxDuration": 10
+    }
+  },
   "headers": [
     {
       "source": "/.well-known/assetlinks.json",
@@ -46,6 +56,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/health", "destination": "/api/health" },
     { "source": "/api/(.*)", "destination": "/api/index" },
     { "source": "/courses/(.*)", "destination": "https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev/$1" },
     { "source": "/course/(.*)", "destination": "https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev/$1" },
