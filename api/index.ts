@@ -163,8 +163,8 @@ const contentReadLimiter = createRateLimiter({
 });
 
 // API Routes
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok' });
+app.get(['/api/health', '/health', '/api/index', '/api'], (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
 registerSubscriptionAndParentRoutes(app, getSupabaseAdmin, authenticateUser);
@@ -3941,4 +3941,5 @@ export const getFileUrl = async (key: string, expiresIn: number = 3600) => {
     return await getSignedUrl(s3, command, { expiresIn });
 };
 
-export default app;
+const handler = (req: any, res: any) => app(req, res);
+export default handler;
