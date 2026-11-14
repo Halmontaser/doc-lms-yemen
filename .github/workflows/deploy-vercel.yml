@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       project_name:
-        description: 'Vercel Project Name'
+        description: 'Vercel Project Name (use all, lms_yemen, or lms-yemen)'
         required: false
-        default: 'lms-yemen'
+        default: 'all'
 
 jobs:
   deploy:
@@ -42,20 +42,29 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           TARGET_PROJECT="${{ github.event.inputs.project_name }}"
-          if [ -z "$TARGET_PROJECT" ]; then
-            TARGET_PROJECT="lms-yemen"
+          if [ -z "$TARGET_PROJECT" ] || [ "$TARGET_PROJECT" = "all" ]; then
+            PROJECTS=("lms_yemen" "lms-yemen")
+          else
+            PROJECTS=("$TARGET_PROJECT")
           fi
-          echo "Deploying to project: $TARGET_PROJECT"
-          vercel deploy --prod --yes --create-if-missing --project="$TARGET_PROJECT" --token=${{ secrets.VERCEL_TOKEN }}
+
+          for P in "${PROJECTS[@]}"; do
+            echo "Deploying to project: $P"
+            vercel deploy --prod --yes --create-if-missing --project="$P" --token=${{ secrets.VERCEL_TOKEN }}
+          done
 
       - name: Verify Live Deployment & Runtime Logs
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           sleep 5
-          echo "=== Pinging Health Endpoint ==="
+          echo "=== Pinging Health Endpoint (lms-yemen.com) ==="
+          curl -sI https://lms-yemen.com/api/health || true
+          echo "=== Pinging Health Endpoint (lms-yemen.vercel.app) ==="
           curl -sI https://lms-yemen.vercel.app/api/health || true
-          echo "=== Pinging Live Web Application Root ==="
+          echo "=== Pinging Live Web Application Root (lms-yemen.com) ==="
+          curl -sI https://lms-yemen.com/ || true
+          echo "=== Pinging Live Web Application Root (lms-yemen.vercel.app) ==="
           curl -sI https://lms-yemen.vercel.app/ || true
           echo "=== Fetching Vercel Runtime Logs ==="
           vercel logs https://lms-yemen.vercel.app --token=${{ secrets.VERCEL_TOKEN }} -n 30 || true
