@@ -762,15 +762,6 @@ export const Dashboard: React.FC = () => {
                   setIsMobileMenuOpen(false);
                 }}
               />
-              <SidebarItem 
-                icon={Layers} 
-                label="تصفح كافة المقررات العامة" 
-                active={activeTab === 'courses-v2'} 
-                onClick={() => {
-                  navigate('/courses-v2');
-                  setIsMobileMenuOpen(false);
-                }}
-              />
             </>
           ) : (
             <>
@@ -1636,12 +1627,6 @@ export const Dashboard: React.FC = () => {
                   label="طلبات التعديل" 
                   active={activeTab === 'moe-inspection' && location.search.includes('tab=amendments')} 
                   onClick={() => navigate('/moe-inspection?tab=amendments')}
-                />
-                <BottomNavItem 
-                  icon={Sparkles} 
-                  label="المقررات" 
-                  active={activeTab === 'courses-v2'} 
-                  onClick={() => handleTabChange('courses-v2')}
                 />
                 <BottomNavItem 
                   icon={SettingsIcon} 

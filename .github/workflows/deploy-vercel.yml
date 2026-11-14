@@ -24,6 +24,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci --ignore-scripts || npm install --ignore-scripts
+
+      - name: Pre-flight Quality Gate & Production Build
+        run: |
+          echo "=== Running Activity Copyright Integrity Gate ==="
+          npm run test:copyright
+          echo "=== Verifying Production Vite Build ==="
+          npm run build
 
       - name: Install Vercel CLI
         run: npm install --global vercel@latest
@@ -48,12 +59,14 @@ jobs:
           echo "Deploying to project: $TARGET_PROJECT"
           vercel deploy --prod --yes --create-if-missing --project="$TARGET_PROJECT" --token=${{ secrets.VERCEL_TOKEN }}
 
-      - name: Verify API Health and Fetch Runtime Logs
+      - name: Verify Live Deployment & Runtime Logs
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          sleep 3
+          sleep 5
           echo "=== Pinging Health Endpoint ==="
           curl -sI https://lms-yemen.vercel.app/api/health || true
+          echo "=== Pinging Live Web Application Root ==="
+          curl -sI https://lms-yemen.vercel.app/ || true
           echo "=== Fetching Vercel Runtime Logs ==="
           vercel logs https://lms-yemen.vercel.app --token=${{ secrets.VERCEL_TOKEN }} -n 30 || true

@@ -5,6 +5,7 @@
  */
 
 import type { CourseData, CourseFeatures } from '../components/CourseCard';
+import { supabase } from '../lib/supabase';
 
 function parseBool(v: string): boolean {
   const s = (v || '').trim().toLowerCase();
@@ -81,11 +82,13 @@ export async function loadCsvCache(): Promise<CourseData[]> {
   if (_csvCache && _csvCache.length > 0) return _csvCache;
   if (_loadPromise) return _loadPromise;
 
-  const isNode = typeof process !== 'undefined' && Boolean((process as any).versions?.node);
+  const isNode = typeof window === 'undefined' && typeof process !== 'undefined' && Boolean((process as any).versions?.node);
   if (isNode) {
     try {
-      const fs = await import('node:fs');
-      const path = await import('node:path');
+      const fsMod = 'node:fs';
+      const pathMod = 'node:path';
+      const fs = await import(/* @vite-ignore */ fsMod);
+      const path = await import(/* @vite-ignore */ pathMod);
       const csvPath = path.resolve(process.cwd(), 'public/courses_data.csv');
       if (fs.existsSync(csvPath)) {
         const text = fs.readFileSync(csvPath, 'utf-8');
@@ -100,22 +103,62 @@ export async function loadCsvCache(): Promise<CourseData[]> {
     } catch (_) {}
   }
 
-  _loadPromise = fetch('/courses_data.csv')
-    .then(res => res.text())
-    .then(text => {
-      _csvCache = text
-        .split('\n')
-        .map(line => line.trim())
-        .filter(line => line.length > 0)
-        .map(parseRow)
-        .filter((c): c is CourseData => c !== null);
-      return _csvCache!;
-    })
-    .catch(err => {
-      console.warn('CSV cache load failed:', err);
-      _loadPromise = null;
-      return [] as CourseData[];
-    });
+  _loadPromise = (async () => {
+    try {
+      const res = await fetch('/courses_data.csv');
+      if (res.ok) {
+        const text = await res.text();
+        if (!text.trim().startsWith('<!DOCTYPE') && !text.trim().startsWith('<html')) {
+          const parsed = text
+            .split('\n')
+            .map(line => line.trim())
+            .filter(line => line.length > 0)
+            .map(parseRow)
+            .filter((c): c is CourseData => c !== null);
+          if (parsed.length > 0) {
+            _csvCache = parsed;
+            return _csvCache;
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('CSV fetch failed, trying Supabase courses:', err);
+    }
+
+    try {
+      const { data, error } = await supabase.from('courses').select('*');
+      if (!error && data && data.length > 0) {
+        _csvCache = data.map((row: any) => ({
+          filename: `${row.slug || row.id}.json`,
+          title: row.title || row.slug,
+          cover_image_url: row.img_url || null,
+          subject_code: row.slug || undefined,
+          parent_subject_code: row.metadata?.parent_subject_code || null,
+          is_master: row.metadata?.is_master ?? true,
+          grade: row.grade ? parseInt(String(row.grade).replace(/\D/g, ''), 10) : null,
+          part: row.metadata?.part ?? 1,
+          subject: row.subject || (row.slug ? row.slug.match(/^([a-z]+)\d/i)?.[1] : undefined),
+          units_count: row.metadata?.units_count || 6,
+          lessons_count: row.metadata?.lessons_count || 30,
+          features: {
+            has_content: true,
+            has_html: true,
+            has_printed: true,
+            has_questions: true,
+            has_flashcards: true,
+            has_videos: true,
+            has_classroom: false,
+          }
+        }));
+        return _csvCache;
+      }
+    } catch (dbErr) {
+      console.warn('Supabase courses query failed:', dbErr);
+    }
+
+    _loadPromise = null;
+    return [] as CourseData[];
+  })();
 
   return _loadPromise;
 }

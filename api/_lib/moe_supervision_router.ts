@@ -263,9 +263,13 @@ let inMemorySupervisors = [...initialSupervisors];
 /**
  * Registers MOE Supervision endpoints onto Express app
  */
-export function registerMoeSupervisionRoutes(app: any, optionalAuthMiddleware?: any) {
+export function registerMoeSupervisionRoutes(app: any, getSupabaseAdminOrAuth?: any, optionalAuthMiddleware?: any) {
   const router = Router();
-  const auth = optionalAuthMiddleware || ((_req: any, _res: any, next: any) => next());
+  // Support both (app, authMiddleware) and (app, getSupabaseAdmin, authenticateUser) signatures
+  const auth = optionalAuthMiddleware || 
+    (typeof getSupabaseAdminOrAuth === 'function' && getSupabaseAdminOrAuth.length >= 3 
+      ? getSupabaseAdminOrAuth 
+      : ((_req: any, _res: any, next: any) => next()));
 
   // 1. Overview & High-level KPIs
   router.get('/api/moe-supervision/overview', auth, async (req: any, res: any) => {

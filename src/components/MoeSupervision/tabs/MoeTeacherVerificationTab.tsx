@@ -27,16 +27,22 @@ export const MoeTeacherVerificationTab: React.FC<MoeTeacherVerificationTabProps>
   const [teachers, setTeachers] = useState<TeacherProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [specFilter, setSpecFilter] = useState<string>(specialization || 'all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
   useEffect(() => {
+    setSpecFilter(specialization || 'all');
+  }, [specialization]);
+
+  useEffect(() => {
     loadTeachers();
-  }, [specialization, statusFilter]);
+  }, [specFilter, statusFilter]);
 
   const loadTeachers = async () => {
     setLoading(true);
     try {
-      const data = await moeSupervisionService.getTeacherVerificationRequests(specialization, statusFilter);
+      const data = await moeSupervisionService.getTeacherVerificationRequests(specFilter, statusFilter);
       setTeachers(data);
     } finally {
       setLoading(false);
@@ -70,22 +76,46 @@ export const MoeTeacherVerificationTab: React.FC<MoeTeacherVerificationTabProps>
     }
   };
 
+  const specializationPills = [
+    { id: 'all', label: 'كافة المعلمين' },
+    { id: 'phy', label: 'الفيزياء' },
+    { id: 'chem', label: 'الكيمياء' },
+    { id: 'math', label: 'الرياضيات' },
+    { id: 'bio', label: 'الأحياء' },
+    { id: 'ar', label: 'اللغة العربية' },
+    { id: 'eng', label: 'الإنجليزية' },
+    { id: 'islm', label: 'الإسلامية' },
+    { id: 'sci', label: 'العلوم' },
+    { id: 'soc', label: 'الاجتماعيات' }
+  ];
+
+  const filteredTeachers = teachers.filter(t => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase().trim();
+    return (
+      (t.full_name || '').toLowerCase().includes(q) ||
+      (t.school_name || '').toLowerCase().includes(q) ||
+      (t.governorate || '').toLowerCase().includes(q) ||
+      (t.specialization || '').toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div className="space-y-5 text-right font-sans" dir="rtl">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-3xl shadow-xs">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-3xl shadow-xs">
         <div>
           <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
             <Users className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-            <span>تدقيق واعتماد المعلمين وزارياً (تخصص: {specialization.toUpperCase()}) 🇾🇪</span>
+            <span>بوابة تدقيق واعتماد المعلمين الميدانيين وزارياً 🇾🇪</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            فحص مؤهلات وتراخيص معلمي المادة ومنح شارة التوثيق الرسمية وكود الاعتماد
+            فحص تراخيص معلمي المدارس الحكومية والأهلية، ومنح كود الاعتماد الرسمي والشارة الموثقة
           </p>
         </div>
 
         {/* Status Filter */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {['all', 'pending', 'verified'].map(st => (
             <button
               key={st}
@@ -96,9 +126,40 @@ export const MoeTeacherVerificationTab: React.FC<MoeTeacherVerificationTabProps>
                   : 'bg-white dark:bg-slate-850 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
               }`}
             >
-              {st === 'all' ? 'كافة المعلمين' : st === 'pending' ? 'قيد المراجعة' : 'المعتمدون'}
+              {st === 'all' ? 'كافة الحالات' : st === 'pending' ? 'قيد التدقيق' : 'المعتمدون وزارياً'}
             </button>
           ))}
+        </div>
+      </div>
+
+      {/* Specialization Filter & Search Box Bar */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
+        <div className="flex items-center gap-1.5 flex-wrap overflow-x-auto">
+          <span className="text-xs font-bold text-slate-400 ml-1">التخصص:</span>
+          {specializationPills.map(sp => (
+            <button
+              key={sp.id}
+              onClick={() => setSpecFilter(sp.id)}
+              className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all border ${
+                specFilter === sp.id
+                  ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
+                  : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-purple-400'
+              }`}
+            >
+              {sp.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full sm:w-64">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            placeholder="بحث بالاسم أو المدرسة أو المحافظة..."
+            className="w-full pl-3 pr-8 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-purple-500"
+          />
         </div>
       </div>
 
@@ -107,14 +168,14 @@ export const MoeTeacherVerificationTab: React.FC<MoeTeacherVerificationTabProps>
           <Loader2 className="w-6 h-6 animate-spin text-purple-500" />
           <span className="text-xs font-bold">جارٍ استدعاء طلبات التوثيق التخصصية...</span>
         </div>
-      ) : teachers.length === 0 ? (
+      ) : filteredTeachers.length === 0 ? (
         <div className="p-12 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl text-slate-400 space-y-2">
           <Users className="w-8 h-8 mx-auto text-slate-400 opacity-60" />
-          <h3 className="text-sm font-black text-slate-700 dark:text-slate-300">لا توجد طلبات توثيق معلمين في هذا القسم</h3>
+          <h3 className="text-sm font-black text-slate-700 dark:text-slate-300">لا توجد طلبات توثيق معلمين مطابقة لمعايير الفلترة</h3>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {teachers.map(teacher => {
+          {filteredTeachers.map(teacher => {
             const isVerified = teacher.is_verified || teacher.verification_status === 'verified';
             return (
               <div

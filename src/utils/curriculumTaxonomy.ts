@@ -34,7 +34,7 @@ export const CURRICULUM_TAXONOMY: TaxonomyCategory[] = [
     name: 'الكيمياء',
     names: ['كيمياء', 'كيميا', 'كيميائية', 'chem', 'chemistry'],
     patterns: [/كيمياء/i, /chem/i],
-    codePrefixes: ['chm'],
+    codePrefixes: ['chm', 'chem'],
     color: 'text-purple-400'
   },
   {
@@ -42,7 +42,7 @@ export const CURRICULUM_TAXONOMY: TaxonomyCategory[] = [
     name: 'الأحياء والجيولوجيا',
     names: ['احياء', 'جيولوجيا', 'ارض', 'علم الاحياء', 'علم الارض', 'bio', 'biology'],
     patterns: [/أحياء|احياء/i, /جيولوجيا/i, /علم الأرض|علم الارض/i, /bio/i],
-    codePrefixes: ['bio'],
+    codePrefixes: ['bio', 'gly'],
     color: 'text-emerald-400'
   },
   {
@@ -50,7 +50,7 @@ export const CURRICULUM_TAXONOMY: TaxonomyCategory[] = [
     name: 'العلوم العامة',
     names: ['علوم', 'العلوم', 'science', 'sci'],
     patterns: [/علوم|العلوم/i, /science/i],
-    codePrefixes: ['sci'],
+    codePrefixes: ['sci', 'sc'],
     color: 'text-teal-400'
   },
   {
@@ -61,7 +61,7 @@ export const CURRICULUM_TAXONOMY: TaxonomyCategory[] = [
       'قراءة', 'نصوص', 'املاء', 'لغتي', 'arabic', 'ar'
     ],
     patterns: [/لغة عربية|عربي|عربية/i, /نحو/i, /صرف/i, /أدب|ادب/i, /بلاغة/i, /لغتي/i, /قراءة/i],
-    codePrefixes: ['ar', 'arabic', 'rd'],
+    codePrefixes: ['ar', 'arabic', 'rd', 'adb', 'nhw'],
     color: 'text-amber-400'
   },
   {
@@ -69,7 +69,7 @@ export const CURRICULUM_TAXONOMY: TaxonomyCategory[] = [
     name: 'اللغة الإنجليزية',
     names: ['لغة انجليزية', 'انجليزي', 'انجليزية', 'انكليزي', 'english', 'eng'],
     patterns: [/انجليزي|إنجليزية|انكليزي/i, /english/i],
-    codePrefixes: ['eng'],
+    codePrefixes: ['eng', 'crescent'],
     color: 'text-rose-400'
   },
   {
@@ -80,7 +80,7 @@ export const CURRICULUM_TAXONOMY: TaxonomyCategory[] = [
       'سيرة', 'ايمان', 'تهذيب', 'تجويد', 'توحيد', 'islamic', 'quran', 'islm', 'qrn'
     ],
     patterns: [/قرآن|قران/i, /إسلام|اسلام/i, /فقه/i, /حديث/i, /سيرة/i, /إيمان|ايمان/i],
-    codePrefixes: ['islm', 'islamic', 'qrn'],
+    codePrefixes: ['islm', 'islamic', 'qrn', 'fkh', 'quran', 'iman', 'hadith'],
     color: 'text-emerald-400'
   },
   {
@@ -338,7 +338,7 @@ export function filterCoursesByStageAndSpecialization<T extends {
 
     // 2. Stage Grade Check
     if (stageTier !== 'all') {
-      const gStr = c.grade != null ? String(c.grade) : null;
+      const gStr = c.grade != null ? String(c.grade).replace(/\D/g, '') : null;
       if (!gStr || !stageGrades.includes(gStr)) {
         return false;
       }

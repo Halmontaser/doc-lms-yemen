@@ -83,13 +83,18 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
   const [activeSpecialization, setActiveSpecialization] = useState<SpecializationCode>(detectedSpecialization);
   const [activeStage, setActiveStage] = useState<StageTier>(detectedStage);
 
-  // Lock scopes for non-superadmin supervisors whenever user state updates
+  // Sync active scopes when authentication state finishes loading
   useEffect(() => {
-    if (!isSuperAdmin && isSupervisor) {
-      setActiveSpecialization(detectedSpecialization);
-      setActiveStage(detectedStage);
+    if (!authLoading) {
+      if (isSuperAdmin) {
+        setActiveSpecialization(prev => (prev === 'phy' ? 'all' : prev));
+        setActiveStage(prev => (prev === 'secondary' ? 'all' : prev));
+      } else if (isSupervisor) {
+        setActiveSpecialization(detectedSpecialization);
+        setActiveStage(detectedStage);
+      }
     }
-  }, [isSuperAdmin, isSupervisor, detectedSpecialization, detectedStage]);
+  }, [authLoading, isSuperAdmin, isSupervisor, detectedSpecialization, detectedStage]);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const resolveTab = (t: string | null): 'amendments' | 'explorer' | 'resources' | 'teachers' | 'schools' | 'supervisors' => {
@@ -346,9 +351,10 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
                 <span>تخصص الموجه:</span>
               </span>
 
-              {isSuperAdmin ? (
-                <div className="flex items-center gap-1 flex-wrap bg-slate-950/70 p-1 rounded-2xl border border-slate-800">
-                  {specializationOptions.map(opt => (
+              <div className="flex items-center gap-1 flex-wrap bg-slate-950/70 p-1 rounded-2xl border border-slate-800">
+                {specializationOptions.map(opt => {
+                  const isAssigned = opt.id === detectedSpecialization;
+                  return (
                     <button
                       key={opt.id}
                       onClick={() => setActiveSpecialization(opt.id)}
@@ -357,20 +363,16 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
                           ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-sm font-black'
                           : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:border-slate-500'
                       }`}
+                      title={isAssigned ? 'تخصصك المعتمد وزارياً' : opt.label}
                     >
                       {opt.label}
+                      {isAssigned && opt.id !== 'all' && (
+                        <span className="mr-1 text-[10px] text-amber-300">★</span>
+                      )}
                     </button>
-                  ))}
-                </div>
-              ) : (
-                <span
-                  className="px-3 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5"
-                  title="نطاق التخصص معتمد ومقفل رسمياً بقرار وزاري"
-                >
-                  <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                  <span>تخصص {activeSpecialization.toUpperCase()} (مقيد ومعتمد)</span>
-                </span>
-              )}
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>

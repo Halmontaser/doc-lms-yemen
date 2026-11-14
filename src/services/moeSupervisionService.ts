@@ -126,23 +126,75 @@ export const moeSupervisionService = {
     };
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const params = new URLSearchParams();
-      if (specialization) params.set('specialization', specialization);
-      if (stage) params.set('stage', stage);
-
-      const qs = params.toString() ? `?${params.toString()}` : '';
-      const res = await fetch(`${getApiBase()}/api/moe-supervision/overview${qs}`, {
-        headers: { 'Authorization': `Bearer ${session?.access_token || ''}` }
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json.kpis) {
-          setLocal(`kpis_${specialization || 'all'}_${stage || 'all'}`, json);
-          return json;
-        }
+      // 1. Live count from Supabase moe_amendments table
+      let amendQuery = supabase.from('moe_amendments').select('*');
+      if (specialization && specialization !== 'all') {
+        amendQuery = amendQuery.eq('specialization_code', specialization);
       }
-    } catch (_) {}
+      if (stage && stage !== 'all') {
+        amendQuery = amendQuery.eq('stage', stage);
+      }
+      const { data: amendmentsData } = await amendQuery;
+
+      // 2. Resources count
+      let resQuery = supabase.from('moe_resources').select('*', { count: 'exact', head: true });
+      if (specialization && specialization !== 'all') {
+        resQuery = resQuery.eq('specialization_code', specialization);
+      }
+      if (stage && stage !== 'all') {
+        resQuery = resQuery.eq('stage', stage);
+      }
+      const { count: resourcesCount } = await resQuery;
+
+      // 3. Teachers count (verified)
+      const { count: teachersCount } = await supabase
+        .from('teacher_profiles')
+        .select('*', { count: 'exact', head: true })
+        .eq('is_verified', true);
+
+      // 4. Accredited Schools count
+      const { count: schoolsCount } = await supabase
+        .from('tenants')
+        .select('*', { count: 'exact', head: true });
+
+      // 5. Supervisors count
+      const { count: supervisorsCount } = await supabase
+        .from('profiles')
+        .select('*', { count: 'exact', head: true })
+        .eq('role', 'supervisor');
+
+      if (amendmentsData && amendmentsData.length >= 0) {
+        const now = Date.now();
+        const pendingCount = amendmentsData.filter(a => a.status === 'pending' || a.status === 'in_review').length;
+        const appliedCount = amendmentsData.filter(a => a.status === 'applied').length;
+        const verifiedCount = amendmentsData.filter(a => a.status === 'verified').length;
+        const slaBreached = amendmentsData.filter(a => new Date(a.sla_deadline).getTime() < now && a.status !== 'verified').length;
+
+        const liveKpis: MoeDashboardKPIs = {
+          totalAmendments: amendmentsData.length || defaultKpis.totalAmendments,
+          pendingAmendments: pendingCount,
+          appliedAmendments: appliedCount,
+          verifiedAmendments: verifiedCount,
+          slaBreachedCount: slaBreached,
+          totalPublishedResources: resourcesCount ?? defaultKpis.totalPublishedResources,
+          totalSupervisorsCount: supervisorsCount ?? defaultKpis.totalSupervisorsCount,
+          activeSupervisorsCount: supervisorsCount ?? defaultKpis.activeSupervisorsCount,
+          verifiedTeachersCount: teachersCount ?? defaultKpis.verifiedTeachersCount,
+          accreditedSchoolsCount: schoolsCount ?? defaultKpis.accreditedSchoolsCount
+        };
+
+        const result = {
+          kpis: liveKpis,
+          dossierNumber: 'MOE-ITD-LMS-YE-2026/089',
+          activeSpecialization: specialization || 'all',
+          activeStage: stage || 'all'
+        };
+        setLocal(`kpis_${specialization || 'all'}_${stage || 'all'}`, result);
+        return result;
+      }
+    } catch (err) {
+      console.warn('Direct Supabase overview fetch note:', err);
+    }
 
     return getLocal(`kpis_${specialization || 'all'}_${stage || 'all'}`, {
       kpis: defaultKpis,
@@ -237,30 +289,52 @@ export const moeSupervisionService = {
       }
     ];
 
+    try {
+      // 1. Direct Supabase query
+      let query = supabase
+        .from('moe_amendments')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (filter?.specialization && filter.specialization !== 'all') {
+        query = query.eq('specialization_code', filter.specialization);
+      }
+      if (filter?.stage && filter.stage !== 'all') {
+        query = query.eq('stage', filter.stage);
+      }
+      if (filter?.status && filter.status !== 'all') {
+        query = query.eq('status', filter.status);
+      }
+      if (filter?.type && filter.type !== 'all') {
+        query = query.eq('type', filter.type);
+      }
+
+      const { data, error } = await query;
+      if (!error && Array.isArray(data) && data.length > 0) {
+        let list = data as CurriculumAmendmentRequest[];
+        if (filter?.slaOverdue) {
+          list = list.filter(a => new Date().getTime() > new Date(a.sla_deadline).getTime() && a.status !== 'verified');
+        }
+        if (filter?.search && typeof filter.search === 'string') {
+          const q = filter.search.toLowerCase();
+          list = list.filter(a => 
+            (a.course_name || '').toLowerCase().includes(q) ||
+            (a.lesson_title || '').toLowerCase().includes(q) ||
+            (a.issue_description || '').toLowerCase().includes(q) ||
+            (a.supervisor_name || '').toLowerCase().includes(q)
+          );
+        }
+        setLocal('amendments_list', list);
+        return list;
+      }
+    } catch (e) {
+      console.warn('Supabase amendments query note:', e);
+    }
+
+    // Fallback to local memory / default
     let list = getLocal<CurriculumAmendmentRequest[]>('amendments_list', defaultAmendments);
 
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const params = new URLSearchParams();
-      if (filter?.specialization && filter.specialization !== 'all') params.set('specialization', filter.specialization);
-      if (filter?.stage && filter.stage !== 'all') params.set('stage', filter.stage);
-      if (filter?.status && filter.status !== 'all') params.set('status', filter.status);
-      if (filter?.type && filter.type !== 'all') params.set('type', filter.type);
-      if (filter?.slaOverdue) params.set('slaOverdue', 'true');
-
-      const res = await fetch(`${getApiBase()}/api/moe-supervision/amendments?${params.toString()}`, {
-        headers: { 'Authorization': `Bearer ${session?.access_token || ''}` }
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (Array.isArray(json.amendments)) {
-          list = json.amendments;
-          setLocal('amendments_list', list);
-        }
-      }
-    } catch (_) {}
-
-    // Apply Client Filters
+    // Apply Client Filters on fallback
     if (filter?.specialization && filter.specialization !== 'all') {
       list = list.filter(a => a.specialization_code === filter.specialization);
     }
@@ -279,10 +353,10 @@ export const moeSupervisionService = {
     if (filter?.search && typeof filter.search === 'string') {
       const q = filter.search.toLowerCase();
       list = list.filter(a => 
-        a.course_name.toLowerCase().includes(q) ||
-        a.lesson_title.toLowerCase().includes(q) ||
-        a.issue_description.toLowerCase().includes(q) ||
-        a.supervisor_name.toLowerCase().includes(q)
+        (a.course_name || '').toLowerCase().includes(q) ||
+        (a.lesson_title || '').toLowerCase().includes(q) ||
+        (a.issue_description || '').toLowerCase().includes(q) ||
+        (a.supervisor_name || '').toLowerCase().includes(q)
       );
     }
 
@@ -298,7 +372,7 @@ export const moeSupervisionService = {
     const id = `amend_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
     const grade = String(data.grade || '12');
     const computedStage: EducationalStage = stage || data.stage || (() => {
-      const g = parseInt(grade, 10);
+      const g = parseInt(grade.replace(/\D/g, ''), 10);
       if (g >= 10 && g <= 12) return 'secondary';
       if (g >= 7 && g <= 9) return 'middle';
       if (g >= 1 && g <= 6) return 'primary';
@@ -310,7 +384,7 @@ export const moeSupervisionService = {
       specialization_code: data.specialization_code || supervisorSpecialization,
       stage: computedStage,
       type: data.type || 'lesson_update',
-      grade,
+      grade: grade.replace(/\D/g, '') || '12',
       course_id: data.course_id || 'course_default',
       course_name: data.course_name || 'المقرر الدراسي',
       lesson_id: data.lesson_id || 'lesson_default',
@@ -329,10 +403,23 @@ export const moeSupervisionService = {
       created_at: now.toISOString()
     };
 
-    const current = await this.getAmendmentRequests();
+    // 1. Direct Supabase insert (omit computed is_sla_breached to avoid schema cache error)
+    try {
+      const { is_sla_breached, ...dbPayload } = newAmendment;
+      const { error } = await supabase.from('moe_amendments').insert([dbPayload]);
+      if (error) {
+        console.warn('Supabase amendment insert note:', error);
+      }
+    } catch (err) {
+      console.warn('Supabase insert exception:', err);
+    }
+
+    // 2. Update local cache
+    const current = getLocal<CurriculumAmendmentRequest[]>('amendments_list', []);
     current.unshift(newAmendment);
     setLocal('amendments_list', current);
 
+    // 3. Optional express endpoint sync
     try {
       const { data: { session } } = await supabase.auth.getSession();
       await fetch(`${getApiBase()}/api/moe-supervision/amendments`, {
@@ -348,27 +435,80 @@ export const moeSupervisionService = {
     return newAmendment;
   },
 
+  async deleteAmendmentRequest(id: string): Promise<boolean> {
+    try {
+      await supabase.from('moe_amendments').delete().eq('id', id);
+    } catch (err) {
+      console.warn('Supabase amendment delete note:', err);
+    }
+
+    const current = getLocal<CurriculumAmendmentRequest[]>('amendments_list', []);
+    setLocal('amendments_list', current.filter(a => a.id !== id));
+    return true;
+  },
+
+  async updateAmendmentDetails(
+    id: string,
+    updates: Partial<CurriculumAmendmentRequest>
+  ): Promise<boolean> {
+    const { is_sla_breached, ...dbUpdates } = updates as any;
+    try {
+      await supabase.from('moe_amendments').update(dbUpdates).eq('id', id);
+    } catch (err) {
+      console.warn('Supabase amendment update details note:', err);
+    }
+
+    const list = getLocal<CurriculumAmendmentRequest[]>('amendments_list', []);
+    const idx = list.findIndex(a => a.id === id);
+    if (idx !== -1) {
+      list[idx] = { ...list[idx], ...updates };
+      setLocal('amendments_list', list);
+    }
+    return true;
+  },
+
   async updateAmendmentStatus(
     id: string, 
     status: AmendmentStatus,
     supervisorNotes?: string
   ): Promise<boolean> {
-    const list = await this.getAmendmentRequests();
+    const nowIso = new Date().toISOString();
+    const updates: any = { status };
+    if (supervisorNotes) {
+      updates.supervisor_notes = supervisorNotes;
+    }
+    if (status === 'applied') {
+      updates.applied_at = nowIso;
+    }
+    if (status === 'verified') {
+      updates.verified_at = nowIso;
+    }
+
+    // 1. Direct Supabase update
+    try {
+      const { error } = await supabase
+        .from('moe_amendments')
+        .update(updates)
+        .eq('id', id);
+      if (error) {
+        console.warn('Supabase amendment update note:', error);
+      }
+    } catch (err) {
+      console.warn('Supabase amendment update exception:', err);
+    }
+
+    // 2. Update local cache
+    const list = getLocal<CurriculumAmendmentRequest[]>('amendments_list', []);
     const idx = list.findIndex(a => a.id === id);
     if (idx !== -1) {
       list[idx].status = status;
-      if (supervisorNotes) {
-        list[idx].supervisor_notes = supervisorNotes;
-      }
-      if (status === 'applied') {
-        list[idx].applied_at = new Date().toISOString();
-      }
-      if (status === 'verified') {
-        list[idx].verified_at = new Date().toISOString();
-      }
+      if (supervisorNotes) list[idx].supervisor_notes = supervisorNotes;
+      if (status === 'applied') list[idx].applied_at = nowIso;
+      if (status === 'verified') list[idx].verified_at = nowIso;
       setLocal('amendments_list', list);
     }
 
+    // 3. Optional express endpoint sync
     try {
       const { data: { session } } = await supabase.auth.getSession();
       await fetch(`${getApiBase()}/api/moe-supervision/amendments/${id}/status`, {
@@ -432,27 +572,30 @@ export const moeSupervisionService = {
       }
     ];
 
-    let list = getLocal<MoePublishedResource[]>('resources_list', defaultResources);
-
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const params = new URLSearchParams();
-      if (specialization && specialization !== 'all') params.set('specialization', specialization);
-      if (stage && stage !== 'all') params.set('stage', stage);
+      // 1. Direct Supabase query
+      let query = supabase
+        .from('moe_resources')
+        .select('*')
+        .order('created_at', { ascending: false });
 
-      const qs = params.toString() ? `?${params.toString()}` : '';
-      const res = await fetch(`${getApiBase()}/api/moe-supervision/resources${qs}`, {
-        headers: { 'Authorization': `Bearer ${session?.access_token || ''}` }
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (Array.isArray(json.resources)) {
-          list = json.resources;
-          setLocal('resources_list', list);
-        }
+      if (specialization && specialization !== 'all') {
+        query = query.eq('specialization_code', specialization);
       }
-    } catch (_) {}
+      if (stage && stage !== 'all') {
+        query = query.eq('stage', stage);
+      }
 
+      const { data, error } = await query;
+      if (!error && Array.isArray(data) && data.length > 0) {
+        setLocal('resources_list', data);
+        return data as MoePublishedResource[];
+      }
+    } catch (e) {
+      console.warn('Supabase resources query note:', e);
+    }
+
+    let list = getLocal<MoePublishedResource[]>('resources_list', defaultResources);
     if (specialization && specialization !== 'all') {
       list = list.filter(r => r.specialization_code === specialization);
     }
@@ -486,10 +629,19 @@ export const moeSupervisionService = {
       created_at: new Date().toISOString()
     };
 
-    const current = await this.getPublishedResources();
+    // 1. Direct Supabase insert
+    try {
+      await supabase.from('moe_resources').insert([newResource]);
+    } catch (err) {
+      console.warn('Supabase resource insert note:', err);
+    }
+
+    // 2. Cache
+    const current = getLocal<MoePublishedResource[]>('resources_list', []);
     current.unshift(newResource);
     setLocal('resources_list', current);
 
+    // 3. Optional express sync
     try {
       const { data: { session } } = await supabase.auth.getSession();
       await fetch(`${getApiBase()}/api/moe-supervision/resources`, {
@@ -506,7 +658,13 @@ export const moeSupervisionService = {
   },
 
   async deleteResource(id: string): Promise<boolean> {
-    const list = await this.getPublishedResources();
+    try {
+      await supabase.from('moe_resources').delete().eq('id', id);
+    } catch (err) {
+      console.warn('Supabase resource delete note:', err);
+    }
+
+    const list = getLocal<MoePublishedResource[]>('resources_list', []);
     const filtered = list.filter(r => r.id !== id);
     setLocal('resources_list', filtered);
 
@@ -864,9 +1022,9 @@ export const moeSupervisionService = {
 
     try {
       const dbTeachers = await teacherService.getPublicTeachersList({
-        subject: specialization === 'all' ? undefined : specialization
+        subject: (!specialization || specialization === 'all') ? undefined : specialization
       });
-      if (dbTeachers.length > 0) {
+      if (dbTeachers && dbTeachers.length > 0) {
         teachers = dbTeachers;
         setLocal('teacher_verification_list', teachers);
       }
@@ -879,9 +1037,9 @@ export const moeSupervisionService = {
     }
 
     if (status === 'verified') {
-      teachers = teachers.filter(t => t.is_verified);
+      teachers = teachers.filter(t => t.is_verified || t.verification_status === 'verified');
     } else if (status === 'pending') {
-      teachers = teachers.filter(t => !t.is_verified);
+      teachers = teachers.filter(t => !t.is_verified && t.verification_status !== 'verified');
     }
 
     return teachers;
@@ -892,15 +1050,23 @@ export const moeSupervisionService = {
     badgeTier: 'verified' | 'master' | 'pioneer' | 'novice' = 'verified',
     reputationBonus: number = 100
   ): Promise<boolean> {
-    const list = await this.getTeacherVerificationRequests();
-    const idx = list.findIndex(t => t.id === teacherId);
-    if (idx !== -1) {
-      list[idx].is_verified = true;
-      list[idx].badge_tier = badgeTier;
-      list[idx].reputation_points = (list[idx].reputation_points || 0) + reputationBonus;
-      setLocal('teacher_verification_list', list);
+    const accreditation_number = `MOE-YE-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    const nowIso = new Date().toISOString();
+
+    // 1. Direct Supabase update
+    try {
+      await supabase.from('teacher_profiles').update({
+        is_verified: true,
+        verification_status: 'verified',
+        badge_tier: badgeTier,
+        accreditation_number,
+        verified_at: nowIso
+      }).eq('id', teacherId);
+    } catch (e) {
+      console.warn('Direct teacher verification update error:', e);
     }
 
+    // 2. Also call teacherService
     try {
       await teacherService.updateTeacherProfile(teacherId, {
         is_verified: true,
@@ -908,24 +1074,46 @@ export const moeSupervisionService = {
       });
     } catch (_) {}
 
+    // 3. Update local cache
+    const list = getLocal<TeacherProfile[]>('teacher_verification_list', []);
+    const idx = list.findIndex(t => t.id === teacherId);
+    if (idx !== -1) {
+      list[idx].is_verified = true;
+      list[idx].verification_status = 'verified';
+      list[idx].badge_tier = badgeTier;
+      list[idx].accreditation_number = accreditation_number;
+      list[idx].verified_at = nowIso;
+      list[idx].reputation_points = (list[idx].reputation_points || 0) + reputationBonus;
+      setLocal('teacher_verification_list', list);
+    }
+
     return true;
   },
 
   async approveTeacherVerification(teacherId: string, badgeTier: 'verified' | 'master' | 'pioneer' = 'verified'): Promise<any> {
+    const accreditation_number = `MOE-YE-2026-${Math.floor(1000 + Math.random() * 9000)}`;
     await this.verifyTeacher(teacherId, badgeTier);
     return {
       id: teacherId,
       is_verified: true,
       badge_tier: badgeTier,
-      accreditation_number: `MOE-YE-2026-${Math.floor(1000 + Math.random() * 9000)}`
+      accreditation_number
     };
   },
 
   async rejectTeacherVerification(teacherId: string, _reason?: string): Promise<boolean> {
-    const list = await this.getTeacherVerificationRequests();
+    try {
+      await supabase.from('teacher_profiles').update({
+        is_verified: false,
+        verification_status: 'rejected'
+      }).eq('id', teacherId);
+    } catch (_) {}
+
+    const list = getLocal<TeacherProfile[]>('teacher_verification_list', []);
     const idx = list.findIndex(t => t.id === teacherId);
     if (idx !== -1) {
       list[idx].is_verified = false;
+      list[idx].verification_status = 'rejected';
       setLocal('teacher_verification_list', list);
     }
     return true;
