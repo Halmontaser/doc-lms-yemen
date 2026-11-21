@@ -95,11 +95,11 @@
 - Modify: `walkthrough.md`
 - Git commit
 
-- [ ] **Step 1: Commit the updated script to git**
+- [x] **Step 1: Commit the updated script to git**
   ```bash
   git add scripts/update-store-listings.ts docs/superpowers/plans/2026-11-21-enhanced-store-listing-maximum-quality.md
   git commit -m "feat(store-listing): deploy enhanced maximum-quality arabic and english descriptions to google play"
   ```
 
-- [ ] **Step 2: Update walkthrough artifact**
+- [x] **Step 2: Update walkthrough artifact**
   Update `walkthrough.md` with the new listing status, character counts, and verification proof.
