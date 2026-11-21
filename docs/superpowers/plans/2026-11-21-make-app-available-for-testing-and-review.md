@@ -39,7 +39,7 @@
 - Consumes: `lms-yemen-expo/secrets/google-play-api-key.json`
 - Produces: JSON dump of live tracks (`internal`, `alpha`), release version codes, tester group status, and listing text.
 
-- [ ] **Step 1: Execute the live status script to verify Version Code 6 and track health**
+- [x] **Step 1: Execute the live status script to verify Version Code 6 and track health**
 
 ```bash
 npx tsx scripts/check-google-play-status.ts
@@ -47,7 +47,7 @@ npx tsx scripts/check-google-play-status.ts
 
 Expected: Both `internal` and `alpha` report `versionCodes: ["6"]`, `status: "completed"`. Listings for `ar` and `en-US` verified. Confirm `testers: {}` confirming no email list is attached.
 
-- [ ] **Step 2: Commit audit script updates**
+- [x] **Step 2: Commit audit script updates**
 
 ```bash
 git add scripts/check-google-play-status.ts
