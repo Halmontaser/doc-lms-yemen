@@ -60,6 +60,14 @@
     { "source": "/api/(.*)", "destination": "/api/index" },
     { "source": "/courses/(.*)", "destination": "https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev/$1" },
     { "source": "/course/(.*)", "destination": "https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev/$1" },
+    { "source": "/privacy-policy", "destination": "/privacy-policy.html" },
+    { "source": "/terms", "destination": "/terms.html" },
+    { "source": "/terms-of-service", "destination": "/terms-of-service.html" },
+    { "source": "/property", "destination": "/property.html" },
+    { "source": "/intellectual-property", "destination": "/intellectual-property.html" },
+    { "source": "/account-deletion", "destination": "/account-deletion.html" },
+    { "source": "/delete-account", "destination": "/account-deletion.html" },
+    { "source": "/data-deletion", "destination": "/account-deletion.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

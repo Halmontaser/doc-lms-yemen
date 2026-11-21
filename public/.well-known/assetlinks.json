@@ -1,8 +1,26 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "com.lmsyemen.app",
-        "sha256_cert_fingerprints": ["61:06:8A:C1:2B:83:F1:48:AB:13:9F:B7:D8:CA:03:E4:63:D0:71:67:1A:23:ED:56:DB:7B:BA:3C:0C:7A:65:E9"]
-      }
-    }]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.lmsyemen.expo",
+      "sha256_cert_fingerprints": [
+        "15:24:CE:0F:7B:A8:1E:E0:F9:6E:D8:1A:74:69:B3:AC:70:E4:FA:44:A2:2C:9E:C0:5E:21:40:99:99:90:54:19",
+        "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C",
+        "61:06:8A:C1:2B:83:F1:48:AB:13:9F:B7:D8:CA:03:E4:63:D0:71:67:1A:23:ED:56:DB:7B:BA:3C:0C:7A:65:E9"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.lmsyemen.app",
+      "sha256_cert_fingerprints": [
+        "15:24:CE:0F:7B:A8:1E:E0:F9:6E:D8:1A:74:69:B3:AC:70:E4:FA:44:A2:2C:9E:C0:5E:21:40:99:99:90:54:19",
+        "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C",
+        "61:06:8A:C1:2B:83:F1:48:AB:13:9F:B7:D8:CA:03:E4:63:D0:71:67:1A:23:ED:56:DB:7B:BA:3C:0C:7A:65:E9"
+      ]
+    }
+  }
+]
