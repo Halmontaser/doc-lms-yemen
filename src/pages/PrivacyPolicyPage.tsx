@@ -105,6 +105,16 @@ export const PrivacyPolicyPage: React.FC<{ defaultTab?: string }> = ({ defaultTa
           </Link>
 
           <div className="flex items-center gap-2">
+            <a
+              href="/privacy-policy.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-300 hover:text-white bg-cyan-500/10 hover:bg-cyan-500/20 px-3 py-1.5 rounded-xl border border-cyan-500/30 transition-colors"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>نسخة HTML (Web)</span>
+            </a>
+
             <Link
               to="/account-deletion"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-300 hover:text-white bg-rose-500/10 hover:bg-rose-500/20 px-3 py-1.5 rounded-xl border border-rose-500/30 transition-colors"

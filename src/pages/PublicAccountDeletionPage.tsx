@@ -18,8 +18,19 @@ export const PublicAccountDeletionPage: React.FC = () => {
           <p className="text-sm text-slate-400 max-w-lg mx-auto">
             منصة المدرسة الرقمية الذكية (LMS Yemen) - وزارة التربية والتعليم 🇾🇪
           </p>
-          <div className="inline-block px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 text-xs font-semibold">
-            متوافق مع سياسات أمان البيانات لمتجر Google Play
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="inline-block px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 text-xs font-semibold">
+              متوافق مع سياسات أمان البيانات لمتجر Google Play
+            </div>
+            <a
+              href="/account-deletion.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 text-xs font-semibold transition-colors"
+            >
+              <ExternalLink className="w-3 h-3" />
+              <span>نسخة HTML (Web)</span>
+            </a>
           </div>
         </div>
 
