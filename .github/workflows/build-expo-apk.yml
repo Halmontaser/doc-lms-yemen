@@ -39,7 +39,7 @@ jobs:
 
       - name: 🌐 Synchronize Embedded Web Assets
         run: |
-          npm ci
+          npm install
           npm run bundle:expo:local
 
       - name: 🔨 Build APK with Gradle
