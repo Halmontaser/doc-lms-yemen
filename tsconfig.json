@@ -15,15 +15,10 @@
     "moduleDetection": "force",
     "allowJs": true,
     "jsx": "react-jsx",
+    "baseUrl": ".",
     "paths": {
       "@/*": [
         "./*"
-      ],
-      "@courseviewer/*": [
-        "D:/projects/courseviewer/src/*"
-      ],
-      "@openmaic/viewer": [
-        "D:/projects/courseviewer/packages/@openmaic/viewer/dist/index.d.ts"
       ]
     },
     "allowImportingTsExtensions": true,
