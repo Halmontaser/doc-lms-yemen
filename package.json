@@ -37,6 +37,8 @@
     "pipeline:build": "tsx scripts/run-automated-pipeline.ts --build",
     "pipeline:submit": "tsx scripts/run-automated-pipeline.ts --submit",
     "play:publish:closed": "tsx scripts/publish-google-play-closed.ts",
+    "play:publish:headless": "tsx scripts/publish-google-play-headless.ts",
+    "play:headless": "tsx scripts/run-headless-expo-play.ts",
     "play:status": "tsx scripts/check-google-play-status.ts",
     "strix:check": "tsx scripts/strix-cloud-client.ts check",
     "strix:assets": "tsx scripts/strix-cloud-client.ts assets",
