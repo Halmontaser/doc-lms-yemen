@@ -37,6 +37,11 @@ jobs:
         working-directory: lms-yemen-expo
         run: npx expo prebuild --platform android --clean
 
+      - name: 🌐 Synchronize Embedded Web Assets
+        run: |
+          npm ci
+          npm run bundle:expo:local
+
       - name: 🔨 Build APK with Gradle
         working-directory: lms-yemen-expo/android
         run: |
