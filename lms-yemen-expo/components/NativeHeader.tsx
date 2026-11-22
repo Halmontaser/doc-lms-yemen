@@ -1,0 +1,180 @@
+import React from 'react';
+import { StyleSheet, View, Text, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
+import * as Haptics from 'expo-haptics';
+
+interface NativeHeaderProps {
+  isConnected: boolean | null;
+  isSyncing: boolean;
+  pendingSyncCount: number;
+  points: number;
+  onOpenOfflineSheet: () => void;
+  onSyncPress?: () => void;
+}
+
+export const NativeHeader: React.FC<NativeHeaderProps> = ({
+  isConnected,
+  isSyncing,
+  pendingSyncCount,
+  points,
+  onOpenOfflineSheet,
+  onSyncPress,
+}) => {
+  const handleOfflinePress = () => {
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } catch {}
+    onOpenOfflineSheet();
+  };
+
+  const handleSyncPress = () => {
+    try {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch {}
+    onSyncPress?.();
+  };
+
+  return (
+    <View style={styles.headerContainer}>
+      {/* Left: Storage Manager Button */}
+      <TouchableOpacity
+        style={styles.iconButton}
+        onPress={handleOfflinePress}
+        activeOpacity={0.7}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        accessibilityLabel="إدارة التخزين غير المتصل"
+      >
+        <Text style={styles.buttonIcon}>💾</Text>
+      </TouchableOpacity>
+
+      {/* Center: Live Connectivity & Sync Status Pill */}
+      <View style={styles.statusPill}>
+        <View
+          style={[
+            styles.statusDot,
+            { backgroundColor: isConnected ? '#10b981' : '#f59e0b' },
+          ]}
+        />
+        <Text style={styles.statusLabel}>
+          {isConnected ? 'متصل' : 'تصفح غير متصل'}
+        </Text>
+
+        {isSyncing ? (
+          <View style={styles.syncIndicator}>
+            <ActivityIndicator size="small" color="#38bdf8" />
+            <Text style={styles.syncText}>مزامنة...</Text>
+          </View>
+        ) : pendingSyncCount > 0 ? (
+          <TouchableOpacity
+            style={styles.pendingBadge}
+            onPress={handleSyncPress}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.pendingText}>🔄 {pendingSyncCount}</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
+      {/* Right: Gamification Points Chip */}
+      <View style={styles.pointsChip}>
+        <Text style={styles.pointsIcon}>⭐</Text>
+        <Text style={styles.pointsValue}>{points}</Text>
+        <Text style={styles.pointsLabel}>نقطة</Text>
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  headerContainer: {
+    height: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    backgroundColor: '#0a1628',
+    borderBottomWidth: 1,
+    borderBottomColor: '#1e293b',
+    zIndex: 20,
+  },
+  iconButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: '#0f172a',
+    borderWidth: 1,
+    borderColor: '#334155',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buttonIcon: {
+    fontSize: 18,
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0f172a',
+    paddingVertical: 5,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#1e293b',
+    gap: 7,
+  },
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  statusLabel: {
+    color: '#e2e8f0',
+    fontSize: 12,
+    fontWeight: '600',
+    fontFamily: Platform.OS === 'android' ? 'sans-serif-medium' : 'System',
+  },
+  syncIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginLeft: 6,
+    gap: 4,
+  },
+  syncText: {
+    color: '#38bdf8',
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  pendingBadge: {
+    backgroundColor: '#38bdf8',
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    marginLeft: 4,
+  },
+  pendingText: {
+    color: '#020617',
+    fontSize: 10,
+    fontWeight: 'bold',
+  },
+  pointsChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#172554',
+    paddingVertical: 4,
+    paddingHorizontal: 9,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#1d4ed8',
+    gap: 4,
+  },
+  pointsIcon: {
+    fontSize: 13,
+  },
+  pointsValue: {
+    color: '#facc15',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  pointsLabel: {
+    color: '#93c5fd',
+    fontSize: 10,
+  },
+});
