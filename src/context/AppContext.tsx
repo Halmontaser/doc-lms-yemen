@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthContext';
 import { DEFAULT_ACADEMIC_YEAR } from '../lib/academicYear';
+import { toApiUrl } from '../lib/apiConfig';
 
 // ─── Types ────────────────────────────────────────────────────────
 export interface AcademicYearOption {
@@ -172,7 +173,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const refreshAcademicYears = useCallback(async () => {
     try {
       if (typeof window === 'undefined') return;
-      const res = await fetch('/api/academic-years');
+      const res = await fetch(toApiUrl('/api/academic-years'));
       if (!res.ok) return;
       const json = await res.json();
       const years: AcademicYearOption[] = Array.isArray(json?.years) ? json.years : [];

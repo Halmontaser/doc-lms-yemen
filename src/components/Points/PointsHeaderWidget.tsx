@@ -7,6 +7,7 @@ import { useSubscription } from '../../hooks/useSubscription';
 import { PointsGiftModal } from './PointsGiftModal';
 import { RedeemPointVoucherModal } from './RedeemPointVoucherModal';
 import { ReferralInviteModal } from './ReferralInviteModal';
+import { getAppOrigin } from '../../lib/apiConfig';
 
 export const PointsHeaderWidget: React.FC = () => {
   const navigate = useNavigate();
@@ -65,7 +66,7 @@ export const PointsHeaderWidget: React.FC = () => {
   }, [isOpen]);
 
   const referralCode = entitlements?.referralCode || 'LMS-HERO';
-  const referralUrl = `${window.location.origin}/auth?ref=${encodeURIComponent(referralCode)}`;
+  const referralUrl = `${getAppOrigin()}/auth?ref=${encodeURIComponent(referralCode)}`;
 
   const handleCopyReferral = (e: React.MouseEvent) => {
     e.stopPropagation();

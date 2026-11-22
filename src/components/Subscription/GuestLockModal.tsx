@@ -2,6 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Lock, Sparkles, UserPlus, ArrowRight, BookOpen, CheckCircle2, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { getSafeCurrentPath } from '../../lib/utils';
 
 interface GuestLockModalProps {
   isOpen: boolean;
@@ -27,12 +28,12 @@ export const GuestLockModal: React.FC<GuestLockModalProps> = ({
   if (!isOpen) return null;
 
   const handleSignUp = () => {
-    const currentPath = window.location.pathname + window.location.search;
+    const currentPath = getSafeCurrentPath();
     navigate(`/auth?mode=signup&redirect=${encodeURIComponent(currentPath)}`);
   };
 
   const handleLogin = () => {
-    const currentPath = window.location.pathname + window.location.search;
+    const currentPath = getSafeCurrentPath();
     navigate(`/auth?mode=login&redirect=${encodeURIComponent(currentPath)}`);
   };
 

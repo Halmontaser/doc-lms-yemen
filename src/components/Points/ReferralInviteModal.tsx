@@ -21,6 +21,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
 import { WhatsAppIcon } from '../ui';
+import { getAppOrigin } from '../../lib/apiConfig';
 import confetti from 'canvas-confetti';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
@@ -53,7 +54,7 @@ export const ReferralInviteModal: React.FC<ReferralInviteModalProps> = ({
   const [loadingStats, setLoadingStats] = useState(false);
 
   const displayCode = referralCode || profile?.referral_code || `YEM-${user?.id?.slice(0, 5).toUpperCase() || 'HERO'}`;
-  const inviteUrl = `${window.location.origin}/auth?ref=${encodeURIComponent(displayCode)}`;
+  const inviteUrl = `${getAppOrigin()}/auth?ref=${encodeURIComponent(displayCode)}`;
 
   useEffect(() => {
     if (isOpen) {

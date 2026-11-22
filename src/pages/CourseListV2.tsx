@@ -95,10 +95,16 @@ export const CourseListV2: React.FC = () => {
 
   // Initialize with cached courses if available to prevent any initial flicker
   const [courses, setCourses] = useState<CourseData[]>(() => {
-    return (cachedTenantId === activeTenant?.id && cachedCourses) ? cachedCourses : [];
+    if (cachedTenantId === activeTenant?.id && cachedCourses && cachedCourses.length > 0) return cachedCourses;
+    const sync = getCsvCacheSync();
+    if (sync.length > 0) return sync;
+    return [];
   });
   const [loading, setLoading] = useState(() => {
-    return !(cachedTenantId === activeTenant?.id && cachedCourses);
+    if (cachedTenantId === activeTenant?.id && cachedCourses && cachedCourses.length > 0) return false;
+    const sync = getCsvCacheSync();
+    if (sync.length > 0) return false;
+    return true;
   });
   
   // Filtering state from global AppContext
@@ -213,7 +219,7 @@ export const CourseListV2: React.FC = () => {
     if (cachedCourses && cachedTenantId === activeTenant.id) {
       setCourses(cachedCourses);
       setLoading(false);
-    } else if (csvCourses.length === 0) {
+    } else if (csvCourses.length === 0 && courses.length === 0) {
       setLoading(true);
     }
 

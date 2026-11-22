@@ -463,4 +463,6 @@ export function generateCloudflareClassroomUrl(
   return `${base}/classroom?subject=${encodeURIComponent(subject)}&unit=${encodeURIComponent(unit)}&lesson=${encodeURIComponent(lesson)}${idQuery}${tokenQuery}`;
 }
 
+export { getAppOrigin, toApiUrl, toSafeAssetUrl, getSafeCurrentPath, PRODUCTION_ORIGIN } from './apiConfig';
+
 

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>إدارة ومراجعة محاكيات الدروس | Lesson Simulations Manager</title>
+  <!-- Tailwind CSS & Fonts -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: 'Cairo', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #090d16; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Header -->
+  <header class="bg-slate-900/90 border-b border-white/10 sticky top-0 z-50 backdrop-blur-xl px-4 lg:px-8 py-3.5">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-cyan-500 to-emerald-400 text-slate-950 flex items-center justify-center font-black shadow-lg shadow-cyan-500/20 text-xl">
+          🧪
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base lg:text-lg font-black text-white">إدارة ومراجعة محاكيات الدروس</h1>
+            <span class="text-[10px] font-bold bg-cyan-950 text-cyan-300 border border-cyan-500/30 px-2 py-0.5 rounded-full">PhET Labs</span>
+          </div>
+          <p class="text-xs text-slate-400">منظومة ربط الدروس العلمية بالمحاكيات التفاعلية (18 مقرر دراسي)</p>
+        </div>
+      </div>
+
+      <!-- Quick Stats -->
+      <div class="flex items-center gap-2 sm:gap-4 overflow-x-auto text-xs">
+        <div class="bg-slate-800/80 border border-white/10 px-3 py-1.5 rounded-xl text-center min-w-[90px]">
+          <div class="text-[10px] text-slate-400">المقررات</div>
+          <div id="statCourses" class="font-black text-cyan-400 text-sm">18</div>
+        </div>
+        <div class="bg-slate-800/80 border border-white/10 px-3 py-1.5 rounded-xl text-center min-w-[90px]">
+          <div class="text-[10px] text-slate-400">إجمالي الدروس</div>
+          <div id="statLessons" class="font-black text-emerald-400 text-sm">723</div>
+        </div>
+        <div class="bg-slate-800/80 border border-white/10 px-3 py-1.5 rounded-xl text-center min-w-[90px]">
+          <div class="text-[10px] text-slate-400">دروس بمحاكيات</div>
+          <div id="statActive" class="font-black text-amber-400 text-sm">...</div>
+        </div>
+        <div class="bg-slate-800/80 border border-white/10 px-3 py-1.5 rounded-xl text-center min-w-[90px]">
+          <div class="text-[10px] text-slate-400">روابط المحاكاة</div>
+          <div id="statLinks" class="font-black text-purple-400 text-sm">...</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Spotlight Quick Filters -->
+  <section class="bg-slate-900/50 border-b border-white/5 px-4 lg:px-8 py-2.5">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-3 overflow-x-auto text-xs">
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="text-slate-400 font-bold text-[11px]">أمثلة الفحص السريع:</span>
+        <button onclick="filterBySlug('bio10p1_u1_u1l7')" class="px-2.5 py-1 rounded-lg bg-green-500/10 hover:bg-green-500/20 text-green-300 border border-green-500/30 font-bold transition-colors">
+          🌱 الأحياء: الغشاء الخلوي
+        </button>
+        <button onclick="filterBySlug('phy11p1_u4_u4l8')" class="px-2.5 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold transition-colors">
+          ⚡ الفيزياء: الآلات الموسيقية
+        </button>
+        <button onclick="filterBySlug('math10p2_u6_u6l2')" class="px-2.5 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-bold transition-colors">
+          📐 الرياضيات: جذور معادلة الدرجة 2
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnShowMultiOnly" onclick="toggleMultiSimFilter()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/10 font-bold transition-colors">
+          ⚠️ محاكيات متعددة (>1)
+        </button>
+        <button onclick="loadData()" class="px-2.5 py-1 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-300 border border-cyan-500/30 font-bold transition-colors flex items-center gap-1">
+          🔄 تحديث البيانات
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto p-4 lg:p-6 flex-1 w-full grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[calc(100vh-140px)]">
+
+    <!-- Right Column: Filters & Lessons List (5 cols) -->
+    <div class="lg:col-span-5 flex flex-col gap-4 min-h-[500px]">
+      
+      <!-- Filter Inputs -->
+      <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-3.5 space-y-3">
+        <div class="relative">
+          <input
+            id="searchInput"
+            type="text"
+            oninput="handleSearch()"
+            placeholder="بحث بالدرس، الوحدة، المقرر، أو المحاكاة..."
+            class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
+          />
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto text-[11px] pb-1">
+          <button onclick="setSubjectFilter('all')" data-sub="all" class="sub-filter-btn px-2.5 py-1 rounded-lg font-black transition-all bg-cyan-600 text-white shadow-sm">الكل</button>
+          <button onclick="setSubjectFilter('phy')" data-sub="phy" class="sub-filter-btn px-2.5 py-1 rounded-lg font-bold transition-all bg-slate-800 text-slate-400 hover:text-white">الفيزياء</button>
+          <button onclick="setSubjectFilter('chm')" data-sub="chm" class="sub-filter-btn px-2.5 py-1 rounded-lg font-bold transition-all bg-slate-800 text-slate-400 hover:text-white">الكيمياء</button>
+          <button onclick="setSubjectFilter('bio')" data-sub="bio" class="sub-filter-btn px-2.5 py-1 rounded-lg font-bold transition-all bg-slate-800 text-slate-400 hover:text-white">الأحياء</button>
+          <button onclick="setSubjectFilter('math')" data-sub="math" class="sub-filter-btn px-2.5 py-1 rounded-lg font-bold transition-all bg-slate-800 text-slate-400 hover:text-white">الرياضيات</button>
+        </div>
+      </div>
+
+      <!-- Lessons Scroll List -->
+      <div id="lessonsList" class="flex-1 overflow-y-auto space-y-2.5 max-h-[750px] pr-1">
+        <!-- Rendered dynamically -->
+        <div class="text-center py-20 text-slate-500 text-xs animate-pulse">
+          جاري تحميل الدروس من قاعدة البيانات...
+        </div>
+      </div>
+    </div>
+
+    <!-- Left Column: Live Interactive Simulation Preview Player (7 cols) -->
+    <div class="lg:col-span-7 flex flex-col gap-4">
+      <div id="playerContainer" class="bg-slate-900/90 border border-white/10 rounded-3xl overflow-hidden shadow-2xl flex-1 flex flex-col min-h-[580px]">
+        
+        <!-- Player Topbar -->
+        <div class="h-14 bg-slate-950 px-4 border-b border-white/10 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 flex items-center justify-center font-bold text-sm">
+              🔬
+            </span>
+            <div class="min-w-0">
+              <h2 id="playerSimTitle" class="text-xs sm:text-sm font-black text-white truncate max-w-[200px] sm:max-w-xs">
+                اختر درساً ومحاكاة للمعاينة المباشرة
+              </h2>
+              <p id="playerSimKey" class="text-[10px] text-slate-400 truncate">PhET Interactive Simulation Player</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <a
+              id="playerExternalLink"
+              href="#"
+              target="_blank"
+              class="p-2 hover:bg-slate-800 rounded-xl transition-colors text-slate-400 hover:text-white border border-white/5 text-xs font-bold flex items-center gap-1"
+              title="فتح في نافذة مستقلة"
+            >
+              <span>فتح بنافذة كاملة</span> ↗
+            </a>
+            <button
+              onclick="reloadPlayerIframe()"
+              class="p-2 hover:bg-slate-800 rounded-xl transition-colors text-slate-400 hover:text-white border border-white/5 text-xs font-bold"
+              title="إعادة تحميل المحاكاة"
+            >
+              🔄
+            </button>
+          </div>
+        </div>
+
+        <!-- Player Body -->
+        <div class="flex-1 w-full relative bg-slate-950 flex flex-col items-center justify-center min-h-[480px]">
+          <iframe
+            id="playerIframe"
+            src=""
+            class="w-full h-full border-0 absolute inset-0 hidden"
+            allow="autoplay; encrypted-media; fullscreen"
+            allowfullscreen
+          ></iframe>
+          <div id="playerEmptyState" class="text-center p-8 space-y-3">
+            <div class="w-16 h-16 rounded-3xl bg-slate-900 border border-white/10 flex items-center justify-center text-3xl mx-auto text-slate-500">
+              🧪
+            </div>
+            <h3 class="text-sm font-bold text-slate-300">لم يتم اختيار محاكاة بعد</h3>
+            <p class="text-xs text-slate-500 max-w-sm">
+              انقر على أي محاكاة من قائمة الدروس على اليمين لتشغيلها ومعاينتها فورياً في هذا المشغل التفاعلي.
+            </p>
+          </div>
+        </div>
+
+        <!-- Player Details Footer -->
+        <div id="playerFooter" class="p-4 bg-slate-950/90 border-t border-white/10 space-y-2 text-xs hidden">
+          <div class="flex items-center justify-between">
+            <span id="playerLessonBadge" class="text-[11px] font-bold text-cyan-300 bg-cyan-950/80 border border-cyan-500/30 px-2.5 py-0.5 rounded-full">الدرس المرتبط</span>
+            <span id="playerSubjectBadge" class="text-[10px] font-bold text-slate-400"></span>
+          </div>
+          <p id="playerDescription" class="text-slate-300 text-xs leading-relaxed font-medium line-clamp-3"></p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Supabase Configuration
+    const SUPABASE_URL = "https://okpruwomwojoshrbdewg.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9rcHJ1d29td29qb3NocmJkZXdnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDAxNzE3NTcsImV4cCI6MjA1NTc0Nzc1N30.ZzJ2kG_m5l2iS6_F2v2W9W9k1-k1-k1";
+    // Using Supabase client with public anon key for read operations
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let allCourses = [];
+    let allLessons = [];
+    let lessonSimulations = [];
+    let simulationsCatalog = {};
+    let filteredLessons = [];
+    let currentSubjectFilter = 'all';
+    let showMultiOnly = false;
+    let selectedLessonId = null;
+
+    async function loadData() {
+      const listEl = document.getElementById('lessonsList');
+      listEl.innerHTML = '<div class="text-center py-20 text-slate-500 text-xs animate-pulse">جاري تحميل البيانات من Supabase...</div>';
+
+      try {
+        // Fetch simulations catalog
+        const { data: sims } = await client.from('simulations').select('*');
+        (sims || []).forEach(s => { simulationsCatalog[s.id] = s; });
+
+        // Fetch lesson_simulations
+        const { data: ls } = await client.from('lesson_simulations').select('*').order('order_index');
+        lessonSimulations = ls || [];
+
+        // Fetch all target courses & modules
+        const { data: courses } = await client.from('courses').select('id, slug, title, subject, grade').order('slug');
+        allCourses = courses || [];
+
+        // Fetch lessons
+        const { data: lessons } = await client.from('lessons').select('id, slug, title, module_id, metadata').order('slug');
+        allLessons = lessons || [];
+
+        // Build links map
+        const linksByLesson = {};
+        lessonSimulations.forEach(link => {
+          if (!linksByLesson[link.lesson_id]) linksByLesson[link.lesson_id] = [];
+          const sim = simulationsCatalog[link.simulation_id];
+          if (sim) {
+            linksByLesson[link.lesson_id].push({
+              linkId: link.simulation_id,
+              order_index: link.order_index,
+              ...sim
+            });
+          }
+        });
+
+        // Enrich lessons
+        allLessons.forEach(l => {
+          l.simulations = linksByLesson[l.id] || [];
+        });
+
+        // Update stats
+        const activeCount = allLessons.filter(l => l.simulations.length > 0).length;
+        document.getElementById('statActive').innerText = activeCount;
+        document.getElementById('statLinks').innerText = lessonSimulations.length;
+
+        applyFilters();
+      } catch (err) {
+        console.error(err);
+        listEl.innerHTML = `<div class="p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-400 text-xs">تعذر تحميل البيانات: ${err.message}</div>`;
+      }
+    }
+
+    function applyFilters() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+
+      filteredLessons = allLessons.filter(l => {
+        // Subject filter
+        if (currentSubjectFilter !== 'all') {
+          if (!l.slug.toLowerCase().startsWith(currentSubjectFilter)) return false;
+        }
+
+        // Multi-only filter
+        if (showMultiOnly && l.simulations.length <= 1) return false;
+
+        // Search query
+        if (q) {
+          const matchTitle = (l.title || '').toLowerCase().includes(q);
+          const matchSlug = (l.slug || '').toLowerCase().includes(q);
+          const matchSim = l.simulations.some(s => (s.title || '').toLowerCase().includes(q) || (s.sim_key || '').toLowerCase().includes(q));
+          if (!matchTitle && !matchSlug && !matchSim) return false;
+        }
+
+        return true;
+      });
+
+      renderLessons();
+    }
+
+    function renderLessons() {
+      const listEl = document.getElementById('lessonsList');
+      if (filteredLessons.length === 0) {
+        listEl.innerHTML = '<div class="text-center py-20 text-slate-500 text-xs">لا توجد دروس مطابقة لشروط البحث</div>';
+        return;
+      }
+
+      listEl.innerHTML = filteredLessons.slice(0, 100).map(l => {
+        const isSelected = selectedLessonId === l.id;
+        const hasSims = l.simulations.length > 0;
+        const isMulti = l.simulations.length > 1;
+
+        const simsHtml = l.simulations.map((s, idx) => `
+          <div class="flex items-center justify-between gap-1 bg-slate-950/70 border border-white/5 hover:border-cyan-500/40 rounded-lg px-2 py-1 text-[11px] group transition-all">
+            <button onclick="playSimulation('${s.id}', '${l.id}'); event.stopPropagation();" class="flex items-center gap-1.5 text-cyan-300 font-bold truncate hover:underline text-right">
+              <span class="text-[9px] bg-slate-800 px-1 rounded text-slate-400">[${s.order_index}]</span>
+              <span class="truncate">${s.title}</span>
+            </button>
+            <span class="text-[9px] text-slate-500">${s.sim_key.replace('phet:', '')}</span>
+          </div>
+        `).join('');
+
+        return `
+          <div onclick="selectLesson('${l.id}')" class="p-3 rounded-2xl border transition-all cursor-pointer ${
+            isSelected
+              ? 'bg-cyan-950/40 border-cyan-500/50 shadow-lg shadow-cyan-950/50'
+              : hasSims
+                ? 'bg-slate-900/70 border-white/10 hover:border-white/20'
+                : 'bg-slate-900/30 border-white/5 opacity-60'
+          }">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                  l.slug.startsWith('phy') ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30' :
+                  l.slug.startsWith('chm') ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' :
+                  l.slug.startsWith('bio') ? 'bg-green-500/20 text-green-300 border border-green-500/30' :
+                  'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
+                }">${l.slug.split('_')[0]}</span>
+                <span class="text-[10px] font-bold text-slate-400">${l.slug.split('_').slice(1).join('_')}</span>
+              </div>
+              <span class="text-[10px] font-black ${hasSims ? (isMulti ? 'text-amber-400' : 'text-emerald-400') : 'text-slate-600'}">
+                ${hasSims ? `${l.simulations.length} محاكاة` : 'بدون محاكاة'}
+              </span>
+            </div>
+
+            <h4 class="text-xs font-black text-white mb-2">${l.title}</h4>
+
+            ${hasSims ? `<div class="space-y-1">${simsHtml}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectLesson(lessonId) {
+      selectedLessonId = lessonId;
+      renderLessons();
+      const l = allLessons.find(x => x.id === lessonId);
+      if (l && l.simulations.length > 0) {
+        playSimulation(l.simulations[0].id, l.id);
+      }
+    }
+
+    function playSimulation(simId, lessonId) {
+      const sim = simulationsCatalog[simId];
+      if (!sim) return;
+
+      const l = allLessons.find(x => x.id === lessonId);
+
+      document.getElementById('playerSimTitle').innerText = sim.title || 'محاكاة تفاعلية';
+      document.getElementById('playerSimKey').innerText = sim.sim_key;
+      document.getElementById('playerExternalLink').href = sim.url;
+
+      const iframe = document.getElementById('playerIframe');
+      iframe.src = sim.url;
+      iframe.classList.remove('hidden');
+
+      document.getElementById('playerEmptyState').classList.add('hidden');
+
+      const footer = document.getElementById('playerFooter');
+      footer.classList.remove('hidden');
+
+      if (l) {
+        document.getElementById('playerLessonBadge').innerText = `مرتبطة بدرس: ${l.title} (${l.slug})`;
+      }
+      document.getElementById('playerSubjectBadge').innerText = sim.subject || '';
+      document.getElementById('playerDescription').innerText = sim.description || '';
+    }
+
+    function reloadPlayerIframe() {
+      const iframe = document.getElementById('playerIframe');
+      if (iframe.src) iframe.src = iframe.src;
+    }
+
+    function handleSearch() {
+      applyFilters();
+    }
+
+    function setSubjectFilter(sub) {
+      currentSubjectFilter = sub;
+      document.querySelectorAll('.sub-filter-btn').forEach(btn => {
+        if (btn.getAttribute('data-sub') === sub) {
+          btn.className = 'sub-filter-btn px-2.5 py-1 rounded-lg font-black transition-all bg-cyan-600 text-white shadow-sm';
+        } else {
+          btn.className = 'sub-filter-btn px-2.5 py-1 rounded-lg font-bold transition-all bg-slate-800 text-slate-400 hover:text-white';
+        }
+      });
+      applyFilters();
+    }
+
+    function toggleMultiSimFilter() {
+      showMultiOnly = !showMultiOnly;
+      const btn = document.getElementById('btnShowMultiOnly');
+      if (showMultiOnly) {
+        btn.className = 'px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 font-black transition-colors';
+      } else {
+        btn.className = 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/10 font-bold transition-colors';
+      }
+      applyFilters();
+    }
+
+    function filterBySlug(slug) {
+      document.getElementById('searchInput').value = slug;
+      setSubjectFilter('all');
+      applyFilters();
+      const l = allLessons.find(x => x.slug === slug);
+      if (l) {
+        selectLesson(l.id);
+      }
+    }
+
+    // Initialize
+    loadData();
+  </script>
+</body>
+</html>

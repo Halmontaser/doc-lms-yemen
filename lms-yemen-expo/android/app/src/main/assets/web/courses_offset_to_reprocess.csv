@@ -1,0 +1,26 @@
+Filename,Subject_Code,Grade,Part,Title,Start_Page_Offset,Status_Notes
+adb10p1_final.json,adb10p1,10,1,اللغة العربية: الأدب والنصوص والبلاغة + النحو,11,Physical book offset starts at page 11 (Lesson 1)
+adb11p1_final.json,adb11p1,11,1,اللغة العربية: الأدب والنصوص والبلاغة + النحو,9,Physical book offset starts at page 9 (Lesson 1)
+adb12p1_final.json,adb12p1,12,1,اللغة العربية: الأدب والنصوص والنقد + النحو,8,Physical book offset starts at page 8 (Lesson 1)
+fkh10p1_final.json,fkh10p1,10,1,الدراسات الإسلامية: الفقه + الحديث والتهذيب,8,Physical book offset starts at page 8
+fkh11p1_final.json,fkh11p1,11,1,الدراسات الإسلامية: الإيمان + الفقه,10,Physical book offset starts at page 10
+fkh12p1_final.json,fkh12p1,12,1,الدراسات الإسلامية: الفقه + الحديث,8,Physical book offset starts at page 8
+geo7p1_final.json,geo7p1,7,1,الدراسات الاجتماعية: مبادئ الجغرافيا الطبيعية,7,Physical book offset starts at page 7
+geo8p1_final.json,geo8p1,8,1,الدراسات الاجتماعية: جغرافية القارات,9,Physical book offset starts at page 9
+geo9p1_final.json,geo9p1,9,1,الدراسات الاجتماعية: جغرافية اليمن والوطن العربي,45,Physical book offset starts at page 45
+bio10p1_final.json,bio10p1,10,1,علم الأحياء وعلم الأرض,8,Physical book offset starts at page 8
+bio11p1_final.json,bio11p1,11,1,علم الأحياء وعلم الأرض,9,Physical book offset starts at page 9
+bio12p1_final.json,bio12p1,12,1,علم الأحياء وعلم الأرض,10,Physical book offset starts at page 10
+chm10p1_final.json,chm10p1,10,1,الكيمياء,8,Physical book offset starts at page 8
+chm11p1_final.json,chm11p1,11,1,الكيمياء,8,Physical book offset starts at page 8
+chm12p1_final.json,chm12p1,12,1,الكيمياء,11,Physical book offset starts at page 11
+phy10p1_final.json,phy10p1,10,1,الفيزياء,8,Physical book offset starts at page 8
+phy11p1_final.json,phy11p1,11,1,الفيزياء,9,Physical book offset starts at page 9
+phy12p1_final.json,phy12p1,12,1,الفيزياء,38,Physical book offset starts at page 38
+math10p1_final.json,math10p1,10,1,الرياضيات,6,Physical book offset starts at page 6
+math11p1_final.json,math11p1,11,1,الرياضيات,6,Physical book offset starts at page 6
+math12p1_final.json,math12p1,12,1,الرياضيات,6,Physical book offset starts at page 6
+qrn11p1_final.json,qrn11p1,11,1,القرآن الكريم وعلومه,34,Physical book offset starts at page 34
+qrn12p1_final.json,qrn12p1,12,1,القرآن الكريم وعلومه,11,Physical book offset starts at page 11
+rd10p1_final.json,rd10p1,10,1,القراءة والنصوص,7,Physical book offset starts at page 7
+rd10p2_final.json,rd10p2,10,2,القراءة والنصوص,26,Physical book offset starts at page 26

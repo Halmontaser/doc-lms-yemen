@@ -26,7 +26,7 @@ import { nativeOfflineStorage } from './services/nativeOfflineStorage';
 
 const APP_URL = 'https://lms-yemen.com';
 const LOCAL_ASSET_URI = 'file:///android_asset/web/index.html';
-const CURRENT_APP_VERSION = '1.0.2';
+const CURRENT_APP_VERSION = '1.0.3';
 
 interface UpdateNotice {
   min_version: string;
@@ -41,6 +41,7 @@ function MainApp() {
   const webViewRef = useRef<WebView>(null);
   const [canGoBack, setCanGoBack] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasInitialLoaded, setHasInitialLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [isConnected, setIsConnected] = useState<boolean | null>(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -288,7 +289,10 @@ function MainApp() {
         return true;
       }
       // Intercept rogue relative navigation (e.g. file:///courses-v2 or file:///auth)
-      const targetRoute = url.replace(/^file:\/\/\/?/, '/');
+      let targetRoute = url.replace(/^file:\/\/\/?/, '/');
+      if (targetRoute === '/courses' || targetRoute === '/courses/' || (targetRoute.startsWith('/courses/') && !targetRoute.startsWith('/courses-v2'))) {
+        targetRoute = '/courses-v2';
+      }
       try {
         const script = `
           (function() {
@@ -396,8 +400,9 @@ function MainApp() {
           onShouldStartLoadWithRequest={handleShouldStartLoadWithRequest}
           onLoadProgress={({ nativeEvent }) => {
             setLoadProgress(nativeEvent.progress);
-            if (nativeEvent.progress >= 0.9) {
+            if (nativeEvent.progress >= 0.85) {
               setIsLoading(false);
+              setHasInitialLoaded(true);
             }
           }}
           onLoadStart={() => {
@@ -407,14 +412,27 @@ function MainApp() {
           onLoadEnd={() => {
             setIsLoading(false);
             setLoadProgress(1);
+            setHasInitialLoaded(true);
           }}
-          onError={() => {
+          onError={syntheticEvent => {
+            const { nativeEvent } = syntheticEvent;
+            const failingUrl = (nativeEvent?.url || '').toLowerCase();
+            const isMainIndexFailure = failingUrl.endsWith('index.html') || failingUrl === LOCAL_ASSET_URI.toLowerCase() || failingUrl === APP_URL.toLowerCase();
+
+            // Ignore aborted requests (code -3 net::ERR_ABORTED) and non-main frame resources
+            if (nativeEvent?.code === -3 || !isMainIndexFailure) {
+              console.warn('[WebView Non-Fatal Error Ignored]', nativeEvent?.description, nativeEvent?.code, nativeEvent?.url);
+              return;
+            }
+
             setIsLoading(false);
             setHasError(true);
           }}
           onHttpError={syntheticEvent => {
-            const { statusCode } = syntheticEvent.nativeEvent;
-            if (statusCode >= 500) {
+            const { statusCode, url } = syntheticEvent.nativeEvent;
+            const failingUrl = (url || '').toLowerCase();
+            const isMainIndexFailure = failingUrl.endsWith('index.html') || failingUrl === LOCAL_ASSET_URI.toLowerCase() || failingUrl === APP_URL.toLowerCase();
+            if (statusCode >= 500 && isMainIndexFailure) {
               setHasError(true);
             }
           }}
@@ -441,8 +459,8 @@ function MainApp() {
           onMessage={handleWebMessage}
         />
 
-        {/* Loading Spinner */}
-        {isLoading && loadProgress < 0.25 && (
+        {/* Loading Spinner - Cold launch only, never flickers during runtime */}
+        {!hasInitialLoaded && isLoading && loadProgress < 0.25 && (
           <View style={styles.loadingOverlay}>
             <ActivityIndicator size="large" color="#38bdf8" />
             <Text style={styles.loadingText}>جاري تشغيل المدرسة الرقمية الذكية...</Text>

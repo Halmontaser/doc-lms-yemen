@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { getSafeCurrentPath } from '../../lib/utils';
 import { 
   Zap, 
   Trophy, 
@@ -101,7 +102,7 @@ export const GuestLockedFeatureTeaser: React.FC<GuestLockedFeatureTeaserProps> =
   const FeatureIcon = config.icon;
 
   const handleRegister = () => {
-    const currentPath = window.location.pathname + window.location.search;
+    const currentPath = getSafeCurrentPath();
     navigate(`/auth?mode=signup&redirect=${encodeURIComponent(currentPath)}`);
   };
 

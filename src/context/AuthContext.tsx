@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase, Profile, Membership, Tenant } from '../lib/supabase';
+import { toApiUrl } from '../lib/apiConfig';
 
 interface AuthContextType {
   user: User | null;
@@ -216,7 +217,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
 
-      const response = await fetch(`/api/my-enrollments?tenantId=${tenantId}`, {
+      const response = await fetch(toApiUrl(`/api/my-enrollments?tenantId=${tenantId}`), {
         headers: {
           'Authorization': `Bearer ${session.access_token}`
         }

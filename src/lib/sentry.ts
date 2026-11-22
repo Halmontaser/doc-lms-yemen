@@ -24,7 +24,8 @@ export function initSentry() {
   Sentry.init({
     dsn: SENTRY_DSN,
     // First-party tunnel ensures telemetry arrives even behind strict school/ISP filters
-    tunnel: '/api/sentry-tunnel',
+    // On mobile local asset file:// protocol, disable relative tunnel to avoid ERR_FILE_NOT_FOUND
+    tunnel: (typeof window !== 'undefined' && window.location.protocol === 'file:') ? undefined : '/api/sentry-tunnel',
     integrations: [
       Sentry.browserTracingIntegration(),
       Sentry.replayIntegration({

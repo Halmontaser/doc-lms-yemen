@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MonitorPlay, Users, Loader2, Minimize2, Maximize2, Radio } from 'lucide-react';
 import { generateCloudflareClassroomUrl, CLOUDFLARE_PAGES_BASE } from '../../lib/utils';
+import { toSafeAssetUrl } from '../../lib/apiConfig';
 import { supabase } from '../../lib/supabase';
 import { EmptyState } from './EmptyState';
 import { useContentToken } from '../../hooks/useContentToken';
@@ -39,7 +40,7 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
       }
       if (data?.lesson_name && (!data?.classrooms || data.classrooms.length === 0)) {
         setLoading(true);
-        fetch('/classrooms.json')
+        fetch(toSafeAssetUrl('/classrooms.json'))
           .then(r => r.json())
           .then(l => {
             const m = l.find((c: any) => c.name && data.lesson_name && (c.name.includes(data.lesson_name) || data.lesson_name.includes(c.name)));

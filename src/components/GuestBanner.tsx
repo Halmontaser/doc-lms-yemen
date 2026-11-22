@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Sparkles, UserPlus, X, Lock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { getSafeCurrentPath } from '../lib/utils';
 
 interface GuestBannerProps {
   className?: string;
@@ -15,7 +16,7 @@ export const GuestBanner: React.FC<GuestBannerProps> = ({ className = '' }) => {
   if (!isGuest || dismissed) return null;
 
   const handleSignUp = () => {
-    const currentPath = window.location.pathname + window.location.search;
+    const currentPath = getSafeCurrentPath();
     navigate(`/auth?mode=signup&redirect=${encodeURIComponent(currentPath)}`);
   };
 

@@ -6,6 +6,7 @@
 
 import type { CourseData, CourseFeatures } from '../components/CourseCard';
 import { supabase } from '../lib/supabase';
+import { toSafeAssetUrl } from '../lib/apiConfig';
 
 function parseBool(v: string): boolean {
   const s = (v || '').trim().toLowerCase();
@@ -105,7 +106,7 @@ export async function loadCsvCache(): Promise<CourseData[]> {
 
   _loadPromise = (async () => {
     try {
-      const res = await fetch('/courses_data.csv');
+      const res = await fetch(toSafeAssetUrl('/courses_data.csv'));
       if (res.ok) {
         const text = await res.text();
         if (!text.trim().startsWith('<!DOCTYPE') && !text.trim().startsWith('<html')) {

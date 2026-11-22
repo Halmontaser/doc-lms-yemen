@@ -56,6 +56,17 @@ export function isExcludedAdminRoute(pathname: string): boolean {
 }
 
 /**
+ * Checks whether a route pathname corresponds to a route that must be excluded on mobile.
+ * In particular, the legacy `/courses` route is excluded on mobile in favor of `/courses-v2`.
+ * Crucially, `/courses-v2` is NEVER excluded and remains the primary student courses portal.
+ */
+export function isExcludedMobileRoute(pathname: string): boolean {
+  const normalized = pathname.toLowerCase();
+  return normalized === '/courses' || normalized === '/courses/' || (normalized.startsWith('/courses/') && !normalized.startsWith('/courses-v2'));
+}
+
+
+/**
  * Safely resolves the active role for mobile edition.
  * If user has super_admin, supervisor, or school_admin credentials,
  * they are gracefully defaulted to 'teacher' (if teacher profile exists) or 'student'

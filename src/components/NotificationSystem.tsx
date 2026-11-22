@@ -22,7 +22,7 @@ import {
   Video
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { cn } from '../lib/utils';
+import { cn, getAppOrigin } from '../lib/utils';
 
 const DEFAULT_DEMO_NOTIFICATIONS: Notification[] = [
   {
@@ -309,7 +309,7 @@ export const NotificationSystem: React.FC = () => {
       `📌 *${notification.title}*\n` +
       `📝 ${notification.message}\n` +
       `⏰ التاريخ: ${dateStr}\n` +
-      (notification.link ? `\n🔗 *رابط المتابعة:* ${window.location.origin}${notification.link.startsWith('/') ? '' : '/'}${notification.link}\n` : '\n') +
+      (notification.link ? `\n🔗 *رابط المتابعة:* ${getAppOrigin()}${notification.link.startsWith('/') ? '' : '/'}${notification.link}\n` : '\n') +
       `✨ منصة المنهج الذكي - نحو بيئة تعليمية متكاملة`;
 
     const encoded = encodeURIComponent(message);

@@ -83,7 +83,7 @@ const StudyParty = lazy(() => import('../components/StudyParty').then(m => ({ de
 const LearningContentDemo = lazy(() => import('../components/LearningContentDemo').then(m => ({ default: m.LearningContentDemo })));
 const Settings = lazy(() => import('../components/Settings').then(m => ({ default: m.Settings })));
 const TeacherDashboard = lazy(() => import('../components/TeacherDashboard').then(m => ({ default: m.TeacherDashboard })));
-import { isMobileBuild, isMobileClientEdition, isExcludedAdminRoute, sanitizeRoleForEdition } from '../lib/appEdition';
+import { isMobileBuild, isMobileClientEdition, isExcludedAdminRoute, isExcludedMobileRoute, sanitizeRoleForEdition } from '../lib/appEdition';
 
 // Conditionally exclude administrative and supervision dashboards from the mobile edition build
 const SchoolAdminDashboard = isMobileBuild
@@ -173,6 +173,11 @@ export const Dashboard: React.FC = () => {
   useEffect(() => {
     if (isMobile && isExcludedAdminRoute(location.pathname)) {
       navigate(activeRole === 'teacher' ? '/teacher-dashboard' : activeRole === 'parent' ? '/dashboard' : '/courses-v2', { replace: true });
+      return;
+    }
+
+    if (isMobile && isExcludedMobileRoute(location.pathname)) {
+      navigate('/courses-v2', { replace: true });
       return;
     }
 
@@ -1441,14 +1446,14 @@ export const Dashboard: React.FC = () => {
               <Route path="/school-admin/*" element={isMobile ? <Navigate to="/" replace /> : <SchoolAdminDashboard />} />
               <Route path="/schools" element={isMobile ? <Navigate to="/" replace /> : <SchoolManagement />} />
               <Route path="/school-settings" element={isMobile ? <Navigate to="/" replace /> : <SchoolSettings />} />
-              <Route path="/courses/*" element={<CourseList />} />
+              <Route path="/courses/*" element={isMobile ? <Navigate to="/courses-v2" replace /> : <CourseList />} />
               <Route path="/courses-v2/*" element={<CourseListV2 />} />
               <Route path="/teachers" element={<TeachersList />} />
               <Route path="/my-bookings" element={isGuest ? <GuestLockedFeatureTeaser feature="bookings" /> : <MyBookingsView />} />
               <Route path="/parent-bookings" element={<MyBookingsView isParentView={true} />} />
               <Route path="/bookings" element={<MyBookingsView isParentView={activeRole === 'parent'} />} />
               <Route path="/deeptutor/*" element={isGuest ? <GuestLockedFeatureTeaser feature="deeptutor" /> : <DeepTutorPage />} />
-              <Route path="/my-courses/*" element={<CourseList onlyEnrolled />} />
+              <Route path="/my-courses/*" element={isMobile ? <Navigate to="/courses-v2?enrolled=true" replace /> : <CourseList onlyEnrolled />} />
               <Route path="/simulators" element={<SimulatorLab />} />
               <Route path="/members" element={<MemberList />} />
               <Route path="/user-management" element={<UserManagement />} />

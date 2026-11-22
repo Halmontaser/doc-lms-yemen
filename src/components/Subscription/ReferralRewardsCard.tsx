@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Gift, Copy, Check, Send, Users, Sparkles, Share2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { WhatsAppIcon } from '../ui';
+import { getAppOrigin } from '../../lib/apiConfig';
 
 interface ReferralRewardsCardProps {
   referralCode?: string;
@@ -11,7 +12,7 @@ export const ReferralRewardsCard: React.FC<ReferralRewardsCardProps> = ({ referr
   const [copied, setCopied] = useState(false);
 
   const code = referralCode || 'YEMEN2026';
-  const appOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://lms-yemen.com';
+  const appOrigin = getAppOrigin();
   const inviteUrl = `${appOrigin}/auth?ref=${code}`;
 
   const handleCopyLink = () => {
