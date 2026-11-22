@@ -26,6 +26,7 @@ interface AuthContextType {
 export const DEFAULT_ADMINS: string[] = [];
 export const GUEST_USER_ID = 'guest-student-session';
 export const GUEST_SESSION_KEY = 'lms_guest_session';
+export const GENERAL_TENANT_ID = 'bf9c76f6-0d37-41ba-8a55-731270ad1af7';
 
 export const CACHED_PROFILE_KEY = 'lms_cached_profile';
 export const CACHED_MEMBERSHIPS_KEY = 'lms_cached_memberships';
@@ -121,34 +122,59 @@ function createSyntheticGuestProfile(grade: string = '10'): Profile {
   } as Profile;
 }
 
+export function createSyntheticGuestTenant(): Tenant {
+  return {
+    id: GENERAL_TENANT_ID,
+    name: 'المنهج العام',
+    slug: 'general',
+    owner_id: 'guest-admin',
+    created_at: '2024-01-01T00:00:00.000Z'
+  };
+}
+
+export function createSyntheticGuestMembership(tenant: Tenant = createSyntheticGuestTenant()): Membership {
+  return {
+    id: 'guest-membership',
+    user_id: GUEST_USER_ID,
+    tenant_id: tenant.id,
+    role: 'student',
+    tenants: tenant
+  };
+}
+
+function getStoredGuestSession(): { isGuest: boolean; grade: string } {
+  try {
+    if (typeof window === 'undefined') return { isGuest: false, grade: '10' };
+    const raw = localStorage.getItem(GUEST_SESSION_KEY);
+    if (!raw) return { isGuest: false, grade: '10' };
+    const parsed = JSON.parse(raw);
+    return { isGuest: true, grade: parsed.grade || '10' };
+  } catch {
+    return { isGuest: false, grade: '10' };
+  }
+}
+
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const initialGuest = getStoredGuestSession();
+  const [isGuest, setIsGuest] = useState<boolean>(initialGuest.isGuest);
+  const [user, setUser] = useState<User | null>(() => 
+    initialGuest.isGuest ? createSyntheticGuestUser(initialGuest.grade) : null
+  );
   const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [memberships, setMemberships] = useState<Membership[]>([]);
-  const [activeTenant, setActiveTenant] = useState<Tenant | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(() => 
+    initialGuest.isGuest ? createSyntheticGuestProfile(initialGuest.grade) : null
+  );
+  const [activeTenant, setActiveTenant] = useState<Tenant | null>(() => 
+    initialGuest.isGuest ? createSyntheticGuestTenant() : null
+  );
+  const [memberships, setMemberships] = useState<Membership[]>(() => 
+    initialGuest.isGuest ? [createSyntheticGuestMembership()] : []
+  );
   const [enrollments, setEnrollments] = useState<Record<string, boolean>>({});
   const [progress, setProgress] = useState<Record<string, boolean>>({});
-  const [loading, setLoading] = useState(true);
-  const [isGuest, setIsGuest] = useState<boolean>(() => {
-    try {
-      if (typeof window === 'undefined') return false;
-      // If there is an active Supabase session stored in localStorage, user is NOT a guest
-      const hasSupabaseSession = Object.keys(localStorage).some(k => 
-        (k.startsWith('sb-') || k.includes('supabase.auth')) && 
-        localStorage.getItem(k)?.includes('access_token')
-      );
-      if (hasSupabaseSession) {
-        localStorage.removeItem(GUEST_SESSION_KEY);
-        return false;
-      }
-      return !!localStorage.getItem(GUEST_SESSION_KEY);
-    } catch {
-      return false;
-    }
-  });
+  const [loading, setLoading] = useState<boolean>(!initialGuest.isGuest);
   const fetchingRef = useRef(false);
 
   const refreshData = async () => {
@@ -287,20 +313,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsGuest(true);
     const guestUser = createSyntheticGuestUser(grade);
     const guestProfile = createSyntheticGuestProfile(grade);
-    const guestTenant: Tenant = {
-      id: 'general-tenant-id',
-      name: 'المنهج العام',
-      slug: 'general',
-      owner_id: 'guest-admin',
-      created_at: new Date().toISOString()
-    };
-    const guestMembership: Membership = {
-      id: 'guest-membership',
-      user_id: GUEST_USER_ID,
-      tenant_id: 'general-tenant-id',
-      role: 'student',
-      tenants: guestTenant
-    };
+    const guestTenant = createSyntheticGuestTenant();
+    const guestMembership = createSyntheticGuestMembership(guestTenant);
     setUser(guestUser);
     setProfile(guestProfile);
     setMemberships([guestMembership]);

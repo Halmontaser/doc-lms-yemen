@@ -183,8 +183,14 @@ export const CourseListV2: React.FC = () => {
     if (showEnrolledOnly) params.enrolled = 'true';
     if (yearParamValue) params.year = yearParamValue;
 
-    setSearchParams(params, { replace: true });
-  }, [selectedGrade, selectedTerm, selectedStage, selectedSubject, search, showEnrolledOnly, yearParamValue]);
+    const currentParams = Object.fromEntries(searchParams.entries());
+    const isDifferent = Object.keys(params).length !== Object.keys(currentParams).length ||
+      Object.keys(params).some(k => params[k] !== currentParams[k]);
+
+    if (isDifferent) {
+      setSearchParams(params, { replace: true });
+    }
+  }, [selectedGrade, selectedTerm, selectedStage, selectedSubject, search, showEnrolledOnly, yearParamValue, searchParams]);
 
   useEffect(() => {
     if (!activeTenant) return;

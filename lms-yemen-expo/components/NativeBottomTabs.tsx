@@ -21,7 +21,7 @@ interface NativeBottomTabsProps {
 const ROLE_TABS: Record<UserRole, TabConfig[]> = {
   student: [
     { key: 'home', label: 'الرئيسية', icon: '🏠', route: '/' },
-    { key: 'courses', label: 'مناهجي', icon: '📚', route: '/courses' },
+    { key: 'courses', label: 'مناهجي', icon: '📚', route: '/courses-v2' },
     { key: 'bookings', label: 'حجوزاتي', icon: '📅', route: '/my-bookings' },
     { key: 'progress', label: 'إنجازاتي', icon: '🏆', route: '/progress' },
     { key: 'profile', label: 'حسابي', icon: '👤', route: '/settings' },

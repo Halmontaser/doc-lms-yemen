@@ -56,7 +56,7 @@ export const AuthPage: React.FC = () => {
 
   // Safe SPA redirect calculator
   const resolveTargetRoute = (targetRole?: string | null, metaRole?: string | null, targetEmail?: string | null): string => {
-    if (redirectPath) return redirectPath;
+    if (redirectPath && !redirectPath.startsWith('/auth')) return redirectPath;
     const isSupervisor =
       targetRole === 'supervisor' ||
       metaRole === 'supervisor' ||
@@ -262,7 +262,8 @@ export const AuthPage: React.FC = () => {
   const handleGuestEntry = () => {
     // 1-Click instantaneous guest entry with default 10th grade (seamless catalog filter handles grade switches)
     loginAsGuest('10');
-    navigate(redirectPath || '/courses-v2', { replace: true });
+    const target = (redirectPath && !redirectPath.startsWith('/auth')) ? redirectPath : '/courses-v2';
+    navigate(target, { replace: true });
   };
 
   return (

@@ -121,4 +121,34 @@ describe('Android Auth & Offline Blinking Prevention Tests', () => {
       'Must default to https://lms-yemen.com under file: protocol'
     );
   });
+
+  it('6. Guest Session Blinking Prevention: Real General UUID and Synchronous Init', () => {
+    const authContextSrc = fs.readFileSync('src/context/AuthContext.tsx', 'utf8');
+    const authPageSrc = fs.readFileSync('src/pages/AuthPage.tsx', 'utf8');
+
+    // General tenant UUID must match real database general tenant
+    assert.ok(
+      authContextSrc.includes("GENERAL_TENANT_ID = 'bf9c76f6-0d37-41ba-8a55-731270ad1af7'"),
+      'GENERAL_TENANT_ID must match the real PostgreSQL General Tenant UUID'
+    );
+    assert.ok(
+      authContextSrc.includes('createSyntheticGuestTenant'),
+      'Must export createSyntheticGuestTenant'
+    );
+    assert.ok(
+      authContextSrc.includes('getStoredGuestSession'),
+      'Must define getStoredGuestSession for synchronous guest initialization'
+    );
+    // Ensure no unverified preemptive wiping of guest session
+    assert.strictEqual(
+      authContextSrc.includes("localStorage.removeItem(GUEST_SESSION_KEY);\n        return false;"),
+      false,
+      'Must not wipe guest session based on unverified regex on mount'
+    );
+    // Ensure AuthPage handleGuestEntry does not redirect back to /auth
+    assert.ok(
+      authPageSrc.includes("!redirectPath.startsWith('/auth')"),
+      'AuthPage handleGuestEntry must never redirect back to /auth'
+    );
+  });
 });

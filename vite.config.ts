@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { defineConfig, loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { sentryVitePlugin } from '@sentry/vite-plugin';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -12,6 +13,7 @@ const __dirname = path.dirname(__filename);
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
+    base: mode === 'mobile' ? './' : '/',
     plugins: [
       {
         name: 'course-path-rewrite',
@@ -26,6 +28,24 @@ export default defineConfig(({ mode }) => {
       },
       react(), 
       tailwindcss(),
+      {
+        name: 'exclude-courses-from-mobile-build',
+        closeBundle() {
+          if (mode === 'mobile' || env.VITE_APP_EDITION === 'mobile_client') {
+            const distCourses = path.resolve(__dirname, 'dist/courses');
+            if (fs.existsSync(distCourses)) {
+              fs.rmSync(distCourses, { recursive: true, force: true });
+              console.log('[Mobile Build] Stripped dist/courses from mobile bundle (~200MB saved)');
+            }
+            // Strip any heavy APKs or binaries copied from public
+            const distApk = path.resolve(__dirname, 'dist/lms-yemen-expo.apk');
+            if (fs.existsSync(distApk)) {
+              fs.rmSync(distApk, { force: true });
+              console.log('[Mobile Build] Stripped dist/lms-yemen-expo.apk from mobile bundle (~58MB saved)');
+            }
+          }
+        }
+      },
       VitePWA({
         registerType: 'autoUpdate',
         devOptions: {
