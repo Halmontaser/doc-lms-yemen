@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { consentManager } from '../lib/consentManager';
 
 export interface LMSEventParams {
   eventType: string;
@@ -24,6 +25,10 @@ class EventService {
    * This automatically handles xAPI, Gamification, and Webhooks.
    */
   async dispatch(params: LMSEventParams) {
+    // PDPL Gatekeeper: Block telemetry if analytics consent is not granted
+    if (!consentManager.hasConsent('analytics')) {
+      return null;
+    }
     const session = await this.getSession();
     if (!session) return null;
 

@@ -1,12 +1,23 @@
 # Local dependencies and caches
+*.aab
+*.apk
 node_modules/
 .expo/
 dist/
 web-build/
 *.log
+*.map
+courses/
+public/
 
-# Native build caches
+# Native build caches (old APKs, gradle caches)
 android/app/build/
 android/.gradle/
 android/build/
 android/app/.cxx/
+
+# Dev-only files not needed for cloud build
+*.md
+*.txt
+build-apk-windows.bat
+.git/

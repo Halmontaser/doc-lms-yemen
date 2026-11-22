@@ -1,0 +1,160 @@
+/**
+ * Web-Mobile Coordination Bridge
+ * Enables fluent bidirectional communication between LMS Yemen Web PWA
+ * and the Expo / React Native Android Container.
+ */
+
+export interface BridgeMessage {
+  type: string;
+  payload?: any;
+}
+
+type NativeMessageHandler = (payload: any) => void;
+const messageHandlers: Map<string, Set<NativeMessageHandler>> = new Map();
+
+/**
+ * Returns true if the web app is running inside the Expo React Native WebView container.
+ */
+export function isMobileApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  return Boolean(
+    (window as any).ReactNativeWebView ||
+    window.navigator.userAgent.includes('LMSYemenApp')
+  );
+}
+
+/**
+ * Sends a message from the Web PWA to the native React Native shell.
+ */
+export function postMessageToNative(message: BridgeMessage): boolean {
+  if (typeof window === 'undefined') return false;
+  const rnWebView = (window as any).ReactNativeWebView;
+  if (rnWebView && typeof rnWebView.postMessage === 'function') {
+    try {
+      rnWebView.postMessage(JSON.stringify(message));
+      return true;
+    } catch (e) {
+      console.warn('[MobileBridge] Error posting message to native:', e);
+      return false;
+    }
+  }
+  return false;
+}
+
+/**
+ * Notifies the native shell that the active route has changed.
+ */
+export function notifyRouteChanged(pathname: string) {
+  postMessageToNative({
+    type: 'NAVIGATION_STATE_CHANGE',
+    payload: { pathname, timestamp: Date.now() }
+  });
+}
+
+/**
+ * Synchronizes the visual theme (dark / light) with the native Android status bar.
+ */
+export function notifyThemeChanged(theme: 'dark' | 'light') {
+  postMessageToNative({
+    type: 'THEME_CHANGE',
+    payload: { theme, backgroundColor: theme === 'dark' ? '#0a1628' : '#ffffff' }
+  });
+}
+
+/**
+ * Notifies the native shell of unread notification badge count.
+ */
+export function notifyUnreadCount(count: number) {
+  postMessageToNative({
+    type: 'NOTIFICATION_COUNT',
+    payload: { count }
+  });
+}
+
+/**
+ * Requests native haptic feedback (impact, success, warning).
+ */
+export function triggerNativeHaptic(style: 'light' | 'medium' | 'heavy' | 'success' | 'warning' = 'light') {
+  postMessageToNative({
+    type: 'HAPTIC_FEEDBACK',
+    payload: { style }
+  });
+}
+
+/**
+ * Enqueues an offline action (quiz submission, lesson progress) to the native sync queue.
+ */
+export function queueNativeOfflineAction(
+  actionType: 'QUIZ_SUBMISSION' | 'LESSON_PROGRESS' | 'UNIT_COMPLETION' | 'POINTS_AWARD',
+  data: any
+): boolean {
+  return postMessageToNative({
+    type: 'QUEUE_OFFLINE_ACTION',
+    payload: { actionType, data }
+  });
+}
+
+/**
+ * Requests the native container to open the Native Offline Storage Management Sheet.
+ */
+export function openNativeOfflineManager(): boolean {
+  return postMessageToNative({
+    type: 'OPEN_OFFLINE_MANAGER'
+  });
+}
+
+/**
+ * Synchronizes the active user role and points balance with the native header & bottom tab bar.
+ */
+export function syncUserProfileToNative(role: 'student' | 'teacher' | 'parent', points: number = 0): boolean {
+  return postMessageToNative({
+    type: 'USER_PROFILE',
+    payload: { role, points }
+  });
+}
+
+/**
+ * Reports ongoing unit download progress to the native container.
+ */
+export function reportDownloadProgressToNative(unitName: string, percent: number): boolean {
+  return postMessageToNative({
+    type: 'DOWNLOAD_UNIT_PROGRESS',
+    payload: { unitName, percent }
+  });
+}
+
+/**
+ * Reports a completed unit download so the native offline storage registers it.
+ */
+export function reportDownloadCompleteToNative(unitMetadata: any): boolean {
+  return postMessageToNative({
+    type: 'DOWNLOAD_UNIT_COMPLETE',
+    payload: unitMetadata
+  });
+}
+
+/**
+ * Registers a listener for messages sent from native shell to web.
+ */
+export function onNativeMessage(type: string, handler: NativeMessageHandler): () => void {
+  if (!messageHandlers.has(type)) {
+    messageHandlers.set(type, new Set());
+  }
+  messageHandlers.get(type)!.add(handler);
+
+  return () => {
+    messageHandlers.get(type)?.delete(handler);
+  };
+}
+
+// Global listener for window 'message' events dispatched from native
+if (typeof window !== 'undefined') {
+  window.addEventListener('message', (event) => {
+    try {
+      const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+      if (data && data.type && messageHandlers.has(data.type)) {
+        messageHandlers.get(data.type)!.forEach(handler => handler(data.payload));
+      }
+    } catch {}
+  });
+}

@@ -27,6 +27,64 @@ export const DEFAULT_ADMINS: string[] = [];
 export const GUEST_USER_ID = 'guest-student-session';
 export const GUEST_SESSION_KEY = 'lms_guest_session';
 
+export const CACHED_PROFILE_KEY = 'lms_cached_profile';
+export const CACHED_MEMBERSHIPS_KEY = 'lms_cached_memberships';
+export const CACHED_ACTIVE_TENANT_KEY = 'lms_cached_active_tenant';
+export const CACHED_USER_KEY = 'lms_cached_user';
+
+export function getCachedAuthState(): {
+  cachedUser: User | null;
+  cachedProfile: Profile | null;
+  cachedMemberships: Membership[];
+  cachedTenant: Tenant | null;
+} {
+  if (typeof window === 'undefined') {
+    return { cachedUser: null, cachedProfile: null, cachedMemberships: [], cachedTenant: null };
+  }
+  try {
+    const rawUser = localStorage.getItem(CACHED_USER_KEY);
+    const rawProf = localStorage.getItem(CACHED_PROFILE_KEY);
+    const rawMemb = localStorage.getItem(CACHED_MEMBERSHIPS_KEY);
+    const rawTen = localStorage.getItem(CACHED_ACTIVE_TENANT_KEY);
+    return {
+      cachedUser: rawUser ? JSON.parse(rawUser) : null,
+      cachedProfile: rawProf ? JSON.parse(rawProf) : null,
+      cachedMemberships: rawMemb ? JSON.parse(rawMemb) : [],
+      cachedTenant: rawTen ? JSON.parse(rawTen) : null,
+    };
+  } catch {
+    return { cachedUser: null, cachedProfile: null, cachedMemberships: [], cachedTenant: null };
+  }
+}
+
+export function saveCachedAuthState(user: User | null, profile: Profile | null, memberships: Membership[], tenant: Tenant | null) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (user && user.id !== GUEST_USER_ID) {
+      localStorage.setItem(CACHED_USER_KEY, JSON.stringify(user));
+    }
+    if (profile && profile.id !== GUEST_USER_ID) {
+      localStorage.setItem(CACHED_PROFILE_KEY, JSON.stringify(profile));
+    }
+    if (memberships && memberships.length > 0) {
+      localStorage.setItem(CACHED_MEMBERSHIPS_KEY, JSON.stringify(memberships));
+    }
+    if (tenant) {
+      localStorage.setItem(CACHED_ACTIVE_TENANT_KEY, JSON.stringify(tenant));
+    }
+  } catch {}
+}
+
+export function clearCachedAuthState() {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(CACHED_USER_KEY);
+    localStorage.removeItem(CACHED_PROFILE_KEY);
+    localStorage.removeItem(CACHED_MEMBERSHIPS_KEY);
+    localStorage.removeItem(CACHED_ACTIVE_TENANT_KEY);
+  } catch {}
+}
+
 function createSyntheticGuestUser(grade: string = '10'): User {
   return {
     id: GUEST_USER_ID,
@@ -273,7 +331,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         try { localStorage.removeItem(GUEST_SESSION_KEY); } catch (_) {}
         setSession(prev => (prev?.access_token === session?.access_token ? prev : session));
         setUser(prev => (prev?.id === session?.user?.id ? prev : session?.user ?? null));
+        if (session.user) {
+          try { localStorage.setItem(CACHED_USER_KEY, JSON.stringify(session.user)); } catch (_) {}
+        }
       } else {
+        const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+        const { cachedUser, cachedProfile, cachedMemberships, cachedTenant } = getCachedAuthState();
+
+        // If offline and a valid cached user exists, maintain the offline session so user is not kicked to /auth
+        if (isOffline && cachedUser) {
+          console.log('[AuthContext] Device is offline; maintaining cached user session for offline study');
+          setIsGuest(false);
+          setUser(cachedUser);
+          if (cachedProfile) setProfile(cachedProfile);
+          if (cachedMemberships && cachedMemberships.length > 0) setMemberships(cachedMemberships);
+          if (cachedTenant) setActiveTenant(cachedTenant);
+          setLoading(false);
+          return;
+        }
+
         const storedGuest = typeof window !== 'undefined' ? localStorage.getItem(GUEST_SESSION_KEY) : null;
         if (storedGuest) {
           try {
@@ -317,13 +393,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const isParent = !isSuperAdmin && !isSupervisor && (profileRes.data?.role === 'parent' || userMetaRole === 'parent');
       const initialRole = isSuperAdmin ? 'super_admin' : (isSupervisor ? 'supervisor' : (isParent ? 'parent' : (profileRes.data?.role || userMetaRole || 'student')));
 
+      let finalProfile: Profile | null = null;
       if (profileRes.data) {
-        setProfile({
+        finalProfile = {
           ...profileRes.data,
           role: profileRes.data.role || initialRole
-        });
+        };
+        setProfile(finalProfile);
       } else if (user) {
-        setProfile({
+        finalProfile = {
           id: userId,
           full_name: user.user_metadata?.full_name || user.email || 'User',
           username: user.user_metadata?.username || null,
@@ -336,7 +414,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           address: null,
           school_name: null,
           parent_id: null,
-        });
+        };
+        setProfile(finalProfile);
       }
       let userMemberships = membershipRes.data || [];
 
@@ -402,8 +481,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Fetch enrollments in the background without blocking the initial UI load
         fetchEnrollments(userId, preferredTenant.id);
       }
+
+      // Save latest verified state to offline cache
+      saveCachedAuthState(user, finalProfile, userMemberships, preferredTenant || null);
     } catch (error) {
-      console.error('Unexpected error in fetchUserData:', error);
+      console.warn('Network issue in fetchUserData, attempting offline cache recovery:', error);
+      const { cachedProfile, cachedMemberships, cachedTenant } = getCachedAuthState();
+      if (cachedProfile) {
+        setProfile(cachedProfile);
+      }
+      if (cachedMemberships && cachedMemberships.length > 0) {
+        setMemberships(cachedMemberships);
+      }
+      if (cachedTenant) {
+        setActiveTenant(cachedTenant);
+      }
     } finally {
       setLoading(false);
       fetchingRef.current = false;
@@ -427,6 +519,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setEnrollments({});
       setProgress({});
       setIsGuest(false);
+      clearCachedAuthState();
       try {
         localStorage.removeItem(GUEST_SESSION_KEY);
         localStorage.removeItem('preferred_tenant_id');

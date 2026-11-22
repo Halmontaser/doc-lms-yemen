@@ -1,21 +1,35 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { LogIn, UserPlus, Mail, Lock, Loader2, GraduationCap, User, Sparkles, Smartphone, BookOpen, MessageCircle, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { cn } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { AnimatedLogo } from '../components/AnimatedLogo';
 import { WhatsAppIcon } from '../components/ui';
 import { CopyrightPolicyModal } from '../components/Legal/CopyrightPolicyModal';
+import { GranularConsentModal } from '../components/Privacy/GranularConsentModal';
 import { COPYRIGHT_POLICY_VERSION } from '../docs/privacyPolicyContent';
 
 export const AuthPage: React.FC = () => {
   const { user, profile, memberships, loading: authLoading, loginAsGuest, isGuest } = useAuth();
-  const searchParams = new URLSearchParams(window.location.search);
-  const initialMode = searchParams.get('mode');
-  const redirectPath = searchParams.get('redirect');
-  const initialRef = searchParams.get('ref') || searchParams.get('invite') || '';
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Extract query parameters robustly across both BrowserRouter (?...) and HashRouter (#/...?... or ?...#/...)
+  const queryParams = useMemo(() => {
+    let search = location.search;
+    if (!search && location.hash.includes('?')) {
+      search = '?' + location.hash.split('?')[1];
+    } else if (!search && typeof window !== 'undefined' && window.location.search) {
+      search = window.location.search;
+    }
+    return new URLSearchParams(search);
+  }, [location.search, location.hash]);
+
+  const initialMode = queryParams.get('mode');
+  const redirectPath = queryParams.get('redirect');
+  const initialRef = queryParams.get('ref') || queryParams.get('invite') || '';
 
   const [isLogin, setIsLogin] = useState(initialMode !== 'signup' && initialMode !== 'register');
   const [loading, setLoading] = useState(false);
@@ -38,31 +52,50 @@ export const AuthPage: React.FC = () => {
   const [studentGrade, setStudentGrade] = useState('10');
   const [agreedToPolicy, setAgreedToPolicy] = useState(false);
   const [isCopyrightModalOpen, setIsCopyrightModalOpen] = useState(false);
+  const [isPdplModalOpen, setIsPdplModalOpen] = useState(false);
+
+  // Safe SPA redirect calculator
+  const resolveTargetRoute = (targetRole?: string | null, metaRole?: string | null, targetEmail?: string | null): string => {
+    if (redirectPath) return redirectPath;
+    const isSupervisor =
+      targetRole === 'supervisor' ||
+      metaRole === 'supervisor' ||
+      (!!targetEmail && targetEmail.startsWith('sup_') && targetEmail.endsWith('@moe.lms-yemen.com')) ||
+      memberships.some(m => m.role === 'supervisor');
+    const isTeacher =
+      targetRole === 'teacher' ||
+      metaRole === 'teacher' ||
+      memberships.some(m => m.role === 'teacher');
+    const isParent =
+      !isSupervisor &&
+      (targetRole === 'parent' ||
+        metaRole === 'parent' ||
+        memberships.some(m => m.role === 'parent'));
+    const isSuperAdmin =
+      targetRole === 'super_admin' ||
+      metaRole === 'super_admin' ||
+      memberships.some(m => m.role === 'super_admin');
+    const isSchoolAdmin =
+      targetRole === 'school_admin' ||
+      memberships.some(m => m.role === 'school_admin');
+
+    if (isSupervisor) return '/moe-inspection';
+    if (isTeacher) return '/teacher-dashboard';
+    if (isParent || isSuperAdmin || isSchoolAdmin) return '/dashboard';
+    return '/courses-v2';
+  };
 
   useEffect(() => {
     // Only redirect authenticated non-guest users away from auth
     if (user && !authLoading && !isGuest) {
-      if (redirectPath) {
-        window.location.href = redirectPath;
-        return;
-      }
-      const isSuperAdmin = profile?.role === 'super_admin' || memberships.some(m => m.role === 'super_admin') || (user.user_metadata?.role as string | undefined) === 'super_admin';
-      const isSupervisor = profile?.role === 'supervisor' || (user.user_metadata?.role as string | undefined) === 'supervisor' || (!!user.email && user.email.startsWith('sup_') && user.email.endsWith('@moe.lms-yemen.com')) || memberships.some(m => m.role === 'supervisor');
-      const isTeacher = profile?.role === 'teacher' || (user.user_metadata?.role as string | undefined) === 'teacher' || memberships.some(m => m.role === 'teacher');
-      const isParent = !isSupervisor && (profile?.role === 'parent' || (user.user_metadata?.role as string | undefined) === 'parent' || memberships.some(m => m.role === 'parent'));
-      const isSchoolAdmin = profile?.role === 'school_admin' || memberships.some(m => m.role === 'school_admin');
-
-      if (isSupervisor) {
-        window.location.href = '/moe-inspection';
-      } else if (isTeacher) {
-        window.location.href = '/teacher-dashboard';
-      } else if (isParent || isSuperAdmin || isSchoolAdmin) {
-        window.location.href = '/dashboard';
-      } else {
-        window.location.href = '/courses-v2';
-      }
+      const target = resolveTargetRoute(
+        profile?.role,
+        user.user_metadata?.role as string | undefined,
+        user.email
+      );
+      navigate(target, { replace: true });
     }
-  }, [user, authLoading, redirectPath, profile, memberships, isGuest]);
+  }, [user, authLoading, redirectPath, profile, memberships, isGuest, navigate]);
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,31 +135,18 @@ export const AuthPage: React.FC = () => {
         });
         if (error) throw error;
 
-        if (redirectPath) {
-          window.location.href = redirectPath;
-        } else {
-          const loggedUser = data.user;
-          const userMetaRole = loggedUser?.user_metadata?.role;
-          let roleToRedirect = userMetaRole;
-          if (loggedUser) {
-            try {
-              const { data: prof } = await supabase.from('profiles').select('role').eq('id', loggedUser.id).maybeSingle();
-              if (prof?.role) roleToRedirect = prof.role;
-            } catch (_) {}
-          }
-
-          if (roleToRedirect === 'supervisor' || userMetaRole === 'supervisor' || (finalEmail.startsWith('sup_') && finalEmail.endsWith('@moe.lms-yemen.com'))) {
-            window.location.href = '/moe-inspection';
-          } else if (roleToRedirect === 'teacher' || userMetaRole === 'teacher') {
-            window.location.href = '/teacher-dashboard';
-          } else if (roleToRedirect === 'parent' || userMetaRole === 'parent') {
-            window.location.href = '/dashboard';
-          } else if (roleToRedirect === 'super_admin' || roleToRedirect === 'school_admin') {
-            window.location.href = '/dashboard';
-          } else {
-            window.location.href = '/courses-v2';
-          }
+        const loggedUser = data.user;
+        const userMetaRole = loggedUser?.user_metadata?.role;
+        let roleToRedirect = userMetaRole;
+        if (loggedUser) {
+          try {
+            const { data: prof } = await supabase.from('profiles').select('role').eq('id', loggedUser.id).maybeSingle();
+            if (prof?.role) roleToRedirect = prof.role;
+          } catch (_) {}
         }
+
+        const target = resolveTargetRoute(roleToRedirect, userMetaRole, finalEmail);
+        navigate(target, { replace: true });
       } else {
         // Sign Up Mode
         if (!agreedToPolicy) {
@@ -216,7 +236,8 @@ export const AuthPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const origin = window.location.origin;
+      const isFile = typeof window !== 'undefined' && window.location.protocol === 'file:';
+      const origin = isFile ? 'https://lms-yemen.com' : window.location.origin;
       const redirectTo = redirectPath 
         ? `${origin}/auth?redirect=${encodeURIComponent(redirectPath)}` 
         : `${origin}/`;
@@ -241,11 +262,7 @@ export const AuthPage: React.FC = () => {
   const handleGuestEntry = () => {
     // 1-Click instantaneous guest entry with default 10th grade (seamless catalog filter handles grade switches)
     loginAsGuest('10');
-    if (redirectPath) {
-      window.location.href = redirectPath;
-    } else {
-      window.location.href = '/courses-v2';
-    }
+    navigate(redirectPath || '/courses-v2', { replace: true });
   };
 
   return (
@@ -634,6 +651,14 @@ export const AuthPage: React.FC = () => {
         </div>
 
         {/* Legal Copyright & Privacy Modal */}
+        <GranularConsentModal
+          isOpen={isPdplModalOpen}
+          onClose={() => setIsPdplModalOpen(false)}
+          onConsentAccepted={(consents) => {
+            if (consents.essential) setAgreedToPolicy(true);
+          }}
+        />
+
         <CopyrightPolicyModal
           isOpen={isCopyrightModalOpen}
           onClose={() => setIsCopyrightModalOpen(false)}

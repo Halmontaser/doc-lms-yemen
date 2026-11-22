@@ -11,15 +11,31 @@ import {
   ScrollView,
   ToastAndroid,
   Linking,
-  Animated,
+  Modal,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView, WebViewNavigation } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 import NetInfo from '@react-native-community/netinfo';
+import { NativeHeader } from './components/NativeHeader';
+import { NativeBottomTabs, type UserRole, type TabConfig } from './components/NativeBottomTabs';
+import { NativeOfflineSheet } from './components/NativeOfflineSheet';
+import { nativeSyncQueue } from './services/nativeSyncQueue';
+import { nativeOfflineStorage } from './services/nativeOfflineStorage';
 
 const APP_URL = 'https://lms-yemen.com';
+const LOCAL_ASSET_URI = 'file:///android_asset/web/index.html';
+const CURRENT_APP_VERSION = '1.0.0';
+
+interface UpdateNotice {
+  min_version: string;
+  latest_version: string;
+  force_update: boolean;
+  notice_title?: string;
+  notice_message?: string;
+  store_url?: string;
+}
 
 function MainApp() {
   const webViewRef = useRef<WebView>(null);
@@ -30,30 +46,71 @@ function MainApp() {
   const [refreshing, setRefreshing] = useState(false);
   const [loadProgress, setLoadProgress] = useState(0);
 
+  // Dynamic status bar and coordination
+  const [themeMode, setThemeMode] = useState<'dark' | 'light'>('dark');
+  const [statusBg, setStatusBg] = useState('#0a1628');
+  const [updateInfo, setUpdateInfo] = useState<UpdateNotice | null>(null);
+  const [showUpdateModal, setShowUpdateModal] = useState(false);
+
+  // Native Components State
+  const [userRole, setUserRole] = useState<UserRole>('student');
+  const [points, setPoints] = useState<number>(0);
+  const [pendingSyncCount, setPendingSyncCount] = useState<number>(0);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [isOfflineSheetOpen, setIsOfflineSheetOpen] = useState<boolean>(false);
+  const [activeDownload, setActiveDownload] = useState<{ unitName: string; percent: number } | null>(null);
+  const [activeTabKey, setActiveTabKey] = useState<string>('home');
+
+  // Subscribe to native offline sync queue
+  useEffect(() => {
+    const unsubscribe = nativeSyncQueue.subscribe((queue, syncing) => {
+      const pending = queue.filter(q => q.status === 'pending' || q.status === 'failed').length;
+      setPendingSyncCount(pending);
+      setIsSyncing(syncing);
+    });
+    return () => unsubscribe();
+  }, []);
+
   const lastBackPressTime = useRef<number>(0);
 
-  // Monitor network connection
+  // 1. Check for In-App Updates from Dynamic Configuration
+  useEffect(() => {
+    let isMounted = true;
+    fetch(`${APP_URL}/api/v1/config/app_update_control`)
+      .then(res => res.json())
+      .then(json => {
+        if (!isMounted || !json.data) return;
+        const config: UpdateNotice = json.data;
+        if (config.latest_version && config.latest_version !== CURRENT_APP_VERSION) {
+          setUpdateInfo(config);
+          setShowUpdateModal(true);
+        }
+      })
+      .catch(() => {});
+
+    return () => { isMounted = false; };
+  }, []);
+
+  // 2. Monitor network connection
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener(state => {
       const connected = Boolean(state.isConnected && (state.isInternetReachable ?? true));
       setIsConnected(connected);
       if (connected && hasError) {
-        // Auto reload if connection recovers
         handleRetry();
       }
     });
     return () => unsubscribe();
   }, [hasError]);
 
-  // Handle Android hardware back button
+  // 3. Android hardware back button
   useEffect(() => {
     const onBackPress = () => {
       if (webViewRef.current && canGoBack) {
         webViewRef.current.goBack();
-        return true; // handled internally in WebView
+        return true;
       }
 
-      // If at root page on Android, confirm with double press
       if (Platform.OS === 'android') {
         const now = Date.now();
         if (now - lastBackPressTime.current < 2000) {
@@ -76,11 +133,130 @@ function MainApp() {
     setCanGoBack(navState.canGoBack);
   };
 
+  // 4. Web-Mobile Bidirectional Message Handler
+  const handleWebMessage = (event: any) => {
+    try {
+      const data = JSON.parse(event.nativeEvent.data);
+      if (!data || !data.type) return;
+
+      switch (data.type) {
+        case 'THEME_CHANGE':
+          if (data.payload?.theme) {
+            setThemeMode(data.payload.theme);
+          }
+          if (data.payload?.backgroundColor) {
+            setStatusBg(data.payload.backgroundColor);
+          }
+          break;
+
+        case 'USER_PROFILE':
+          if (data.payload?.role) {
+            const r = data.payload.role;
+            if (r === 'teacher' || r === 'parent') {
+              setUserRole(r);
+            } else {
+              setUserRole('student');
+            }
+          }
+          if (typeof data.payload?.points === 'number') {
+            setPoints(data.payload.points);
+          }
+          break;
+
+        case 'POINTS_CHANGE':
+          if (typeof data.payload?.points === 'number') {
+            setPoints(data.payload.points);
+          }
+          break;
+
+        case 'QUEUE_OFFLINE_ACTION':
+          if (data.payload?.actionType) {
+            nativeSyncQueue.enqueue(data.payload.actionType, data.payload.data || data.payload);
+          }
+          break;
+
+        case 'OPEN_OFFLINE_MANAGER':
+          setIsOfflineSheetOpen(true);
+          break;
+
+        case 'DOWNLOAD_UNIT_PROGRESS':
+          setActiveDownload({
+            unitName: data.payload?.unitName || 'الوحدة الدراسية',
+            percent: data.payload?.percent || 0,
+          });
+          break;
+
+        case 'DOWNLOAD_UNIT_COMPLETE':
+          if (data.payload) {
+            nativeOfflineStorage.registerUnit(data.payload);
+          }
+          setActiveDownload(null);
+          break;
+
+        case 'NAVIGATION_STATE_CHANGE':
+          if (data.payload?.pathname) {
+            const p = data.payload.pathname.toLowerCase();
+            if (p.includes('/course')) setActiveTabKey('courses');
+            else if (p.includes('/booking')) setActiveTabKey('bookings');
+            else if (p.includes('/tutoring')) setActiveTabKey('tutoring');
+            else if (p.includes('/quiz')) setActiveTabKey('quizzes');
+            else if (p.includes('/progress') || p.includes('/report')) setActiveTabKey('progress');
+            else if (p.includes('/setting') || p.includes('/profile')) setActiveTabKey('profile');
+            else setActiveTabKey('home');
+          }
+          break;
+
+        case 'YEMEN_CONSENT_CHANGE':
+        case 'PDPL_CONSENT_CHANGE':
+          // Logged for native telemetry gatekeeping
+          break;
+
+        default:
+          break;
+      }
+    } catch {}
+  };
+
   const handleRetry = () => {
     setHasError(false);
     setIsLoading(true);
     setLoadProgress(0.1);
-    webViewRef.current?.reload();
+    if (Platform.OS === 'android') {
+      try {
+        const script = `
+          (function() {
+            if (window.location.protocol === 'file:' && !window.location.pathname.includes('android_asset')) {
+              window.location.href = '${LOCAL_ASSET_URI}';
+            } else {
+              window.location.reload();
+            }
+          })();
+          true;
+        `;
+        webViewRef.current?.injectJavaScript(script);
+      } catch {
+        webViewRef.current?.reload();
+      }
+    } else {
+      webViewRef.current?.reload();
+    }
+  };
+
+  const handleTabPress = (tab: TabConfig) => {
+    setActiveTabKey(tab.key);
+    try {
+      const script = `
+        (function() {
+          if (typeof window.__LMS_NAVIGATE__ === 'function') {
+            window.__LMS_NAVIGATE__("${tab.route}");
+          } else {
+            window.location.hash = "${tab.route}";
+          }
+        })();
+        true;
+      `;
+      webViewRef.current?.injectJavaScript(script);
+    } catch {}
   };
 
   const onRefresh = useCallback(() => {
@@ -89,23 +265,63 @@ function MainApp() {
     setTimeout(() => setRefreshing(false), 1200);
   }, []);
 
-  // Intercept special schemes and external links (WhatsApp, Phone, Email, External URLs)
+  const openGooglePlayStore = () => {
+    const url = updateInfo?.store_url || 'market://details?id=com.lmsyemen.expo';
+    const webFallback = 'https://play.google.com/store/apps/details?id=com.lmsyemen.expo';
+
+    Linking.canOpenURL(url)
+      .then(supported => {
+        if (supported) {
+          Linking.openURL(url);
+        } else {
+          Linking.openURL(webFallback);
+        }
+      })
+      .catch(() => Linking.openURL(webFallback));
+  };
+
   const handleShouldStartLoadWithRequest = (request: ShouldStartLoadRequest) => {
     const { url } = request;
 
-    // Allow internal platform URLs
-    if (url.startsWith(APP_URL) || url.startsWith('https://lms-yemen.com') || url.startsWith('http://localhost')) {
+    if (url.startsWith('file:///')) {
+      if (url.startsWith('file:///android_asset/web/')) {
+        return true;
+      }
+      // Intercept rogue relative navigation (e.g. file:///courses-v2 or file:///auth)
+      const targetRoute = url.replace(/^file:\/\/\/?/, '/');
+      try {
+        const script = `
+          (function() {
+            if (typeof window.__LMS_NAVIGATE__ === 'function') {
+              window.__LMS_NAVIGATE__("${targetRoute}");
+            } else {
+              window.location.hash = "${targetRoute}";
+            }
+          })();
+          true;
+        `;
+        webViewRef.current?.injectJavaScript(script);
+      } catch {}
+      return false;
+    }
+
+    if (
+      url.startsWith(APP_URL) ||
+      url.startsWith('https://lms-yemen.com') ||
+      url.startsWith('http://localhost') ||
+      url.startsWith('http://127.0.0.1')
+    ) {
       return true;
     }
 
-    // Intercept phone calls, SMS, WhatsApp, Email, Market, Telegram links
     const isSpecialScheme =
       url.startsWith('tel:') ||
       url.startsWith('sms:') ||
       url.startsWith('mailto:') ||
       url.startsWith('whatsapp:') ||
       url.startsWith('tg:') ||
-      url.startsWith('intent:');
+      url.startsWith('intent:') ||
+      url.startsWith('market:');
 
     const isExternalSocial =
       url.includes('wa.me') ||
@@ -116,18 +332,17 @@ function MainApp() {
 
     if (isSpecialScheme || isExternalSocial) {
       Linking.canOpenURL(url)
-        .then((supported) => {
+        .then(supported => {
           if (supported) {
             Linking.openURL(url);
           } else if (url.includes('wa.me')) {
             Linking.openURL(url);
           }
         })
-        .catch((err) => console.log('Error opening external URL:', err));
+        .catch(() => {});
       return false;
     }
 
-    // For other HTTP/HTTPS external links (e.g. references, external portals)
     if (!url.startsWith('http://') && !url.startsWith('https://')) {
       return false;
     }
@@ -136,13 +351,23 @@ function MainApp() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      <StatusBar style="light" backgroundColor="#0a1628" />
+    <SafeAreaView style={[styles.container, { backgroundColor: statusBg }]} edges={['top', 'left', 'right']}>
+      <StatusBar style={themeMode === 'dark' ? 'light' : 'dark'} backgroundColor={statusBg} />
+
+      {/* 1. Native Header with Live Connection, Points Chip, and Offline Manager */}
+      <NativeHeader
+        isConnected={isConnected}
+        isSyncing={isSyncing}
+        pendingSyncCount={pendingSyncCount}
+        points={points}
+        onOpenOfflineSheet={() => setIsOfflineSheetOpen(true)}
+        onSyncPress={() => nativeSyncQueue.flushQueue()}
+      />
 
       {/* Offline Alert Strip */}
       {isConnected === false && (
         <View style={styles.offlineBanner}>
-          <Text style={styles.offlineText}>⚠️ لا يتوفر اتصال بالإنترنت حالياً</Text>
+          <Text style={styles.offlineText}>⚠️ لا يتوفر اتصال بالإنترنت (يعمل وضع التصفح غير المتصل)</Text>
         </View>
       )}
 
@@ -157,8 +382,16 @@ function MainApp() {
       <View style={styles.webviewWrapper}>
         <WebView
           ref={webViewRef}
-          source={{ uri: APP_URL }}
+          source={
+            Platform.OS === 'android'
+              ? { uri: LOCAL_ASSET_URI }
+              : { uri: APP_URL }
+          }
           style={styles.webview}
+          allowFileAccess={true}
+          allowFileAccessFromFileURLs={true}
+          allowUniversalAccessFromFileURLs={true}
+          originWhitelist={['*']}
           onNavigationStateChange={handleNavigationStateChange}
           onShouldStartLoadWithRequest={handleShouldStartLoadWithRequest}
           onLoadProgress={({ nativeEvent }) => {
@@ -179,7 +412,7 @@ function MainApp() {
             setIsLoading(false);
             setHasError(true);
           }}
-          onHttpError={(syntheticEvent) => {
+          onHttpError={syntheticEvent => {
             const { statusCode } = syntheticEvent.nativeEvent;
             if (statusCode >= 500) {
               setHasError(true);
@@ -187,7 +420,12 @@ function MainApp() {
           }}
           javaScriptEnabled={true}
           domStorageEnabled={true}
-          databaseEnabled={true}
+          androidLayerType="hardware"
+          overScrollMode="never"
+          setSupportMultipleWindows={false}
+          geolocationEnabled={false}
+          showsHorizontalScrollIndicator={false}
+          showsVerticalScrollIndicator={false}
           startInLoadingState={false}
           allowsBackForwardNavigationGestures={true}
           allowsFullscreenVideo={true}
@@ -196,17 +434,18 @@ function MainApp() {
           mixedContentMode="compatibility"
           pullToRefreshEnabled={true}
           cacheEnabled={true}
-          cacheMode={isConnected ? "LOAD_DEFAULT" : "LOAD_CACHE_ELSE_NETWORK"}
+          cacheMode={isConnected ? 'LOAD_DEFAULT' : 'LOAD_CACHE_ELSE_NETWORK'}
           textZoom={100}
           scalesPageToFit={true}
           applicationNameForUserAgent="LMSYemenApp/1.0"
+          onMessage={handleWebMessage}
         />
 
         {/* Loading Spinner */}
         {isLoading && loadProgress < 0.25 && (
           <View style={styles.loadingOverlay}>
             <ActivityIndicator size="large" color="#38bdf8" />
-            <Text style={styles.loadingText}>جاري تحميل المدرسة الرقمية الذكية...</Text>
+            <Text style={styles.loadingText}>جاري تشغيل المدرسة الرقمية الذكية...</Text>
           </View>
         )}
 
@@ -220,9 +459,9 @@ function MainApp() {
           >
             <View style={styles.errorCard}>
               <Text style={styles.errorIcon}>📡</Text>
-              <Text style={styles.errorTitle}>تعذر تحميل الصفحة</Text>
+              <Text style={styles.errorTitle}>تعذر تحميل المحتوى</Text>
               <Text style={styles.errorSubtitle}>
-                يرجى التحقق من اتصالك بالإنترنت والمحاولة مجدداً
+                يرجى التحقق من اتصالك بالإنترنت، أو يمكنك متابعة استذكار الوحدات الدراسية المحملة مسبقاً.
               </Text>
               <TouchableOpacity style={styles.retryButton} onPress={handleRetry} activeOpacity={0.8}>
                 <Text style={styles.retryButtonText}>إعادة المحاولة</Text>
@@ -231,6 +470,60 @@ function MainApp() {
           </ScrollView>
         )}
       </View>
+
+      {/* 2. Native Animated Bottom Navigation Bar */}
+      <NativeBottomTabs
+        role={userRole}
+        activeTabKey={activeTabKey}
+        onTabPress={handleTabPress}
+      />
+
+      {/* 3. Native Offline Storage Manager Bottom Sheet */}
+      <NativeOfflineSheet
+        visible={isOfflineSheetOpen}
+        onClose={() => setIsOfflineSheetOpen(false)}
+        activeDownload={activeDownload}
+      />
+
+      {/* In-App Update Notice Modal */}
+      {updateInfo && (
+        <Modal
+          visible={showUpdateModal}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={() => {
+            if (!updateInfo.force_update) setShowUpdateModal(false);
+          }}
+        >
+          <View style={styles.modalBackdrop}>
+            <View style={styles.modalCard}>
+              <Text style={styles.modalIcon}>🚀</Text>
+              <Text style={styles.modalTitle}>
+                {updateInfo.notice_title || 'تحديث جديد متوفر للتطبيق!'}
+              </Text>
+              <Text style={styles.modalMessage}>
+                {updateInfo.notice_message ||
+                  `يتوفر إصدار جديد (${updateInfo.latest_version}) يحتوي على تحسينات في سرعة التصفح وتحديثات المناهج الدراسية.`}
+              </Text>
+
+              <View style={styles.modalActions}>
+                <TouchableOpacity style={styles.updateButton} onPress={openGooglePlayStore}>
+                  <Text style={styles.updateButtonText}>تحديث الآن عبر Google Play</Text>
+                </TouchableOpacity>
+
+                {!updateInfo.force_update && (
+                  <TouchableOpacity
+                    style={styles.laterButton}
+                    onPress={() => setShowUpdateModal(false)}
+                  >
+                    <Text style={styles.laterButtonText}>المتابعة بالإصدار الحالي</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+          </View>
+        </Modal>
+      )}
     </SafeAreaView>
   );
 }
@@ -270,16 +563,17 @@ const styles = StyleSheet.create({
   },
   offlineBanner: {
     backgroundColor: '#991b1b',
-    paddingVertical: 8,
+    paddingVertical: 7,
     paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
   offlineText: {
     color: '#ffffff',
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
     fontFamily: Platform.OS === 'android' ? 'sans-serif-medium' : 'System',
+    textAlign: 'center',
   },
   loadingOverlay: {
     ...StyleSheet.absoluteFillObject,
@@ -318,7 +612,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   errorTitle: {
-    fontSize: 20,
+    fontSize: 19,
     fontWeight: 'bold',
     color: '#f8fafc',
     marginBottom: 8,
@@ -326,11 +620,11 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === 'android' ? 'sans-serif-medium' : 'System',
   },
   errorSubtitle: {
-    fontSize: 14,
+    fontSize: 13,
     color: '#94a3b8',
     textAlign: 'center',
     marginBottom: 24,
-    lineHeight: 22,
+    lineHeight: 21,
     fontFamily: Platform.OS === 'android' ? 'sans-serif' : 'System',
   },
   retryButton: {
@@ -339,15 +633,71 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
     borderRadius: 10,
     elevation: 3,
-    shadowColor: '#0284c7',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
   },
   retryButtonText: {
     color: '#ffffff',
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '600',
     fontFamily: Platform.OS === 'android' ? 'sans-serif-medium' : 'System',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modalCard: {
+    backgroundColor: '#0f172a',
+    borderRadius: 20,
+    padding: 24,
+    width: '100%',
+    maxWidth: 360,
+    borderWidth: 1,
+    borderColor: '#38bdf8',
+    alignItems: 'center',
+  },
+  modalIcon: {
+    fontSize: 40,
+    marginBottom: 12,
+  },
+  modalTitle: {
+    fontSize: 17,
+    fontWeight: 'bold',
+    color: '#ffffff',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  modalMessage: {
+    fontSize: 13,
+    color: '#94a3b8',
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: 20,
+  },
+  modalActions: {
+    width: '100%',
+    gap: 10,
+  },
+  updateButton: {
+    backgroundColor: '#0284c7',
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: 'center',
+    width: '100%',
+  },
+  updateButtonText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  laterButton: {
+    paddingVertical: 10,
+    alignItems: 'center',
+    width: '100%',
+  },
+  laterButtonText: {
+    color: '#64748b',
+    fontSize: 13,
   },
 });

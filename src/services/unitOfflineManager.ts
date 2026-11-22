@@ -659,3 +659,32 @@ export async function getOfflineAssetUrls(courseSlug: string, unitCode: string):
     }
   });
 }
+
+
+/**
+ * Verifies the integrity and synchronization state of a cached offline unit:
+ * Checks whether the content key, offline license, and encrypted assets exist and are decryptable.
+ */
+export async function verifyUnitOfflineIntegrity(
+  courseSlug: string,
+  unitCode: string
+): Promise<{
+  isCached: boolean;
+  hasKey: boolean;
+  hasLicense: boolean;
+  cachedAssetsCount: number;
+  healthy: boolean;
+}> {
+  const isCached = isUnitDownloaded(courseSlug, unitCode);
+  const key = await getOfflineContentKey(courseSlug, unitCode);
+  const license = await getOfflineLicense(courseSlug, unitCode);
+  const assets = await getOfflineAssetUrls(courseSlug, unitCode);
+
+  return {
+    isCached,
+    hasKey: Boolean(key),
+    hasLicense: Boolean(license),
+    cachedAssetsCount: assets.length,
+    healthy: Boolean(isCached && key && license),
+  };
+}

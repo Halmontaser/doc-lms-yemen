@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   Calendar, 
   Clock, 
@@ -58,6 +59,7 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
   onOrderCreated,
   onBookingSuccess
 }) => {
+  const navigate = useNavigate();
   const { user, profile: userProfile, isGuest } = useAuth();
   const { gemsBalance } = useSubscription();
   const { notifyBookingOrderCreated } = useAppNotifications();
@@ -182,7 +184,7 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
   const handleConfirmOrder = async () => {
     if (!user || isGuest || user?.id === GUEST_USER_ID) {
       const currentPath = window.location.pathname + window.location.search;
-      window.location.href = `/auth?mode=signup&redirect=${encodeURIComponent(currentPath)}`;
+      navigate(`/auth?mode=signup&redirect=${encodeURIComponent(currentPath)}`);
       return;
     }
 
@@ -331,7 +333,7 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
               type="button"
               onClick={() => {
                 const currentPath = window.location.pathname + window.location.search;
-                window.location.href = `/auth?mode=signup&redirect=${encodeURIComponent(currentPath)}`;
+                navigate(`/auth?mode=signup&redirect=${encodeURIComponent(currentPath)}`);
               }}
               className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shrink-0 cursor-pointer shadow-sm transition-all"
             >
@@ -809,9 +811,7 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
                 type="button"
                 onClick={() => {
                   handleResetAndClose();
-                  if (typeof window !== 'undefined') {
-                    window.location.href = '/my-bookings';
-                  }
+                  navigate('/my-bookings');
                 }}
                 className="w-full py-2.5 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-indigo-600/30 min-h-[44px]"
               >

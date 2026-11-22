@@ -19,7 +19,7 @@ export interface TeacherProfile {
   reputation_points: number;
   badge_tier: 'novice' | 'verified' | 'master' | 'pioneer';
   is_verified: boolean;
-  verification_status?: 'verified' | 'pending' | 'unverified';
+  verification_status?: 'verified' | 'pending' | 'unverified' | 'rejected';
   verified_at?: string;
   accreditation_number?: string;
   slug: string;

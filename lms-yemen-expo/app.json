@@ -2,7 +2,7 @@
   "expo": {
     "name": "المدرسة الرقمية الذكية",
     "slug": "lms-yemen",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -12,7 +12,7 @@
       "backgroundColor": "#020617"
     },
     "assetBundlePatterns": [
-      "**/*"
+      "assets/*.png"
     ],
     "ios": {
       "supportsTablet": true,
@@ -24,12 +24,15 @@
         "backgroundColor": "#020617"
       },
       "package": "com.lmsyemen.expo",
-      "versionCode": 1,
+      "versionCode": 7,
       "softwareKeyboardLayoutMode": "pan",
       "permissions": [
         "android.permission.INTERNET",
         "android.permission.ACCESS_NETWORK_STATE",
         "android.permission.CAMERA",
+        "android.permission.VIBRATE"
+      ],
+      "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ]
@@ -38,7 +41,18 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 36,
+            "targetSdkVersion": 36,
+            "buildToolsVersion": "35.0.0",
+            "minSdkVersion": 24
+          }
+        }
+      ]
     ],
     "extra": {
       "eas": {

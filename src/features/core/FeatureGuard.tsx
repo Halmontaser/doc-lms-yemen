@@ -31,6 +31,8 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
       if (typeof window !== 'undefined') {
         if (typeof to === 'number') {
           window.history.go(to);
+        } else if (window.location.protocol === 'file:') {
+          window.location.hash = String(to);
         } else {
           window.location.href = String(to);
         }

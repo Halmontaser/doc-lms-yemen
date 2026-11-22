@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { consentManager } from '../lib/consentManager';
 
 export interface XApiParams {
   activityId: string;
@@ -30,6 +31,7 @@ class XApiLiteService {
   }
 
   async start(params: XApiParams) {
+    if (!consentManager.hasConsent('analytics')) return null;
     const session = await this.getSession();
     if (!session) return null;
 
@@ -46,6 +48,7 @@ class XApiLiteService {
   }
 
   async end(params: XApiEndParams) {
+    if (!consentManager.hasConsent('analytics')) return null;
     const session = await this.getSession();
     if (!session) return null;
 

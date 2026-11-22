@@ -14,6 +14,8 @@ import { cn } from '../lib/utils';
 import { DynamicDropdown } from './DynamicDropdown';
 import { GradeSelector } from './GradeSelector';
 import { subjectCategories } from '../lib/subjectIcons';
+import { ShieldCheck } from 'lucide-react';
+import { PrivacySettingsTab } from './Privacy/PrivacySettingsTab';
 
 
 export const Settings: React.FC = () => {
@@ -42,7 +44,7 @@ export const Settings: React.FC = () => {
 
   // URL Tab Support
   const tabFromUrl = searchParams.get('tab');
-  const validTabs = ['profile', 'academic', 'learning', 'notifications', 'security', 'progress', 'communication', 'subscriptions'] as const;
+  const validTabs = ['profile', 'academic', 'learning', 'notifications', 'security', 'privacy', 'progress', 'communication', 'subscriptions'] as const;
   type TabType = typeof validTabs[number];
 
   const [activeTab, setActiveTab] = useState<TabType>(() => {
@@ -442,7 +444,8 @@ export const Settings: React.FC = () => {
     { id: 'progress', label: 'تقدم الأبناء', icon: Target, badge: 'جديد' },
     { id: 'communication', label: 'الملاحظات والتواصل', icon: Bell },
     { id: 'subscriptions', label: 'الاشتراكات والمدفوعات', icon: Layers },
-    { id: 'security', label: 'الأمان وكلمة المرور', icon: Lock }
+    { id: 'security', label: 'الأمان وكلمة المرور', icon: Lock },
+    { id: 'privacy', label: 'الخصوصية والصلاحيات (PDPL)', icon: ShieldCheck }
   ] as const;
 
   const defaultTabs = [
@@ -450,13 +453,15 @@ export const Settings: React.FC = () => {
     { id: 'profile', label: 'الملف الشخصي', icon: User },
     { id: 'learning', label: 'التعلم التكيفي الذكي', icon: Zap },
     { id: 'notifications', label: 'الإشعارات والتنبيهات', icon: Bell },
-    { id: 'security', label: 'الأمان وكلمة المرور', icon: Lock }
+    { id: 'security', label: 'الأمان وكلمة المرور', icon: Lock },
+    { id: 'privacy', label: 'الخصوصية والصلاحيات (PDPL)', icon: ShieldCheck }
   ] as const;
 
   const teacherTabs = [
     { id: 'profile', label: 'الملف الشخصي', icon: User },
     { id: 'notifications', label: 'الإشعارات والتنبيهات', icon: Bell },
-    { id: 'security', label: 'الأمان وكلمة المرور', icon: Lock }
+    { id: 'security', label: 'الأمان وكلمة المرور', icon: Lock },
+    { id: 'privacy', label: 'الخصوصية والصلاحيات (PDPL)', icon: ShieldCheck }
   ] as const;
 
   const tabs = activeRole === 'parent' ? parentTabs : (activeRole === 'teacher' ? teacherTabs : defaultTabs);
@@ -1255,6 +1260,19 @@ export const Settings: React.FC = () => {
                   </div>
                 </form>
               </div>
+            </motion.div>
+          )}
+
+          {/* TAB: PRIVACY & PERMISSIONS (PDPL) */}
+          {activeTab === 'privacy' && (
+            <motion.div
+              key="privacy"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="bg-slate-900 border border-slate-800 rounded-2xl p-6"
+            >
+              <PrivacySettingsTab />
             </motion.div>
           )}
 

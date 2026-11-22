@@ -1,0 +1,70 @@
+import fs from 'fs';
+import path from 'path';
+import { execSync } from 'child_process';
+
+console.log('🚀 [BundleExpoLocal] Building Mobile Web Client Edition...');
+execSync('npm run build:mobile', { stdio: 'inherit' });
+
+const distDir = path.resolve('dist');
+const targetAssetsWebDir = path.resolve('lms-yemen-expo/android/app/src/main/assets/web');
+
+// 1. Safety Invariant Check: Verify dist/courses was completely stripped
+const distCoursesDir = path.join(distDir, 'courses');
+if (fs.existsSync(distCoursesDir)) {
+  console.log('⚠️ [BundleExpoLocal] Stripping residual dist/courses...');
+  fs.rmSync(distCoursesDir, { recursive: true, force: true });
+}
+
+// 2. Ensure target assets directory exists
+if (fs.existsSync(targetAssetsWebDir)) {
+  fs.rmSync(targetAssetsWebDir, { recursive: true, force: true });
+}
+fs.mkdirSync(targetAssetsWebDir, { recursive: true });
+
+// 3. Helper to copy files recursively
+function copyDir(src: string, dest: string) {
+  fs.mkdirSync(dest, { recursive: true });
+  const entries = fs.readdirSync(src, { withFileTypes: true });
+
+  for (const entry of entries) {
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
+
+    if (entry.isDirectory()) {
+      if (entry.name === 'courses') continue; // Extra safety guard
+      copyDir(srcPath, destPath);
+    } else {
+      if (entry.name.endsWith('.apk') || entry.name.endsWith('.aab') || entry.name.endsWith('.map')) continue;
+      fs.copyFileSync(srcPath, destPath);
+    }
+  }
+}
+
+console.log('📦 [BundleExpoLocal] Synchronizing clean web bundle into Android native assets...');
+copyDir(distDir, targetAssetsWebDir);
+
+// 4. Measure size
+function getDirSizeBytes(dir: string): number {
+  let total = 0;
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      total += getDirSizeBytes(full);
+    } else {
+      total += fs.statSync(full).size;
+    }
+  }
+  return total;
+}
+
+const totalBytes = getDirSizeBytes(targetAssetsWebDir);
+const totalMB = (totalBytes / (1024 * 1024)).toFixed(2);
+console.log(`✅ [BundleExpoLocal] Successfully embedded web bundle! Total size: ${totalMB} MB`);
+
+if (totalBytes > 12 * 1024 * 1024) {
+  console.error(`❌ [ERROR] Bundled size (${totalMB} MB) exceeds maximum 12 MB limit!`);
+  process.exit(1);
+} else {
+  console.log('🎉 [SUCCESS] Embedded asset bundle satisfies ultra-lean invariant (< 12 MB).');
+}

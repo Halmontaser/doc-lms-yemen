@@ -1,10 +1,12 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { lazy, Suspense, useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppProvider } from './context/AppContext';
 import { GamificationOverlay } from './components/GamificationOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { isMobileClientEdition, isExcludedAdminRoute, sanitizeRoleForEdition } from './lib/appEdition';
+import { notifyRouteChanged, syncUserProfileToNative } from './lib/mobileBridge';
 
 /**
  * Route-level code splitting.
@@ -52,6 +54,9 @@ const TeachersDirectoryPage = lazy(() =>
 const PrivacyPolicyPage = lazy(() =>
   import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage }))
 );
+const PublicAccountDeletionPage = lazy(() =>
+  import('./pages/PublicAccountDeletionPage').then((m) => ({ default: m.PublicAccountDeletionPage }))
+);
 
 /** Shown only while a route chunk streams in — a skeleton of the app shell, not a spinner flash. */
 function RouteFallback() {
@@ -97,6 +102,14 @@ if (typeof window !== 'undefined') {
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, profile, memberships, activeTenant, isGuest } = useAuth();
   const [onboardingComplete, setOnboardingComplete] = useState(false);
+  const location = useLocation();
+
+  // Mobile Client Edition: Block any excluded administrative route
+  if (isMobileClientEdition() && isExcludedAdminRoute(location.pathname)) {
+    return <Navigate to="/" replace />;
+  }
+
+  const isMobile = isMobileClientEdition();
 
   if (!user && !isGuest) {
     return <Navigate to="/auth" replace />;
@@ -108,12 +121,12 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }
 
   // Determine user role with robust RBAC fallbacks (Strictly zero hardcoded emails)
-  const isSuperAdmin = Boolean(
+  const isSuperAdmin = !isMobile && Boolean(
     profile?.role === 'super_admin' || 
     memberships.some(m => m.role === 'super_admin') || 
     (user?.user_metadata?.role as string | undefined) === 'super_admin'
   );
-  const isSupervisor = Boolean(
+  const isSupervisor = !isMobile && Boolean(
     profile?.role === 'supervisor' ||
     (user?.user_metadata?.role as string | undefined) === 'supervisor' ||
     (!!user?.email && user.email.startsWith('sup_') && user.email.endsWith('@moe.lms-yemen.com')) ||
@@ -124,7 +137,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     (user?.user_metadata?.role as string | undefined) === 'parent' ||
     memberships.some(m => m.role === 'parent')
   );
-  const activeRole = isSuperAdmin 
+  let activeRole = isSuperAdmin 
     ? 'super_admin' 
     : isSupervisor
       ? 'supervisor'
@@ -134,6 +147,11 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
            || memberships.find(m => m.tenant_id === activeTenant?.id)?.role 
            || memberships[0]?.role 
            || (user?.user_metadata?.role as string | undefined));
+
+  // In mobile client edition, sanitize role strictly to: student, parent, teacher
+  if (isMobile) {
+    activeRole = sanitizeRoleForEdition(activeRole, Boolean(profile?.role === 'teacher' || (profile as any)?.is_teacher || (user?.user_metadata as any)?.is_teacher));
+  }
 
   // Non-students (parents, super_admin, school_admin, teacher, supervisor) NEVER need student onboarding!
   const isParentOrStaff = ['parent', 'super_admin', 'school_admin', 'teacher', 'supervisor'].includes(activeRole || '') || isSupervisor;
@@ -162,7 +180,35 @@ function ScrollToTop() {
 }
 
 function AppContent() {
-  const { loading } = useAuth();
+  const { loading, profile, role } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Expose navigation bridge for native bottom tabs
+  useEffect(() => {
+    (window as any).__LMS_NAVIGATE__ = (route: string) => {
+      navigate(route);
+    };
+    return () => {
+      delete (window as any).__LMS_NAVIGATE__;
+    };
+  }, [navigate]);
+
+  // Synchronize route changes to native shell
+  useEffect(() => {
+    notifyRouteChanged(location.pathname);
+  }, [location.pathname]);
+
+  // Synchronize active role and points to native header and tabs
+  useEffect(() => {
+    if (profile?.role || role) {
+      const active = (role || profile?.role || 'student') as any;
+      syncUserProfileToNative(
+        active === 'teacher' || active === 'parent' ? active : 'student',
+        profile?.points || 0
+      );
+    }
+  }, [profile?.role, role, profile?.points]);
 
   // Dismiss HTML splash only when auth loading is finished
   useEffect(() => {
@@ -200,8 +246,13 @@ function AppContent() {
       <Route path="/teachers" element={<TeachersDirectoryPage />} />
       <Route path="/teachers-directory" element={<TeachersDirectoryPage />} />
       <Route path="/copyright" element={<PrivacyPolicyPage defaultTab="moe_curriculum" />} />
-      <Route path="/privacy" element={<PrivacyPolicyPage defaultTab="student_privacy" />} />
-      <Route path="/terms" element={<PrivacyPolicyPage defaultTab="account_deletion_security" />} />
+      <Route path="/privacy" element={<PrivacyPolicyPage defaultTab="privacy_charter" />} />
+      <Route path="/privacy-policy" element={<PrivacyPolicyPage defaultTab="privacy_charter" />} />
+      <Route path="/terms" element={<PrivacyPolicyPage defaultTab="terms_of_service" />} />
+      <Route path="/terms-of-service" element={<PrivacyPolicyPage defaultTab="terms_of_service" />} />
+      <Route path="/account-deletion" element={<PublicAccountDeletionPage />} />
+      <Route path="/delete-account" element={<PublicAccountDeletionPage />} />
+      <Route path="/data-deletion" element={<PublicAccountDeletionPage />} />
 
       <Route 
         path="/*" 
@@ -217,9 +268,12 @@ function AppContent() {
 }
 
 export default function App() {
+  const isFileProtocol = typeof window !== 'undefined' && window.location.protocol === 'file:';
+  const RouterComponent = isFileProtocol ? HashRouter : BrowserRouter;
+
   return (
     <ErrorBoundary>
-      <BrowserRouter>
+      <RouterComponent>
         <AuthProvider>
           <AppProvider>
             <ScrollToTop />
@@ -228,7 +282,7 @@ export default function App() {
             <OfflineIndicator />
           </AppProvider>
         </AuthProvider>
-      </BrowserRouter>
+      </RouterComponent>
     </ErrorBoundary>
   );
 }

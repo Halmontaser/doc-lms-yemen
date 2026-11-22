@@ -83,9 +83,18 @@ const StudyParty = lazy(() => import('../components/StudyParty').then(m => ({ de
 const LearningContentDemo = lazy(() => import('../components/LearningContentDemo').then(m => ({ default: m.LearningContentDemo })));
 const Settings = lazy(() => import('../components/Settings').then(m => ({ default: m.Settings })));
 const TeacherDashboard = lazy(() => import('../components/TeacherDashboard').then(m => ({ default: m.TeacherDashboard })));
-const SchoolAdminDashboard = lazy(() => import('../components/SchoolAdmin/SchoolAdminDashboard').then(m => ({ default: m.SchoolAdminDashboard })));
-const SuperAdminDashboard = lazy(() => import('../components/SuperAdmin/SuperAdminDashboard').then(m => ({ default: m.SuperAdminDashboard })));
-const MoeSupervisionDashboard = lazy(() => import('../components/MoeSupervision/MoeSupervisionDashboard').then(m => ({ default: m.MoeSupervisionDashboard })));
+import { isMobileBuild, isMobileClientEdition, isExcludedAdminRoute, sanitizeRoleForEdition } from '../lib/appEdition';
+
+// Conditionally exclude administrative and supervision dashboards from the mobile edition build
+const SchoolAdminDashboard = isMobileBuild
+  ? () => <Navigate to="/" replace />
+  : lazy(() => import('../components/SchoolAdmin/SchoolAdminDashboard').then(m => ({ default: m.SchoolAdminDashboard })));
+const SuperAdminDashboard = isMobileBuild
+  ? () => <Navigate to="/" replace />
+  : lazy(() => import('../components/SuperAdmin/SuperAdminDashboard').then(m => ({ default: m.SuperAdminDashboard })));
+const MoeSupervisionDashboard = isMobileBuild
+  ? () => <Navigate to="/" replace />
+  : lazy(() => import('../components/MoeSupervision/MoeSupervisionDashboard').then(m => ({ default: m.MoeSupervisionDashboard })));
 const TeachersList = lazy(() => import('../components/TeachersDirectory/TeachersList').then(m => ({ default: m.TeachersList })));
 const MyBookingsView = lazy(() => import('../components/TeachersDirectory/MyBookingsView').then(m => ({ default: m.MyBookingsView })));
 const ChatLayout = lazy(() => import('../features/chat').then(m => ({ default: m.ChatLayout })));
@@ -118,18 +127,24 @@ export const Dashboard: React.FC = () => {
   const location = useLocation();
   const [guestLockModal, setGuestLockModal] = useState<{ isOpen: boolean; title?: string; description?: string } | null>(null);
 
-  const isSuperAdmin = (
+  const isMobile = isMobileClientEdition();
+
+  const rawSuperAdmin = (
     profile?.role === 'super_admin' ||
     memberships.some(m => m.role === 'super_admin') || 
     (user?.user_metadata?.role as string | undefined) === 'super_admin'
   );
 
-  const isSupervisor = !isSuperAdmin && (
+  const isSuperAdmin = !isMobile && rawSuperAdmin;
+
+  const rawSupervisor = !isSuperAdmin && (
     profile?.role === 'supervisor' ||
     (user?.user_metadata?.role as string | undefined) === 'supervisor' ||
     (!!user?.email && user.email.startsWith('sup_') && user.email.endsWith('@moe.lms-yemen.com')) ||
     memberships.some(m => m.role === 'supervisor')
   );
+
+  const isSupervisor = !isMobile && rawSupervisor;
 
   const isParent = !isSuperAdmin && !isSupervisor && (
     profile?.role === 'parent' || 
@@ -137,7 +152,7 @@ export const Dashboard: React.FC = () => {
     memberships.some(m => m.role === 'parent')
   );
 
-  const activeRole: string = isSuperAdmin
+  let activeRole: string = isSuperAdmin
     ? 'super_admin'
     : isSupervisor
       ? 'supervisor'
@@ -148,23 +163,32 @@ export const Dashboard: React.FC = () => {
            || (user?.user_metadata?.role as any) 
            || 'student');
 
-  const isParentOrAdmin = activeRole === 'parent' || isSuperAdmin || activeRole === 'school_admin' || isSupervisor;
+  if (isMobile) {
+    activeRole = sanitizeRoleForEdition(activeRole, Boolean(profile?.role === 'teacher' || (profile as any)?.is_teacher || (user?.user_metadata as any)?.is_teacher));
+  }
+
+  const isParentOrAdmin = activeRole === 'parent' || (!isMobile && (isSuperAdmin || activeRole === 'school_admin' || isSupervisor));
 
   // Ensure user with school_admin, parent or teacher role is automatically redirected
   useEffect(() => {
-    if (isSuperAdmin) {
+    if (isMobile && isExcludedAdminRoute(location.pathname)) {
+      navigate(activeRole === 'teacher' ? '/teacher-dashboard' : activeRole === 'parent' ? '/dashboard' : '/courses-v2', { replace: true });
+      return;
+    }
+
+    if (!isMobile && isSuperAdmin) {
       const isExplicitBrowse = location.search.includes('browse=true') || location.pathname.split('/').filter(Boolean).length > 1;
       if ((location.pathname === '/' || location.pathname === '/admin') && !isExplicitBrowse) {
         navigate('/super-admin', { replace: true });
         return;
       }
-    } else if (isSupervisor) {
+    } else if (!isMobile && isSupervisor) {
       const isExplicitBrowse = location.search.includes('browse=true') || location.pathname.split('/').filter(Boolean).length > 1;
       if ((location.pathname === '/' || location.pathname === '/dashboard') && !isExplicitBrowse) {
         navigate('/moe-inspection', { replace: true });
         return;
       }
-    } else if (activeRole === 'school_admin') {
+    } else if (!isMobile && activeRole === 'school_admin') {
       const isExplicitBrowse = location.search.includes('browse=true') || location.pathname.split('/').filter(Boolean).length > 1;
       if ((location.pathname === '/' || location.pathname === '/courses-v2' || location.pathname === '/courses-v2/' || location.pathname === '/dashboard') && !isExplicitBrowse) {
         navigate('/school-admin', { replace: true });
@@ -187,15 +211,18 @@ export const Dashboard: React.FC = () => {
         navigate('/teacher-dashboard', { replace: true });
       }
     }
-  }, [activeRole, isSuperAdmin, location.pathname, location.search, navigate]);
+  }, [activeRole, isSuperAdmin, isSupervisor, isMobile, location.pathname, location.search, navigate]);
 
   // Determine active tab from URL (for school_admin default is school-admin, supervisor default is moe-inspection, teacher default is teacher-dashboard, parent/admin default is dashboard, student default is courses-v2)
   const getActiveTab = (): string => {
     const path = location.pathname;
-    if (path.startsWith('/super-admin') || path.startsWith('/admin')) return 'super-admin';
-    if (path.startsWith('/moe-inspection') || path.startsWith('/supervision')) return 'moe-inspection';
+    if (isMobile && isExcludedAdminRoute(path)) {
+      return activeRole === 'teacher' ? 'teacher-dashboard' : activeRole === 'parent' ? 'dashboard' : 'courses-v2';
+    }
+    if (!isMobile && (path.startsWith('/super-admin') || path.startsWith('/admin'))) return 'super-admin';
+    if (!isMobile && (path.startsWith('/moe-inspection') || path.startsWith('/supervision'))) return 'moe-inspection';
+    if (!isMobile && path.startsWith('/school-admin')) return 'school-admin';
     if (path === '/') return isSuperAdmin ? 'super-admin' : isSupervisor ? 'moe-inspection' : activeRole === 'school_admin' ? 'school-admin' : activeRole === 'teacher' ? 'teacher-dashboard' : isParentOrAdmin ? 'dashboard' : 'courses-v2';
-    if (path.startsWith('/school-admin')) return 'school-admin';
     if (path.startsWith('/courses-v2')) return 'courses-v2';
     if (path.startsWith('/dashboard')) return activeRole === 'teacher' ? 'teacher-dashboard' : isSupervisor ? 'moe-inspection' : 'dashboard';
     if (path.startsWith('/deeptutor')) return 'deeptutor';
@@ -204,8 +231,8 @@ export const Dashboard: React.FC = () => {
     if (path.startsWith('/members')) return 'members';
     if (path.startsWith('/progress')) return 'progress';
     if (path.startsWith('/children')) return 'children';
-    if (path.startsWith('/schools')) return 'schools';
-    if (path.startsWith('/school-settings')) return 'school-settings';
+    if (!isMobile && path.startsWith('/schools')) return 'schools';
+    if (!isMobile && path.startsWith('/school-settings')) return 'school-settings';
     if (path.startsWith('/settings')) return 'settings';
     if (path.startsWith('/leaderboard')) return 'leaderboard';
     if (path.startsWith('/user-management')) return 'user-management';
@@ -213,7 +240,7 @@ export const Dashboard: React.FC = () => {
     if (path.startsWith('/subscriptions')) return 'subscriptions';
     if (path.startsWith('/integrations')) return 'integrations';
     if (path.startsWith('/asset-sync')) return 'asset-sync';
-    if (path.startsWith('/system-users')) return 'system-users';
+    if (!isMobile && path.startsWith('/system-users')) return 'system-users';
     if (path.startsWith('/social')) return 'social';
     if (path.startsWith('/study-party')) return 'study-party';
     if (path.startsWith('/demo')) return 'demo';
@@ -259,7 +286,7 @@ export const Dashboard: React.FC = () => {
     } catch (_err) {
       console.warn("Sign out encountered an error:", _err);
     } finally {
-      window.location.href = '/auth';
+      navigate('/auth', { replace: true });
     }
   };
 
@@ -1411,9 +1438,9 @@ export const Dashboard: React.FC = () => {
                 ))
               } />
 
-              <Route path="/school-admin/*" element={<SchoolAdminDashboard />} />
-              <Route path="/schools" element={<SchoolManagement />} />
-              <Route path="/school-settings" element={<SchoolSettings />} />
+              <Route path="/school-admin/*" element={isMobile ? <Navigate to="/" replace /> : <SchoolAdminDashboard />} />
+              <Route path="/schools" element={isMobile ? <Navigate to="/" replace /> : <SchoolManagement />} />
+              <Route path="/school-settings" element={isMobile ? <Navigate to="/" replace /> : <SchoolSettings />} />
               <Route path="/courses/*" element={<CourseList />} />
               <Route path="/courses-v2/*" element={<CourseListV2 />} />
               <Route path="/teachers" element={<TeachersList />} />
@@ -1439,10 +1466,10 @@ export const Dashboard: React.FC = () => {
               <Route path="/demo" element={<LearningContentDemo />} />
               <Route path="/settings" element={isGuest ? <GuestLockedFeatureTeaser feature="settings" /> : <Settings />} />
               <Route path="/teacher-dashboard/*" element={<TeacherDashboard />} />
-              <Route path="/super-admin/*" element={<SuperAdminDashboard />} />
-              <Route path="/moe-inspection/*" element={<MoeSupervisionDashboard />} />
-              <Route path="/supervision" element={<Navigate to="/moe-inspection" replace />} />
-              <Route path="/admin" element={<Navigate to="/super-admin" replace />} />
+              <Route path="/super-admin/*" element={isMobile ? <Navigate to="/" replace /> : <SuperAdminDashboard />} />
+              <Route path="/moe-inspection/*" element={isMobile ? <Navigate to="/" replace /> : <MoeSupervisionDashboard />} />
+              <Route path="/supervision" element={<Navigate to={isMobile ? "/" : "/moe-inspection"} replace />} />
+              <Route path="/admin" element={<Navigate to={isMobile ? "/" : "/super-admin"} replace />} />
               <Route path="/classroom/:id" element={<ClassroomTest />} />
             </Routes>
           </Suspense>

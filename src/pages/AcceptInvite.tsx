@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { CheckCircle2, Loader2, AlertCircle, ArrowRight } from 'lucide-react';
 import { motion } from 'motion/react';
 
 export const AcceptInvite: React.FC = () => {
+  const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +30,7 @@ export const AcceptInvite: React.FC = () => {
       
       // Redirect to dashboard after 2 seconds
       setTimeout(() => {
-        window.location.href = '/';
+        navigate('/');
       }, 2000);
     } catch (err: any) {
       setError(err.message);
@@ -57,13 +59,13 @@ export const AcceptInvite: React.FC = () => {
             </p>
             <div className="flex gap-3">
               <button 
-                onClick={() => window.location.href = `/?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}&mode=signup`}
+                onClick={() => navigate(`/?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}&mode=signup`)}
                 className="flex-1 py-3 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 transition-all text-sm"
               >
                 Sign Up
               </button>
               <button 
-                onClick={() => window.location.href = `/?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}&mode=login`}
+                onClick={() => navigate(`/?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}&mode=login`)}
                 className="flex-1 py-3 border border-slate-200 text-slate-700 font-semibold rounded-xl hover:bg-slate-50 transition-all text-sm"
               >
                 Sign In

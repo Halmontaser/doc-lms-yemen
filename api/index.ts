@@ -16,15 +16,23 @@ import { registerContentProtectionRoutes } from './_lib/content_protection_route
 import { registerSchoolAdminRoutes } from './_lib/school_admin_router';
 import { registerSuperAdminRoutes } from './_lib/super_admin_router';
 import { registerMoeSupervisionRoutes } from './_lib/moe_supervision_router';
-export { registerSchoolAdminRoutes, registerSuperAdminRoutes, registerMoeSupervisionRoutes, registerSubscriptionAndParentRoutes };
+import { registerYemenPrivacyAndConfigRoutes } from './_lib/yemen_privacy_router';
+import { registerAssetLinksRoutes } from './_lib/assetlinks_router';
+import { initServerSentry } from './_lib/sentry';
+import { registerSentryTunnelRoutes } from './_lib/sentry_tunnel_router';
+import * as Sentry from '@sentry/node';
+export { registerSchoolAdminRoutes, registerSuperAdminRoutes, registerMoeSupervisionRoutes, registerSubscriptionAndParentRoutes, registerYemenPrivacyAndConfigRoutes };
 import { createRateLimiter } from '../src/services/contentProtection';
 
 dotenv.config();
+initServerSentry();
 
 
 
 
 export const app = express();
+// First-party Sentry tunnel (bypasses ISP & ad-blocker drops)
+registerSentryTunnelRoutes(app);
 app.use(express.json());
 
 // ── Strix Cloud Domain Verification Endpoint ──
@@ -174,6 +182,8 @@ registerSchoolAdminRoutes(app, getSupabaseAdmin, authenticateUser);
 registerSuperAdminRoutes(app, getSupabaseAdmin, authenticateUser);
 registerMoeSupervisionRoutes(app, getSupabaseAdmin, authenticateUser);
 registerContentProtectionRoutes(app, getSupabaseAdmin, authenticateUser);
+registerYemenPrivacyAndConfigRoutes(app, getSupabaseAdmin, authenticateUser);
+registerAssetLinksRoutes(app, getSupabaseAdmin);
 
 app.post('/api/lms/embed-token', authenticateUser, async (req: any, res: any) => {
   try {
@@ -3940,6 +3950,9 @@ export const getFileUrl = async (key: string, expiresIn: number = 3600) => {
 
     return await getSignedUrl(s3, command, { expiresIn });
 };
+
+// Attach Sentry Express error handling middleware
+Sentry.setupExpressErrorHandler(app);
 
 const handler = (req: any, res: any) => app(req, res);
 export default handler;
