@@ -26,7 +26,7 @@ import { nativeOfflineStorage } from './services/nativeOfflineStorage';
 
 const APP_URL = 'https://lms-yemen.com';
 const LOCAL_ASSET_URI = 'file:///android_asset/web/index.html';
-const CURRENT_APP_VERSION = '1.0.0';
+const CURRENT_APP_VERSION = '1.0.2';
 
 interface UpdateNotice {
   min_version: string;
