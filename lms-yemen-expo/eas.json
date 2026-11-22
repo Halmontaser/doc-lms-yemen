@@ -32,6 +32,12 @@
         "serviceAccountKeyPath": "./secrets/google-play-api-key.json",
         "track": "internal"
       }
+    },
+    "closed": {
+      "android": {
+        "serviceAccountKeyPath": "./secrets/google-play-api-key.json",
+        "track": "alpha"
+      }
     }
   }
 }
