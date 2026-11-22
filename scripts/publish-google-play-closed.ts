@@ -134,22 +134,22 @@ async function main() {
   const editId = editRes.data.id;
   console.log(`✅ Step 2: Edit session active: ${editId}`);
 
-  console.log('\n🔄 Step 3: Updating Closed Testing ("alpha") track to Version 1.0.2 (Code 8)...');
+  console.log('\n🔄 Step 3: Updating Closed Testing ("alpha") track to Version 1.0.3 (Code 9)...');
   const trackPayload = {
     track: 'alpha',
     releases: [
       {
-        name: '1.0.2',
-        versionCodes: ['8'],
+        name: '1.0.3',
+        versionCodes: ['9'],
         status: 'completed',
         releaseNotes: [
           {
             language: 'ar',
-            text: 'إصدار 1.0.2: إصلاح استقرار جلسات الزوار، وتحديث معرف المنهج العام، ومزامنة بيانات المعلمين، والتحسين الشامل للتصفح دون إنترنت.',
+            text: 'إصدار 1.0.3: إصلاح استقرار متصفح المدرسة الرقمية للأندرويد، ومعالجة أخطاء الروابط ومسارات المناهج الحديثة (/courses-v2)، وإلغاء الوميض وتأمين التصفح دون إنترنت.',
           },
           {
             language: 'en-US',
-            text: 'Release 1.0.2: Fix guest session stability, sync General Tenant UUID, synchronize teacher profiles, and improve offline study mode.',
+            text: 'Release 1.0.3: Fix Android digital school browser stability, resolve relative asset paths and modern curriculum routes (/courses-v2), eliminate screen flicker, and enhance offline resilience.',
           },
         ],
       },
@@ -187,7 +187,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log('🎉 [SUCCESS] Version 1.0.2 (Code 8) is now PUBLISHED in Closed Testing (alpha) track!');
+  console.log('🎉 [SUCCESS] Version 1.0.3 (Code 9) is now PUBLISHED in Closed Testing (alpha) track!');
   console.log('Submission ID:', commitRes.data.id || editId);
 }
 
