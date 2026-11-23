@@ -260,6 +260,22 @@ describe('LMS Yemen Mobile App Multi-Test Suite', () => {
       assert.strictEqual(typeof storageCacheMod.getCachedCourseStructure, 'function');
       assert.strictEqual(typeof storageCacheMod.setCachedCourseStructure, 'function');
     });
+
+    it('5.5 unitOfflineManager exports deleteDownloadedUnit and clearAllDownloadedUnits for bidirectional sync', async () => {
+      const unitMod = await import('../src/services/unitOfflineManager');
+      assert.strictEqual(typeof unitMod.deleteDownloadedUnit, 'function');
+      assert.strictEqual(typeof unitMod.clearAllDownloadedUnits, 'function');
+
+      const appSource = fs.readFileSync('lms-yemen-expo/App.tsx', 'utf8');
+      assert.ok(appSource.includes('onUnitDeleted'));
+      assert.ok(appSource.includes('__LMS_DELETE_UNIT__'));
+      assert.ok(appSource.includes('onClearAll'));
+      assert.ok(appSource.includes('__LMS_CLEAR_ALL_OFFLINE__'));
+
+      const modalSource = fs.readFileSync('lms-yemen-expo/components/NativeEmbeddedViewerModal.tsx', 'utf8');
+      assert.ok(modalSource.includes('getActivityBadge'));
+      assert.ok(modalSource.includes('badgePill'));
+    });
   });
 
 });

@@ -98,6 +98,19 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
     return false;
   };
 
+  const getActivityBadge = () => {
+    switch (viewerData.activityType) {
+      case 'classroom':
+        return '🎓 قاعة افتراضية';
+      case 'printed-pages':
+        return '📖 صفحات مطبوعة';
+      case 'html':
+        return '💻 درس تفاعلي';
+      default:
+        return '⚡ مشغل سحابي';
+    }
+  };
+
   return (
     <Modal
       visible={Boolean(viewerData)}
@@ -137,9 +150,14 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
 
           {/* Center Title and Origin Subtitle */}
           <View style={styles.titleContainer}>
-            <Text style={styles.titleText} numberOfLines={1}>
-              {viewerData.title}
-            </Text>
+            <View style={styles.titleRow}>
+              <Text style={styles.titleText} numberOfLines={1}>
+                {viewerData.title}
+              </Text>
+              <View style={styles.badgePill}>
+                <Text style={styles.badgeText}>{getActivityBadge()}</Text>
+              </View>
+            </View>
             <Text style={styles.subtitleText} numberOfLines={1}>
               courseviewer.lms-yemen.com
             </Text>
@@ -288,6 +306,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginHorizontal: 8,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    justifyContent: 'center',
+  },
+  badgePill: {
+    backgroundColor: '#0369a1',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  badgeText: {
+    color: '#e0f2fe',
+    fontSize: 10,
+    fontWeight: '700',
   },
   titleText: {
     fontSize: 13,

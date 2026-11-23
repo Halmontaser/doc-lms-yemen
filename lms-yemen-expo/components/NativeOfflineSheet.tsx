@@ -24,12 +24,16 @@ interface NativeOfflineSheetProps {
     unitName: string;
     percent: number;
   } | null;
+  onUnitDeleted?: (courseSlug: string, unitCode: string) => void;
+  onClearAll?: () => void;
 }
 
 export const NativeOfflineSheet: React.FC<NativeOfflineSheetProps> = ({
   visible,
   onClose,
   activeDownload,
+  onUnitDeleted,
+  onClearAll,
 }) => {
   const [units, setUnits] = useState<OfflineUnitMetadata[]>([]);
   const [cachedGrades, setCachedGrades] = useState<CachedGradeCurriculum[]>([]);
@@ -68,6 +72,7 @@ export const NativeOfflineSheet: React.FC<NativeOfflineSheetProps> = ({
           style: 'destructive',
           onPress: async () => {
             await nativeOfflineStorage.deleteUnit(unit.courseSlug, unit.unitCode);
+            onUnitDeleted?.(unit.courseSlug, unit.unitCode);
             loadData();
           },
         },
@@ -90,6 +95,7 @@ export const NativeOfflineSheet: React.FC<NativeOfflineSheetProps> = ({
           style: 'destructive',
           onPress: async () => {
             await nativeOfflineStorage.clearAll();
+            onClearAll?.();
             loadData();
           },
         },

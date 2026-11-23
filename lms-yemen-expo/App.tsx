@@ -709,6 +709,38 @@ function MainApp() {
         visible={isOfflineSheetOpen}
         onClose={() => setIsOfflineSheetOpen(false)}
         activeDownload={activeDownload}
+        onUnitDeleted={(courseSlug, unitCode) => {
+          const script = `
+            (function() {
+              if (typeof window.__LMS_DELETE_UNIT__ === 'function') {
+                window.__LMS_DELETE_UNIT__("${courseSlug}", "${unitCode}");
+              } else {
+                try {
+                  localStorage.removeItem("offline_unit_${courseSlug.toLowerCase()}_${unitCode.toLowerCase()}");
+                } catch(e) {}
+              }
+            })();
+            true;
+          `;
+          webViewRef.current?.injectJavaScript(script);
+        }}
+        onClearAll={() => {
+          const script = `
+            (function() {
+              if (typeof window.__LMS_CLEAR_ALL_OFFLINE__ === 'function') {
+                window.__LMS_CLEAR_ALL_OFFLINE__();
+              } else {
+                try {
+                  Object.keys(localStorage).forEach(function(k) {
+                    if (k.startsWith("offline_unit_")) localStorage.removeItem(k);
+                  });
+                } catch(e) {}
+              }
+            })();
+            true;
+          `;
+          webViewRef.current?.injectJavaScript(script);
+        }}
       />
 
       {/* 4. Native Diagnostics & Telemetry Live Dashboard */}

@@ -821,3 +821,78 @@ export async function verifyUnitOfflineIntegrity(
     healthy: Boolean(isCached && key && license),
   };
 }
+
+/**
+ * Completely deletes all cached data, encrypted keys, licenses, and media for a unit.
+ * Synchronizes with native container or web browser storage.
+ */
+export async function deleteDownloadedUnit(courseSlug: string, unitCode: string): Promise<void> {
+  const normSlug = courseSlug.toLowerCase();
+  const normUnit = unitCode.toLowerCase();
+
+  // 1. Remove localStorage flag
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(getStorageKey(normSlug, normUnit));
+    }
+  } catch (_e) {}
+
+  // 2. Clear encrypted DB licenses & keys
+  await clearEncryptedUnit(normSlug, normUnit);
+
+  // 3. Purge related assets from CacheStorage
+  if (typeof window !== 'undefined' && 'caches' in window) {
+    try {
+      const cache = await caches.open(OFFLINE_MEDIA_CACHE_NAME);
+      const keys = await cache.keys();
+      for (const req of keys) {
+        if (req.url.toLowerCase().includes(normSlug) && req.url.toLowerCase().includes(normUnit)) {
+          await cache.delete(req);
+        }
+      }
+    } catch (_e) {}
+  }
+
+  // 4. Dispatch event for UI reactivity
+  if (typeof window !== 'undefined') {
+    try {
+      window.dispatchEvent(new CustomEvent('lms:offline-unit-deleted', { detail: { courseSlug: normSlug, unitCode: normUnit } }));
+    } catch (_e) {}
+  }
+}
+
+/**
+ * Purges all downloaded units and media from browser storage.
+ */
+export async function clearAllDownloadedUnits(): Promise<void> {
+  // Clear all localStorage offline_unit_ keys
+  if (typeof localStorage !== 'undefined') {
+    try {
+      Object.keys(localStorage).forEach(k => {
+        if (k.startsWith('offline_unit_')) {
+          localStorage.removeItem(k);
+        }
+      });
+    } catch (_e) {}
+  }
+
+  // Delete media cache
+  if (typeof window !== 'undefined' && 'caches' in window) {
+    try {
+      await caches.delete(OFFLINE_MEDIA_CACHE_NAME);
+    } catch (_e) {}
+  }
+
+  // Dispatch event for UI reactivity
+  if (typeof window !== 'undefined') {
+    try {
+      window.dispatchEvent(new CustomEvent('lms:offline-all-cleared'));
+    } catch (_e) {}
+  }
+}
+
+// Attach to window for React Native bridge access
+if (typeof window !== 'undefined') {
+  (window as any).__LMS_DELETE_UNIT__ = deleteDownloadedUnit;
+  (window as any).__LMS_CLEAR_ALL_OFFLINE__ = clearAllDownloadedUnits;
+}
