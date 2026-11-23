@@ -180,7 +180,7 @@ function ScrollToTop() {
 }
 
 function AppContent() {
-  const { loading, profile, role } = useAuth();
+  const { loading, profile } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -201,14 +201,14 @@ function AppContent() {
 
   // Synchronize active role and points to native header and tabs
   useEffect(() => {
-    if (profile?.role || role) {
-      const active = (role || profile?.role || 'student') as any;
+    if (profile?.role) {
+      const active = profile.role;
       syncUserProfileToNative(
         active === 'teacher' || active === 'parent' ? active : 'student',
-        profile?.points || 0
+        (profile as any)?.points || 0
       );
     }
-  }, [profile?.role, role, profile?.points]);
+  }, [profile?.role, (profile as any)?.points]);
 
   // Dismiss HTML splash only when auth loading is finished
   useEffect(() => {

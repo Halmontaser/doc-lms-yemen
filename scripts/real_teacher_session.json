@@ -1,0 +1,76 @@
+{
+  "access_token": "eyJhbGciOiJFUzI1NiIsImtpZCI6ImZiZmQ0NGU2LWJiZWItNDA1ZC04NDhiLTExZDAxODA5YmE4YiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL29rcHJ1d29td29qb3NocmJkZXdnLnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiI3NTA5NDA0Ni1mYjNiLTQ0ZDgtOTIwYy1iMDk1YmRmYmQ1NzQiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzkyNTE5OTIwLCJpYXQiOjE3OTI1MTYzMjAsImVtYWlsIjoiaG9zc2FtQGxtcy5jb20iLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsIjoiaG9zc2FtQGxtcy5jb20iLCJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwiZnVsbF9uYW1lIjoi2KfZhNij2LPYqtin2LAg2K3Ys9in2YUiLCJnb3Zlcm5vcmF0ZSI6Iti12YbYudin2KEiLCJncmFkZXNfdGF1Z2h0IjpbIjEwIiwiMTEiLCIxMiJdLCJwaG9uZV92ZXJpZmllZCI6ZmFsc2UsInJvbGUiOiJ0ZWFjaGVyIiwic2Nob29sX25hbWUiOiLZhdiv2LHYs9ipINin2YTZhtmF2YjYsNis2YrYqSIsInNwZWNpYWxpemF0aW9uIjoi2YHZitiy2YrYp9ihIiwic3ViIjoiNzUwOTQwNDYtZmIzYi00NGQ4LTkyMGMtYjA5NWJkZmJkNTc0Iiwid2hhdHNhcHAiOiI3NzAwMDAwMDAifSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc5MjUxNjMyMH1dLCJzZXNzaW9uX2lkIjoiNGJmOGRjMGItOGI1My00OTU0LWJkNDgtNDBmNjMxODQxYTQ5IiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.JJfRfXCk89llrSscP9YZ2POprhgRWGY7a4zEKMlROujnwOBLolm0thPfPLV5ZUzRZgF5VZ4Io4LDRdRTqSLGjg",
+  "token_type": "bearer",
+  "expires_in": 3600,
+  "expires_at": 1792519920,
+  "refresh_token": "lra34rbbyjvp",
+  "user": {
+    "id": "75094046-fb3b-44d8-920c-b095bdfbd574",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "hossam@lms.com",
+    "email_confirmed_at": "2026-10-20T17:11:59.870579Z",
+    "phone": "",
+    "confirmed_at": "2026-10-20T17:11:59.870579Z",
+    "last_sign_in_at": "2026-10-20T17:12:00.491423809Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email": "hossam@lms.com",
+      "email_verified": true,
+      "full_name": "الأستاذ حسام",
+      "governorate": "صنعاء",
+      "grades_taught": [
+        "10",
+        "11",
+        "12"
+      ],
+      "phone_verified": false,
+      "role": "teacher",
+      "school_name": "مدرسة النموذجية",
+      "specialization": "فيزياء",
+      "sub": "75094046-fb3b-44d8-920c-b095bdfbd574",
+      "whatsapp": "770000000"
+    },
+    "identities": [
+      {
+        "identity_id": "239bce61-383d-4b68-81fe-9f25bf965f39",
+        "id": "75094046-fb3b-44d8-920c-b095bdfbd574",
+        "user_id": "75094046-fb3b-44d8-920c-b095bdfbd574",
+        "identity_data": {
+          "email": "hossam@lms.com",
+          "email_verified": false,
+          "full_name": "Hossam hammed",
+          "governorate": "صنعاء",
+          "grade": null,
+          "grades_taught": [
+            "10",
+            "11",
+            "12"
+          ],
+          "phone_verified": false,
+          "referral_code": null,
+          "role": "teacher",
+          "school_name": "kweet",
+          "specialization": "الرياضيات",
+          "sub": "75094046-fb3b-44d8-920c-b095bdfbd574",
+          "username": null,
+          "whatsapp": ""
+        },
+        "provider": "email",
+        "last_sign_in_at": "2026-09-26T01:00:17.707951Z",
+        "created_at": "2026-09-26T01:00:17.708006Z",
+        "updated_at": "2026-09-26T01:00:17.708006Z",
+        "email": "hossam@lms.com"
+      }
+    ],
+    "created_at": "2026-09-26T01:00:17.588272Z",
+    "updated_at": "2026-10-20T17:12:00.523773Z",
+    "is_anonymous": false
+  },
+  "weak_password": null
+}

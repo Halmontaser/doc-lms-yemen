@@ -117,15 +117,20 @@ const INJECTED_COURSEVIEWER_INTERCEPTOR = `
   var observer = new MutationObserver(function(mutations) {
     for (var m = 0; m < mutations.length; m++) {
       var mutation = mutations[m];
-      for (var a = 0; a < mutation.addedNodes.length; a++) {
-        var node = mutation.addedNodes[a];
-        if (node.nodeType === 1) {
-          if (node.tagName === 'IFRAME') {
-            interceptIframe(node);
-          } else if (node.querySelectorAll) {
-            var subIframes = node.querySelectorAll('iframe');
-            for (var s = 0; s < subIframes.length; s++) {
-              interceptIframe(subIframes[s]);
+      if (mutation.type === 'attributes' && mutation.target && mutation.target.tagName === 'IFRAME') {
+        interceptIframe(mutation.target);
+      }
+      if (mutation.addedNodes) {
+        for (var a = 0; a < mutation.addedNodes.length; a++) {
+          var node = mutation.addedNodes[a];
+          if (node.nodeType === 1) {
+            if (node.tagName === 'IFRAME') {
+              interceptIframe(node);
+            } else if (node.querySelectorAll) {
+              var subIframes = node.querySelectorAll('iframe');
+              for (var s = 0; s < subIframes.length; s++) {
+                interceptIframe(subIframes[s]);
+              }
             }
           }
         }
@@ -133,7 +138,7 @@ const INJECTED_COURSEVIEWER_INTERCEPTOR = `
     }
   });
 
-  observer.observe(document.documentElement || document.body, { childList: true, subtree: true });
+  observer.observe(document.documentElement || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
 })();
 true;
 `;

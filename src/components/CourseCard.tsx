@@ -18,6 +18,7 @@ export interface CourseFeatures {
 
 export interface CourseData {
   id?: string;
+  slug?: string;
   filename: string;
   title: string;
   cover_image_url: string | null;

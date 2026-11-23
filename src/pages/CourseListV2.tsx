@@ -287,12 +287,12 @@ export const CourseListV2: React.FC = () => {
   useEffect(() => { cachedSelectedGrade = selectedGrade; }, [selectedGrade]);
   useEffect(() => { cachedSelectedSubject = selectedSubject; }, [selectedSubject]);
 
-  // Dynamically cache only images and assets related to the selected grade and term
+  // Dynamically cache images, structures, and assets related to the selected grade and term
   useEffect(() => {
     if (courses.length > 0 && selectedGrade) {
-      cacheRelatedGradeAssets(courses, selectedGrade, selectedTerm);
+      cacheRelatedGradeAssets(courses, selectedGrade, selectedTerm, activeAcademicYear);
     }
-  }, [courses, selectedGrade, selectedTerm]);
+  }, [courses, selectedGrade, selectedTerm, activeAcademicYear]);
 
   const rootCoursesCount = useMemo(() => {
     return courses.filter(c => !isChildCourse(c)).length;

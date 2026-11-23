@@ -10,6 +10,7 @@
  */
 
 import type { CourseStructureData, LessonActivityData } from '../services/courseApi';
+import { R2_COURSES_BASE } from './utils';
 
 const STRUCTURE_CACHE_NAME = 'lms-course-structures-v4';
 const LESSON_CACHE_NAME = 'lms-lesson-activities-v4';
@@ -51,11 +52,19 @@ export async function getCachedCourseStructure(
     return mem.data;
   }
 
-  // Tier 2: CacheStorage API (Standard Web / Service Worker storage)
+  // Tier 2: CacheStorage API (Standard Web / Service Worker storage & R2 Mirror)
   if (hasCacheStorage()) {
     try {
       const cache = await caches.open(STRUCTURE_CACHE_NAME);
-      const cachedResponse = await cache.match(`/cache/structure/${encodeURIComponent(normalizedKey)}`);
+      let cachedResponse = await cache.match(`/cache/structure/${encodeURIComponent(normalizedKey)}`);
+      
+      // Fallback: Check canonical Cloudflare R2 path mirror in static-courses-cache
+      if (!cachedResponse || !cachedResponse.ok) {
+        const staticCache = await caches.open('static-courses-cache');
+        cachedResponse = await staticCache.match(`/static-courses/${encodeURIComponent(courseSlug.toLowerCase())}.json`) ||
+                         await staticCache.match(`${R2_COURSES_BASE}/static-courses/${encodeURIComponent(courseSlug.toLowerCase())}.json`);
+      }
+
       if (cachedResponse && cachedResponse.ok) {
         const data: CourseStructureData = await cachedResponse.json();
         memoryStructureCache.set(normalizedKey, { data, timestamp: Date.now() });
@@ -93,7 +102,7 @@ export async function setCachedCourseStructure(
   // Save to Memory
   memoryStructureCache.set(normalizedKey, { data, timestamp });
 
-  // Save to CacheStorage
+  // Save to CacheStorage & R2 Canonical Mirror
   if (hasCacheStorage()) {
     try {
       const cache = await caches.open(STRUCTURE_CACHE_NAME);
@@ -104,7 +113,12 @@ export async function setCachedCourseStructure(
           'Cache-Control': 'public, max-age=604800'
         }
       });
-      await cache.put(`/cache/structure/${encodeURIComponent(normalizedKey)}`, response);
+      await cache.put(`/cache/structure/${encodeURIComponent(normalizedKey)}`, response.clone());
+
+      // Mirror directly to Cloudflare R2 canonical routes so offline fetch from R2 succeeds
+      const staticCache = await caches.open('static-courses-cache');
+      await staticCache.put(`/static-courses/${encodeURIComponent(courseSlug.toLowerCase())}.json`, response.clone());
+      await staticCache.put(`${R2_COURSES_BASE}/static-courses/${encodeURIComponent(courseSlug.toLowerCase())}.json`, response);
     } catch (_e) {}
   }
 

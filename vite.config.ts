@@ -130,12 +130,12 @@ export default defineConfig(({ mode }) => {
             },
             {
               // Interactive Classrooms API / Cloudflare Pages Player (StaleWhileRevalidate)
-              urlPattern: /^\/api\/classrooms\/.*|^https:\/\/.*\.pages\.dev\/.*/i,
+              urlPattern: /^\/api\/classrooms\/.*|^https:\/\/.*\.pages\.dev\/.*|^https:\/\/courseviewer\.lms-yemen\.com\/.*/i,
               handler: 'StaleWhileRevalidate',
               options: {
                 cacheName: 'classrooms-player-cache',
                 expiration: {
-                  maxEntries: 50,
+                  maxEntries: 100,
                   maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
                 },
                 cacheableResponse: {
@@ -174,13 +174,13 @@ export default defineConfig(({ mode }) => {
               },
             },
             {
-              // R2 Cloudflare Image and Media Assets
-              urlPattern: /^https:\/\/.*\.r2\.dev\/.*\.(webp|png|jpg|jpeg|svg)$/i,
+              // R2 Cloudflare Image and Media Assets (WebP pages, diagrams, audio voiceovers, JSON manifests)
+              urlPattern: /^https:\/\/.*\.r2\.dev\/.*\.(webp|png|jpg|jpeg|svg|mp3|m4a|wav|json)$/i,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'r2-images-cache',
                 expiration: {
-                  maxEntries: 600,
+                  maxEntries: 1200,
                   maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
                 },
                 cacheableResponse: {

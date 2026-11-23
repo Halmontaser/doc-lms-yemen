@@ -1,0 +1,54 @@
+{
+  "access_token": "eyJhbGciOiJFUzI1NiIsImtpZCI6ImZiZmQ0NGU2LWJiZWItNDA1ZC04NDhiLTExZDAxODA5YmE4YiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL29rcHJ1d29td29qb3NocmJkZXdnLnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiJmYjJiMDFhMi03MGUzLTQzNWMtYTM4OS1hNWQ1ZmQzYzliNTMiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzk0NjMzNjc5LCJpYXQiOjE3OTQ2MzAwNzksImVtYWlsIjoic3VwX3BoeV9vZmZpY2lhbEBtb2UubG1zLXllbWVuLmNvbSIsInBob25lIjoiIiwiYXBwX21ldGFkYXRhIjp7InByb3ZpZGVyIjoiZW1haWwiLCJwcm92aWRlcnMiOlsiZW1haWwiXX0sInVzZXJfbWV0YWRhdGEiOnsiYXNzaWduZWRfc3RhZ2UiOiJzZWNvbmRhcnkiLCJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwiZW1wbG95ZWVfaWQiOiJNT0UtU1VQLTIwMjYtUEhZLTAxIiwiZnVsbF9uYW1lIjoi2KMuINivLiDYudio2K8g2KfZhNix2YLZitioINmF2K3ZhdivINin2YTYtNin2YXZiiIsImdvdmVybm9yYXRlIjoi2KPZhdin2YbYqSDYp9mE2LnYp9i12YXYqSAvINi12YbYudin2KEiLCJyb2xlIjoic3VwZXJ2aXNvciIsInNwZWNpYWxpemF0aW9uIjoicGh5In0sInJvbGUiOiJhdXRoZW50aWNhdGVkIiwiYWFsIjoiYWFsMSIsImFtciI6W3sibWV0aG9kIjoicGFzc3dvcmQiLCJ0aW1lc3RhbXAiOjE3OTQ2MzAwNzl9XSwic2Vzc2lvbl9pZCI6ImJkMDQwZjBjLWQ5YjUtNDVjZC1iNGI1LWE5ZDc3ZjliNDRkYSIsImlzX2Fub255bW91cyI6ZmFsc2V9.zPkDnxL0s0yIAlfqQuNYzjg9DDUyR_7ZIj413vqgXFNcJl3QZJ6ntVdelTtmlbenYL5HRHydP4txKNaemEvRng",
+  "token_type": "bearer",
+  "expires_in": 3600,
+  "expires_at": 1794633679,
+  "refresh_token": "avoueqowy7kw",
+  "user": {
+    "id": "fb2b01a2-70e3-435c-a389-a5d5fd3c9b53",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "sup_phy_official@moe.lms-yemen.com",
+    "email_confirmed_at": "2026-11-08T09:12:07.768067Z",
+    "phone": "",
+    "confirmed_at": "2026-11-08T09:12:07.768067Z",
+    "last_sign_in_at": "2026-11-14T04:21:19.281873661Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "assigned_stage": "secondary",
+      "email_verified": true,
+      "employee_id": "MOE-SUP-2026-PHY-01",
+      "full_name": "أ. د. عبد الرقيب محمد الشامي",
+      "governorate": "أمانة العاصمة / صنعاء",
+      "role": "supervisor",
+      "specialization": "phy"
+    },
+    "identities": [
+      {
+        "identity_id": "ed82fd00-4e95-45e5-8ca4-a49e6cc4b988",
+        "id": "fb2b01a2-70e3-435c-a389-a5d5fd3c9b53",
+        "user_id": "fb2b01a2-70e3-435c-a389-a5d5fd3c9b53",
+        "identity_data": {
+          "email": "sup_phy_official@moe.lms-yemen.com",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "fb2b01a2-70e3-435c-a389-a5d5fd3c9b53"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2026-11-08T09:10:55.183643Z",
+        "created_at": "2026-11-08T09:10:55.183697Z",
+        "updated_at": "2026-11-08T09:10:55.183697Z",
+        "email": "sup_phy_official@moe.lms-yemen.com"
+      }
+    ],
+    "created_at": "2026-11-08T09:10:55.054698Z",
+    "updated_at": "2026-11-14T04:21:19.363974Z",
+    "is_anonymous": false
+  },
+  "weak_password": null
+}

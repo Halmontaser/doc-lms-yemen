@@ -11,8 +11,25 @@ export interface OfflineUnitMetadata {
   downloadedAt: number;
 }
 
+export interface CachedGradeCourse {
+  slug: string;
+  title: string;
+  subject: string;
+  subjectCode: string;
+  grade: number;
+  term?: number;
+  icon?: string;
+}
+
+export interface CachedGradeCurriculum {
+  grade: string;
+  courses: CachedGradeCourse[];
+  syncedAt: number;
+}
+
 const OFFLINE_BASE_DIR = `${FileSystem.documentDirectory}lms_offline_units/`;
 const METADATA_STORAGE_KEY = '@lms_yemen_offline_units_meta_v1';
+const GRADE_COURSES_STORAGE_KEY = '@lms_yemen_grade_courses_meta_v1';
 
 class NativeOfflineStorageService {
   constructor() {
@@ -128,10 +145,59 @@ class NativeOfflineStorageService {
     }
   }
 
+  public async registerGradeCurriculum(grade: string, courses: CachedGradeCourse[]): Promise<void> {
+    try {
+      const curriculum: CachedGradeCurriculum = {
+        grade,
+        courses,
+        syncedAt: Date.now(),
+      };
+      await AsyncStorage.setItem(`${GRADE_COURSES_STORAGE_KEY}_${grade}`, JSON.stringify(curriculum));
+    } catch (e) {
+      console.warn(`[NativeOfflineStorage] Error registering grade ${grade}:`, e);
+    }
+  }
+
+  public async getCachedGradeCurriculum(grade: string): Promise<CachedGradeCurriculum | null> {
+    try {
+      const raw = await AsyncStorage.getItem(`${GRADE_COURSES_STORAGE_KEY}_${grade}`);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+
+  public async listAllCachedGrades(): Promise<CachedGradeCurriculum[]> {
+    try {
+      const keys = await AsyncStorage.getAllKeys();
+      const gradeKeys = keys.filter(k => k.startsWith(GRADE_COURSES_STORAGE_KEY));
+      if (gradeKeys.length === 0) return [];
+      const items = await AsyncStorage.multiGet(gradeKeys);
+      return items
+        .map(([_, v]) => {
+          if (!v) return null;
+          try {
+            return JSON.parse(v);
+          } catch {
+            return null;
+          }
+        })
+        .filter((c): c is CachedGradeCurriculum => Boolean(c));
+    } catch {
+      return [];
+    }
+  }
+
   public async clearAll(): Promise<void> {
     try {
       await FileSystem.deleteAsync(OFFLINE_BASE_DIR, { idempotent: true });
       await AsyncStorage.removeItem(METADATA_STORAGE_KEY);
+      const keys = await AsyncStorage.getAllKeys();
+      const gradeKeys = keys.filter(k => k.startsWith(GRADE_COURSES_STORAGE_KEY));
+      if (gradeKeys.length > 0) {
+        await AsyncStorage.multiRemove(gradeKeys);
+      }
       await this.ensureBaseDir();
     } catch (e) {
       console.warn('[NativeOfflineStorage] Error clearing storage:', e);

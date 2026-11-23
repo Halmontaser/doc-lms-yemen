@@ -1,0 +1,56 @@
+{
+  "access_token": "eyJhbGciOiJFUzI1NiIsImtpZCI6ImZiZmQ0NGU2LWJiZWItNDA1ZC04NDhiLTExZDAxODA5YmE4YiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL29rcHJ1d29td29qb3NocmJkZXdnLnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIwNTdjYTg4Ny1lNzAyLTRhMDUtYjQ1Zi1hZmQ2YzIwOTE2MzAiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzkyNTE5OTQ0LCJpYXQiOjE3OTI1MTYzNDQsImVtYWlsIjoic3R1ZGVudF9vbmJvYXJkaW5nX3Rlc3RfOTlAZXhhbXBsZS5jb20iLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsIjoic3R1ZGVudF9vbmJvYXJkaW5nX3Rlc3RfOTlAZXhhbXBsZS5jb20iLCJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwiZnVsbF9uYW1lIjoiVGVzdCBTdHVkZW50IiwicGhvbmVfdmVyaWZpZWQiOmZhbHNlLCJyb2xlIjoic3R1ZGVudCIsInN1YiI6IjA1N2NhODg3LWU3MDItNGEwNS1iNDVmLWFmZDZjMjA5MTYzMCJ9LCJyb2xlIjoiYXV0aGVudGljYXRlZCIsImFhbCI6ImFhbDEiLCJhbXIiOlt7Im1ldGhvZCI6InBhc3N3b3JkIiwidGltZXN0YW1wIjoxNzkyNTE2MzQ0fV0sInNlc3Npb25faWQiOiJjNzhlMzAwNC1iYzBjLTRiODAtYmJhMi02MzViNGUzNThiODYiLCJpc19hbm9ueW1vdXMiOmZhbHNlfQ.gru6M0kpiAp9UOGqrzwSGV_3s2fra_LqIvXvjjcAbPFuvMwZLpk0q2LRSmdr-YzFg0JzoK2FTfaVWGddNZrMDw",
+  "token_type": "bearer",
+  "expires_in": 3600,
+  "expires_at": 1792519944,
+  "refresh_token": "gzzii7uyxw6n",
+  "user": {
+    "id": "057ca887-e702-4a05-b45f-afd6c2091630",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "student_onboarding_test_99@example.com",
+    "email_confirmed_at": "2026-10-20T17:12:23.974874Z",
+    "phone": "",
+    "confirmed_at": "2026-10-20T17:12:23.974874Z",
+    "last_sign_in_at": "2026-10-20T17:12:24.408789407Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email": "student_onboarding_test_99@example.com",
+      "email_verified": true,
+      "full_name": "Test Student",
+      "phone_verified": false,
+      "role": "student",
+      "sub": "057ca887-e702-4a05-b45f-afd6c2091630"
+    },
+    "identities": [
+      {
+        "identity_id": "5920665a-4531-4655-932f-f352b89ee0ad",
+        "id": "057ca887-e702-4a05-b45f-afd6c2091630",
+        "user_id": "057ca887-e702-4a05-b45f-afd6c2091630",
+        "identity_data": {
+          "email": "student_onboarding_test_99@example.com",
+          "email_verified": false,
+          "full_name": "Test Student",
+          "phone_verified": false,
+          "role": "student",
+          "sub": "057ca887-e702-4a05-b45f-afd6c2091630",
+          "username": null
+        },
+        "provider": "email",
+        "last_sign_in_at": "2026-05-09T22:01:06.259286Z",
+        "created_at": "2026-05-09T22:01:06.259338Z",
+        "updated_at": "2026-05-09T22:01:06.259338Z",
+        "email": "student_onboarding_test_99@example.com"
+      }
+    ],
+    "created_at": "2026-05-09T22:01:06.227948Z",
+    "updated_at": "2026-10-20T17:12:24.412406Z",
+    "is_anonymous": false
+  },
+  "weak_password": null
+}

@@ -14,6 +14,7 @@ import * as Haptics from 'expo-haptics';
 import {
   nativeOfflineStorage,
   type OfflineUnitMetadata,
+  type CachedGradeCurriculum,
 } from '../services/nativeOfflineStorage';
 
 interface NativeOfflineSheetProps {
@@ -31,6 +32,7 @@ export const NativeOfflineSheet: React.FC<NativeOfflineSheetProps> = ({
   activeDownload,
 }) => {
   const [units, setUnits] = useState<OfflineUnitMetadata[]>([]);
+  const [cachedGrades, setCachedGrades] = useState<CachedGradeCurriculum[]>([]);
   const [storageMB, setStorageMB] = useState('0.0');
   const [isLoading, setIsLoading] = useState(false);
 
@@ -38,8 +40,10 @@ export const NativeOfflineSheet: React.FC<NativeOfflineSheetProps> = ({
     setIsLoading(true);
     const list = await nativeOfflineStorage.listDownloadedUnits();
     const usage = await nativeOfflineStorage.getStorageUsage();
+    const grades = await nativeOfflineStorage.listAllCachedGrades();
     setUnits(list);
     setStorageMB(usage.totalMB);
+    setCachedGrades(grades);
     setIsLoading(false);
   };
 
@@ -136,6 +140,21 @@ export const NativeOfflineSheet: React.FC<NativeOfflineSheetProps> = ({
               />
             </View>
           </View>
+
+          {/* Cached Grade Curriculums Card */}
+          {cachedGrades.length > 0 && (
+            <View style={styles.gradeCurriculumCard}>
+              <View style={styles.gradeCurriculumHeader}>
+                <Text style={styles.gradeCurriculumBadge}>جاهز أوفلاين ⚡</Text>
+                <Text style={styles.gradeCurriculumTitle}>
+                  {cachedGrades.map(g => g.grade === 'all' ? 'كافة المناهج' : `مناهج الصف ${g.grade}`).join(' • ')}
+                </Text>
+              </View>
+              <Text style={styles.gradeCurriculumSubtitle}>
+                تمت مزامنة هياكل {cachedGrades.reduce((acc, g) => acc + (g.courses?.length || 0), 0)} مقرر دراسي وأيقوناتها للتصفح الفوري.
+              </Text>
+            </View>
+          )}
 
           {/* Active Download Indicator */}
           {activeDownload && (
@@ -305,6 +324,41 @@ const styles = StyleSheet.create({
   quotaBarFill: {
     height: '100%',
     borderRadius: 3,
+  },
+  gradeCurriculumCard: {
+    backgroundColor: '#0f172a',
+    marginHorizontal: 16,
+    marginTop: 8,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#059669',
+  },
+  gradeCurriculumHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  gradeCurriculumBadge: {
+    backgroundColor: '#064e3b',
+    color: '#34d399',
+    fontSize: 10,
+    fontWeight: 'bold',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  gradeCurriculumTitle: {
+    color: '#f8fafc',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  gradeCurriculumSubtitle: {
+    color: '#94a3b8',
+    fontSize: 11,
+    lineHeight: 16,
+    textAlign: 'right',
   },
   downloadingCard: {
     backgroundColor: '#0c4a6e',

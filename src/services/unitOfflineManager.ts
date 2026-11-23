@@ -12,6 +12,7 @@ import { fetchLessonData, type CourseStructureData, type UnitStructureSummary } 
 import { generatePageImageUrl, generateHtmlCandidates, generateCloudflareClassroomUrl, generateClassroomUrl } from '../lib/utils';
 import { contentProtectionEnabled, requestDownloadLicense } from './contentProtectionService';
 import { unwrapContentKey, encryptAsset, decryptAsset, type EncryptedBlob } from '../lib/contentCrypto';
+import { isMobileApp, reportDownloadProgressToNative, reportDownloadCompleteToNative } from '../lib/mobileBridge';
 
 export const OFFLINE_MEDIA_CACHE_NAME = 'lms-unit-media-cache-v1';
 const IDB_NAME = 'lms-offline-db';
@@ -106,6 +107,72 @@ export function isForeignResource(urlOrId?: string): boolean {
   return FOREIGN_DOMAINS.some(domain => lower.includes(domain));
 }
 
+/**
+ * Normalizes media URLs: if pointing to legacy open.maic.chat,
+ * reroutes to Cloudflare R2 directly without external network check.
+ */
+function normalizeCfMediaUrl(rawUrl: string): string {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  if (rawUrl.includes('open.maic.chat')) {
+    const filename = rawUrl.split(/[/\\]/).pop();
+    return `https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev/${filename}`;
+  }
+  return rawUrl;
+}
+
+/**
+ * Extracts all audio voiceovers, slide diagrams, and illustration URLs
+ * from an OpenMAIC / Cloudflare classroom classdata.json manifest.
+ */
+export function extractClassroomMediaUrls(classData: any): string[] {
+  const urls: Set<string> = new Set();
+  if (!classData || typeof classData !== 'object') return [];
+
+  const addUrl = (raw?: string) => {
+    if (typeof raw === 'string' && raw.trim()) {
+      urls.add(normalizeCfMediaUrl(raw.trim()));
+    }
+  };
+
+  // Top-level audio/media fields
+  addUrl(classData.audio_url);
+  addUrl(classData.voiceover_url);
+  addUrl(classData.voiceover);
+  addUrl(classData.bgm_url);
+  addUrl(classData.soundtrack);
+
+  // Steps, dialogues, slides, and scenes
+  const stepArrays = [
+    classData.steps,
+    classData.dialogue,
+    classData.dialogues,
+    classData.slides,
+    classData.scenes,
+    classData.timeline,
+  ];
+
+  for (const arr of stepArrays) {
+    if (Array.isArray(arr)) {
+      for (const item of arr) {
+        if (!item || typeof item !== 'object') continue;
+        addUrl(item.audio_url);
+        addUrl(item.audio);
+        addUrl(item.voiceover);
+        addUrl(item.voiceover_url);
+        addUrl(item.narration);
+        addUrl(item.narration_url);
+        addUrl(item.image_url);
+        addUrl(item.img);
+        addUrl(item.image);
+        addUrl(item.diagram_url);
+        addUrl(item.illustration_url);
+      }
+    }
+  }
+
+  return Array.from(urls);
+}
+
 // ══════════════════════════════════════════════════════════════
 // Unit Download Status Helpers
 // ══════════════════════════════════════════════════════════════
@@ -142,7 +209,10 @@ async function cacheAssetUrl(cache: Cache | null, url: string): Promise<boolean>
   try {
     const matched = await cache.match(url);
     if (!matched) {
-      const res = await fetch(url, { mode: 'no-cors' }).catch(() => null);
+      let res = await fetch(url).catch(() => null);
+      if (!res || (!res.ok && res.type !== 'opaque')) {
+        res = await fetch(url, { mode: 'no-cors' }).catch(() => null);
+      }
       if (res && (res.ok || res.type === 'opaque')) {
         await cache.put(url, res);
         return true;
@@ -273,6 +343,22 @@ export async function downloadUnit(
               }
               if (r2ClassdataUrl && !isForeignResource(r2ClassdataUrl)) {
                 await cacheAssetUrl(cfCache, r2ClassdataUrl);
+
+                // Fetch and parse classdata.json to extract audio, voiceovers, and slide media
+                try {
+                  const res = await fetch(r2ClassdataUrl);
+                  if (res.ok) {
+                    const classJson = await res.json();
+                    const mediaUrls = extractClassroomMediaUrls(classJson);
+                    for (const mUrl of mediaUrls) {
+                      if (!isForeignResource(mUrl)) {
+                        await cacheAssetUrl(cfCache, mUrl);
+                      }
+                    }
+                  }
+                } catch (cfMediaErr) {
+                  console.warn(`[unitOfflineManager] Could not pre-cache classroom media from ${r2ClassdataUrl}:`, cfMediaErr);
+                }
               }
 
               const classroomId = typeof item === 'string' ? item : (item?.classroom_id || item?.id || 'cf-class');
@@ -291,6 +377,7 @@ export async function downloadUnit(
         }
 
         // 4. Pre-cache page images for printed pages (start_page to end_page)
+        // Strictly single medium (w900) WebP image per page on mobile - no redundant multi-candidate downloads
         const start = lessonData.start_page || lesson.start_page || 1;
         const end = lessonData.end_page || lesson.end_page || start;
         const sCode = courseData.subject_code || lessonData.subject_code;
@@ -298,13 +385,24 @@ export async function downloadUnit(
         if (sCode && unit.unit_code && lesson.lesson_code) {
           const imagePromises: Promise<any>[] = [];
           for (let p = start; p <= end; p++) {
-            const pageUrl = generatePageImageUrl(sCode, unit.unit_code, lesson.lesson_code, p);
+            const pageUrl = generatePageImageUrl(sCode, unit.unit_code, lesson.lesson_code, p, 900);
             imagePromises.push(cacheAssetUrl(cache, pageUrl));
           }
           await Promise.allSettled(imagePromises);
         }
 
-        // 5. Pre-cache HTML lesson candidate if present (strictly internal only)
+        // 5. Pre-cache quiz diagrams and question illustrations if present
+        const questions = lessonData.questions || (lessonData as any).quiz?.questions || [];
+        if (Array.isArray(questions)) {
+          for (const q of questions) {
+            const qImg = q.image_url || q.image || q.diagram_url || q.illustration;
+            if (qImg && typeof qImg === 'string' && !isForeignResource(qImg)) {
+              await cacheAssetUrl(cache, qImg);
+            }
+          }
+        }
+
+        // 6. Pre-cache HTML lesson candidate if present (strictly internal only)
         if (lessonData.lesson_html || lesson.html_url) {
           const candidates = generateHtmlCandidates({
             ...lessonData,
@@ -332,16 +430,23 @@ export async function downloadUnit(
         percent,
         status: completed === total ? 'completed' : 'downloading',
       });
+      if (isMobileApp()) {
+        reportDownloadProgressToNative(unit.unit_name || unit.unit_code, percent);
+      }
     } catch (err: any) {
       console.warn(`[unitOfflineManager] Failed to offline lesson ${lesson.lesson_code}:`, err);
       completed++;
+      const percent = Math.round((completed / total) * 100);
       onProgress?.({
         unitCode: unit.unit_code,
         totalLessons: total,
         completedLessons: completed,
-        percent: Math.round((completed / total) * 100),
+        percent,
         status: completed === total ? 'completed' : 'downloading',
       });
+      if (isMobileApp()) {
+        reportDownloadProgressToNative(unit.unit_name || unit.unit_code, percent);
+      }
     }
   }
 
@@ -356,6 +461,18 @@ export async function downloadUnit(
     percent: 100,
     status: 'completed',
   });
+
+  if (isMobileApp()) {
+    reportDownloadCompleteToNative({
+      courseSlug,
+      unitCode: unit.unit_code,
+      unitName: unit.unit_name || unit.unit_code,
+      courseTitle: courseData.title || courseData.subject || courseSlug,
+      lessonCount: total,
+      totalSizeBytes: Math.round(total * 1.5 * 1024 * 1024),
+      downloadedAt: Date.now(),
+    });
+  }
 }
 
 export async function removeUnitOffline(courseSlug: string, unitCode: string): Promise<void> {
@@ -570,10 +687,10 @@ async function downloadUnitProtected(
       const end = lessonData.end_page || lesson.end_page || start;
       const sCode = courseData.subject_code || lessonData.subject_code;
 
-      // 3a. Encrypt textbook page images.
+      // 3a. Encrypt textbook page images (strictly medium w900 for mobile).
       if (sCode && unit.unit_code && lesson.lesson_code) {
         for (let p = start; p <= end; p++) {
-          const pageUrl = generatePageImageUrl(sCode, unit.unit_code, lesson.lesson_code, p);
+          const pageUrl = generatePageImageUrl(sCode, unit.unit_code, lesson.lesson_code, p, 900);
           await encryptAndStore(pageUrl, 'image/webp', contentKey);
         }
       }
@@ -595,13 +712,17 @@ async function downloadUnitProtected(
     }
 
     completed++;
+    const percent = Math.round((completed / total) * 100);
     onProgress?.({
       unitCode: unit.unit_code,
       totalLessons: total,
       completedLessons: completed,
-      percent: Math.round((completed / total) * 100),
+      percent,
       status: completed === total ? 'completed' : 'downloading',
     });
+    if (isMobileApp()) {
+      reportDownloadProgressToNative(unit.unit_name || unit.unit_code, percent);
+    }
   }
 
   if (typeof localStorage !== 'undefined') {
@@ -615,6 +736,18 @@ async function downloadUnitProtected(
     percent: 100,
     status: 'completed',
   });
+
+  if (isMobileApp()) {
+    reportDownloadCompleteToNative({
+      courseSlug,
+      unitCode: unit.unit_code,
+      unitName: unit.unit_name || unit.unit_code,
+      courseTitle: courseData.title || courseData.subject || courseSlug,
+      lessonCount: total,
+      totalSizeBytes: Math.round(total * 1.5 * 1024 * 1024),
+      downloadedAt: Date.now(),
+    });
+  }
 }
 
 // ── Offline playback helpers (decrypt-on-render, no plaintext on disk) ──

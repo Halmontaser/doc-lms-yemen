@@ -134,6 +134,16 @@ export function reportDownloadCompleteToNative(unitMetadata: any): boolean {
 }
 
 /**
+ * Synchronizes the list of offline-cached grade courses with the native container.
+ */
+export function syncGradeCoursesToNative(grade: string, coursesSummary: any[]): boolean {
+  return postMessageToNative({
+    type: 'SYNC_GRADE_COURSES',
+    payload: { grade, courses: coursesSummary }
+  });
+}
+
+/**
  * Registers a listener for messages sent from native shell to web.
  */
 export function onNativeMessage(type: string, handler: NativeMessageHandler): () => void {

@@ -100,6 +100,10 @@ async function run() {
     console.log(`Testers ${track}:`, JSON.stringify(testerRes.data, null, 2));
   }
 
+  // Also check bundles
+  const bundles = await apiRequest(`https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${pkg}/edits/${editId}/bundles`, 'GET', token);
+  console.log('Bundles:', JSON.stringify(bundles.data, null, 2));
+
   // Also check details
   const details = await apiRequest(`https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${pkg}/edits/${editId}/details`, 'GET', token);
   console.log('Details:', JSON.stringify(details.data, null, 2));

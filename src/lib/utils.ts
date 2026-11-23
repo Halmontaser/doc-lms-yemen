@@ -71,7 +71,12 @@ export function generateImageUrl(img: any, baseImageUrl: string, data: any): str
   
   url = url.replace('{width}', '900');
   
-  if (url.startsWith('http://') || url.startsWith('https://')) {
+  // If the image URL references external legacy servers like open.maic.chat,
+  // do NOT query the external server. Route it directly to Cloudflare R2!
+  if (url.includes('open.maic.chat')) {
+    const parts = url.split(/[/\\]/);
+    url = parts[parts.length - 1];
+  } else if (url.startsWith('http://') || url.startsWith('https://')) {
     return url;
   }
   
@@ -411,9 +416,18 @@ export function generateCloudflareHtmlViewerUrl(data: any, customPagesUrl?: stri
 // Generate URL for Classroom Data
 export function generateClassroomUrl(classroomItem: any, data: any, customBaseUrl?: string): string {
   const base = (customBaseUrl || '/courses').replace(/\/$/, '');
-  const classId = typeof classroomItem === 'string'
+  let classId = typeof classroomItem === 'string'
     ? classroomItem
     : (classroomItem?.classroom_id || classroomItem?.id || data?.classroom_id);
+
+  // If classId is empty or points to open.maic.chat/classroom/{id}, extract the ID directly
+  if (!classId && typeof classroomItem?.url === 'string') {
+    const match = classroomItem.url.match(/classroom\/([a-zA-Z0-9_-]+)/i);
+    if (match) classId = match[1];
+  } else if (typeof classId === 'string' && classId.includes('open.maic.chat')) {
+    const match = classId.match(/classroom\/([a-zA-Z0-9_-]+)/i);
+    if (match) classId = match[1];
+  }
 
   if (classId && data?.subject_code) {
     const unit = cleanUnitCode(data.unit_code || data.unit_id);
@@ -437,9 +451,18 @@ export function generateCloudflareClassroomUrl(
   token?: string
 ): string {
   const base = (customPagesUrl || CLOUDFLARE_PAGES_BASE).replace(/\/$/, '');
-  const classId = typeof classroomItem === 'string'
+  let classId = typeof classroomItem === 'string'
     ? classroomItem
     : (classroomItem?.classroom_id || classroomItem?.id || data?.classroom_id);
+
+  // If classId is empty or points to open.maic.chat/classroom/{id}, extract the ID directly
+  if (!classId && typeof classroomItem?.url === 'string') {
+    const match = classroomItem.url.match(/classroom\/([a-zA-Z0-9_-]+)/i);
+    if (match) classId = match[1];
+  } else if (typeof classId === 'string' && classId.includes('open.maic.chat')) {
+    const match = classId.match(/classroom\/([a-zA-Z0-9_-]+)/i);
+    if (match) classId = match[1];
+  }
 
   let subject = data?.subject_code || data?.course_slug || data?.course;
   if (subject && typeof subject === 'string') {
