@@ -31,6 +31,7 @@ export const LinkChildModal: React.FC<LinkChildModalProps> = ({
     setError(null);
     try {
       const { data: { session } } = await supabase.auth.getSession();
+      const cleanIdentifier = studentUsername.trim();
       const res = await fetch('/api/link-student', {
         method: 'POST',
         headers: {
@@ -38,7 +39,9 @@ export const LinkChildModal: React.FC<LinkChildModalProps> = ({
           'Authorization': `Bearer ${session?.access_token}`
         },
         body: JSON.stringify({
-          studentUsername: studentUsername.trim(),
+          studentUsername: cleanIdentifier,
+          studentCode: cleanIdentifier,
+          studentIdentifier: cleanIdentifier,
           tenantId: tenantId || '00000000-0000-0000-0000-000000000000'
         })
       });
@@ -114,12 +117,12 @@ export const LinkChildModal: React.FC<LinkChildModalProps> = ({
               )}
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">اسم المستخدم أو المعرف (Username / ID):</label>
+                <label className="block text-xs font-bold text-slate-300 mb-1.5">اسم المستخدم أو الرمز الأكاديمي للطالب (Username / Student Code):</label>
                 <input
                   type="text"
                   value={studentUsername}
                   onChange={(e) => setStudentUsername(e.target.value)}
-                  placeholder="مثال: ahmed2026 أو معرف الطالب"
+                  placeholder="مثال: ahmed2026 أو رمز الطالب STU-102"
                   className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-white/10 text-white text-xs placeholder:text-slate-600 focus:outline-none focus:border-indigo-500"
                 />
               </div>

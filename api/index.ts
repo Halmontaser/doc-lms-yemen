@@ -18,6 +18,8 @@ import { registerSuperAdminRoutes } from './_lib/super_admin_router';
 import { registerMoeSupervisionRoutes } from './_lib/moe_supervision_router';
 import { registerYemenPrivacyAndConfigRoutes } from './_lib/yemen_privacy_router';
 import { registerAssetLinksRoutes } from './_lib/assetlinks_router';
+import { registerOfflineSyncRoutes } from './_lib/offline_sync_router';
+import { registerTelemetryRoutes } from './_lib/telemetry_router';
 import { initServerSentry } from './_lib/sentry';
 import { registerSentryTunnelRoutes } from './_lib/sentry_tunnel_router';
 import * as Sentry from '@sentry/node';
@@ -182,6 +184,8 @@ registerSchoolAdminRoutes(app, getSupabaseAdmin, authenticateUser);
 registerSuperAdminRoutes(app, getSupabaseAdmin, authenticateUser);
 registerMoeSupervisionRoutes(app, getSupabaseAdmin, authenticateUser);
 registerContentProtectionRoutes(app, getSupabaseAdmin, authenticateUser);
+registerOfflineSyncRoutes(app, getSupabaseAdmin);
+registerTelemetryRoutes(app);
 registerYemenPrivacyAndConfigRoutes(app, getSupabaseAdmin, authenticateUser);
 registerAssetLinksRoutes(app, getSupabaseAdmin);
 
@@ -3496,22 +3500,24 @@ app.post('/api/link-student', authenticateUser, async (req: any, res: any) => {
       return res.status(403).json({ error: 'Only parents or school admins can link students' });
     }
 
-    if (callerRole === 'parent' && !studentCode) {
-      return res.status(400).json({ error: 'Student registration code (studentCode) is required to link account' });
+    if (callerRole === 'parent' && !studentCode && !studentUsername) {
+      return res.status(400).json({ error: 'Student registration code or username is required to link account' });
     }
 
-    // 1. Find the student by code or username
+    const identifier = (studentCode || studentUsername || '').trim();
+
+    // 1. Find the student by code, username, or custom_id
     let studentQuery = getSupabaseAdmin()
       .from('profiles')
       .select('id, full_name, username, student_code');
 
-    if (studentCode) {
-      studentQuery = studentQuery.eq('student_code', studentCode);
+    if (studentCode && !studentUsername) {
+      studentQuery = studentQuery.eq('student_code', identifier);
     } else {
-      studentQuery = studentQuery.or(`username.eq."${studentUsername}",custom_id.eq."${studentUsername}"`);
+      studentQuery = studentQuery.or(`student_code.eq."${identifier}",username.eq."${identifier}",custom_id.eq."${identifier}"`);
     }
 
-    const { data: student, error: studentError } = await studentQuery.single();
+    const { data: student, error: studentError } = await studentQuery.maybeSingle();
       
     if (studentError || !student) {
       return res.status(404).json({ error: 'Student not found.' });

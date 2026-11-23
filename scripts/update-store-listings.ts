@@ -49,8 +49,8 @@ const STORE_LISTINGS: Record<string, { title: string; shortDescription: string; 
 • متابعة دقيقة لنتائج الطلاب وتقييم مستويات الفهم وتحديد الطلاب المحتاجين لدعم أكاديمي.
 • إمكانية جدولة وتقديم حصص التقوية والتوجيه التعليمي.
 
-7. 👨‍👩‍👧 لوحة متابعة ولي الأمر:
-• نافذة مخصصة لأولياء الأمور لمتابعة المسار الأكاديمي للأبناء لحظة بلحظة.
+7. 👨‍👩‍👧 لوحة متابعة التحصيل الدراسي لولي الأمر:
+• نافذة مخصصة لأولياء الأمور للاطلاع على المسار الأكاديمي للأبناء وتحصيلهم الدراسي أولاً بأول.
 • تقارير شاملة عن ساعات الاستذكار، الاختبارات المنجزة، ونسب التحصيل الأسبوعية.
 
 8. ⚡ خفة الحجم والتحسين للأجهزة وشبكات 3G:
@@ -100,11 +100,11 @@ The application features a robust offline-first architecture, ensuring an uninte
 6. 👨‍🏫 Integrated Teacher Portal:
 • Comprehensive management tools for educators to organize lesson schedules and curriculum timelines.
 • Built-in Exam Studio to create, customize, and assign homework and quizzes to classes.
-• Real-time analytics to monitor student performance, identify learning gaps, and deliver targeted academic guidance.
+• Real-time analytics to evaluate academic progress, identify learning gaps, and deliver targeted guidance.
 • Scheduling and coordination tools for tutoring and support sessions.
 
-7. 👨‍👩‍👧 Parent Monitoring Dashboard:
-• Dedicated parent view to follow students' academic trajectory and study milestones in real time.
+7. 👨‍👩‍👧 Parent Academic Progress Dashboard:
+• Dedicated parent view to follow students' academic trajectory and study milestones.
 • Detailed analytics on study time, completed assessments, and weekly progress summaries.
 
 8. ⚡ Lightweight, Fast, and Optimized for 3G Networks:

@@ -80,6 +80,22 @@ export function isSentryReady(): boolean {
 
 export function captureSentryException(error: unknown, context?: Record<string, any>) {
   try {
+    // Relay to React Native WebView bridge if embedded in Android container
+    if (typeof window !== 'undefined' && (window as any).ReactNativeWebView) {
+      try {
+        (window as any).ReactNativeWebView.postMessage(
+          JSON.stringify({
+            type: 'WEB_ERROR',
+            payload: {
+              message: (error as any)?.message || String(error),
+              name: (error as any)?.name,
+              stack: (error as any)?.stack,
+              context,
+            },
+          })
+        );
+      } catch {}
+    }
     return Sentry.captureException(error, context ? { extra: context } : undefined);
   } catch (err) {
     console.error('[Sentry] captureSentryException error:', err);

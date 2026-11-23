@@ -109,7 +109,7 @@ export const ParentDashboard: React.FC = () => {
   const [editProfileError, setEditProfileError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (user && activeTenant) {
+    if (user) {
       loadAllDashboardData();
     }
   }, [user, activeTenant]);
@@ -126,7 +126,7 @@ export const ParentDashboard: React.FC = () => {
   }, [profile]);
 
   const loadAllDashboardData = async () => {
-    if (!user || !activeTenant || isFetchingRef.current) return;
+    if (!user || isFetchingRef.current) return;
     isFetchingRef.current = true;
     setLoading(true);
 
@@ -158,11 +158,16 @@ export const ParentDashboard: React.FC = () => {
       }
 
       // 3. Query linked student IDs directly from parent_student to ensure zero-loss
-      const { data: links, error: linksError } = await supabase
+      let linksQuery = supabase
         .from('parent_student')
         .select('student_id, relationship_label, daily_goal_minutes, daily_goal_lessons, whatsapp_phone')
-        .eq('parent_id', user.id)
-        .eq('tenant_id', activeTenant.id);
+        .eq('parent_id', user.id);
+
+      if (activeTenant?.id) {
+        linksQuery = linksQuery.eq('tenant_id', activeTenant.id);
+      }
+
+      const { data: links, error: linksError } = await linksQuery;
 
       if (linksError) throw linksError;
 
@@ -191,11 +196,16 @@ export const ParentDashboard: React.FC = () => {
         // Fetch courses enrolled
         let coursesProgress: CourseProgress[] = [];
         try {
-          const { data: enrollments } = await supabase
+          let enrollmentsQuery = supabase
             .from('enrollments')
             .select('course_id, courses(id, title, grade, subject_code)')
-            .eq('user_id', stId)
-            .eq('tenant_id', activeTenant.id);
+            .eq('user_id', stId);
+
+          if (activeTenant?.id) {
+            enrollmentsQuery = enrollmentsQuery.eq('tenant_id', activeTenant.id);
+          }
+
+          const { data: enrollments } = await enrollmentsQuery;
 
           if (enrollments && enrollments.length > 0) {
             coursesProgress = await Promise.all(enrollments.map(async (enroll: any) => {

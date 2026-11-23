@@ -21,12 +21,122 @@ import NetInfo from '@react-native-community/netinfo';
 import { NativeHeader } from './components/NativeHeader';
 import { NativeBottomTabs, type UserRole, type TabConfig } from './components/NativeBottomTabs';
 import { NativeOfflineSheet } from './components/NativeOfflineSheet';
+import { NativeDiagnosticsSheet } from './components/NativeDiagnosticsSheet';
+import { NativeEmbeddedViewerModal, type EmbeddedViewerPayload } from './components/NativeEmbeddedViewerModal';
 import { nativeSyncQueue } from './services/nativeSyncQueue';
 import { nativeOfflineStorage } from './services/nativeOfflineStorage';
+import { nativeTelemetry } from './services/nativeTelemetry';
 
 const APP_URL = 'https://lms-yemen.com';
 const LOCAL_ASSET_URI = 'file:///android_asset/web/index.html';
 const CURRENT_APP_VERSION = '1.0.3';
+
+const INJECTED_COURSEVIEWER_INTERCEPTOR = `
+(function() {
+  if (window.__LMS_EMBED_INTERCEPTOR_INITIALIZED__) return;
+  window.__LMS_EMBED_INTERCEPTOR_INITIALIZED__ = true;
+
+  function isCourseViewerUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    return url.indexOf('courseviewer.lms-yemen.com') !== -1 ||
+           url.indexOf('courseviewer-cf-pages.pages.dev') !== -1;
+  }
+
+  function getViewerTitle(url) {
+    if (url.indexOf('/classroom') !== -1) return 'قاعة OpenMAIC الذكية (محاكاة الدرس)';
+    if (url.indexOf('/printed-pages') !== -1) return 'الكتاب المدرسي (الصفحات المطبوعة)';
+    if (url.indexOf('/html') !== -1) return 'الدرس التفاعلي HTML';
+    return 'مشغل المحتوى السحابي';
+  }
+
+  function interceptIframe(iframe) {
+    if (!iframe || iframe.__lms_intercepted__) return;
+    var src = iframe.getAttribute('src') || iframe.src;
+    if (!isCourseViewerUrl(src)) return;
+
+    iframe.__lms_intercepted__ = true;
+    var title = getViewerTitle(src);
+
+    // Notify React Native to launch the dedicated native viewer
+    if (window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === 'function') {
+      window.ReactNativeWebView.postMessage(JSON.stringify({
+        type: 'OPEN_EMBEDDED_VIEWER',
+        payload: { url: src, title: title }
+      }));
+    }
+
+    try {
+      var container = iframe.parentElement;
+      if (container) {
+        iframe.style.display = 'none';
+
+        if (!container.querySelector('.lms-mobile-embed-card')) {
+          var placeholder = document.createElement('div');
+          placeholder.className = 'lms-mobile-embed-card';
+          placeholder.style.cssText = 'width:100%; min-height:420px; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#020617; color:#f8fafc; border-radius:1rem; padding:1.5rem; text-align:center; border:1px solid rgba(255,255,255,0.1); margin:auto; box-sizing:border-box;';
+          
+          var icon = src.indexOf('/classroom') !== -1 ? '🎓' : (src.indexOf('/printed-pages') !== -1 ? '📖' : '⚡');
+          placeholder.innerHTML = [
+            '<div style="font-size:3rem; margin-bottom:0.75rem;">' + icon + '</div>',
+            '<h3 style="font-size:1.15rem; font-weight:bold; margin-bottom:0.5rem; color:#38bdf8;">' + title + '</h3>',
+            '<p style="color:#94a3b8; font-size:0.85rem; max-width:320px; margin-bottom:1.5rem; line-height:1.5;">يعمل هذا المحتوى عبر المشغل السحابي المباشر بدقة كاملة وبدون حجب.</p>',
+            '<button type="button" class="lms-reopen-btn" style="background:#0284c7; color:#ffffff; font-weight:bold; font-size:0.95rem; padding:0.75rem 1.75rem; border-radius:0.75rem; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:0.5rem; box-shadow:0 4px 12px rgba(2,132,199,0.3);">' +
+              '<span>فتح المشغل في شاشة كاملة</span> ↗' +
+            '</button>'
+          ].join('');
+
+          var btn = placeholder.querySelector('.lms-reopen-btn');
+          if (btn) {
+            btn.onclick = function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              if (window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === 'function') {
+                window.ReactNativeWebView.postMessage(JSON.stringify({
+                  type: 'OPEN_EMBEDDED_VIEWER',
+                  payload: { url: src, title: title }
+                }));
+              }
+            };
+          }
+
+          container.appendChild(placeholder);
+        }
+      }
+    } catch(err) {
+      console.warn('[LMS Injected Interceptor Error]', err);
+    }
+  }
+
+  // 1. Initial scan
+  var iframes = document.querySelectorAll('iframe');
+  for (var i = 0; i < iframes.length; i++) {
+    interceptIframe(iframes[i]);
+  }
+
+  // 2. MutationObserver for dynamically rendered activity iframes
+  var observer = new MutationObserver(function(mutations) {
+    for (var m = 0; m < mutations.length; m++) {
+      var mutation = mutations[m];
+      for (var a = 0; a < mutation.addedNodes.length; a++) {
+        var node = mutation.addedNodes[a];
+        if (node.nodeType === 1) {
+          if (node.tagName === 'IFRAME') {
+            interceptIframe(node);
+          } else if (node.querySelectorAll) {
+            var subIframes = node.querySelectorAll('iframe');
+            for (var s = 0; s < subIframes.length; s++) {
+              interceptIframe(subIframes[s]);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  observer.observe(document.documentElement || document.body, { childList: true, subtree: true });
+})();
+true;
+`;
 
 interface UpdateNotice {
   min_version: string;
@@ -59,8 +169,17 @@ function MainApp() {
   const [pendingSyncCount, setPendingSyncCount] = useState<number>(0);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [isOfflineSheetOpen, setIsOfflineSheetOpen] = useState<boolean>(false);
+  const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState<boolean>(false);
   const [activeDownload, setActiveDownload] = useState<{ unitName: string; percent: number } | null>(null);
   const [activeTabKey, setActiveTabKey] = useState<string>('home');
+  const [embeddedViewer, setEmbeddedViewer] = useState<EmbeddedViewerPayload | null>(null);
+  const coldStartRef = useRef<number>(Date.now());
+  const coldStartRecordedRef = useRef<boolean>(false);
+
+  // Initialize Native Telemetry & Crash Monitoring
+  useEffect(() => {
+    nativeTelemetry.init({ apiBaseUrl: APP_URL });
+  }, []);
 
   // Subscribe to native offline sync queue
   useEffect(() => {
@@ -107,6 +226,11 @@ function MainApp() {
   // 3. Android hardware back button
   useEffect(() => {
     const onBackPress = () => {
+      if (embeddedViewer) {
+        setEmbeddedViewer(null);
+        return true;
+      }
+
       if (webViewRef.current && canGoBack) {
         webViewRef.current.goBack();
         return true;
@@ -128,7 +252,7 @@ function MainApp() {
 
     const backHandler = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => backHandler.remove();
-  }, [canGoBack]);
+  }, [canGoBack, embeddedViewer]);
 
   const handleNavigationStateChange = (navState: WebViewNavigation) => {
     setCanGoBack(navState.canGoBack);
@@ -194,6 +318,12 @@ function MainApp() {
           setActiveDownload(null);
           break;
 
+        case 'SYNC_GRADE_COURSES':
+          if (data.payload?.grade && Array.isArray(data.payload?.courses)) {
+            nativeOfflineStorage.registerGradeCurriculum(data.payload.grade, data.payload.courses);
+          }
+          break;
+
         case 'NAVIGATION_STATE_CHANGE':
           if (data.payload?.pathname) {
             const p = data.payload.pathname.toLowerCase();
@@ -210,6 +340,31 @@ function MainApp() {
         case 'YEMEN_CONSENT_CHANGE':
         case 'PDPL_CONSENT_CHANGE':
           // Logged for native telemetry gatekeeping
+          break;
+
+        case 'WEB_ERROR':
+          if (data.payload) {
+            nativeTelemetry.captureEvent({
+              type: 'error',
+              name: 'web_client_error',
+              level: 'error',
+              payload: data.payload,
+            });
+          }
+          break;
+
+        case 'OPEN_EMBEDDED_VIEWER':
+          if (data.payload?.url) {
+            setEmbeddedViewer({
+              url: data.payload.url,
+              title: data.payload.title || 'مشغل المحتوى السحابي',
+              activityType: data.payload.activityType || 'generic',
+            });
+          }
+          break;
+
+        case 'CLOSE_EMBEDDED_VIEWER':
+          setEmbeddedViewer(null);
           break;
 
         default:
@@ -312,6 +467,8 @@ function MainApp() {
     if (
       url.startsWith(APP_URL) ||
       url.startsWith('https://lms-yemen.com') ||
+      url.startsWith('https://courseviewer.lms-yemen.com') ||
+      url.includes('.pages.dev') ||
       url.startsWith('http://localhost') ||
       url.startsWith('http://127.0.0.1')
     ) {
@@ -366,6 +523,7 @@ function MainApp() {
         points={points}
         onOpenOfflineSheet={() => setIsOfflineSheetOpen(true)}
         onSyncPress={() => nativeSyncQueue.flushQueue()}
+        onOpenDiagnostics={() => setIsDiagnosticsOpen(true)}
       />
 
       {/* Offline Alert Strip */}
@@ -413,11 +571,47 @@ function MainApp() {
             setIsLoading(false);
             setLoadProgress(1);
             setHasInitialLoaded(true);
+            if (!coldStartRecordedRef.current) {
+              coldStartRecordedRef.current = true;
+              nativeTelemetry.captureEvent({
+                type: 'lifecycle',
+                name: 'app_cold_start',
+                level: 'info',
+                payload: {
+                  durationMs: Date.now() - coldStartRef.current,
+                  targetSdk: 36,
+                  platform: Platform.OS,
+                },
+              });
+            }
+          }}
+          onRenderProcessGone={syntheticEvent => {
+            const didCrash = Boolean(syntheticEvent?.nativeEvent?.didCrash);
+            nativeTelemetry.captureEvent({
+              type: 'webview',
+              name: 'renderer_process_gone',
+              level: 'fatal',
+              payload: { didCrash, recovering: true },
+            });
+            // Gracefully reboot WebView to eliminate white screen
+            webViewRef.current?.reload();
           }}
           onError={syntheticEvent => {
             const { nativeEvent } = syntheticEvent;
             const failingUrl = (nativeEvent?.url || '').toLowerCase();
             const isMainIndexFailure = failingUrl.endsWith('index.html') || failingUrl === LOCAL_ASSET_URI.toLowerCase() || failingUrl === APP_URL.toLowerCase();
+
+            nativeTelemetry.captureEvent({
+              type: 'webview',
+              name: 'webview_error',
+              level: isMainIndexFailure ? 'error' : 'warning',
+              payload: {
+                code: nativeEvent?.code,
+                description: nativeEvent?.description,
+                failingUrl: nativeEvent?.url,
+                isMainIndexFailure,
+              },
+            });
 
             // Ignore aborted requests (code -3 net::ERR_ABORTED) and non-main frame resources
             if (nativeEvent?.code === -3 || !isMainIndexFailure) {
@@ -432,6 +626,14 @@ function MainApp() {
             const { statusCode, url } = syntheticEvent.nativeEvent;
             const failingUrl = (url || '').toLowerCase();
             const isMainIndexFailure = failingUrl.endsWith('index.html') || failingUrl === LOCAL_ASSET_URI.toLowerCase() || failingUrl === APP_URL.toLowerCase();
+
+            nativeTelemetry.captureEvent({
+              type: 'webview',
+              name: 'webview_http_error',
+              level: statusCode >= 500 ? 'error' : 'warning',
+              payload: { statusCode, url, isMainIndexFailure },
+            });
+
             if (statusCode >= 500 && isMainIndexFailure) {
               setHasError(true);
             }
@@ -456,6 +658,7 @@ function MainApp() {
           textZoom={100}
           scalesPageToFit={true}
           applicationNameForUserAgent="LMSYemenApp/1.0"
+          injectedJavaScript={INJECTED_COURSEVIEWER_INTERCEPTOR}
           onMessage={handleWebMessage}
         />
 
@@ -501,6 +704,19 @@ function MainApp() {
         visible={isOfflineSheetOpen}
         onClose={() => setIsOfflineSheetOpen(false)}
         activeDownload={activeDownload}
+      />
+
+      {/* 4. Native Diagnostics & Telemetry Live Dashboard */}
+      <NativeDiagnosticsSheet
+        visible={isDiagnosticsOpen}
+        onClose={() => setIsDiagnosticsOpen(false)}
+      />
+
+      {/* 5. Native Fullscreen Top-Level Activity Viewer Modal (OpenMAIC Classroom & Printed Pages) */}
+      <NativeEmbeddedViewerModal
+        viewerData={embeddedViewer}
+        onClose={() => setEmbeddedViewer(null)}
+        isConnected={isConnected}
       />
 
       {/* In-App Update Notice Modal */}

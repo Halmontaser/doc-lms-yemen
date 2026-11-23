@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { StyleSheet, View, Text, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 
@@ -9,6 +9,7 @@ interface NativeHeaderProps {
   points: number;
   onOpenOfflineSheet: () => void;
   onSyncPress?: () => void;
+  onOpenDiagnostics?: () => void;
 }
 
 export const NativeHeader: React.FC<NativeHeaderProps> = ({
@@ -18,7 +19,11 @@ export const NativeHeader: React.FC<NativeHeaderProps> = ({
   points,
   onOpenOfflineSheet,
   onSyncPress,
+  onOpenDiagnostics,
 }) => {
+  const tapCountRef = useRef(0);
+  const lastTapTimeRef = useRef(0);
+
   const handleOfflinePress = () => {
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -31,6 +36,24 @@ export const NativeHeader: React.FC<NativeHeaderProps> = ({
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch {}
     onSyncPress?.();
+  };
+
+  const handleStatusPillPress = () => {
+    const now = Date.now();
+    if (now - lastTapTimeRef.current < 600) {
+      tapCountRef.current += 1;
+    } else {
+      tapCountRef.current = 1;
+    }
+    lastTapTimeRef.current = now;
+
+    if (tapCountRef.current >= 3) {
+      tapCountRef.current = 0;
+      try {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      } catch {}
+      onOpenDiagnostics?.();
+    }
   };
 
   return (
@@ -46,8 +69,19 @@ export const NativeHeader: React.FC<NativeHeaderProps> = ({
         <Text style={styles.buttonIcon}>💾</Text>
       </TouchableOpacity>
 
-      {/* Center: Live Connectivity & Sync Status Pill */}
-      <View style={styles.statusPill}>
+      {/* Center: Live Connectivity & Sync Status Pill (3-Tap or Long Press for Diagnostics) */}
+      <TouchableOpacity
+        style={styles.statusPill}
+        onPress={handleStatusPillPress}
+        onLongPress={() => {
+          try {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+          } catch {}
+          onOpenDiagnostics?.();
+        }}
+        activeOpacity={0.8}
+        accessibilityLabel="حالة الاتصال والتشخيص"
+      >
         <View
           style={[
             styles.statusDot,
@@ -72,7 +106,7 @@ export const NativeHeader: React.FC<NativeHeaderProps> = ({
             <Text style={styles.pendingText}>🔄 {pendingSyncCount}</Text>
           </TouchableOpacity>
         ) : null}
-      </View>
+      </TouchableOpacity>
 
       {/* Right: Gamification Points Chip */}
       <View style={styles.pointsChip}>
