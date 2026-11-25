@@ -2,7 +2,7 @@
   "expo": {
     "name": "المدرسة الرقمية الذكية",
     "slug": "lms-yemen",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -24,7 +24,7 @@
         "backgroundColor": "#020617"
       },
       "package": "com.lmsyemen.expo",
-      "versionCode": 9,
+      "versionCode": 10,
       "softwareKeyboardLayoutMode": "pan",
       "permissions": [
         "android.permission.INTERNET",
