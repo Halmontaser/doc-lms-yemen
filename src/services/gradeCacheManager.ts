@@ -90,20 +90,26 @@ export async function cacheRelatedGradeAssets(
         }
       }
 
-      // Cache all unique cover, thumbnail, unit, and lesson images gracefully
+      // Cache all unique cover, thumbnail, unit, and lesson images gracefully with controlled concurrency (4)
       const uniqueUrls = [...new Set(imageUrlsToCache)];
-      for (const url of uniqueUrls) {
-        try {
-          const existing = await cache.match(url);
-          if (!existing) {
-            const res = await fetch(url, { mode: 'no-cors' });
-            if (res.ok || res.type === 'opaque') {
-              await cache.put(url, res);
+      const CONCURRENCY = 4;
+      for (let i = 0; i < uniqueUrls.length; i += CONCURRENCY) {
+        const batch = uniqueUrls.slice(i, i + CONCURRENCY);
+        await Promise.allSettled(
+          batch.map(async url => {
+            try {
+              const existing = await cache.match(url);
+              if (!existing) {
+                const res = await fetch(url, { mode: 'no-cors' });
+                if (res.ok || res.type === 'opaque') {
+                  await cache.put(url, res);
+                }
+              }
+            } catch {
+              // Gracefully continue
             }
-          }
-        } catch {
-          // Gracefully continue
-        }
+          })
+        );
       }
 
       // Sync with native mobile container if running in Android Expo WebView

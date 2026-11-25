@@ -10,6 +10,7 @@ import { WhatsAppIcon } from '../components/ui';
 import { CopyrightPolicyModal } from '../components/Legal/CopyrightPolicyModal';
 import { GranularConsentModal } from '../components/Privacy/GranularConsentModal';
 import { COPYRIGHT_POLICY_VERSION } from '../docs/privacyPolicyContent';
+import { isMobileApp } from '../lib/mobileBridge';
 
 export const AuthPage: React.FC = () => {
   const { user, profile, memberships, loading: authLoading, loginAsGuest, isGuest } = useAuth();
@@ -619,15 +620,19 @@ export const AuthPage: React.FC = () => {
 
         {/* 5. MINIMAL LIGHTWEIGHT FOOTER */}
         <div className="mt-5 pt-3.5 border-t border-white/10 text-center flex items-center justify-center gap-3 text-xs">
-          <Link
-            to="/download"
-            className="inline-flex items-center gap-1 text-slate-400 hover:text-sky-400 font-bold transition-colors"
-          >
-            <Smartphone className="w-3.5 h-3.5" />
-            <span>تحميل التطبيق (APK)</span>
-          </Link>
+          {!isMobileApp() && (
+            <>
+              <Link
+                to="/download"
+                className="inline-flex items-center gap-1 text-slate-400 hover:text-sky-400 font-bold transition-colors"
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>تحميل التطبيق (APK)</span>
+              </Link>
 
-          <span className="text-slate-600">•</span>
+              <span className="text-slate-600">•</span>
+            </>
+          )}
 
           <a
             href="https://wa.me/967770000000"

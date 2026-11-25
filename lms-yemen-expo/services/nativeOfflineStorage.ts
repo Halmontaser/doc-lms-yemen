@@ -9,6 +9,14 @@ export interface OfflineUnitMetadata {
   lessonCount: number;
   totalSizeBytes: number;
   downloadedAt: number;
+  hasClassroomData?: boolean;
+  classroomSessionsCount?: number;
+  hasPrintedPages?: boolean;
+  printedPagesCount?: number;
+  downloadOptions?: {
+    includeClassroom: boolean;
+    includePages: boolean;
+  };
 }
 
 export interface CachedGradeCourse {
@@ -49,6 +57,195 @@ class NativeOfflineStorageService {
 
   public getUnitDir(courseSlug: string, unitCode: string): string {
     return `${OFFLINE_BASE_DIR}${courseSlug.toLowerCase()}_${unitCode.toLowerCase()}/`;
+  }
+
+  public getUnitPagesDir(courseSlug: string, unitCode: string): string {
+    return `${this.getUnitDir(courseSlug, unitCode)}pages/`;
+  }
+
+  public getUnitLessonsDir(courseSlug: string, unitCode: string): string {
+    return `${this.getUnitDir(courseSlug, unitCode)}lessons/`;
+  }
+
+  public async deletePagesOnly(courseSlug: string, unitCode: string): Promise<void> {
+    try {
+      const pagesDir = this.getUnitPagesDir(courseSlug, unitCode);
+      const info = await FileSystem.getInfoAsync(pagesDir);
+      if (info.exists) {
+        await FileSystem.deleteAsync(pagesDir, { idempotent: true });
+      }
+
+      const units = await this.listDownloadedUnits();
+      const updated = units.map(u => {
+        if (
+          u.courseSlug.toLowerCase() === courseSlug.toLowerCase() &&
+          u.unitCode.toLowerCase() === unitCode.toLowerCase()
+        ) {
+          return {
+            ...u,
+            hasPrintedPages: false,
+            printedPagesCount: 0,
+            totalSizeBytes: Math.max(0, Math.round(u.totalSizeBytes * 0.4)),
+          };
+        }
+        return u;
+      });
+      await AsyncStorage.setItem(METADATA_STORAGE_KEY, JSON.stringify(updated));
+    } catch (e) {
+      console.warn(`[NativeOfflineStorage] Error deleting pages for unit ${unitCode}:`, e);
+    }
+  }
+
+  public async deleteClassroomOnly(courseSlug: string, unitCode: string): Promise<void> {
+    try {
+      const lessonsDir = this.getUnitLessonsDir(courseSlug, unitCode);
+      const info = await FileSystem.getInfoAsync(lessonsDir);
+      if (info.exists) {
+        await FileSystem.deleteAsync(lessonsDir, { idempotent: true });
+      }
+
+      const units = await this.listDownloadedUnits();
+      const updated = units.map(u => {
+        if (
+          u.courseSlug.toLowerCase() === courseSlug.toLowerCase() &&
+          u.unitCode.toLowerCase() === unitCode.toLowerCase()
+        ) {
+          return {
+            ...u,
+            hasClassroomData: false,
+            classroomSessionsCount: 0,
+            totalSizeBytes: Math.max(0, Math.round(u.totalSizeBytes * 0.6)),
+          };
+        }
+        return u;
+      });
+      await AsyncStorage.setItem(METADATA_STORAGE_KEY, JSON.stringify(updated));
+    } catch (e) {
+      console.warn(`[NativeOfflineStorage] Error deleting classroom for unit ${unitCode}:`, e);
+    }
+  }
+
+  public async downloadCourseViewerClassroom(params: {
+    courseSlug: string;
+    unitCode: string;
+    lessonCode: string;
+    classroomId: string;
+    subjectCode?: string;
+    onProgress?: (progressPercent: number) => void;
+  }): Promise<{ manifestPath: string | null; audioCount: number }> {
+    const { courseSlug, unitCode, lessonCode, classroomId, subjectCode, onProgress } = params;
+    const s = (subjectCode || courseSlug).trim().toLowerCase();
+    const u = unitCode.replace(/^[^0-9]+/, 'u');
+    const l = lessonCode.replace(/^[^0-9]+/, 'l');
+    const cId = classroomId.trim();
+
+    try {
+      const lessonsDir = `${this.getUnitLessonsDir(courseSlug, unitCode)}${l}/`;
+      const audioDir = `${lessonsDir}audio/`;
+
+      await FileSystem.makeDirectoryAsync(lessonsDir, { intermediates: true });
+      await FileSystem.makeDirectoryAsync(audioDir, { intermediates: true });
+
+      // 1. Fetch classroom manifest from CourseViewer API
+      const apiUrl = `https://courseviewer.lms-yemen.com/api/classroom-data?subject=${s}&unit=${u}&lesson=${l}&id=${cId}`;
+      const res = await fetch(apiUrl);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} from CourseViewer API`);
+      }
+
+      const body = await res.json();
+      const classJson = body.data || body;
+      const manifestPath = `${lessonsDir}classroom_${cId}.json`;
+      await FileSystem.writeAsStringAsync(manifestPath, JSON.stringify(classJson));
+
+      onProgress?.(30);
+
+      // 2. Extract and download audio files
+      const audioUrls: string[] = [];
+      const extractAudio = (arr?: any[]) => {
+        if (!Array.isArray(arr)) return;
+        for (const item of arr) {
+          if (!item || typeof item !== 'object') continue;
+          const a = item.audio_url || item.audio || item.voiceover || item.voiceover_url || item.narration;
+          if (typeof a === 'string' && a.trim()) audioUrls.push(a.trim());
+          if (Array.isArray(item.actions)) {
+            for (const act of item.actions) {
+              const actAudio = act.audioUrl || act.url || act.audio;
+              if (typeof actAudio === 'string' && actAudio.trim()) audioUrls.push(actAudio.trim());
+            }
+          }
+        }
+      };
+
+      extractAudio(classJson.steps);
+      extractAudio(classJson.scenes);
+      extractAudio(classJson.dialogue);
+
+      let downloadedAudio = 0;
+      for (let i = 0; i < audioUrls.length; i++) {
+        let aUrl = audioUrls[i];
+        if (aUrl.startsWith('/api/')) {
+          aUrl = `https://courseviewer.lms-yemen.com${aUrl}`;
+        }
+        const fileName = aUrl.split(/[?#]/)[0].split('/').pop() || `audio_${i}.mp3`;
+        const localAudioPath = `${audioDir}${fileName}`;
+
+        try {
+          const downloadResumable = FileSystem.createDownloadResumable(aUrl, localAudioPath);
+          await downloadResumable.downloadAsync();
+          downloadedAudio++;
+        } catch {}
+
+        const percent = 30 + Math.round(((i + 1) / Math.max(1, audioUrls.length)) * 70);
+        onProgress?.(percent);
+      }
+
+      return { manifestPath, audioCount: downloadedAudio };
+    } catch (err) {
+      console.warn('[NativeOfflineStorage] downloadCourseViewerClassroom error:', err);
+      return { manifestPath: null, audioCount: 0 };
+    }
+  }
+
+  public async downloadCourseViewerPages(params: {
+    courseSlug: string;
+    unitCode: string;
+    lessonCode: string;
+    startPage: number;
+    endPage: number;
+    subjectCode?: string;
+    onProgress?: (current: number, total: number) => void;
+  }): Promise<number> {
+    const { courseSlug, unitCode, startPage, endPage, subjectCode, onProgress } = params;
+    const s = (subjectCode || courseSlug).trim().toLowerCase();
+    const pagesDir = this.getUnitPagesDir(courseSlug, unitCode);
+
+    try {
+      await FileSystem.makeDirectoryAsync(pagesDir, { intermediates: true });
+      const total = Math.max(1, endPage - startPage + 1);
+      let downloaded = 0;
+
+      for (let p = startPage; p <= endPage; p++) {
+        const pageFileName = `page-${p}-w900.webp`;
+        const localPath = `${pagesDir}${pageFileName}`;
+        const remoteUrl = `https://courseviewer.lms-yemen.com/pages/${s}/pages/${pageFileName}`;
+
+        try {
+          const downloadResumable = FileSystem.createDownloadResumable(remoteUrl, localPath);
+          await downloadResumable.downloadAsync();
+          downloaded++;
+        } catch (err) {
+          console.warn(`[NativeOfflineStorage] Error downloading page ${p}:`, err);
+        }
+
+        onProgress?.(downloaded, total);
+      }
+
+      return downloaded;
+    } catch (err) {
+      console.warn('[NativeOfflineStorage] downloadCourseViewerPages error:', err);
+      return 0;
+    }
   }
 
   public async getStorageUsage(): Promise<{ totalBytes: number; totalMB: string }> {

@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MonitorPlay, Users, Loader2, Minimize2, Maximize2, Radio } from 'lucide-react';
+import { MonitorPlay, Users, Loader2, Minimize2, Maximize2, Radio, Zap } from 'lucide-react';
 import { generateCloudflareClassroomUrl, CLOUDFLARE_PAGES_BASE } from '../../lib/utils';
 import { toSafeAssetUrl } from '../../lib/apiConfig';
 import { supabase } from '../../lib/supabase';
 import { EmptyState } from './EmptyState';
 import { useContentToken } from '../../hooks/useContentToken';
+import { getLessonOfflineStatus } from '../../services/unitOfflineManager';
 
 // ─── OpenMAIC Lesson Simulator Viewer ─────────────────────────────
 // NOTE: This component is dedicated strictly to rendering OpenMAIC automated interactive
@@ -59,7 +60,17 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
   const activeItem = list[selectedVersionIdx] || list[0];
   const id = activeItem ? (typeof activeItem === 'string' ? activeItem : (activeItem?.classroom_id || activeItem?.id)) : mid;
   const pagesBase = customBuckets.classrooms || customBuckets.classroom || CLOUDFLARE_PAGES_BASE || 'https://courseviewer.lms-yemen.com';
-  const url = generateCloudflareClassroomUrl(activeItem || id, data, pagesBase, token || undefined);
+  let url = generateCloudflareClassroomUrl(activeItem || id, data, pagesBase, token || undefined);
+
+  const isClassroomOffline = getLessonOfflineStatus(
+    data?.course_slug || data?.subject_code || '',
+    data?.unit_code || data?.unit_id || '',
+    data?.lesson_code || data?.lesson_id || ''
+  ).hasClassroom;
+
+  if (url && isClassroomOffline && !url.includes('offline=')) {
+    url += (url.includes('?') ? '&' : '?') + 'offline=1';
+  }
 
   if (!url) return <EmptyState icon={Radio} message="لا توجد حصة افتراضية مسجلة لهذا الدرس" color="text-purple-400" />;
 
@@ -85,6 +96,12 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
           <Users size={16} className="text-emerald-400" />
           <span>قاعة OpenMAIC الذكية (محاكاة الدرس)</span>
         </div>
+        {isClassroomOffline && (
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-teal-500/20 text-teal-300 border border-teal-500/30 flex items-center gap-1">
+            <Zap size={11} className="text-teal-400" />
+            <span>مشغل أوفلاين</span>
+          </span>
+        )}
         {list.length > 1 && (
           <div className="flex items-center gap-1.5 border-r border-white/10 pr-3 mr-1">
             <span className="text-xs text-slate-400 font-normal">الإصدار:</span>

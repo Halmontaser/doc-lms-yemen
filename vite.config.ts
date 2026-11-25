@@ -82,22 +82,43 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10 MB limit
-          // Precache ONLY the core app shell
+          // Precache ONLY the core app shell for lightning-fast cold launch
           globPatterns: [
-            '**/*.{js,css,ico,svg,woff2}',
             'index.html',
+            'manifest.webmanifest',
+            'assets/index-*.{js,css}',
+            'assets/vendor-react-*.js',
+            'assets/vendor-icons-*.js',
+            'assets/vendor-utils-*.js',
+            'assets/workbox-window*.js',
+            '*.{png,svg,ico}',
           ],
           globIgnores: [
             'courses/**',
             'static-courses/**',
             '**/classrooms/**',
             '**/*.map',
-            '**/*.json'
+            '**/*.json',
           ],
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
           runtimeCaching: [
+            {
+              // Lazy-loaded routes and code-split chunks (StaleWhileRevalidate)
+              urlPattern: /\/assets\/.*\.js$/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'app-dynamic-chunks-cache',
+                expiration: {
+                  maxEntries: 100,
+                  maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               // On-demand Course HTML lessons (StaleWhileRevalidate)
               urlPattern: /^\/courses\/.*\.html$/i,

@@ -53,15 +53,20 @@ export function registerOfflineSyncRoutes(app: any, getSupabaseAdmin: () => any)
         case 'QUIZ_SUBMISSION': {
           if (admin) {
             try {
+              const score = payload?.score ?? 0;
+              const totalQuestions = payload?.totalQuestions ?? 0;
+              const passed = Boolean(
+                payload?.passed ?? (totalQuestions > 0 ? (score / totalQuestions) >= 0.5 : true)
+              );
               await admin.from('quiz_submissions').insert([{
-                id: idempotencyKey,
-                student_id: payload?.studentId || null,
+                user_id: payload?.studentId || payload?.userId || null,
                 quiz_id: payload?.quizId || null,
-                score: payload?.score ?? 0,
-                total_questions: payload?.totalQuestions ?? 0,
+                score,
+                total_questions: totalQuestions,
+                passed,
                 answers: payload?.answers || {},
                 submitted_at: clientTimestamp ? new Date(clientTimestamp).toISOString() : new Date().toISOString(),
-                metadata: { offlineSync: true },
+                ...(payload?.timeTaken ? { time_taken: payload.timeTaken } : {}),
               }]);
             } catch (err: any) {
               console.warn('[OfflineSync] quiz_submissions fallback:', err?.message);
@@ -71,28 +76,48 @@ export function registerOfflineSyncRoutes(app: any, getSupabaseAdmin: () => any)
         }
 
         case 'LESSON_PROGRESS': {
-          if (admin && payload?.studentId && payload?.lessonId) {
+          const studentId = payload?.studentId || payload?.userId;
+          if (admin && studentId && payload?.lessonId) {
             try {
-              await admin.from('student_lesson_progress').upsert({
-                student_id: payload.studentId,
+              const progressPercent = Number(payload?.progressPercent ?? 100);
+              const isCompleted = Boolean(payload?.completed ?? (progressPercent >= 100));
+              await admin.from('user_progress').upsert({
+                user_id: studentId,
                 lesson_id: payload.lessonId,
-                progress_percent: payload.progressPercent || 100,
+                activity_id: payload.activityId || null,
+                completed: isCompleted,
+                status: isCompleted ? 'completed' : 'in_progress',
+                accuracy_percentage: progressPercent,
+                score: payload?.score ?? null,
+                completion_date: isCompleted ? new Date().toISOString() : null,
                 updated_at: new Date().toISOString(),
-              }, { onConflict: 'student_id,lesson_id' });
+              }, { onConflict: 'user_id,lesson_id,activity_id' });
             } catch (err: any) {
-              console.warn('[OfflineSync] lesson_progress fallback:', err?.message);
+              console.warn('[OfflineSync] user_progress fallback:', err?.message);
             }
           }
           break;
         }
 
         case 'POINTS_AWARD': {
-          if (admin && payload?.studentId && typeof payload?.points === 'number') {
+          const studentId = payload?.studentId || payload?.userId;
+          if (admin && studentId && typeof payload?.points === 'number') {
             try {
-              await admin.rpc('increment_student_points', {
-                p_student_id: payload.studentId,
-                p_points: payload.points,
-              });
+              const { data: currentStats } = await admin
+                .from('user_stats')
+                .select('gems, total_xp')
+                .eq('user_id', studentId)
+                .maybeSingle();
+
+              const currentGems = currentStats?.gems || 0;
+              const currentXp = Number(currentStats?.total_xp || 0);
+
+              await admin.from('user_stats').upsert({
+                user_id: studentId,
+                gems: currentGems + payload.points,
+                total_xp: currentXp + payload.points,
+                updated_at: new Date().toISOString(),
+              }, { onConflict: 'user_id' });
             } catch (err: any) {
               console.warn('[OfflineSync] points fallback:', err?.message);
             }
@@ -101,14 +126,20 @@ export function registerOfflineSyncRoutes(app: any, getSupabaseAdmin: () => any)
         }
 
         case 'UNIT_COMPLETION': {
-          if (admin && payload?.studentId && payload?.unitCode) {
+          const studentId = payload?.studentId || payload?.userId;
+          if (admin && studentId && payload?.unitCode) {
             try {
-              await admin.from('student_unit_completions').upsert({
-                student_id: payload.studentId,
-                unit_code: payload.unitCode,
-                course_slug: payload.courseSlug || '',
-                completed_at: new Date().toISOString(),
-              }, { onConflict: 'student_id,unit_code' });
+              await admin.from('learning_events').insert([{
+                user_id: studentId,
+                event_type: 'unit_completed',
+                entity_type: 'unit',
+                metadata: {
+                  unit_code: payload.unitCode,
+                  course_slug: payload.courseSlug || '',
+                  offline_sync: true,
+                },
+                created_at: new Date().toISOString(),
+              }]);
             } catch (err: any) {
               console.warn('[OfflineSync] unit_completion fallback:', err?.message);
             }

@@ -60,6 +60,7 @@ import { PublicActivityFeed } from '../components/PublicActivityFeed';
 import { resolveUrl } from '../lib/r2';
 import { formatRelativeTime } from '../lib/utils';
 import { FeatureGuard, useFeature } from '../features';
+import { isMobileApp, notifyImmersiveMode } from '../lib/mobileBridge';
 
 // Lazy loaded route modules for high performance & ultra-fast initial bundle
 const CourseList = lazy(() => import('../components/CourseList').then(m => ({ default: m.CourseList })));
@@ -277,7 +278,14 @@ export const Dashboard: React.FC = () => {
     location.search.includes('tab=exams') ||
     location.pathname.includes('/exam') ||
     location.pathname.includes('/quiz');
-  const shouldHideBottomNav = isLearningMode || isStudioOrExamMode;
+  const isInsideNativeApp = isMobileApp();
+  const shouldHideBottomNav = isLearningMode || isStudioOrExamMode || isInsideNativeApp;
+
+  // Synchronize immersive mode with native Expo shell
+  useEffect(() => {
+    const isImmersive = isLearningMode || isStudioOrExamMode;
+    notifyImmersiveMode(isImmersive);
+  }, [isLearningMode, isStudioOrExamMode]);
 
   const [dashboardStats, setDashboardStats] = useState({ courses: 0, members: 0, progress: 0, enrolledCourses: 0, completedLessons: 0 });
   const [recentCourses, setRecentCourses] = useState<any[]>([]);
@@ -1055,14 +1063,16 @@ export const Dashboard: React.FC = () => {
             </div>
 
             {/* App Download Page Link */}
-            <button
-              onClick={() => navigate('/download')}
-              className="hidden sm:flex px-2.5 sm:px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-gradient-to-r dark:from-sky-500/20 dark:to-indigo-500/20 hover:bg-sky-100 dark:hover:from-sky-500/30 dark:hover:to-indigo-500/30 border border-sky-200 dark:border-sky-400/30 text-sky-700 dark:text-sky-300 hover:text-sky-900 dark:hover:text-white items-center gap-1.5 transition-all duration-300 shadow-xs text-xs font-bold cursor-pointer"
-              title="تحميل تطبيق الهاتف (iOS & Android)"
-            >
-              <Smartphone className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-              <span>تحميل التطبيق</span>
-            </button>
+            {!isInsideNativeApp && (
+              <button
+                onClick={() => navigate('/download')}
+                className="hidden sm:flex px-2.5 sm:px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-gradient-to-r dark:from-sky-500/20 dark:to-indigo-500/20 hover:bg-sky-100 dark:hover:from-sky-500/30 dark:hover:to-indigo-500/30 border border-sky-200 dark:border-sky-400/30 text-sky-700 dark:text-sky-300 hover:text-sky-900 dark:hover:text-white items-center gap-1.5 transition-all duration-300 shadow-xs text-xs font-bold cursor-pointer"
+                title="تحميل تطبيق الهاتف (iOS & Android)"
+              >
+                <Smartphone className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                <span>تحميل التطبيق</span>
+              </button>
+            )}
 
             {/* Theme Mode Toggle Button (Dark / Normal) */}
             <button
@@ -1302,7 +1312,7 @@ export const Dashboard: React.FC = () => {
       )}
 
       <div className={cn(
-          isLearningMode ? "w-full h-full p-0 m-0" : "max-w-7xl mx-auto relative p-4 pb-28 md:p-8 space-y-6 md:space-y-8"
+          isLearningMode ? "w-full h-full p-0 m-0" : cn("max-w-7xl mx-auto relative p-4 md:p-8 space-y-6 md:space-y-8", isInsideNativeApp ? "pb-8" : "pb-28")
         )}>
           {activeTenant?.status === 'pending' && (
             <div className="absolute inset-x-4 md:inset-x-8 top-4 md:top-8 bottom-0 bg-slate-50/80 backdrop-blur-[2px] z-[5] rounded-3xl flex items-center justify-center p-6 text-center">
@@ -1482,7 +1492,7 @@ export const Dashboard: React.FC = () => {
       </main>
 
       {/* Mobile Bottom Navigation */}
-      {!isLearningMode && (
+      {!shouldHideBottomNav && (
         <div className="md:hidden fixed bottom-0 inset-x-0 bg-white/95 dark:bg-slate-950/95 backdrop-blur-lg border-t border-slate-200/90 dark:border-slate-800 pb-safe z-50 shadow-[0_-10px_40px_rgba(0,0,0,0.08)] dark:shadow-[0_-10px_40px_rgba(0,0,0,0.4)]">
           <div className="flex items-center justify-around px-1.5 py-1.5">
             {activeRole === 'school_admin' ? (

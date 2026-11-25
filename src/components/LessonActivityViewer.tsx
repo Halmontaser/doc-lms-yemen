@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -6,7 +6,7 @@ import {
   Gamepad2, Presentation, PenTool, Users, ClipboardCheck, Beaker, Monitor,
   Eye, Sparkles, Navigation, Brain, Flame, Trophy, User, Shield, Rocket,
   GraduationCap, Lightbulb, Compass, Award, Star, Wand2, Dices, Cpu, MessageSquare, MessageSquareQuote,
-  Lock, Unlock, Gem, Radio, CheckSquare, FlaskConical, Check, CheckCircle2
+  Lock, Unlock, Gem, Radio, CheckSquare, FlaskConical, Check, CheckCircle2, Zap, ArrowRight
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
@@ -23,6 +23,7 @@ import { useLessonPlanAssets } from '../hooks/useLessonPlanAssets';
 import { TeacherLessonActionBar } from './TeacherDashboard/TeacherLessonActionBar';
 import { ActivityResponsibilityActionBar } from './ActivityResponsibilityActionBar';
 import { useLessonAllActivitiesState } from '../utils/lessonActivityStateManager';
+import { getLessonOfflineStatus } from '../services/unitOfflineManager';
 
 const CreateAmendmentModal = React.lazy(() => 
   import('./MoeSupervision/modals/CreateAmendmentModal').then(m => ({ default: m.CreateAmendmentModal }))
@@ -86,7 +87,15 @@ type Phase = 'learn' | 'practice' | 'apply';
 type ActivityType = 'printed' | 'html_file' | 'html_view' | 'content' | 'videos' | 'generated_video' | 'slides' | 'flashcards' | 'edu_games' | 'simulations' | 'practices' | 'questions' | 'challenges' | 'test' | 'classrooms' | 'engyup' | 'almotahib';
 export type CoreActivityType = ActivityType;
 
-export function LessonActivityViewer({ data, customBuckets = {} }: { data: LessonActivityData; customBuckets?: Record<string, string> }) {
+export function LessonActivityViewer({ 
+  data, 
+  customBuckets = {},
+  onBack,
+}: { 
+  data: LessonActivityData; 
+  customBuckets?: Record<string, string>;
+  onBack?: () => void;
+}) {
   const appContext = useAppContext();
   const { user, profile, loading: authLoading } = useAuth();
   const userRole = appContext.userRole;
@@ -121,6 +130,32 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
   const [isLoaded, setIsLoaded] = useState(false);
   const [isAdaptiveMode, setIsAdaptiveMode] = useState(true);
   const [isNotesSidebarOpen, setIsNotesSidebarOpen] = useState(false);
+
+  // Reactive listener for offline downloads
+  const [offlineRev, setOfflineRev] = useState(0);
+  useEffect(() => {
+    const handleSync = () => setOfflineRev(r => r + 1);
+    window.addEventListener('lms:offline-lesson-downloaded', handleSync);
+    window.addEventListener('lms:offline-unit-updated', handleSync);
+    window.addEventListener('lms:offline-unit-deleted', handleSync);
+    window.addEventListener('lms:offline-all-cleared', handleSync);
+    return () => {
+      window.removeEventListener('lms:offline-lesson-downloaded', handleSync);
+      window.removeEventListener('lms:offline-unit-updated', handleSync);
+      window.removeEventListener('lms:offline-unit-deleted', handleSync);
+      window.removeEventListener('lms:offline-all-cleared', handleSync);
+    };
+  }, []);
+
+  const lessonOffline = useMemo(() => {
+    return getLessonOfflineStatus(
+      data?.course_slug || data?.subject_code || '',
+      data?.unit_code || data?.unit_id || '',
+      data?.lesson_code || data?.lesson_id || '',
+      data?.start_page,
+      data?.end_page
+    );
+  }, [data?.course_slug, data?.subject_code, data?.unit_code, data?.unit_id, data?.lesson_code, data?.lesson_id, data?.start_page, data?.end_page, offlineRev]);
 
   // Lesson Plan and Custom Activities integration (Scoped for Teacher and Students)
   const {
@@ -447,9 +482,9 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
 
   return (
     <div className={`w-full min-h-[85vh] bg-slate-950 text-slate-100 font-sans ${isMediaHeavyActivity ? 'p-0.5 sm:p-4 md:p-6' : 'p-2 sm:p-4 md:p-8'} transition-all duration-700 ease-out relative overflow-hidden ${isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`} dir="rtl">
-      {/* Playful Kids Ambient Glow background */}
-      <motion.div animate={{ rotate: 360, scale: [1, 1.15, 1] }} transition={{ duration: 22, repeat: Infinity, ease: "linear" }} className="hidden md:block absolute top-[-25%] right-[-15%] w-[850px] h-[850px] bg-gradient-to-br from-cyan-500/15 via-emerald-500/15 to-transparent rounded-full blur-[160px] pointer-events-none mix-blend-screen" />
-      <motion.div animate={{ rotate: -360, scale: [1, 1.2, 1] }} transition={{ duration: 28, repeat: Infinity, ease: "linear" }} className="hidden md:block absolute bottom-[-15%] left-[-15%] w-[700px] h-[700px] bg-gradient-to-tr from-purple-500/15 via-pink-500/15 to-transparent rounded-full blur-[160px] pointer-events-none mix-blend-screen" />
+      {/* Static High-Performance Ambient Glow background */}
+      <div className="hidden md:block absolute top-[-25%] right-[-15%] w-[850px] h-[850px] bg-gradient-to-br from-cyan-500/10 via-emerald-500/10 to-transparent rounded-full blur-[80px] pointer-events-none mix-blend-screen" />
+      <div className="hidden md:block absolute bottom-[-15%] left-[-15%] w-[700px] h-[700px] bg-gradient-to-tr from-purple-500/10 via-pink-500/10 to-transparent rounded-full blur-[80px] pointer-events-none mix-blend-screen" />
 
       <div className={`${isMediaHeavyActivity ? 'max-w-full sm:max-w-6xl' : 'max-w-6xl'} mx-auto space-y-4 sm:space-y-6 relative z-10`}>
 
@@ -499,6 +534,18 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
         {/* Streamlined Lesson Utilities Bar with Actions based on Activity Type & Responsibility */}
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 bg-slate-900/60 border border-white/10 backdrop-blur-md p-2.5 sm:px-4 rounded-2xl shadow-md">
           <div className="flex items-center gap-2">
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="flex items-center gap-1.5 bg-slate-800/90 hover:bg-slate-700/90 px-3 py-1.5 rounded-xl border border-white/10 text-slate-200 hover:text-white transition-all text-xs font-bold active:scale-95 cursor-pointer shadow-sm shrink-0"
+                title="العودة إلى قائمة الدروس"
+                aria-label="العودة إلى قائمة الدروس"
+              >
+                <ArrowRight size={15} className="text-sky-400" />
+                <span>قائمة الدروس</span>
+              </button>
+            )}
             <button 
               onClick={() => setIsNotesSidebarOpen(true)} 
               className="flex items-center gap-2 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 rounded-xl border border-emerald-500/30 cursor-pointer shadow-xs transition-all text-emerald-400 hover:text-emerald-300 active:scale-95 group text-xs font-bold"
@@ -866,37 +913,50 @@ export function LessonActivityViewer({ data, customBuckets = {} }: { data: Lesso
                     </div>
 
                     {/* Single Unified High-Signal Status Chip with Rich Badges */}
-                    <div className="relative z-10 flex justify-center mt-0.5">
-                      {isEndorsed ? (
-                        <span className="text-[9px] font-black px-2.5 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-400/50 text-emerald-300 flex items-center gap-1 shadow-xs">
-                          <Shield size={9} className="text-emerald-400" />
-                          <span>معتمد وزارياً 🇾🇪</span>
-                        </span>
-                      ) : isAssigned ? (
-                        <span className="text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-950/90 border border-indigo-400/50 text-indigo-300 flex items-center gap-1">
-                          <BookOpen size={9} />
-                          <span>واجب صفي 📚</span>
-                        </span>
-                      ) : isTeacherRecommended || isRec ? (
-                        <span className="text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 flex items-center gap-1 shadow-xs">
-                          <Sparkles size={9} />
-                          <span>موصى به ✨</span>
-                        </span>
-                      ) : isCompleted ? (
-                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center gap-1">
-                          <Check size={9} />
-                          <span>تم الإنجاز ✓</span>
-                        </span>
-                      ) : isAvailable ? (
-                        <span className="text-[9px] font-medium px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300">
-                          جاهز للبدء
-                        </span>
-                      ) : (
-                        <span className="text-[9px] font-medium px-2 py-0.5 rounded-full bg-slate-800/80 border border-white/5 text-slate-500">
-                          قريباً
-                        </span>
-                      )}
-                    </div>
+                    {(() => {
+                      const isActOffline = (act.id === 'classrooms' && lessonOffline.hasClassroom) || 
+                                           (act.id === 'printed' && lessonOffline.hasPages);
+
+                      return (
+                        <div className="relative z-10 flex flex-wrap justify-center items-center gap-1 mt-0.5">
+                          {isActOffline && (
+                            <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-teal-950/90 border border-teal-400/50 text-teal-300 flex items-center gap-1 shadow-xs" title="متاح للمذاكرة بدون إنترنت">
+                              <Zap size={9} className="text-teal-400" />
+                              <span>أوفلاين</span>
+                            </span>
+                          )}
+                          {isEndorsed ? (
+                            <span className="text-[9px] font-black px-2.5 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-400/50 text-emerald-300 flex items-center gap-1 shadow-xs">
+                              <Shield size={9} className="text-emerald-400" />
+                              <span>معتمد وزارياً 🇾🇪</span>
+                            </span>
+                          ) : isAssigned ? (
+                            <span className="text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-950/90 border border-indigo-400/50 text-indigo-300 flex items-center gap-1">
+                              <BookOpen size={9} />
+                              <span>واجب صفي 📚</span>
+                            </span>
+                          ) : isTeacherRecommended || isRec ? (
+                            <span className="text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 flex items-center gap-1 shadow-xs">
+                              <Sparkles size={9} />
+                              <span>موصى به ✨</span>
+                            </span>
+                          ) : isCompleted ? (
+                            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center gap-1">
+                              <Check size={9} />
+                              <span>تم الإنجاز ✓</span>
+                            </span>
+                          ) : isAvailable ? (
+                            <span className="text-[9px] font-medium px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300">
+                              جاهز للبدء
+                            </span>
+                          ) : (
+                            <span className="text-[9px] font-medium px-2 py-0.5 rounded-full bg-slate-800/80 border border-white/5 text-slate-500">
+                              قريباً
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </motion.div>
                 );
               })}

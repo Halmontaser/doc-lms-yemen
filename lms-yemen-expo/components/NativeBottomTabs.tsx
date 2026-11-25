@@ -21,21 +21,23 @@ interface NativeBottomTabsProps {
 const ROLE_TABS: Record<UserRole, TabConfig[]> = {
   student: [
     { key: 'home', label: 'الرئيسية', icon: '🏠', route: '/' },
-    { key: 'courses', label: 'مناهجي', icon: '📚', route: '/courses-v2' },
-    { key: 'bookings', label: 'حجوزاتي', icon: '📅', route: '/my-bookings' },
+    { key: 'courses', label: 'المناهج', icon: '📚', route: '/courses-v2' },
+    { key: 'tutor', label: 'المعلم الذكي', icon: '⚡', route: '/deeptutor' },
     { key: 'progress', label: 'إنجازاتي', icon: '🏆', route: '/progress' },
     { key: 'profile', label: 'حسابي', icon: '👤', route: '/settings' },
   ],
   teacher: [
-    { key: 'dashboard', label: 'الرئيسية', icon: '📊', route: '/' },
-    { key: 'tutoring', label: 'التدريس', icon: '👨‍🏫', route: '/teacher-tutoring' },
-    { key: 'quizzes', label: 'الاختبارات', icon: '📝', route: '/quiz-studio' },
-    { key: 'profile', label: 'ملفي', icon: '👤', route: '/settings' },
+    { key: 'dashboard', label: 'الرئيسية', icon: '📊', route: '/teacher-dashboard?tab=overview' },
+    { key: 'courses', label: 'المقررات', icon: '📚', route: '/teacher-dashboard?tab=courses' },
+    { key: 'classes', label: 'الفصول', icon: '🏫', route: '/teacher-dashboard?tab=classes' },
+    { key: 'quizzes', label: 'الاختبارات', icon: '📝', route: '/teacher-dashboard?tab=quiz-studio' },
+    { key: 'tutoring', label: 'الحجوزات', icon: '📅', route: '/teacher-dashboard?tab=tutoring' },
   ],
   parent: [
-    { key: 'overview', label: 'المتابعة', icon: '👨‍👩‍👧‍👦', route: '/' },
-    { key: 'children', label: 'الأبناء', icon: '🎒', route: '/parent-children' },
-    { key: 'reports', label: 'التقارير', icon: '📈', route: '/parent-reports' },
+    { key: 'overview', label: 'لوحة الأبناء', icon: '👨‍👩‍👧‍👦', route: '/dashboard' },
+    { key: 'courses', label: 'المناهج', icon: '📚', route: '/courses-v2' },
+    { key: 'study', label: 'جلسة المذاكرة', icon: '👥', route: '/study-party' },
+    { key: 'vouchers', label: 'الكوبونات', icon: '🎟️', route: '/vouchers' },
     { key: 'settings', label: 'الإعدادات', icon: '⚙️', route: '/settings' },
   ],
 };

@@ -5,8 +5,20 @@ import {
   verifyUnitOfflineIntegrity,
   extractClassroomMediaUrls,
   isForeignResource,
-  OFFLINE_MEDIA_CACHE_NAME
+  OFFLINE_MEDIA_CACHE_NAME,
+  COURSEVIEWER_DB_NAME,
+  COURSEVIEWER_MEDIA_CACHE_NAME,
+  deletePagesOnly,
+  checkPagesStatus,
+  checkIsClassroomDownloaded,
+  getLessonOfflineStatus
 } from '../src/services/unitOfflineManager';
+import {
+  buildCvLessonKey,
+  buildCvUnitKey,
+  buildCvPageImageKey,
+  normalizeCvMediaKey
+} from '../src/lib/courseviewerStorage';
 import {
   generatePageImageUrl,
   generateImageUrl,
@@ -108,5 +120,58 @@ describe('Yemen Low-Bandwidth Unit Offline Sync Suite', () => {
     assert.ok(cfUrl.startsWith('https://courseviewer.lms-yemen.com/classroom?'));
     assert.ok(cfUrl.includes('id=ibxjmB1p3D'));
     assert.ok(!cfUrl.includes('open.maic.chat'));
+  });
+
+  it('10. CourseViewer DB and Cache constants match API_GUIDE specification', () => {
+    assert.strictEqual(COURSEVIEWER_DB_NAME, 'CourseViewerLocalDB');
+    assert.strictEqual(COURSEVIEWER_MEDIA_CACHE_NAME, 'courseviewer-media-v1');
+  });
+
+  it('11. buildCvLessonKey and buildCvUnitKey produce canonical CourseViewer LocalDB keys', () => {
+    const lessonKey = buildCvLessonKey('adb10p1', 'unit_1', 'lesson_2', '1v_nRmh_wh');
+    assert.strictEqual(lessonKey, 'adb10p1/u1/l2/1v_nRmh_wh');
+
+    const unitKey = buildCvUnitKey('adb10p1', 'chapter_3');
+    assert.strictEqual(unitKey, 'adb10p1/u3');
+  });
+
+  it('12. buildCvPageImageKey produces strictly 900px WebP page key per API_GUIDE', () => {
+    const pageKey = buildCvPageImageKey('adb10p1', 'u1', 'l1', 12);
+    assert.strictEqual(pageKey, 'pages/adb10p1/u1/l1/page-12-w900.webp');
+  });
+
+  it('13. normalizeCvMediaKey strips leading slashes and query parameters', () => {
+    const normalized = normalizeCvMediaKey('/api/courses/classrooms/audio.mp3?token=xyz');
+    assert.strictEqual(normalized, 'api/courses/classrooms/audio.mp3');
+  });
+
+  it('14. checkPagesStatus and checkIsClassroomDownloaded execute safely in Node environment', async () => {
+    const status = await checkPagesStatus('bio10p1', 'u1', 'l1', 1, 5);
+    assert.strictEqual(status.totalPages, 5);
+    assert.strictEqual(typeof status.isFullyCached, 'boolean');
+
+    const isClassroomCached = await checkIsClassroomDownloaded('bio10p1', 'u1', 'l1', 'c1');
+    assert.strictEqual(typeof isClassroomCached, 'boolean');
+    assert.strictEqual(isClassroomCached, false);
+  });
+
+  it('15. getLessonOfflineStatus returns comprehensive status object with boolean flags', () => {
+    const offlineStatus = getLessonOfflineStatus('adb10p1', 'u1', 'l1', 1, 10);
+    assert.strictEqual(typeof offlineStatus.isDownloaded, 'boolean');
+    assert.strictEqual(typeof offlineStatus.hasClassroom, 'boolean');
+    assert.strictEqual(typeof offlineStatus.hasPages, 'boolean');
+    assert.strictEqual(typeof offlineStatus.isUnitDownloaded, 'boolean');
+  });
+
+  it('16. generateCloudflareClassroomUrl preserves clean routing and offline compatibility', () => {
+    const url = generateCloudflareClassroomUrl('scene_abc', {
+      subject_code: 'adb10p1',
+      unit_code: 'u1',
+      lesson_code: 'l1'
+    });
+    assert.ok(url.includes('subject=adb10p1'));
+    assert.ok(url.includes('unit=u1'));
+    assert.ok(url.includes('lesson=l1'));
+    assert.ok(url.includes('id=scene_abc'));
   });
 });

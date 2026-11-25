@@ -25,6 +25,7 @@ interface NativeOfflineSheetProps {
     percent: number;
   } | null;
   onUnitDeleted?: (courseSlug: string, unitCode: string) => void;
+  onPagesDeleted?: (courseSlug: string, unitCode: string) => void;
   onClearAll?: () => void;
 }
 
@@ -33,6 +34,7 @@ export const NativeOfflineSheet: React.FC<NativeOfflineSheetProps> = ({
   onClose,
   activeDownload,
   onUnitDeleted,
+  onPagesDeleted,
   onClearAll,
 }) => {
   const [units, setUnits] = useState<OfflineUnitMetadata[]>([]);
@@ -73,6 +75,29 @@ export const NativeOfflineSheet: React.FC<NativeOfflineSheetProps> = ({
           onPress: async () => {
             await nativeOfflineStorage.deleteUnit(unit.courseSlug, unit.unitCode);
             onUnitDeleted?.(unit.courseSlug, unit.unitCode);
+            loadData();
+          },
+        },
+      ]
+    );
+  };
+
+  const handleDeletePagesOnly = (unit: OfflineUnitMetadata) => {
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } catch {}
+
+    Alert.alert(
+      'حذف صفحات الكتاب فقط',
+      `هل تريد حذف صفحات الكتاب المطبوعة لوحدة "${unit.unitName}" والإبقاء على محاكاة القاعة الافتراضية؟`,
+      [
+        { text: 'إلغاء', style: 'cancel' },
+        {
+          text: 'حذف الصفحات',
+          style: 'destructive',
+          onPress: async () => {
+            await nativeOfflineStorage.deletePagesOnly(unit.courseSlug, unit.unitCode);
+            onPagesDeleted?.(unit.courseSlug, unit.unitCode);
             loadData();
           },
         },
@@ -200,19 +225,43 @@ export const NativeOfflineSheet: React.FC<NativeOfflineSheetProps> = ({
                   key={`${unit.courseSlug}_${unit.unitCode}`}
                   style={styles.unitCard}
                 >
-                  <TouchableOpacity
-                    style={styles.deleteButton}
-                    onPress={() => handleDeleteUnit(unit)}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.deleteIcon}>🗑️</Text>
-                  </TouchableOpacity>
+                  <View style={styles.unitActionsCol}>
+                    <TouchableOpacity
+                      style={styles.deleteButton}
+                      onPress={() => handleDeleteUnit(unit)}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.deleteIcon}>🗑️</Text>
+                    </TouchableOpacity>
+                    {unit.hasPrintedPages && (
+                      <TouchableOpacity
+                        style={styles.deletePagesMiniBtn}
+                        onPress={() => handleDeletePagesOnly(unit)}
+                        activeOpacity={0.7}
+                      >
+                        <Text style={styles.deletePagesMiniText}>حذف الصفحات</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+
                   <View style={styles.unitInfo}>
                     <Text style={styles.unitTitle}>{unit.unitName}</Text>
                     <Text style={styles.unitCourse}>{unit.courseTitle}</Text>
                     <Text style={styles.unitMeta}>
                       {unit.lessonCount} دروس • {(unit.totalSizeBytes / (1024 * 1024)).toFixed(1)} MB
                     </Text>
+                    <View style={styles.badgeRow}>
+                      {unit.hasClassroomData !== false && (
+                        <View style={styles.contentBadgePill}>
+                          <Text style={styles.contentBadgeText}>🎓 قاعة افتراضية</Text>
+                        </View>
+                      )}
+                      {unit.hasPrintedPages && (
+                        <View style={[styles.contentBadgePill, styles.pagesBadgePill]}>
+                          <Text style={[styles.contentBadgeText, styles.pagesBadgeText]}>📖 صفحات 900px</Text>
+                        </View>
+                      )}
+                    </View>
                   </View>
                 </View>
               ))
@@ -469,6 +518,50 @@ const styles = StyleSheet.create({
     color: '#64748b',
     fontSize: 10,
     marginTop: 2,
+  },
+  unitActionsCol: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 6,
+  },
+  deletePagesMiniBtn: {
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 6,
+    backgroundColor: 'rgba(239, 68, 68, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.3)',
+  },
+  deletePagesMiniText: {
+    color: '#f87171',
+    fontSize: 9,
+    fontWeight: 'bold',
+  },
+  badgeRow: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 5,
+  },
+  contentBadgePill: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.3)',
+  },
+  contentBadgeText: {
+    color: '#34d399',
+    fontSize: 9,
+    fontWeight: 'bold',
+  },
+  pagesBadgePill: {
+    backgroundColor: 'rgba(56, 189, 248, 0.15)',
+    borderColor: 'rgba(56, 189, 248, 0.3)',
+  },
+  pagesBadgeText: {
+    color: '#38bdf8',
   },
   footerRow: {
     paddingHorizontal: 16,

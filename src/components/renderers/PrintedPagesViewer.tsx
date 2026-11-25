@@ -1,8 +1,9 @@
 import React, { useState, useRef } from 'react';
-import { BookOpen, RotateCcw, Maximize2, Minimize2, Loader2 } from 'lucide-react';
+import { BookOpen, RotateCcw, Maximize2, Minimize2, Loader2, Zap } from 'lucide-react';
 import { generatePrintedPagesUrl, CLOUDFLARE_PAGES_BASE } from '../../lib/utils';
 import { EmptyState } from './EmptyState';
 import { useContentToken } from '../../hooks/useContentToken';
+import { getLessonOfflineStatus } from '../../services/unitOfflineManager';
 
 // ─── Enhanced Printed Pages Viewer ────────────────────────────────
 // Renders the interactive textbook pages inside a Cloudflare Pages iframe player
@@ -14,7 +15,20 @@ export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; cu
 
   const cfBase = customBuckets?.pages || customBuckets?.cloudflare || CLOUDFLARE_PAGES_BASE || 'https://courseviewer.lms-yemen.com';
   const token = useContentToken(data?.subject_code || data?.course_slug || data?.course);
-  const url = generatePrintedPagesUrl(data, cfBase, token || undefined);
+  const rawUrl = generatePrintedPagesUrl(data, cfBase, token || undefined);
+
+  const isPagesOffline = getLessonOfflineStatus(
+    data?.course_slug || data?.subject_code || '',
+    data?.unit_code || data?.unit_id || '',
+    data?.lesson_code || data?.lesson_id || '',
+    data?.start_page,
+    data?.end_page
+  ).hasPages;
+
+  let url = rawUrl;
+  if (url && isPagesOffline && !url.includes('offline=')) {
+    url += (url.includes('?') ? '&' : '?') + 'offline=1';
+  }
 
   const toggleFullscreen = () => {
     if (!containerRef.current) return;
@@ -42,6 +56,12 @@ export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; cu
           <BookOpen size={14} className="text-emerald-400" />
           <span>الكتاب المدرسي</span>
         </div>
+        {isPagesOffline && (
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-teal-500/20 text-teal-300 border border-teal-500/30 flex items-center gap-1">
+            <Zap size={11} className="text-teal-400" />
+            <span>صفحات أوفلاين 900px</span>
+          </span>
+        )}
         <div className="flex items-center gap-1 border-r border-white/10 pr-2 mr-1">
           <button
             onClick={() => { setLoading(true); setIframeKey(k => k + 1); }}

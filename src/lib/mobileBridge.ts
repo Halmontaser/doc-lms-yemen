@@ -144,6 +144,17 @@ export function syncGradeCoursesToNative(grade: string, coursesSummary: any[]): 
 }
 
 /**
+ * Notifies the native shell whether the active view is immersive (course viewer, lesson, quiz, exam),
+ * allowing the native container to smoothly hide bottom navigation tabs and grant full-screen space.
+ */
+export function notifyImmersiveMode(isImmersive: boolean): boolean {
+  return postMessageToNative({
+    type: 'SET_IMMERSIVE_MODE',
+    payload: { isImmersive }
+  });
+}
+
+/**
  * Registers a listener for messages sent from native shell to web.
  */
 export function onNativeMessage(type: string, handler: NativeMessageHandler): () => void {

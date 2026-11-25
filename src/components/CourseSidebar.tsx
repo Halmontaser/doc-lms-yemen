@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, ChevronDown, X, Lock, Layers, CheckCircle2, Check, Gem, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronDown, X, Lock, Layers, CheckCircle2, Check, Gem, Sparkles, Zap, BookOpen, Radio } from 'lucide-react';
 import { resolveUnitIcon, resolveLessonIcon } from '../lib/subjectIcons';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -8,6 +8,7 @@ import { useAppContext } from '../context/AppContext';
 import { useSubscription } from '../hooks/useSubscription';
 import { LessonUnlockModal } from './Subscription/LessonUnlockModal';
 import { GuestLockModal } from './Subscription/GuestLockModal';
+import { getDownloadedUnits, getLessonOfflineStatus } from '../services/unitOfflineManager';
 
 interface CourseSidebarProps {
   data: any;
@@ -39,6 +40,48 @@ export function CourseSidebar({
   const courseSettings = savedSettings ? JSON.parse(savedSettings) : {};
   const lockedUnits = courseSettings.locked_units || {};
   const lockedLessons = courseSettings.locked_lessons || {};
+
+  // Track offline downloaded units for immediate reactive indicators
+  const courseSlug = filename || data?.slug || data?.id || '';
+  const [downloadedUnits, setDownloadedUnits] = useState<Set<string>>(() =>
+    getDownloadedUnits(courseSlug)
+  );
+
+  useEffect(() => {
+    setDownloadedUnits(getDownloadedUnits(courseSlug));
+
+    const handleLessonDownloaded = (e: any) => {
+      const uCode = e.detail?.unitCode;
+      if (uCode) {
+        setDownloadedUnits(prev => new Set(prev).add(uCode.toLowerCase()));
+      }
+    };
+    const handleUnitDeleted = (e: any) => {
+      const uCode = e.detail?.unitCode;
+      if (uCode) {
+        setDownloadedUnits(prev => {
+          const next = new Set(prev);
+          next.delete(uCode.toLowerCase());
+          return next;
+        });
+      }
+    };
+    const handleAllCleared = () => {
+      setDownloadedUnits(new Set());
+    };
+
+    window.addEventListener('lms:offline-lesson-downloaded', handleLessonDownloaded);
+    window.addEventListener('lms:offline-unit-updated', handleLessonDownloaded);
+    window.addEventListener('lms:offline-unit-deleted', handleUnitDeleted);
+    window.addEventListener('lms:offline-all-cleared', handleAllCleared);
+
+    return () => {
+      window.removeEventListener('lms:offline-lesson-downloaded', handleLessonDownloaded);
+      window.removeEventListener('lms:offline-unit-updated', handleLessonDownloaded);
+      window.removeEventListener('lms:offline-unit-deleted', handleUnitDeleted);
+      window.removeEventListener('lms:offline-all-cleared', handleAllCleared);
+    };
+  }, [courseSlug]);
 
   return (
     <>
@@ -150,6 +193,7 @@ export function CourseSidebar({
             ).length || 0;
             const unitPercent = lessonCount > 0 ? Math.round((completedInUnit / lessonCount) * 100) : 0;
             const isUnitFinished = lessonCount > 0 && completedInUnit === lessonCount;
+            const isUnitDown = downloadedUnits.has(unit.unit_code?.toLowerCase());
 
             return (
               <div className="space-y-4">
@@ -160,7 +204,15 @@ export function CourseSidebar({
                       {isUnitFinished ? <CheckCircle2 className="w-5 h-5" /> : <UnitIcon className="w-5 h-5" />}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-xs sm:text-sm font-black text-white leading-tight truncate">{unit.unit_name}</h3>
+                      <div className="flex items-center gap-1.5">
+                        <h3 className="text-xs sm:text-sm font-black text-white leading-tight truncate">{unit.unit_name}</h3>
+                        {isUnitDown && (
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-500/30 flex items-center gap-0.5 shrink-0">
+                            <Zap className="w-2.5 h-2.5 text-teal-400" />
+                            <span>أوفلاين</span>
+                          </span>
+                        )}
+                      </div>
                       <p className="text-[10px] font-bold text-slate-400 mt-1">{lessonCount} درساً</p>
                     </div>
                   </div>
@@ -191,6 +243,13 @@ export function CourseSidebar({
                     const mappedLessonName = iconMappings[lesson.lesson_code];
                     const LessonIcon = resolveLessonIcon(lesson, mappedLessonName, lIdx);
                     const isDone = authProgress?.[lesson.id] || authProgress?.[lesson.lesson_code] || getLessonMastery(lesson.lesson_code || lesson.id) >= 80;
+                    const lessonOffline = getLessonOfflineStatus(
+                      courseSlug,
+                      unit.unit_code,
+                      lesson.lesson_code,
+                      lesson.start_page,
+                      lesson.end_page
+                    );
 
                     return (
                       <button
@@ -223,6 +282,8 @@ export function CourseSidebar({
                             ? 'bg-amber-950/20 border-amber-500/30 text-slate-300 hover:bg-amber-950/40 hover:border-amber-400/50'
                             : isSelected
                             ? 'bg-gradient-to-r from-sky-500/20 via-sky-600/10 to-transparent border-sky-400/50 text-white shadow-md shadow-sky-500/10 font-bold'
+                            : lessonOffline.isDownloaded
+                            ? 'bg-teal-950/20 border-teal-500/30 text-slate-200 hover:bg-teal-950/35 hover:border-teal-400/50 cursor-pointer'
                             : 'bg-slate-900/60 border-white/5 text-slate-300 hover:bg-slate-800/80 hover:border-white/10 hover:text-white cursor-pointer'
                         }`}
                       >
@@ -246,6 +307,19 @@ export function CourseSidebar({
                             {lesson.lesson_name}
                           </span>
                         </div>
+                        {lessonOffline.isDownloaded && (
+                          <div className="flex items-center gap-1 shrink-0" title="متاح للمذاكرة بدون إنترنت">
+                            <span className="text-[9px] px-1 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-500/30 font-bold flex items-center gap-0.5">
+                              <Zap className="w-2.5 h-2.5 text-teal-400" />
+                            </span>
+                            {lessonOffline.hasClassroom && (
+                              <span className="text-[9px]" title="قاعة افتراضية محملة">🎓</span>
+                            )}
+                            {lessonOffline.hasPages && (
+                              <span className="text-[9px]" title="صفحات الكتاب 900px محملة">📖</span>
+                            )}
+                          </div>
+                        )}
                         {isGuestLessonLocked ? (
                           <span className="text-[10px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/25 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
                             <Lock className="w-2.5 h-2.5" />

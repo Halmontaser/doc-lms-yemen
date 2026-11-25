@@ -33,112 +33,10 @@ const CURRENT_APP_VERSION = '1.0.3';
 
 const INJECTED_COURSEVIEWER_INTERCEPTOR = `
 (function() {
-  if (window.__LMS_EMBED_INTERCEPTOR_INITIALIZED__) return;
-  window.__LMS_EMBED_INTERCEPTOR_INITIALIZED__ = true;
-
-  function isCourseViewerUrl(url) {
-    if (!url || typeof url !== 'string') return false;
-    return url.indexOf('courseviewer.lms-yemen.com') !== -1 ||
-           url.indexOf('courseviewer-cf-pages.pages.dev') !== -1;
-  }
-
-  function getViewerTitle(url) {
-    if (url.indexOf('/classroom') !== -1) return 'قاعة OpenMAIC الذكية (محاكاة الدرس)';
-    if (url.indexOf('/printed-pages') !== -1) return 'الكتاب المدرسي (الصفحات المطبوعة)';
-    if (url.indexOf('/html') !== -1) return 'الدرس التفاعلي HTML';
-    return 'مشغل المحتوى السحابي';
-  }
-
-  function interceptIframe(iframe) {
-    if (!iframe || iframe.__lms_intercepted__) return;
-    var src = iframe.getAttribute('src') || iframe.src;
-    if (!isCourseViewerUrl(src)) return;
-
-    iframe.__lms_intercepted__ = true;
-    var title = getViewerTitle(src);
-
-    // Notify React Native to launch the dedicated native viewer
-    if (window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === 'function') {
-      window.ReactNativeWebView.postMessage(JSON.stringify({
-        type: 'OPEN_EMBEDDED_VIEWER',
-        payload: { url: src, title: title }
-      }));
-    }
-
-    try {
-      var container = iframe.parentElement;
-      if (container) {
-        iframe.style.display = 'none';
-
-        if (!container.querySelector('.lms-mobile-embed-card')) {
-          var placeholder = document.createElement('div');
-          placeholder.className = 'lms-mobile-embed-card';
-          placeholder.style.cssText = 'width:100%; min-height:420px; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#020617; color:#f8fafc; border-radius:1rem; padding:1.5rem; text-align:center; border:1px solid rgba(255,255,255,0.1); margin:auto; box-sizing:border-box;';
-          
-          var icon = src.indexOf('/classroom') !== -1 ? '🎓' : (src.indexOf('/printed-pages') !== -1 ? '📖' : '⚡');
-          placeholder.innerHTML = [
-            '<div style="font-size:3rem; margin-bottom:0.75rem;">' + icon + '</div>',
-            '<h3 style="font-size:1.15rem; font-weight:bold; margin-bottom:0.5rem; color:#38bdf8;">' + title + '</h3>',
-            '<p style="color:#94a3b8; font-size:0.85rem; max-width:320px; margin-bottom:1.5rem; line-height:1.5;">يعمل هذا المحتوى عبر المشغل السحابي المباشر بدقة كاملة وبدون حجب.</p>',
-            '<button type="button" class="lms-reopen-btn" style="background:#0284c7; color:#ffffff; font-weight:bold; font-size:0.95rem; padding:0.75rem 1.75rem; border-radius:0.75rem; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:0.5rem; box-shadow:0 4px 12px rgba(2,132,199,0.3);">' +
-              '<span>فتح المشغل في شاشة كاملة</span> ↗' +
-            '</button>'
-          ].join('');
-
-          var btn = placeholder.querySelector('.lms-reopen-btn');
-          if (btn) {
-            btn.onclick = function(e) {
-              e.preventDefault();
-              e.stopPropagation();
-              if (window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === 'function') {
-                window.ReactNativeWebView.postMessage(JSON.stringify({
-                  type: 'OPEN_EMBEDDED_VIEWER',
-                  payload: { url: src, title: title }
-                }));
-              }
-            };
-          }
-
-          container.appendChild(placeholder);
-        }
-      }
-    } catch(err) {
-      console.warn('[LMS Injected Interceptor Error]', err);
-    }
-  }
-
-  // 1. Initial scan
-  var iframes = document.querySelectorAll('iframe');
-  for (var i = 0; i < iframes.length; i++) {
-    interceptIframe(iframes[i]);
-  }
-
-  // 2. MutationObserver for dynamically rendered activity iframes
-  var observer = new MutationObserver(function(mutations) {
-    for (var m = 0; m < mutations.length; m++) {
-      var mutation = mutations[m];
-      if (mutation.type === 'attributes' && mutation.target && mutation.target.tagName === 'IFRAME') {
-        interceptIframe(mutation.target);
-      }
-      if (mutation.addedNodes) {
-        for (var a = 0; a < mutation.addedNodes.length; a++) {
-          var node = mutation.addedNodes[a];
-          if (node.nodeType === 1) {
-            if (node.tagName === 'IFRAME') {
-              interceptIframe(node);
-            } else if (node.querySelectorAll) {
-              var subIframes = node.querySelectorAll('iframe');
-              for (var s = 0; s < subIframes.length; s++) {
-                interceptIframe(subIframes[s]);
-              }
-            }
-          }
-        }
-      }
-    }
-  });
-
-  observer.observe(document.documentElement || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+  if (window.__LMS_NATIVE_CONTAINER__) return;
+  window.__LMS_NATIVE_CONTAINER__ = true;
+  // Seamless Inline CourseViewer Mode:
+  // Cloudflare Pages CourseViewer (OpenMAIC Classroom & Printed Pages) renders inline smoothly.
 })();
 true;
 `;
@@ -178,6 +76,7 @@ function MainApp() {
   const [activeDownload, setActiveDownload] = useState<{ unitName: string; percent: number } | null>(null);
   const [activeTabKey, setActiveTabKey] = useState<string>('home');
   const [embeddedViewer, setEmbeddedViewer] = useState<EmbeddedViewerPayload | null>(null);
+  const [isImmersiveMode, setIsImmersiveMode] = useState<boolean>(false);
   const coldStartRef = useRef<number>(Date.now());
   const coldStartRecordedRef = useRef<boolean>(false);
 
@@ -323,22 +222,59 @@ function MainApp() {
           setActiveDownload(null);
           break;
 
+        case 'DELETE_UNIT_PAGES_ONLY':
+          if (data.payload?.courseSlug && data.payload?.unitCode) {
+            nativeOfflineStorage.deletePagesOnly(data.payload.courseSlug, data.payload.unitCode);
+          }
+          break;
+
         case 'SYNC_GRADE_COURSES':
           if (data.payload?.grade && Array.isArray(data.payload?.courses)) {
             nativeOfflineStorage.registerGradeCurriculum(data.payload.grade, data.payload.courses);
           }
           break;
 
+        case 'SET_IMMERSIVE_MODE':
+          if (typeof data.payload?.isImmersive === 'boolean') {
+            setIsImmersiveMode(data.payload.isImmersive);
+          }
+          break;
+
         case 'NAVIGATION_STATE_CHANGE':
           if (data.payload?.pathname) {
             const p = data.payload.pathname.toLowerCase();
-            if (p.includes('/course')) setActiveTabKey('courses');
-            else if (p.includes('/booking')) setActiveTabKey('bookings');
-            else if (p.includes('/tutoring')) setActiveTabKey('tutoring');
-            else if (p.includes('/quiz')) setActiveTabKey('quizzes');
-            else if (p.includes('/progress') || p.includes('/report')) setActiveTabKey('progress');
-            else if (p.includes('/setting') || p.includes('/profile')) setActiveTabKey('profile');
-            else setActiveTabKey('home');
+            const search = (data.payload.search || '').toLowerCase();
+
+            // Auto-detect immersive routes (classroom, lessons, quiz studio, exams)
+            const isImmersive =
+              p.includes('/classroom') ||
+              p.includes('/quiz') ||
+              p.includes('/exam') ||
+              search.includes('tab=quiz-studio') ||
+              (p.includes('/course') && p.split('/').filter(Boolean).length > 1);
+            setIsImmersiveMode(isImmersive);
+
+            if (p.includes('/teacher-dashboard')) {
+              if (search.includes('tab=courses')) setActiveTabKey('courses');
+              else if (search.includes('tab=classes') || search.includes('tab=students')) setActiveTabKey('classes');
+              else if (search.includes('tab=quiz-studio') || search.includes('tab=exams')) setActiveTabKey('quizzes');
+              else if (search.includes('tab=tutoring') || search.includes('tab=bookings')) setActiveTabKey('tutoring');
+              else setActiveTabKey('dashboard');
+            } else if (p.includes('/course')) {
+              setActiveTabKey('courses');
+            } else if (p.includes('/deeptutor')) {
+              setActiveTabKey('tutor');
+            } else if (p.includes('/progress')) {
+              setActiveTabKey('progress');
+            } else if (p.includes('/setting') || p.includes('/profile')) {
+              setActiveTabKey('profile');
+            } else if (p.includes('/study-party')) {
+              setActiveTabKey('study');
+            } else if (p.includes('/voucher')) {
+              setActiveTabKey('vouchers');
+            } else {
+              setActiveTabKey('home');
+            }
           }
           break;
 
@@ -697,12 +633,14 @@ function MainApp() {
         )}
       </View>
 
-      {/* 2. Native Animated Bottom Navigation Bar */}
-      <NativeBottomTabs
-        role={userRole}
-        activeTabKey={activeTabKey}
-        onTabPress={handleTabPress}
-      />
+      {/* 2. Native Animated Bottom Navigation Bar - hidden during immersive learning & exams */}
+      {!isImmersiveMode && (
+        <NativeBottomTabs
+          role={userRole}
+          activeTabKey={activeTabKey}
+          onTabPress={handleTabPress}
+        />
+      )}
 
       {/* 3. Native Offline Storage Manager Bottom Sheet */}
       <NativeOfflineSheet
@@ -718,6 +656,17 @@ function MainApp() {
                 try {
                   localStorage.removeItem("offline_unit_${courseSlug.toLowerCase()}_${unitCode.toLowerCase()}");
                 } catch(e) {}
+              }
+            })();
+            true;
+          `;
+          webViewRef.current?.injectJavaScript(script);
+        }}
+        onPagesDeleted={(courseSlug, unitCode) => {
+          const script = `
+            (function() {
+              if (typeof window.__LMS_DELETE_PAGES_ONLY__ === 'function') {
+                window.__LMS_DELETE_PAGES_ONLY__("${courseSlug}", "${unitCode}", 1, 100);
               }
             })();
             true;
@@ -754,6 +703,7 @@ function MainApp() {
         viewerData={embeddedViewer}
         onClose={() => setEmbeddedViewer(null)}
         isConnected={isConnected}
+        onOpenOfflineSheet={() => setIsOfflineSheetOpen(true)}
       />
 
       {/* In-App Update Notice Modal */}

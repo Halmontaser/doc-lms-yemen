@@ -31,7 +31,8 @@ import {
   isUnitDownloaded, 
   removeUnitOffline, 
   getDownloadedUnits,
-  type UnitDownloadProgress 
+  type UnitDownloadProgress,
+  type DownloadOptions 
 } from '../services/unitOfflineManager';
 import { QuotaExceededError } from '../services/contentProtectionService';
 
@@ -252,6 +253,9 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
     getDownloadedUnits(activeSubcourseSlug || courseData.slug || courseData.id)
   );
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [selectiveModalUnit, setSelectiveModalUnit] = useState<UnitStructureSummary | null>(null);
+  const [optClassroom, setOptClassroom] = useState<boolean>(true);
+  const [optPages, setOptPages] = useState<boolean>(true);
 
   // ═══ Flashcards State ═══
   const [flashcardFilter, setFlashcardFilter] = useState<'completed' | 'all'>('completed');
@@ -288,6 +292,36 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
   // Refresh downloaded units state
   useEffect(() => {
     setDownloadedUnits(getDownloadedUnits(activeSubcourseSlug || courseData.slug || courseData.id));
+
+    const handleLessonDownloaded = (e: any) => {
+      const uCode = e.detail?.unitCode;
+      if (uCode) {
+        setDownloadedUnits(prev => new Set(prev).add(uCode.toLowerCase()));
+      }
+    };
+    const handleUnitDeleted = (e: any) => {
+      const uCode = e.detail?.unitCode;
+      if (uCode) {
+        setDownloadedUnits(prev => {
+          const next = new Set(prev);
+          next.delete(uCode.toLowerCase());
+          return next;
+        });
+      }
+    };
+    const handleAllCleared = () => {
+      setDownloadedUnits(new Set());
+    };
+
+    window.addEventListener('lms:offline-lesson-downloaded', handleLessonDownloaded);
+    window.addEventListener('lms:offline-unit-deleted', handleUnitDeleted);
+    window.addEventListener('lms:offline-all-cleared', handleAllCleared);
+
+    return () => {
+      window.removeEventListener('lms:offline-lesson-downloaded', handleLessonDownloaded);
+      window.removeEventListener('lms:offline-unit-deleted', handleUnitDeleted);
+      window.removeEventListener('lms:offline-all-cleared', handleAllCleared);
+    };
   }, [activeSubcourseSlug, courseData.slug, courseData.id]);
 
   // Determine if a lesson is completed
@@ -549,6 +583,50 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
       });
     } catch (err) {
       setDownloadProgress(prev => ({ ...prev, [uCode]: { unitCode: uCode, totalLessons: unit.lessons?.length || 0, completedLessons: 0, percent: 0, status: 'error', error: (err as Error).message } }));
+      if (err instanceof QuotaExceededError) {
+        setDownloadError(err.message || 'لا يمكنك تنزيل أكثر من وحدة واحدة في الأسبوع');
+      } else {
+        setDownloadError((err as Error)?.message || 'تعذر تنزيل الوحدة');
+      }
+    }
+  };
+
+  const startSelectiveDownload = async () => {
+    if (!selectiveModalUnit) return;
+    const unit = selectiveModalUnit;
+    const uCode = unit.unit_code;
+    setSelectiveModalUnit(null);
+
+    if (downloadProgress[uCode]?.status === 'downloading') return;
+    setDownloadError(null);
+
+    try {
+      await downloadUnit(
+        courseData,
+        unit,
+        (prog) => {
+          setDownloadProgress(prev => ({ ...prev, [uCode]: prog }));
+          if (prog.status === 'completed') {
+            setDownloadedUnits(prev => new Set(prev).add(uCode.toLowerCase()));
+          }
+        },
+        {
+          includeClassroom: optClassroom,
+          includePages: optPages,
+        }
+      );
+    } catch (err) {
+      setDownloadProgress(prev => ({
+        ...prev,
+        [uCode]: {
+          unitCode: uCode,
+          totalLessons: unit.lessons?.length || 0,
+          completedLessons: 0,
+          percent: 0,
+          status: 'error',
+          error: (err as Error).message,
+        },
+      }));
       if (err instanceof QuotaExceededError) {
         setDownloadError(err.message || 'لا يمكنك تنزيل أكثر من وحدة واحدة في الأسبوع');
       } else {
@@ -1042,27 +1120,35 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                       {/* Unit Actions: Offline Download & Expand Chevron */}
                       <div className="flex items-center gap-2 shrink-0">
                         {isDownloading ? (
-                          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
+                          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold animate-pulse shadow-sm">
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            <span>{prog.percent}%</span>
+                            <span>جاري التخزين {prog.percent}%</span>
                           </div>
                         ) : isDownloaded ? (
-                          <button
-                            onClick={(e) => handleRemoveUnitDownload(uCode, e)}
-                            className="p-2 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors flex items-center justify-center gap-1 border border-white/10 active:scale-95"
-                            title="حذف البيانات المحملة لهذه الوحدة"
-                          >
-                            <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-rose-400 shrink-0" />
-                            <span className="hidden sm:inline text-[11px]">حذف</span>
-                          </button>
+                          <div className="flex items-center gap-1.5">
+                            <span className="px-2.5 py-1 rounded-xl bg-teal-500/20 border border-teal-500/40 text-teal-300 text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                              <Check className="w-3.5 h-3.5 text-teal-400" />
+                              <span className="hidden sm:inline">محمل أوفلاين</span>
+                            </span>
+                            <button
+                              onClick={(e) => handleRemoveUnitDownload(uCode, e)}
+                              className="p-1.5 sm:px-2 sm:py-1 rounded-xl text-xs font-bold text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors flex items-center justify-center gap-1 border border-white/10 active:scale-95"
+                              title="حذف البيانات المحملة لهذه الوحدة لتوفير المساحة"
+                            >
+                              <Trash2 className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                            </button>
+                          </div>
                         ) : (
                           <button
-                            onClick={(e) => handleDownloadUnit(unit, e)}
-                            className="p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-emerald-500/20 text-slate-200 hover:text-emerald-300 transition-all border border-white/15 hover:border-emerald-500/40 flex items-center justify-center gap-1.5 active:scale-95"
-                            title="تحميل دروس وصور هذه الوحدة للعمل بدون اتصال"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectiveModalUnit(unit);
+                            }}
+                            className="p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-emerald-500/20 text-slate-200 hover:text-emerald-300 transition-all border border-white/15 hover:border-emerald-500/40 flex items-center justify-center gap-1.5 active:scale-95 shadow-sm"
+                            title="خيارات تحميل دروس وصور هذه الوحدة للعمل بدون اتصال"
                           >
                             <Download className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-emerald-400 shrink-0" />
-                            <span className="hidden sm:inline text-[11px] sm:text-xs">تحميل</span>
+                            <span className="hidden sm:inline text-[11px] sm:text-xs">تحميل أوفلاين</span>
                           </button>
                         )}
 
@@ -1099,6 +1185,9 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                             const isDone = isLessonCompleted(lesson);
                             const mastery = getLessonMastery(lesson.lesson_code || lesson.id);
                             const isGuestLessonLocked = isGuest && !(uIdx === 0 && lIdx === 0);
+                            const isUnitDown = downloadedUnits.has(uCode.toLowerCase());
+                            const isUnitDownloading = downloadProgress[uCode]?.status === 'downloading';
+                            const isThisLessonDownloading = isUnitDownloading && downloadProgress[uCode]?.completedLessons === lIdx;
 
                             return (
                               <div
@@ -1112,7 +1201,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                                       lessonName: lesson.lesson_name,
                                       unitName: unit.unit_name
                                     });
-                                    return;
+                                      return;
                                   }
                                   onSelectLesson(uIdx, lIdx);
                                 }}
@@ -1121,6 +1210,8 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                                     ? 'border-r-amber-500 border-amber-500/25 bg-slate-900/60 hover:bg-slate-900/90 hover:border-amber-500/50'
                                     : isDone 
                                     ? 'border-r-emerald-500 border-emerald-500/30 bg-emerald-950/20 hover:bg-emerald-950/40' 
+                                    : isUnitDown
+                                    ? 'border-r-teal-500 border-teal-500/30 bg-teal-950/15 hover:bg-teal-950/30'
                                     : 'border-r-indigo-500 border-slate-800/90 bg-slate-900/90 hover:bg-slate-850 hover:border-slate-700'
                                 }`}
                               >
@@ -1129,14 +1220,25 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                                   <div className={`w-9 sm:w-10 h-9 sm:h-10 rounded-xl flex items-center justify-center text-xs sm:text-sm font-black shrink-0 transition-all shadow-inner ${
                                     isGuestLessonLocked
                                       ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                                      : isThisLessonDownloading
+                                      ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40 animate-pulse'
                                       : isDone
                                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-emerald-500/20'
+                                      : isUnitDown
+                                      ? 'bg-teal-500/20 text-teal-300 border border-teal-500/40'
                                       : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 group-hover:bg-indigo-500/30 shadow-inner'
                                   }`}>
                                     {isGuestLessonLocked ? (
                                       <Lock className="w-4 h-4 text-amber-400" />
+                                    ) : isThisLessonDownloading ? (
+                                      <Loader2 className="w-4 h-4 text-sky-400 animate-spin" />
                                     ) : isDone ? (
                                       <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                                    ) : isUnitDown ? (
+                                      <div className="flex flex-col items-center justify-center leading-none">
+                                        <span className="text-[10px] text-teal-400">⚡</span>
+                                        <span className="text-[10px]">{lIdx + 1}</span>
+                                      </div>
                                     ) : (
                                       <span>{lIdx + 1}</span>
                                     )}
@@ -1167,6 +1269,23 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                                           <span>الدرس {lIdx + 1}</span>
                                         </span>
                                       )}
+
+                                      {isUnitDown && (
+                                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[9px] font-bold bg-teal-500/20 text-teal-300 border border-teal-500/40 shadow-xs">
+                                          <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse" />
+                                          <span>⚡ جاهز أوفلاين</span>
+                                          <span className="text-teal-400/60">•</span>
+                                          <span title="محاكاة القاعة الافتراضية والصوتيات مخزنة محلياً">🎓</span>
+                                          <span title="صفحات الكتاب المدرسي 900px مخزنة محلياً">📖</span>
+                                        </span>
+                                      )}
+
+                                      {isThisLessonDownloading && (
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40 animate-pulse">
+                                          <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                                          <span>جاري الحفظ أوفلاين...</span>
+                                        </span>
+                                      )}
                                     </div>
 
                                     <div className="flex items-center gap-2 sm:gap-2.5 text-[10px] text-slate-400 flex-wrap">
@@ -1181,6 +1300,14 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                                           <span>درس رقمي تفاعلي</span>
                                         </span>
                                       )}
+
+                                      {isUnitDown && (
+                                        <span className="flex items-center gap-1 text-teal-300 bg-teal-950/40 px-2 py-0.5 rounded-md border border-teal-500/30 font-bold">
+                                          <Zap className="w-2.5 h-2.5 text-teal-400" />
+                                          <span>استذكار بدون استهلاك نت</span>
+                                        </span>
+                                      )}
+
                                       <span className="text-slate-600 hidden sm:inline">•</span>
                                       <span className="text-slate-400 hidden sm:inline">أنشطة وتدريبات</span>
                                       {mastery > 0 && (
@@ -1200,12 +1327,19 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                                       ? 'bg-amber-500/20 text-amber-300 group-hover:bg-amber-500 group-hover:text-slate-950 border border-amber-500/30'
                                       : isDone
                                       ? 'bg-slate-800 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-slate-950 border border-emerald-500/30'
+                                      : isUnitDown
+                                      ? 'bg-teal-600 hover:bg-teal-500 text-white shadow-teal-500/20'
                                       : 'bg-indigo-600 hover:bg-indigo-500 text-white'
                                   }`}>
                                     {isGuestLessonLocked ? (
                                       <>
                                         <Lock className="w-3.5 h-3.5" />
                                         <span>مغلق</span>
+                                      </>
+                                    ) : isUnitDown ? (
+                                      <>
+                                        <span>{isDone ? 'مراجعة أوفلاين' : 'استذكار أوفلاين'}</span>
+                                        <span className="text-xs">⚡</span>
                                       </>
                                     ) : (
                                       <>
@@ -1877,6 +2011,113 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
               onClose={() => setIsStudyPartyOpen(false)}
               isModal={true}
             />
+          </div>
+        </div>
+      )}
+
+      {/* Selective Download Modal for CourseViewer & Classroom */}
+      {selectiveModalUnit && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-lg rounded-3xl bg-slate-900 border border-slate-700/60 shadow-2xl overflow-hidden p-6 text-right">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
+                  <Download className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">تخصيص التحميل بدون إنترنت</h3>
+                  <p className="text-xs text-slate-400">اختر المحتويات المراد حفظها في ذاكرة الجهاز</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectiveModalUnit(null)}
+                className="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition-colors"
+                title="إغلاق"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="py-4 space-y-3">
+              <div className="px-3.5 py-2.5 rounded-2xl bg-slate-950/50 border border-slate-800">
+                <div className="text-xs font-bold text-cyan-400">{selectiveModalUnit.unit_name}</div>
+                <div className="text-[11px] text-slate-400 mt-0.5">
+                  تحتوي على {selectiveModalUnit.lessons?.length || 0} درساً تعليمياً
+                </div>
+              </div>
+
+              {/* Option 1: Classroom DSL & TTS Audio */}
+              <label className={`flex items-start gap-3 p-3.5 rounded-2xl border transition-all cursor-pointer ${
+                optClassroom 
+                  ? 'bg-cyan-950/20 border-cyan-500/40 text-white' 
+                  : 'bg-slate-950/30 border-slate-800/80 text-slate-400 hover:border-slate-700'
+              }`}>
+                <input
+                  type="checkbox"
+                  checked={optClassroom}
+                  onChange={(e) => setOptClassroom(e.target.checked)}
+                  className="mt-1 rounded accent-cyan-500 w-4 h-4 cursor-pointer"
+                />
+                <div className="flex-1">
+                  <div className="text-xs font-bold flex items-center gap-1.5 text-white">
+                    <span>🎓 قاعة المحاكاة التفاعلية والصوتيات</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 font-mono">OpenMAIC</span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                    سيناريو المعلم الرقمي التفاعلي، ملفات الصوت عالية النقاء، والأنشطة المبرمجة للمذاكرة بدون اتصال.
+                  </p>
+                </div>
+              </label>
+
+              {/* Option 2: 900px WebP Printed Pages */}
+              <label className={`flex items-start gap-3 p-3.5 rounded-2xl border transition-all cursor-pointer ${
+                optPages 
+                  ? 'bg-amber-950/20 border-amber-500/40 text-white' 
+                  : 'bg-slate-950/30 border-slate-800/80 text-slate-400 hover:border-slate-700'
+              }`}>
+                <input
+                  type="checkbox"
+                  checked={optPages}
+                  onChange={(e) => setOptPages(e.target.checked)}
+                  className="mt-1 rounded accent-amber-500 w-4 h-4 cursor-pointer"
+                />
+                <div className="flex-1">
+                  <div className="text-xs font-bold flex items-center gap-1.5 text-white">
+                    <span>📖 صفحات الكتاب المدرسي المصورة</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 font-mono">900px WebP</span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                    نسخ عالية الدقة ومضغوطة من صفحات كتاب الوزارة المقابلة لدروس الوحدة للمطالعة البصرية المستمرة.
+                  </p>
+                </div>
+              </label>
+
+              <div className="p-2.5 rounded-xl bg-slate-950/40 border border-white/5 flex items-center gap-2 text-[10px] text-slate-400">
+                <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <span>
+                  يتم تخزين المحتوى تلقائياً في CacheStorage و CourseViewerLocalDB ليعمل العارض بسلاسة تامة.
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setSelectiveModalUnit(null)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition-colors"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                disabled={!optClassroom && !optPages}
+                onClick={startSelectiveDownload}
+                className="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-bold shadow-lg shadow-cyan-500/20 transition-all flex items-center gap-2"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>بدء التحميل الآن</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

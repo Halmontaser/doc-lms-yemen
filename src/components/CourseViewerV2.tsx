@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { BookOpen, Loader2, Menu, ChevronLeft, ChevronRight, LayoutGrid, Share2, Users, Lock, UserPlus } from 'lucide-react';
+import { BookOpen, Loader2, Menu, ChevronLeft, ChevronRight, ArrowRight, LayoutGrid, Share2, Users, Lock, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useAppContext } from '../context/AppContext';
 import { CourseSidebar } from '../components/CourseSidebar';
@@ -444,25 +444,26 @@ export const CourseViewerV2: React.FC = () => {
         {/* Focused Lesson Navigation Bar — Decluttered for Mobile-First */}
         <div className="flex shrink-0 px-2.5 sm:px-4 py-2 sm:py-2.5 bg-slate-900/90 backdrop-blur-xl border-b border-white/10 items-center justify-between gap-1.5 sm:gap-2 z-10">
           <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
-            {/* Back to Course Overview */}
+            {/* Back to List of Lessons */}
             <button
               onClick={handleBackToOverview}
-              aria-label="العودة لنظرة المنهج العامة"
-              className="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white border border-white/10 flex items-center gap-1.5 font-bold transition-all shadow-sm shrink-0 active:scale-95 cursor-pointer"
-              title="العودة لنظرة المنهج العامة"
+              aria-label="العودة إلى قائمة الدروس"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 hover:text-white border border-sky-500/30 flex items-center gap-1.5 font-bold transition-all shadow-sm shrink-0 active:scale-95 cursor-pointer"
+              title="العودة إلى قائمة الدروس"
             >
-              <LayoutGrid className="w-4 h-4 text-sky-400" />
-              <span className="hidden sm:inline text-xs">نظرة المنهج</span>
+              <ArrowRight className="w-4 h-4 text-sky-400" />
+              <span className="text-xs font-bold">قائمة الدروس</span>
             </button>
 
             {/* Quick in-lesson syllabus toggle */}
             <button
               onClick={() => setIsSidebarOpen(true)}
               aria-label="فتح فهرس الوحدات والدروس"
-              className="min-h-[40px] min-w-[40px] rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white border border-white/10 transition-colors shrink-0 cursor-pointer active:scale-95"
+              className="min-h-[40px] min-w-[40px] px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 flex items-center gap-1 text-slate-300 hover:text-white border border-white/10 transition-colors shrink-0 cursor-pointer active:scale-95"
               title="فهرس الدروس"
             >
               <Menu className="w-4 h-4" />
+              <span className="hidden md:inline text-xs font-bold">الفهرس</span>
             </button>
 
             <div className="hidden sm:block h-4 w-px bg-white/10 mx-0.5 shrink-0" />
@@ -483,6 +484,40 @@ export const CourseViewerV2: React.FC = () => {
           </div>
           
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            {/* Previous / Next Lesson Stepper Controls */}
+            {currentUnit?.lessons && currentUnit.lessons.length > 1 && !showingUnitQuiz && (
+              <div className="flex items-center gap-1 bg-slate-800/80 p-0.5 rounded-xl border border-white/10 shrink-0">
+                <button
+                  onClick={() => {
+                    if (selectedLessonIdx > 0) {
+                      handleSelectLesson(selectedUnitIdx, selectedLessonIdx - 1);
+                    }
+                  }}
+                  disabled={selectedLessonIdx <= 0}
+                  className="px-2 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-all flex items-center gap-1 cursor-pointer"
+                  title="الدرس السابق"
+                  aria-label="الدرس السابق"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">الدرس السابق</span>
+                </button>
+                <div className="w-px h-3.5 bg-white/10" />
+                <button
+                  onClick={() => {
+                    if (selectedLessonIdx < (currentUnit.lessons?.length || 1) - 1) {
+                      handleSelectLesson(selectedUnitIdx, selectedLessonIdx + 1);
+                    }
+                  }}
+                  disabled={selectedLessonIdx >= (currentUnit.lessons?.length || 1) - 1}
+                  className="px-2 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-all flex items-center gap-1 cursor-pointer"
+                  title="الدرس التالي"
+                  aria-label="الدرس التالي"
+                >
+                  <span className="hidden sm:inline">الدرس التالي</span>
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
             {/* Study Party for this Lesson Button (Desktop & Tablet) */}
             {isStudyPartyEnabled && (
               <button
@@ -599,6 +634,7 @@ export const CourseViewerV2: React.FC = () => {
               <LessonActivityViewer
                 data={viewerLessonData}
                 customBuckets={customBuckets}
+                onBack={handleBackToOverview}
               />
             ) : (
               <div className="flex-1 flex items-center justify-center h-full text-slate-500">

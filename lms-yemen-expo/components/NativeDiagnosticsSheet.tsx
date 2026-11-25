@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Platform,
   Alert,
+  Linking,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { nativeTelemetry } from '../services/nativeTelemetry';
@@ -94,6 +95,38 @@ export const NativeDiagnosticsSheet: React.FC<NativeDiagnosticsSheetProps> = ({
         },
       ]
     );
+  };
+
+  const handleSendFeedback = async () => {
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } catch {}
+
+    const subject = encodeURIComponent('[LMS Yemen Beta] ملاحظات الاختبار المغلق (v1.0.3)');
+    const body = encodeURIComponent(
+      `مرحباً فريق تطوير LMS Yemen،\n\n` +
+      `أشارككم ملاحظاتي حول النسخة التجريبية:\n\n` +
+      `1. تقييم التصفح دون إنترنت (Offline):\n\n` +
+      `2. سرعة الاستجابة على شبكة الهاتف:\n\n` +
+      `3. أي أخطاء أو مقترحات:\n\n` +
+      `-- بيانات التشخيص الفني الآلية --\n` +
+      `النظام: Android (Platform: ${Platform.OS})\n` +
+      `زمن الاستجابة: ${pingLatency !== null ? pingLatency + ' ms' : 'غير متصل'}\n` +
+      `المساحة المحملة: ${storageMB} MB\n` +
+      `العمليات المعلقة: ${pendingSync}\n`
+    );
+
+    const mailto = `mailto:support@lms-yemen.com?subject=${subject}&body=${body}`;
+    try {
+      const supported = await Linking.canOpenURL(mailto);
+      if (supported) {
+        await Linking.openURL(mailto);
+      } else {
+        Alert.alert('الدعم الفني', 'يرجى إرسال ملاحظاتك إلى: support@lms-yemen.com');
+      }
+    } catch {
+      Alert.alert('الدعم الفني', 'يرجى إرسال ملاحظاتك إلى: support@lms-yemen.com');
+    }
   };
 
   return (
@@ -240,6 +273,21 @@ export const NativeDiagnosticsSheet: React.FC<NativeDiagnosticsSheetProps> = ({
                 <Text style={styles.infoLabel}>خصوصية الطلاب (Yemen MoE):</Text>
                 <Text style={styles.badgeSuccess}>100% PII Scrubbed</Text>
               </View>
+            </View>
+
+            {/* 6. Closed Beta Tester Feedback & Diagnostics Report */}
+            <View style={[styles.card, styles.feedbackCard]}>
+              <Text style={[styles.cardHeader, { color: '#a78bfa' }]}>📝 إرسال ملاحظات المختبرين (Closed Beta Feedback)</Text>
+              <Text style={styles.cardSubtext}>
+                شارك ملاحظاتك وتجربتك الفنية مباشرة لمساعدتنا في تحسين الأداء واعتماد التطبيق رسمياً في متجر Google Play.
+              </Text>
+              <TouchableOpacity
+                style={[styles.btn, styles.btnFeedback, { marginTop: 12 }]}
+                onPress={handleSendFeedback}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.btnText}>✉️ إرسال تقرير الملاحظات الفنية</Text>
+              </TouchableOpacity>
             </View>
           </ScrollView>
         </View>
@@ -410,5 +458,12 @@ const styles = StyleSheet.create({
     color: '#cbd5e1',
     fontWeight: '600',
     fontSize: 13,
+  },
+  feedbackCard: {
+    borderColor: '#4c1d95',
+    backgroundColor: '#1e1b4b',
+  },
+  btnFeedback: {
+    backgroundColor: '#7c3aed',
   },
 });

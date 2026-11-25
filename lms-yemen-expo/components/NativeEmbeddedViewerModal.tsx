@@ -24,6 +24,7 @@ interface NativeEmbeddedViewerModalProps {
   viewerData: EmbeddedViewerPayload | null;
   onClose: () => void;
   isConnected?: boolean | null;
+  onOpenOfflineSheet?: () => void;
 }
 
 /**
@@ -39,6 +40,7 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
   viewerData,
   onClose,
   isConnected = true,
+  onOpenOfflineSheet,
 }) => {
   const webViewRef = useRef<WebView>(null);
   const [loadProgress, setLoadProgress] = useState<number>(0);
@@ -163,8 +165,19 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
             </Text>
           </View>
 
-          {/* Left Actions (Reload) */}
+          {/* Left Actions (Offline Mgr & Reload) */}
           <View style={styles.actionsGroup}>
+            {onOpenOfflineSheet && (
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={onOpenOfflineSheet}
+                activeOpacity={0.7}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                accessibilityLabel="إدارة التحميل والمحتوى غير المتصل"
+              >
+                <Text style={styles.actionIcon}>📦</Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
               style={styles.actionBtn}
               onPress={handleReload}
@@ -192,6 +205,9 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
             style={styles.webview}
             javaScriptEnabled={true}
             domStorageEnabled={true}
+            allowFileAccess={true}
+            allowFileAccessFromFileURLs={true}
+            allowUniversalAccessFromFileURLs={true}
             allowsFullscreenVideo={true}
             allowsInlineMediaPlayback={true}
             mediaPlaybackRequiresUserAction={false}
@@ -199,6 +215,8 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
             originWhitelist={['*']}
             cacheEnabled={true}
             cacheMode={Platform.OS === 'android' ? (isConnected ? 'LOAD_DEFAULT' : 'LOAD_CACHE_ELSE_NETWORK') : undefined}
+            androidLayerType="hardware"
+            overScrollMode="never"
             startInLoadingState={false}
             onNavigationStateChange={handleNavStateChange}
             onShouldStartLoadWithRequest={handleShouldStartLoadWithRequest}
