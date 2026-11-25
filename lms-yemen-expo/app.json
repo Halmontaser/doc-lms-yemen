@@ -2,6 +2,7 @@
   "expo": {
     "name": "المدرسة الرقمية الذكية",
     "slug": "lms-yemen",
+    "owner": "lms-yemens-team",
     "version": "1.0.4",
     "orientation": "default",
     "icon": "./assets/icon.png",
