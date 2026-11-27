@@ -31,7 +31,7 @@ import { nativeTelemetry } from './services/nativeTelemetry';
 
 const APP_URL = 'https://lms-yemen.com';
 const LOCAL_ASSET_URI = 'file:///android_asset/web/index.html';
-const CURRENT_APP_VERSION = '1.0.4';
+const CURRENT_APP_VERSION = '1.0.5';
 
 const INJECTED_COURSEVIEWER_INTERCEPTOR = `
 (function() {

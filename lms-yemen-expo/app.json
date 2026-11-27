@@ -4,7 +4,7 @@
     "slug": "lms-yemen",
     "scheme": "com.lmsyemen.expo",
     "owner": "lms-yemens-team",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -19,7 +19,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.lmsyemen.expo",
-      "buildNumber": "10",
+      "buildNumber": "11",
       "usesAppleSignIn": false,
       "associatedDomains": [
         "applinks:lms-yemen.com",
@@ -95,7 +95,7 @@
         "backgroundColor": "#020617"
       },
       "package": "com.lmsyemen.expo",
-      "versionCode": 10,
+      "versionCode": 11,
       "softwareKeyboardLayoutMode": "pan",
       "permissions": [
         "android.permission.INTERNET",

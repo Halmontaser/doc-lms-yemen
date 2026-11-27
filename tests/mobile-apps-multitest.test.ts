@@ -34,10 +34,10 @@ describe('LMS Yemen Mobile App Multi-Test Suite', () => {
   describe('1. Mobile App Shell & Interceptor Engine', () => {
     const appTsxSource = fs.readFileSync('lms-yemen-expo/App.tsx', 'utf8');
 
-    it('1.1 CURRENT_APP_VERSION matches 1.0.4 and local assets are configured', () => {
+    it('1.1 CURRENT_APP_VERSION matches 1.0.5 and local assets are configured', () => {
       assert.ok(
-        appTsxSource.includes("const CURRENT_APP_VERSION = '1.0.4';") ||
-        appTsxSource.includes("const CURRENT_APP_VERSION = '1.0.3';")
+        appTsxSource.includes("const CURRENT_APP_VERSION = '1.0.5';") ||
+        appTsxSource.includes("const CURRENT_APP_VERSION = '1.0.4';")
       );
       assert.ok(appTsxSource.includes("const LOCAL_ASSET_URI = 'file:///android_asset/web/index.html';"));
       assert.ok(appTsxSource.includes("const APP_URL = 'https://lms-yemen.com';"));
