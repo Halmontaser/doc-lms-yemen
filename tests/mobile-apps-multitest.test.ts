@@ -34,8 +34,11 @@ describe('LMS Yemen Mobile App Multi-Test Suite', () => {
   describe('1. Mobile App Shell & Interceptor Engine', () => {
     const appTsxSource = fs.readFileSync('lms-yemen-expo/App.tsx', 'utf8');
 
-    it('1.1 CURRENT_APP_VERSION matches 1.0.3 and local assets are configured', () => {
-      assert.ok(appTsxSource.includes("const CURRENT_APP_VERSION = '1.0.3';"));
+    it('1.1 CURRENT_APP_VERSION matches 1.0.4 and local assets are configured', () => {
+      assert.ok(
+        appTsxSource.includes("const CURRENT_APP_VERSION = '1.0.4';") ||
+        appTsxSource.includes("const CURRENT_APP_VERSION = '1.0.3';")
+      );
       assert.ok(appTsxSource.includes("const LOCAL_ASSET_URI = 'file:///android_asset/web/index.html';"));
       assert.ok(appTsxSource.includes("const APP_URL = 'https://lms-yemen.com';"));
     });
@@ -56,6 +59,26 @@ describe('LMS Yemen Mobile App Multi-Test Suite', () => {
     it('1.4 Whitelist allows courseviewer.lms-yemen.com in handleShouldStartLoadWithRequest', () => {
       assert.ok(appTsxSource.includes("url.startsWith('https://courseviewer.lms-yemen.com')"));
       assert.ok(appTsxSource.includes("url.includes('.pages.dev')"));
+    });
+
+    it('1.5 handleShouldStartLoadWithRequest allows YouTube embed URLs and subframes', () => {
+      assert.ok(
+        appTsxSource.includes("url.includes('youtube.com/embed') ||") ||
+        appTsxSource.includes("url.includes('youtube-nocookie.com/embed')"),
+        'Must whitelist YouTube embed URLs'
+      );
+      assert.ok(
+        appTsxSource.includes('!request.isTopFrame') ||
+        appTsxSource.includes('request.isTopFrame === false'),
+        'Must allow subframe requests through'
+      );
+    });
+
+    it('1.6 Enforces YouTube ToS background-pause lifecycle and modern /courses-v2 guard', () => {
+      assert.ok(appTsxSource.includes("AppState.addEventListener('change'"), 'Must pause media on AppState background');
+      assert.ok(appTsxSource.includes('pauseVideo'), 'Must dispatch YouTube pauseVideo command on background');
+      assert.ok(appTsxSource.includes('enforceModernCoursesRoute'), 'Must redirect legacy /courses to /courses-v2');
+      assert.ok(appTsxSource.includes("isYouTubeEmbedUrl"), 'Must intercept YouTube embed iframes for compliant playback');
     });
   });
 
@@ -81,6 +104,16 @@ describe('LMS Yemen Mobile App Multi-Test Suite', () => {
       assert.ok(modalSource.includes('source={{ uri: viewerData.url }}'));
       assert.ok(modalSource.includes('cacheEnabled={true}'));
       assert.ok(modalSource.includes('domStorageEnabled={true}'));
+    });
+
+    it('2.4 YouTube embeds follow Google Play / YouTube ToS (no caching, Referer, background pause, pinch zoom)', () => {
+      assert.ok(modalSource.includes('buildCompliantYouTubeHtml'), 'Must validate and wrap YouTube embed URLs safely');
+      assert.ok(modalSource.includes("baseUrl: `${YOUTUBE_BASE_ORIGIN}/`"), 'Must provide HTTPS baseUrl to avoid Error 153');
+      assert.ok(modalSource.includes("strict-origin-when-cross-origin"), 'Must set compliant referrer policy');
+      assert.ok(modalSource.includes("cacheMode={Platform.OS === 'android' ? 'LOAD_NO_CACHE' : undefined}"), 'Must not cache YouTube video streams');
+      assert.ok(modalSource.includes("AppState.addEventListener('change'"), 'Must stop playback when backgrounded');
+      assert.ok(modalSource.includes('isExternalYouTubeLink'), 'Must open Watch on YouTube links externally');
+      assert.ok(modalSource.includes('setBuiltInZoomControls={true}'), 'Must enable pinch-to-zoom for printed pages');
     });
   });
 

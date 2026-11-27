@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect, useMemo } from 'react';
 import {
   StyleSheet,
   View,
@@ -8,6 +8,8 @@ import {
   ActivityIndicator,
   Platform,
   Linking,
+  AppState,
+  AppStateStatus,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
@@ -17,7 +19,85 @@ import * as Haptics from 'expo-haptics';
 export interface EmbeddedViewerPayload {
   url: string;
   title: string;
-  activityType?: 'classroom' | 'printed-pages' | 'html' | 'generic';
+  activityType?: 'classroom' | 'printed-pages' | 'html' | 'youtube' | 'generic';
+}
+
+const YOUTUBE_BASE_ORIGIN = 'https://lms-yemen.com';
+const ALLOWED_YOUTUBE_HOSTS = new Set([
+  'www.youtube.com',
+  'youtube.com',
+  'www.youtube-nocookie.com',
+  'youtube-nocookie.com',
+]);
+
+function isYouTubeEmbed(url?: string): boolean {
+  if (!url) return false;
+  return url.includes('youtube.com/embed/') || url.includes('youtube-nocookie.com/embed/');
+}
+
+/**
+ * Builds an official, Google-Play-compliant YouTube IFrame wrapper document.
+ * Served with baseUrl="https://lms-yemen.com/" so Chromium sends a valid HTTPS
+ * Referer header (avoiding Error 153 under file://) with no custom overlays,
+ * ad modification, or offline stream caching.
+ */
+function buildCompliantYouTubeHtml(rawUrl: string): string | null {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:' || !ALLOWED_YOUTUBE_HOSTS.has(parsed.hostname)) {
+      return null;
+    }
+    if (!parsed.pathname.startsWith('/embed/')) {
+      return null;
+    }
+    parsed.searchParams.set('enablejsapi', '1');
+    parsed.searchParams.set('playsinline', '1');
+    parsed.searchParams.set('origin', YOUTUBE_BASE_ORIGIN);
+
+    const safeSrc = parsed.toString()
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+    return `<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background-color: #000000;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <iframe
+      src="${safeSrc}"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share"
+      allowfullscreen
+    ></iframe>
+  </body>
+</html>`;
+  } catch {
+    return null;
+  }
 }
 
 interface NativeEmbeddedViewerModalProps {
@@ -48,12 +128,54 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
   const [hasError, setHasError] = useState<boolean>(false);
   const [canGoBack, setCanGoBack] = useState<boolean>(false);
 
+  const isYouTubeViewer = Boolean(
+    viewerData && (viewerData.activityType === 'youtube' || isYouTubeEmbed(viewerData.url))
+  );
+
+  const compliantYouTubeHtml = useMemo(() => {
+    if (!viewerData || !isYouTubeViewer) return null;
+    return buildCompliantYouTubeHtml(viewerData.url);
+  }, [viewerData, isYouTubeViewer]);
+
+  const pauseMediaPlayback = () => {
+    try {
+      webViewRef.current?.injectJavaScript(`
+        (function() {
+          try {
+            document.querySelectorAll('video, audio').forEach(function(m) {
+              if (!m.paused) m.pause();
+            });
+            document.querySelectorAll('iframe').forEach(function(f) {
+              try {
+                f.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
+              } catch (e) {}
+            });
+          } catch (e) {}
+        })();
+        true;
+      `);
+    } catch {}
+  };
+
+  // Google Play / YouTube ToS Compliance: Stop playback when app moves to background
+  useEffect(() => {
+    if (!viewerData) return;
+    const handleAppStateChange = (nextAppState: AppStateStatus) => {
+      if (nextAppState === 'background' || nextAppState === 'inactive') {
+        pauseMediaPlayback();
+      }
+    };
+    const sub = AppState.addEventListener('change', handleAppStateChange);
+    return () => sub.remove();
+  }, [viewerData]);
+
   if (!viewerData) return null;
 
   const handleClose = () => {
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } catch {}
+    pauseMediaPlayback();
     onClose();
   };
 
@@ -78,17 +200,50 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
     setCanGoBack(navState.canGoBack);
   };
 
-  const handleShouldStartLoadWithRequest = (request: { url: string }) => {
+  const handleShouldStartLoadWithRequest = (request: { url: string; isTopFrame?: boolean }) => {
     const { url } = request;
+    const isExternalYouTubeLink =
+      request.isTopFrame !== false &&
+      !url.includes('/embed/') &&
+      (url.includes('youtube.com/watch') ||
+        url.includes('youtu.be/') ||
+        url.includes('youtube.com/@') ||
+        url.includes('youtube.com/channel') ||
+        url.includes('youtube.com/c/') ||
+        url.includes('youtube.com/user/'));
+
+    // Per YouTube Terms of Service, clicking "Watch on YouTube" or channel attribution opens YouTube externally
+    if (isExternalYouTubeLink) {
+      Linking.canOpenURL(url)
+        .then(supported => {
+          if (supported) Linking.openURL(url);
+        })
+        .catch(() => {});
+      return false;
+    }
+
     if (
       url.startsWith('https://courseviewer.lms-yemen.com') ||
+      url.startsWith('https://lms-yemen.com') ||
       url.includes('.pages.dev') ||
       url.includes('r2.dev') ||
+      url.includes('supabase.co') ||
+      url.includes('youtube.com/embed') ||
+      url.includes('youtube-nocookie.com/embed') ||
+      url.includes('googlevideo.com') ||
+      url.includes('ytimg.com') ||
+      url.includes('ggpht.com') ||
+      url.includes('fonts.googleapis.com') ||
+      url.includes('fonts.gstatic.com') ||
+      url.includes('cdn.jsdelivr.net') ||
       url.startsWith('blob:') ||
       url.startsWith('data:') ||
       url.startsWith('file:') ||
       url.startsWith('about:')
     ) {
+      return true;
+    }
+    if (request.isTopFrame === false) {
       return true;
     }
     if (url.startsWith('tel:') || url.startsWith('whatsapp:') || url.startsWith('mailto:')) {
@@ -102,6 +257,8 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
 
   const getActivityBadge = () => {
     switch (viewerData.activityType) {
+      case 'youtube':
+        return '▶️ فيديو تعليمي';
       case 'classroom':
         return '🎓 قاعة افتراضية';
       case 'printed-pages':
@@ -161,13 +318,13 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
               </View>
             </View>
             <Text style={styles.subtitleText} numberOfLines={1}>
-              courseviewer.lms-yemen.com
+              {isYouTubeViewer ? 'youtube.com' : 'courseviewer.lms-yemen.com'}
             </Text>
           </View>
 
           {/* Left Actions (Offline Mgr & Reload) */}
           <View style={styles.actionsGroup}>
-            {onOpenOfflineSheet && (
+            {onOpenOfflineSheet && !isYouTubeViewer && (
               <TouchableOpacity
                 style={styles.actionBtn}
                 onPress={onOpenOfflineSheet}
@@ -199,57 +356,117 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
 
         {/* Dedicated Top-Level WebView Container */}
         <View style={styles.webviewWrapper}>
-          <WebView
-            ref={webViewRef}
-            source={{ uri: viewerData.url }}
-            style={styles.webview}
-            javaScriptEnabled={true}
-            domStorageEnabled={true}
-            allowFileAccess={true}
-            allowFileAccessFromFileURLs={true}
-            allowUniversalAccessFromFileURLs={true}
-            allowsFullscreenVideo={true}
-            allowsInlineMediaPlayback={true}
-            mediaPlaybackRequiresUserAction={false}
-            mixedContentMode="compatibility"
-            originWhitelist={['*']}
-            cacheEnabled={true}
-            cacheMode={Platform.OS === 'android' ? (isConnected ? 'LOAD_DEFAULT' : 'LOAD_CACHE_ELSE_NETWORK') : undefined}
-            androidLayerType="hardware"
-            overScrollMode="never"
-            startInLoadingState={false}
-            onNavigationStateChange={handleNavStateChange}
-            onShouldStartLoadWithRequest={handleShouldStartLoadWithRequest}
-            onLoadProgress={({ nativeEvent }) => {
-              setLoadProgress(nativeEvent.progress);
-              if (nativeEvent.progress >= 0.85) {
+          {isYouTubeViewer ? (
+            compliantYouTubeHtml ? (
+              <WebView
+                ref={webViewRef}
+                source={{ html: compliantYouTubeHtml, baseUrl: `${YOUTUBE_BASE_ORIGIN}/` }}
+                style={styles.webview}
+                javaScriptEnabled={true}
+                domStorageEnabled={true}
+                thirdPartyCookiesEnabled={true}
+                allowsFullscreenVideo={true}
+                allowsInlineMediaPlayback={true}
+                mediaPlaybackRequiresUserAction={false}
+                mixedContentMode="compatibility"
+                originWhitelist={['*']}
+                cacheEnabled={false}
+                cacheMode={Platform.OS === 'android' ? 'LOAD_NO_CACHE' : undefined}
+                androidLayerType="hardware"
+                overScrollMode="never"
+                startInLoadingState={false}
+                setSupportMultipleWindows={false}
+                onNavigationStateChange={handleNavStateChange}
+                onShouldStartLoadWithRequest={handleShouldStartLoadWithRequest}
+                onLoadProgress={({ nativeEvent }) => {
+                  setLoadProgress(nativeEvent.progress);
+                  if (nativeEvent.progress >= 0.85) {
+                    setIsLoading(false);
+                  }
+                }}
+                onLoadStart={() => {
+                  setIsLoading(true);
+                  setHasError(false);
+                }}
+                onLoadEnd={() => {
+                  setIsLoading(false);
+                  setLoadProgress(1);
+                }}
+                onError={(e) => {
+                  if (e.nativeEvent.code === -3) return;
+                  const failingUrl = e.nativeEvent.url || '';
+                  if (!failingUrl || failingUrl === `${YOUTUBE_BASE_ORIGIN}/`) {
+                    setIsLoading(false);
+                    setHasError(true);
+                  }
+                }}
+              />
+            ) : (
+              <View style={styles.errorOverlay}>
+                <Text style={styles.errorIcon}>⚠️</Text>
+                <Text style={styles.errorTitle}>رابط الفيديو غير صالح</Text>
+              </View>
+            )
+          ) : (
+            <WebView
+              ref={webViewRef}
+              source={{ uri: viewerData.url }}
+              style={styles.webview}
+              javaScriptEnabled={true}
+              domStorageEnabled={true}
+              thirdPartyCookiesEnabled={true}
+              allowFileAccess={true}
+              allowFileAccessFromFileURLs={true}
+              allowUniversalAccessFromFileURLs={true}
+              allowsFullscreenVideo={true}
+              allowsInlineMediaPlayback={true}
+              mediaPlaybackRequiresUserAction={false}
+              mixedContentMode="always"
+              originWhitelist={['*']}
+              cacheEnabled={true}
+              cacheMode={Platform.OS === 'android' ? (isConnected ? 'LOAD_DEFAULT' : 'LOAD_CACHE_ELSE_NETWORK') : undefined}
+              androidLayerType="hardware"
+              overScrollMode="never"
+              startInLoadingState={false}
+              javaScriptCanOpenWindowsAutomatically={true}
+              setSupportMultipleWindows={false}
+              setBuiltInZoomControls={true}
+              setDisplayZoomControls={false}
+              scalesPageToFit={true}
+              textZoom={100}
+              onNavigationStateChange={handleNavStateChange}
+              onShouldStartLoadWithRequest={handleShouldStartLoadWithRequest}
+              onLoadProgress={({ nativeEvent }) => {
+                setLoadProgress(nativeEvent.progress);
+                if (nativeEvent.progress >= 0.85) {
+                  setIsLoading(false);
+                }
+              }}
+              onLoadStart={() => {
+                setIsLoading(true);
+                setHasError(false);
+              }}
+              onLoadEnd={() => {
                 setIsLoading(false);
-              }
-            }}
-            onLoadStart={() => {
-              setIsLoading(true);
-              setHasError(false);
-            }}
-            onLoadEnd={() => {
-              setIsLoading(false);
-              setLoadProgress(1);
-            }}
-            onError={(e) => {
-              // Ignore aborted subframe requests
-              if (e.nativeEvent.code === -3) return;
-              const isMainDoc = !e.nativeEvent.url || e.nativeEvent.url === viewerData.url;
-              if (isMainDoc) {
-                setIsLoading(false);
-                setHasError(true);
-              }
-            }}
-            onHttpError={(e) => {
-              const isMainDoc = !e.nativeEvent.url || e.nativeEvent.url === viewerData.url;
-              if (e.nativeEvent.statusCode >= 500 && isMainDoc) {
-                setHasError(true);
-              }
-            }}
-          />
+                setLoadProgress(1);
+              }}
+              onError={(e) => {
+                // Ignore aborted subframe requests
+                if (e.nativeEvent.code === -3) return;
+                const isMainDoc = !e.nativeEvent.url || e.nativeEvent.url === viewerData.url;
+                if (isMainDoc) {
+                  setIsLoading(false);
+                  setHasError(true);
+                }
+              }}
+              onHttpError={(e) => {
+                const isMainDoc = !e.nativeEvent.url || e.nativeEvent.url === viewerData.url;
+                if (e.nativeEvent.statusCode >= 500 && isMainDoc) {
+                  setHasError(true);
+                }
+              }}
+            />
+          )}
 
           {/* Loading Indicator Overlay */}
           {isLoading && loadProgress < 0.25 && (

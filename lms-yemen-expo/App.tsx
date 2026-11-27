@@ -12,6 +12,8 @@ import {
   ToastAndroid,
   Linking,
   Modal,
+  AppState,
+  AppStateStatus,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -29,14 +31,148 @@ import { nativeTelemetry } from './services/nativeTelemetry';
 
 const APP_URL = 'https://lms-yemen.com';
 const LOCAL_ASSET_URI = 'file:///android_asset/web/index.html';
-const CURRENT_APP_VERSION = '1.0.3';
+const CURRENT_APP_VERSION = '1.0.4';
 
 const INJECTED_COURSEVIEWER_INTERCEPTOR = `
 (function() {
-  if (window.__LMS_NATIVE_CONTAINER__) return;
+  if (window.__LMS_EMBED_INTERCEPTOR_INITIALIZED__) return;
+  window.__LMS_EMBED_INTERCEPTOR_INITIALIZED__ = true;
   window.__LMS_NATIVE_CONTAINER__ = true;
-  // Seamless Inline CourseViewer Mode:
-  // Cloudflare Pages CourseViewer (OpenMAIC Classroom & Printed Pages) renders inline smoothly.
+
+  // Enforce modern mobile /courses-v2 route on Android container
+  function enforceModernCoursesRoute() {
+    try {
+      var hash = window.location.hash || '';
+      var pathname = window.location.pathname || '';
+      var isLegacyHash = hash === '#/courses' || hash === '#/courses/' || (hash.indexOf('#/courses/') === 0 && hash.indexOf('#/courses-v2') !== 0);
+      var isLegacyPath = pathname === '/courses' || pathname === '/courses/' || (pathname.indexOf('/courses/') === 0 && pathname.indexOf('/courses-v2') !== 0);
+      if (isLegacyHash || isLegacyPath) {
+        if (typeof window.__LMS_NAVIGATE__ === 'function') {
+          window.__LMS_NAVIGATE__('/courses-v2');
+        } else {
+          window.location.hash = '#/courses-v2';
+        }
+      }
+    } catch (e) {}
+  }
+  enforceModernCoursesRoute();
+  window.addEventListener('hashchange', enforceModernCoursesRoute);
+  window.addEventListener('popstate', enforceModernCoursesRoute);
+
+  function isCourseViewerUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    return url.indexOf('courseviewer.lms-yemen.com') !== -1 ||
+           url.indexOf('courseviewer-cf-pages.pages.dev') !== -1 ||
+           url.indexOf('.pages.dev') !== -1;
+  }
+
+  function isYouTubeEmbedUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    return url.indexOf('youtube.com/embed/') !== -1 ||
+           url.indexOf('youtube-nocookie.com/embed/') !== -1;
+  }
+
+  function getViewerTitle(url) {
+    if (isYouTubeEmbedUrl(url)) return '\\u0645\\u0634\\u063a\\u0644 \\u0627\\u0644\\u0641\\u064a\\u062f\\u064a\\u0648 \\u0627\\u0644\\u062a\\u0639\\u0644\\u064a\\u0645\\u064a';
+    if (url.indexOf('/classroom') !== -1) return '\\u0642\\u0627\\u0639\\u0629 OpenMAIC \\u0627\\u0644\\u0630\\u0643\\u064a\\u0629 (\\u0645\\u062d\\u0627\\u0643\\u0627\\u0629 \\u0627\\u0644\\u062f\\u0631\\u0633)';
+    if (url.indexOf('/printed-pages') !== -1) return '\\u0627\\u0644\\u0643\\u062a\\u0627\\u0628 \\u0627\\u0644\\u0645\\u062f\\u0631\\u0633\\u064a (\\u0627\\u0644\\u0635\\u0641\\u062d\\u0627\\u062a \\u0627\\u0644\\u0645\\u0637\\u0628\\u0648\\u0639\\u0629)';
+    if (url.indexOf('/html') !== -1) return '\\u0627\\u0644\\u062f\\u0631\\u0633 \\u0627\\u0644\\u062a\\u0641\\u0627\\u0639\\u0644\\u064a HTML';
+    return '\\u0645\\u0634\\u063a\\u0644 \\u0627\\u0644\\u0645\\u062d\\u062a\\u0648\\u0649 \\u0627\\u0644\\u0633\\u062d\\u0627\\u0628\\u064a';
+  }
+
+  function getActivityType(url) {
+    if (isYouTubeEmbedUrl(url)) return 'youtube';
+    if (url.indexOf('/classroom') !== -1) return 'classroom';
+    if (url.indexOf('/printed-pages') !== -1) return 'printed-pages';
+    if (url.indexOf('/html') !== -1) return 'html';
+    return 'generic';
+  }
+
+  function dispatchOpenViewer(url, title, activityType) {
+    if (window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === 'function') {
+      window.ReactNativeWebView.postMessage(JSON.stringify({
+        type: 'OPEN_EMBEDDED_VIEWER',
+        payload: { url: url, title: title, activityType: activityType }
+      }));
+    }
+  }
+
+  function interceptIframe(iframe) {
+    if (!iframe) return;
+    var src = iframe.getAttribute('src') || iframe.src;
+    if (!isCourseViewerUrl(src) && !isYouTubeEmbedUrl(src)) return;
+    if (iframe.__lms_intercepted_src__ === src) return;
+    iframe.__lms_intercepted_src__ = src;
+
+    var title = getViewerTitle(src);
+    var activityType = getActivityType(src);
+    dispatchOpenViewer(src, title, activityType);
+
+    try {
+      var container = iframe.parentElement;
+      if (container) {
+        iframe.style.display = 'none';
+        try { iframe.src = 'about:blank'; } catch (e) {}
+        var existingCard = container.querySelector('.lms-mobile-embed-card');
+        if (existingCard) {
+          existingCard.parentNode.removeChild(existingCard);
+        }
+        var placeholder = document.createElement('div');
+        placeholder.className = 'lms-mobile-embed-card';
+        placeholder.style.cssText = 'width:100%; min-height:280px; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#020617; color:#f8fafc; border-radius:1rem; padding:1.5rem; text-align:center; border:1px solid rgba(255,255,255,0.1); margin:auto; box-sizing:border-box;';
+        var icon = activityType === 'youtube' ? '\\u25B6\\uFE0F' : (activityType === 'classroom' ? '\\uD83C\\uDF93' : (activityType === 'printed-pages' ? '\\uD83D\\uDCD6' : '\\u26A1'));
+        var desc = activityType === 'youtube'
+          ? '\\u064a\\u0639\\u0645\\u0644 \\u0647\\u0630\\u0627 \\u0627\\u0644\\u0641\\u064a\\u062f\\u064a\\u0648 \\u0639\\u0628\\u0631 \\u0627\\u0644\\u0645\\u0634\\u063a\\u0644 \\u0627\\u0644\\u0645\\u0639\\u062a\\u0645\\u062f \\u062f\\u0627\\u062e\\u0644 \\u0627\\u0644\\u062a\\u0637\\u0628\\u064a\\u0642.'
+          : '\\u064a\\u0639\\u0645\\u0644 \\u0647\\u0630\\u0627 \\u0627\\u0644\\u0645\\u062d\\u062a\\u0648\\u0649 \\u0639\\u0628\\u0631 \\u0627\\u0644\\u0645\\u0634\\u063a\\u0644 \\u0627\\u0644\\u0633\\u062d\\u0627\\u0628\\u064a \\u0627\\u0644\\u0645\\u0628\\u0627\\u0634\\u0631 \\u0628\\u062f\\u0642\\u0629 \\u0643\\u0627\\u0645\\u0644\\u0629 \\u0648\\u0628\\u062f\\u0648\\u0646 \\u062d\\u062c\\u0628.';
+        var btnLabel = activityType === 'youtube'
+          ? '\\u062a\\u0634\\u063a\\u064a\\u0644 \\u0627\\u0644\\u0641\\u064a\\u062f\\u064a\\u0648 \\u0641\\u064a \\u0634\\u0627\\u0634\\u0629 \\u0643\\u0627\\u0645\\u0644\\u0629'
+          : '\\u0641\\u062a\\u062d \\u0627\\u0644\\u0645\\u0634\\u063a\\u0644 \\u0641\\u064a \\u0634\\u0627\\u0634\\u0629 \\u0643\\u0627\\u0645\\u0644\\u0629';
+        placeholder.innerHTML = [
+          '<div style="font-size:3rem; margin-bottom:0.75rem;">' + icon + '</div>',
+          '<h3 style="font-size:1.15rem; font-weight:bold; margin-bottom:0.5rem; color:#38bdf8;">' + title + '</h3>',
+          '<p style="color:#94a3b8; font-size:0.85rem; max-width:320px; margin-bottom:1.5rem; line-height:1.5;">' + desc + '</p>',
+          '<button type="button" class="lms-reopen-btn" style="background:#0284c7; color:#ffffff; font-weight:bold; font-size:0.95rem; padding:0.75rem 1.75rem; border-radius:0.75rem; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:0.5rem; box-shadow:0 4px 12px rgba(2,132,199,0.3);">' +
+            '<span>' + btnLabel + '</span> \\u2197' +
+          '</button>'
+        ].join('');
+        var btn = placeholder.querySelector('.lms-reopen-btn');
+        if (btn) {
+          btn.onclick = function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dispatchOpenViewer(src, title, activityType);
+          };
+        }
+        container.appendChild(placeholder);
+      }
+    } catch (e) {}
+  }
+
+  function scan() {
+    var iframes = document.querySelectorAll('iframe');
+    for (var i = 0; i < iframes.length; i++) {
+      interceptIframe(iframes[i]);
+    }
+  }
+  scan();
+  var observer = new MutationObserver(function(mutations) {
+    var shouldScan = false;
+    for (var m = 0; m < mutations.length; m++) {
+      var mut = mutations[m];
+      if (mut.type === 'attributes' && mut.target && mut.target.tagName === 'IFRAME') {
+        interceptIframe(mut.target);
+      } else if (mut.addedNodes && mut.addedNodes.length > 0) {
+        shouldScan = true;
+      }
+    }
+    if (shouldScan) scan();
+  });
+  observer.observe(document.documentElement || document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['src']
+  });
 })();
 true;
 `;
@@ -83,6 +219,33 @@ function MainApp() {
   // Initialize Native Telemetry & Crash Monitoring
   useEffect(() => {
     nativeTelemetry.init({ apiBaseUrl: APP_URL });
+  }, []);
+
+  // Google Play / YouTube ToS Compliance: Pause WebView media audio when app is backgrounded
+  useEffect(() => {
+    const handleAppStateChange = (nextAppState: AppStateStatus) => {
+      if (nextAppState === 'background' || nextAppState === 'inactive') {
+        try {
+          webViewRef.current?.injectJavaScript(`
+            (function() {
+              try {
+                document.querySelectorAll('video, audio').forEach(function(m) {
+                  if (!m.paused) m.pause();
+                });
+                document.querySelectorAll('iframe').forEach(function(f) {
+                  try {
+                    f.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
+                  } catch (e) {}
+                });
+              } catch (e) {}
+            })();
+            true;
+          `);
+        } catch {}
+      }
+    };
+    const sub = AppState.addEventListener('change', handleAppStateChange);
+    return () => sub.remove();
   }, []);
 
   // Subscribe to native offline sync queue
@@ -425,12 +588,27 @@ function MainApp() {
       url.startsWith('intent:') ||
       url.startsWith('market:');
 
+    const isEmbedVideo =
+      url.includes('youtube.com/embed') ||
+      url.includes('youtube-nocookie.com/embed') ||
+      url.includes('player.vimeo.com');
+
+    if (
+      isEmbedVideo ||
+      (!request.isTopFrame &&
+        (url.includes('youtube') ||
+          url.includes('youtube-nocookie') ||
+          url.includes('googlevideo.com') ||
+          url.includes('ytimg.com')))
+    ) {
+      return true;
+    }
+
     const isExternalSocial =
       url.includes('wa.me') ||
       url.includes('api.whatsapp.com') ||
       url.includes('t.me') ||
-      url.includes('youtube.com') ||
-      url.includes('youtu.be');
+      (request.isTopFrame && !url.includes('/embed/') && (url.includes('youtube.com') || url.includes('youtu.be')));
 
     if (isSpecialScheme || isExternalSocial) {
       Linking.canOpenURL(url)

@@ -73,35 +73,30 @@ describe('Mobile Interface Enhancement, Duplicate Bottom Bar Removal & Inline Pl
   });
 
   // =========================================================================
-  // 3. Seamless Inline CourseViewer Player (No Hijacking Interceptor)
+  // 3. Native Embedded CourseViewer & Compliant YouTube Interceptor
   // =========================================================================
-  it('3. Expo App removes iframe mutation observer and card placeholders for seamless inline player', () => {
+  it('3. Expo App intercepts CourseViewer and YouTube embed iframes cleanly into NativeEmbeddedViewerModal', () => {
     const expoAppSource = fs.readFileSync(
       path.resolve(rootDir, 'lms-yemen-expo/App.tsx'),
       'utf-8'
     );
 
-    // Must NOT contain iframe interception or hiding
-    assert.strictEqual(
-      expoAppSource.includes('lms-mobile-embed-card'),
-      false,
-      'Must not contain lms-mobile-embed-card placeholder'
-    );
-    assert.strictEqual(
-      expoAppSource.includes("iframe.style.display = 'none'"),
-      false,
-      'Must not hide iframes with display: none'
-    );
-    assert.strictEqual(
-      expoAppSource.includes('interceptIframe'),
-      false,
-      'Must not run interceptIframe mutation hijacker'
-    );
-
-    // Verifies seamless container initialization
+    // Must expose native container flag and intercept CourseViewer/YouTube iframes safely
     assert.ok(
       expoAppSource.includes('window.__LMS_NATIVE_CONTAINER__ = true'),
-      'Expo App must expose native container flag without disrupting iframes'
+      'Expo App must expose native container flag'
+    );
+    assert.ok(
+      expoAppSource.includes('function isCourseViewerUrl(url)'),
+      'Expo App must detect Cloudflare CourseViewer iframes'
+    );
+    assert.ok(
+      expoAppSource.includes('interceptIframe'),
+      'Expo App must intercept embedded viewer iframes into NativeEmbeddedViewerModal'
+    );
+    assert.ok(
+      expoAppSource.includes('OPEN_EMBEDDED_VIEWER'),
+      'Expo App must open NativeEmbeddedViewerModal via OPEN_EMBEDDED_VIEWER message'
     );
   });
 
