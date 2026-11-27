@@ -4,7 +4,7 @@
  */
 import { isMobileApp } from './mobileBridge';
 
-export const PUBLIC_WEB_ORIGIN = 'https://lmsyemen.vercel.app';
+export const PUBLIC_WEB_ORIGIN = 'https://lms-yemen.com';
 
 export function resolveApiUrl(path: string): string {
   if (!path) return path;

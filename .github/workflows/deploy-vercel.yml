@@ -50,7 +50,7 @@ jobs:
 
           for P in "${PROJECTS[@]}"; do
             echo "Deploying to project: $P"
-            vercel deploy --prod --yes --create-if-missing --project="$P" --token=${{ secrets.VERCEL_TOKEN }}
+            vercel deploy --prod --yes --create-if-missing --project="$P" --token=${{ secrets.VERCEL_TOKEN }} -b APP_URL=https://lms-yemen.com -e APP_URL=https://lms-yemen.com
           done
 
       - name: Verify Live Deployment & Runtime Logs

@@ -13,7 +13,7 @@ const mockStorage: Record<string, string> = {};
     removeItem: (key: string) => { delete mockStorage[key]; },
     clear: () => { Object.keys(mockStorage).forEach((k) => delete mockStorage[k]); }
   },
-  location: { origin: 'https://lmsyemen.vercel.app' },
+  location: { origin: 'https://lms-yemen.com' },
   dispatchEvent: () => true,
   addEventListener: () => {},
   removeEventListener: () => {}
@@ -52,7 +52,7 @@ test('guest name round-trips through storage', () => {
 
 test('share URL points at the public runner, not the old demo route', () => {
   const url = buildQuizShareUrl('11111111-1111-4111-8111-111111111111');
-  assert.strictEqual(url, 'https://lmsyemen.vercel.app/quiz/11111111-1111-4111-8111-111111111111');
+  assert.strictEqual(url, 'https://lms-yemen.com/quiz/11111111-1111-4111-8111-111111111111');
   assert.ok(url.includes('/quiz/'), 'must use /quiz/:id');
   assert.ok(!url.includes('/demo'), 'must not fall back to the offline demo route');
 });

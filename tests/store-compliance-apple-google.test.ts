@@ -61,7 +61,7 @@ describe('Apple App Store & Google Play Full Compliance Suite', () => {
     assert.ok(OPERATOR_DISCLAIMER_EN.includes('non-governmental'));
     assert.strictEqual(DPO_CONTACT_EMAIL, 'privacy@lms-yemen.com');
     assert.strictEqual(SUPPORT_CONTACT_EMAIL, 'support@lms-yemen.com');
-    assert.strictEqual(DELETION_PORTAL_URL, 'https://lmsyemen.vercel.app/account-deletion');
+    assert.strictEqual(DELETION_PORTAL_URL, 'https://lms-yemen.com/account-deletion');
   });
 
   it('3. CopyrightPolicyModal matches exact POLICY_SECTIONS IDs and uses mobile-safe print', () => {
