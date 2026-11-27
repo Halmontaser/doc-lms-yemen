@@ -18,6 +18,7 @@ import { cacheRelatedGradeAssets } from '../services/gradeCacheManager';
 import { GuestBanner } from '../components/GuestBanner';
 import { AnimatedMotivationCards } from '../components/AnimatedMotivationCards';
 import { useSubscription } from '../hooks/useSubscription';
+import { isMobileApp } from '../lib/mobileBridge';
 
 let cachedCourses: CourseData[] | null = null;
 let cachedTenantId: string | null = null;
@@ -133,6 +134,7 @@ export const CourseListV2: React.FC = () => {
   // so links generated before the versioning migration are byte-identical.
   const yearParamValue = yearsForSelector.length > 0 ? String(activeAcademicYear) : '';
 
+  const isMobileNative = isMobileApp();
   const [search, setSearch] = useState(() => searchParams.get('q') || cachedSearch);
   const [showEnrolledOnly, setShowEnrolledOnly] = useState(() => searchParams.get('enrolled') === 'true');
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
@@ -379,50 +381,52 @@ export const CourseListV2: React.FC = () => {
     <Routes>
       <Route path="/" element={
         <div className="w-full min-h-[80vh] relative rounded-3xl overflow-hidden shadow-2xl transition-colors duration-300" dir="rtl" style={{ background: 'var(--surface-primary)' }}>
-          <GuestBanner />
-          <div className="ambient-glow-1" /><div className="ambient-glow-2" />
+          {!isMobileNative && <GuestBanner />}
+          {!isMobileNative && <><div className="ambient-glow-1" /><div className="ambient-glow-2" /></>}
 
-          <main className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-8 relative z-10 space-y-4 sm:space-y-6">
-            {/* ═══ Smart Digital School Hero Showcase with Animated Motivation Cards ═══ */}
-            <div className="relative rounded-3xl overflow-hidden bg-slate-900/95 border border-white/10 p-4 sm:p-6 backdrop-blur-2xl space-y-4">
-              <div className="absolute -top-24 -right-24 w-72 h-72 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
-              <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
+          <main className={`max-w-7xl mx-auto px-3 sm:px-6 ${isMobileNative ? 'py-3 space-y-3' : 'py-4 sm:py-8 space-y-4 sm:space-y-6'} relative z-10`}>
+            {/* ═══ Smart Digital School Hero Showcase (Hidden hero bloat in mobile app) ═══ */}
+            {!isMobileNative && (
+              <div className="relative rounded-3xl overflow-hidden bg-slate-900/95 border border-white/10 p-4 sm:p-6 backdrop-blur-2xl space-y-4">
+                <div className="absolute -top-24 -right-24 w-72 h-72 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
 
-              {/* Top Row: Brand & Live Platform Stats */}
-              <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
-                <div>
-                  <h2 className="text-lg sm:text-2xl font-black text-white leading-tight flex items-center gap-2">
-                    <span>المدرسة الرقمية الذكية</span>
-                    <span className="text-emerald-400 text-sm sm:text-lg font-bold">Smart Digital School</span>
-                  </h2>
+                {/* Top Row: Brand & Live Platform Stats */}
+                <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
+                  <div>
+                    <h2 className="text-lg sm:text-2xl font-black text-white leading-tight flex items-center gap-2">
+                      <span>المدرسة الرقمية الذكية</span>
+                      <span className="text-emerald-400 text-sm sm:text-lg font-bold">Smart Digital School</span>
+                    </h2>
+                  </div>
+
+                  <div className="flex items-center gap-2 self-stretch sm:self-auto shrink-0">
+                    <div className="px-3 py-1 bg-slate-950/70 rounded-xl border border-white/10 text-center flex items-center gap-1.5 shadow-inner">
+                      <span className="text-xs sm:text-sm font-black text-emerald-400">{rootCoursesCount || 60}+</span>
+                      <span className="text-[10px] text-slate-400 font-bold">منهج دراسي</span>
+                    </div>
+                    <div className="px-3 py-1 bg-slate-950/70 rounded-xl border border-white/10 text-center flex items-center gap-1.5 shadow-inner">
+                      <span className="text-xs sm:text-sm font-black text-cyan-400">100%</span>
+                      <span className="text-[10px] text-slate-400 font-bold">تفاعلي ذكي</span>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2 self-stretch sm:self-auto shrink-0">
-                  <div className="px-3 py-1 bg-slate-950/70 rounded-xl border border-white/10 text-center flex items-center gap-1.5 shadow-inner">
-                    <span className="text-xs sm:text-sm font-black text-emerald-400">{rootCoursesCount || 60}+</span>
-                    <span className="text-[10px] text-slate-400 font-bold">منهج دراسي</span>
-                  </div>
-                  <div className="px-3 py-1 bg-slate-950/70 rounded-xl border border-white/10 text-center flex items-center gap-1.5 shadow-inner">
-                    <span className="text-xs sm:text-sm font-black text-cyan-400">100%</span>
-                    <span className="text-[10px] text-slate-400 font-bold">تفاعلي ذكي</span>
-                  </div>
+                {/* Animated Horizontal Motivation & User Info Cards (Replacing static text) */}
+                <div className="relative z-10">
+                  <AnimatedMotivationCards
+                    isGuest={isGuest}
+                    userRole={userRole}
+                    fullName={profile?.full_name}
+                    selectedGrade={selectedGrade}
+                    gemsBalance={gemsBalance}
+                    isGracePeriodActive={isGracePeriodActive}
+                    onNavigateSubscriptions={() => navigate('/subscriptions')}
+                    onNavigateAuth={() => navigate('/auth')}
+                  />
                 </div>
               </div>
-
-              {/* Animated Horizontal Motivation & User Info Cards (Replacing static text) */}
-              <div className="relative z-10">
-                <AnimatedMotivationCards
-                  isGuest={isGuest}
-                  userRole={userRole}
-                  fullName={profile?.full_name}
-                  selectedGrade={selectedGrade}
-                  gemsBalance={gemsBalance}
-                  isGracePeriodActive={isGracePeriodActive}
-                  onNavigateSubscriptions={() => navigate('/subscriptions')}
-                  onNavigateAuth={() => navigate('/auth')}
-                />
-              </div>
-            </div>
+            )}
 
             {/* ═══ Supervisor Supervision & Pedagogical Cockpit Banner ═══ */}
             {userRole === 'supervisor' && (

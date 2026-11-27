@@ -35,6 +35,8 @@ import {
   type DownloadOptions 
 } from '../services/unitOfflineManager';
 import { QuotaExceededError } from '../services/contentProtectionService';
+import { isMobileApp } from '../lib/mobileBridge';
+import { useAutoHideHeader } from '../hooks/useAutoHideHeader';
 
 const baseImageUrl = import.meta.env.VITE_R2_IMAGE_PAGES_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
 
@@ -248,6 +250,8 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
   const { activeAcademicYear, isArchiveView } = useAppContext();
   const [activeTab, setActiveTab] = useState<OverviewTab>('units');
   const [expandedUnitIdxs, setExpandedUnitIdxs] = useState<Set<number>>(() => new Set([0]));
+  const isMobileNative = isMobileApp();
+  const { isHeaderVisible, handleScroll: handleOverviewScroll } = useAutoHideHeader(isMobileNative, true);
   const [downloadProgress, setDownloadProgress] = useState<Record<string, UnitDownloadProgress>>({});
   const [downloadedUnits, setDownloadedUnits] = useState<Set<string>>(() => 
     getDownloadedUnits(activeSubcourseSlug || courseData.slug || courseData.id)
@@ -770,10 +774,14 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
   }, [units]);
 
   return (
-    <div className="h-full min-h-screen overflow-y-auto bg-slate-950 text-slate-100 flex flex-col" dir="rtl">
+    <div
+      onScroll={isMobileNative ? handleOverviewScroll : undefined}
+      className="h-full min-h-screen overflow-y-auto bg-slate-950 text-slate-100 flex flex-col"
+      dir="rtl"
+    >
 
       {/* Guest Student Notice Banner */}
-      <GuestBanner />
+      {!isMobileNative && <GuestBanner />}
 
       {/* Archive-year notice — only when browsing a non-active year */}
       {isArchiveView && (
@@ -784,33 +792,39 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
         </div>
       )}
 
-      {/* ═══ Header Bar ═══ */}
-      <header className="sticky top-0 z-30 bg-slate-900/80 backdrop-blur-xl border-b border-white/5 px-4 sm:px-6 py-3">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+      {/* ═══ Header Bar (Auto-hide on downward scroll in mobile app) ═══ */}
+      <header
+        className={`sticky top-0 z-30 bg-slate-900/90 backdrop-blur-xl border-b border-white/5 transition-transform duration-200 ${
+          isMobileNative ? 'px-3 py-2' : 'px-4 sm:px-6 py-3'
+        } ${isMobileNative && !isHeaderVisible ? '-translate-y-full pointer-events-none' : 'translate-y-0'}`}
+      >
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               onClick={onNavigateHome}
-              className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-colors flex items-center gap-1.5 text-xs font-bold"
+              className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-colors flex items-center gap-1 text-xs font-bold shrink-0"
               title="العودة لقائمة المناهج"
             >
               <ChevronLeft className="w-4 h-4 rotate-180 text-emerald-400" />
               <span>المناهج</span>
             </button>
-            <div className="h-4 w-px bg-white/10" />
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-emerald-400">{courseData.subject || 'المنهج'}</span>
-                <span className="text-slate-600">•</span>
-                <span className="text-xs text-slate-400">نظرة عامة على المقرر</span>
-              </div>
-              <h1 className="text-sm sm:text-base font-black text-white truncate max-w-xs sm:max-w-md">
+            <div className="h-4 w-px bg-white/10 shrink-0" />
+            <div className="min-w-0">
+              {!isMobileNative && (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-emerald-400">{courseData.subject || 'المنهج'}</span>
+                  <span className="text-slate-600">•</span>
+                  <span className="text-xs text-slate-400">نظرة عامة على المقرر</span>
+                </div>
+              )}
+              <h1 className="text-xs sm:text-base font-black text-white truncate max-w-[165px] sm:max-w-md">
                 {courseData.title}
               </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {isStudyPartyEnabled && (
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {isStudyPartyEnabled && !isMobileNative && (
               <button
                 onClick={() => setIsStudyPartyOpen(true)}
                 className="px-3 sm:px-3.5 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 font-bold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition-all"
@@ -825,17 +839,18 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
             {firstLessonCoords && (
               <button
                 onClick={() => onSelectLesson(firstLessonCoords.uIdx, firstLessonCoords.lIdx)}
-                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-2 active:scale-95 transition-all"
+                className="min-h-[38px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 active:scale-95 transition-all"
               >
                 <Play className="w-3.5 h-3.5 fill-slate-950" />
-                <span>متابعة التعلم</span>
+                <span>{isMobileNative ? 'متابعة' : 'متابعة التعلم'}</span>
               </button>
             )}
           </div>
         </div>
       </header>
 
-      {/* ═══ Hero Banner ═══ */}
+      {/* ═══ Hero Banner (Hidden on native mobile to eliminate repeated title & vertical overload) ═══ */}
+      {!isMobileNative && (
       <div className="bg-slate-900/60 border-b border-white/5 px-3 sm:px-6 py-3 sm:py-8">
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
@@ -900,6 +915,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* ═══ فروع ومقررات المنهج الشامل (Virtual Master Course Viewer) ═══ */}
       {displaySubcourses && displaySubcourses.length > 1 && (
@@ -1090,7 +1106,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                                 {completedInUnit} من {unitTotal} مكتملة
                               </span>
                             ) : null}
-                            {isDownloaded && (
+                            {isDownloaded && !isMobileNative && (
                               <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1">
                                 <Check className="w-3 h-3" />
                                 <span className="hidden sm:inline">متاح أوفلاين</span>
@@ -1120,15 +1136,18 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                       {/* Unit Actions: Offline Download & Expand Chevron */}
                       <div className="flex items-center gap-2 shrink-0">
                         {isDownloading ? (
-                          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold animate-pulse shadow-sm">
+                          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold animate-pulse shadow-sm">
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            <span>جاري التخزين {prog.percent}%</span>
+                            <span>{isMobileNative ? `${prog.percent}%` : `جاري التخزين ${prog.percent}%`}</span>
                           </div>
                         ) : isDownloaded ? (
                           <div className="flex items-center gap-1.5">
-                            <span className="px-2.5 py-1 rounded-xl bg-teal-500/20 border border-teal-500/40 text-teal-300 text-xs font-bold flex items-center gap-1.5 shadow-sm">
-                              <Check className="w-3.5 h-3.5 text-teal-400" />
-                              <span className="hidden sm:inline">محمل أوفلاين</span>
+                            <span
+                              className="px-2 sm:px-2.5 py-1 rounded-xl bg-teal-500/20 border border-teal-500/40 text-teal-300 text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                              title="متاح أوفلاين"
+                            >
+                              <Zap className="w-3.5 h-3.5 text-teal-400" />
+                              {!isMobileNative && <span className="hidden sm:inline">محمل أوفلاين</span>}
                             </span>
                             <button
                               onClick={(e) => handleRemoveUnitDownload(uCode, e)}
@@ -1148,7 +1167,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                             title="خيارات تحميل دروس وصور هذه الوحدة للعمل بدون اتصال"
                           >
                             <Download className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-emerald-400 shrink-0" />
-                            <span className="hidden sm:inline text-[11px] sm:text-xs">تحميل أوفلاين</span>
+                            {!isMobileNative && <span className="hidden sm:inline text-[11px] sm:text-xs">تحميل أوفلاين</span>}
                           </button>
                         )}
 
@@ -1164,20 +1183,22 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
 
                     {/* Sub-Lessons List Container with Distinct Style & Color */}
                     {isExpanded && (
-                      <div className="p-3 sm:p-4.5 bg-[#070b14] border-t-2 border-slate-800/90 space-y-3">
+                      <div className={`${isMobileNative ? 'p-2.5 space-y-2' : 'p-3 sm:p-4.5 space-y-3'} bg-[#070b14] border-t-2 border-slate-800/90`}>
                         {/* Sub-list Header Info Strip */}
-                        <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-bold shadow-xs">
-                          <div className="flex items-center gap-2">
-                            <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 shadow-lg shadow-indigo-500/60 animate-pulse" />
-                            <span className="text-slate-200 font-black">دروس ومحتوى الوحدة ({unitTotal} دروس)</span>
+                        {!isMobileNative && (
+                          <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-bold shadow-xs">
+                            <div className="flex items-center gap-2">
+                              <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 shadow-lg shadow-indigo-500/60 animate-pulse" />
+                              <span className="text-slate-200 font-black">دروس ومحتوى الوحدة ({unitTotal} دروس)</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                              <span>{completedInUnit} من {unitTotal} مكتملة</span>
+                              {unitPercent > 0 && (
+                                <span className="font-mono text-indigo-400 font-bold">({unitPercent}%)</span>
+                              )}
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2 text-[11px] text-slate-400">
-                            <span>{completedInUnit} من {unitTotal} مكتملة</span>
-                            {unitPercent > 0 && (
-                              <span className="font-mono text-indigo-400 font-bold">({unitPercent}%)</span>
-                            )}
-                          </div>
-                        </div>
+                        )}
 
                         {/* Lessons List */}
                         <div className="space-y-2.5">
@@ -1244,6 +1265,40 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                                     )}
                                   </div>
 
+                                  {isMobileNative ? (
+                                    <div className="min-w-0 flex-1">
+                                      <h5 className="text-[13px] font-black text-slate-100 truncate leading-snug">
+                                        {lesson.lesson_name}
+                                      </h5>
+                                      {(lesson.start_page || isUnitDown || mastery > 0 || isThisLessonDownloading) && (
+                                        <div className="flex items-center gap-1.5 mt-1 text-[10px] text-slate-400">
+                                          {lesson.start_page && lesson.end_page && (
+                                            <span className="inline-flex items-center gap-1 text-cyan-300/90 font-bold">
+                                              <BookOpen className="w-3 h-3 text-cyan-400" />
+                                              <span>{lesson.start_page}-{lesson.end_page}</span>
+                                            </span>
+                                          )}
+                                          {isUnitDown && (
+                                            <span
+                                              className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-teal-500/15 text-teal-400 border border-teal-500/30"
+                                              title="متاح أوفلاين (قاعة وصفحات الكتاب)"
+                                            >
+                                              <Zap className="w-3 h-3" />
+                                            </span>
+                                          )}
+                                          {isThisLessonDownloading && (
+                                            <Loader2 className="w-3.5 h-3.5 text-sky-400 animate-spin" />
+                                          )}
+                                          {mastery > 0 && (
+                                            <span className="inline-flex items-center gap-0.5 text-emerald-300 font-bold">
+                                              <Award className="w-3 h-3 text-emerald-400" />
+                                              <span>{mastery}%</span>
+                                            </span>
+                                          )}
+                                        </div>
+                                      )}
+                                    </div>
+                                  ) : (
                                   <div className="min-w-0">
                                     <div className="flex items-center gap-2 mb-1 flex-wrap">
                                       <h5 className="text-xs sm:text-sm font-black text-slate-100 group-hover:text-white truncate">
@@ -1318,10 +1373,30 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                                       )}
                                     </div>
                                   </div>
+                                  )}
                                 </div>
 
                                 {/* Action Button */}
                                 <div className="flex items-center gap-2 shrink-0">
+                                  {isMobileNative ? (
+                                    <span className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all shadow-sm ${
+                                      isGuestLessonLocked
+                                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                        : isDone
+                                        ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                                        : isUnitDown
+                                        ? 'bg-teal-600 text-white'
+                                        : 'bg-indigo-600 text-white'
+                                    }`}>
+                                      {isGuestLessonLocked ? (
+                                        <Lock className="w-4 h-4" />
+                                      ) : isUnitDown ? (
+                                        <Play className="w-4 h-4 fill-white" />
+                                      ) : (
+                                        <ChevronLeft className="w-4 h-4" />
+                                      )}
+                                    </span>
+                                  ) : (
                                   <span className={`px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shadow-sm active:scale-95 ${
                                     isGuestLessonLocked
                                       ? 'bg-amber-500/20 text-amber-300 group-hover:bg-amber-500 group-hover:text-slate-950 border border-amber-500/30'
@@ -1348,6 +1423,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                                       </>
                                     )}
                                   </span>
+                                  )}
                                 </div>
                               </div>
                             );

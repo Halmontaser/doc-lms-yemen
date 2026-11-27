@@ -61,6 +61,7 @@ import { resolveUrl } from '../lib/r2';
 import { formatRelativeTime } from '../lib/utils';
 import { FeatureGuard, useFeature } from '../features';
 import { isMobileApp, notifyImmersiveMode } from '../lib/mobileBridge';
+import { useAutoHideHeader } from '../hooks/useAutoHideHeader';
 
 // Lazy loaded route modules for high performance & ultra-fast initial bundle
 const CourseList = lazy(() => import('../components/CourseList').then(m => ({ default: m.CourseList })));
@@ -280,12 +281,17 @@ export const Dashboard: React.FC = () => {
     location.pathname.includes('/quiz');
   const isInsideNativeApp = isMobileApp();
   const shouldHideBottomNav = isLearningMode || isStudioOrExamMode || isInsideNativeApp;
+  const { isHeaderVisible, handleScroll: handleDashboardScroll, resetHeader: resetDashboardHeader } = useAutoHideHeader(
+    isInsideNativeApp && !isLearningMode,
+    true
+  );
 
   // Synchronize immersive mode with native Expo shell
   useEffect(() => {
     const isImmersive = isLearningMode || isStudioOrExamMode;
     notifyImmersiveMode(isImmersive);
-  }, [isLearningMode, isStudioOrExamMode]);
+    resetDashboardHeader();
+  }, [isLearningMode, isStudioOrExamMode, location.pathname, resetDashboardHeader]);
 
   const [dashboardStats, setDashboardStats] = useState({ courses: 0, members: 0, progress: 0, enrolledCourses: 0, completedLessons: 0 });
   const [recentCourses, setRecentCourses] = useState<any[]>([]);
@@ -415,7 +421,10 @@ export const Dashboard: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex selection:bg-emerald-500/30 selection:text-emerald-800 dark:selection:text-emerald-200 transition-colors duration-200" dir="rtl">
+    <div className={cn(
+      "bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex selection:bg-emerald-500/30 selection:text-emerald-800 dark:selection:text-emerald-200 transition-colors duration-200",
+      isInsideNativeApp && !isLearningMode ? "h-[100dvh] overflow-hidden" : "min-h-screen"
+    )} dir="rtl">
       {/* Mobile Menu Overlay */}
       {isMobileMenuOpen && (
         <div 
@@ -958,9 +967,18 @@ export const Dashboard: React.FC = () => {
     )}
 
       {/* Main Content */}
-      <main className={cn("w-full flex-1", isLearningMode ? "h-screen overflow-hidden p-0 m-0" : "overflow-y-auto")}>
+      <main
+        onScroll={isInsideNativeApp && !isLearningMode ? handleDashboardScroll : undefined}
+        className={cn("w-full flex-1", isLearningMode ? "h-screen overflow-hidden p-0 m-0" : "overflow-y-auto")}
+      >
         {!isLearningMode && (
-          <header className="bg-white/95 dark:bg-slate-900/90 backdrop-blur-xl border-b border-slate-200 dark:border-white/10 p-4 md:p-5 flex items-center justify-between sticky top-0 z-30 shadow-xs dark:shadow-2xl transition-all duration-300">
+          <header
+            className={cn(
+              "bg-white/95 dark:bg-slate-900/90 backdrop-blur-xl border-b border-slate-200 dark:border-white/10 flex items-center justify-between sticky top-0 z-30 shadow-xs dark:shadow-2xl transition-transform duration-200",
+              isInsideNativeApp ? "px-3 py-2" : "p-4 md:p-5",
+              isInsideNativeApp && !isHeaderVisible && "-translate-y-full pointer-events-none"
+            )}
+          >
           <div className="flex items-center gap-3">
             <button 
               className="md:hidden p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl transition-colors cursor-pointer"

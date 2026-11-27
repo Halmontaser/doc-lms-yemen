@@ -4,6 +4,7 @@ import { generatePrintedPagesUrl, CLOUDFLARE_PAGES_BASE } from '../../lib/utils'
 import { EmptyState } from './EmptyState';
 import { useContentToken } from '../../hooks/useContentToken';
 import { getLessonOfflineStatus } from '../../services/unitOfflineManager';
+import { isMobileApp } from '../../lib/mobileBridge';
 
 // ─── Enhanced Printed Pages Viewer ────────────────────────────────
 // Renders the interactive textbook pages inside a Cloudflare Pages iframe player
@@ -51,6 +52,7 @@ export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; cu
       className={`w-full flex flex-col bg-slate-950 rounded-2xl overflow-hidden relative border border-white/10 shadow-2xl transition-all select-none ${isFullscreen ? 'fixed inset-0 z-[200] rounded-none' : 'h-full min-h-[600px]'}`}
       dir="rtl"
     >
+      {!isMobileApp() && (
       <div className="absolute top-4 right-4 z-30 bg-slate-900/90 px-3 py-1.5 rounded-xl text-slate-200 font-bold text-xs border border-white/10 flex items-center gap-3 shadow-lg backdrop-blur-md">
         <div className="flex items-center gap-2">
           <BookOpen size={14} className="text-emerald-400" />
@@ -79,6 +81,7 @@ export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; cu
           </button>
         </div>
       </div>
+      )}
       {loading && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/80 backdrop-blur-sm space-y-3">
           <Loader2 className="w-8 h-8 text-emerald-400 animate-spin" />

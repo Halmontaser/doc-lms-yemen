@@ -30,6 +30,7 @@ const StudyParty = React.lazy(() =>
 import { cleanUnitCode, cleanLessonCode } from '../lib/utils';
 import { GuestLockModal } from './Subscription/GuestLockModal';
 import { GuestBanner } from './GuestBanner';
+import { isMobileApp } from '../lib/mobileBridge';
 
 export const CourseViewerV2: React.FC = () => {
   const navigate = useNavigate();
@@ -62,6 +63,7 @@ export const CourseViewerV2: React.FC = () => {
   const { isEnabled: isStudyPartyEnabled } = useFeature('study-party');
 
   const { isGuest } = useAuth();
+  const isMobileNative = isMobileApp();
   const [guestLockModal, setGuestLockModal] = useState<{ isOpen: boolean; title?: string; description?: string; lessonName?: string; unitName?: string } | null>(null);
 
   const isCurrentLessonLockedForGuest = useMemo(() => {
@@ -439,7 +441,7 @@ export const CourseViewerV2: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         
         {/* Guest Banner */}
-        <GuestBanner />
+        {!isMobileNative && <GuestBanner />}
 
         {/* Focused Lesson Navigation Bar — Decluttered for Mobile-First */}
         <div className="flex shrink-0 px-2.5 sm:px-4 py-2 sm:py-2.5 bg-slate-900/90 backdrop-blur-xl border-b border-white/10 items-center justify-between gap-1.5 sm:gap-2 z-10">

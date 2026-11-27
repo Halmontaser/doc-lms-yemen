@@ -119,20 +119,12 @@ const INJECTED_COURSEVIEWER_INTERCEPTOR = `
         }
         var placeholder = document.createElement('div');
         placeholder.className = 'lms-mobile-embed-card';
-        placeholder.style.cssText = 'width:100%; min-height:280px; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#020617; color:#f8fafc; border-radius:1rem; padding:1.5rem; text-align:center; border:1px solid rgba(255,255,255,0.1); margin:auto; box-sizing:border-box;';
-        var icon = activityType === 'youtube' ? '\\u25B6\\uFE0F' : (activityType === 'classroom' ? '\\uD83C\\uDF93' : (activityType === 'printed-pages' ? '\\uD83D\\uDCD6' : '\\u26A1'));
-        var desc = activityType === 'youtube'
-          ? '\\u064a\\u0639\\u0645\\u0644 \\u0647\\u0630\\u0627 \\u0627\\u0644\\u0641\\u064a\\u062f\\u064a\\u0648 \\u0639\\u0628\\u0631 \\u0627\\u0644\\u0645\\u0634\\u063a\\u0644 \\u0627\\u0644\\u0645\\u0639\\u062a\\u0645\\u062f \\u062f\\u0627\\u062e\\u0644 \\u0627\\u0644\\u062a\\u0637\\u0628\\u064a\\u0642.'
-          : '\\u064a\\u0639\\u0645\\u0644 \\u0647\\u0630\\u0627 \\u0627\\u0644\\u0645\\u062d\\u062a\\u0648\\u0649 \\u0639\\u0628\\u0631 \\u0627\\u0644\\u0645\\u0634\\u063a\\u0644 \\u0627\\u0644\\u0633\\u062d\\u0627\\u0628\\u064a \\u0627\\u0644\\u0645\\u0628\\u0627\\u0634\\u0631 \\u0628\\u062f\\u0642\\u0629 \\u0643\\u0627\\u0645\\u0644\\u0629 \\u0648\\u0628\\u062f\\u0648\\u0646 \\u062d\\u062c\\u0628.';
-        var btnLabel = activityType === 'youtube'
-          ? '\\u062a\\u0634\\u063a\\u064a\\u0644 \\u0627\\u0644\\u0641\\u064a\\u062f\\u064a\\u0648 \\u0641\\u064a \\u0634\\u0627\\u0634\\u0629 \\u0643\\u0627\\u0645\\u0644\\u0629'
-          : '\\u0641\\u062a\\u062d \\u0627\\u0644\\u0645\\u0634\\u063a\\u0644 \\u0641\\u064a \\u0634\\u0627\\u0634\\u0629 \\u0643\\u0627\\u0645\\u0644\\u0629';
+        placeholder.style.cssText = 'width:100%; min-height:96px; display:flex; align-items:center; justify-content:space-between; gap:0.75rem; background:#0f172a; color:#f8fafc; border-radius:0.875rem; padding:0.875rem 1rem; border:1px solid rgba(255,255,255,0.08); margin:auto; box-sizing:border-box;';
+        var btnLabel = activityType === 'youtube' ? '\\u062a\\u0634\\u063a\\u064a\\u0644' : '\\u0641\\u062a\\u062d';
         placeholder.innerHTML = [
-          '<div style="font-size:3rem; margin-bottom:0.75rem;">' + icon + '</div>',
-          '<h3 style="font-size:1.15rem; font-weight:bold; margin-bottom:0.5rem; color:#38bdf8;">' + title + '</h3>',
-          '<p style="color:#94a3b8; font-size:0.85rem; max-width:320px; margin-bottom:1.5rem; line-height:1.5;">' + desc + '</p>',
-          '<button type="button" class="lms-reopen-btn" style="background:#0284c7; color:#ffffff; font-weight:bold; font-size:0.95rem; padding:0.75rem 1.75rem; border-radius:0.75rem; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:0.5rem; box-shadow:0 4px 12px rgba(2,132,199,0.3);">' +
-            '<span>' + btnLabel + '</span> \\u2197' +
+          '<span style="font-size:0.875rem; font-weight:bold; color:#e2e8f0;">' + title + '</span>',
+          '<button type="button" class="lms-reopen-btn" style="background:#0284c7; color:#ffffff; font-weight:bold; font-size:0.8rem; padding:0.5rem 1rem; border-radius:0.65rem; border:none; cursor:pointer; shrink:0;">' +
+            btnLabel +
           '</button>'
         ].join('');
         var btn = placeholder.querySelector('.lms-reopen-btn');
@@ -173,6 +165,37 @@ const INJECTED_COURSEVIEWER_INTERCEPTOR = `
     attributes: true,
     attributeFilter: ['src']
   });
+
+  // Global vertical scroll watcher for NativeHeader auto-hide / show
+  var lastScrollY = 0;
+  var lastHeaderVisible = true;
+  document.addEventListener('scroll', function(evt) {
+    try {
+      var target = evt && evt.target;
+      var el = (target === document || target === window)
+        ? (document.scrollingElement || document.documentElement)
+        : target;
+      if (!el || typeof el.scrollTop !== 'number') return;
+      if (el.scrollHeight <= el.clientHeight + 32) return;
+      var curr = Math.max(0, el.scrollTop);
+      if (curr <= 24) {
+        if (!lastHeaderVisible && window.ReactNativeWebView) {
+          lastHeaderVisible = true;
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'HEADER_VISIBILITY', payload: { visible: true } }));
+        }
+        lastScrollY = curr;
+        return;
+      }
+      var delta = curr - lastScrollY;
+      if (Math.abs(delta) < 16) return;
+      var nextVisible = delta < 0;
+      lastScrollY = curr;
+      if (nextVisible !== lastHeaderVisible && window.ReactNativeWebView) {
+        lastHeaderVisible = nextVisible;
+        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'HEADER_VISIBILITY', payload: { visible: nextVisible } }));
+      }
+    } catch (e) {}
+  }, { capture: true, passive: true });
 })();
 true;
 `;
@@ -213,6 +236,7 @@ function MainApp() {
   const [activeTabKey, setActiveTabKey] = useState<string>('home');
   const [embeddedViewer, setEmbeddedViewer] = useState<EmbeddedViewerPayload | null>(null);
   const [isImmersiveMode, setIsImmersiveMode] = useState<boolean>(false);
+  const [isHeaderVisible, setIsHeaderVisible] = useState<boolean>(true);
   const coldStartRef = useRef<number>(Date.now());
   const coldStartRecordedRef = useRef<boolean>(false);
 
@@ -290,11 +314,38 @@ function MainApp() {
     return () => unsubscribe();
   }, [hasError]);
 
+  const closeEmbeddedViewer = useCallback(() => {
+    setEmbeddedViewer(null);
+    try {
+      webViewRef.current?.injectJavaScript(`
+        (function() {
+          try {
+            var cards = document.querySelectorAll('.lms-mobile-embed-card');
+            if (cards.length > 0) {
+              var videoClose = document.querySelector('button[title="إغلاق"]');
+              if (videoClose) {
+                videoClose.click();
+                return;
+              }
+              if (window.location.hash && window.location.hash.indexOf('#activity') !== -1) {
+                window.history.back();
+              } else {
+                var activityClose = document.querySelector('button[title="إغلاق النشاط"]');
+                if (activityClose) activityClose.click();
+              }
+            }
+          } catch (e) {}
+        })();
+        true;
+      `);
+    } catch {}
+  }, []);
+
   // 3. Android hardware back button
   useEffect(() => {
     const onBackPress = () => {
       if (embeddedViewer) {
-        setEmbeddedViewer(null);
+        closeEmbeddedViewer();
         return true;
       }
 
@@ -319,7 +370,7 @@ function MainApp() {
 
     const backHandler = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => backHandler.remove();
-  }, [canGoBack, embeddedViewer]);
+  }, [canGoBack, embeddedViewer, closeEmbeddedViewer]);
 
   const handleNavigationStateChange = (navState: WebViewNavigation) => {
     setCanGoBack(navState.canGoBack);
@@ -400,10 +451,18 @@ function MainApp() {
         case 'SET_IMMERSIVE_MODE':
           if (typeof data.payload?.isImmersive === 'boolean') {
             setIsImmersiveMode(data.payload.isImmersive);
+            setIsHeaderVisible(true);
+          }
+          break;
+
+        case 'HEADER_VISIBILITY':
+          if (typeof data.payload?.visible === 'boolean') {
+            setIsHeaderVisible(data.payload.visible);
           }
           break;
 
         case 'NAVIGATION_STATE_CHANGE':
+          setIsHeaderVisible(true);
           if (data.payload?.pathname) {
             const p = data.payload.pathname.toLowerCase();
             const search = (data.payload.search || '').toLowerCase();
@@ -468,7 +527,7 @@ function MainApp() {
           break;
 
         case 'CLOSE_EMBEDDED_VIEWER':
-          setEmbeddedViewer(null);
+          closeEmbeddedViewer();
           break;
 
         default:
@@ -634,16 +693,18 @@ function MainApp() {
     <SafeAreaView style={[styles.container, { backgroundColor: statusBg }]} edges={['top', 'left', 'right']}>
       <StatusBar style={themeMode === 'dark' ? 'light' : 'dark'} backgroundColor={statusBg} />
 
-      {/* 1. Native Header with Live Connection, Points Chip, and Offline Manager */}
-      <NativeHeader
-        isConnected={isConnected}
-        isSyncing={isSyncing}
-        pendingSyncCount={pendingSyncCount}
-        points={points}
-        onOpenOfflineSheet={() => setIsOfflineSheetOpen(true)}
-        onSyncPress={() => nativeSyncQueue.flushQueue()}
-        onOpenDiagnostics={() => setIsDiagnosticsOpen(true)}
-      />
+      {/* 1. Native Header — Hidden on immersive pages & auto-hides on downward scroll */}
+      {!isImmersiveMode && isHeaderVisible && (
+        <NativeHeader
+          isConnected={isConnected}
+          isSyncing={isSyncing}
+          pendingSyncCount={pendingSyncCount}
+          points={points}
+          onOpenOfflineSheet={() => setIsOfflineSheetOpen(true)}
+          onSyncPress={() => nativeSyncQueue.flushQueue()}
+          onOpenDiagnostics={() => setIsDiagnosticsOpen(true)}
+        />
+      )}
 
       {/* Offline Alert Strip */}
       {isConnected === false && (
@@ -879,7 +940,7 @@ function MainApp() {
       {/* 5. Native Fullscreen Top-Level Activity Viewer Modal (OpenMAIC Classroom & Printed Pages) */}
       <NativeEmbeddedViewerModal
         viewerData={embeddedViewer}
-        onClose={() => setEmbeddedViewer(null)}
+        onClose={closeEmbeddedViewer}
         isConnected={isConnected}
         onOpenOfflineSheet={() => setIsOfflineSheetOpen(true)}
       />

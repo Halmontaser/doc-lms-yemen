@@ -10,6 +10,7 @@ import {
   X
 } from 'lucide-react';
 import { EmptyState } from './EmptyState';
+import { isMobileApp } from '../../lib/mobileBridge';
 
 // ─── Enhanced Video Player with Mobile Landscape & Rating Check ──
 export interface VideoRatingData {
@@ -229,24 +230,28 @@ export function VideoPlayer({ videos, onInteraction }: { videos: any[], onIntera
               </div>
 
               <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-                {/* Rotate / Fullscreen to Landscape button for mobile */}
-                <button
-                  onClick={toggleFullscreenLandscape}
-                  className="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95"
-                  title="عرض أفقي بكامل الشاشة (Landscape)"
-                >
-                  <Smartphone className="w-3.5 h-3.5 rotate-90" />
-                  <span className="hidden sm:inline">{isFullscreen ? 'تصغير' : 'عرض أفقي ملء الشاشة'}</span>
-                </button>
+                {!isMobileApp() && (
+                  <>
+                    {/* Rotate / Fullscreen to Landscape button for mobile */}
+                    <button
+                      onClick={toggleFullscreenLandscape}
+                      className="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95"
+                      title="عرض أفقي بكامل الشاشة (Landscape)"
+                    >
+                      <Smartphone className="w-3.5 h-3.5 rotate-90" />
+                      <span className="hidden sm:inline">{isFullscreen ? 'تصغير' : 'عرض أفقي ملء الشاشة'}</span>
+                    </button>
 
-                {/* Standard Fullscreen Button */}
-                <button
-                  onClick={toggleFullscreenLandscape}
-                  className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
-                  title={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
-                >
-                  {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-                </button>
+                    {/* Standard Fullscreen Button */}
+                    <button
+                      onClick={toggleFullscreenLandscape}
+                      className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
+                      title={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
+                    >
+                      {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                    </button>
+                  </>
+                )}
 
                 {/* Close Button */}
                 <button

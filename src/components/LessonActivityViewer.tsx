@@ -42,6 +42,7 @@ import type { LessonPlan } from '../services/teacherService';
 import type { SpecializationCode } from '../types/moeSupervision';
 import { cleanUnitCode, cleanLessonCode, COURSE_FOLDERS, generateHtmlUrl, R2_HTML_BASE } from '../lib/utils';
 import { getActivityCopyright } from '../lib/copyrightManager';
+import { isMobileApp } from '../lib/mobileBridge';
 
 export interface LessonActivityData {
   id?: string;
@@ -130,6 +131,7 @@ export function LessonActivityViewer({
   const [isLoaded, setIsLoaded] = useState(false);
   const [isAdaptiveMode, setIsAdaptiveMode] = useState(true);
   const [isNotesSidebarOpen, setIsNotesSidebarOpen] = useState(false);
+  const isMobileNative = isMobileApp();
 
   // Reactive listener for offline downloads
   const [offlineRev, setOfflineRev] = useState(0);
@@ -531,7 +533,8 @@ export function LessonActivityViewer({
           </div>
         )}
 
-        {/* Streamlined Lesson Utilities Bar with Actions based on Activity Type & Responsibility */}
+        {/* Streamlined Lesson Utilities Bar (Hidden in native mobile app so only 1 top nav bar shows) */}
+        {!isMobileNative && (
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 bg-slate-900/60 border border-white/10 backdrop-blur-md p-2.5 sm:px-4 rounded-2xl shadow-md">
           <div className="flex items-center gap-2">
             {onBack && (
@@ -620,6 +623,7 @@ export function LessonActivityViewer({
             </div>
           </div>
         </div>
+        )}
 
         {/* Notes Sidebar / Mobile Bottom Sheet Overlay — Portaled with top z-index so it displays over modal */}
         {typeof document !== 'undefined' && createPortal(
@@ -726,8 +730,8 @@ export function LessonActivityViewer({
               </div>
             )}
 
-            {/* Lesson Activities Mastery & Progress Tracker Banner */}
-            {(() => {
+            {/* Lesson Activities Mastery & Progress Tracker Banner (Shown on web; top bar shows % on mobile) */}
+            {!isMobileNative && (() => {
               const allAvailableActivities = phases.flatMap(p => p.activities).filter(a => a.available);
               const completedCount = allAvailableActivities.filter(a => {
                 const s = getActivityState(a.id);
@@ -774,7 +778,7 @@ export function LessonActivityViewer({
             })()}
 
             {/* Phases Navigator Tabs (Steps) */}
-            <div className="flex overflow-x-auto gap-2 sm:gap-4 pb-2 pt-1 justify-start sm:justify-center no-scrollbar px-1">
+            <div className="flex overflow-x-auto gap-2 sm:gap-4 pb-2 pt-1 justify-start sm:justify-center no-scrollbar px-1 items-center">
               {phases.map((phase) => {
                 const isActive = activePhase === phase.id;
                 const PhaseIcon = phase.Icon;
@@ -798,6 +802,17 @@ export function LessonActivityViewer({
                   </button>
                 );
               })}
+              {isMobileNative && (
+                <button
+                  type="button"
+                  onClick={() => setIsNotesSidebarOpen(true)}
+                  className="min-w-[40px] min-h-[40px] px-2.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 active:scale-95 mr-auto"
+                  title="النقاشات والملاحظات"
+                  aria-label="النقاشات والملاحظات"
+                >
+                  <MessageSquare size={16} />
+                </button>
+              )}
             </div>
 
             {/* Activity Cards Grid with Visibility Filtering */}
@@ -962,10 +977,12 @@ export function LessonActivityViewer({
               })}
             </div>
 
-            {/* Inline Discussion & Notes Section for Natural Scrolling */}
-            <div className="w-full mt-8 sm:mt-12 bg-slate-900/50 p-4 sm:p-7 rounded-2xl sm:rounded-3xl border border-white/10 shadow-xl backdrop-blur-xl">
-              <NoteSection targetId={data.id || data.lesson_code} targetType="lesson" inSidebar={false} />
-            </div>
+            {/* Inline Discussion & Notes Section (Web only; mobile uses slide-up drawer to keep view lightweight) */}
+            {!isMobileNative && (
+              <div className="w-full mt-8 sm:mt-12 bg-slate-900/50 p-4 sm:p-7 rounded-2xl sm:rounded-3xl border border-white/10 shadow-xl backdrop-blur-xl">
+                <NoteSection targetId={data.id || data.lesson_code} targetType="lesson" inSidebar={false} />
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -986,13 +1003,15 @@ export function LessonActivityViewer({
                 <div className="h-12 sm:h-14 bg-slate-950 px-3 sm:px-6 border-b border-white/10 flex items-center justify-between shrink-0 z-30">
                   {/* Right: Lesson badge + Activity title */}
                   <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                    <span className="text-[10px] sm:text-xs font-bold text-cyan-400 bg-cyan-950/80 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border border-cyan-500/30 truncate max-w-[120px] sm:max-w-[240px]">
-                      {data.lesson_name || 'الدرس'}
-                    </span>
+                    {!isMobileNative && (
+                      <span className="text-[10px] sm:text-xs font-bold text-cyan-400 bg-cyan-950/80 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border border-cyan-500/30 truncate max-w-[120px] sm:max-w-[240px]">
+                        {data.lesson_name || 'الدرس'}
+                      </span>
+                    )}
                     <h3 className="text-xs sm:text-sm font-black text-white truncate">
                       {currentPhase?.activities.find(a => a.id === activeActivity)?.label || 'النشاط'}
                     </h3>
-                    {(() => {
+                    {!isMobileNative && (() => {
                       const cp = getActivityCopyright(activeActivity || undefined);
                       return (
                         <span
@@ -1008,28 +1027,33 @@ export function LessonActivityViewer({
 
                   {/* Left: Actions based on Activity Type & Responsibility + Comment Button + Close Button */}
                   <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                    <ActivityResponsibilityActionBar
-                      activityType={activeActivity}
-                      lessonData={data}
-                      userRole={userRole}
-                      user={user}
-                      profile={profile}
-                      compact={true}
-                      onTriggerAmendment={handleTriggerAmendment}
-                      onOpenNotes={() => setIsNotesSidebarOpen(true)}
-                    />
-
-                    <div className="h-5 w-px bg-white/10 hidden sm:block" />
+                    {(!isMobileNative || isActualTeacher) && (
+                      <>
+                        <ActivityResponsibilityActionBar
+                          activityType={activeActivity}
+                          lessonData={data}
+                          userRole={userRole}
+                          user={user}
+                          profile={profile}
+                          compact={true}
+                          onTriggerAmendment={handleTriggerAmendment}
+                          onOpenNotes={() => setIsNotesSidebarOpen(true)}
+                        />
+                        <div className="h-5 w-px bg-white/10 hidden sm:block" />
+                      </>
+                    )}
 
                     <button
                       onClick={() => setIsNotesSidebarOpen(true)}
                       className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25 transition-all text-[11px] sm:text-xs font-bold active:scale-95 shadow-sm"
                       title="النقاشات والملاحظات"
                     >
-                      <span className="relative flex h-2 w-2">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
-                      </span>
+                      {!isMobileNative && (
+                        <span className="relative flex h-2 w-2">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                        </span>
+                      )}
                       <MessageSquare size={15} />
                       <span className="hidden xs:inline sm:inline">النقاشات والملاحظات</span>
                     </button>

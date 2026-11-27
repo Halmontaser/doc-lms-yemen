@@ -120,7 +120,6 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
   viewerData,
   onClose,
   isConnected = true,
-  onOpenOfflineSheet,
 }) => {
   const webViewRef = useRef<WebView>(null);
   const [loadProgress, setLoadProgress] = useState<number>(0);
@@ -279,7 +278,7 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
       statusBarTranslucent={false}
     >
       <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
-        {/* Native Floating Header */}
+        {/* Minimal Fullscreen Control Strip (URL bar & extra icons removed for mobile clarity) */}
         <View style={styles.header}>
           {/* Right Action (RTL: Close / Back) */}
           <View style={styles.navButtonsGroup}>
@@ -307,43 +306,26 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
             )}
           </View>
 
-          {/* Center Title and Origin Subtitle */}
+          {/* Center Title Only (No URL Bar) */}
           <View style={styles.titleContainer}>
-            <View style={styles.titleRow}>
-              <Text style={styles.titleText} numberOfLines={1}>
-                {viewerData.title}
-              </Text>
-              <View style={styles.badgePill}>
-                <Text style={styles.badgeText}>{getActivityBadge()}</Text>
-              </View>
-            </View>
-            <Text style={styles.subtitleText} numberOfLines={1}>
-              {isYouTubeViewer ? 'youtube.com' : 'courseviewer.lms-yemen.com'}
+            <Text style={styles.titleText} numberOfLines={1}>
+              {viewerData.title || getActivityBadge()}
             </Text>
           </View>
 
-          {/* Left Actions (Offline Mgr & Reload) */}
+          {/* Left Action (Reload for CourseViewer only; spacer on YouTube) */}
           <View style={styles.actionsGroup}>
-            {onOpenOfflineSheet && !isYouTubeViewer && (
+            {!isYouTubeViewer && (
               <TouchableOpacity
                 style={styles.actionBtn}
-                onPress={onOpenOfflineSheet}
+                onPress={handleReload}
                 activeOpacity={0.7}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                accessibilityLabel="إدارة التحميل والمحتوى غير المتصل"
+                accessibilityLabel="إعادة التحميل"
               >
-                <Text style={styles.actionIcon}>📦</Text>
+                <Text style={styles.actionIcon}>↻</Text>
               </TouchableOpacity>
             )}
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={handleReload}
-              activeOpacity={0.7}
-              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-              accessibilityLabel="إعادة التحميل"
-            >
-              <Text style={styles.actionIcon}>↻</Text>
-            </TouchableOpacity>
           </View>
         </View>
 
@@ -503,14 +485,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#020617',
   },
   header: {
-    height: 52,
-    backgroundColor: '#0a1628',
+    height: 42,
+    backgroundColor: '#020617',
     borderBottomWidth: 1,
-    borderBottomColor: '#1e293b',
+    borderBottomColor: 'rgba(30, 41, 59, 0.7)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
   },
   navButtonsGroup: {
     flexDirection: 'row',
@@ -542,39 +524,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginHorizontal: 8,
   },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    justifyContent: 'center',
-  },
-  badgePill: {
-    backgroundColor: '#0369a1',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  badgeText: {
-    color: '#e0f2fe',
-    fontSize: 10,
-    fontWeight: '700',
-  },
   titleText: {
     fontSize: 13,
     fontWeight: '700',
     color: '#f8fafc',
     textAlign: 'center',
   },
-  subtitleText: {
-    fontSize: 10,
-    color: '#94a3b8',
-    textAlign: 'center',
-    marginTop: 1,
-  },
   actionsGroup: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    minWidth: 32,
   },
   actionBtn: {
     width: 32,

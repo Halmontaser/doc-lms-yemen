@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { EmptyState } from './EmptyState';
 import { useContentToken } from '../../hooks/useContentToken';
 import { getLessonOfflineStatus } from '../../services/unitOfflineManager';
+import { isMobileApp } from '../../lib/mobileBridge';
 
 // ─── OpenMAIC Lesson Simulator Viewer ─────────────────────────────
 // NOTE: This component is dedicated strictly to rendering OpenMAIC automated interactive
@@ -91,12 +92,15 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
       className={`w-full flex flex-col bg-slate-950 rounded-2xl overflow-hidden relative shadow-2xl transition-all select-none ${isFullscreen ? 'fixed inset-0 z-[200] rounded-none' : 'h-full min-h-[600px]'}`}
       dir="rtl"
     >
+      {(!isMobileApp() || list.length > 1) && (
       <div className="absolute top-4 right-4 z-30 bg-slate-900/90 px-4 py-2 rounded-2xl text-slate-200 font-bold text-sm border border-white/10 flex items-center gap-3 shadow-lg backdrop-blur-md">
-        <div className="flex items-center gap-2">
-          <Users size={16} className="text-emerald-400" />
-          <span>قاعة OpenMAIC الذكية (محاكاة الدرس)</span>
-        </div>
-        {isClassroomOffline && (
+        {!isMobileApp() && (
+          <div className="flex items-center gap-2">
+            <Users size={16} className="text-emerald-400" />
+            <span>قاعة OpenMAIC الذكية (محاكاة الدرس)</span>
+          </div>
+        )}
+        {isClassroomOffline && !isMobileApp() && (
           <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-teal-500/20 text-teal-300 border border-teal-500/30 flex items-center gap-1">
             <Zap size={11} className="text-teal-400" />
             <span>مشغل أوفلاين</span>
@@ -115,16 +119,19 @@ export function ClassroomViewer({ data, customBuckets = {} }: { data: any; custo
             })}
           </div>
         )}
-        <div className="border-r border-white/10 pr-2 mr-1">
-          <button
-            onClick={toggleFullscreen}
-            className="p-1 hover:bg-slate-800 rounded transition-colors text-slate-400 hover:text-white"
-            title={isFullscreen ? 'إنهاء وضع ملء الشاشة' : 'ملء الشاشة'}
-          >
-            {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-          </button>
-        </div>
+        {!isMobileApp() && (
+          <div className="border-r border-white/10 pr-2 mr-1">
+            <button
+              onClick={toggleFullscreen}
+              className="p-1 hover:bg-slate-800 rounded transition-colors text-slate-400 hover:text-white"
+              title={isFullscreen ? 'إنهاء وضع ملء الشاشة' : 'ملء الشاشة'}
+            >
+              {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            </button>
+          </div>
+        )}
       </div>
+      )}
       <iframe
         key={id || url}
         src={url}

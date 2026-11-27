@@ -307,7 +307,31 @@ describe('LMS Yemen Mobile App Multi-Test Suite', () => {
 
       const modalSource = fs.readFileSync('lms-yemen-expo/components/NativeEmbeddedViewerModal.tsx', 'utf8');
       assert.ok(modalSource.includes('getActivityBadge'));
-      assert.ok(modalSource.includes('badgePill'));
+      assert.strictEqual(modalSource.includes('courseviewer.lms-yemen.com</Text>'), false, 'Fullscreen modal must hide visible URL bar on mobile');
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────
+  // Suite 6: Mobile Declutter, Auto-Hide Header & Smart Icons
+  // ─────────────────────────────────────────────────────────────
+  describe('6. Mobile Declutter, Auto-Hide Header & Smart Offline Icons', () => {
+    it('6.1 Expo NativeHeader hides on immersive routes and auto-hides on scroll', () => {
+      const appSource = fs.readFileSync('lms-yemen-expo/App.tsx', 'utf8');
+      assert.ok(appSource.includes('!isImmersiveMode && isHeaderVisible'), 'NativeHeader must hide in immersive routes and scroll-down');
+      assert.ok(appSource.includes("case 'HEADER_VISIBILITY':"), 'App.tsx must handle HEADER_VISIBILITY bridge messages');
+      assert.ok(appSource.includes('closeEmbeddedViewer'), 'Closing fullscreen viewer must clean up active web modal');
+    });
+
+    it('6.2 CourseOverview & LessonActivityViewer declutter toolbars and offline text behind isMobileApp()', () => {
+      const overviewSource = fs.readFileSync('src/components/CourseOverview.tsx', 'utf8');
+      assert.ok(overviewSource.includes('useAutoHideHeader'), 'CourseOverview must use shared useAutoHideHeader hook');
+      assert.ok(overviewSource.includes('isMobileNative'), 'CourseOverview must gate mobile smart-icon rows behind isMobileNative');
+
+      const lessonViewerSource = fs.readFileSync('src/components/LessonActivityViewer.tsx', 'utf8');
+      assert.ok(lessonViewerSource.includes('!isMobileNative'), 'LessonActivityViewer must collapse duplicate utilities and banners on mobile native');
+
+      const dashboardSource = fs.readFileSync('src/pages/Dashboard.tsx', 'utf8');
+      assert.ok(dashboardSource.includes('useAutoHideHeader'), 'Dashboard header must auto-hide on downward scroll in mobile app');
     });
   });
 

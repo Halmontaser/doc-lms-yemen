@@ -22,6 +22,7 @@ import {
 import { HtmlLessonIframeViewer } from './HtmlLessonIframeViewer';
 import { HtmlLessonViewer } from './HtmlLessonViewer';
 import { useContentToken } from '../../hooks/useContentToken';
+import { isMobileApp } from '../../lib/mobileBridge';
 
 export { HtmlLessonIframeViewer, HtmlLessonViewer };
 
@@ -149,54 +150,56 @@ export function HtmlViewer({
       className="w-full h-full min-h-[calc(100vh-140px)] bg-slate-950 text-slate-100 flex flex-col overflow-hidden relative"
       dir="rtl"
     >
-      {/* ── Top Bar Controls ── */}
-      <div className="h-11 bg-slate-900/90 border-b border-slate-800 px-3 sm:px-4 flex items-center justify-between shrink-0 text-xs font-bold text-slate-300">
-        <div className="flex items-center gap-2 text-cyan-400 font-bold">
-          <MonitorPlay size={16} />
-          <span className="hidden sm:inline">الدرس التفاعلي</span>
-        </div>
+      {/* ── Top Bar Controls (hidden on mobile app shell) ── */}
+      {!isMobileApp() && (
+        <div className="h-11 bg-slate-900/90 border-b border-slate-800 px-3 sm:px-4 flex items-center justify-between shrink-0 text-xs font-bold text-slate-300">
+          <div className="flex items-center gap-2 text-cyan-400 font-bold">
+            <MonitorPlay size={16} />
+            <span className="hidden sm:inline">الدرس التفاعلي</span>
+          </div>
 
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleReload}
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
-            title="إعادة التحميل"
-          >
-            <RefreshCw size={14} />
-          </button>
-
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
-            title="طباعة الصفحة"
-          >
-            <Printer size={14} />
-          </button>
-
-          {currentUrl && (
-            <a
-              href={currentUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition flex items-center"
-              title="فتح في نافذة مستقلة"
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleReload}
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+              title="إعادة التحميل"
             >
-              <ExternalLink size={14} />
-            </a>
-          )}
+              <RefreshCw size={14} />
+            </button>
 
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
-            title="ملء الشاشة"
-          >
-            {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-          </button>
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+              title="طباعة الصفحة"
+            >
+              <Printer size={14} />
+            </button>
+
+            {currentUrl && (
+              <a
+                href={currentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition flex items-center"
+                title="فتح في نافذة مستقلة"
+              >
+                <ExternalLink size={14} />
+              </a>
+            )}
+
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+              title="ملء الشاشة"
+            >
+              {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ── Main Iframe Container ── */}
       <div className="flex-1 w-full h-full relative bg-white">

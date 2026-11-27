@@ -12,6 +12,7 @@ import {
 import { resolveUrl } from '../../lib/r2';
 import { subscriptionService } from '../../services/subscriptionService';
 import { EmptyState } from './EmptyState';
+import { isMobileApp } from '../../lib/mobileBridge';
 
 export function SimulationViewer({ simulations = [] }: { simulations?: any[] }) {
   const sims = useMemo(() => {
@@ -189,22 +190,26 @@ export function SimulationViewer({ simulations = [] }: { simulations?: any[] }) 
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           </button>
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="p-1.5 hover:bg-slate-800 rounded-xl transition-colors text-slate-400 hover:text-white border border-white/5"
-            title="فتح في نافذة مستقلة"
-          >
-            <ExternalLink size={14} />
-          </a>
-          <button
-            onClick={toggleFullscreen}
-            className="p-1.5 bg-slate-950 hover:bg-slate-800 rounded-xl border border-white/10 text-cyan-400 hover:text-cyan-300 transition-colors"
-            title={isFullscreen ? 'إنهاء وضع ملء الشاشة' : 'ملء الشاشة'}
-          >
-            {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-          </button>
+          {!isMobileApp() && (
+            <>
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-1.5 hover:bg-slate-800 rounded-xl transition-colors text-slate-400 hover:text-white border border-white/5"
+                title="فتح في نافذة مستقلة"
+              >
+                <ExternalLink size={14} />
+              </a>
+              <button
+                onClick={toggleFullscreen}
+                className="p-1.5 bg-slate-950 hover:bg-slate-800 rounded-xl border border-white/10 text-cyan-400 hover:text-cyan-300 transition-colors"
+                title={isFullscreen ? 'إنهاء وضع ملء الشاشة' : 'ملء الشاشة'}
+              >
+                {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+              </button>
+            </>
+          )}
         </div>
       </div>
 
