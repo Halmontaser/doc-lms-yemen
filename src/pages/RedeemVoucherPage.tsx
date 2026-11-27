@@ -19,6 +19,8 @@ import {
 import confetti from 'canvas-confetti';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
+import { resolveApiUrl } from '../lib/apiOrigin';
+import { isMobileApp } from '../lib/mobileBridge';
 import { playNotificationChime } from '../hooks/useAppNotifications';
 
 interface VoucherPreviewData {
@@ -76,7 +78,7 @@ export const RedeemVoucherPage: React.FC = () => {
       setLoadingPreview(true);
       setError(null);
       try {
-        const res = await fetch(`/api/vouchers/preview?code=${encodeURIComponent(clean)}`);
+        const res = await fetch(resolveApiUrl(`/api/vouchers/preview?code=${encodeURIComponent(clean)}`));
         const data = await res.json();
         if (active) {
           if (res.ok && data.success) {
@@ -145,7 +147,7 @@ export const RedeemVoucherPage: React.FC = () => {
         ? '/api/points/redeem-voucher'
         : '/api/subscriptions/redeem-voucher';
 
-      const res = await fetch(endpoint, {
+      const res = await fetch(resolveApiUrl(endpoint), {
         method: 'POST',
         headers,
         body: JSON.stringify({ code: cleanCode, tenantId: preview?.tenantId })
@@ -253,9 +255,13 @@ export const RedeemVoucherPage: React.FC = () => {
               <div className="w-12 h-12 bg-slate-800 border border-slate-700 rounded-2xl flex items-center justify-center mx-auto text-emerald-400 mb-3 shadow-inner">
                 <Ticket className="w-6 h-6" />
               </div>
-              <h1 className="text-xl font-black text-white">شحن وتفعيل كروت المقصف</h1>
+              <h1 className="text-xl font-black text-white">
+                {isMobileApp() ? 'تفعيل رمز الوصول المدرسي أو النقاط' : 'شحن وتفعيل كروت المقصف'}
+              </h1>
               <p className="text-xs text-slate-400">
-                أدخل الكود المطبوع على البطاقة أو امسح الباركود بكاميرا الهاتف
+                {isMobileApp()
+                  ? 'أدخل الرمز المخصص من مدرستك أو مكافأة النقاط الممنوحة لك'
+                  : 'أدخل الكود المطبوع على البطاقة أو امسح الباركود بكاميرا الهاتف'}
               </p>
             </div>
 

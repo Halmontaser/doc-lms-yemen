@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { CreditCard, Copy, Check, Send, ShieldCheck, HelpCircle, PhoneCall, Sparkles } from 'lucide-react';
 import { motion } from 'motion/react';
 import { WhatsAppIcon } from '../ui';
+import { useSupportContact } from '../../lib/supportContact';
 
 export const YemenPaymentGuideCard: React.FC = () => {
   const [copiedAccount, setCopiedAccount] = useState<string | null>(null);
+  const { getWhatsappUrl } = useSupportContact();
 
   const paymentAccounts = [
     {
@@ -40,10 +42,9 @@ export const YemenPaymentGuideCard: React.FC = () => {
   };
 
   const handleWhatsAppConfirm = () => {
-    const message = encodeURIComponent(
-      `مرحباً إدارة LMS Yemen 👋\nأرغب في تأكيد الحوالة الخاصة بالاشتراك في المنصة.\n\nنوع الباقة: [باقة الترم / الاشتراك السنوي]\nاسم الطالب: \nرقم الهاتف: \nطريقة التحويل: [الكريمي / فلوسك / ون كاش]\nرقم الحوالة أو إرفاق السند:`
-    );
-    window.open(`https://wa.me/967770000000?text=${message}`, '_blank');
+    const message =
+      `مرحباً إدارة LMS Yemen 👋\nأرغب في تأكيد الحوالة الخاصة بالاشتراك في المنصة.\n\nنوع الباقة: [باقة الترم / الاشتراك السنوي]\nاسم الطالب: \nرقم الهاتف: \nطريقة التحويل: [الكريمي / فلوسك / ون كاش]\nرقم الحوالة أو إرفاق السند:`;
+    window.open(getWhatsappUrl(message), '_blank');
   };
 
   return (

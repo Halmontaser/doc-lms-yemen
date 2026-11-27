@@ -8,6 +8,7 @@ interface NativeHeaderProps {
   pendingSyncCount: number;
   points: number;
   onOpenOfflineSheet: () => void;
+  onOpenPrivacySettings?: () => void;
   onSyncPress?: () => void;
   onOpenDiagnostics?: () => void;
 }
@@ -18,6 +19,7 @@ export const NativeHeader: React.FC<NativeHeaderProps> = ({
   pendingSyncCount,
   points,
   onOpenOfflineSheet,
+  onOpenPrivacySettings,
   onSyncPress,
   onOpenDiagnostics,
 }) => {
@@ -58,16 +60,34 @@ export const NativeHeader: React.FC<NativeHeaderProps> = ({
 
   return (
     <View style={styles.headerContainer}>
-      {/* Left: Storage Manager Button */}
-      <TouchableOpacity
-        style={styles.iconButton}
-        onPress={handleOfflinePress}
-        activeOpacity={0.7}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        accessibilityLabel="إدارة التخزين غير المتصل"
-      >
-        <Text style={styles.buttonIcon}>💾</Text>
-      </TouchableOpacity>
+      {/* Left: Storage Manager & Quick Privacy/Account Deletion Controls */}
+      <View style={styles.leftControls}>
+        <TouchableOpacity
+          style={styles.iconButton}
+          onPress={handleOfflinePress}
+          activeOpacity={0.7}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityLabel="إدارة التخزين غير المتصل"
+        >
+          <Text style={styles.buttonIcon}>💾</Text>
+        </TouchableOpacity>
+        {onOpenPrivacySettings && (
+          <TouchableOpacity
+            style={styles.iconButton}
+            onPress={() => {
+              try {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              } catch {}
+              onOpenPrivacySettings();
+            }}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityLabel="الخصوصية وحذف الحساب"
+          >
+            <Text style={styles.buttonIcon}>🛡️</Text>
+          </TouchableOpacity>
+        )}
+      </View>
 
       {/* Center: Live Connectivity & Sync Status Pill (3-Tap or Long Press for Diagnostics) */}
       <TouchableOpacity
@@ -139,6 +159,11 @@ const styles = StyleSheet.create({
     borderColor: '#334155',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  leftControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   buttonIcon: {
     fontSize: 18,

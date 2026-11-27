@@ -5,6 +5,20 @@ import type { Request, Response } from 'express';
 const configCache: Map<string, { data: any; expiry: number }> = new Map();
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
+export function invalidateSystemConfigCache(key?: string) {
+  if (key) {
+    configCache.delete(key);
+  } else {
+    configCache.clear();
+  }
+}
+
+const DEFAULT_SUPPORT_CONTACT = {
+  whatsapp: '967785662525',
+  whatsapp_local: '785662525',
+  support_email: 'support@lms-yemen.com',
+};
+
 export function computeDeviceHash(req: Request, clientFingerprint?: string): string {
   const ip = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1';
   const userAgent = req.headers['user-agent'] || 'unknown-client';
@@ -42,11 +56,17 @@ export function registerYemenPrivacyAndConfigRoutes(app: any, getSupabaseAdmin: 
         .maybeSingle();
 
       if (error) {
+        if (key === 'support_contact') {
+          return res.json({ success: true, cached: false, data: DEFAULT_SUPPORT_CONTACT });
+        }
         console.warn(`[system_app_config] Error fetching key "${key}":`, error.message);
         return res.status(500).json({ error: 'Failed to fetch configuration', details: error.message });
       }
 
       if (!data) {
+        if (key === 'support_contact') {
+          return res.json({ success: true, cached: false, data: DEFAULT_SUPPORT_CONTACT });
+        }
         return res.status(404).json({ error: `Configuration key "${key}" not found` });
       }
 
@@ -281,12 +301,30 @@ export function registerYemenPrivacyAndConfigRoutes(app: any, getSupabaseAdmin: 
         });
       }
 
-      // Irreversible PII Anonymization in database
+      // Irreversible PII Anonymization & Cascade Cleanup across user tables
       const nowIso = new Date().toISOString();
+      const safeDeleteByUser = async (table: string, col: string = 'user_id') => {
+        try {
+          await admin().from(table).delete().eq(col, userId);
+        } catch {}
+      };
+
+      await Promise.all([
+        safeDeleteByUser('social_comments', 'user_id'),
+        safeDeleteByUser('social_posts', 'user_id'),
+        safeDeleteByUser('social_friendships', 'user_id'),
+        safeDeleteByUser('social_friendships', 'friend_id'),
+        safeDeleteByUser('notes', 'user_id'),
+        safeDeleteByUser('notifications', 'user_id'),
+        safeDeleteByUser('blocked_users', 'blocker_id'),
+        safeDeleteByUser('blocked_users', 'blocked_id'),
+      ]);
+
       await admin()
         .from('profiles')
         .update({
           full_name: 'مستخدم محذوف (Deleted User)',
+          username: null,
           phone: null,
           whatsapp: null,
           whatsapp_phone: null,

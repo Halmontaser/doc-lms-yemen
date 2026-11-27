@@ -28,8 +28,10 @@ import {
 import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { WhatsAppIcon } from '../components/ui';
+import { useSupportContact } from '../lib/supportContact';
 
 export const DownloadAppPage: React.FC = () => {
+  const { getWhatsappUrl } = useSupportContact();
   const [activePlatform, setActivePlatform] = useState<'both' | 'ios' | 'android'>('both');
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -551,7 +553,7 @@ export const DownloadAppPage: React.FC = () => {
 
             {/* WhatsApp Support & Community */}
             <a
-              href="https://wa.me/967777000000?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D8%A7%D9%84%D9%85%D8%AF%D8%B1%D8%B3%D8%A9%20%D8%A7%D9%84%D8%B0%D9%83%D9%8A%D8%A9"
+              href={getWhatsappUrl('مرحباً، أرغب في الاستفسار عن تطبيق المدرسة الذكية')}
               target="_blank"
               rel="noreferrer"
               className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80 hover:border-emerald-500/40 transition-all flex items-center justify-between group hover:bg-slate-900/60"

@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
+import { useUgcSafety, containsObjectionableContent } from '../hooks/useUgcSafety';
+import { UgcModerationControls } from './Privacy/UgcModerationControls';
 
 interface Note {
   id: string;
@@ -40,7 +42,9 @@ const PRIVATE_NOTE_STARTERS = [
 
 export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType, onClose, inSidebar = false }) => {
   const { user, activeTenant } = useAuth();
+  const { isUserBlocked } = useUgcSafety(user?.id);
   const [notes, setNotes] = useState<Note[]>([]);
+  const [moderationWarning, setModerationWarning] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [newNote, setNewNote] = useState('');
   const [isPrivate, setIsPrivate] = useState(false);
@@ -235,6 +239,11 @@ export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType, 
     if (!user || !newNote.trim()) return;
 
     const trimmed = newNote.trim();
+    if (containsObjectionableContent(trimmed)) {
+      setModerationWarning('عذراً، يحتوي النص على عبارات غير مناسبة ومخالفة لقواعد النشر التربوي.');
+      return;
+    }
+    setModerationWarning(null);
     const tempId = 'offline-' + Date.now();
     const isCurrentlyOffline = typeof navigator !== 'undefined' && !navigator.onLine;
 
@@ -386,9 +395,10 @@ export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType, 
 
   const filteredNotes = useMemo(() => {
     return notes
+      .filter(n => !isUserBlocked(n.user_id))
       .filter(n => activeTab === 'private' ? n.is_private : !n.is_private)
       .filter(n => searchQuery ? n.content.toLowerCase().includes(searchQuery.toLowerCase().trim()) : true);
-  }, [notes, activeTab, searchQuery]);
+  }, [notes, activeTab, searchQuery, isUserBlocked]);
 
   const starters = activeTab === 'public' ? DISCUSSION_STARTERS : PRIVATE_NOTE_STARTERS;
 
@@ -612,7 +622,7 @@ export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType, 
                             {copiedId === note.id ? <Check className="w-2.5 h-2.5 text-emerald-400" /> : <Copy className="w-2.5 h-2.5" />}
                           </button>
 
-                          {isMine && (
+                          {isMine ? (
                             <button
                               onClick={() => deleteNote(note.id)}
                               className="p-1 bg-slate-900/95 text-slate-400 hover:text-rose-400 active:scale-90 rounded-full border border-white/10 shadow-md"
@@ -620,7 +630,14 @@ export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType, 
                             >
                               <Trash2 className="w-2.5 h-2.5" />
                             </button>
-                          )}
+                          ) : activeTab === 'public' ? (
+                            <UgcModerationControls
+                              compact
+                              targetType="note"
+                              targetId={note.id}
+                              authorId={note.user_id}
+                            />
+                          ) : null}
                         </div>
                       </div>
 
@@ -688,6 +705,13 @@ export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType, 
             </button>
           ))}
         </div>
+
+        {/* Moderation Warning */}
+        {moderationWarning && (
+          <div className="mb-2 p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[11px] font-bold">
+            {moderationWarning}
+          </div>
+        )}
 
         {/* Input Form */}
         <form onSubmit={handleAddNote} className="flex items-end gap-1.5 sm:gap-2">

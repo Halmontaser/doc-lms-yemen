@@ -3,6 +3,7 @@ import { supabase, Post, Comment } from '../../../lib/supabase';
 import { useAuth } from '../../../context/AuthContext';
 import { DEFAULT_DEMO_POSTS, DEFAULT_DEMO_COMMENTS } from '../constants';
 import { NewPostState } from '../types';
+import { containsObjectionableContent } from '../../../hooks/useUgcSafety';
 import confetti from 'canvas-confetti';
 
 export function useSocialPosts(activeTab: string, showToast: (text: string, type?: 'success' | 'error' | 'info') => void) {
@@ -128,6 +129,10 @@ export function useSocialPosts(activeTab: string, showToast: (text: string, type
 
   const handleCreatePost = async (newPost: NewPostState, onSuccess?: () => void) => {
     if (!newPost.content.trim()) return;
+    if (containsObjectionableContent(newPost.content)) {
+      showToast('يحتوي النص على عبارات غير لائقة ومخالفة لميثاق السلوك.', 'error');
+      return;
+    }
 
     const metadata: Record<string, any> = {};
     if (newPost.type === 'resource') {
@@ -327,6 +332,10 @@ export function useSocialPosts(activeTab: string, showToast: (text: string, type
   const submitComment = async (postId: string) => {
     const text = newComment[postId];
     if (!text?.trim()) return;
+    if (containsObjectionableContent(text)) {
+      showToast('يحتوي التعليق على عبارات مخالفة لميثاق السلوك.', 'error');
+      return;
+    }
 
     setSubmittingComment(prev => ({ ...prev, [postId]: true }));
     const newCommentObj: Comment = {

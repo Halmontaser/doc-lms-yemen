@@ -12,8 +12,11 @@ import {
   FileText
 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { Link } from 'react-router-dom';
 import { consentManager, ConsentState, CURRENT_POLICY_VERSION } from '../../lib/consentManager';
 import { useAuth } from '../../context/AuthContext';
+import { supabase } from '../../lib/supabase';
+import { resolveApiUrl } from '../../lib/apiOrigin';
 import { DeleteAccountModal } from './DeleteAccountModal';
 
 export const PrivacySettingsTab: React.FC = () => {
@@ -36,7 +39,7 @@ export const PrivacySettingsTab: React.FC = () => {
     setFeedback(null);
 
     try {
-      const session = (await (window as any).supabase?.auth?.getSession?.())?.data?.session;
+      const session = (await supabase.auth.getSession())?.data?.session;
       const token = session?.access_token;
 
       await consentManager.setConsent(type, nextVal, {
@@ -65,10 +68,10 @@ export const PrivacySettingsTab: React.FC = () => {
     setFeedback(null);
 
     try {
-      const session = (await (window as any).supabase?.auth?.getSession?.())?.data?.session;
+      const session = (await supabase.auth.getSession())?.data?.session;
       const token = session?.access_token;
 
-      const res = await fetch('/api/v1/user/export', {
+      const res = await fetch(resolveApiUrl('/api/v1/user/export'), {
         headers: {
           ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         }
@@ -110,15 +113,35 @@ export const PrivacySettingsTab: React.FC = () => {
           <ShieldCheck className="w-6 h-6" />
         </div>
         <div>
-          <div className="flex items-center gap-2">
-            <h3 className="text-base font-bold text-white">الخصوصية والتحكم في البيانات التربوية</h3>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h3 className="text-base font-bold text-white">الخصوصية والتحكم في البيانات</h3>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
-              وزارة التربية والتعليم 🇾🇪
+              منصة تعليمية مستقلة غير حكومية 🇾🇪
             </span>
           </div>
           <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-            تمتثل المنصة للوائح ومعايير حماية بيانات الطلاب لوزارة التربية والتعليم بالجمهورية اليمنية. نضمن حظر الإعلانات التجارية تماماً، وإتاحة التحكم الكامل في أذونات المعالجة وحق تحميل السجل الدراسي أو حذف الحساب.
+            تمتثل المنصة للوائح حماية بيانات الطلاب ومعايير Google Play وApple App Store، مع حظر الإعلانات التجارية والتتبع السلوكي تماماً وإتاحة تحميل البيانات أو حذف الحساب نهائياً في أي وقت.
           </p>
+          <div className="flex flex-wrap items-center gap-2 mt-2.5">
+            <Link
+              to="/privacy-policy"
+              className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-emerald-300 border border-white/10 transition-colors"
+            >
+              سياسة الخصوصية (Privacy Policy)
+            </Link>
+            <Link
+              to="/terms"
+              className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-cyan-300 border border-white/10 transition-colors"
+            >
+              شروط الاستخدام وميثاق السلوك (EULA)
+            </Link>
+            <Link
+              to="/account-deletion"
+              className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-rose-300 border border-white/10 transition-colors"
+            >
+              بوابة حذف الحساب العامة
+            </Link>
+          </div>
         </div>
       </div>
 

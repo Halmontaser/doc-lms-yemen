@@ -4,6 +4,8 @@ import { AlertTriangle, Trash2, Lock, X, Loader2, CheckCircle2 } from 'lucide-re
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../context/AuthContext';
 import { consentManager } from '../../lib/consentManager';
+import { supabase } from '../../lib/supabase';
+import { resolveApiUrl } from '../../lib/apiOrigin';
 
 interface DeleteAccountModalProps {
   isOpen: boolean;
@@ -36,10 +38,10 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({ isOpen, 
     setLoading(true);
 
     try {
-      const session = (await (window as any).supabase?.auth?.getSession?.())?.data?.session;
+      const session = (await supabase.auth.getSession())?.data?.session;
       const token = session?.access_token;
 
-      const res = await fetch('/api/v1/user/account', {
+      const res = await fetch(resolveApiUrl('/api/v1/user/account'), {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',

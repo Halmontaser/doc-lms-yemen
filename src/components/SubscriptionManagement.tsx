@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
+import { isMobileApp } from '../lib/mobileBridge';
 import confetti from 'canvas-confetti';
 
 export const SubscriptionManagement: React.FC = () => {
@@ -150,25 +151,27 @@ export const SubscriptionManagement: React.FC = () => {
           <h1 className="text-2xl sm:text-3xl font-black text-white">إدارة الاشتراكات ومحفظة النقاط</h1>
         </div>
 
-        {/* Currency Toggle */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-900 border border-white/10 rounded-2xl">
-          <button
-            onClick={() => setCurrency('YER')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all ${
-              currency === 'YER' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            ريال يمني (YER)
-          </button>
-          <button
-            onClick={() => setCurrency('USD')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all ${
-              currency === 'USD' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            دولار (USD)
-          </button>
-        </div>
+        {/* Currency Toggle (Web only — mobile store apps operate Free/Points/School access per Apple 3.1.1) */}
+        {!isMobileApp() && (
+          <div className="flex items-center gap-1.5 p-1 bg-slate-900 border border-white/10 rounded-2xl">
+            <button
+              onClick={() => setCurrency('YER')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all ${
+                currency === 'YER' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              ريال يمني (YER)
+            </button>
+            <button
+              onClick={() => setCurrency('USD')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all ${
+                currency === 'USD' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              دولار (USD)
+            </button>
+          </div>
+        )}
       </div>
 
       {/* 2. Promotional Grace Period Banner (First 4 Months) */}
@@ -252,7 +255,7 @@ export const SubscriptionManagement: React.FC = () => {
               <span>الدروس المفتوحة بالنقاط:</span>
               <span className="font-bold text-emerald-400">{entitlements?.unlockedLessons?.length || 0} درساً</span>
             </div>
-            {!isSubscribed && (
+            {!isSubscribed && !isMobileApp() && (
               <button
                 onClick={() => document.getElementById('plans-comparison-grid')?.scrollIntoView({ behavior: 'smooth' })}
                 className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black transition-all shadow-md shadow-emerald-600/20"
@@ -281,7 +284,7 @@ export const SubscriptionManagement: React.FC = () => {
               <span className="text-xs text-slate-400 font-bold">نقطة إنجاز 💎</span>
             </div>
             <p className="text-[11px] text-slate-400 mt-2">
-              تكتسب النقاط من حل التمارين وإتمام الدروس لدفع تكلفة الدروس اللاحقة، أو إهدائها وتداولها مع الزملاء.
+              تكتسب النقاط من حل التمارين وإتمام الدروس لفتح الأنشطة الإضافية مجاناً، أو مشاركتها مع الزملاء.
             </p>
           </div>
 
@@ -291,14 +294,14 @@ export const SubscriptionManagement: React.FC = () => {
               className="w-full py-2.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 text-xs font-bold transition-all flex items-center justify-center gap-1.5"
             >
               <Gift className="w-4 h-4" />
-              <span>إهداء نقاط أو توليد كرت شحن</span>
+              <span>{isMobileApp() ? 'إهداء نقاط لزميل' : 'إهداء نقاط أو توليد كرت شحن'}</span>
             </button>
             <button
               onClick={() => setIsRedeemPointsModalOpen(true)}
               className="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 text-xs font-bold transition-all flex items-center justify-center gap-1.5"
             >
               <Gem className="w-4 h-4 text-cyan-400" />
-              <span>شحن كرت أو كود نقاط</span>
+              <span>{isMobileApp() ? 'تفعيل رمز نقاط مجاني' : 'شحن كرت أو كود نقاط'}</span>
             </button>
           </div>
         </div>
@@ -307,15 +310,19 @@ export const SubscriptionManagement: React.FC = () => {
       {/* 4. Referral Rewards Card (+100 / +50 Win-Win) */}
       <ReferralRewardsCard referralCode={entitlements?.referralCode} />
 
-      {/* 5. Prepaid Subscription Voucher Card */}
+      {/* 5. School / Institutional Code Activation */}
       <div className="bg-slate-900 rounded-3xl border border-white/10 p-6 shadow-xl text-right space-y-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
             <CreditCard className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base sm:text-lg font-black text-white">هل اشتريت كرت شحن اشتراك من مكتبتك أو مدرستك؟</h3>
-            <p className="text-xs text-slate-400">أدخل كود كرت الاشتراك لتفعيل باقة الترم أو السنوية فورياً</p>
+            <h3 className="text-base sm:text-lg font-black text-white">
+              {isMobileApp() ? 'هل لديك رمز وصول من مدرستك؟' : 'هل اشتريت كرت شحن اشتراك من مكتبتك أو مدرستك؟'}
+            </h3>
+            <p className="text-xs text-slate-400">
+              {isMobileApp() ? 'أدخل رمز التفويض المدرسي لربط حسابك بمزايا مدرستك المعتمدة' : 'أدخل كود كرت الاشتراك لتفعيل باقة الترم أو السنوية فورياً'}
+            </p>
           </div>
         </div>
 
@@ -351,116 +358,120 @@ export const SubscriptionManagement: React.FC = () => {
         </form>
       </div>
 
-      {/* 6. Subscription Plans Comparison Grid */}
-      <div id="plans-comparison-grid" className="space-y-6 pt-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-black text-white">اختر الباقة المناسبة لمسيرتك التعليمية</h2>
-            <p className="text-xs text-slate-400 mt-1">توفير شامل، أستاذك الخصوصي ومعملك المتكامل في بيتك</p>
-          </div>
-
-          {/* Billing Cycle Switcher */}
-          <div className="flex items-center gap-1.5 p-1 bg-slate-900 border border-white/10 rounded-2xl">
-            <button
-              onClick={() => setBillingCycle('term')}
-              className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${
-                billingCycle === 'term' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              فصلي (ترم كامل)
-            </button>
-            <button
-              onClick={() => setBillingCycle('annual')}
-              className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${
-                billingCycle === 'annual' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              سنوي (عام دراسي كامل - وفر 35%)
-            </button>
-          </div>
-        </div>
-
-        {/* Plans Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {displayPlans.map((plan) => {
-            const isCurrent = entitlements?.planId === plan.id;
-            const priceDisplay = currency === 'YER'
-              ? `${plan.price_yer.toLocaleString()} ريال`
-              : `$${plan.price_usd}`;
-
-            return (
-              <div
-                key={plan.id}
-                className={cn(
-                  "bg-slate-900/90 rounded-3xl border-2 p-6 flex flex-col justify-between transition-all relative overflow-hidden",
-                  plan.id === 'annual_pro'
-                    ? "border-amber-500/80 bg-slate-900"
-                    : plan.id === 'term_pass'
-                    ? "border-indigo-500/80 shadow-xl shadow-indigo-500/10"
-                    : "border-white/10 hover:border-white/20"
-                )}
-              >
-                {plan.badge_text && (
-                  <div className="absolute top-4 left-4 px-3 py-1 rounded-full text-[10px] font-black bg-white/10 text-white border border-white/10">
-                    {plan.badge_text}
-                  </div>
-                )}
-
-                <div>
-                  <h4 className="text-lg font-black text-white mt-1 mb-2">{plan.name_ar}</h4>
-                  <div className="flex items-baseline gap-1.5 mb-5">
-                    <span className="text-2xl sm:text-3xl font-black text-white">{priceDisplay}</span>
-                    <span className="text-xs text-slate-400 font-bold">
-                      {plan.billing_cycle === 'term' ? '/ فصل دراسي' : plan.billing_cycle === 'annual' ? '/ عام كامل' : 'دائماً'}
-                    </span>
-                  </div>
-
-                  {/* Features List */}
-                  <ul className="space-y-3 mb-8 border-t border-white/5 pt-4 text-right">
-                    {(plan.features || []).map((feat, fIdx) => (
-                      <li key={fIdx} className="flex items-start gap-2.5 text-xs text-slate-300 leading-relaxed">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="pt-4 border-t border-white/5">
-                  {isCurrent ? (
-                    <div className="w-full py-3 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-black text-center flex items-center justify-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>باقتك الحالية المفعلة</span>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => {
-                        document.getElementById('yemen-payment-guide')?.scrollIntoView({ behavior: 'smooth' });
-                      }}
-                      className={cn(
-                        "w-full py-3.5 rounded-2xl font-black text-xs transition-all flex items-center justify-center gap-2",
-                        plan.id === 'annual_pro'
-                          ? "bg-amber-500 hover:bg-amber-400 text-white"
-                          : plan.id === 'term_pass'
-                          ? "bg-indigo-600 hover:bg-indigo-500 text-white"
-                          : "bg-white/10 hover:bg-white/15 text-white"
-                      )}
-                    >
-                      <span>الاشتراك عبر التحويل البنكي 🇾🇪</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
+      {/* 6. Subscription Plans Comparison Grid & 7. Bank Transfer Guide (Web only per Apple 3.1.1 & Play Billing) */}
+      {!isMobileApp() && (
+        <>
+          <div id="plans-comparison-grid" className="space-y-6 pt-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-black text-white">اختر الباقة المناسبة لمسيرتك التعليمية</h2>
+                <p className="text-xs text-slate-400 mt-1">توفير شامل، أستاذك الخصوصي ومعملك المتكامل في بيتك</p>
               </div>
-            );
-          })}
-        </div>
-      </div>
 
-      {/* 7. Yemen Payment Guide Card */}
-      <div id="yemen-payment-guide">
-        <YemenPaymentGuideCard />
-      </div>
+              {/* Billing Cycle Switcher */}
+              <div className="flex items-center gap-1.5 p-1 bg-slate-900 border border-white/10 rounded-2xl">
+                <button
+                  onClick={() => setBillingCycle('term')}
+                  className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${
+                    billingCycle === 'term' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  فصلي (ترم كامل)
+                </button>
+                <button
+                  onClick={() => setBillingCycle('annual')}
+                  className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${
+                    billingCycle === 'annual' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  سنوي (عام دراسي كامل - وفر 35%)
+                </button>
+              </div>
+            </div>
+
+            {/* Plans Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+              {displayPlans.map((plan) => {
+                const isCurrent = entitlements?.planId === plan.id;
+                const priceDisplay = currency === 'YER'
+                  ? `${plan.price_yer.toLocaleString()} ريال`
+                  : `$${plan.price_usd}`;
+
+                return (
+                  <div
+                    key={plan.id}
+                    className={cn(
+                      "bg-slate-900/90 rounded-3xl border-2 p-6 flex flex-col justify-between transition-all relative overflow-hidden",
+                      plan.id === 'annual_pro'
+                        ? "border-amber-500/80 bg-slate-900"
+                        : plan.id === 'term_pass'
+                        ? "border-indigo-500/80 shadow-xl shadow-indigo-500/10"
+                        : "border-white/10 hover:border-white/20"
+                    )}
+                  >
+                    {plan.badge_text && (
+                      <div className="absolute top-4 left-4 px-3 py-1 rounded-full text-[10px] font-black bg-white/10 text-white border border-white/10">
+                        {plan.badge_text}
+                      </div>
+                    )}
+
+                    <div>
+                      <h4 className="text-lg font-black text-white mt-1 mb-2">{plan.name_ar}</h4>
+                      <div className="flex items-baseline gap-1.5 mb-5">
+                        <span className="text-2xl sm:text-3xl font-black text-white">{priceDisplay}</span>
+                        <span className="text-xs text-slate-400 font-bold">
+                          {plan.billing_cycle === 'term' ? '/ فصل دراسي' : plan.billing_cycle === 'annual' ? '/ عام كامل' : 'دائماً'}
+                        </span>
+                      </div>
+
+                      {/* Features List */}
+                      <ul className="space-y-3 mb-8 border-t border-white/5 pt-4 text-right">
+                        {(plan.features || []).map((feat, fIdx) => (
+                          <li key={fIdx} className="flex items-start gap-2.5 text-xs text-slate-300 leading-relaxed">
+                            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="pt-4 border-t border-white/5">
+                      {isCurrent ? (
+                        <div className="w-full py-3 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-black text-center flex items-center justify-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>باقتك الحالية المفعلة</span>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => {
+                            document.getElementById('yemen-payment-guide')?.scrollIntoView({ behavior: 'smooth' });
+                          }}
+                          className={cn(
+                            "w-full py-3.5 rounded-2xl font-black text-xs transition-all flex items-center justify-center gap-2",
+                            plan.id === 'annual_pro'
+                              ? "bg-amber-500 hover:bg-amber-400 text-white"
+                              : plan.id === 'term_pass'
+                              ? "bg-indigo-600 hover:bg-indigo-500 text-white"
+                              : "bg-white/10 hover:bg-white/15 text-white"
+                          )}
+                        >
+                          <span>الاشتراك عبر التحويل البنكي 🇾🇪</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 7. Yemen Payment Guide Card */}
+          <div id="yemen-payment-guide">
+            <YemenPaymentGuideCard />
+          </div>
+        </>
+      )}
 
       {/* Modals */}
       <PointsGiftModal

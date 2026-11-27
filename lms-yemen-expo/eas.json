@@ -38,6 +38,9 @@
         "serviceAccountKeyPath": "./secrets/google-play-api-key.json",
         "track": "alpha"
       }
+    },
+    "iosProduction": {
+      "ios": {}
     }
   }
 }

@@ -3,122 +3,147 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>الملكية الفكرية وحقوق المناهج المدرسية | LMS Yemen</title>
-  <meta name="description" content="إشعار حقوق الملكية الفكرية لكتب ومناهج وزارة التربية والتعليم بالجمهورية اليمنية ورخص المعامل والمصنفات.">
+  <title>Non-Government Attribution, Intellectual Property &amp; YouTube ToS | LMS Yemen</title>
+  <meta name="description" content="Independent non-governmental disclaimer, public curriculum framing, PhET CC-BY, and YouTube Terms attribution.">
   <style>
-    :root {
-      --bg: #020617;
-      --card-bg: #0f172a;
-      --card-border: #1e293b;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --accent: #a855f7;
-      --accent-glow: rgba(168, 85, 247, 0.15);
-      --success: #10b981;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Arabic", "Helvetica Neue", sans-serif;
-      background-color: var(--bg);
-      color: var(--text-main);
-      line-height: 1.8;
-      padding: 24px 16px;
-    }
-    .container { max-width: 900px; margin: 0 auto; }
-    header {
-      text-align: center;
-      margin-bottom: 40px;
-      padding: 32px 20px;
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 20px;
-    }
-    .badge {
-      display: inline-block;
-      padding: 6px 14px;
-      background: var(--accent-glow);
-      color: var(--accent);
-      border: 1px solid rgba(168, 85, 247, 0.3);
-      border-radius: 9999px;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 16px;
-    }
-    h1 { font-size: 26px; font-weight: 800; margin-bottom: 12px; color: #fff; }
-    .meta { font-size: 14px; color: var(--text-muted); }
-    .nav-links {
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 20px;
-    }
-    .nav-links a {
-      color: var(--accent); text-decoration: none; font-size: 13px; padding: 6px 14px;
-      background: rgba(255,255,255,0.03); border: 1px solid var(--card-border); border-radius: 8px;
-    }
-    .nav-links a:hover { background: var(--accent-glow); border-color: var(--accent); }
-    .section-card {
-      background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 28px; margin-bottom: 24px;
-    }
-    h2 { font-size: 20px; font-weight: 700; color: var(--accent); margin-bottom: 14px; }
-    p { color: #cbd5e1; font-size: 15px; margin-bottom: 14px; }
-    ul { list-style-type: none; padding: 0; margin: 16px 0; }
-    li { position: relative; padding-right: 24px; margin-bottom: 10px; font-size: 14px; color: #cbd5e1; }
-    li::before { content: "•"; position: absolute; right: 6px; color: var(--accent); font-weight: bold; font-size: 20px; line-height: 1; }
-    footer { text-align: center; padding: 30px; color: var(--text-muted); font-size: 13px; }
-    [dir="ltr"] { direction: ltr; text-align: left; }
-    [dir="ltr"] li { padding-right: 0; padding-left: 24px; }
-    [dir="ltr"] li::before { right: auto; left: 6px; }
-  </style>
+  :root {
+    --bg: #020617;
+    --card-bg: #0f172a;
+    --card-border: #1e293b;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #10b981;
+    --accent-alt: #38bdf8;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
+    background-color: var(--bg);
+    color: var(--text-main);
+    line-height: 1.8;
+    padding: 24px 16px;
+  }
+  .container { max-width: 920px; margin: 0 auto; }
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+    padding: 28px 20px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 6px 14px;
+    background: rgba(16, 185, 129, 0.14);
+    color: var(--accent);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+  h1 { font-size: 25px; font-weight: 800; margin-bottom: 10px; color: #fff; }
+  .meta { font-size: 13px; color: var(--text-muted); }
+  .nav-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; }
+  .nav-links a {
+    color: var(--accent-alt); text-decoration: none; font-size: 13px; padding: 6px 14px;
+    background: rgba(255,255,255,0.03); border: 1px solid var(--card-border); border-radius: 8px;
+  }
+  .disclaimer {
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    font-size: 14px;
+    color: #e2e8f0;
+  }
+  .section-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  h2 { font-size: 19px; font-weight: 800; color: var(--accent); margin-bottom: 12px; }
+  h3 { font-size: 16px; font-weight: 700; color: #fff; margin: 14px 0 8px; }
+  p { color: #cbd5e1; font-size: 14px; margin-bottom: 10px; }
+  ul { list-style: disc inside; margin: 12px 0; }
+  li { margin-bottom: 8px; font-size: 14px; color: #cbd5e1; }
+  .sub-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
+  .sub-table th, .sub-table td { border: 1px solid var(--card-border); padding: 10px; text-align: start; }
+  .sub-table th { background: rgba(255,255,255,0.04); color: #fff; }
+  .cta-btn {
+    display: inline-block; margin-top: 10px; background: var(--danger); color: #fff;
+    text-decoration: none; padding: 10px 22px; border-radius: 10px; font-weight: 700; font-size: 14px;
+  }
+  .contact-box {
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 16px;
+    font-size: 14px;
+  }
+  footer { text-align: center; padding: 26px 12px; color: var(--text-muted); font-size: 13px; }
+</style>
 </head>
 <body>
   <div class="container">
     <header>
-      <div class="badge">وزارة التربية والتعليم والملكية الفكرية 🇾🇪</div>
-      <h1>حقوق الملكية الفكرية والمناهج المدرسية</h1>
-      <p class="meta">منصة المدرسة الرقمية الذكية (LMS Yemen) — آخر تحديث: 20 نوفمبر 2026م</p>
-      
+      <div class="badge">Non-Government Notice, IP &amp; YouTube ToS 🇾🇪</div>
+      <h1>الملكية الفكرية وإقرار عدم التبعية الحكومية</h1>
+      <p class="meta">LMS Yemen — Version 2026.3 (Apple App Store &amp; Google Play Store Release) | Updated: 27 نوفمبر 2026م (November 27, 2026)</p>
       <div class="nav-links">
-        <a href="privacy-policy.html">الخصوصية (Privacy)</a>
-        <a href="terms.html">الشروط (Terms)</a>
-        <a href="property.html">الملكية الفكرية (IP)</a>
+        <a href="privacy-policy.html">الخصوصية (Privacy Policy)</a>
+        <a href="terms-of-service.html">شروط الاستخدام (Terms &amp; EULA)</a>
+        <a href="property.html">الملكية الفكرية (IP &amp; YouTube)</a>
         <a href="account-deletion.html">حذف الحساب (Account Deletion)</a>
       </div>
     </header>
 
+    <div class="disclaimer">
+      <p><strong>إقرار استقلالية المنصة:</strong> منصة المدرسة الرقمية الذكية (LMS Yemen) منصة تعليمية مستقلة غير حكومية، ولا تمثل جهة حكومية رسمية، وتعرض المناهج الدراسية العامة لوزارة التربية والتعليم بالجمهورية اليمنية لغرض التمكين التعليمي الرقمي.</p>
+      <p dir="ltr" style="margin-top:8px;margin-bottom:0;"><strong>Non-Government Platform Notice:</strong> Smart Digital School (LMS Yemen) is an independent, non-governmental educational platform and is not an official government entity or affiliated agency. It provides digital access to publicly available Yemeni school curricula solely for educational study.</p>
+    </div>
+
+    
+    
     <div class="section-card">
-      <h2>1. حقوق المناهج والكتب المدرسية الرسمية</h2>
-      <p>تؤكد إدارة المنصة على ما يلي:</p>
+      <h2>إقرار عدم التبعية الحكومية والملكية الفكرية</h2>
       <ul>
-        <li>كافة الكتب المدرسية والمناهج المقررة ونماذج الاختبارات الوزارية الصادرة هي ملكية فكرية حصرية لوزارة التربية والتعليم في الجمهورية اليمنية.</li>
-        <li>المنصة توفر محتوى المناهج لغرض التمكين التعليمي الرقمي للطلاب والمعلمين داخل اليمن دون أي حق في إعادة الإنتاج أو التصرف التجاري.</li>
+        <li>منصة المدرسة الرقمية الذكية (LMS Yemen) منصة تعليمية مستقلة غير حكومية، ولا تمثل جهة حكومية رسمية، وتعرض المناهج الدراسية العامة لوزارة التربية والتعليم بالجمهورية اليمنية لغرض التمكين التعليمي الرقمي.</li>
+      <li>ملكية المناهج العامة والكتب المدرسية: كافة الكتب المدرسية ونماذج الاختبارات الوزارية العامة بالجمهورية اليمنية تخضع لحقوقها التعليمية الوطنية الأصلية، وتوفرها المنصة بصورة مجانية وميسرة لمساعدة الطلاب اليمنيين في المذاكرة، دون الادعاء بتمثيل الوزارة أو إصدار شهادات حكومية.</li>
+      <li>شروحات الفيديو عبر مشغل YouTube الرسمي: قد تعرض بعض الدروس مقاطع فيديو تعليمية عامة عبر إطار التضمين الرسمي ليوتيوب (YouTube Embed Player). يُعد استخدام مشغل YouTube خاضعاً لشروط خدمة YouTube (https://www.youtube.com/t/terms) وسياسة خصوصية Google (https://policies.google.com/privacy). لا نقوم بتنزيل فيديوهات يوتيوب أو حجب إعلاناتها أو تشغيلها في الخلفية.</li>
+      <li>معامل العلوم (PhET Interactive Simulations): تُدمج محاكيات الفيزياء والكيمياء والأحياء من مشروع PhET بجامعة كولورادو بموجب رخصة المشاع الإبداعي CC-BY 4.0 مع حفظ الحقوق.</li>
+      <li>حماية الشفرة المصدرية وطلبات الإزالة (DMCA): كافة برمجيات المنصة ومحركات العمل دون اتصال مملوكة حصرياً لمطوري LMS Yemen. لأي ملاحظات حول حقوق النشر أو طلب إزالة محتوى خلال 24 ساعة، راسل: legal@lms-yemen.com</li>
       </ul>
     </div>
-
-    <div class="section-card">
-      <h2>2. حظر الكشط والتفريغ التجاري (Anti-Scraping Prohibition)</h2>
-      <p>يُحظر منعاً باتاً:</p>
-      <ul>
-        <li>استخدام أي أدوات كشط آلي (Automated Scraping) أو تنزيل مجمع غير مصرح به لمحتويات الدروس والكتب والأسئلة.</li>
-        <li>إعادة بيع المحتوى الرقمي أو استغلاله في أي مطبوعات تجارية أو دورات مدفوعة خارج المنظومة التعليمية الرسمية.</li>
-      </ul>
-    </div>
-
-    <div class="section-card">
-      <h2>3. المعامل والمحاكيات العلمية التفاعلية (PhET Simulations)</h2>
-      <p>تُعرض المعامل العلمية التفاعلية في مواد الفيزياء والكيمياء والأحياء بموجب رخص المشاع الإبداعي المفتوحة للتعليم (Creative Commons Attribution) مع حفظ وإسناد كافة الحقوق الفكرية لمطوريها الأصليين ومشاريع جامعة كولورادو PhET.</p>
-    </div>
-
     <div class="section-card" dir="ltr">
-      <h2>English Summary — Intellectual Property & Curriculum Copyright</h2>
-      <p>Statement on textbook copyrights and educational digital assets in LMS Yemen:</p>
+      <h2>Non-Government Disclaimer &amp; Intellectual Property</h2>
       <ul>
-        <li><strong>Curriculum IP:</strong> All textbooks, ministerial curriculum standards, and past exams are the exclusive property of the Ministry of Education of the Republic of Yemen.</li>
-        <li><strong>Personal Educational License:</strong> Content is made accessible solely for personal study and classroom learning by Yemeni students and teachers. Commercial reproduction or automated scraping is strictly prohibited.</li>
-        <li><strong>Interactive Simulations:</strong> Science interactive laboratories (PhET) are integrated under standard Creative Commons educational open licenses.</li>
+        <li>Smart Digital School (LMS Yemen) is an independent, non-governmental educational platform and is not an official government entity or affiliated agency. It provides digital access to publicly available Yemeni school curricula solely for educational study.</li>
+      <li>Public Educational Curriculum Source: All Yemeni textbook scans and public past exam papers are publicly distributed educational materials in Yemen provided digitally as an independent study aid without claiming government authority, endorsement, or official state certification.</li>
+      <li>YouTube Embedded Player Compliance: Certain optional video explanations load through the official YouTube Embedded Player. Your playback of YouTube embeds is governed by the YouTube Terms of Service (https://www.youtube.com/t/terms) and Google Privacy Policy (https://policies.google.com/privacy). We enforce background-pause lifecycles, zero video caching, and zero ad-blocking.</li>
+      <li>Open Educational Sims (PhET): Interactive STEM simulations from PhET Interactive Simulations, University of Colorado Boulder, are embedded under CC-BY 4.0 attribution.</li>
+      <li>App Intellectual Property &amp; Takedown Notice: LMS Yemen codebase, UI, and offline sync engine are proprietary software. Rights holders may contact legal@lms-yemen.com for prompt IP notices within 24 hours.</li>
       </ul>
-      <p>Contact IP Compliance: <a href="mailto:legal@lms-yemen.com" style="color:var(--accent);">legal@lms-yemen.com</a></p>
+    </div>
+
+    <div class="section-card">
+      <div class="contact-box">
+        <strong>قنوات التواصل الرسمية (Official Contacts — Response within 24 hours):</strong><br>
+        الدعم الفني (Support Email): <a href="mailto:support@lms-yemen.com" style="color:#10b981;">support@lms-yemen.com</a><br>
+        واتساب الدعم الفني (Support WhatsApp): <span dir="ltr" style="color:#10b981;font-weight:700;">+967 785662525</span><br>
+        حماية البيانات وحذف الحساب (DPO): <a href="mailto:privacy@lms-yemen.com" style="color:#10b981;">privacy@lms-yemen.com</a><br>
+        الشؤون القانونية وحقوق النشر (Legal / DMCA): <a href="mailto:legal@lms-yemen.com" style="color:#10b981;">legal@lms-yemen.com</a>
+      </div>
     </div>
 
     <footer>
-      <p>© 2026 منصة المدرسة الرقمية الذكية (LMS Yemen). جميع الحقوق محفوظة.</p>
+      <p>© 2026 LMS Yemen (Smart Digital School) — Independent Non-Governmental Educational Platform</p>
     </footer>
   </div>
 </body>

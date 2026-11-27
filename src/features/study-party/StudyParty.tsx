@@ -15,6 +15,8 @@ import { PartyView } from './components/PartyView';
 import { BattleQuizView } from './components/BattleQuizView';
 import { AnimatePresence } from 'motion/react';
 import { GuestLockModal } from '../../components/Subscription/GuestLockModal';
+import { resolveApiUrl } from '../../lib/apiOrigin';
+import { ParentalGateModal, isMinorGradeProfile, isParentalGatePassed } from '../../components/Privacy/ParentalGateModal';
 
 export const StudyParty: React.FC<StudyPartyProps> = ({
   initialSubject,
@@ -25,6 +27,9 @@ export const StudyParty: React.FC<StudyPartyProps> = ({
 }) => {
   const { profile, isGuest } = useAuth();
   const [guestLockModal, setGuestLockModal] = useState<{ isOpen: boolean; title?: string; description?: string } | null>(null);
+  const [isParentalGateOpen, setIsParentalGateOpen] = useState(
+    () => isMinorGradeProfile(profile?.grade) && !isParentalGatePassed()
+  );
   
   // High-level navigation: 'lobby' | 'party' | 'battle'
   const [mode, setMode] = useState<StudyPartyMode>(initialMode);
@@ -64,7 +69,7 @@ export const StudyParty: React.FC<StudyPartyProps> = ({
     setIsCreatingMeet(true);
     setVideoProvider(provider);
     try {
-      const res = await fetch('/api/meet/create-space', {
+      const res = await fetch(resolveApiUrl('/api/meet/create-space'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -320,6 +325,13 @@ export const StudyParty: React.FC<StudyPartyProps> = ({
           description={guestLockModal.description}
         />
       )}
+
+      <ParentalGateModal
+        isOpen={isParentalGateOpen}
+        onClose={() => setIsParentalGateOpen(false)}
+        onVerified={() => setIsParentalGateOpen(false)}
+        featureLabel="غرف المذاكرة الصوتية والتحديات المباشرة"
+      />
     </div>
   );
 };

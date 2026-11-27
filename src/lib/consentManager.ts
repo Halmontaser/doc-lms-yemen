@@ -7,6 +7,8 @@
  * 100% Arabic interface, instant real-time revocation, and audit logging.
  */
 
+import { resolveApiUrl } from './apiOrigin';
+
 export type ConsentType = 'essential' | 'analytics' | 'guidance';
 
 export interface ConsentCategoryConfig {
@@ -77,7 +79,7 @@ class ConsentManager {
     if (this.dynamicCategories) return this.dynamicCategories;
     try {
       if (typeof window !== 'undefined') {
-        const res = await fetch('/api/v1/config/consent_toggles');
+        const res = await fetch(resolveApiUrl('/api/v1/config/consent_toggles'));
         if (res.ok) {
           const json = await res.json();
           if (json.data?.categories) {
@@ -188,7 +190,7 @@ class ConsentManager {
         headers['Authorization'] = `Bearer ${options.token}`;
       }
 
-      const res = await fetch('/api/v1/consents', {
+      const res = await fetch(resolveApiUrl('/api/v1/consents'), {
         method: 'POST',
         headers,
         body: JSON.stringify({

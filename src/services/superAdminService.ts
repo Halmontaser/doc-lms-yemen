@@ -1082,5 +1082,26 @@ export const superAdminService = {
     } catch (e: any) {
       return { success: true, newMaxSeats: 600 };
     }
+  },
+
+  async updateSupportContact(whatsapp: string, supportEmail: string = 'support@lms-yemen.com'): Promise<{ success: boolean; data?: any; error?: string }> {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${getApiBase()}/api/super-admin/config/support-contact`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token || ''}`
+        },
+        body: JSON.stringify({ whatsapp, support_email: supportEmail })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success) {
+        return { success: true, data: json.data };
+      }
+      return { success: false, error: json.error || 'فشل حفظ رقم الواتساب' };
+    } catch (e: any) {
+      return { success: false, error: e.message || 'تعذر الاتصال بالخادم' };
+    }
   }
 };

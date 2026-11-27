@@ -3,168 +3,152 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>طلب حذف الحساب والبيانات الشخصية | LMS Yemen</title>
-  <meta name="description" content="البوابة العامة لطلب حذف الحساب والبيانات الشخصية لمتجر Google Play وفق معايير سلامة البيانات ومحو السجلات.">
+  <title>Account &amp; Data Deletion Portal | LMS Yemen</title>
+  <meta name="description" content="Mandatory public unauthenticated account &amp; personal data erasure portal for Apple App Store and Google Play.">
   <style>
-    :root {
-      --bg: #020617;
-      --card-bg: #0f172a;
-      --card-border: #1e293b;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --danger: #ef4444;
-      --danger-glow: rgba(239, 68, 68, 0.15);
-      --accent: #06b6d4;
-      --success: #10b981;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Arabic", "Helvetica Neue", sans-serif;
-      background-color: var(--bg);
-      color: var(--text-main);
-      line-height: 1.8;
-      padding: 24px 16px;
-    }
-    .container { max-width: 850px; margin: 0 auto; }
-    header {
-      text-align: center;
-      margin-bottom: 40px;
-      padding: 32px 20px;
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 20px;
-    }
-    .badge {
-      display: inline-block;
-      padding: 6px 14px;
-      background: var(--danger-glow);
-      color: var(--danger);
-      border: 1px solid rgba(239, 68, 68, 0.3);
-      border-radius: 9999px;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 16px;
-    }
-    h1 { font-size: 26px; font-weight: 800; margin-bottom: 12px; color: #fff; }
-    .meta { font-size: 14px; color: var(--text-muted); }
-    .nav-links {
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 20px;
-    }
-    .nav-links a {
-      color: var(--accent); text-decoration: none; font-size: 13px; padding: 6px 14px;
-      background: rgba(255,255,255,0.03); border: 1px solid var(--card-border); border-radius: 8px;
-    }
-    .nav-links a:hover { background: rgba(6, 182, 212, 0.15); border-color: var(--accent); }
-    .section-card {
-      background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 28px; margin-bottom: 24px;
-    }
-    h2 { font-size: 19px; font-weight: 700; color: #fff; margin-bottom: 14px; }
-    p { color: #cbd5e1; font-size: 15px; margin-bottom: 14px; }
-    ul { list-style-type: none; padding: 0; margin: 16px 0; }
-    li { position: relative; padding-right: 24px; margin-bottom: 10px; font-size: 14px; color: #cbd5e1; }
-    li::before { content: "•"; position: absolute; right: 6px; color: var(--danger); font-weight: bold; font-size: 20px; line-height: 1; }
-    .method-card {
-      background: rgba(255,255,255,0.02);
-      border: 1px solid var(--card-border);
-      border-radius: 12px;
-      padding: 20px;
-      margin-top: 16px;
-    }
-    .method-title {
-      font-size: 16px;
-      font-weight: bold;
-      color: var(--accent);
-      margin-bottom: 8px;
-    }
-    .email-box {
-      background: rgba(239, 68, 68, 0.08);
-      border: 1px solid rgba(239, 68, 68, 0.3);
-      border-radius: 12px;
-      padding: 20px;
-      margin-top: 20px;
-      text-align: center;
-    }
-    .email-btn {
-      display: inline-block;
-      margin-top: 12px;
-      background: var(--danger);
-      color: #fff;
-      text-decoration: none;
-      padding: 10px 24px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 14px;
-    }
-    footer { text-align: center; padding: 30px; color: var(--text-muted); font-size: 13px; }
-    [dir="ltr"] { direction: ltr; text-align: left; }
-    [dir="ltr"] li { padding-right: 0; padding-left: 24px; }
-    [dir="ltr"] li::before { right: auto; left: 6px; }
-  </style>
+  :root {
+    --bg: #020617;
+    --card-bg: #0f172a;
+    --card-border: #1e293b;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #10b981;
+    --accent-alt: #38bdf8;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
+    background-color: var(--bg);
+    color: var(--text-main);
+    line-height: 1.8;
+    padding: 24px 16px;
+  }
+  .container { max-width: 920px; margin: 0 auto; }
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+    padding: 28px 20px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 6px 14px;
+    background: rgba(16, 185, 129, 0.14);
+    color: var(--accent);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+  h1 { font-size: 25px; font-weight: 800; margin-bottom: 10px; color: #fff; }
+  .meta { font-size: 13px; color: var(--text-muted); }
+  .nav-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; }
+  .nav-links a {
+    color: var(--accent-alt); text-decoration: none; font-size: 13px; padding: 6px 14px;
+    background: rgba(255,255,255,0.03); border: 1px solid var(--card-border); border-radius: 8px;
+  }
+  .disclaimer {
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    font-size: 14px;
+    color: #e2e8f0;
+  }
+  .section-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  h2 { font-size: 19px; font-weight: 800; color: var(--accent); margin-bottom: 12px; }
+  h3 { font-size: 16px; font-weight: 700; color: #fff; margin: 14px 0 8px; }
+  p { color: #cbd5e1; font-size: 14px; margin-bottom: 10px; }
+  ul { list-style: disc inside; margin: 12px 0; }
+  li { margin-bottom: 8px; font-size: 14px; color: #cbd5e1; }
+  .sub-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
+  .sub-table th, .sub-table td { border: 1px solid var(--card-border); padding: 10px; text-align: start; }
+  .sub-table th { background: rgba(255,255,255,0.04); color: #fff; }
+  .cta-btn {
+    display: inline-block; margin-top: 10px; background: var(--danger); color: #fff;
+    text-decoration: none; padding: 10px 22px; border-radius: 10px; font-weight: 700; font-size: 14px;
+  }
+  .contact-box {
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 16px;
+    font-size: 14px;
+  }
+  footer { text-align: center; padding: 26px 12px; color: var(--text-muted); font-size: 13px; }
+</style>
 </head>
 <body>
   <div class="container">
     <header>
-      <div class="badge">حق المحو الرقمي لمتجر Google Play 🗑️</div>
-      <h1>طلب حذف الحساب والبيانات الشخصية</h1>
-      <p class="meta">منصة المدرسة الرقمية الذكية (LMS Yemen) — بوابة سلامة البيانات</p>
-      
+      <div class="badge">Account &amp; Data Erasure Portal (&lt;= 24 Hours) 🗑️</div>
+      <h1>طلب حذف الحساب والبيانات الشخصية | Account Deletion</h1>
+      <p class="meta">LMS Yemen — Version 2026.3 (Apple App Store &amp; Google Play Store Release) | Updated: 27 نوفمبر 2026م (November 27, 2026)</p>
       <div class="nav-links">
-        <a href="privacy-policy.html">الخصوصية (Privacy)</a>
-        <a href="terms.html">الشروط (Terms)</a>
-        <a href="property.html">الملكية الفكرية (IP)</a>
+        <a href="privacy-policy.html">الخصوصية (Privacy Policy)</a>
+        <a href="terms-of-service.html">شروط الاستخدام (Terms &amp; EULA)</a>
+        <a href="property.html">الملكية الفكرية (IP &amp; YouTube)</a>
         <a href="account-deletion.html">حذف الحساب (Account Deletion)</a>
       </div>
     </header>
 
-    <div class="section-card">
-      <h2>حق المستخدم في محو البيانات بشكل نهائي</h2>
-      <p>وفقاً لسياسات أمان البيانات لمتجر Google Play (Google Play Data Safety) ولوائح حماية الخصوصية، تمنح منصة LMS Yemen كافة المستخدمين (الطلاب، أولياء الأمور، والمعلمين) الحق الكامل في حذف حساباتهم وبياناتهم الشخصية نهائياً في أي وقت.</p>
-      
-      <div class="method-card">
-        <div class="method-title">ما يتم حذفه فورياً عند تقديم الطلب:</div>
-        <ul>
-          <li>الاسم الكامل ورقم الهاتف المسجل والبريد الإلكتروني.</li>
-          <li>صورة الملف الشخصي والمعلومات الشخصية.</li>
-          <li>سجلات جلسات تسجيل الدخول والرموز الأمنية.</li>
-          <li>البيانات المخزنة محلياً وسجلات التقييمات الفردية.</li>
-        </ul>
-      </div>
+    <div class="disclaimer">
+      <p><strong>إقرار استقلالية المنصة:</strong> منصة المدرسة الرقمية الذكية (LMS Yemen) منصة تعليمية مستقلة غير حكومية، ولا تمثل جهة حكومية رسمية، وتعرض المناهج الدراسية العامة لوزارة التربية والتعليم بالجمهورية اليمنية لغرض التمكين التعليمي الرقمي.</p>
+      <p dir="ltr" style="margin-top:8px;margin-bottom:0;"><strong>Non-Government Platform Notice:</strong> Smart Digital School (LMS Yemen) is an independent, non-governmental educational platform and is not an official government entity or affiliated agency. It provides digital access to publicly available Yemeni school curricula solely for educational study.</p>
     </div>
 
-    <div class="section-card">
-      <h2>طرق تقديم طلب الحذف المتاحة</h2>
-
-      <div class="method-card">
-        <div class="method-title">الطريقة الأولى: الحذف الذاتي الفوري من داخل التطبيق</div>
-        <p>1. افتح تطبيق <strong>LMS Yemen</strong> على هاتفك.</p>
-        <p>2. اذهب إلى <strong>الإعدادات (Settings)</strong> ➔ <strong>الخصوصية والأمان</strong>.</p>
-        <p>3. اضغط على زر <strong>حذف الحساب نهائياً</strong>، وأكد رغبتك بالضغط على تأكيد.</p>
-        <p><em>يتم إتلاف البيانات فورياً وتسجيل الخروج النهائي.</em></p>
-      </div>
-
-      <div class="method-card">
-        <div class="method-title">الطريقة الثانية: تقديم طلب حذف مباشر عبر البريد الإلكتروني (دون الحاجة لتسجيل دخول)</div>
-        <p>إذا فقدت إمكانية الدخول إلى هاتفك أو رغبت في الحذف من المتصفح دون فتح التطبيق، يمكنك إرسال طلبك مباشرة إلى مسؤول حماية البيانات مع توضيح رقم الهاتف أو البريد المسجل به الحساب:</p>
-        <div class="email-box">
-          <p>أرسل طلبك مع ذكر <strong>(طلب حذف حساب LMS Yemen)</strong> إلى:</p>
-          <a class="email-btn" href="mailto:privacy@lms-yemen.com?subject=%D8%B7%D9%84%D8%A8%20%D8%AD%D8%B0%D9%81%20%D8%AD%D8%B3%D8%A7%D8%A8%20LMS%20Yemen">privacy@lms-yemen.com</a>
-          <p style="margin-top:10px; font-size:12px; color:var(--text-muted);">يتم تأكيد الطلب ومعالجته وحذف البيانات نهائياً خلال 24 ساعة كحد أقصى.</p>
-        </div>
-      </div>
+    
+    <div class="section-card" style="border-color: rgba(239,68,68,0.45); text-align:center;">
+      <h2 style="color:#ef4444;">بوابة تقديم طلب حذف الحساب والبيانات | Public Deletion Portal</h2>
+      <p>يمكن حذف الحساب فوراً من التطبيق (الإعدادات &gt; الخصوصية والصلاحيات &gt; حذف الحساب)، أو بإرسال بريد إلى مسؤول حماية البيانات دون تسجيل دخول (تتم المعالجة خلال 24 ساعة):</p>
+      <p dir="ltr">Delete instantly inside the app (Settings &gt; Privacy &gt; Delete Account) or submit an unauthenticated request below (processed within 24 hours):</p>
+      <a class="cta-btn" href="mailto:privacy@lms-yemen.com?subject=Account%20Deletion%20Request%20-%20LMS%20Yemen">Request Account Deletion via privacy@lms-yemen.com</a>
+      <p style="margin-top:10px;font-size:12px;">Canonical URL: <code>https://lmsyemen.vercel.app/account-deletion</code></p>
     </div>
-
-    <div class="section-card" dir="ltr">
-      <h2>English Summary — Account & Data Deletion Protocol</h2>
-      <p>In full compliance with Google Play Store User Data and Account Deletion policies, LMS Yemen provides two clear paths for complete data erasure:</p>
+    
+    <div class="section-card">
+      <h2>سياسة الاستبقاء وحذف الحساب نهائياً</h2>
       <ul>
-        <li><strong>Path 1 (In-App Instant Deletion):</strong> Navigate to App Settings > Privacy & Security > Delete My Account, and confirm. All credentials, session tokens, and personal details are immediately purged.</li>
-        <li><strong>Path 2 (Public Web / Email Request):</strong> If you no longer have access to the app, submit an unauthenticated deletion request to our Data Protection Officer at: <a href="mailto:privacy@lms-yemen.com" style="color:var(--danger);">privacy@lms-yemen.com</a>.</li>
+        <li>المسار الأول — الحذف الفوري من داخل التطبيق (In-App Deletion): انتقل إلى الإعدادات &gt; الخصوصية والصلاحيات (أو زر 🛡️ في أعلى التطبيق) &gt; &quot;طلب حذف الحساب والبيانات نهائياً&quot;، ثم أكد الطلب ليتم الحذف فوراً وبلا رجعة.</li>
+      <li>المسار الثاني — البوابة العامة عبر الويب (بدون تسجيل دخول): يمكنك طلب حذف حسابك أو بيانات طفلك عبر الرابط العام: https://lmsyemen.vercel.app/account-deletion أو بمراسلة مسؤول حماية البيانات على privacy@lms-yemen.com</li>
+      <li>نطاق المحو الكامل (Complete Erasure Scope): فور تأكيد الحذف، نقوم بإلغاء جلسات الدخول وإزالة سجل المصادقة (Supabase Auth)، ومسح الاسم، اسم المستخدم، رقم الهاتف، رقم الواتساب، الصورة، العنوان، المنشورات، التعليقات، الملاحظات، والموافقات المسجلة.</li>
+      <li>زمن التنفيذ وفترة الاستبقاء: يكتمل الحذف الذاتي من التطبيق فورياً (Immediate). تعالج طلبات البريد الإلكتروني اليدوية دون أي تأخير خلال 24 ساعة كحد أقصى. قد يُحتفظ فقط بأرقام إحصائية مجمّعة مجهلة الهوية لا يمكن ربطها بأي فرد.</li>
       </ul>
-      <p>Data Permanence: Upon request, all user identifiers, phone numbers, and profile data are permanently expunged from Supabase Auth and database tables.</p>
+    </div>
+    <div class="section-card" dir="ltr">
+      <h2>Account &amp; Data Deletion Protocol</h2>
+      <ul>
+        <li>Path 1 — Instant In-App Deletion (Apple Guideline 5.1.1(v)): Open Settings &gt; Privacy &amp; Permissions (or tap the top shield 🛡️ icon) &gt; &quot;Delete Account Permanently&quot;. Confirm via password or confirmation phrase to purge your account immediately.</li>
+      <li>Path 2 — Public Unauthenticated Web Deletion Portal (Google Play Data Safety): Anyone may initiate deletion without signing in at https://lmsyemen.vercel.app/account-deletion or by emailing our Data Protection Officer at privacy@lms-yemen.com or support@lms-yemen.com</li>
+      <li>Comprehensive Erasure Scope: Confirming deletion immediately revokes active JWT sessions, deletes the authentication record from Supabase Auth, removes or irreversibly anonymizes full name, username, phone/WhatsApp number, avatar, address, social posts, comments, notes, and consent history.</li>
+      <li>Retention &amp; Turnaround: Automated in-app erasure executes immediately upon confirmation. Manual email verification requests are fulfilled within 24 hours maximum. Only non-identifiable aggregate usage statistics may remain.</li>
+      </ul>
+    </div>
+
+    <div class="section-card">
+      <div class="contact-box">
+        <strong>قنوات التواصل الرسمية (Official Contacts — Response within 24 hours):</strong><br>
+        الدعم الفني (Support Email): <a href="mailto:support@lms-yemen.com" style="color:#10b981;">support@lms-yemen.com</a><br>
+        واتساب الدعم الفني (Support WhatsApp): <span dir="ltr" style="color:#10b981;font-weight:700;">+967 785662525</span><br>
+        حماية البيانات وحذف الحساب (DPO): <a href="mailto:privacy@lms-yemen.com" style="color:#10b981;">privacy@lms-yemen.com</a><br>
+        الشؤون القانونية وحقوق النشر (Legal / DMCA): <a href="mailto:legal@lms-yemen.com" style="color:#10b981;">legal@lms-yemen.com</a>
+      </div>
     </div>
 
     <footer>
-      <p>© 2026 منصة المدرسة الرقمية الذكية (LMS Yemen). جميع الحقوق محفوظة.</p>
+      <p>© 2026 LMS Yemen (Smart Digital School) — Independent Non-Governmental Educational Platform</p>
     </footer>
   </div>
 </body>

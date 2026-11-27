@@ -39,9 +39,15 @@ import { NotificationBell } from './components/NotificationBell';
 import { useSocialPosts } from './hooks/useSocialPosts';
 import { useSocialFriends } from './hooks/useSocialFriends';
 import { GuestLockModal } from '../../components/Subscription/GuestLockModal';
+import { useUgcSafety } from '../../hooks/useUgcSafety';
+import { ParentalGateModal, isMinorGradeProfile, isParentalGatePassed } from '../../components/Privacy/ParentalGateModal';
 
 export const SocialHub: React.FC = () => {
   const { user, profile, activeTenant, isGuest } = useAuth();
+  const { isUserBlocked } = useUgcSafety(user?.id);
+  const [isParentalModalOpen, setIsParentalModalOpen] = useState(
+    () => isMinorGradeProfile(profile?.grade) && !isParentalGatePassed()
+  );
   const { gemsBalance, giftPoints, exportVoucher, refresh: refreshSubscription } = useSubscription();
   const [activeTab, setActiveTab] = useState<SocialTab>('feed');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -345,7 +351,7 @@ export const SocialHub: React.FC = () => {
         <>
           {activeTab === 'feed' && (
             <SocialFeedTab
-              posts={posts}
+              posts={posts.filter(p => !isUserBlocked(p.user_id))}
               expandedPostId={expandedPostId}
               onToggleComments={toggleComments}
               onToggleLike={handleGuestToggleLike}
@@ -364,7 +370,7 @@ export const SocialHub: React.FC = () => {
 
           {activeTab === 'resources' && (
             <SocialResourcesTab
-              posts={posts}
+              posts={posts.filter(p => !isUserBlocked(p.user_id))}
               selectedSubjectFilter={selectedSubjectFilter}
               onSelectSubjectFilter={setSelectedSubjectFilter}
               expandedPostId={expandedPostId}
@@ -385,7 +391,7 @@ export const SocialHub: React.FC = () => {
 
           {activeTab === 'news' && (
             <SocialNewsTab
-              posts={posts}
+              posts={posts.filter(p => !isUserBlocked(p.user_id))}
               expandedPostId={expandedPostId}
               onToggleComments={toggleComments}
               onToggleLike={handleGuestToggleLike}
@@ -479,6 +485,14 @@ export const SocialHub: React.FC = () => {
           description={guestLockModal.description}
         />
       )}
+
+      {/* COPPA / Families Parental Gate for Grades 1-6 */}
+      <ParentalGateModal
+        isOpen={isParentalModalOpen}
+        onClose={() => setIsParentalModalOpen(false)}
+        onVerified={() => setIsParentalModalOpen(false)}
+        featureLabel="ملتقى الطلاب والمجتمع التفاعلي"
+      />
     </div>
   );
 };

@@ -18,6 +18,7 @@ import { Comment, Post } from '../types';
 import { getAvatarColor, getBadge } from '../constants';
 import { useAuth } from '../../../context/AuthContext';
 import { PostCommentsSection } from './PostCommentsSection';
+import { UgcModerationControls } from '../../../components/Privacy/UgcModerationControls';
 
 interface PostCardProps {
   post: Post;
@@ -124,8 +125,8 @@ export const PostCard: React.FC<PostCardProps> = ({
           </div>
         </div>
 
-        {/* Edit / Delete Actions */}
-        {(post.user_id === user?.id || post.user_id === 'demo-current-user') && (
+        {/* Edit / Delete or Report / Block Actions */}
+        {(post.user_id === user?.id || post.user_id === 'demo-current-user') ? (
           <div className="flex gap-1">
             <button 
               onClick={() => setIsEditing(!isEditing)}
@@ -142,6 +143,13 @@ export const PostCard: React.FC<PostCardProps> = ({
               <Trash2 className="w-4 h-4" />
             </button>
           </div>
+        ) : (
+          <UgcModerationControls
+            targetType="post"
+            targetId={post.id}
+            authorId={post.user_id}
+            authorName={post.author_name}
+          />
         )}
       </div>
 

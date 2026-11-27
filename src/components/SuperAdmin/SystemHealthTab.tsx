@@ -14,11 +14,20 @@ import {
   Loader2
 } from 'lucide-react';
 import { superAdminService, InfrastructureHealth } from '../../services/superAdminService';
+import { useSupportContact, setCachedSupportContact } from '../../lib/supportContact';
 
 export const SystemHealthTab: React.FC = () => {
   const [health, setHealth] = useState<InfrastructureHealth | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const { whatsappLocal, refreshSupportContact } = useSupportContact();
+  const [whatsappInput, setWhatsappInput] = useState(whatsappLocal);
+  const [savingContact, setSavingContact] = useState(false);
+  const [contactFeedback, setContactFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    setWhatsappInput(whatsappLocal);
+  }, [whatsappLocal]);
 
   useEffect(() => {
     loadHealth();
@@ -177,6 +186,54 @@ export const SystemHealthTab: React.FC = () => {
         </p>
         <div className="text-[11px] text-slate-500 pt-1">
           آخر فحص آلي ناجح: {new Date(health.lastChecked).toLocaleString('ar-YE')}
+        </div>
+      </div>
+
+      {/* Dynamic Platform Support WhatsApp Number Configuration */}
+      <div className="p-6 bg-slate-900/80 border border-emerald-500/20 rounded-3xl space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h4 className="font-black text-white text-sm">رقم واتساب الدعم الفني الديناميكي (Dynamic Support WhatsApp)</h4>
+            <p className="text-xs text-slate-400 mt-0.5">
+              يتم استخدام هذا الرقم تلقائياً في شاشة الدخول وصفحة التحميل والتفعيل بدون الحاجة لإعادة بناء التطبيق (الافتراضي: 785662525).
+            </p>
+          </div>
+          {contactFeedback && (
+            <span className="text-xs font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-xl">
+              {contactFeedback}
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-3">
+          <input
+            type="tel"
+            value={whatsappInput}
+            onChange={(e) => setWhatsappInput(e.target.value)}
+            placeholder="785662525"
+            dir="ltr"
+            className="flex-1 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-mono font-bold focus:outline-none focus:border-emerald-500 text-center sm:text-left"
+          />
+          <button
+            type="button"
+            disabled={savingContact || !whatsappInput.trim()}
+            onClick={async () => {
+              setSavingContact(true);
+              setContactFeedback(null);
+              const res = await superAdminService.updateSupportContact(whatsappInput.trim());
+              if (res.success && res.data) {
+                setCachedSupportContact(res.data);
+                await refreshSupportContact();
+                setContactFeedback('تم تحديث رقم الواتساب المباشر وحفظه في المنصة ✓');
+              } else {
+                setContactFeedback(res.error || 'تعذر حفظ الرقم');
+              }
+              setSavingContact(false);
+            }}
+            className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-black cursor-pointer"
+          >
+            {savingContact ? 'جاري الحفظ...' : 'حفظ رقم الدعم'}
+          </button>
         </div>
       </div>
     </div>

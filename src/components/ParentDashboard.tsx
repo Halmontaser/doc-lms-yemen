@@ -845,13 +845,15 @@ https://lms-yemen.com/dashboard
                     </div>
 
                     <a
-                      href={`https://wa.me/967771234567?text=${encodeURIComponent(`مرحباً إدارة ${activeChild.student.school_name || 'المدرسة'}، أستفسر بخصوص التعميم الصادر للطالب ${activeChild.student.full_name}`)}`}
+                      href={(activeChild.student as any).school_whatsapp
+                        ? `https://wa.me/${String((activeChild.student as any).school_whatsapp).replace(/[^\d]/g, '')}?text=${encodeURIComponent(`مرحباً إدارة ${activeChild.student.school_name || 'المدرسة'}، أستفسر بخصوص التعميم الصادر للطالب ${activeChild.student.full_name}`)}`
+                        : `mailto:support@lms-yemen.com?subject=${encodeURIComponent(`استفسار ولي الأمر - ${activeChild.student.full_name}`)}`}
                       target="_blank"
                       rel="noreferrer"
                       className="px-3.5 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-all"
                     >
                       <Phone className="w-3.5 h-3.5" />
-                      <span>استفسار واتساب الإدارة</span>
+                      <span>{(activeChild.student as any).school_whatsapp ? 'استفسار واتساب الإدارة' : 'تواصل مع الدعم'}</span>
                     </a>
                   </div>
 

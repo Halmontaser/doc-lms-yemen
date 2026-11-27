@@ -561,21 +561,27 @@ function MainApp() {
     }
   };
 
-  const handleTabPress = (tab: TabConfig) => {
-    setActiveTabKey(tab.key);
+  const navigateWebRoute = (route: string) => {
     try {
+      const safeRoute = JSON.stringify(route);
       const script = `
         (function() {
+          var target = ${safeRoute};
           if (typeof window.__LMS_NAVIGATE__ === 'function') {
-            window.__LMS_NAVIGATE__("${tab.route}");
+            window.__LMS_NAVIGATE__(target);
           } else {
-            window.location.hash = "${tab.route}";
+            window.location.hash = target;
           }
         })();
         true;
       `;
       webViewRef.current?.injectJavaScript(script);
     } catch {}
+  };
+
+  const handleTabPress = (tab: TabConfig) => {
+    setActiveTabKey(tab.key);
+    navigateWebRoute(tab.route);
   };
 
   const onRefresh = useCallback(() => {
@@ -599,8 +605,25 @@ function MainApp() {
       .catch(() => Linking.openURL(webFallback));
   };
 
+  const resolveInAppLegalRoute = (rawUrl: string): string | null => {
+    const lower = rawUrl.toLowerCase();
+    if (lower.includes('privacy-policy.html')) return '/privacy-policy';
+    if (lower.includes('terms-of-service.html') || lower.includes('/terms.html')) return '/terms';
+    if (lower.includes('property.html') || lower.includes('intellectual-property.html')) return '/copyright';
+    if (lower.includes('account-deletion.html') || lower.includes('delete-account.html') || lower.includes('data-deletion.html')) {
+      return '/account-deletion';
+    }
+    return null;
+  };
+
   const handleShouldStartLoadWithRequest = (request: ShouldStartLoadRequest) => {
     const { url } = request;
+
+    const mappedLegalRoute = resolveInAppLegalRoute(url);
+    if (mappedLegalRoute && (url.startsWith('file://') || url.startsWith('https://lms-yemen.com') || url.startsWith('https://lmsyemen.vercel.app'))) {
+      navigateWebRoute(mappedLegalRoute);
+      return false;
+    }
 
     if (url.startsWith('file:///')) {
       if (url.startsWith('file:///android_asset/web/')) {
@@ -611,25 +634,14 @@ function MainApp() {
       if (targetRoute === '/courses' || targetRoute === '/courses/' || (targetRoute.startsWith('/courses/') && !targetRoute.startsWith('/courses-v2'))) {
         targetRoute = '/courses-v2';
       }
-      try {
-        const script = `
-          (function() {
-            if (typeof window.__LMS_NAVIGATE__ === 'function') {
-              window.__LMS_NAVIGATE__("${targetRoute}");
-            } else {
-              window.location.hash = "${targetRoute}";
-            }
-          })();
-          true;
-        `;
-        webViewRef.current?.injectJavaScript(script);
-      } catch {}
+      navigateWebRoute(targetRoute);
       return false;
     }
 
     if (
       url.startsWith(APP_URL) ||
       url.startsWith('https://lms-yemen.com') ||
+      url.startsWith('https://lmsyemen.vercel.app') ||
       url.startsWith('https://courseviewer.lms-yemen.com') ||
       url.includes('.pages.dev') ||
       url.startsWith('http://localhost') ||
@@ -701,6 +713,7 @@ function MainApp() {
           pendingSyncCount={pendingSyncCount}
           points={points}
           onOpenOfflineSheet={() => setIsOfflineSheetOpen(true)}
+          onOpenPrivacySettings={() => navigateWebRoute('/settings?tab=privacy')}
           onSyncPress={() => nativeSyncQueue.flushQueue()}
           onOpenDiagnostics={() => setIsDiagnosticsOpen(true)}
         />

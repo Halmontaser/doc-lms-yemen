@@ -18,6 +18,7 @@ import { registerSuperAdminRoutes } from './_lib/super_admin_router';
 import { registerMoeSupervisionRoutes } from './_lib/moe_supervision_router';
 import { registerYemenPrivacyAndConfigRoutes } from './_lib/yemen_privacy_router';
 import { registerAssetLinksRoutes } from './_lib/assetlinks_router';
+import { registerModerationRoutes } from './_lib/moderation_router';
 import { registerOfflineSyncRoutes } from './_lib/offline_sync_router';
 import { registerTelemetryRoutes } from './_lib/telemetry_router';
 import { initServerSentry } from './_lib/sentry';
@@ -33,6 +34,24 @@ initServerSentry();
 
 
 export const app = express();
+// Mobile WebView / Store API CORS & Preflight handler (supports Expo file:// & hosted domains)
+app.use((req: any, res: any, next: any) => {
+  const origin = req.headers.origin;
+  const allowedOrigins = new Set([
+    'https://lms-yemen.com',
+    'https://www.lms-yemen.com',
+    'https://lmsyemen.vercel.app',
+  ]);
+  if (!origin || origin === 'null' || origin.startsWith('file://') || origin.startsWith('capacitor://') || allowedOrigins.has(origin) || origin.startsWith('http://localhost') || origin.startsWith('http://127.0.0.1')) {
+    res.setHeader('Access-Control-Allow-Origin', origin && origin !== 'null' ? origin : '*');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+  next();
+});
 // First-party Sentry tunnel (bypasses ISP & ad-blocker drops)
 registerSentryTunnelRoutes(app);
 app.use(express.json());
@@ -187,6 +206,7 @@ registerContentProtectionRoutes(app, getSupabaseAdmin, authenticateUser);
 registerOfflineSyncRoutes(app, getSupabaseAdmin);
 registerTelemetryRoutes(app);
 registerYemenPrivacyAndConfigRoutes(app, getSupabaseAdmin, authenticateUser);
+registerModerationRoutes(app, getSupabaseAdmin, authenticateUser);
 registerAssetLinksRoutes(app, getSupabaseAdmin);
 
 app.post('/api/lms/embed-token', authenticateUser, async (req: any, res: any) => {

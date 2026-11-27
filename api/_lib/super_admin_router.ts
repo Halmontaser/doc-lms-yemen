@@ -231,6 +231,8 @@ const inMemoryBroadcasts: any[] = [
   }
 ];
 
+import { invalidateSystemConfigCache } from './yemen_privacy_router';
+
 export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any, authenticateUser?: any) {
   const router = Router();
   const auth = authenticateUser || ((req: any, res: any, next: any) => {
@@ -1071,7 +1073,53 @@ export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any,
     }
   });
 
-  // ── 6. System & Infrastructure Health ─────────────────────────────────────
+  // ── 6. System & Infrastructure Health + Dynamic Support Contact ────────────
+  router.put('/api/super-admin/config/support-contact', auth, requireSuperAdmin, async (req: any, res: any) => {
+    try {
+      const raw = String(req.body?.whatsapp || req.body?.whatsapp_local || '').replace(/[^\d]/g, '').replace(/^00+/, '');
+      let intl = '967785662525';
+      if (raw.length === 9 && raw.startsWith('7')) {
+        intl = `967${raw}`;
+      } else if (raw.length === 10 && raw.startsWith('07')) {
+        intl = `967${raw.slice(1)}`;
+      } else if (raw.startsWith('967') && raw.length >= 12) {
+        intl = raw;
+      } else if (raw.length >= 8) {
+        intl = raw;
+      } else if (raw.length > 0) {
+        return res.status(400).json({ error: 'رقم الواتساب غير صالح' });
+      }
+
+      const local = intl.startsWith('967') && intl.length === 12 ? intl.slice(3) : intl;
+      const value = {
+        whatsapp: intl,
+        whatsapp_local: local,
+        support_email: String(req.body?.support_email || 'support@lms-yemen.com').trim(),
+      };
+
+      const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
+      if (admin) {
+        const { error } = await admin
+          .from('system_app_config')
+          .upsert({
+            key: 'support_contact',
+            value,
+            description: 'رقم واتساب الدعم الفني وبريد التواصل الديناميكي',
+            is_public: true,
+            updated_at: new Date().toISOString(),
+          }, { onConflict: 'key' });
+        if (error) {
+          return res.status(500).json({ error: error.message });
+        }
+      }
+
+      invalidateSystemConfigCache('support_contact');
+      return res.json({ success: true, data: value });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
   router.get('/api/super-admin/health', auth, async (req: any, res: any) => {
     try {
       return res.json({
