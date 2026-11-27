@@ -48,7 +48,8 @@ import {
   Award,
   Wifi,
   Menu,
-  Smartphone
+  Smartphone,
+  Copy
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -87,6 +88,8 @@ const ClassCoursesTab = React.lazy(() =>
 );
 import { cn } from '../lib/utils';
 import { resolveUrl } from '../lib/r2';
+import { isMobileApp } from '../lib/mobileBridge';
+import { useSupportContact } from '../lib/supportContact';
 import { Card, CardHeader, CardTitle, CardContent, Badge, Button, Input, WhatsAppIcon, Skeleton, Modal } from './ui';
 import { filterCoursesByStageAndSpecialization, detectStageFromGrades, type StageTier, STAGE_TIERS } from '../utils/curriculumTaxonomy';
 
@@ -105,6 +108,8 @@ export const TeacherDashboard: React.FC = () => {
   const { themeMode, toggleTheme } = useAppContext();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const isMobileNative = isMobileApp();
+  const { getWhatsappUrl: getSupportWhatsappUrl } = useSupportContact();
 
   // Active view mapping
   const rawTab = searchParams.get('tab') || 'dashboard';
@@ -163,6 +168,7 @@ export const TeacherDashboard: React.FC = () => {
   const [newSessionType, setNewSessionType] = useState<'study_party' | 'openmaic_interactive' | 'voice_room' | 'exam_review'>('study_party');
   const [newSessionNetwork, setNewSessionNetwork] = useState<'3g_saver' | '2g_voice' | 'wifi_standard'>('3g_saver');
   const [isLaunchingSession, setIsLaunchingSession] = useState(false);
+  const [showAdvancedSession, setShowAdvancedSession] = useState(false);
 
   // Print Preview Modals
   const [selectedPrintQuiz, setSelectedPrintQuiz] = useState<TeacherQuiz | null>(null);
@@ -180,15 +186,18 @@ export const TeacherDashboard: React.FC = () => {
 
   // Floating Toast notification
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Dynamic friendly greeting based on local time
+  // Dynamic friendly greeting based on local time and teacher name
   const greetingText = useMemo(() => {
+    const rawName = (teacherProfile?.full_name || authProfile?.full_name || '').trim();
+    const firstWord = rawName.split(/\s+/)[0] || '';
+    const suffix = firstWord ? `أستاذ ${firstWord}` : 'أستاذنا';
     const hour = new Date().getHours();
-    if (hour >= 5 && hour < 12) return 'صباح الخير أستاذنا ☀️';
-    if (hour >= 12 && hour < 17) return 'طاب يومك أستاذنا 🌤️';
-    return 'مساء الخير أستاذنا 🌙';
-  }, []);
+    if (hour >= 5 && hour < 12) return `صباح الخير يا ${suffix} ☀️`;
+    if (hour >= 12 && hour < 17) return `طاب يومك يا ${suffix} 🌤️`;
+    return `مساء الخير يا ${suffix} 🌙`;
+  }, [teacherProfile?.full_name, authProfile?.full_name]);
 
   // Dynamic localized Arabic date for Yemen
   const todayFormattedArabic = useMemo(() => {
@@ -203,17 +212,33 @@ export const TeacherDashboard: React.FC = () => {
     }
   }, []);
 
-  // Filter courses matching the teacher's specialization
+  // Filter courses matching explicit assignments and teacher's specialization
   const teacherAssignedCourses = useMemo(() => {
     if (!courses || courses.length === 0) return [];
-    if (!teacherProfile?.specialization) return courses.slice(0, 6);
-    const stage = teacherProfile.stage_tier || (teacherProfile.grades_taught?.length ? detectStageFromGrades(teacherProfile.grades_taught) : 'secondary');
-    const matched = filterCoursesByStageAndSpecialization(
-      courses,
-      teacherProfile.specialization,
-      stage
-    );
-    return matched.length > 0 ? matched : courses.slice(0, 6);
+    const explicitlyAssignedIds = (teacherProfile?.assigned_course_ids || []).map((id) => id.trim().toLowerCase());
+    const explicitCourses = explicitlyAssignedIds.length > 0
+      ? courses.filter((c) => {
+          const keys = [c.id, c.subject_code, c.filename]
+            .filter(Boolean)
+            .map((k) => String(k).trim().toLowerCase());
+          return keys.some((k) => explicitlyAssignedIds.includes(k));
+        })
+      : [];
+
+    if (!teacherProfile?.specialization && explicitCourses.length === 0) return courses.slice(0, 6);
+
+    const stage = teacherProfile?.stage_tier || (teacherProfile?.grades_taught?.length ? detectStageFromGrades(teacherProfile.grades_taught) : 'secondary');
+    const matched = teacherProfile?.specialization
+      ? filterCoursesByStageAndSpecialization(courses, teacherProfile.specialization, stage)
+      : [];
+
+    const merged = [...explicitCourses];
+    for (const m of matched) {
+      if (!merged.some((existing) => (existing.subject_code || existing.filename) === (m.subject_code || m.filename))) {
+        merged.push(m);
+      }
+    }
+    return merged.length > 0 ? merged : courses.slice(0, 6);
   }, [courses, teacherProfile]);
 
   // Interactive filtering for Teacher Courses tab (similar to CourseListV2)
@@ -471,14 +496,28 @@ export const TeacherDashboard: React.FC = () => {
     showToast('تم إنشاء الاختبار ونشره للطلاب بنجاح 🚀');
   };
 
-  const handleAddCourse = (e: React.FormEvent) => {
+  const handleAddCourse = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCourseSlug) {
       showToast('يرجى اختيار مقرر دراسي');
       return;
     }
+    if (teacherProfile) {
+      const cleanId = newCourseSlug.trim();
+      const existingIds = teacherProfile.assigned_course_ids || [];
+      const nextIds = existingIds.some((id) => id.trim().toLowerCase() === cleanId.toLowerCase())
+        ? existingIds
+        : [...existingIds, cleanId];
+      setTeacherProfile({ ...teacherProfile, assigned_course_ids: nextIds });
+      try {
+        await teacherService.updateTeacherProfile(teacherProfile.id, { assigned_course_ids: nextIds });
+      } catch (err) {
+        console.warn('Persist assigned course error:', err);
+      }
+    }
+    setNewCourseSlug('');
     setIsAddCourseModalOpen(false);
-    showToast('تمت إضافة المقرر إلى قائمتك المسندة بنجاح ✅');
+    showToast('تمت إضافة المقرر إلى قائمتك المسندة بنجاح ✅ ستجده الآن في القائمة');
   };
 
   const handleLaunchSession = async (mode: 'live' | 'schedule') => {
@@ -556,21 +595,21 @@ export const TeacherDashboard: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="space-y-6 w-full" dir="rtl" aria-busy="true">
+      <div className="space-y-4 sm:space-y-6 w-full" dir="rtl" aria-busy="true">
         {/* Hero skeleton mirrors the real dashboard header */}
-        <div className="rounded-3xl bg-slate-900 p-5 md:p-7 space-y-4">
-          <Skeleton variant="title" className="bg-white/10 w-1/3" />
-          <Skeleton variant="text" className="bg-white/10 w-1/2" />
-          <div className="grid grid-cols-5 gap-2">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={i} className="h-12 rounded-xl bg-white/10" />
+        <div className="rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 md:p-7 space-y-4 shadow-sm">
+          <Skeleton variant="title" className="bg-slate-200 dark:bg-white/10 w-1/3" />
+          <Skeleton variant="text" className="bg-slate-200 dark:bg-white/10 w-1/2" />
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-11 sm:h-12 rounded-xl bg-slate-100 dark:bg-white/10" />
             ))}
           </div>
         </div>
         {/* Stat cards skeleton */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-28 rounded-2xl" />
+            <Skeleton key={i} className="h-20 sm:h-28 rounded-2xl" />
           ))}
         </div>
         <span className="sr-only">جاري تحميل بيئة عمل المعلم الذكية...</span>
@@ -615,70 +654,80 @@ export const TeacherDashboard: React.FC = () => {
 
             {/* ================= 1. قسم: لوحة المعلم ================= */}
             {activeView === 'dashboard' && (
-              <section className="space-y-6">
+              <section className="flex flex-col gap-4 sm:gap-6">
                 {/* كرت المعلم الرئيسي العريض */}
-                <div className="relative overflow-hidden rounded-3xl p-5 md:p-7 bg-blue-900 text-white border border-blue-400/20">
-                  <div className="absolute -top-12 -left-12 w-48 h-48 bg-cyan-400/20 rounded-full blur-3xl pointer-events-none" />
-                  <div className="absolute -bottom-12 -right-12 w-48 h-48 bg-blue-500/20 rounded-full blur-3xl pointer-events-none" />
+                <div className="order-1 relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-5 md:p-7 bg-blue-900 text-white border border-blue-400/20">
+                  <div className="hidden sm:block absolute -top-12 -left-12 w-48 h-48 bg-cyan-400/20 rounded-full blur-3xl pointer-events-none" />
+                  <div className="hidden sm:block absolute -bottom-12 -right-12 w-48 h-48 bg-blue-500/20 rounded-full blur-3xl pointer-events-none" />
 
                   <div className="relative z-10">
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-5">
-                      <div className="space-y-1.5 flex-1 min-w-0">
-                        <div className="flex items-center gap-2 text-cyan-200 text-xs font-semibold">
+                    <div className="flex flex-row sm:items-start justify-between gap-3 sm:gap-4 mb-3.5 sm:mb-5">
+                      <div className="space-y-1 sm:space-y-1.5 flex-1 min-w-0">
+                        <div className="flex items-center gap-2 text-cyan-200 text-[11px] sm:text-xs font-semibold">
                           <span>{greetingText}</span>
                         </div>
 
-                        <h2 className="text-xl md:text-3xl font-black tracking-wide text-white">
+                        <h2 className="text-lg sm:text-xl md:text-3xl font-black tracking-wide text-white truncate">
                           {teacherProfile.full_name || 'Hossam hammed'}
                         </h2>
 
-                        <p className="text-xs text-cyan-100/80 font-medium">
+                        <p className="hidden sm:block text-xs text-cyan-100/80 font-medium">
                           مساعدك الرقمي الموثوق لتدريس المنهج اليمني
                         </p>
 
-                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <div className="hidden sm:flex flex-wrap items-center gap-2 pt-1">
                           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/30 backdrop-blur-md border border-indigo-400/30 text-indigo-100">
                             <GraduationCap className="w-3.5 h-3.5 text-indigo-300" />
                             <span>{stageLabel}</span>
                           </span>
                         </div>
 
-                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-teal-500/20 border border-teal-300/30 text-teal-200 text-xs font-medium">
+                        <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-teal-500/20 border border-teal-300/30 text-teal-200 text-xs font-medium">
                           <Landmark className="w-4 h-4 text-teal-300" />
                           <span>{teacherProfile.school_name || 'مدارس الرواد النموذجية'}</span>
                         </div>
 
-                        <p className="text-xs text-blue-100/90 leading-relaxed pt-1">
+                        <p className="text-[11px] sm:text-xs text-blue-100/90 leading-relaxed pt-0.5 sm:pt-1 truncate">
                           <span className="font-bold text-white">{teacherProfile.specialization || 'الفيزياء والرياضيات'}</span> • {teacherProfile.governorate || 'صنعاء'}
                         </p>
+
+                        <button
+                          type="button"
+                          onClick={() => handleSwitchView('profile')}
+                          className="sm:hidden inline-flex items-center gap-1 mt-1 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition-colors cursor-pointer"
+                        >
+                          <ExternalLink className="w-3 h-3 shrink-0" />
+                          <span>ملفي العام</span>
+                        </button>
                       </div>
 
                       {/* صورة الحرف مع شارة التوثيق */}
                       <div className="relative shrink-0 self-start">
-                        <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-blue-500 p-0.5">
-                          <div className="w-full h-full bg-[#1e2e60] rounded-[14px] flex items-center justify-center font-black text-2xl md:text-3xl text-white">
+                        <div className="w-12 h-12 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-xl sm:rounded-2xl bg-blue-500 p-0.5">
+                          <div className="w-full h-full bg-[#1e2e60] rounded-[10px] sm:rounded-[14px] flex items-center justify-center font-black text-xl sm:text-2xl md:text-3xl text-white">
                             {teacherProfile.full_name?.charAt(0) || 'H'}
                           </div>
                         </div>
-                        <span className="absolute -bottom-1 -left-1 bg-emerald-500 text-white rounded-full p-1 border-2 border-blue-900 shadow">
-                          <ShieldCheck className="w-3.5 h-3.5" />
+                        <span className="absolute -bottom-1 -left-1 bg-emerald-500 text-white rounded-full p-0.5 sm:p-1 border-2 border-blue-900 shadow">
+                          <ShieldCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                         </span>
                       </div>
                     </div>
 
-                    {/* أزرار الإجراءات السريعة — عناوين مختصرة وواضحة على الهاتف والحاسوب */}
+                    {/* أزرار الإجراءات السريعة — عناوين مبسطة مع شرح مختصر من سطر واحد */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 pt-3 border-t border-white/10">
                       <button
                         type="button"
                         onClick={() => setIsSessionModalOpen(true)}
                         title="حصة تفاعلية — بث فوري مع الطلاب"
                         aria-label="حصة تفاعلية"
-                        className="flex flex-col items-center justify-center p-2.5 min-h-[52px] rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/30 transition-all active:scale-95 cursor-pointer text-center"
+                        className="flex flex-col items-center justify-center p-2.5 sm:p-2.5 min-h-[54px] sm:min-h-[60px] rounded-xl sm:rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/30 transition-all active:scale-95 cursor-pointer text-center"
                       >
                         <div className="flex items-center gap-1.5">
                           <Video className="w-4 h-4 shrink-0" />
                           <span>حصة تفاعلية</span>
                         </div>
+                        <span className="text-[10px] font-bold text-slate-900/80 leading-tight mt-0.5">بث مباشر لطلابك</span>
                       </button>
 
                       <button
@@ -689,12 +738,13 @@ export const TeacherDashboard: React.FC = () => {
                         }}
                         title="محاكاة ذكية — استوديو محاكاة الدرس وتجارب PhET"
                         aria-label="محاكاة ذكية"
-                        className="flex flex-col items-center justify-center p-2.5 min-h-[52px] rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs shadow-lg shadow-cyan-500/30 transition-all active:scale-95 cursor-pointer text-center"
+                        className="flex flex-col items-center justify-center p-2.5 sm:p-2.5 min-h-[54px] sm:min-h-[60px] rounded-xl sm:rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs shadow-lg shadow-cyan-500/30 transition-all active:scale-95 cursor-pointer text-center"
                       >
                         <div className="flex items-center gap-1.5">
                           <Sparkles className="w-4 h-4 shrink-0" />
                           <span>محاكاة ذكية</span>
                         </div>
+                        <span className="text-[10px] font-bold text-slate-900/80 leading-tight mt-0.5">شرح وتجارب تفاعلية</span>
                       </button>
 
                       <button
@@ -706,12 +756,13 @@ export const TeacherDashboard: React.FC = () => {
                         }}
                         title="تحضير درس — خطة مطابقة للمنهج"
                         aria-label="تحضير درس"
-                        className="flex flex-col items-center justify-center p-2.5 min-h-[52px] rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-black text-xs transition-all active:scale-95 cursor-pointer text-center"
+                        className="flex flex-col items-center justify-center p-2.5 sm:p-2.5 min-h-[54px] sm:min-h-[60px] rounded-xl sm:rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-black text-xs transition-all active:scale-95 cursor-pointer text-center"
                       >
                         <div className="flex items-center gap-1.5">
                           <FileEdit className="w-4 h-4 shrink-0" />
                           <span>تحضير درس</span>
                         </div>
+                        <span className="text-[10px] font-bold text-white/85 leading-tight mt-0.5">خطة جاهزة للدرس</span>
                       </button>
 
                       <button
@@ -723,12 +774,13 @@ export const TeacherDashboard: React.FC = () => {
                         }}
                         title="إنشاء اختبار — بنك الأسئلة الوزاري"
                         aria-label="إنشاء اختبار"
-                        className="flex flex-col items-center justify-center p-2.5 min-h-[52px] rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-black text-xs transition-all active:scale-95 cursor-pointer text-center"
+                        className="flex flex-col items-center justify-center p-2.5 sm:p-2.5 min-h-[54px] sm:min-h-[60px] rounded-xl sm:rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-black text-xs transition-all active:scale-95 cursor-pointer text-center"
                       >
                         <div className="flex items-center gap-1.5">
                           <PlusCircle className="w-4 h-4 shrink-0" />
                           <span>إنشاء اختبار</span>
                         </div>
+                        <span className="text-[10px] font-bold text-white/85 leading-tight mt-0.5">اختبار جاهز بالحل</span>
                       </button>
 
                       <button
@@ -736,12 +788,13 @@ export const TeacherDashboard: React.FC = () => {
                         onClick={() => handleSwitchView('classes')}
                         title="الفصول والطلاب — مركز الشعب والمقررات"
                         aria-label="الفصول والطلاب"
-                        className="flex flex-col items-center justify-center p-2.5 min-h-[52px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs transition-all active:scale-95 cursor-pointer text-center"
+                        className="hidden sm:flex flex-col items-center justify-center p-2.5 min-h-[60px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs transition-all active:scale-95 cursor-pointer text-center"
                       >
                         <div className="flex items-center gap-1.5">
                           <School className="w-4 h-4 shrink-0" />
                           <span>الفصول والطلاب</span>
                         </div>
+                        <span className="text-[10px] font-bold text-white/85 leading-tight mt-0.5">إدارة الشعب والطلاب</span>
                       </button>
 
                       <button
@@ -749,7 +802,7 @@ export const TeacherDashboard: React.FC = () => {
                         onClick={() => handleSwitchView('tutoring')}
                         title="التدريس الخصوصي — الحجوزات والمتجر"
                         aria-label="التدريس الخصوصي"
-                        className="relative flex flex-col items-center justify-center p-2.5 min-h-[52px] rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition-all active:scale-95 cursor-pointer text-center"
+                        className="hidden sm:flex relative flex-col items-center justify-center p-2.5 min-h-[60px] rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition-all active:scale-95 cursor-pointer text-center"
                       >
                         {pendingOrders.length > 0 && (
                           <span className="absolute -top-2 -left-2 bg-rose-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-lg border-2 border-white animate-pulse">
@@ -760,6 +813,7 @@ export const TeacherDashboard: React.FC = () => {
                           <ShoppingBag className="w-4 h-4 shrink-0" />
                           <span>التدريس الخصوصي</span>
                         </div>
+                        <span className="text-[10px] font-bold text-slate-900/80 leading-tight mt-0.5">الحجوزات والمواعيد</span>
                       </button>
 
                       <button
@@ -767,19 +821,20 @@ export const TeacherDashboard: React.FC = () => {
                         onClick={() => handleSwitchView('profile')}
                         title="الملف العام — صفحتك أمام الطلاب"
                         aria-label="الملف العام"
-                        className="flex flex-col items-center justify-center p-2.5 min-h-[52px] rounded-2xl bg-white/20 hover:bg-white/30 border border-white/30 text-white font-black text-xs backdrop-blur-md transition-all active:scale-95 cursor-pointer text-center col-span-2 sm:col-span-1"
+                        className="hidden sm:flex flex-col items-center justify-center p-2.5 min-h-[60px] rounded-2xl bg-white/20 hover:bg-white/30 border border-white/30 text-white font-black text-xs backdrop-blur-md transition-all active:scale-95 cursor-pointer text-center col-span-2 sm:col-span-1"
                       >
                         <div className="flex items-center gap-1.5">
                           <ExternalLink className="w-4 h-4 shrink-0" />
                           <span>الملف العام</span>
                         </div>
+                        <span className="text-[10px] font-bold text-white/85 leading-tight mt-0.5">صفحتك للطلاب</span>
                       </button>
                     </div>
                   </div>
                 </div>
 
                 {/* كروت الإحصائيات — شبكة متجاوبة على الهاتف والحاسوب */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
+                <div className="order-3 sm:order-2 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
                   <Card
                     variant="interactive"
                     role="button"
@@ -791,16 +846,18 @@ export const TeacherDashboard: React.FC = () => {
                         handleSwitchView('classes');
                       }
                     }}
-                    className="p-3.5 sm:p-4 flex items-center justify-between min-h-[76px] border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-900/90 group"
+                    className="p-2.5 sm:p-4 flex items-center justify-between min-h-[60px] sm:min-h-[76px] border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-900/90 group"
                   >
-                    <div className="flex items-center gap-2.5 sm:gap-3">
-                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-sky-500/20">
-                        <Users className="w-5 h-5" />
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-sky-500/20">
+                        <Users className="w-4 h-4 sm:w-5 sm:h-5" />
                       </div>
                       <div>
                         <p className="text-xs text-slate-700 dark:text-slate-300 font-bold">الطلاب</p>
                         <div className="flex items-baseline gap-1.5 mt-0.5">
-                          <h3 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white">{teacherProfile.followers_count || 38}</h3>
+                          <h3 className="text-base sm:text-2xl font-black text-slate-900 dark:text-white">
+                            {isMobileNative ? (teacherProfile.followers_count ?? 0) : (teacherProfile.followers_count || 38)}
+                          </h3>
                           <Badge variant="emerald" size="sm">طالب</Badge>
                         </div>
                       </div>
@@ -819,16 +876,18 @@ export const TeacherDashboard: React.FC = () => {
                         handleSwitchView('exams');
                       }
                     }}
-                    className="p-3.5 sm:p-4 flex items-center justify-between min-h-[76px] border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-900/90 group"
+                    className="p-2.5 sm:p-4 flex items-center justify-between min-h-[60px] sm:min-h-[76px] border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-900/90 group"
                   >
-                    <div className="flex items-center gap-2.5 sm:gap-3">
-                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-purple-500/20">
-                        <FileCheck2 className="w-5 h-5" />
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-purple-500/20">
+                        <FileCheck2 className="w-4 h-4 sm:w-5 sm:h-5" />
                       </div>
                       <div>
                         <p className="text-xs text-slate-700 dark:text-slate-300 font-bold">الاختبارات</p>
                         <div className="flex items-baseline gap-1.5 mt-0.5">
-                          <h3 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white">{quizzes.length || 14}</h3>
+                          <h3 className="text-base sm:text-2xl font-black text-slate-900 dark:text-white">
+                            {isMobileNative ? quizzes.length : (quizzes.length || 14)}
+                          </h3>
                           <Badge variant="purple" size="sm">نموذج</Badge>
                         </div>
                       </div>
@@ -847,16 +906,18 @@ export const TeacherDashboard: React.FC = () => {
                         handleSwitchView('preparation');
                       }
                     }}
-                    className="p-3.5 sm:p-4 flex items-center justify-between min-h-[76px] border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-900/90 group"
+                    className="p-2.5 sm:p-4 flex items-center justify-between min-h-[60px] sm:min-h-[76px] border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-900/90 group"
                   >
-                    <div className="flex items-center gap-2.5 sm:gap-3">
-                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-indigo-500/20">
-                        <FileEdit className="w-5 h-5" />
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-indigo-500/20">
+                        <FileEdit className="w-4 h-4 sm:w-5 sm:h-5" />
                       </div>
                       <div>
                         <p className="text-xs text-slate-700 dark:text-slate-300 font-bold">خطط التحضير</p>
                         <div className="flex items-baseline gap-1.5 mt-0.5">
-                          <h3 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white">{plans.length || 8}</h3>
+                          <h3 className="text-base sm:text-2xl font-black text-slate-900 dark:text-white">
+                            {isMobileNative ? plans.length : (plans.length || 8)}
+                          </h3>
                           <Badge variant="ocean" size="sm">خطة</Badge>
                         </div>
                       </div>
@@ -875,16 +936,16 @@ export const TeacherDashboard: React.FC = () => {
                         handleSwitchView('classes');
                       }
                     }}
-                    className="p-3.5 sm:p-4 flex items-center justify-between min-h-[76px] border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-900/90 group"
+                    className="p-2.5 sm:p-4 flex items-center justify-between min-h-[60px] sm:min-h-[76px] border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-900/90 group"
                   >
-                    <div className="flex items-center gap-2.5 sm:gap-3">
-                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-emerald-500/20">
-                        <School className="w-5 h-5" />
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-emerald-500/20">
+                        <School className="w-4 h-4 sm:w-5 sm:h-5" />
                       </div>
                       <div>
                         <p className="text-xs text-slate-700 dark:text-slate-300 font-bold">الفصول والشعب</p>
                         <div className="flex items-baseline gap-1.5 mt-0.5">
-                          <h3 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white">{classCount}</h3>
+                          <h3 className="text-base sm:text-2xl font-black text-slate-900 dark:text-white">{classCount}</h3>
                           <Badge variant="emerald" size="sm">شعب</Badge>
                         </div>
                       </div>
@@ -895,7 +956,7 @@ export const TeacherDashboard: React.FC = () => {
 
                 {/* صندوق طلبات الحجز المعلقة اللحظي - Incoming Orders Inbox */}
                 {pendingOrders.length > 0 && (
-                  <div className="block p-4 md:p-5 rounded-3xl bg-amber-500/10 border-2 border-amber-500/30 dark:border-amber-500/20 space-y-3">
+                  <div className="order-2 sm:order-3 block p-3.5 sm:p-4 md:p-5 rounded-2xl sm:rounded-3xl bg-amber-500/10 border-2 border-amber-500/30 dark:border-amber-500/20 space-y-3">
                     <div className="flex items-center justify-between pb-3 border-b border-amber-500/20">
                       <div className="flex items-center gap-2.5">
                         <span className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black shadow-md shadow-amber-500/30">
@@ -1016,9 +1077,9 @@ export const TeacherDashboard: React.FC = () => {
                 )}
 
                 {/* تقسيم ثنائي متجاوب (2-Column Split Panel) */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+                <div className="order-4 grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
                   {/* العمود الأيمن: الحصص المباشرة */}
-                  <Card variant="default" className="p-4 md:p-5 flex flex-col justify-between">
+                  <Card variant="default" className="p-3.5 sm:p-4 md:p-5 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100 dark:border-slate-800">
                         <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -1087,7 +1148,7 @@ export const TeacherDashboard: React.FC = () => {
                   </Card>
 
                   {/* العمود الأيسر: بنك الاختبارات */}
-                  <Card variant="default" className="p-4 md:p-5 flex flex-col justify-between">
+                  <Card variant="default" className="p-3.5 sm:p-4 md:p-5 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100 dark:border-slate-800">
                         <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -1096,7 +1157,15 @@ export const TeacherDashboard: React.FC = () => {
                         </h3>
                         <button
                           type="button"
-                          onClick={() => setIsQuizModalOpen(true)}
+                          onClick={() => {
+                            if (isMobileNative || (typeof window !== 'undefined' && window.innerWidth < 640)) {
+                              setNewQuizCourse('');
+                              setOpenCreateQuiz(true);
+                              handleSwitchView('exams');
+                            } else {
+                              setIsQuizModalOpen(true);
+                            }
+                          }}
                           className="px-3 py-1.5 min-h-[38px] rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-700 dark:text-sky-300 border border-sky-500/30 text-xs font-bold transition-all cursor-pointer"
                         >
                           + اختبار جديد
@@ -1116,7 +1185,15 @@ export const TeacherDashboard: React.FC = () => {
                           </div>
                           <button
                             type="button"
-                            onClick={() => setIsQuizModalOpen(true)}
+                            onClick={() => {
+                              if (isMobileNative || (typeof window !== 'undefined' && window.innerWidth < 640)) {
+                                setNewQuizCourse('');
+                                setOpenCreateQuiz(true);
+                                handleSwitchView('exams');
+                              } else {
+                                setIsQuizModalOpen(true);
+                              }
+                            }}
                             className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black text-xs transition-all cursor-pointer shadow-md shadow-sky-600/20 active:scale-95"
                           >
                             <Plus className="w-4 h-4" />
@@ -1126,20 +1203,20 @@ export const TeacherDashboard: React.FC = () => {
                       ) : (
                         <div className="space-y-3">
                           {quizzes.slice(0, 3).map((q) => (
-                            <div key={q.id} className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
-                              <div>
+                            <div key={q.id} className="p-3 sm:p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
+                              <div className="min-w-0 flex-1">
                                 <Badge variant={q.is_public ? "emerald" : "gold"} size="sm">
                                   {q.is_public ? 'منشور للطلاب' : 'مسودة'}
                                 </Badge>
-                                <h4 className="font-black text-xs text-slate-900 dark:text-white mt-1.5">{q.title}</h4>
+                                <h4 className="font-black text-xs text-slate-900 dark:text-white mt-1.5 truncate">{q.title}</h4>
                                 <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">{q.questions?.length || 15} سؤالاً • {q.time_limit_minutes || 30} دقيقة</p>
                               </div>
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                                 <button
                                   type="button"
                                   onClick={() => {
                                     navigator.clipboard.writeText(`${window.location.origin}/quiz/${q.id}`);
-                                    showToast('تم نسخ رابط الاختبار للطلاب 📋');
+                                    showToast('تم نسخ رابط الاختبار 📋 يمكنك لصقه في قروب طلابك على واتساب');
                                   }}
                                   className="px-3 py-1.5 min-h-[38px] text-xs bg-sky-600 hover:bg-sky-500 text-white font-black rounded-xl cursor-pointer shadow-sm transition-colors"
                                 >
@@ -1148,11 +1225,11 @@ export const TeacherDashboard: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setSelectedPrintQuiz(q)}
-                                  className="px-3 py-1.5 min-h-[38px] text-xs bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold rounded-xl flex items-center gap-1.5 cursor-pointer transition-colors"
+                                  className="px-2.5 sm:px-3 py-1.5 min-h-[38px] text-xs bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold rounded-xl flex items-center gap-1.5 cursor-pointer transition-colors"
                                   title="معاينة وطباعة A4"
                                 >
                                   <Printer className="w-3.5 h-3.5" />
-                                  <span>طباعة</span>
+                                  <span className="hidden sm:inline">طباعة</span>
                                 </button>
                               </div>
                             </div>
@@ -1171,6 +1248,74 @@ export const TeacherDashboard: React.FC = () => {
                     </button>
                   </Card>
                 </div>
+
+                {/* دليل خطوات البدء السريع للمعلم الجديد */}
+                {(plans.length === 0 || quizzes.length === 0 || classCount === 0) && (
+                  <div className="order-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-emerald-500/25 p-3.5 sm:p-4 shadow-xs space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                        <Sparkles className="w-4 h-4 text-emerald-500 shrink-0" />
+                        <span>بداية سريعة ومريحة — اختر خطوتك القادمة:</span>
+                      </h4>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                      {classCount === 0 && (
+                        <button
+                          type="button"
+                          onClick={() => handleSwitchView('classes')}
+                          className="p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 dark:bg-slate-800/70 dark:hover:bg-indigo-950/40 border border-slate-200 dark:border-slate-700 text-right flex items-center justify-between gap-2 transition-colors cursor-pointer min-h-[44px]"
+                        >
+                          <span className="font-bold text-slate-800 dark:text-slate-100">١. افتح فصلك وشارك الرابط لطلابك</span>
+                          <ChevronLeft className="w-4 h-4 text-indigo-500 shrink-0" />
+                        </button>
+                      )}
+                      {plans.length === 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewPlanCourse('');
+                            setOpenCreatePlan(true);
+                            handleSwitchView('preparation');
+                          }}
+                          className="p-2.5 rounded-xl bg-slate-50 hover:bg-violet-50 dark:bg-slate-800/70 dark:hover:bg-violet-950/40 border border-slate-200 dark:border-slate-700 text-right flex items-center justify-between gap-2 transition-colors cursor-pointer min-h-[44px]"
+                        >
+                          <span className="font-bold text-slate-800 dark:text-slate-100">٢. حضّر خطة درس تلقائياً في ثوانٍ</span>
+                          <ChevronLeft className="w-4 h-4 text-violet-500 shrink-0" />
+                        </button>
+                      )}
+                      {quizzes.length === 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewQuizCourse('');
+                            setOpenCreateQuiz(true);
+                            handleSwitchView('exams');
+                          }}
+                          className="p-2.5 rounded-xl bg-slate-50 hover:bg-sky-50 dark:bg-slate-800/70 dark:hover:bg-sky-950/40 border border-slate-200 dark:border-slate-700 text-right flex items-center justify-between gap-2 transition-colors cursor-pointer min-h-[44px]"
+                        >
+                          <span className="font-bold text-slate-800 dark:text-slate-100">٣. أنشئ اختباراً مؤتمتاً وأرسله واتساب</span>
+                          <ChevronLeft className="w-4 h-4 text-sky-500 shrink-0" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* تواصل ومساعدة المعلمين مباشرة */}
+                <div className="order-6 flex flex-col sm:flex-row items-center justify-between gap-2.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/40 px-4 py-2.5 text-xs">
+                  <span className="font-bold text-slate-700 dark:text-slate-200 text-center sm:text-right">
+                    هل تحتاج مساعدة في إعداد فصلك أو اختباراتك؟ فريق الدعم معك خطوة بخطوة
+                  </span>
+                  <a
+                    href={getSupportWhatsappUrl(`مرحباً فريق الدعم، أنا الأستاذ ${teacherProfile.full_name || ''} أحتاج مساعدة في بوابة المعلم.`)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black transition-colors shrink-0 min-h-[38px]"
+                  >
+                    <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span>تواصل دعم واتساب</span>
+                  </a>
+                </div>
               </section>
             )}
 
@@ -1178,27 +1323,28 @@ export const TeacherDashboard: React.FC = () => {
             {activeView === 'courses' && (
               <section className="space-y-4">
                 {/* Header & New Course Action */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm">
+                <div className="flex flex-row items-center justify-between gap-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-sm">
                   <div>
-                    <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                      <BookOpen className="w-5 h-5 text-sky-600 dark:text-sky-400" />
+                    <h3 className="text-sm sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+                      <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-sky-600 dark:text-sky-400" />
                       <span>المقررات المسندة</span>
                     </h3>
                   </div>
                   <button
                     type="button"
                     onClick={() => setIsAddCourseModalOpen(true)}
-                    className="px-4 py-2.5 min-h-[44px] rounded-2xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-black flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-95 shrink-0"
+                    className="px-3 sm:px-4 py-2 sm:py-2.5 min-h-[40px] sm:min-h-[44px] rounded-xl sm:rounded-2xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all active:scale-95 shrink-0"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>إسناد مقرر جديد</span>
+                    <span className="hidden sm:inline">إسناد مقرر جديد</span>
+                    <span className="sm:hidden">إسناد مقرر</span>
                   </button>
                 </div>
 
                 {/* Filter and Search Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2.5 sm:p-3 shadow-xs">
                   {/* Search Input */}
-                  <div className="relative flex-1 min-w-[220px]">
+                  <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
                     <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                     <input
                       type="text"
@@ -1220,7 +1366,7 @@ export const TeacherDashboard: React.FC = () => {
                   </div>
 
                   {/* Term Toggles (matching CourseListV2) */}
-                  <div className="flex items-center rounded-xl bg-slate-100 dark:bg-slate-800/80 p-1 border border-slate-200 dark:border-slate-700/80">
+                  <div className="flex items-center rounded-xl bg-slate-100 dark:bg-slate-800/80 p-1 border border-slate-200 dark:border-slate-700/80 overflow-x-auto no-scrollbar shrink-0">
                     <button
                       type="button"
                       onClick={() => setCoursesTermFilter('all')}
@@ -1393,45 +1539,69 @@ export const TeacherDashboard: React.FC = () => {
             {activeView === 'profile' && (
               <section className="space-y-4">
                 {/* Profile Sub-navigation Tabs */}
-                <div className="flex items-center justify-between gap-3 flex-wrap p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between gap-2.5 flex-wrap p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+                  <div className="flex items-center gap-2 flex-1 sm:flex-initial">
                     <button
                       type="button"
                       onClick={() => setProfileSubView('promotion')}
-                      className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 ${
+                      className={`flex-1 sm:flex-initial min-h-[42px] px-3 sm:px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                         profileSubView === 'promotion'
-                          ? 'bg-emerald-600 text-white'
+                          ? 'bg-emerald-600 text-white shadow-sm'
                           : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300'
                       }`}
                     >
-                      <Sparkles className="w-4 h-4 text-amber-300" />
-                      <span>الملف الترويجي للطلاب (المظهر العام) 🌟</span>
+                      <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+                      <span>صفحتي أمام الطلاب</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setProfileSubView('account')}
-                      className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 ${
+                      className={`flex-1 sm:flex-initial min-h-[42px] px-3 sm:px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                         profileSubView === 'account'
-                          ? 'bg-blue-600 text-white'
+                          ? 'bg-blue-600 text-white shadow-sm'
                           : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300'
                       }`}
                     >
-                      <ShieldCheck className="w-4 h-4 text-cyan-300" />
-                      <span>إعدادات الحساب والبيانات الشخصية (الملف الخاص)</span>
+                      <ShieldCheck className="w-4 h-4 text-cyan-300 shrink-0" />
+                      <span>بياناتي وتخصصي</span>
                     </button>
                   </div>
 
                   {profileSubView === 'promotion' && (
-                    <a
-                      href={`/t/${teacherProfile.slug || teacherProfile.id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3.5 py-2 rounded-xl text-xs font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/40 border border-sky-300/40 hover:bg-sky-100 dark:hover:bg-sky-900/40 transition-colors flex items-center gap-1.5"
-                    >
-                      <span>زيارة الرابط المباشر للملف</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
+                    <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const shareUrl = `${window.location.origin}/t/${teacherProfile.slug || teacherProfile.id}`;
+                          if (typeof navigator !== 'undefined' && navigator.share && isMobileNative) {
+                            try {
+                              await navigator.share({
+                                title: teacherProfile.full_name || 'ملف المعلم',
+                                text: `تابع دروسي واختباراتي عبر صفحتي في المدرسة الرقمية الذكية:`,
+                                url: shareUrl,
+                              });
+                              return;
+                            } catch {}
+                          }
+                          navigator.clipboard?.writeText(shareUrl);
+                          showToast('تم نسخ رابط صفحتك 📋 شاركه الآن مع طلابك على واتساب');
+                        }}
+                        className="flex-1 sm:flex-initial min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Copy className="w-3.5 h-3.5 shrink-0" />
+                        <span>مشاركة رابط صفحتك</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/t/${teacherProfile.slug || teacherProfile.id}`)}
+                        className="min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/40 border border-sky-300/40 hover:bg-sky-100 dark:hover:bg-sky-900/40 transition-colors flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5 shrink-0" />
+                        <span>معاينة</span>
+                      </button>
+                    </div>
                   )}
                 </div>
 
@@ -1612,7 +1782,7 @@ export const TeacherDashboard: React.FC = () => {
               initial={{ opacity: 0, y: -16, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -16, scale: 0.95 }}
-              className="fixed top-5 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white dark:bg-white dark:text-slate-900 px-4 py-2.5 rounded-2xl shadow-2xl text-xs font-bold backdrop-blur-md z-50 border border-cyan-500/30 flex items-center gap-2"
+              className="fixed top-16 sm:top-5 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white dark:bg-white dark:text-slate-900 px-4 py-2.5 rounded-2xl shadow-2xl text-xs font-bold backdrop-blur-md z-50 border border-cyan-500/30 flex items-center gap-2 max-w-[92vw]"
             >
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>{toastMessage}</span>
@@ -1810,29 +1980,15 @@ export const TeacherDashboard: React.FC = () => {
                 </div>
 
                 <div className="space-y-4 text-xs">
-                  {/* عنوان الحصة */}
+                  {/* ١. اختيار الكتاب والمادة */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
-                      عنوان الحصة (اختياري)
-                    </label>
-                    <input
-                      type="text"
-                      value={newSessionTitle}
-                      onChange={(e) => setNewSessionTitle(e.target.value)}
-                      placeholder="مثال: مراجعة قوانين نيوتن والجاذبية الأرضية"
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-bold placeholder:text-slate-500 dark:placeholder:text-slate-400 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
-                  </div>
-
-                  {/* اختيار المقرر الدراسي */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
-                      المقرر والصف الدراسي 🇾🇪
+                    <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1.5">
+                      ١. اختر الكتاب والمادة 🇾🇪
                     </label>
                     <select
                       value={newSessionCourseSlug || (teacherAssignedCourses[0] ? (teacherAssignedCourses[0].id || teacherAssignedCourses[0].subject_code || teacherAssignedCourses[0].filename) : '')}
                       onChange={(e) => setNewSessionCourseSlug(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-bold text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                      className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-bold text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
                     >
                       {(teacherAssignedCourses.length > 0 ? teacherAssignedCourses : courses).map((c, i) => {
                         const key = c.id || c.subject_code || c.filename || `course-${i}`;
@@ -1845,104 +2001,150 @@ export const TeacherDashboard: React.FC = () => {
                     </select>
                   </div>
 
-                  {/* نوع النشاط التفاعلي */}
+                  {/* ٢. موضوع الحصة */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
-                      نمط الحصة والأنشطة المرافقة
+                    <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1.5">
+                      ٢. موضوع الحصة اليوم (اختياري)
                     </label>
-                    <div className="grid grid-cols-2 gap-2.5">
-                      {[
-                        { id: 'study_party', label: 'حفلة مذاكرة وبث', desc: 'مشاركة الشاشة والأنشطة المتزامنة', icon: Sparkles, color: 'text-sky-500' },
-                        { id: 'openmaic_interactive', label: 'مختبر محاكاة PhET', desc: 'تجارب تفاعلية في العلوم والرياضيات', icon: FlaskConical, color: 'text-emerald-500' },
-                        { id: 'voice_room', label: 'غرفة صوتية خفيفة', desc: 'نقاشات صوتية موفرة للبيانات', icon: Mic, color: 'text-amber-500' },
-                        { id: 'exam_review', label: 'مراجعة وتحدي وزاري', desc: 'حل أسئلة مؤتمتة وتنافس حي', icon: Award, color: 'text-purple-500' }
-                      ].map((type) => {
-                        const Icon = type.icon;
-                        const isSelected = newSessionType === type.id;
-                        return (
-                          <button
-                            key={type.id}
-                            type="button"
-                            onClick={() => setNewSessionType(type.id as any)}
-                            className={cn(
-                              "p-3 rounded-xl border text-right transition-all flex flex-col justify-between cursor-pointer min-h-[56px]",
-                              isSelected
-                                ? "bg-emerald-500/15 border-emerald-500/80 dark:bg-emerald-950/40 ring-1 ring-emerald-500/30"
-                                : "bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600"
-                            )}
-                          >
-                            <div className="flex items-center justify-between mb-1">
-                              <span className="font-black text-xs text-slate-900 dark:text-white">{type.label}</span>
-                              <Icon className={cn("w-4 h-4", type.color)} />
-                            </div>
-                            <span className="text-[11px] text-slate-600 dark:text-slate-300 font-medium leading-tight">{type.desc}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <input
+                      type="text"
+                      value={newSessionTitle}
+                      onChange={(e) => setNewSessionTitle(e.target.value)}
+                      placeholder="مثال: شرح الدرس الأول أو مراجعة الوحدة"
+                      className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-bold placeholder:text-slate-500 dark:placeholder:text-slate-400 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
                   </div>
 
-                  {/* تحسين استهلاك الإنترنت (اليمن) */}
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">تحسين جودة الاتصال واستهلاك البيانات</span>
-                      <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-black">مخصص لشبكات اليمن 🇾🇪</span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setNewSessionNetwork('3g_saver')}
-                        className={cn(
-                          "p-2.5 min-h-[44px] rounded-xl border text-center transition-all cursor-pointer flex items-center justify-center gap-2",
-                          newSessionNetwork === '3g_saver'
-                            ? "bg-emerald-500/15 border-emerald-500/70 text-emerald-800 dark:text-emerald-300 font-black"
-                            : "bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 font-bold"
-                        )}
-                      >
-                        <Wifi className="w-4 h-4 text-emerald-500" />
-                        <span className="text-xs">توفير فائق (3G/2G)</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setNewSessionNetwork('wifi_standard')}
-                        className={cn(
-                          "p-2.5 min-h-[44px] rounded-xl border text-center transition-all cursor-pointer flex items-center justify-center gap-2",
-                          newSessionNetwork === 'wifi_standard'
-                            ? "bg-sky-500/15 border-sky-500/70 text-sky-800 dark:text-sky-300 font-black"
-                            : "bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 font-bold"
-                        )}
-                      >
-                        <Wifi className="w-4 h-4 text-sky-500" />
-                        <span className="text-xs">وضع قياسي (Wi-Fi)</span>
-                      </button>
-                    </div>
+                  {/* طمأنة الإعداد التلقائي */}
+                  <div className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 px-3.5 py-2.5 rounded-xl flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span>
+                      الإعداد جاهز تلقائياً:{' '}
+                      {newSessionType === 'openmaic_interactive'
+                        ? 'مختبر محاكاة PhET'
+                        : newSessionType === 'voice_room'
+                          ? 'غرفة صوتية خفيفة'
+                          : newSessionType === 'exam_review'
+                            ? 'مراجعة وتحدي وزاري'
+                            : 'قاعة البث التفاعلي'}{' '}
+                      + {newSessionNetwork === 'wifi_standard' ? 'وضع قياسي (Wi-Fi)' : 'توفير فائق لشبكات اليمن (3G/2G)'}
+                    </span>
                   </div>
 
-                  {/* أزرار الإطلاق والجدولة */}
-                  <div className="pt-2 flex flex-col sm:flex-row items-center gap-2.5">
-                    <button
-                      type="button"
-                      disabled={isLaunchingSession}
-                      onClick={() => handleLaunchSession('live')}
-                      className="w-full sm:flex-1 py-3 min-h-[48px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-emerald-500/30 transition-all active:scale-95 disabled:opacity-50"
-                    >
-                      {isLaunchingSession ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>جاري تهيئة الغرفة...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Radio className="w-4 h-4 animate-pulse" />
-                          <span>إطلاق ودخول الغرفة الآن 🚀</span>
-                        </>
-                      )}
-                    </button>
+                  {/* زر الإطلاق الفوري المباشر */}
+                  <button
+                    type="button"
+                    disabled={isLaunchingSession}
+                    onClick={() => handleLaunchSession('live')}
+                    className="w-full py-3.5 min-h-[52px] rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-emerald-500/30 transition-all active:scale-95 disabled:opacity-50"
+                  >
+                    {isLaunchingSession ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>جاري فتح قاعة الشرح...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Radio className="w-4 h-4 animate-pulse" />
+                        <span>ابدأ البث مع طلابك الآن 🎥</span>
+                      </>
+                    )}
+                  </button>
+
+                  {/* زر الخيارات المتقدمة القابل للفتح */}
+                  <button
+                    type="button"
+                    onClick={() => setShowAdvancedSession(v => !v)}
+                    className="w-full py-2.5 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs flex items-center justify-between cursor-pointer transition-colors"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <Settings className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                      <span>خيارات متقدمة (نوع القاعة والإنترنت والجدولة)</span>
+                    </span>
+                    <ChevronDown className={cn("w-4 h-4 transition-transform", showAdvancedSession && "rotate-180")} />
+                  </button>
+
+                  {/* الحاوية المطوية افتراضياً للمعلم غير الخبير */}
+                  <div className={cn("space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800", !showAdvancedSession && "hidden")}>
+                    {/* نوع النشاط التفاعلي */}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                        نمط الحصة والأنشطة المرافقة
+                      </label>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        {[
+                          { id: 'study_party', label: 'حفلة مذاكرة وبث', desc: 'مشاركة الشاشة والأنشطة المتزامنة', icon: Sparkles, color: 'text-sky-500' },
+                          { id: 'openmaic_interactive', label: 'مختبر محاكاة PhET', desc: 'تجارب تفاعلية في العلوم والرياضيات', icon: FlaskConical, color: 'text-emerald-500' },
+                          { id: 'voice_room', label: 'غرفة صوتية خفيفة', desc: 'نقاشات صوتية موفرة للبيانات', icon: Mic, color: 'text-amber-500' },
+                          { id: 'exam_review', label: 'مراجعة وتحدي وزاري', desc: 'حل أسئلة مؤتمتة وتنافس حي', icon: Award, color: 'text-purple-500' }
+                        ].map((type) => {
+                          const Icon = type.icon;
+                          const isSelected = newSessionType === type.id;
+                          return (
+                            <button
+                              key={type.id}
+                              type="button"
+                              onClick={() => setNewSessionType(type.id as any)}
+                              className={cn(
+                                "p-3 rounded-xl border text-right transition-all flex flex-col justify-between cursor-pointer min-h-[56px]",
+                                isSelected
+                                  ? "bg-emerald-500/15 border-emerald-500/80 dark:bg-emerald-950/40 ring-1 ring-emerald-500/30"
+                                  : "bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600"
+                              )}
+                            >
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="font-black text-xs text-slate-900 dark:text-white">{type.label}</span>
+                                <Icon className={cn("w-4 h-4", type.color)} />
+                              </div>
+                              <span className="text-[11px] text-slate-600 dark:text-slate-300 font-medium leading-tight">{type.desc}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* تحسين استهلاك الإنترنت (اليمن) */}
+                    <div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200">تحسين جودة الاتصال واستهلاك البيانات</span>
+                        <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-black">مخصص لشبكات اليمن 🇾🇪</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setNewSessionNetwork('3g_saver')}
+                          className={cn(
+                            "p-2.5 min-h-[44px] rounded-xl border text-center transition-all cursor-pointer flex items-center justify-center gap-2",
+                            newSessionNetwork === '3g_saver'
+                              ? "bg-emerald-500/15 border-emerald-500/70 text-emerald-800 dark:text-emerald-300 font-black"
+                              : "bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 font-bold"
+                          )}
+                        >
+                          <Wifi className="w-4 h-4 text-emerald-500" />
+                          <span className="text-xs">توفير فائق (3G/2G)</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setNewSessionNetwork('wifi_standard')}
+                          className={cn(
+                            "p-2.5 min-h-[44px] rounded-xl border text-center transition-all cursor-pointer flex items-center justify-center gap-2",
+                            newSessionNetwork === 'wifi_standard'
+                              ? "bg-sky-500/15 border-sky-500/70 text-sky-800 dark:text-sky-300 font-black"
+                              : "bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 font-bold"
+                          )}
+                        >
+                          <Wifi className="w-4 h-4 text-sky-500" />
+                          <span className="text-xs">وضع قياسي (Wi-Fi)</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* جدولة لوقت لاحق */}
                     <button
                       type="button"
                       disabled={isLaunchingSession}
                       onClick={() => handleLaunchSession('schedule')}
-                      className="w-full sm:w-auto px-5 py-3 min-h-[48px] rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs cursor-pointer transition-colors"
+                      className="w-full px-5 py-3 min-h-[46px] rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs cursor-pointer transition-colors"
                     >
                       جدولة في الجدول اليومي 📅
                     </button>

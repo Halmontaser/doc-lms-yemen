@@ -19,7 +19,7 @@ export function isMobileApp(): boolean {
   if (typeof window === 'undefined') return false;
   return Boolean(
     (window as any).ReactNativeWebView ||
-    window.navigator.userAgent.includes('LMSYemenApp')
+    window.navigator?.userAgent?.includes('LMSYemenApp')
   );
 }
 

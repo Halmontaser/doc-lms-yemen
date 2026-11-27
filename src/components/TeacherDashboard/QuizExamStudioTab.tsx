@@ -36,7 +36,9 @@ import {
   AlertCircle,
   BarChart3,
   Search,
-  Filter
+  Filter,
+  ChevronDown,
+  Settings
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { WhatsAppIcon } from '../ui';
@@ -57,6 +59,7 @@ import { SearchableDropdown, DropdownOption } from '../common/SearchableDropdown
 import { CurriculumCoursePicker } from './CurriculumCoursePicker';
 import { supabase } from '../../lib/supabase';
 import { filterCoursesByStageAndSpecialization, detectStageFromGrades } from '../../utils/curriculumTaxonomy';
+import { isMobileApp } from '../../lib/mobileBridge';
 
 interface QuizExamStudioTabProps {
   teacherId: string;
@@ -92,7 +95,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
 
   type CreateModalView = 'form' | 'range_selector' | 'preview';
   const [createView, setCreateView] = useState<CreateModalView>('form');
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedQuizId, setCopiedQuizId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   // Curriculum Data
@@ -128,6 +131,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
   const [timeLimit, setTimeLimit] = useState(20);
   const [isPublic, setIsPublic] = useState(true);
   const [isMinisterial, setIsMinisterial] = useState(true);
+  const [showAdvancedQuiz, setShowAdvancedQuiz] = useState(false);
 
   // Test Preview State (IN-MEMORY ONLY: DOES NOT ADD TO DATABASE OR QUIZ LIST)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
@@ -898,6 +902,9 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
           const existingReal = prev.filter(q => !q.is_template && q.question_text.trim());
           return [...existingReal, ...imported];
         });
+        if (!title.trim()) {
+          handleAutoSuggestTitle();
+        }
         showBanner('success', `تم استيراد ${imported.length} سؤال بنجاح من المنهاج وبنك الأسئلة الوزاري! ✨`);
       }
     } catch (err) {
@@ -1237,8 +1244,11 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
   const handleCopyLink = (quiz: TeacherQuiz) => {
     const url = getQuizShareUrl(quiz.id);
     navigator.clipboard.writeText(url);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2500);
+    setCopiedQuizId(quiz.id);
+    showBanner('success', 'تم نسخ رابط الاختبار ✅ يمكنك إرساله الآن لطلابك على واتساب أو تيليجرام');
+    setTimeout(() => {
+      setCopiedQuizId((prev) => (prev === quiz.id ? null : prev));
+    }, 2500);
   };
 
   const handleWhatsAppShare = (quiz: TeacherQuiz) => {
@@ -1732,7 +1742,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
   };
 
   return (
-    <div className="space-y-6 pb-28 md:pb-12" dir="rtl">
+    <div className={`space-y-4 sm:space-y-6 ${isMobileApp() ? 'pb-6 md:pb-12' : 'pb-28 md:pb-12'}`} dir="rtl">
       {/* Official MoE Quiz Paper Printable Portal */}
       <PrintableQuizPaper quiz={selectedQuizForPrint?.quiz || null} questions={selectedQuizForPrint?.questions} />
 
@@ -1749,17 +1759,17 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
       />
 
       {/* Top Banner & Action */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 md:p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg md:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-purple-500 dark:text-purple-400" />
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 md:p-6 shadow-sm flex flex-row items-center justify-between gap-2.5 sm:gap-4">
+        <div className="min-w-0">
+          <h2 className="text-base sm:text-lg md:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2 truncate">
+            <Sparkles className="w-5 h-5 text-purple-500 dark:text-purple-400 shrink-0" />
             <span>استوديو الاختبارات والأتمتة</span>
           </h2>
         </div>
 
         <button
           onClick={() => setIsCreating(true)}
-          className="w-full sm:w-auto px-5 py-3 min-h-[44px] bg-purple-600 hover:bg-purple-500 text-white rounded-2xl text-xs md:text-sm font-black transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0 active:scale-95"
+          className="px-3.5 sm:px-5 py-2 sm:py-3 min-h-[40px] sm:min-h-[44px] bg-purple-600 hover:bg-purple-500 text-white rounded-xl sm:rounded-2xl text-xs md:text-sm font-black transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer shrink-0 active:scale-95"
         >
           <Plus className="w-4 h-4" />
           <span>+ اختبار جديد</span>
@@ -1868,7 +1878,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
             )}
 
             {/* Scope Filter Pills */}
-            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700">
+            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 overflow-x-auto no-scrollbar max-w-full">
               <button
                 type="button"
                 onClick={() => setQuizTypeFilter('all')}
@@ -1937,7 +1947,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
             return (
               <div
                 key={quiz.id}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-purple-500/40 rounded-3xl p-5 shadow-sm transition-all duration-200 flex flex-col justify-between group"
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-purple-500/40 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-sm transition-all duration-200 flex flex-col justify-between group"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
@@ -2005,22 +2015,24 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                     <button
                       type="button"
                       onClick={() => handleOpenSavedQuizPreview(quiz)}
-                      className="flex-1 min-h-[44px] py-2 bg-purple-600/15 hover:bg-purple-600 text-purple-700 dark:text-purple-300 hover:text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-purple-500/30"
+                      className="flex-1 min-h-[42px] sm:min-h-[44px] py-2 bg-purple-600/15 hover:bg-purple-600 text-purple-700 dark:text-purple-300 hover:text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-purple-500/30"
                       title="معاينة تفاعلية للاختبار دون أي تسجيل"
                     >
                       <Eye className="w-3.5 h-3.5" />
-                      معاينة الاختبار
+                      <span className="sm:hidden">معاينة</span>
+                      <span className="hidden sm:inline">معاينة الاختبار</span>
                     </button>
 
                     {/* ANSWERS ANALYTICS — registered students + guests */}
                     <button
                       type="button"
                       onClick={() => setAnalyticsQuiz(quiz)}
-                      className="flex-1 min-h-[44px] py-2 bg-cyan-600/15 hover:bg-cyan-600 text-cyan-700 dark:text-cyan-300 hover:text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-cyan-500/30"
+                      className="flex-1 min-h-[42px] sm:min-h-[44px] py-2 bg-cyan-600/15 hover:bg-cyan-600 text-cyan-700 dark:text-cyan-300 hover:text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-cyan-500/30"
                       title="تحليلات إجابات الطلاب والزوار"
                     >
                       <BarChart3 className="w-3.5 h-3.5" />
-                      تحليلات الإجابات
+                      <span className="sm:hidden">التحليلات</span>
+                      <span className="hidden sm:inline">تحليلات الإجابات</span>
                       {(quiz.attempts_count ?? 0) > 0 && (
                         <span className="text-[10px] px-1.5 py-0.2 bg-white/20 rounded-full font-black">
                           {quiz.attempts_count}
@@ -2028,11 +2040,11 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                       )}
                     </button>
 
-                    {/* PRINT EXAM BUTTON */}
+                    {/* PRINT EXAM BUTTON (Desktop prominent) */}
                     <button
                       type="button"
                       onClick={() => handlePrintQuiz(quiz)}
-                      className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white rounded-xl text-xs font-bold transition-colors cursor-pointer border border-slate-200 dark:border-slate-700"
+                      className="hidden sm:flex min-w-[44px] min-h-[44px] items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white rounded-xl text-xs font-bold transition-colors cursor-pointer border border-slate-200 dark:border-slate-700"
                       title="طباعة ورقة الاختبار A4"
                     >
                       <Printer className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
@@ -2053,7 +2065,17 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                       className="min-h-[40px] px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-[11px] font-bold transition-colors flex items-center gap-1 cursor-pointer border border-slate-200 dark:border-slate-700"
                       title="نسخ الرابط المباشر"
                     >
-                      {copiedLink ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                      {copiedQuizId === quiz.id ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                      <span className="sm:hidden text-[11px]">{copiedQuizId === quiz.id ? 'تم النسخ ✓' : 'الرابط'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handlePrintQuiz(quiz)}
+                      className="sm:hidden min-w-[40px] min-h-[40px] flex items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl transition-colors cursor-pointer border border-slate-200 dark:border-slate-700"
+                      title="معاينة وطباعة ورقة الاختبار A4"
+                    >
+                      <Printer className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
                     </button>
                   </div>
                 </div>
@@ -2185,6 +2207,48 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
               </AnimatePresence>
 
               <form onSubmit={handleSaveQuiz} className="space-y-6">
+                {/* 0. GUIDED 2-STEP EXPRESS QUIZ BANNER FOR NON-TECH TEACHERS */}
+                <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-l from-purple-50 to-emerald-50 dark:from-purple-950/30 dark:to-emerald-950/30 border border-purple-200 dark:border-purple-500/30 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
+                      خطوتين فقط لإنشاء اختبار جاهز بالحل ⚡
+                    </span>
+                    <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                      ١. اختر الكتاب والدرس ← ٢. اضغط جلب الأسئلة
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCreateView('range_selector')}
+                      className="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-purple-300 dark:border-purple-500/40 text-purple-800 dark:text-purple-200 font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-xs hover:bg-purple-50 dark:hover:bg-slate-700 transition-colors"
+                    >
+                      <FolderTree className="w-4 h-4 shrink-0" />
+                      <span>
+                        {selectedLessonCodes.length > 0
+                          ? `١. الدروس المختارة (${selectedLessonCodes.length}) — تعديل`
+                          : '١. اختر الكتاب والدرس أولاً'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={importingQuestions}
+                      onClick={() => {
+                        if (selectedLessonCodes.length > 0) {
+                          handleImportCurriculumQuestions();
+                        } else {
+                          setCreateView('range_selector');
+                        }
+                      }}
+                      className="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-emerald-600/20 disabled:opacity-50 transition-all active:scale-95"
+                    >
+                      <Download className="w-4 h-4 shrink-0" />
+                      <span>{importingQuestions ? 'جاري جلب الأسئلة...' : '٢. اجلب أسئلة جاهزة ✨'}</span>
+                    </button>
+                  </div>
+                </div>
+
                 {/* 1. CURRICULUM, UNIT & LESSON LINKAGE SECTION */}
                 <div className="bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200 dark:border-purple-500/20 rounded-2xl p-4 sm:p-5 space-y-4">
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
@@ -2404,124 +2468,140 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                   </div>
                 </div>
 
-                {/* 2. BASIC QUIZ DETAILS */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                  <div className="sm:col-span-2 md:col-span-3">
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">عنوان الاختبار *</label>
+                {/* 2. BASIC QUIZ DETAILS (TITLE + COLLAPSED ADVANCED OPTIONS) */}
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">عنوان الاختبار *</label>
                     <input
                       type="text"
                       required
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
-                      placeholder="مثال: الاختبار الشامل: قوانين نيوتن والجاذبية الأرضية (وزاري)"
-                      className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs font-medium focus:ring-2 focus:ring-purple-500/30 outline-none"
+                      placeholder="مثال: اختبار الفصل الأول أو اتركه ليُكتب تلقائياً عند جلب الأسئلة"
+                      className="w-full min-h-[44px] px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs font-bold focus:ring-2 focus:ring-purple-500/30 outline-none"
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">المادة الدراسية</label>
-                    <input
-                      type="text"
-                      value={subject}
-                      onChange={(e) => setSubject(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none"
-                    />
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowAdvancedQuiz(v => !v)}
+                    className="w-full py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-between cursor-pointer transition-colors"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <Settings className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0" />
+                      <span>إعدادات إضافية (النجاح {passingScore}% • المدة {timeLimit} د • المستوى)</span>
+                    </span>
+                    <ChevronDown className={`w-4 h-4 transition-transform ${showAdvancedQuiz ? 'rotate-180' : ''}`} />
+                  </button>
 
-                  <div>
-                    <SearchableDropdown
-                      label="الصف الدراسي"
-                      options={gradeDropdownOptions}
-                      value={grade}
-                      onChange={(val) => setGrade(val)}
-                      placeholder="اختر الصف الدراسي..."
-                      searchPlaceholder="ابحث عن الصف..."
-                      allowClear={false}
-                      size="sm"
-                    />
-                  </div>
+                  <div className={showAdvancedQuiz ? 'space-y-4' : 'hidden'}>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">المادة الدراسية</label>
+                        <input
+                          type="text"
+                          value={subject}
+                          onChange={(e) => setSubject(e.target.value)}
+                          className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none"
+                        />
+                      </div>
 
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">مستوى صعوبة الاختبار</label>
-                    <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-                      {(['easy', 'medium', 'hard'] as const).map(diff => (
-                        <button
-                          key={diff}
-                          type="button"
-                          onClick={() => setDifficulty(diff)}
-                          className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                            difficulty === diff
-                              ? diff === 'easy'
-                                ? 'bg-emerald-600 text-white shadow-sm'
-                                : diff === 'hard'
-                                ? 'bg-rose-600 text-white shadow-sm'
-                                : 'bg-amber-600 text-white shadow-sm'
-                              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                          }`}
-                        >
-                          {diff === 'easy' ? '🟢 سهل' : diff === 'hard' ? '🔴 صعب' : '🟡 متوسط'}
-                        </button>
-                      ))}
+                      <div>
+                        <SearchableDropdown
+                          label="الصف الدراسي"
+                          options={gradeDropdownOptions}
+                          value={grade}
+                          onChange={(val) => setGrade(val)}
+                          placeholder="اختر الصف الدراسي..."
+                          searchPlaceholder="ابحث عن الصف..."
+                          allowClear={false}
+                          size="sm"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">مستوى صعوبة الاختبار</label>
+                        <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+                          {(['easy', 'medium', 'hard'] as const).map(diff => (
+                            <button
+                              key={diff}
+                              type="button"
+                              onClick={() => setDifficulty(diff)}
+                              className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                                difficulty === diff
+                                  ? diff === 'easy'
+                                    ? 'bg-emerald-600 text-white shadow-sm'
+                                    : diff === 'hard'
+                                    ? 'bg-rose-600 text-white shadow-sm'
+                                    : 'bg-amber-600 text-white shadow-sm'
+                                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                              }`}
+                            >
+                              {diff === 'easy' ? '🟢 سهل' : diff === 'hard' ? '🔴 صعب' : '🟡 متوسط'}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">نسبة النجاح (%)</label>
+                        <input
+                          type="number"
+                          min={40}
+                          max={100}
+                          value={passingScore}
+                          onChange={(e) => setPassingScore(Number(e.target.value))}
+                          className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">مدة الاختبار (بالدقائق)</label>
+                        <input
+                          type="number"
+                          min={5}
+                          max={180}
+                          value={timeLimit}
+                          onChange={(e) => setTimeLimit(Number(e.target.value))}
+                          className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2 md:col-span-3">
+                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">وصف الاختبار أو إرشادات للطلاب</label>
+                        <input
+                          type="text"
+                          value={description}
+                          onChange={(e) => setDescription(e.target.value)}
+                          placeholder="تعليمات الاختبار، الفصول المشمولة، وأهم التوجيهات الوزارية..."
+                          className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs font-medium outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Toggles */}
+                    <div className="flex flex-wrap items-center gap-4 sm:gap-6 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700/60">
+                      <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-200">
+                        <input
+                          type="checkbox"
+                          checked={isMinisterial}
+                          onChange={(e) => setIsMinisterial(e.target.checked)}
+                          className="w-4 h-4 rounded text-purple-600 bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 focus:ring-purple-500"
+                        />
+                        <span>نمط الأتمتة الوزارية اليمني (تصحيح فوري وعرض خطوات الحل)</span>
+                      </label>
+
+                      <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-200">
+                        <input
+                          type="checkbox"
+                          checked={isPublic}
+                          onChange={(e) => setIsPublic(e.target.checked)}
+                          className="w-4 h-4 rounded text-purple-600 bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 focus:ring-purple-500"
+                        />
+                        <span>نشر عام (يظهر في ملفك الترويجي لجميع الطلاب)</span>
+                      </label>
                     </div>
                   </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">نسبة النجاح (%)</label>
-                    <input
-                      type="number"
-                      min={40}
-                      max={100}
-                      value={passingScore}
-                      onChange={(e) => setPassingScore(Number(e.target.value))}
-                      className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">مدة الاختبار (بالدقائق)</label>
-                    <input
-                      type="number"
-                      min={5}
-                      max={180}
-                      value={timeLimit}
-                      onChange={(e) => setTimeLimit(Number(e.target.value))}
-                      className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-2 md:col-span-3">
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">وصف الاختبار أو إرشادات للطلاب</label>
-                    <input
-                      type="text"
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      placeholder="تعليمات الاختبار، الفصول المشمولة، وأهم التوجيهات الوزارية..."
-                      className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs font-medium outline-none"
-                    />
-                  </div>
-                </div>
-
-                {/* Toggles */}
-                <div className="flex flex-wrap items-center gap-4 sm:gap-6 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700/60">
-                  <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-200">
-                    <input
-                      type="checkbox"
-                      checked={isMinisterial}
-                      onChange={(e) => setIsMinisterial(e.target.checked)}
-                      className="w-4 h-4 rounded text-purple-600 bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 focus:ring-purple-500"
-                    />
-                    <span>نمط الأتمتة الوزارية اليمني (تصحيح فوري وعرض خطوات الحل)</span>
-                  </label>
-
-                  <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-200">
-                    <input
-                      type="checkbox"
-                      checked={isPublic}
-                      onChange={(e) => setIsPublic(e.target.checked)}
-                      className="w-4 h-4 rounded text-purple-600 bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 focus:ring-purple-500"
-                    />
-                    <span>نشر عام (يظهر في ملفك الترويجي لجميع الطلاب)</span>
-                  </label>
                 </div>
 
                 {/* 3. QUESTIONS SECTION */}

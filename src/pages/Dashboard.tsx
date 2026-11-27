@@ -1217,6 +1217,60 @@ export const Dashboard: React.FC = () => {
                           </button>
                         )}
 
+                        {activeRole === 'teacher' && (
+                          <div className="md:hidden space-y-1">
+                            <button
+                              onClick={() => {
+                                setIsUserMenuOpen(false);
+                                navigate('/teacher-dashboard?tab=lesson-planner');
+                              }}
+                              className="w-full p-2.5 rounded-xl transition-all flex items-center gap-3 hover:bg-white/5 text-slate-200 hover:text-white group"
+                            >
+                              <div className="w-8 h-8 rounded-lg bg-violet-500/10 text-violet-400 flex items-center justify-center group-hover:bg-violet-500/20 transition-colors shrink-0">
+                                <FileText className="w-4 h-4" />
+                              </div>
+                              <div className="flex-1">
+                                <div className="text-xs font-bold text-slate-200 group-hover:text-white">دفتر التحضير</div>
+                                <div className="text-[10px] text-slate-400">خطط الدروس والطباعة</div>
+                              </div>
+                            </button>
+
+                            <button
+                              onClick={() => {
+                                setIsUserMenuOpen(false);
+                                navigate('/teacher-dashboard?tab=public-profile');
+                              }}
+                              className="w-full p-2.5 rounded-xl transition-all flex items-center gap-3 hover:bg-white/5 text-slate-200 hover:text-white group"
+                            >
+                              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center group-hover:bg-emerald-500/20 transition-colors shrink-0">
+                                <User className="w-4 h-4" />
+                              </div>
+                              <div className="flex-1">
+                                <div className="text-xs font-bold text-slate-200 group-hover:text-white">ملفي التعريفي والموارد</div>
+                                <div className="text-[10px] text-slate-400">الصفحة الترويجية أمام الطلاب</div>
+                              </div>
+                            </button>
+
+                            {isChatEnabled && (
+                              <button
+                                onClick={() => {
+                                  setIsUserMenuOpen(false);
+                                  handleTabChange('chat');
+                                }}
+                                className="w-full p-2.5 rounded-xl transition-all flex items-center gap-3 hover:bg-white/5 text-slate-200 hover:text-white group"
+                              >
+                                <div className="w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center group-hover:bg-cyan-500/20 transition-colors shrink-0">
+                                  <MessagesSquare className="w-4 h-4" />
+                                </div>
+                                <div className="flex-1">
+                                  <div className="text-xs font-bold text-slate-200 group-hover:text-white">الرسائل والمحادثات</div>
+                                  <div className="text-[10px] text-slate-400">التواصل المباشر مع الطلاب</div>
+                                </div>
+                              </button>
+                            )}
+                          </div>
+                        )}
+
                         <button
                           onClick={() => {
                             setIsUserMenuOpen(false);
@@ -1330,7 +1384,7 @@ export const Dashboard: React.FC = () => {
       )}
 
       <div className={cn(
-          isLearningMode ? "w-full h-full p-0 m-0" : cn("max-w-7xl mx-auto relative p-4 md:p-8 space-y-6 md:space-y-8", isInsideNativeApp ? "pb-8" : "pb-28")
+          isLearningMode ? "w-full h-full p-0 m-0" : cn("max-w-7xl mx-auto relative p-3 sm:p-4 md:p-8 space-y-4 md:space-y-8", isInsideNativeApp ? "pb-8" : "pb-28")
         )}>
           {activeTenant?.status === 'pending' && (
             <div className="absolute inset-x-4 md:inset-x-8 top-4 md:top-8 bottom-0 bg-slate-50/80 backdrop-blur-[2px] z-[5] rounded-3xl flex items-center justify-center p-6 text-center">

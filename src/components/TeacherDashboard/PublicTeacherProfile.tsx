@@ -43,6 +43,7 @@ import { useAuth, GUEST_USER_ID } from '../../context/AuthContext';
 import { StageTier, getGradesForStage, STAGE_TIERS } from '../../utils/curriculumTaxonomy';
 import { CourseFilterModal } from './CourseFilterModal';
 import { supabase } from '../../lib/supabase';
+import { isMobileApp } from '../../lib/mobileBridge';
 import { Button, Card, Badge, Modal } from '../ui';
 import { VerifiedTeacherBadge } from '../TeachersDirectory/VerifiedTeacherBadge';
 import { TeacherVerificationModal } from '../TeachersDirectory/TeacherVerificationModal';
@@ -723,20 +724,20 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
   };
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-28 md:pb-8 font-sans" dir="rtl">
+    <div className={`space-y-4 sm:space-y-6 max-w-5xl mx-auto ${isMobileApp() ? 'pb-6 md:pb-8' : 'pb-28 md:pb-8'} font-sans`} dir="rtl">
       {/* Profile Header Banner */}
-      <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-r ${theme.gradient} border p-6 md:p-8 shadow-2xl text-white`}>
-        <div className={`absolute top-0 right-0 w-80 h-80 ${theme.glow} rounded-full blur-3xl pointer-events-none`} />
+      <div className={`relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r ${theme.gradient} border p-4 sm:p-6 md:p-8 shadow-2xl text-white`}>
+        <div className={`hidden sm:block absolute top-0 right-0 w-80 h-80 ${theme.glow} rounded-full blur-3xl pointer-events-none`} />
 
-        <div className="relative z-10 flex flex-col md:flex-row items-center md:items-start justify-between gap-6 text-center md:text-right">
+        <div className="relative z-10 flex flex-col md:flex-row items-stretch md:items-start justify-between gap-4 sm:gap-6 text-right">
           {/* Avatar and Info */}
-          <div className="flex flex-col md:flex-row items-center gap-5">
+          <div className="flex flex-row items-center gap-3.5 sm:gap-5">
             <div className="relative shrink-0">
               {profile.avatar_url ? (
                 <img
                   src={profile.avatar_url}
                   alt={profile.full_name}
-                  className="w-24 h-24 md:w-28 md:h-28 rounded-3xl object-cover border-2 border-white/20 shadow-2xl"
+                  className="w-16 h-16 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-2xl sm:rounded-3xl object-cover border-2 border-white/20 shadow-2xl"
                   onError={(e) => {
                     (e.target as HTMLElement).style.display = 'none';
                     const fallbackEl = document.getElementById(`avatar-monogram-${profile.id || profile.slug}`);
@@ -746,7 +747,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
               ) : null}
               <div
                 id={`avatar-monogram-${profile.id || profile.slug}`}
-                className={`w-24 h-24 md:w-28 md:h-28 rounded-3xl bg-gradient-to-tr ${theme.avatarGrad} p-1 shadow-2xl items-center justify-center text-4xl font-black text-white ${profile.avatar_url ? 'hidden' : 'flex'}`}
+                className={`w-16 h-16 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-2xl sm:rounded-3xl bg-gradient-to-tr ${theme.avatarGrad} p-1 shadow-2xl items-center justify-center text-2xl sm:text-4xl font-black text-white ${profile.avatar_url ? 'hidden' : 'flex'}`}
               >
                 {profile.full_name?.charAt(0) || 'أ'}
               </div>
@@ -780,9 +781,9 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
               ) : null}
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap">
-                <h1 className="text-2xl md:text-3xl font-black text-white">{profile.full_name}</h1>
+            <div className="space-y-1 sm:space-y-2 min-w-0 flex-1">
+              <div className="flex items-center justify-start gap-2 flex-wrap">
+                <h1 className="text-lg sm:text-2xl md:text-3xl font-black text-white truncate">{profile.full_name}</h1>
                 {isOwner && (
                   <Badge variant={profile.is_public !== false ? 'ocean' : 'neutral'} dot size="sm">
                     {profile.is_public !== false ? 'متاح في دليل المعلمين' : 'ملف خاص'}
@@ -790,12 +791,12 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                 )}
               </div>
 
-              <p className="text-sm font-bold text-teal-200">
+              <p className="text-xs sm:text-sm font-bold text-teal-200 truncate">
                 أستاذ مادة {profile.specialization} • {STAGE_TIERS[profile.stage_tier || 'secondary']?.title || 'المرحلة الثانوية'}
               </p>
 
               {/* Clean Metadata & Key Metrics (SVG Icons Only, No Emojis) */}
-              <div className="flex items-center justify-center md:justify-start gap-4 text-xs text-slate-200 flex-wrap pt-1">
+              <div className="flex items-center justify-start gap-2.5 sm:gap-4 text-[11px] sm:text-xs text-slate-200 flex-wrap pt-0.5 sm:pt-1">
                 <span className="flex items-center gap-1.5 font-medium">
                   <MapPin className="w-3.5 h-3.5 text-teal-400 shrink-0" />
                   <span>{profile.governorate || 'اليمن'}</span>
@@ -817,7 +818,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
           </div>
 
           {/* Action CTAs: Concise Action Verbs & Accessible Touch Targets */}
-          <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full md:w-auto shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:flex-row items-center gap-2 sm:gap-2.5 w-full md:w-auto shrink-0">
             {isOwner ? (
               <>
                 {isSuperAdmin && (
@@ -1115,7 +1116,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
           </div>
 
           {/* Terminology Disambiguation Note */}
-          <div className="bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-3 text-[11px] text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-2">
+          <div className="hidden sm:flex bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-3 text-[11px] text-slate-600 dark:text-slate-300 flex-wrap items-center gap-2">
             <span className="font-bold text-slate-900 dark:text-white">توضيح المصطلحات:</span>
             <span><strong>الفصول المدرسية:</strong> الشعب المقيدة والمقررات</span>
             <span>•</span>
@@ -1155,7 +1156,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                         setIsGuestAuthModalOpen(true);
                         return;
                       }
-                      window.open(`/session/${sess.share_token}`, '_blank');
+                      navigate(`/session/${sess.share_token}`);
                     }}
                     className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer"
                   >
@@ -1441,7 +1442,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
 
             {/* Review Form (Create or Edit Mode) */}
             {(!user || isGuest || user?.id === GUEST_USER_ID) ? (
-              <div className="bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-center space-y-3">
+              <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-center space-y-3">
                 <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto">
                   <Star className="w-5 h-5" />
                 </div>
@@ -1463,7 +1464,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                 </Button>
               </div>
             ) : userProfile?.role === 'teacher' ? (
-              <div className="bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-center space-y-2">
+              <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-center space-y-2">
                 <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-500 flex items-center justify-center mx-auto">
                   <ShieldCheck className="w-5 h-5 text-sky-400" />
                 </div>
@@ -1504,7 +1505,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
 
                 <form onSubmit={handleSubmitReview} className="space-y-4">
                   {/* Star Rating Selector */}
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 bg-slate-50 dark:bg-slate-850 p-3 rounded-xl border border-slate-200/80 dark:border-slate-800">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200/80 dark:border-slate-800">
                     <span className="text-xs text-slate-700 dark:text-slate-300 font-bold shrink-0">
                       درجة التقييم:
                     </span>
@@ -1763,7 +1764,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
               )}
             </div>
 
-            <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-wrap font-medium bg-slate-50/70 dark:bg-slate-850/60 p-5 rounded-2xl border border-slate-200/60 dark:border-slate-800">
+            <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-wrap font-medium bg-slate-50/70 dark:bg-slate-800/70 p-4 sm:p-5 rounded-2xl border border-slate-200/60 dark:border-slate-800">
               {profile.bio || `معلم معتمد لمادة ${profile.specialization} على منصة مدرستي الذكية، مكرس جهوده لتمكين طلاب اليمن من فهم المفاهيم العلمية بدقة واجتياز اختبارات الأتمتة الوزارية بأعلى الدرجات.`}
             </p>
 

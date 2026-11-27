@@ -250,4 +250,121 @@ describe('Teacher Dashboard Clean UI & Fluent Architecture Audit Suite', () => {
       assert.ok(content.includes('badge !== undefined'), 'BottomNavItem must support badge rendering');
     });
   });
+
+  describe('6. Mobile-Only Flow Optimization (Preserving Desktop PC)', () => {
+    const courseCardPath = path.resolve(process.cwd(), 'src/components/CourseCard.tsx');
+    const profilePath = path.resolve(process.cwd(), 'src/components/TeacherDashboard/PublicTeacherProfile.tsx');
+    const dashboardPagePath = path.resolve(process.cwd(), 'src/pages/Dashboard.tsx');
+
+    test('Mobile Hero prioritizes pending orders, real native counts, and 2x2 primary actions while keeping desktop unchanged', () => {
+      const content = fs.readFileSync(dashboardPath, 'utf-8');
+      assert.ok(content.includes('flex flex-col gap-4 sm:gap-6'), 'Overview uses flex flex-col for mobile priority ordering');
+      assert.ok(content.includes('order-2 sm:order-3 block'), 'Pending booking requests elevate above stat cards on mobile');
+      assert.ok(content.includes('order-3 sm:order-2 grid grid-cols-2 lg:grid-cols-4'), 'Stat grid shifts after urgent bookings on mobile');
+      assert.ok(content.includes('teacherProfile.followers_count ?? 0'), 'Native mobile shows real zero fallback metrics');
+      assert.ok(content.includes('setOpenCreateQuiz(true)'), 'Mobile + New Quiz enters real QuizExamStudioTab');
+    });
+
+    test('CourseCard unlocks 1-tap Prep/Quiz/Session quick actions on mobile viewports', () => {
+      const cardContent = fs.readFileSync(courseCardPath, 'utf-8');
+      assert.ok(
+        cardContent.includes('grid grid-cols-3 sm:flex items-center gap-1.5 sm:flex-wrap'),
+        'Teacher CourseCard quick actions must be visible on mobile viewports'
+      );
+    });
+
+    test('Mobile User Menu exposes secondary teacher routes and sub-tabs compact Print A4 & bottom padding', () => {
+      const pageContent = fs.readFileSync(dashboardPagePath, 'utf-8');
+      assert.ok(pageContent.includes('activeRole === \'teacher\' && (') && pageContent.includes('md:hidden space-y-1'), 'Teacher secondary shortcuts appear inside mobile avatar menu only');
+
+      const plannerContent = fs.readFileSync(lessonPlannerPath, 'utf-8');
+      assert.ok(plannerContent.includes('hidden sm:inline">معاينة وطباعة A4</span>'), 'Lesson plan cards tuck A4 print label on mobile while prioritizing WhatsApp share');
+      assert.ok(plannerContent.includes("isMobileApp() ? 'pb-6 md:pb-12' : 'pb-28 md:pb-12'"), 'LessonPlannerTab trims dead native bottom padding');
+
+      const quizContent = fs.readFileSync(quizStudioPath, 'utf-8');
+      assert.ok(quizContent.includes('<span className="sm:hidden">معاينة</span>'), 'Quiz cards use concise Preview label on small screens');
+      assert.ok(quizContent.includes('hidden sm:flex min-w-[44px]'), 'Quiz cards keep prominent desktop Print while tucking mobile print');
+
+      const profContent = fs.readFileSync(profilePath, 'utf-8');
+      assert.ok(profContent.includes('grid grid-cols-2 sm:flex sm:flex-row'), 'PublicTeacherProfile uses compact 2-col CTAs on mobile');
+      assert.ok(profContent.includes('hidden sm:flex bg-slate-100'), 'Terminology box stays hidden on small mobile viewports');
+    });
+  });
+
+  describe('7. Friendly UX & UI Bug-Fix Verification Suite', () => {
+    const profilePath = path.resolve(process.cwd(), 'src/components/TeacherDashboard/PublicTeacherProfile.tsx');
+
+    test('No undefined dark:bg-slate-850 tokens remain and confirmed tutoring renders one in-app room button', () => {
+      const tutoringContent = fs.readFileSync(tutoringPath, 'utf-8');
+      const profileContent = fs.readFileSync(profilePath, 'utf-8');
+
+      assert.ok(!tutoringContent.includes('slate-850'), 'TeacherTutoringTab must not use undefined slate-850 token');
+      assert.ok(!profileContent.includes('slate-850'), 'PublicTeacherProfile must not use undefined slate-850 token');
+      assert.ok(tutoringContent.includes('navigate(meetingLink)'), 'Confirmed booking enters live session in-app via navigate(meetingLink)');
+      assert.ok(!tutoringContent.includes('دخول قاعة البث المباشر'), 'Duplicate confirmed booking room link must be removed');
+    });
+
+    test('Quiz copy state tracks individual copiedQuizId and LessonPlanner modal adapts cleanly to light mode', () => {
+      const quizContent = fs.readFileSync(quizStudioPath, 'utf-8');
+      assert.ok(quizContent.includes('copiedQuizId === quiz.id'), 'Quiz cards must track copy checkmark per card ID');
+      assert.ok(!quizContent.includes('const [copiedLink, setCopiedLink]'), 'Shared copiedLink boolean bug must be removed');
+
+      const plannerContent = fs.readFileSync(lessonPlannerPath, 'utf-8');
+      assert.ok(
+        plannerContent.includes('max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'),
+        'LessonPlannerTab create modal must support daylight / Light Mode cleanly'
+      );
+    });
+
+    test('TeacherDashboard persists assigned courses, positions toast safely below header, and supports quick start + support WhatsApp', () => {
+      const dashContent = fs.readFileSync(dashboardPath, 'utf-8');
+      assert.ok(dashContent.includes('assigned_course_ids: nextIds'), 'handleAddCourse must persist assigned_course_ids');
+      assert.ok(dashContent.includes('top-16 sm:top-5'), 'Toast must clear mobile header/notch');
+      assert.ok(dashContent.includes('useSupportContact()'), 'TeacherDashboard must wire dynamic support WhatsApp help link');
+      assert.ok(dashContent.includes('بداية سريعة ومريحة'), 'New/empty overview includes gentle guided quick-start card');
+
+      const classContent = fs.readFileSync(classCoursesPath, 'utf-8');
+      assert.ok(classContent.includes('grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1'), 'Classroom share row uses comfortable 2x2 grid on phones');
+      assert.ok(classContent.includes('buildSupportWhatsappUrl(String(st.phone)'), 'Student roster links normalize Yemen country prefix');
+    });
+  });
+
+  describe('8. Non-Tech Teacher Progressive Disclosure & Daylight Clarity', () => {
+    const lessonActionBarPath = path.resolve(process.cwd(), 'src/components/TeacherDashboard/TeacherLessonActionBar.tsx');
+    const editClassModalPath = path.resolve(process.cwd(), 'src/components/TeacherDashboard/ClassCourses/EditClassModal.tsx');
+
+    test('TeacherDashboard uses plain 1-line captions and collapses advanced live session controls', () => {
+      const dashContent = fs.readFileSync(dashboardPath, 'utf-8');
+      assert.ok(dashContent.includes('بث مباشر لطلابك'), 'Hero quick action must show 1-line plain caption');
+      assert.ok(dashContent.includes('شرح وتجارب تفاعلية'), 'PhET quick action must explain tool clearly');
+      assert.ok(dashContent.includes('showAdvancedSession'), 'Session modal must use progressive disclosure toggle');
+      assert.ok(dashContent.includes('ابدأ البث مع طلابك الآن'), 'Primary broadcast CTA must be plain and direct');
+    });
+
+    test('QuizExamStudioTab presents 2-step quick import banner and collapses grading settings', () => {
+      const quizContent = fs.readFileSync(quizStudioPath, 'utf-8');
+      assert.ok(quizContent.includes('خطوتين فقط لإنشاء اختبار جاهز بالحل'), 'Quiz modal must show 2-step quick guide banner');
+      assert.ok(quizContent.includes('اجلب أسئلة جاهزة'), 'Quiz modal must provide 1-tap question fetch button');
+      assert.ok(quizContent.includes('showAdvancedQuiz'), 'Secondary quiz settings must be collapsed by default');
+    });
+
+    test('ClassCoursesTab & EditClassModal remove (ClassCourse) jargon, adapt daylight surfaces, and offer 1-tap empty-roster CTAs', () => {
+      const classContent = fs.readFileSync(classCoursesPath, 'utf-8');
+      assert.ok(!classContent.includes('(ClassCourse)'), 'Visible modal header must not expose dev jargon (ClassCourse)');
+      assert.ok(classContent.includes('showAdvancedClassOptions'), 'Create Class modal must collapse advanced date/status toggles by default');
+      assert.ok(classContent.includes('أرسل رابط الفصل بالواتساب'), 'Empty class roster must show direct WhatsApp invite button');
+      assert.ok(classContent.includes('أضف طلاباً من كشف أو دفعة'), 'Empty class roster must show direct roster import button');
+      assert.ok(classContent.includes('max-w-xl bg-white dark:bg-slate-900'), 'Create Class modal must adapt cleanly to daylight mode');
+
+      const editContent = fs.readFileSync(editClassModalPath, 'utf-8');
+      assert.ok(editContent.includes('max-w-xl bg-white dark:bg-slate-900'), 'EditClassModal must adapt cleanly to daylight mode');
+    });
+
+    test('TeacherLessonActionBar uses plain Yemeni Arabic CTAs on a daylight-adaptive bar', () => {
+      const barContent = fs.readFileSync(lessonActionBarPath, 'utf-8');
+      assert.ok(barContent.includes('أدوات المعلم لهذا الدرس'), 'Lesson toolbar must have plain teacher header');
+      assert.ok(barContent.includes('اشرح الدرس لطلابك'), 'Lesson toolbar must have direct broadcast CTA');
+      assert.ok(barContent.includes('تحضير وتعديل'), 'Lesson toolbar must have direct prep edit CTA');
+    });
+  });
 });

@@ -116,21 +116,21 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-right space-y-5 my-8">
+      <div className="relative w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl text-right space-y-5 my-8 text-slate-900 dark:text-white">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-sky-500/10 text-sky-400 border border-sky-500/20 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20 flex items-center justify-center">
               <Edit3 className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-black text-white">تعديل بيانات الفصل الدراسي ✏️</h3>
-              <p className="text-xs text-slate-400">تحديث المواعيد والسعة وحالة النشر والنشاط</p>
+              <h3 className="text-base font-black text-slate-900 dark:text-white">تعديل بيانات الفصل الدراسي ✏️</h3>
+              <p className="text-xs text-slate-600 dark:text-slate-400">تحديث المواعيد والسعة وحالة النشر والنشاط</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+            className="p-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -139,13 +139,13 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
         <form onSubmit={handleSubmit} className="space-y-4 text-xs font-bold">
           {/* Title */}
           <div className="space-y-1.5">
-            <label className="text-slate-300">عنوان الفصل / الشعبة:</label>
+            <label className="text-slate-700 dark:text-slate-300">عنوان الفصل / الشعبة:</label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
-              className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 font-bold"
+              className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500 font-bold"
               placeholder="مثال: فيزياء 12 - شعبة أوائل الجمهورية"
             />
           </div>
@@ -153,22 +153,22 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
           {/* Subject & Grade */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1.5">
-              <label className="text-slate-300">المادة الدراسية:</label>
+              <label className="text-slate-700 dark:text-slate-300">المادة الدراسية:</label>
               <input
                 type="text"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 required
-                className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-sky-500 font-bold"
+                className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-sky-500 font-bold"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-slate-300">الصف الدراسي:</label>
+              <label className="text-slate-700 dark:text-slate-300">الصف الدراسي:</label>
               <select
                 value={grade}
                 onChange={(e) => setGrade(e.target.value)}
-                className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-sky-500 font-bold"
+                className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-sky-500 font-bold"
               >
                 <option value="7">الصف السابع</option>
                 <option value="8">الصف الثامن</option>
@@ -180,11 +180,11 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-slate-300">الفصل الدراسي:</label>
+              <label className="text-slate-700 dark:text-slate-300">الفصل الدراسي:</label>
               <select
                 value={term}
                 onChange={(e) => setTerm(e.target.value)}
-                className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-sky-500 font-bold"
+                className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-sky-500 font-bold"
               >
                 <option value="1">الفصل الأول</option>
                 <option value="2">الفصل الثاني</option>
@@ -196,8 +196,8 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
           {/* Start Date & End Date */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label className="text-slate-300 flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-sky-400" />
+              <label className="text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
                 تاريخ بدء الفصل (Start Date):
               </label>
               <input
@@ -205,13 +205,13 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
                 required
-                className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-sky-500 font-sans font-bold"
+                className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-sky-500 font-sans font-bold"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-slate-300 flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-amber-400" />
+              <label className="text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
                 تاريخ نهاية الفصل (End Date):
               </label>
               <input
@@ -219,23 +219,23 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
                 required
-                className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-sky-500 font-sans font-bold"
+                className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-sky-500 font-sans font-bold"
               />
             </div>
           </div>
 
           {/* Date Validation Alert */}
           {dateError && (
-            <div className="p-3 bg-rose-500/15 border border-rose-500/30 text-rose-300 rounded-xl flex items-center gap-2 text-xs animate-in fade-in">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+            <div className="p-3 bg-rose-500/15 border border-rose-500/30 text-rose-700 dark:text-rose-300 rounded-xl flex items-center gap-2 text-xs animate-in fade-in">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-500 dark:text-rose-400" />
               <span>{dateError}</span>
             </div>
           )}
 
           {calculatedDaysRemaining !== null && !dateError && (
-            <div className="p-2.5 bg-slate-800/40 border border-slate-700/60 rounded-xl flex items-center justify-between text-[11px] text-slate-300">
+            <div className="p-2.5 bg-slate-100 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60 rounded-xl flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-300">
               <span>المدة المتبقية حتى نهاية الفصل:</span>
-              <span className="font-mono font-black text-sky-300">
+              <span className="font-mono font-black text-sky-600 dark:text-sky-300">
                 ⏳ {calculatedDaysRemaining} يوماً متبقياً
               </span>
             </div>
@@ -243,8 +243,8 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
 
           {/* Max Capacity */}
           <div className="space-y-1.5">
-            <label className="text-slate-300 flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5 text-purple-400" />
+            <label className="text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5 text-purple-500 dark:text-purple-400" />
               السعة الاستيعابية القصوى (الطلاب):
             </label>
             <input
@@ -253,7 +253,7 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
               max="500"
               value={maxStudents}
               onChange={(e) => setMaxStudents(Number(e.target.value))}
-              className="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-sky-500 font-bold"
+              className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-sky-500 font-bold"
             />
           </div>
 
@@ -265,8 +265,8 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
               className={cn(
                 "p-3 rounded-2xl border text-center transition-all cursor-pointer flex items-center justify-center gap-2",
                 isActive
-                  ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300 font-black"
-                  : "bg-slate-800/60 border-slate-700 text-slate-400 font-normal"
+                  ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-800 dark:text-emerald-300 font-black"
+                  : "bg-slate-100 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 font-normal"
               )}
             >
               <Power className="w-4 h-4" />
@@ -279,8 +279,8 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
               className={cn(
                 "p-3 rounded-2xl border text-center transition-all cursor-pointer flex items-center justify-center gap-2",
                 isPublished
-                  ? "bg-sky-500/15 border-sky-500/40 text-sky-300 font-black"
-                  : "bg-amber-500/15 border-amber-500/40 text-amber-300 font-normal"
+                  ? "bg-sky-500/15 border-sky-500/40 text-sky-800 dark:text-sky-300 font-black"
+                  : "bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300 font-normal"
               )}
             >
               {isPublished ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
@@ -290,22 +290,22 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
 
           {/* Description */}
           <div className="space-y-1.5">
-            <label className="text-slate-300">ملاحظات وتعليمات الفصل للطلاب:</label>
+            <label className="text-slate-700 dark:text-slate-300">ملاحظات وتعليمات الفصل للطلاب:</label>
             <textarea
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full bg-slate-800/80 border border-slate-700 rounded-xl p-3 text-white focus:outline-none focus:border-sky-500 font-sans"
+              className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-slate-900 dark:text-white focus:outline-none focus:border-sky-500 font-sans"
               placeholder="تعليمات الانضمام، مواعيد الاختبارات، ورابط المحاضرات..."
             />
           </div>
 
           {/* Actions */}
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition-colors cursor-pointer"
+              className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl transition-colors cursor-pointer"
             >
               إلغاء
             </button>

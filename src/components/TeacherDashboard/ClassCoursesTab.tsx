@@ -35,7 +35,9 @@ import {
   Square,
   ToggleLeft,
   ToggleRight,
-  ArrowRightLeft
+  ArrowRightLeft,
+  ChevronDown,
+  Settings
 } from 'lucide-react';
 import { PrintableStudentCards } from './PrintableStudentCards';
 import { PrintableClassRoster } from './PrintableClassRoster';
@@ -59,6 +61,7 @@ import { loadCsvCache, getCsvCacheSync } from '../../data/courses-cache';
 import { filterCoursesByStageAndSpecialization, StageTier } from '../../utils/curriculumTaxonomy';
 import { BatchManagementModal } from './BatchManagementModal';
 import { WhatsAppIcon } from '../ui';
+import { buildSupportWhatsappUrl } from '../../lib/supportContact';
 
 export type ClassroomSubView = 'classes' | 'students' | 'batches';
 
@@ -122,6 +125,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
   const [classes, setClasses] = useState<ClassCourse[]>([]);
   const [loading, setLoading] = useState(true);
   const [isCreatingClass, setIsCreatingClass] = useState(false);
+  const [showAdvancedClassOptions, setShowAdvancedClassOptions] = useState(false);
   const [isCreatingSession, setIsCreatingSession] = useState<ClassCourse | null>(null);
   const [managingClass, setManagingClass] = useState<ClassCourse | null>(null);
   const [isManagingBatchesModal, setIsManagingBatchesModal] = useState(false);
@@ -1010,9 +1014,9 @@ ${link}
         <div className="space-y-6">
 
       {/* Course Filter Bar (Filter classes by Teacher Assigned Courses) */}
-      <div className="flex items-center justify-between gap-3 overflow-x-auto pb-1 text-xs">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-slate-700 dark:text-slate-300 font-bold text-xs flex items-center gap-1 ml-1">
+      <div className="flex items-center justify-between gap-2 sm:gap-3 text-xs">
+        <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap flex-1 min-w-0 pb-0.5">
+          <span className="hidden sm:flex text-slate-700 dark:text-slate-300 font-bold text-xs items-center gap-1 ml-1 shrink-0">
             <Filter className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
             تصفية بالمقرر:
           </span>
@@ -1020,7 +1024,7 @@ ${link}
           <button
             type="button"
             onClick={() => setSelectedCourseFilter('all')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer min-h-[36px] ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer min-h-[36px] shrink-0 whitespace-nowrap ${
               selectedCourseFilter === 'all'
                 ? 'bg-blue-600 text-white shadow-sm'
                 : 'bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white'
@@ -1038,7 +1042,7 @@ ${link}
                 key={c.subject_code}
                 type="button"
                 onClick={() => setSelectedCourseFilter(c.subject_code)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer min-h-[36px] flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer min-h-[36px] flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
                   isSelected
                     ? 'bg-blue-600 text-white shadow-sm'
                     : 'bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white'
@@ -1058,10 +1062,11 @@ ${link}
         <button
           type="button"
           onClick={() => setIsCreatingClass(true)}
-          className="px-3.5 py-1.5 min-h-[36px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/20 flex items-center gap-1.5 cursor-pointer shrink-0"
+          className="px-3 sm:px-3.5 py-1.5 min-h-[36px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/20 flex items-center gap-1.5 cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4" />
-          <span>+ فصل جديد</span>
+          <span className="hidden sm:inline">+ فصل جديد</span>
+          <span className="sm:hidden">فصل</span>
         </button>
       </div>
 
@@ -1086,11 +1091,11 @@ ${link}
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5">
           {displayedClasses.map(cls => (
             <div
               key={cls.id}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 rounded-3xl p-5 shadow-sm transition-all flex flex-col justify-between"
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-sm transition-all flex flex-col justify-between"
             >
               <div>
                 {/* Badges */}
@@ -1206,7 +1211,7 @@ ${link}
                   </button>
                 </div>
 
-                <div className="grid grid-cols-4 gap-2 pt-1">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                   <button
                     onClick={() => handleWhatsAppClassInvite(cls)}
                     className="min-h-[44px] py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer border border-emerald-500/20"
@@ -1296,8 +1301,8 @@ ${link}
             <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">متوسط الأداء</div>
             <div className="text-lg font-black text-slate-900 dark:text-white">
               {teacherDirectoryStudents.length > 0
-                ? Math.round(teacherDirectoryStudents.reduce((acc, s) => acc + (s.avg_score || 90), 0) / teacherDirectoryStudents.length)
-                : 92}%
+                ? `${Math.round(teacherDirectoryStudents.reduce((acc, s) => acc + (s.avg_score || 90), 0) / teacherDirectoryStudents.length)}%`
+                : '—'}
             </div>
           </div>
         </div>
@@ -1447,7 +1452,7 @@ ${link}
                 {st.phone && (
                   <div className="pt-1">
                     <a
-                      href={`https://wa.me/${String(st.phone).replace(/[^0-9]/g, '')}`}
+                      href={buildSupportWhatsappUrl(String(st.phone), `السلام عليكم ${st.name || ''}، رسالة من الأستاذ ${teacherName || ''}`)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-full min-h-[44px] py-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 border border-emerald-500/20"
@@ -1507,7 +1512,7 @@ ${link}
                     <td className="py-3.5 px-4 text-left">
                       {st.phone ? (
                         <a
-                          href={`https://wa.me/${String(st.phone).replace(/[^0-9]/g, '')}`}
+                          href={buildSupportWhatsappUrl(String(st.phone), `السلام عليكم ${st.name || ''}، رسالة من الأستاذ ${teacherName || ''}`)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold transition-colors border border-emerald-500/20 min-h-[38px]"
@@ -1845,38 +1850,38 @@ ${link}
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-right my-8"
+              className="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xl text-right my-8 text-slate-900 dark:text-white"
             >
-              <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-5">
+              <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800 mb-5">
                 <button
                   onClick={() => setIsCreatingClass(false)}
-                  className="p-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
+                  className="p-2 text-slate-500 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
                 >
                   <X className="w-5 h-5" />
                 </button>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-black text-white">إنشاء فصل دراسي لمقرر (ClassCourse)</h3>
-                  <BookOpen className="w-5 h-5 text-blue-400" />
+                  <h3 className="text-base font-black text-slate-900 dark:text-white">إنشاء فصل دراسي جديد لطلابك</h3>
+                  <BookOpen className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                 </div>
               </div>
 
               <form onSubmit={handleCreateClass} className="space-y-4">
-                {/* Course Selection filtered by teacher courses */}
-                <div className="space-y-2 p-3.5 bg-slate-800/50 rounded-2xl border border-slate-700/80">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-white flex items-center gap-1.5">
-                      <GraduationCap className="w-4 h-4 text-blue-400" />
-                      المقرر الدراسي الرسمي المعتمد
+                {/* ١. اختيار الكتاب أو المادة */}
+                <div className="space-y-2 p-3.5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700/80">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <label className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <GraduationCap className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                      ١. اختر الكتاب / المادة
                     </label>
 
                     <div className="flex items-center gap-1 text-[11px]">
                       <button
                         type="button"
                         onClick={() => setCourseFilterMode('assigned')}
-                        className={`px-2 py-0.5 rounded-lg font-bold cursor-pointer transition-all ${
+                        className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-all ${
                           courseFilterMode === 'assigned'
                             ? 'bg-blue-600 text-white'
-                            : 'text-slate-300 hover:text-white'
+                            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                         }`}
                       >
                         مقرراتي المسندة ({teacherAssignedCourses.length})
@@ -1884,10 +1889,10 @@ ${link}
                       <button
                         type="button"
                         onClick={() => setCourseFilterMode('all')}
-                        className={`px-2 py-0.5 rounded-lg font-bold cursor-pointer transition-all ${
+                        className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-all ${
                           courseFilterMode === 'all'
                             ? 'bg-blue-600 text-white'
-                            : 'text-slate-300 hover:text-white'
+                            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                         }`}
                       >
                         كافة المناهج
@@ -1898,9 +1903,9 @@ ${link}
                   <select
                     value={selectedCourseSlug}
                     onChange={(e) => handleCourseSelection(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
+                    className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none focus:ring-2 focus:ring-blue-500/30"
                   >
-                    <option value="">-- اختر المقرر الدراسي لربطه بهذا الفصل --</option>
+                    <option value="">-- اختر الكتاب الذي ستدرّسه في هذا الفصل --</option>
                     {(courseFilterMode === 'assigned' ? teacherAssignedCourses : allCourses).map(c => (
                       <option key={c.subject_code} value={c.subject_code}>
                         {c.title} (الصف {c.grade}{c.part ? ` - فصل ${c.part}` : ''})
@@ -1909,22 +1914,22 @@ ${link}
                   </select>
                 </div>
 
-                {/* Title and Section */}
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="col-span-2">
-                    <label className="block text-xs font-bold text-slate-200 mb-1">عنوان الفصل الدراسي</label>
+                {/* ٢. اسم الفصل والشعبة */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-black text-slate-900 dark:text-slate-200 mb-1">٢. اسم الفصل أو الشعبة *</label>
                     <input
                       type="text"
                       required
                       value={classTitle}
                       onChange={(e) => setClassTitle(e.target.value)}
-                      placeholder="مثال: فيزياء الصف العاشر - شعبة النخبة"
-                      className="w-full px-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-400 text-xs font-medium focus:ring-2 focus:ring-blue-500/30 outline-none"
+                      placeholder="مثال: فيزياء الصف العاشر - شعبة أ"
+                      className="w-full min-h-[44px] px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 text-xs font-bold focus:ring-2 focus:ring-blue-500/30 outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-200 mb-1">اسم الشعبة</label>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">اسم الشعبة (اختياري)</label>
                     <input
                       type="text"
                       value={sectionSuffix}
@@ -1936,21 +1941,21 @@ ${link}
                         }
                       }}
                       placeholder="شعبة أ"
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-400 text-xs font-medium outline-none"
+                      className="w-full min-h-[44px] px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 text-xs font-medium outline-none"
                     />
                   </div>
                 </div>
 
                 {/* Initial Batch Auto-Enroll Option */}
                 {batches.length > 0 && (
-                  <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl space-y-1">
-                    <label className="block text-xs font-bold text-emerald-300">
+                  <div className="p-3 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-xl space-y-1">
+                    <label className="block text-xs font-bold text-emerald-800 dark:text-emerald-300">
                       إضافة دفعة طلاب تلقائياً فور إنشاء الفصل (اختياري)
                     </label>
                     <select
                       value={initialBatchId}
                       onChange={(e) => setInitialBatchId(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-900 border border-emerald-500/30 rounded-xl text-white text-xs font-bold outline-none"
+                      className="w-full min-h-[42px] px-3 py-2 bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-500/30 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none"
                     >
                       <option value="">بدون إضافة دفعة فورية (يمكنك الإضافة لاحقاً)</option>
                       {batches.map(b => (
@@ -1962,129 +1967,140 @@ ${link}
                   </div>
                 )}
 
-                {/* Starting Date & Ending Date in Create Modal */}
-                <div className="grid grid-cols-2 gap-3 p-3 bg-slate-800/40 rounded-2xl border border-slate-700/60">
+                {/* زر الخيارات المتقدمة */}
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedClassOptions(v => !v)}
+                  className="w-full py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-between cursor-pointer transition-colors"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Settings className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                    <span>خيارات المواعيد والإعدادات (بدء اليوم • نشط ومنشور تلقائياً)</span>
+                  </span>
+                  <ChevronDown className={`w-4 h-4 transition-transform ${showAdvancedClassOptions ? 'rotate-180' : ''}`} />
+                </button>
+
+                {/* الإعدادات التفصيلية المطوية افتراضياً مع الحفاظ الكامل على الحقول */}
+                <div className={showAdvancedClassOptions ? 'space-y-4 pt-1' : 'hidden'}>
+                  {/* Starting Date & Ending Date in Create Modal */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200 dark:border-slate-700/60">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1 flex items-center gap-1">
+                        <Calendar className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
+                        تاريخ بدء الفصل (Starting Date)
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        value={startDate}
+                        onChange={(e) => setStartDate(e.target.value)}
+                        className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">تاريخ انتهاء الفصل</label>
+                      <input
+                        type="date"
+                        required
+                        value={endDate}
+                        onChange={(e) => setEndDate(e.target.value)}
+                        className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Duration & Capacity */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">المدة التقديرية</label>
+                      <select
+                        value={durationMonths}
+                        onChange={(e) => {
+                          const m = Number(e.target.value);
+                          setDurationMonths(m);
+                          const d = new Date(startDate || Date.now());
+                          d.setMonth(d.getMonth() + m);
+                          setEndDate(d.toISOString().split('T')[0]);
+                        }}
+                        className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none"
+                      >
+                        <option value={4}>فصل دراسي كامل (4 أشهر)</option>
+                        <option value={3}>دورة مكثفة (3 أشهر)</option>
+                        <option value={2}>مراجعة نهائية (شهران)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">الحد الأقصى للطلاب</label>
+                      <input
+                        type="number"
+                        min={10}
+                        max={200}
+                        value={maxStudents}
+                        onChange={(e) => setMaxStudents(Number(e.target.value))}
+                        className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Active and Publish Properties in Create Modal */}
+                  <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200 dark:border-slate-700/60">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-800 dark:text-white">حالة الفصل (Active):</span>
+                      <button
+                        type="button"
+                        onClick={() => setIsActive(!isActive)}
+                        className={`px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                          isActive ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-700'
+                        }`}
+                      >
+                        <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
+                        {isActive ? 'نشط' : 'متوقف'}
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-800 dark:text-white">النشر (Publish):</span>
+                      <button
+                        type="button"
+                        onClick={() => setIsPublished(!isPublished)}
+                        className={`px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                          isPublished ? 'bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-700'
+                        }`}
+                      >
+                        {isPublished ? '🌐 منشور' : '🔒 مسودة'}
+                      </button>
+                    </div>
+                  </div>
+
                   <div>
-                    <label className="block text-xs font-bold text-slate-200 mb-1 flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5 text-blue-400" />
-                      تاريخ بدء الفصل (Starting Date)
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">وصف الفصل وخطة الدراسة</label>
+                    <textarea
+                      rows={2}
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="نبذة عن محتوى الفصل ومواعيد الحصص التفاعلية..."
+                      className="w-full p-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 text-xs outline-none"
                     />
                   </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-200 mb-1">تاريخ انتهاء الفصل</label>
-                    <input
-                      type="date"
-                      required
-                      value={endDate}
-                      onChange={(e) => setEndDate(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
-                    />
-                  </div>
                 </div>
 
-                {/* Duration & Capacity */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-200 mb-1">المدة التقديرية</label>
-                    <select
-                      value={durationMonths}
-                      onChange={(e) => {
-                        const m = Number(e.target.value);
-                        setDurationMonths(m);
-                        const d = new Date(startDate || Date.now());
-                        d.setMonth(d.getMonth() + m);
-                        setEndDate(d.toISOString().split('T')[0]);
-                      }}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
-                    >
-                      <option value={4}>فصل دراسي كامل (4 أشهر)</option>
-                      <option value={3}>دورة مكثفة (3 أشهر)</option>
-                      <option value={2}>مراجعة نهائية (شهران)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-200 mb-1">الحد الأقصى للطلاب</label>
-                    <input
-                      type="number"
-                      min={10}
-                      max={200}
-                      value={maxStudents}
-                      onChange={(e) => setMaxStudents(Number(e.target.value))}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
-                    />
-                  </div>
-                </div>
-
-                {/* Active and Publish Properties in Create Modal */}
-                <div className="grid grid-cols-2 gap-3 p-3 bg-slate-800/40 rounded-2xl border border-slate-700/60">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-white">حالة الفصل (Active):</span>
-                    <button
-                      type="button"
-                      onClick={() => setIsActive(!isActive)}
-                      className={`px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                        isActive ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-slate-800 text-slate-400 border border-slate-700'
-                      }`}
-                    >
-                      <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />
-                      {isActive ? 'نشط' : 'متوقف'}
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-white">النشر (Publish):</span>
-                    <button
-                      type="button"
-                      onClick={() => setIsPublished(!isPublished)}
-                      className={`px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                        isPublished ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30' : 'bg-slate-800 text-slate-400 border border-slate-700'
-                      }`}
-                    >
-                      {isPublished ? '🌐 منشور' : '🔒 مسودة'}
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-200 mb-1">وصف الفصل وخطة الدراسة</label>
-                  <textarea
-                    rows={2}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="نبذة عن محتوى الفصل ومواعيد الحصص التفاعلية..."
-                    className="w-full p-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-400 text-xs outline-none"
-                  />
-                </div>
-
-                <div className="p-3 bg-blue-500/10 border border-blue-500/20 rounded-xl text-xs text-blue-300 flex items-center gap-2">
-                  <Globe className="w-4 h-4 shrink-0" />
-                  <span>هذا الفصل عام ومفتوح لجميع طلاب اليمن ويمكن مشاركته بالرابط أو بالإضافة التلقائية.</span>
-                </div>
-
-                <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+                <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
                   <button
                     type="button"
                     onClick={() => setIsCreatingClass(false)}
-                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                    className="px-4 py-2.5 min-h-[44px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition-colors cursor-pointer"
                   >
                     إلغاء
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-blue-600/30 flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                    className="flex-1 sm:flex-initial px-6 py-2.5 min-h-[46px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-black transition-all shadow-lg shadow-blue-600/30 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    {saving ? 'جاري الإنشاء...' : 'إنشاء الفصل الآن'}
+                    {saving ? 'جاري الإنشاء...' : 'أنشئ الفصل وابدأ دعوة الطلاب ✨'}
                   </button>
                 </div>
               </form>
@@ -2369,12 +2385,30 @@ ${link}
                   {loadingEnrolled ? (
                     <div className="text-center py-10 text-xs text-slate-300 font-bold">جاري تحميل الطلاب...</div>
                   ) : enrolledStudents.length === 0 ? (
-                    <div className="text-center py-12 bg-slate-800/30 rounded-2xl border border-slate-800 space-y-2">
-                      <Users className="w-8 h-8 text-slate-500 mx-auto" />
-                      <p className="text-xs font-bold text-slate-300">لا يوجد طلاب مسجلون في هذا الفصل بعد</p>
-                      <p className="text-xs text-slate-300 font-medium">
-                        استخدم التبويبات أعلاه لإضافة طلاب دفعة كاملة تلقائياً أو مشاركة رابط الانضمام.
+                    <div className="text-center py-8 px-4 bg-slate-800/40 rounded-2xl border border-slate-700/80 space-y-3">
+                      <Users className="w-9 h-9 text-blue-400 mx-auto" />
+                      <p className="text-sm font-black text-white">الفصل جاهز — أضف طلابك الآن بضغطة واحدة</p>
+                      <p className="text-xs text-slate-300 font-medium max-w-md mx-auto">
+                        أرسل رابط الانضمام لقروب الفصل في واتساب، أو أضف أسماء الطلاب مباشرة من كشف جاهز.
                       </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-md mx-auto pt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleWhatsAppClassInvite(managingClass)}
+                          className="min-h-[48px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-emerald-600/20 active:scale-95 transition-all"
+                        >
+                          <WhatsAppIcon className="w-4 h-4 shrink-0" />
+                          <span>📲 أرسل رابط الفصل بالواتساب</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setStudentModalTab('bulk_text')}
+                          className="min-h-[48px] px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-blue-600/20 active:scale-95 transition-all"
+                        >
+                          <UserPlus className="w-4 h-4 shrink-0" />
+                          <span>👥 أضف طلاباً من كشف أو دفعة</span>
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <div className="max-h-72 overflow-y-auto divide-y divide-slate-800 border border-slate-800 rounded-2xl bg-slate-900/60">
@@ -2812,30 +2846,30 @@ ${link}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-right my-8 cursor-default"
+              className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl text-right my-8 cursor-default text-slate-900 dark:text-white"
             >
-              <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-4">
+              <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800 mb-4">
                 <button
                   onClick={() => setIsCreatingSession(null)}
-                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                  className="p-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-black text-white">إطلاق حصة تفاعلية مباشرة</h3>
-                  <Radio className="w-5 h-5 text-emerald-400 animate-pulse" />
+                  <h3 className="text-base font-black text-slate-900 dark:text-white">إطلاق حصة تفاعلية مباشرة</h3>
+                  <Radio className="w-5 h-5 text-emerald-500 dark:text-emerald-400 animate-pulse" />
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 mb-4 text-xs text-slate-400 flex-wrap">
-                <span>الفصل: <strong className="text-white">{isCreatingSession.title}</strong></span>
+              <div className="flex items-center gap-2 mb-4 text-xs text-slate-600 dark:text-slate-400 flex-wrap">
+                <span>الفصل: <strong className="text-slate-900 dark:text-white">{isCreatingSession.title}</strong></span>
                 {isCreatingSession.subject && (
-                  <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">
+                  <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold">
                     {isCreatingSession.subject}
                   </span>
                 )}
                 {isCreatingSession.grade && (
-                  <span className="px-2.5 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-bold">
+                  <span className="px-2.5 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 font-bold">
                     الصف {isCreatingSession.grade}
                   </span>
                 )}
@@ -2843,34 +2877,34 @@ ${link}
 
               <form onSubmit={handleLaunchNewSession} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-200 mb-1">موضوع وعنوان الحصة</label>
+                  <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1">موضوع وعنوان الحصة</label>
                   <input
                     type="text"
                     required
                     value={sessionTitle}
                     onChange={(e) => setSessionTitle(e.target.value)}
                     placeholder="مثال: مراجعة نهائية وحل نماذج أسئلة الأتمتة الوزارية"
-                    className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-400 text-xs font-medium focus:ring-2 focus:ring-emerald-500/30 outline-none"
+                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 text-xs font-medium focus:ring-2 focus:ring-emerald-500/30 outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-200 mb-1">وصف سريع وملاحظات للطلاب</label>
+                  <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1">وصف سريع وملاحظات للطلاب</label>
                   <textarea
                     rows={2}
                     value={sessionDesc}
                     onChange={(e) => setSessionDesc(e.target.value)}
                     placeholder="سنناقش في هذه الحصة المسائل الوزارية الأكثر تكراراً..."
-                    className="w-full p-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder:text-slate-400 text-xs outline-none"
+                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 text-xs outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-200 mb-1">مدة الحصة التقديرية</label>
+                  <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1">مدة الحصة التقديرية</label>
                   <select
                     value={sessionDuration}
                     onChange={(e) => setSessionDuration(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs font-bold outline-none"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none"
                   >
                     <option value={45}>45 دقيقة (حصة قياسية)</option>
                     <option value={60}>60 دقيقة (ساعة كاملة)</option>
@@ -2878,18 +2912,18 @@ ${link}
                   </select>
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+                <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
                   <button
                     type="button"
                     onClick={() => setIsCreatingSession(null)}
-                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition-colors cursor-pointer"
                   >
                     إلغاء
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-6 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-emerald-600/30 flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                    className="px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-emerald-600/30 flex items-center gap-2 cursor-pointer disabled:opacity-50"
                   >
                     <Play className="w-4 h-4 fill-current" />
                     {saving ? 'جاري الإطلاق...' : 'دخول الغرفة وبدء الحصة الآن'}
@@ -2917,18 +2951,18 @@ ${link}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-center space-y-4 my-8 cursor-default"
+              className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl text-center space-y-4 my-8 cursor-default text-slate-900 dark:text-white"
             >
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
                 <button
                   onClick={() => setFlyerClass(null)}
-                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                  className="p-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-black text-white">إعلان وملصق الفصل الدراسي 🇾🇪</h3>
-                  <QrCode className="w-5 h-5 text-purple-400" />
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white">إعلان وملصق الفصل الدراسي 🇾🇪</h3>
+                  <QrCode className="w-5 h-5 text-purple-600 dark:text-purple-400" />
                 </div>
               </div>
 
@@ -3068,33 +3102,33 @@ ${link}
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-lg p-6 shadow-2xl space-y-4 cursor-default text-right"
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-lg p-6 shadow-2xl space-y-4 cursor-default text-right text-slate-900 dark:text-white"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
                 <div className="flex items-center gap-2">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
                     <WhatsAppIcon className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-white text-sm">رسالة دعوة أولياء الأمور والطلاب الجماعية 💬</h3>
-                    <p className="text-[11px] text-slate-400 font-medium">جاهزة للنسخ أو الإرسال الفوري لقروبات واتساب</p>
+                    <h3 className="font-bold text-slate-900 dark:text-white text-sm">رسالة دعوة أولياء الأمور والطلاب الجماعية 💬</h3>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium">جاهزة للنسخ أو الإرسال الفوري لقروبات واتساب</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setIsWhatsAppBroadcastOpen(false)}
-                  className="text-slate-400 hover:text-white p-1"
+                  className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white p-1"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Message Preview Box */}
-              <div className="p-3.5 bg-slate-950/60 border border-slate-800 rounded-2xl space-y-2 max-h-60 overflow-y-auto text-xs font-sans text-slate-300 leading-relaxed whitespace-pre-line">
+              <div className="p-3.5 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-2 max-h-60 overflow-y-auto text-xs font-sans text-slate-800 dark:text-slate-300 leading-relaxed whitespace-pre-line">
                 {`السلام عليكم ورحمة الله وبركاته، أولياء الأمور والطلاب الكرام 🇾🇪✨\n\nندعوكم للانضمام إلى الفصل الدراسي الإلكتروني عبر منصة مدرستي اليمنية الذكية:\n\n📚 المادة: ${managingClass.subject}\n🏫 الفصل: ${managingClass.title} (الصف ${managingClass.grade})\n👨‍🏫 المعلم: ${managingClass.teacher_name || 'معلم المادة'}\n\n🔗 رابط الانضمام المباشر:\nhttps://lms-yemen.com/join-class/${managingClass.invite_code}\n\nأكواد تفعيل الطلاب المقيدين:\n${enrolledStudents.map((s, i) => `${i+1}. ${s.student_name}: ${s.student_code || '---'}`).join('\n')}\n\nيرجى الدخول وتفعيل الحساب لمتابعة الدروس والاختبارات المؤتمتة.`}
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => {
@@ -3102,7 +3136,7 @@ ${link}
                     navigator.clipboard.writeText(text);
                     showToast('تم نسخ نص الرسالة بالكامل بنجاح! 📋');
                   }}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>نسخ الرسالة</span>
