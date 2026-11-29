@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Smartphone, 
   Apple, 
@@ -18,22 +18,156 @@ import {
   Send,
   Play,
   MessageCircle,
+  MessageSquare,
   BookOpen,
   Rocket,
   Award,
   Compass,
   Clock,
-  GraduationCap
+  GraduationCap,
+  Users,
+  CalendarCheck,
+  AlertCircle
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { WhatsAppIcon } from '../components/ui';
 import { useSupportContact } from '../lib/supportContact';
+import { TesterFeedbackModal } from '../components/PlayTesting/TesterFeedbackModal';
+
+interface AppUpdateControlConfig {
+  release_stage: 'closed_testing' | 'production' | string;
+  latest_version: string;
+  testing_opt_in_url?: string;
+  store_url?: string;
+  google_group_email?: string;
+}
+
+interface PlayTestingSummary {
+  releaseStage: string;
+  activeTestersCount: number;
+  minimumRequiredTesters: number;
+  targetTestersCount: number;
+  daysElapsed: number;
+  requiredDays: number;
+  daysRemaining: number;
+  resolvedFeedbackCount: number;
+  optInUrl: string;
+  storeUrl: string;
+  googleGroupEmail: string;
+}
 
 export const DownloadAppPage: React.FC = () => {
   const { getWhatsappUrl } = useSupportContact();
   const [activePlatform, setActivePlatform] = useState<'both' | 'ios' | 'android'>('both');
   const [copiedLink, setCopiedLink] = useState(false);
+  const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
+
+  const [appControl, setAppControl] = useState<AppUpdateControlConfig>({
+    release_stage: 'closed_testing',
+    latest_version: '1.0.5',
+    testing_opt_in_url: 'https://play.google.com/apps/testing/com.lmsyemen.expo',
+    store_url: 'https://play.google.com/store/apps/details?id=com.lmsyemen.expo',
+    google_group_email: 'lms-yemen-testers@googlegroups.com',
+  });
+  const [testingSummary, setTestingSummary] = useState<PlayTestingSummary | null>(null);
+
+  // Google Play Closed Testing Opt-In Form State
+  const [optInEmail, setOptInEmail] = useState('');
+  const [optInName, setOptInName] = useState('');
+  const [optInGovernorate, setOptInGovernorate] = useState('');
+  const [optInDevice, setOptInDevice] = useState('');
+  const [optInSubmitting, setOptInSubmitting] = useState(false);
+  const [optInError, setOptInError] = useState<string | null>(null);
+  const [optInResult, setOptInResult] = useState<{
+    alreadyEnrolled?: boolean;
+    optInUrl: string;
+    storeUrl: string;
+    googleGroupEmail: string;
+  } | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    Promise.allSettled([
+      fetch('/api/v1/config/app_update_control').then((r) => (r.ok ? r.json() : null)),
+      fetch('/api/v1/play-testing/summary').then((r) => (r.ok ? r.json() : null)),
+    ]).then(([configRes, summaryRes]) => {
+      if (!mounted) return;
+      if (configRes.status === 'fulfilled' && configRes.value?.data) {
+        setAppControl((prev) => ({ ...prev, ...configRes.value.data }));
+      }
+      if (summaryRes.status === 'fulfilled' && summaryRes.value?.data) {
+        setTestingSummary(summaryRes.value.data);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const releaseStage = testingSummary?.releaseStage || appControl.release_stage || 'closed_testing';
+  const isProductionStage = releaseStage === 'production';
+  const officialPlayOptInUrl =
+    testingSummary?.optInUrl ||
+    appControl.testing_opt_in_url ||
+    'https://play.google.com/apps/testing/com.lmsyemen.expo';
+  const officialPlayStoreUrl =
+    testingSummary?.storeUrl ||
+    appControl.store_url ||
+    'https://play.google.com/store/apps/details?id=com.lmsyemen.expo';
+  const googleGroupEmail =
+    testingSummary?.googleGroupEmail ||
+    appControl.google_group_email ||
+    'lms-yemen-testers@googlegroups.com';
+
+  const handleOptInSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setOptInError(null);
+    const trimmedEmail = optInEmail.trim();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setOptInError('يرجى إدخال بريد Gmail صالح مرتبط بمتجر Google Play على هاتفك.');
+      return;
+    }
+
+    setOptInSubmitting(true);
+    try {
+      const res = await fetch('/api/v1/play-testing/opt-in', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: trimmedEmail,
+          displayName: optInName.trim() || undefined,
+          governorate: optInGovernorate.trim() || undefined,
+          deviceModel: optInDevice.trim() || undefined,
+          appVersion: appControl.latest_version || '1.0.5',
+          source: 'download_page',
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setOptInError(json.error || 'تعذر تسجيل البريد حالياً، حاول مرة أخرى.');
+      } else {
+        setOptInResult({
+          alreadyEnrolled: Boolean(json.alreadyEnrolled),
+          optInUrl: json.optInUrl || officialPlayOptInUrl,
+          storeUrl: json.storeUrl || officialPlayStoreUrl,
+          googleGroupEmail: json.googleGroupEmail || googleGroupEmail,
+        });
+        setTestingSummary((prev) =>
+          prev && !json.alreadyEnrolled
+            ? { ...prev, activeTestersCount: prev.activeTestersCount + 1 }
+            : prev
+        );
+      }
+    } catch {
+      setOptInError('تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.');
+    } finally {
+      setOptInSubmitting(false);
+    }
+  };
+
+  const whatsAppInviteText = `انضم كـ مختبر رسمي لتطبيق المدرسة الرقمية اليمنية على Google Play (الإصدار التجريبي المغلق v${appControl.latest_version || '1.0.5'}):\n1️⃣ سجّل بريدك هنا: https://lms-yem.com/download\n2️⃣ اضغط قبول المشاركة (Become a Tester) وثبّت التطبيق من المتجر.`;
+  const whatsAppInviteUrl = getWhatsappUrl(whatsAppInviteText);
 
   // Official Expo Store / Expo Go Links
   const EXPO_USERNAME = 'harby.almontaser';
@@ -110,16 +244,51 @@ export const DownloadAppPage: React.FC = () => {
         >
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/10 border border-sky-500/20 text-sky-400 text-xs font-black shadow-inner">
             <Sparkles className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '4s' }} />
-            <span>متوفر عبر منصة ومتجر Expo الرسمي (Expo Store / Expo Go)</span>
+            <span>
+              {isProductionStage
+                ? `متاح الآن رسمياً على متجر Google Play (الإصدار ${appControl.latest_version || '1.0.5'}) ومنصة Expo`
+                : `حملة الاختبار المغلق على Google Play (${testingSummary ? `${testingSummary.activeTestersCount}/${testingSummary.targetTestersCount} مختبر` : 'المرحلة الأخيرة قبل الإطلاق'})`}
+            </span>
           </div>
 
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white leading-tight tracking-tight">
-            تحميل وتشغيل تطبيق <span className="bg-gradient-to-r from-sky-400 via-cyan-300 to-indigo-400 bg-clip-text text-transparent">المدرسة الرقمية</span> عبر Expo
+            {isProductionStage ? (
+              <>
+                حمّل تطبيق <span className="bg-gradient-to-r from-emerald-400 via-cyan-300 to-sky-400 bg-clip-text text-transparent">المدرسة الرقمية</span> من المتجر الرسمي
+              </>
+            ) : (
+              <>
+                تطبيق <span className="bg-gradient-to-r from-sky-400 via-cyan-300 to-indigo-400 bg-clip-text text-transparent">المدرسة الرقمية</span> على Google Play و Expo
+              </>
+            )}
           </h2>
 
           <p className="text-sm sm:text-base md:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            احصل على التطبيق مباشرة على أجهزة <strong>آيفون وآيباد (iOS)</strong> وجميع هواتف <strong>أندرويد</strong> بضغطة زر وبدون الحاجة لانتظار مراجعات المتاجر التقليدية.
+            {isProductionStage ? (
+              <>
+                ثبّت النسخة المعتمدة لأجهزة <strong>أندرويد (Google Play)</strong> أو أجهزة <strong>آيفون وآيباد (iOS)</strong> مع دعم العمل بدون إنترنت ومناهج اليمن الرسمية.
+              </>
+            ) : (
+              <>
+                شارك في برنامج الاختبار المغلق على <strong>Google Play</strong> لمساعدتنا في اعتماد الإطلاق الرسمي الكامل للمنصة على أجهزة <strong>أندرويد</strong>، أو شغّله عبر <strong>Expo Go</strong> على آيفون.
+              </>
+            )}
           </p>
+
+          {isProductionStage && (
+            <div className="pt-2 flex justify-center">
+              <a
+                href={officialPlayStoreUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2.5 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-lg shadow-emerald-600/30 transition-all"
+              >
+                <Download className="w-4 h-4" />
+                <span>التحميل الرسمي من Google Play Store</span>
+                <ExternalLink className="w-4 h-4" />
+              </a>
+            </div>
+          )}
 
           {/* Quick Feature Pills */}
           <div className="pt-2 flex flex-wrap justify-center gap-3 text-xs text-slate-300">
@@ -172,7 +341,168 @@ export const DownloadAppPage: React.FC = () => {
       </div>
 
       {/* Main Download Cards Grid */}
-      <main className="max-w-5xl mx-auto px-4 sm:px-6">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 space-y-6">
+        {/* Google Play Production / Closed Testing Funnel Banner */}
+        <section className="rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/50 via-slate-900/90 to-slate-950 p-6 sm:p-8 shadow-2xl">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-800/80">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-2 text-xs font-black text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full">
+                {isProductionStage ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Users className="w-3.5 h-3.5" />}
+                <span>
+                  {isProductionStage
+                    ? 'الإصدار العام متاح على متجر Google Play'
+                    : 'برنامج المختبرين الرسميين على Google Play (14 يوماً قبل الإطلاق العام)'}
+                </span>
+              </div>
+              <h3 className="text-xl sm:text-2xl font-black text-white">
+                {isProductionStage
+                  ? 'حمّل التطبيق مباشرة وأرسل ملاحظاتك لتحسين التجربة'
+                  : 'سجّل بريدك في 30 ثانية واحصل على رابط التحميل الرسمي من Google Play'}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
+                {isProductionStage
+                  ? 'يمكنك تثبيت التطبيق رسمياً من متجر Google Play الآن، ومشاركة تقييمك لتطوير المزايا القادمة.'
+                  : 'تشترط Google Play مشاركة 12 إلى 20 مختبراً يفتحون التطبيق خلال 14 يوماً لاعتماد النشر العام للمناهج اليمنية. انضمامك عبر المتجر أسرع وأكثر أماناً ويُحتسب فوراً.'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {testingSummary && !isProductionStage && (
+                <div className="flex items-center gap-3 bg-slate-950/90 border border-slate-800 rounded-2xl px-4 py-2.5 text-xs">
+                  <div>
+                    <div className="text-slate-400">المختبرون</div>
+                    <div className="font-black text-emerald-400">
+                      {testingSummary.activeTestersCount}/{testingSummary.targetTestersCount}
+                    </div>
+                  </div>
+                  <div className="h-7 w-px bg-slate-800" />
+                  <div>
+                    <div className="text-slate-400 flex items-center gap-1">
+                      <CalendarCheck className="w-3 h-3" /> المدة
+                    </div>
+                    <div className="font-black text-cyan-400">
+                      {testingSummary.daysElapsed}/{testingSummary.requiredDays} يوم
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setFeedbackModalOpen(true)}
+                className="px-4 py-2.5 rounded-2xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-200 text-xs font-black flex items-center gap-2 transition-all"
+              >
+                <MessageSquare className="w-4 h-4" />
+                <span>إرسال ملاحظات التجربة</span>
+              </button>
+
+              <a
+                href={whatsAppInviteUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="px-4 py-2.5 rounded-2xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 text-xs font-black flex items-center gap-2 transition-all"
+              >
+                <WhatsAppIcon className="w-4 h-4" />
+                <span>دعوة صديق عبر واتساب</span>
+              </a>
+            </div>
+          </div>
+
+          {!isProductionStage && (
+            <div className="pt-5">
+              {optInResult ? (
+                <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-4 sm:p-5 space-y-3">
+                  <div className="flex items-center gap-2 text-emerald-300 font-black text-sm">
+                    <CheckCircle2 className="w-5 h-5" />
+                    <span>
+                      {optInResult.alreadyEnrolled
+                        ? 'بريدك مسجل مسبقاً ضمن قائمة المختبرين المعتمدين!'
+                        : 'تم تسجيل بريدك بنجاح! أكمل الخطوتين التاليتين على هاتفك:'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <a
+                      href={optInResult.optInUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="p-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black flex items-center justify-between transition-all"
+                    >
+                      <span>1. قبول دعوة الاختبار (Become a Tester)</span>
+                      <ExternalLink className="w-4 h-4 shrink-0" />
+                    </a>
+                    <a
+                      href={optInResult.storeUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="p-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-black flex items-center justify-between transition-all"
+                    >
+                      <span>2. التثبيت من متجر Google Play</span>
+                      <Download className="w-4 h-4 shrink-0 text-emerald-400" />
+                    </a>
+                  </div>
+                  <p className="text-[11px] text-slate-300">
+                    مجموعة Google المعتمدة: <span className="font-mono text-emerald-300">{optInResult.googleGroupEmail}</span> — استخدم نفس حساب Gmail المفتوح داخل تطبيق Google Play على هاتفك، ولا تحذف التطبيق لمدة 14 يوماً.
+                  </p>
+                </div>
+              ) : (
+                <form onSubmit={handleOptInSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                  <div className="lg:col-span-2">
+                    <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                      بريد Gmail الخاص بمتجر Google Play *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      dir="ltr"
+                      value={optInEmail}
+                      onChange={(e) => setOptInEmail(e.target.value)}
+                      placeholder="student@gmail.com"
+                      className="w-full rounded-xl bg-slate-950/90 border border-slate-700 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-300 mb-1">الاسم (اختياري)</label>
+                    <input
+                      type="text"
+                      value={optInName}
+                      onChange={(e) => setOptInName(e.target.value)}
+                      placeholder="أحمد / سارة"
+                      className="w-full rounded-xl bg-slate-950/90 border border-slate-700 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-300 mb-1">المحافظة / نوع الهاتف</label>
+                    <input
+                      type="text"
+                      value={optInGovernorate || optInDevice}
+                      onChange={(e) => {
+                        setOptInGovernorate(e.target.value);
+                        setOptInDevice(e.target.value);
+                      }}
+                      placeholder="صنعاء - Galaxy A14"
+                      className="w-full rounded-xl bg-slate-950/90 border border-slate-700 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={optInSubmitting}
+                    className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-black text-xs flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-600/20"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>{optInSubmitting ? 'جاري التسجيل...' : 'انضم كمختبر الآن'}</span>
+                  </button>
+                  {optInError && (
+                    <div className="sm:col-span-2 lg:col-span-5 flex items-center gap-2 text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{optInError}</span>
+                    </div>
+                  )}
+                </form>
+              )}
+            </div>
+          )}
+        </section>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
           
           {/* Card 1: Apple iOS (via Expo Store / Expo Go) */}
@@ -320,12 +650,59 @@ export const DownloadAppPage: React.FC = () => {
 
                 {/* Android Options Box */}
                 <div className="space-y-4 mb-6">
+                  {/* Primary Official Google Play Option */}
+                  <div className="bg-emerald-950/35 p-4 rounded-2xl border border-emerald-500/40 relative">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2 text-emerald-300 font-black text-xs sm:text-sm">
+                        <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                        <span>
+                          {isProductionStage
+                            ? 'الخيار الموصى به: متجر Google Play الرسمي'
+                            : 'الخيار الموصى به: Google Play (قناة الاختبار المغلق)'}
+                        </span>
+                      </div>
+                      <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-bold">
+                        معتمد v{appControl.latest_version || '1.0.5'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-300 leading-relaxed mb-3">
+                      {isProductionStage
+                        ? 'تثبيت آمن وتحديثات تلقائية مباشرة من متجر Google Play بحجم خفيف وأداء فائق بدون إنترنت.'
+                        : 'بعد تسجيل بريد Gmail أعلاه، فعّل المشاركة عبر الرابط التالي ثم ثبّت التطبيق من Google Play مباشرة.'}
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <a
+                        href={isProductionStage ? officialPlayStoreUrl : officialPlayOptInUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-600/20"
+                      >
+                        <Download className="w-4 h-4" />
+                        <span>
+                          {isProductionStage ? 'التنزيل من Google Play' : 'فتح رابط قبول الاختبار (Google Play)'}
+                        </span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                      {!isProductionStage && (
+                        <a
+                          href={officialPlayStoreUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
+                        >
+                          <span>صفحة المتجر</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
                   {/* Expo Store Option */}
                   <div className="bg-slate-950/70 p-4 rounded-2xl border border-slate-800/80">
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2 text-sky-300 font-black text-xs sm:text-sm">
                         <QrCode className="w-4 h-4 text-sky-400" />
-                        <span>الخيار 1: عبر متجر Expo Go (سريع وبدون تثبيت APK)</span>
+                        <span>الخيار البديل: عبر مشغّل Expo Go</span>
                       </div>
                     </div>
                     <p className="text-[11px] text-slate-300 leading-relaxed mb-3">
@@ -356,30 +733,33 @@ export const DownloadAppPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Direct Standalone APK */}
-                  <div className="bg-emerald-950/20 p-4 rounded-2xl border border-emerald-600/30 relative">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2 text-emerald-300 font-black text-xs sm:text-sm">
-                        <Download className="w-4 h-4 text-emerald-400" />
-                        <span>الخيار 2: ملف الـ APK الأصيل المستقل</span>
-                      </div>
-                      <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-bold">
-                        تثبيت دائم
+                  {/* Minimized Direct Standalone APK Fallback */}
+                  <details className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800/80 group">
+                    <summary className="cursor-pointer list-none flex items-center justify-between text-xs font-bold text-slate-300 hover:text-white">
+                      <span className="flex items-center gap-2">
+                        <Download className="w-3.5 h-3.5 text-slate-400" />
+                        <span>خيار احتياطي: تحميل ملف APK المباشر (للمناطق محدودة الاتصال)</span>
                       </span>
+                      <span className="text-[10px] text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                        تثبيت يدوي 61MB
+                      </span>
+                    </summary>
+                    <div className="mt-3 pt-3 border-t border-slate-800/70 space-y-2.5">
+                      {!isProductionStage && (
+                        <p className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">
+                          ملاحظة للمختبرين: يُفضّل التثبيت عبر رابط Google Play أعلاه حتى يُحتسب جهازك ضمن اختبار الـ 14 يوماً المطلوب لاعتماد المتجر الرسمي.
+                        </p>
+                      )}
+                      <a
+                        href={ANDROID_APK_DOWNLOAD}
+                        download="lms-yemen-expo.apk"
+                        className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-xs flex items-center justify-center gap-2 transition-all"
+                      >
+                        <Download className="w-4 h-4 text-emerald-400" />
+                        <span>تنزيل ملف APK المباشر (lms-yemen-expo.apk)</span>
+                      </a>
                     </div>
-                    <p className="text-[11px] text-slate-300 leading-relaxed mb-3">
-                      ملف تثبيت أندرويد مستقل وكامل يعمل بدون Expo أو خدمات إضافية.
-                    </p>
-                    
-                    <a
-                      href={ANDROID_APK_DOWNLOAD}
-                      download="lms-yemen-expo.apk"
-                      className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition-all active:scale-98"
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>تنزيل ملف APK المباشر (61MB)</span>
-                    </a>
-                  </div>
+                  </details>
                 </div>
               </div>
 
@@ -712,6 +1092,12 @@ export const DownloadAppPage: React.FC = () => {
           </div>
         </div>
       </main>
+
+      <TesterFeedbackModal
+        isOpen={feedbackModalOpen}
+        onClose={() => setFeedbackModalOpen(false)}
+        appVersion={appControl.latest_version || '1.0.5'}
+      />
     </div>
   );
 };

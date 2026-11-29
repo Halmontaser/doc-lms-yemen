@@ -1103,5 +1103,60 @@ export const superAdminService = {
     } catch (e: any) {
       return { success: false, error: e.message || 'تعذر الاتصال بالخادم' };
     }
+  },
+
+  async getPlayTestingOverview(): Promise<any | null> {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${getApiBase()}/api/super-admin/play-testing/overview`, {
+        headers: { Authorization: `Bearer ${session?.access_token || ''}` },
+      });
+      if (res.ok) {
+        return await res.json();
+      }
+    } catch {}
+    return null;
+  },
+
+  async resolvePlayFeedback(
+    id: string,
+    resolvedInVersion: string,
+    status: 'open' | 'reviewed' | 'fixed_in_release' = 'fixed_in_release'
+  ): Promise<boolean> {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${getApiBase()}/api/super-admin/play-testing/feedback/${id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session?.access_token || ''}`,
+        },
+        body: JSON.stringify({ status, resolved_in_version: resolvedInVersion }),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  },
+
+  async updateAppUpdateControl(payload: Record<string, any>): Promise<{ success: boolean; data?: any; error?: string }> {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${getApiBase()}/api/super-admin/config/app-update-control`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session?.access_token || ''}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success) {
+        return { success: true, data: json.data };
+      }
+      return { success: false, error: json.error || 'تعذر حفظ إعدادات الإطلاق' };
+    } catch (e: any) {
+      return { success: false, error: e.message || 'تعذر الاتصال بالخادم' };
+    }
   }
 };

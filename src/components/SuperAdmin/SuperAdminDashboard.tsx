@@ -13,7 +13,8 @@ import {
   RefreshCw, 
   Loader2,
   ExternalLink,
-  ChevronLeft
+  ChevronLeft,
+  Rocket
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
@@ -38,6 +39,9 @@ const NationalBroadcastsTab = React.lazy(() =>
 const SystemHealthTab = React.lazy(() => 
   import('./SystemHealthTab').then(m => ({ default: m.SystemHealthTab }))
 );
+const PlayReleaseControlTab = React.lazy(() =>
+  import('./PlayReleaseControlTab').then(m => ({ default: m.PlayReleaseControlTab }))
+);
 const SuperadminPlansStudio = React.lazy(() => 
   import('../Subscription/SuperadminPlansStudio').then(m => ({ default: m.SuperadminPlansStudio }))
 );
@@ -45,7 +49,7 @@ const SuperadminPlansStudio = React.lazy(() =>
 export const SuperAdminDashboard: React.FC = () => {
   const { user } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'schools' | 'users' | 'curriculum' | 'economics' | 'broadcasts' | 'health'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'schools' | 'users' | 'curriculum' | 'economics' | 'broadcasts' | 'health' | 'play_release'>('overview');
   const [stats, setStats] = useState<NationalStats | null>(null);
   const [schools, setSchools] = useState<NationalSchoolItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -90,7 +94,8 @@ export const SuperAdminDashboard: React.FC = () => {
     { id: 'curriculum', label: 'المناهج والمعامل الذكية', icon: BookOpen },
     { id: 'economics', label: 'استوديو الخطط والنقاط', icon: CreditCard },
     { id: 'broadcasts', label: 'الإذاعة والتعاميم الوطنية', icon: Radio },
-    { id: 'health', label: 'صحة النظام وسحابة R2', icon: Activity }
+    { id: 'health', label: 'صحة النظام وسحابة R2', icon: Activity },
+    { id: 'play_release', label: 'إصدار Google Play والمختبرون', icon: Rocket }
   ];
 
   return (
@@ -233,6 +238,10 @@ export const SuperAdminDashboard: React.FC = () => {
 
           {activeTab === 'health' && (
             <SystemHealthTab />
+          )}
+
+          {activeTab === 'play_release' && (
+            <PlayReleaseControlTab />
           )}
         </React.Suspense>
       </div>
