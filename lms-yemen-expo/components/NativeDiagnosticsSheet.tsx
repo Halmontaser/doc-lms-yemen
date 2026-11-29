@@ -10,11 +10,13 @@ import {
   Platform,
   Alert,
   Linking,
+  TextInput,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { nativeTelemetry } from '../services/nativeTelemetry';
 import { nativeSyncQueue } from '../services/nativeSyncQueue';
 import { nativeOfflineStorage } from '../services/nativeOfflineStorage';
+import { APP_VERSION_CODE, APP_VERSION_NAME } from '../services/versionUtils';
 
 interface NativeDiagnosticsSheetProps {
   visible: boolean;
@@ -31,6 +33,11 @@ export const NativeDiagnosticsSheet: React.FC<NativeDiagnosticsSheetProps> = ({
   const [isPinging, setIsPinging] = useState<boolean>(false);
   const [pendingSync, setPendingSync] = useState<number>(0);
   const [storageMB, setStorageMB] = useState<string>('0.0');
+  const [feedbackMessage, setFeedbackMessage] = useState<string>('');
+  const [feedbackCategory, setFeedbackCategory] = useState<'offline' | 'performance' | 'ui_rtl' | 'bug' | 'suggestion'>('offline');
+  const [feedbackRating, setFeedbackRating] = useState<number>(5);
+  const [feedbackSending, setFeedbackSending] = useState<boolean>(false);
+  const [feedbackStatusMsg, setFeedbackStatusMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!visible) return;
@@ -97,35 +104,91 @@ export const NativeDiagnosticsSheet: React.FC<NativeDiagnosticsSheetProps> = ({
     );
   };
 
+  const openWhatsAppFallback = async (summaryText: string) => {
+    const waUrl = `https://wa.me/967785662525?text=${encodeURIComponent(summaryText)}`;
+    try {
+      const supported = await Linking.canOpenURL(waUrl);
+      if (supported) {
+        await Linking.openURL(waUrl);
+        return;
+      }
+    } catch {}
+    Alert.alert('الدعم الفني', 'يرجى التواصل عبر واتساب الدعم: 785662525');
+  };
+
   const handleSendFeedback = async () => {
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } catch {}
 
-    const subject = encodeURIComponent('[LMS Yemen Beta] ملاحظات الاختبار المغلق (v1.0.3)');
-    const body = encodeURIComponent(
-      `مرحباً فريق تطوير LMS Yemen،\n\n` +
-      `أشارككم ملاحظاتي حول النسخة التجريبية:\n\n` +
-      `1. تقييم التصفح دون إنترنت (Offline):\n\n` +
-      `2. سرعة الاستجابة على شبكة الهاتف:\n\n` +
-      `3. أي أخطاء أو مقترحات:\n\n` +
-      `-- بيانات التشخيص الفني الآلية --\n` +
-      `النظام: Android (Platform: ${Platform.OS})\n` +
-      `زمن الاستجابة: ${pingLatency !== null ? pingLatency + ' ms' : 'غير متصل'}\n` +
-      `المساحة المحملة: ${storageMB} MB\n` +
-      `العمليات المعلقة: ${pendingSync}\n`
-    );
+    const trimmed = feedbackMessage.trim();
+    if (trimmed.length < 3) {
+      setFeedbackStatusMsg('يرجى كتابة ملاحظة قصيرة (3 أحرف على الأقل) قبل الإرسال.');
+      return;
+    }
 
-    const mailto = `mailto:support@lms-yemen.com?subject=${subject}&body=${body}`;
+    setFeedbackSending(true);
+    setFeedbackStatusMsg(null);
+
+    const payload = {
+      ratingOffline: feedbackRating,
+      ratingSpeed: feedbackRating,
+      ratingArabicUi: feedbackRating,
+      category: feedbackCategory,
+      message: trimmed,
+      deviceMeta: {
+        platform: Platform.OS,
+        osVersion: String(Platform.Version),
+        appVersion: APP_VERSION_NAME,
+        versionCode: APP_VERSION_CODE,
+        pingLatencyMs: pingLatency,
+        offlineStorageMB: storageMB,
+        pendingSyncCount: pendingSync,
+      },
+    };
+
     try {
-      const supported = await Linking.canOpenURL(mailto);
-      if (supported) {
-        await Linking.openURL(mailto);
-      } else {
-        Alert.alert('الدعم الفني', 'يرجى إرسال ملاحظاتك إلى: support@lms-yemen.com');
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      const res = await fetch('https://lms-yemen.com/api/v1/play-testing/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+
+      if (res.ok) {
+        setFeedbackMessage('');
+        setFeedbackStatusMsg('تم استلام ملاحظاتك بنجاح! شكراً لمساهمتك في إطلاق التطبيق.');
+        Alert.alert('شكراً لك', 'تم إرسال تقرير ملاحظاتك الفنية مباشرة إلى فريق التطوير.');
+        return;
       }
+      throw new Error(`HTTP ${res.status}`);
     } catch {
-      Alert.alert('الدعم الفني', 'يرجى إرسال ملاحظاتك إلى: support@lms-yemen.com');
+      await nativeTelemetry.captureEvent({
+        type: 'lifecycle',
+        level: 'warning',
+        name: 'play_tester_feedback_offline',
+        payload,
+      });
+      const fallbackText =
+        `[ملاحظات مختبر Google Play - v${APP_VERSION_NAME} (Code ${APP_VERSION_CODE})]\n` +
+        `التقييم: ${feedbackRating}/5 | التصنيف: ${feedbackCategory}\n` +
+        `الرسالة: ${trimmed}\n` +
+        `النظام: ${Platform.OS} ${Platform.Version} | Ping: ${pingLatency ?? 'N/A'}ms | Offline: ${storageMB}MB`;
+
+      setFeedbackStatusMsg('تم حفظ الملاحظة محلياً للمزامنة التلقائية عند توفر الشبكة.');
+      Alert.alert(
+        'تم الحفظ محلياً للمزامنة',
+        'تعذر الإرسال المباشر الآن (ربما الاتصال ضعيف). حُفظ التقرير لإرساله تلقائياً، أو يمكنك إرساله فوراً عبر واتساب.',
+        [
+          { text: 'حسناً', style: 'cancel' },
+          { text: 'إرسال عبر واتساب', onPress: () => openWhatsAppFallback(fallbackText) },
+        ]
+      );
+    } finally {
+      setFeedbackSending(false);
     }
   };
 
@@ -159,7 +222,7 @@ export const NativeDiagnosticsSheet: React.FC<NativeDiagnosticsSheetProps> = ({
               </View>
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>إصدار التطبيق:</Text>
-                <Text style={styles.infoValue}>1.0.3 (Code 9)</Text>
+                <Text style={styles.infoValue}>{APP_VERSION_NAME} (Code {APP_VERSION_CODE})</Text>
               </View>
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Target SDK:</Text>
@@ -277,16 +340,67 @@ export const NativeDiagnosticsSheet: React.FC<NativeDiagnosticsSheetProps> = ({
 
             {/* 6. Closed Beta Tester Feedback & Diagnostics Report */}
             <View style={[styles.card, styles.feedbackCard]}>
-              <Text style={[styles.cardHeader, { color: '#a78bfa' }]}>📝 إرسال ملاحظات المختبرين (Closed Beta Feedback)</Text>
+              <Text style={[styles.cardHeader, { color: '#a78bfa' }]}>📝 إرسال ملاحظات المختبرين (Google Play Beta)</Text>
               <Text style={styles.cardSubtext}>
-                شارك ملاحظاتك وتجربتك الفنية مباشرة لمساعدتنا في تحسين الأداء واعتماد التطبيق رسمياً في متجر Google Play.
+                شارك تقييمك وملاحظاتك مباشرة بدون مغادرة التطبيق لمساعدتنا في تحسين الأداء واعتماد الإطلاق العام.
               </Text>
+
+              <View style={styles.ratingRow}>
+                {[1, 2, 3, 4, 5].map(score => (
+                  <TouchableOpacity
+                    key={score}
+                    onPress={() => setFeedbackRating(score)}
+                    style={[styles.chipBtn, feedbackRating === score && styles.chipBtnActive]}
+                  >
+                    <Text style={styles.chipBtnText}>{score} ★</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <View style={styles.ratingRow}>
+                {([
+                  { id: 'offline', label: 'بدون نت' },
+                  { id: 'performance', label: 'السرعة' },
+                  { id: 'ui_rtl', label: 'الواجهة' },
+                  { id: 'bug', label: 'عطل' },
+                  { id: 'suggestion', label: 'اقتراح' },
+                ] as const).map(item => (
+                  <TouchableOpacity
+                    key={item.id}
+                    onPress={() => setFeedbackCategory(item.id)}
+                    style={[styles.chipBtn, feedbackCategory === item.id && styles.chipBtnActive]}
+                  >
+                    <Text style={styles.chipBtnText}>{item.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <TextInput
+                value={feedbackMessage}
+                onChangeText={setFeedbackMessage}
+                placeholder="اكتب ملاحظتك أو رأيك هنا (مثال: الدروس تفتح بسرعة على شبكة 3G)..."
+                placeholderTextColor="#64748b"
+                multiline
+                numberOfLines={3}
+                style={styles.feedbackInput}
+                textAlign="right"
+              />
+
+              {feedbackStatusMsg && (
+                <Text style={[styles.cardSubtext, { color: '#34d399', marginTop: 8 }]}>
+                  {feedbackStatusMsg}
+                </Text>
+              )}
+
               <TouchableOpacity
-                style={[styles.btn, styles.btnFeedback, { marginTop: 12 }]}
+                style={[styles.btn, styles.btnFeedback, { marginTop: 12, opacity: feedbackSending ? 0.6 : 1 }]}
                 onPress={handleSendFeedback}
+                disabled={feedbackSending}
                 activeOpacity={0.8}
               >
-                <Text style={styles.btnText}>✉️ إرسال تقرير الملاحظات الفنية</Text>
+                <Text style={styles.btnText}>
+                  {feedbackSending ? 'جاري الإرسال...' : '📨 إرسال الملاحظة مع التشخيص الفني'}
+                </Text>
               </TouchableOpacity>
             </View>
           </ScrollView>
@@ -465,5 +579,40 @@ const styles = StyleSheet.create({
   },
   btnFeedback: {
     backgroundColor: '#7c3aed',
+  },
+  ratingRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 10,
+  },
+  chipBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    backgroundColor: '#0f172a',
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+  chipBtnActive: {
+    backgroundColor: '#5b21b6',
+    borderColor: '#a78bfa',
+  },
+  chipBtnText: {
+    color: '#e2e8f0',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  feedbackInput: {
+    marginTop: 10,
+    backgroundColor: '#020617',
+    borderWidth: 1,
+    borderColor: '#334155',
+    borderRadius: 10,
+    padding: 10,
+    color: '#f8fafc',
+    fontSize: 12,
+    minHeight: 70,
+    textAlignVertical: 'top',
   },
 });

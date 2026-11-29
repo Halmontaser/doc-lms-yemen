@@ -39,6 +39,13 @@
         "track": "alpha"
       }
     },
+    "production_store": {
+      "android": {
+        "serviceAccountKeyPath": "./secrets/google-play-api-key.json",
+        "track": "production",
+        "releaseStatus": "draft"
+      }
+    },
     "iosProduction": {
       "ios": {}
     }

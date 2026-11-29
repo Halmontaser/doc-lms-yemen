@@ -30,8 +30,10 @@ export interface TelemetryConfig {
   apiBaseUrl: string;
 }
 
+import { APP_VERSION_NAME } from './versionUtils';
+
 const STORAGE_BUFFER_KEY = '@lms_yemen_telemetry_buffer_v1';
-const CURRENT_APP_VERSION = '1.0.3';
+const CURRENT_APP_VERSION = APP_VERSION_NAME;
 const MAX_DEFAULT_BUFFER = 100;
 const BATCH_FLUSH_LIMIT = 10;
 

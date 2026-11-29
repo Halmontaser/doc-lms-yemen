@@ -95,4 +95,19 @@ describe('Google Play Production Readiness & Headless Release Automation', () =>
     assert.strictEqual(opts.json, true);
     assert.strictEqual(opts.out, 'report.md');
   });
+
+  it('5. isNewerSemver handles standard, equal, downgrade, multi-digit, and invalid versions', async () => {
+    const versionMod: any = await import('../lms-yemen-expo/services/versionUtils');
+    const fn = versionMod.isNewerSemver ?? versionMod.default?.isNewerSemver;
+    const versionName = versionMod.APP_VERSION_NAME ?? versionMod.default?.APP_VERSION_NAME;
+    assert.strictEqual(versionName, '1.0.5');
+    assert.strictEqual(typeof fn, 'function');
+    assert.strictEqual(fn('1.0.5', '1.0.6'), true);
+    assert.strictEqual(fn('1.0.5', '1.0.10'), true);
+    assert.strictEqual(fn('1.0.9', '1.1.0'), true);
+    assert.strictEqual(fn('1.0.5', '1.0.5'), false);
+    assert.strictEqual(fn('1.0.5', '1.0.0'), false);
+    assert.strictEqual(fn('1.0.5', 'invalid'), false);
+    assert.strictEqual(fn('1.0.5', 'v1.0.6'), true);
+  });
 });

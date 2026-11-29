@@ -28,6 +28,7 @@ import { NativeEmbeddedViewerModal, type EmbeddedViewerPayload } from './compone
 import { nativeSyncQueue } from './services/nativeSyncQueue';
 import { nativeOfflineStorage } from './services/nativeOfflineStorage';
 import { nativeTelemetry } from './services/nativeTelemetry';
+import { APP_VERSION_NAME, isNewerSemver } from './services/versionUtils';
 import {
   isAllowedExternalUrl,
   isExternalSocialNavigationUrl,
@@ -38,7 +39,7 @@ import {
 
 const APP_URL = 'https://lms-yemen.com';
 const LOCAL_ASSET_URI = 'file:///android_asset/web/index.html';
-const CURRENT_APP_VERSION = '1.0.5';
+const CURRENT_APP_VERSION = APP_VERSION_NAME;
 
 const openExternalUrlSafe = (rawUrl: string) => {
   const trimmed = rawUrl.trim();
@@ -227,6 +228,8 @@ interface UpdateNotice {
   notice_title?: string;
   notice_message?: string;
   store_url?: string;
+  release_stage?: string;
+  testing_opt_in_url?: string;
 }
 
 function MainApp() {
@@ -312,7 +315,7 @@ function MainApp() {
       .then(json => {
         if (!isMounted || !json.data) return;
         const config: UpdateNotice = json.data;
-        if (config.latest_version && config.latest_version !== CURRENT_APP_VERSION) {
+        if (config.latest_version && isNewerSemver(CURRENT_APP_VERSION, config.latest_version)) {
           setUpdateInfo(config);
           setShowUpdateModal(true);
         }
@@ -621,8 +624,14 @@ function MainApp() {
   }, []);
 
   const openGooglePlayStore = () => {
-    const url = updateInfo?.store_url || 'market://details?id=com.lmsyemen.expo';
-    const webFallback = 'https://play.google.com/store/apps/details?id=com.lmsyemen.expo';
+    const isClosedTesting = updateInfo?.release_stage === 'closed_testing';
+    const url =
+      (isClosedTesting ? updateInfo?.testing_opt_in_url : undefined) ||
+      updateInfo?.store_url ||
+      'market://details?id=com.lmsyemen.expo';
+    const webFallback =
+      (isClosedTesting ? updateInfo?.testing_opt_in_url : undefined) ||
+      'https://play.google.com/store/apps/details?id=com.lmsyemen.expo';
 
     Linking.canOpenURL(url)
       .then(supported => {
@@ -991,7 +1000,11 @@ function MainApp() {
 
               <View style={styles.modalActions}>
                 <TouchableOpacity style={styles.updateButton} onPress={openGooglePlayStore}>
-                  <Text style={styles.updateButtonText}>تحديث الآن عبر Google Play</Text>
+                  <Text style={styles.updateButtonText}>
+                    {updateInfo.release_stage === 'closed_testing'
+                      ? 'تحديث نسخة المختبرين عبر Google Play'
+                      : 'تحديث الآن عبر Google Play'}
+                  </Text>
                 </TouchableOpacity>
 
                 {!updateInfo.force_update && (
