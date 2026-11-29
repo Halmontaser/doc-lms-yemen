@@ -3426,14 +3426,35 @@ export const teacherService = {
    */
   async getSessionByShareToken(token: string): Promise<ClassSession | null> {
     try {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('class_sessions')
-        .select('*')
+        .select('*, class_courses(id, title, subject, grade, course_slug, course_id)')
         .eq('share_token', token)
         .maybeSingle();
 
+      if (error) {
+        // Fallback if relational join isn't mapped on this PostgREST schema
+        const plain = await supabase
+          .from('class_sessions')
+          .select('*')
+          .eq('share_token', token)
+          .maybeSingle();
+        data = plain.data;
+        error = plain.error;
+      }
+
       if (!error && data) {
-        return data;
+        const joinedRaw = (data as any).class_courses;
+        const courseMeta = Array.isArray(joinedRaw) ? joinedRaw[0] : joinedRaw;
+        const { class_courses: _ignored, ...rest } = data as any;
+        return {
+          ...rest,
+          class_title: rest.class_title || courseMeta?.title,
+          subject: rest.subject || courseMeta?.subject,
+          grade: rest.grade ?? courseMeta?.grade,
+          course_slug: rest.course_slug || courseMeta?.course_slug,
+          course_id: rest.course_id || courseMeta?.course_id
+        } as ClassSession;
       }
     } catch (e) {
       console.warn('DB get session by token fallback:', e);

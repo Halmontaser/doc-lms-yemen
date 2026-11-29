@@ -1,161 +1,475 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
+import { AnimatePresence } from 'motion/react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Loader2, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { 
-  StudyPartyProps, 
-  VideoProvider, 
-  NetworkProfile, 
-  StudyPartyMode, 
-  Peer, 
-  Message, 
-  SubjectType 
+import {
+  StudyPartyProps,
+  VideoProvider,
+  NetworkProfile,
+  StudyPartyMode,
+  PartyStageView,
+  LessonResourceKind,
+  TargetLessonSyncPayload,
+  Message,
+  SubjectType
 } from './types';
-import { DEFAULT_PEERS, DEFAULT_MESSAGES } from './constants';
 import { LobbyView } from './components/LobbyView';
 import { PartyView } from './components/PartyView';
-import { BattleQuizView } from './components/BattleQuizView';
-import { AnimatePresence } from 'motion/react';
+import { StudyPartyOnboarding, STUDY_PARTY_ONBOARDING_KEY } from './components/StudyPartyOnboarding';
+import { useStudyPartyData } from './hooks/useStudyPartyData';
+import { useRoomRealtime } from './hooks/useRoomRealtime';
+import { useTargetLessonResources, type DeepLinkLessonTarget } from './hooks/useTargetLessonResources';
 import { GuestLockModal } from '../../components/Subscription/GuestLockModal';
-import { resolveApiUrl } from '../../lib/apiOrigin';
+import { resolveShareOrigin } from '../../lib/apiOrigin';
+import { cleanLessonCode, cleanUnitCode } from '../../lib/utils';
+import { openWhatsAppShare } from '../../lib/mobileBridge';
 import { ParentalGateModal, isMinorGradeProfile, isParentalGatePassed } from '../../components/Privacy/ParentalGateModal';
+
+const DeepTutorPlugin = lazy(() =>
+  import('../../components/DeepTutor').then(m => ({ default: m.DeepTutorPlugin }))
+);
+
+const generateRoomCode = () =>
+  `yem-${Math.random().toString(36).substring(2, 6)}-${Math.random().toString(36).substring(2, 5)}`;
+
+export function resolveGroupSwitchAction({
+  nextProvider,
+  isGuest,
+  meetCode
+}: {
+  nextProvider: VideoProvider;
+  isGuest: boolean;
+  meetCode: string;
+}): { kind: 'set_provider' | 'guest_lock' | 'launch_room' } {
+  if (nextProvider === 'solo') {
+    return { kind: 'set_provider' };
+  }
+  if (isGuest) {
+    return { kind: 'guest_lock' };
+  }
+  if (meetCode === 'yem-study-lms') {
+    return { kind: 'launch_room' };
+  }
+  return { kind: 'set_provider' };
+}
+
+export function buildStudyPartyInviteUrl({
+  origin,
+  roomCode,
+  provider,
+  courseSlug,
+  unitCode,
+  lessonCode
+}: {
+  origin?: string;
+  roomCode: string;
+  provider: VideoProvider;
+  courseSlug?: string | null;
+  unitCode?: string | null;
+  lessonCode?: string | null;
+}): string {
+  const baseOrigin = (origin || resolveShareOrigin()).replace(/\/+$/, '');
+  const params = new URLSearchParams();
+  params.set('room', roomCode);
+  params.set('provider', provider);
+  if (courseSlug) params.set('course', courseSlug);
+  if (unitCode) params.set('unit', cleanUnitCode(unitCode));
+  if (lessonCode) params.set('lesson', cleanLessonCode(lessonCode));
+  return `${baseOrigin}/study-party?${params.toString()}`;
+}
 
 export const StudyParty: React.FC<StudyPartyProps> = ({
   initialSubject,
   initialTitle,
   initialMode = 'lobby',
-  onClose,
-  isModal = false
+  initialPartyView = 'session',
+  courseData,
+  initialUnitIdx = 0,
+  initialLessonIdx = 0,
+  initialLessonData = null,
+  onClose
 }) => {
   const { profile, isGuest } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [guestLockModal, setGuestLockModal] = useState<{ isOpen: boolean; title?: string; description?: string } | null>(null);
-  const [isParentalGateOpen, setIsParentalGateOpen] = useState(
-    () => isMinorGradeProfile(profile?.grade) && !isParentalGatePassed()
-  );
-  
-  // High-level navigation: 'lobby' | 'party' | 'battle'
+  const [isParentalGateOpen, setIsParentalGateOpen] = useState(false);
+  const [pendingGroupAction, setPendingGroupAction] = useState<(() => void) | null>(null);
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(() => {
+    if (typeof localStorage === 'undefined') return false;
+    try {
+      return localStorage.getItem(STUDY_PARTY_ONBOARDING_KEY) !== 'true';
+    } catch {
+      return false;
+    }
+  });
+
   const [mode, setMode] = useState<StudyPartyMode>(initialMode);
-  
-  // Video Meeting State
-  const [videoProvider, setVideoProvider] = useState<VideoProvider>('in_app');
-  const [meetUri, setMeetUri] = useState<string>('https://meet.google.com/yem-study-lms');
+  const [activeStageView, setActiveStageView] = useState<PartyStageView>(initialPartyView);
+  const [activeResourceKind, setActiveResourceKind] = useState<LessonResourceKind>('printed');
+  const [sessionTitle] = useState<string>(initialTitle || '');
+  const [activeSubject] = useState<SubjectType>(initialSubject || 'physics');
+  const [isDeepTutorModalOpen, setIsDeepTutorModalOpen] = useState(false);
+
+  // Room & Media State (Strictly In-Platform: Solo, Native Voice, In-App Video)
+  const [videoProvider, setVideoProvider] = useState<VideoProvider>('solo');
   const [meetCode, setMeetCode] = useState<string>('yem-study-lms');
-  const [isCreatingMeet, setIsCreatingMeet] = useState<boolean>(false);
+  const [isCreatingMeet] = useState<boolean>(false);
   const [customMeetInput, setCustomMeetInput] = useState<string>('');
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
-  const [networkProfile, setNetworkProfile] = useState<NetworkProfile>('3g_saver'); // Default 3G low-data mode
+  const [networkProfile, setNetworkProfile] = useState<NetworkProfile>('3g_saver');
 
-  // Native Low-Bandwidth Voice State Simulation
-  const [sessionBytes, setSessionBytes] = useState<number>(450000); // 450 KB initial seed
-  const [sessionPingMs, setSessionPingMs] = useState<number>(85); // 85ms typical Yemen ping
-  const [sessionSpeedKbps, setSessionSpeedKbps] = useState<number>(1.8); // 1.8 KB/s in voice mode
+  // Deep-linked Target Lesson state
+  const [deepLinkTarget, setDeepLinkTarget] = useState<DeepLinkLessonTarget | null>(null);
+  const [incomingTargetSync, setIncomingTargetSync] = useState<TargetLessonSyncPayload | null>(null);
 
-  // Party State
-  const [peers] = useState<Peer[]>(DEFAULT_PEERS);
-  const [messages, setMessages] = useState<Message[]>(DEFAULT_MESSAGES);
+  // Low-Bandwidth Telemetry Estimate
+  const [sessionBytes, setSessionBytes] = useState<number>(0);
+  const [sessionPingMs, setSessionPingMs] = useState<number>(85);
+  const [sessionSpeedKbps, setSessionSpeedKbps] = useState<number>(1.8);
 
-  // Peer Challenge / Battle State
-  const [selectedOpponent, setSelectedOpponent] = useState<Peer | null>(null);
-  const [battleSubject, setBattleSubject] = useState<SubjectType>(initialSubject || 'chemistry');
+  // Room Chat Messages (live via Supabase Realtime)
+  const [messages, setMessages] = useState<Message[]>([]);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const processedDeepLinkSearchRef = useRef<string | null>(null);
 
-  // Google Meet API Trigger
-  const handleStartMeet = async (provider: VideoProvider = 'in_app') => {
-    if (isGuest) {
-      setGuestLockModal({
-        isOpen: true,
-        title: 'بدء جلسات المذاكرة متاح للطلاب المسجلين',
-        description: 'سجّل حسابك المجاني في ثوانٍ لبدء غرف مذاكرة تفاعلية بالصوت والفيديو، ومراجعة الدروس مع زملائك!'
-      });
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const handleIncomingMessage = useCallback((msg: Message) => {
+    setMessages(prev => (prev.some(m => m.id === msg.id) ? prev : [...prev, msg]));
+  }, []);
+
+  const handleIncomingTargetSync = useCallback((payload: TargetLessonSyncPayload) => {
+    setIncomingTargetSync(payload);
+  }, []);
+
+  const { peers, broadcastMessage, broadcastTargetSync } = useRoomRealtime({
+    enabled: mode === 'party' && videoProvider !== 'solo',
+    roomCode: meetCode,
+    onMessageReceived: handleIncomingMessage,
+    onTargetSyncReceived: handleIncomingTargetSync
+  });
+
+  const studyData = useStudyPartyData();
+  const targetResources = useTargetLessonResources({
+    courseData,
+    initialUnitIdx,
+    initialLessonIdx,
+    initialLessonData,
+    deepLinkTarget
+  });
+
+  const requireMinorParentalCheck = useCallback(
+    (action: () => void) => {
+      if (isMinorGradeProfile(profile?.grade) && !isParentalGatePassed()) {
+        setPendingGroupAction(() => action);
+        setIsParentalGateOpen(true);
+        return true;
+      }
+      return false;
+    },
+    [profile?.grade]
+  );
+
+  const launchGroupRoom = useCallback(
+    (provider: VideoProvider, initialView: PartyStageView = 'session') => {
+      setVideoProvider(provider);
+      setMessages([]);
+      setSessionBytes(0);
+      setMeetCode(generateRoomCode());
+      setActiveStageView(initialView);
+      setMode('party');
+    },
+    []
+  );
+
+  const handleStartMeet = useCallback(
+    (provider: VideoProvider = 'solo', initialView: PartyStageView = 'session') => {
+      if (provider === 'solo') {
+        setVideoProvider('solo');
+        setActiveStageView(initialView);
+        setMode('party');
+        return;
+      }
+
+      if (isGuest) {
+        setGuestLockModal({
+          isOpen: true,
+          title: 'الغرف الصوتية والمرئية الجماعية متاحة للطلاب المسجلين',
+          description: 'يمكنك استخدام جلسة التركيز الفردية وموارد الدرس مجاناً، أو تسجيل حسابك المجاني في ثوانٍ للتواصل مع زملائك!'
+        });
+        return;
+      }
+
+      if (requireMinorParentalCheck(() => launchGroupRoom(provider, initialView))) {
+        return;
+      }
+
+      launchGroupRoom(provider, initialView);
+    },
+    [isGuest, requireMinorParentalCheck, launchGroupRoom]
+  );
+
+  const handleSwitchVideoProvider = useCallback(
+    (nextProvider: VideoProvider) => {
+      const action = resolveGroupSwitchAction({ nextProvider, isGuest, meetCode });
+      if (action.kind === 'guest_lock') {
+        setGuestLockModal({
+          isOpen: true,
+          title: 'الغرف الصوتية والمرئية الجماعية متاحة للطلاب المسجلين',
+          description: 'يمكنك استخدام جلسة التركيز الفردية وموارد الدرس مجاناً، أو تسجيل حسابك المجاني في ثوانٍ للتواصل مع زملائك!'
+        });
+        return;
+      }
+
+      const applySwitch = () => {
+        if (action.kind === 'launch_room') {
+          launchGroupRoom(nextProvider, activeStageView);
+        } else {
+          setVideoProvider(nextProvider);
+        }
+      };
+
+      if (nextProvider !== 'solo' && requireMinorParentalCheck(applySwitch)) {
+        return;
+      }
+
+      applySwitch();
+    },
+    [isGuest, meetCode, requireMinorParentalCheck, launchGroupRoom, activeStageView]
+  );
+
+  const joinRoomWithInput = useCallback(
+    (input: string, preferredProvider?: VideoProvider, stageView: PartyStageView = 'session') => {
+      const clean = input.trim();
+      if (!clean) return;
+
+      let code = clean;
+      let resolvedProvider: VideoProvider = preferredProvider || 'native_voice';
+
+      if (clean.includes('room=')) {
+        try {
+          const parsed = new URL(clean, resolveShareOrigin());
+          code = parsed.searchParams.get('room') || clean;
+          const p = parsed.searchParams.get('provider');
+          if (p === 'native_voice' || p === 'in_app') {
+            resolvedProvider = p;
+          }
+          const cParam = parsed.searchParams.get('course');
+          const uParam = parsed.searchParams.get('unit');
+          const lParam = parsed.searchParams.get('lesson');
+          if (cParam || uParam || lParam) {
+            setDeepLinkTarget({ courseSlug: cParam, unitCode: uParam, lessonCode: lParam });
+          }
+        } catch {
+          // Fallback to raw code
+        }
+      }
+
+      setVideoProvider(resolvedProvider);
+      setMeetCode(code);
+      setMessages([]);
+      setSessionBytes(0);
+      setActiveStageView(stageView);
+      setMode('party');
+    },
+    []
+  );
+
+  const handleJoinCustomMeet = useCallback(
+    (input: string, preferredProvider?: VideoProvider) => {
+      if (isGuest) {
+        setGuestLockModal({
+          isOpen: true,
+          title: 'الانضمام للجلسات متاح للطلاب المسجلين',
+          description: 'سجّل حسابك المجاني في ثوانٍ للانضمام إلى جلسات المذاكرة الجماعية مع زملائك!'
+        });
+        return;
+      }
+      if (requireMinorParentalCheck(() => joinRoomWithInput(input, preferredProvider))) {
+        return;
+      }
+      joinRoomWithInput(input, preferredProvider);
+    },
+    [isGuest, requireMinorParentalCheck, joinRoomWithInput]
+  );
+
+  // Support deep-link /study-party?room=...&provider=...&course=...&unit=...&lesson=...
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const roomParam = params.get('room');
+    if (!roomParam) {
+      processedDeepLinkSearchRef.current = null;
       return;
     }
-    setIsCreatingMeet(true);
-    setVideoProvider(provider);
-    try {
-      const res = await fetch(resolveApiUrl('/api/meet/create-space'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: initialTitle || 'سهرة المذاكرة الجماعية',
-          subject: initialSubject || 'المنهج اليمني',
-          hostName: profile?.full_name || 'طالب متميز'
-        })
+    if (processedDeepLinkSearchRef.current === location.search) return;
+
+    const providerParam = params.get('provider');
+    const resolved: VideoProvider =
+      providerParam === 'in_app' || providerParam === 'native_voice'
+        ? providerParam
+        : 'native_voice';
+
+    const courseParam = params.get('course');
+    const unitParam = params.get('unit');
+    const lessonParam = params.get('lesson');
+    const resourceParam = params.get('resource') as LessonResourceKind | null;
+
+    if (courseParam || unitParam || lessonParam || resourceParam) {
+      setDeepLinkTarget({
+        courseSlug: courseParam,
+        unitCode: unitParam,
+        lessonCode: lessonParam,
+        resourceKind: resourceParam
       });
-
-      const data = await res.json();
-      if (data.success && data.meetingUri) {
-        setMeetUri(data.meetingUri);
-        setMeetCode(data.meetingCode || 'yem-study-lms');
-      } else {
-        const fallbackCode = `yem-${Math.random().toString(36).substring(2, 6)}-${Math.random().toString(36).substring(2, 5)}`;
-        setMeetUri(`https://meet.google.com/${fallbackCode}`);
-        setMeetCode(fallbackCode);
-      }
-      setMode('party');
-    } catch (e) {
-      console.error('Error starting meeting session:', e);
-      const fallbackCode = `yem-${Math.random().toString(36).substring(2, 6)}-${Math.random().toString(36).substring(2, 5)}`;
-      setMeetUri(`https://meet.google.com/${fallbackCode}`);
-      setMeetCode(fallbackCode);
-      setMode('party');
-    } finally {
-      setIsCreatingMeet(false);
+      if (resourceParam) setActiveResourceKind(resourceParam);
     }
-  };
 
-  const handleJoinCustomMeet = (input: string) => {
+    setCustomMeetInput(roomParam);
+
     if (isGuest) {
       setGuestLockModal({
         isOpen: true,
         title: 'الانضمام للجلسات متاح للطلاب المسجلين',
-        description: 'سجّل حسابك المجاني في ثوانٍ للانضمام إلى جلسات المذاكرة الجماعية ومنافسة زملائك!'
+        description: 'سجّل حسابك المجاني في ثوانٍ للانضمام تلقائياً إلى جلسة المذاكرة المدعو إليها!'
       });
       return;
     }
-    const clean = input.trim();
-    if (!clean) return;
-    let code = clean;
-    if (clean.includes('meet.google.com/')) {
-      code = clean.split('meet.google.com/')[1].split('?')[0].trim();
-      setVideoProvider('google_meet');
-    } else {
-      setVideoProvider('in_app');
-    }
-    const uri = clean.startsWith('http') ? clean : `https://meet.google.com/${code}`;
-    setMeetUri(uri);
-    setMeetCode(code);
-    setMode('party');
-  };
 
-  const handleCopyLink = () => {
-    const linkToCopy = videoProvider === 'in_app' 
-      ? `https://meet.jit.si/LMS_Yemen_${meetCode.replace(/[^a-zA-Z0-9]/g, '')}` 
-      : meetUri;
-    navigator.clipboard.writeText(linkToCopy);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
+    processedDeepLinkSearchRef.current = location.search;
+    const initialView: PartyStageView = (courseParam || lessonParam) ? 'resources' : 'session';
+    if (!requireMinorParentalCheck(() => joinRoomWithInput(roomParam, resolved, initialView))) {
+      joinRoomWithInput(roomParam, resolved, initialView);
+    }
+  }, [location.search, isGuest, requireMinorParentalCheck, joinRoomWithInput]);
+
+  const handleCopyLink = async () => {
+    const appInviteUrl = buildStudyPartyInviteUrl({
+      roomCode: meetCode,
+      provider: videoProvider === 'solo' ? 'native_voice' : videoProvider,
+      courseSlug: targetResources.selectedCourseSlug || undefined,
+      unitCode: targetResources.currentUnit?.unit_code,
+      lessonCode: targetResources.currentLesson?.lesson_code
+    });
+    const linkToCopy = videoProvider === 'in_app' ? appInviteUrl : meetCode;
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(linkToCopy);
+      } else {
+        throw new Error('Clipboard unavailable');
+      }
+      setCopiedLink(true);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setCopiedLink(false);
+    }
   };
 
   const handleShareWhatsAppMeet = () => {
-    const activeLink = videoProvider === 'in_app'
-      ? `https://meet.jit.si/LMS_Yemen_${meetCode.replace(/[^a-zA-Z0-9]/g, '')}`
-      : meetUri;
+    const isLobbyOrSolo = mode === 'lobby' || videoProvider === 'solo';
+    if (isLobbyOrSolo && isGuest) {
+      setGuestLockModal({
+        isOpen: true,
+        title: 'دعوة الأصدقاء لغرف المذاكرة متاحة للطلاب المسجلين',
+        description: 'سجّل حسابك المجاني في ثوانٍ لإنشاء غرفة مذاكرة ومشاركة رابطها مع زملائك!'
+      });
+      return;
+    }
 
-    const message = 
-`📚 *دعوة لسهرة المذاكرة التفاعلية بالصوت والفيديو* 🇾🇪\n` +
-`يدعوك زميلك: *${profile?.full_name || 'طالب متميز'}* للانضمام إلى جلسة مراجعة وتركيز مباشرة!\n` +
-`-----------------------------------------\n` +
-`🔗 *رابط الانضمام للجلسة:*\n${activeLink}\n` +
-`كود الغرفة: *${meetCode}*\n` +
-`نوع الغرفة: *${videoProvider === 'in_app' ? 'فيديو مدمج فوري (In-App Live)' : 'Google Meet'}*\n` +
-`-----------------------------------------\n` +
-`✨ منصة LMS Yemen - معملك وأستاذك الخصوصي في بيتك`;
+    const performShare = () => {
+      const targetRoomCode = isLobbyOrSolo && meetCode === 'yem-study-lms' ? generateRoomCode() : meetCode;
+      if (isLobbyOrSolo) {
+        setMeetCode(targetRoomCode);
+        setVideoProvider('native_voice');
+        setMessages([]);
+        setSessionBytes(0);
+        setMode('party');
+      }
 
-    window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
+      const shareProvider: VideoProvider = isLobbyOrSolo ? 'native_voice' : videoProvider;
+      const appInviteUrl = buildStudyPartyInviteUrl({
+        roomCode: targetRoomCode,
+        provider: shareProvider,
+        courseSlug: targetResources.selectedCourseSlug || undefined,
+        unitCode: targetResources.currentUnit?.unit_code,
+        lessonCode: targetResources.currentLesson?.lesson_code
+      });
+
+      const resolvedTopic = targetResources.currentLesson?.lesson_name || sessionTitle || targetResources.activeCourseData?.title;
+      const topicLine = resolvedTopic ? `الدرس / المادة: *${resolvedTopic}*\n` : '';
+
+      const message =
+        `📚 *دعوة لجلسة المذاكرة التفاعلية* 🇾🇪\n` +
+        `يدعوك زميلك: *${profile?.full_name || 'طالب متميز'}* للانضمام إلى جلسة مراجعة وتركيز مباشرة!\n` +
+        topicLine +
+        `-----------------------------------------\n` +
+        `🔗 *رابط الدخول المباشر:*\n${appInviteUrl}\n` +
+        `كود الغرفة: *${targetRoomCode}*\n` +
+        `-----------------------------------------\n` +
+        `✨ منصة LMS Yemen`;
+
+      openWhatsAppShare(message);
+    };
+
+    if (isLobbyOrSolo && requireMinorParentalCheck(performShare)) {
+      return;
+    }
+
+    performShare();
   };
 
-  // Adaptive in-app WebRTC URL optimized for Yemen weak networks, cellular 2G/3G and limited data packages
+  const handleBackToLobby = useCallback(() => {
+    setVideoProvider('solo');
+    setMeetCode('yem-study-lms');
+    setActiveStageView('session');
+    setIncomingTargetSync(null);
+    setMode('lobby');
+  }, []);
+
+  const handleShareTargetSync = useCallback(
+    (kind: LessonResourceKind) => {
+      if (!targetResources.currentLesson) return;
+      broadcastTargetSync({
+        courseSlug: targetResources.selectedCourseSlug || undefined,
+        unitCode: cleanUnitCode(targetResources.currentUnit?.unit_code),
+        lessonCode: cleanLessonCode(targetResources.currentLesson.lesson_code),
+        lessonName: targetResources.currentLesson.lesson_name,
+        resourceKind: kind
+      });
+    },
+    [
+      broadcastTargetSync,
+      targetResources.selectedCourseSlug,
+      targetResources.currentUnit?.unit_code,
+      targetResources.currentLesson
+    ]
+  );
+
+  const handleFollowTargetSync = useCallback(() => {
+    if (!incomingTargetSync) return;
+    targetResources.selectTargetByCodes(
+      incomingTargetSync.unitCode,
+      incomingTargetSync.lessonCode,
+      incomingTargetSync.courseSlug
+    );
+    if (incomingTargetSync.resourceKind) {
+      setActiveResourceKind(incomingTargetSync.resourceKind);
+    }
+    setActiveStageView('resources');
+    setIncomingTargetSync(null);
+  }, [incomingTargetSync, targetResources]);
+
   const inAppJitsiUrl = useMemo(() => {
     const cleanRoom = `LMS_Yemen_${meetCode.replace(/[^a-zA-Z0-9]/g, '')}`;
     const displayName = encodeURIComponent(profile?.full_name || 'طالب متميز');
-    
+
     const configParams = [
       'config.prejoinPageEnabled=false',
       `userInfo.displayName="${displayName}"`,
@@ -165,7 +479,6 @@ export const StudyParty: React.FC<StudyPartyProps> = ({
     ];
 
     if (networkProfile === '2g_voice') {
-      // 🚀 Audio-Only Mode: 0 video, audio-first, silent channel suspend. Saves ~92% data (~8-12 MB/hour)
       configParams.push(
         'config.startAudioOnly=true',
         'config.startWithVideoMuted=true',
@@ -175,7 +488,6 @@ export const StudyParty: React.FC<StudyPartyProps> = ({
         'config.channelLastN=0'
       );
     } else if (networkProfile === '3g_saver') {
-      // ⚡ 180p Low-Res Video Mode: 80% data savings (~25-35 MB/hour), limits active video to 3 speakers
       configParams.push(
         'config.resolution=180',
         'config.constraints.video.height.ideal=180',
@@ -183,7 +495,6 @@ export const StudyParty: React.FC<StudyPartyProps> = ({
         'config.channelLastN=3'
       );
     } else {
-      // 📶 Standard 360p Adaptive Video: For Wi-Fi / fast connections (~120-180 MB/hour)
       configParams.push(
         'config.resolution=360',
         'config.constraints.video.height.ideal=360',
@@ -196,76 +507,71 @@ export const StudyParty: React.FC<StudyPartyProps> = ({
     return `https://meet.jit.si/${cleanRoom}#${configParams.join('&')}`;
   }, [meetCode, profile?.full_name, networkProfile]);
 
-  // Bandwidth Usage Simulator & Network Health Monitor (Yemen Low-Speed Optimization)
   useEffect(() => {
-    let interval: any = null;
-    if (mode === 'party') {
-      interval = setInterval(() => {
-        let bytesPerSec = 1800; // ~1.8 KB/s in native_voice
-        if (videoProvider === 'in_app') {
-          if (networkProfile === '2g_voice') bytesPerSec = 2500;
-          else if (networkProfile === '3g_saver') bytesPerSec = 8500;
-          else bytesPerSec = 42000;
-        } else if (videoProvider === 'google_meet') {
-          bytesPerSec = 15000;
-        }
-        
-        setSessionBytes(prev => prev + bytesPerSec);
-        setSessionSpeedKbps(Number((bytesPerSec / 1024).toFixed(1)));
-        setSessionPingMs(75 + Math.floor(Math.random() * 25));
-      }, 1000);
-    }
+    if (mode !== 'party' || videoProvider === 'solo') return;
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      let bytesPerSec = 1800;
+      if (videoProvider === 'in_app') {
+        if (networkProfile === '2g_voice') bytesPerSec = 2500;
+        else if (networkProfile === '3g_saver') bytesPerSec = 8500;
+        else bytesPerSec = 42000;
+      }
+      setSessionBytes(prev => prev + bytesPerSec);
+      setSessionSpeedKbps(Number((bytesPerSec / 1024).toFixed(1)));
+      setSessionPingMs(75 + Math.floor(Math.random() * 25));
+    }, 1000);
     return () => clearInterval(interval);
   }, [mode, videoProvider, networkProfile]);
 
-  const startBattle = (opponent: Peer, subject: SubjectType) => {
-    if (isGuest) {
-      setGuestLockModal({
-        isOpen: true,
-        title: 'تحديات الطلاب المباشرة متاحة للطلاب المسجلين',
-        description: 'سجّل حسابك المجاني في ثوانٍ لمنافسة أصدقائك في تحديات الأسئلة السريعة واعتلاء لوحة الصدارة!'
-      });
-      return;
-    }
-    setSelectedOpponent(opponent);
-    setBattleSubject(subject);
-    setMode('battle');
-  };
+  const effectiveSessionTitle =
+    targetResources.currentLesson?.lesson_name ||
+    sessionTitle ||
+    targetResources.activeCourseData?.title ||
+    '';
 
   return (
-    <div className="bg-slate-950 text-white min-h-[85vh] rounded-[2.5rem] p-4 sm:p-6 lg:p-8 border border-slate-800 shadow-3xl overflow-hidden font-sans relative bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:24px_24px]" dir="rtl">
-      <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+    <div
+      className="bg-slate-950 text-white min-h-[82vh] rounded-[2rem] p-4 sm:p-6 lg:p-8 border border-slate-800 shadow-2xl overflow-hidden font-sans relative"
+      dir="rtl"
+    >
+      <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-0 left-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Guest Observe Mode Banner */}
       {isGuest && (
-        <div className="mb-6 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4 flex items-center justify-between gap-3 text-xs relative z-10">
+        <div className="mb-5 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs relative z-10">
           <div className="flex items-center gap-2.5">
-            <span className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400 shrink-0 text-base">👁️</span>
+            <span className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400 shrink-0 text-sm">👁️</span>
             <div>
-              <span className="font-black text-emerald-300">وضع المشاهدة (الزائر): </span>
-              <span className="text-slate-300">يمكنك استعراض غرف المذاكرة والزملاء المتصلين. لبدء جلسة أو خوض التحديات، سجّل حسابك مجاناً!</span>
+              <span className="font-black text-emerald-300">وضع الزائر: </span>
+              <span className="text-slate-300">
+                يمكنك استخدام جلسة التركيز الفردية ومؤقت بومودورو مجاناً. للغرف الجماعية، سجّل حسابك مجاناً!
+              </span>
             </div>
           </div>
           <button
-            onClick={() => setGuestLockModal({
-              isOpen: true,
-              title: 'جلسات المذاكرة والتحدي متاحة للطلاب المسجلين',
-              description: 'سجّل حسابك المجاني في ثوانٍ لتأسيس غرف المذاكرة الصوتية ومنافسة زملائك في التحديات المباشرة!'
-            })}
+            type="button"
+            onClick={() =>
+              setGuestLockModal({
+                isOpen: true,
+                title: 'غرف المذاكرة الجماعية متاحة للطلاب المسجلين',
+                description: 'سجّل حسابك المجاني في ثوانٍ لتأسيس غرف المذاكرة الصوتية والمرئية مع زملائك!'
+              })
+            }
             className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shrink-0 cursor-pointer active:scale-95 transition-all"
           >
-            إنشاء حساب مجاني 🚀
+            إنشاء حساب مجاني
           </button>
         </div>
       )}
 
       <AnimatePresence mode="wait">
-        {/* ── LOBBY MODE ── */}
         {mode === 'lobby' && (
           <LobbyView
             key="lobby"
             initialTitle={initialTitle}
+            sessionTitle={effectiveSessionTitle}
             onClose={onClose}
             isCreatingMeet={isCreatingMeet}
             onStartMeet={handleStartMeet}
@@ -273,50 +579,144 @@ export const StudyParty: React.FC<StudyPartyProps> = ({
             setNetworkProfile={setNetworkProfile}
             customMeetInput={customMeetInput}
             setCustomMeetInput={setCustomMeetInput}
-            onJoinCustomMeet={handleJoinCustomMeet}
-            peers={peers}
-            onStartBattle={startBattle}
+            onJoinCustomMeet={(val) => handleJoinCustomMeet(val)}
+            onJoinLiveSession={(token) => navigate(`/session/${token}`)}
+            userXp={studyData.userXp}
+            userStreak={studyData.userStreak}
+            gemsBalance={studyData.gemsBalance}
+            todaySessions={studyData.todaySessions}
+            activeGrade={studyData.activeGrade}
+            liveSessions={studyData.liveSessions}
+            loadingSessions={studyData.loadingSessions}
+            onRefreshSessions={studyData.refreshSessions}
+            honorBoard={studyData.honorBoard}
+            loadingHonor={studyData.loadingHonor}
+            isGuest={isGuest}
+            hasFixedCourse={Boolean(courseData)}
+            courseCatalog={targetResources.courseCatalog}
+            selectedCourseSlug={targetResources.selectedCourseSlug}
+            onSelectCourseSlug={targetResources.setSelectedCourseSlug}
+            activeCourseData={targetResources.activeCourseData}
+            units={targetResources.units}
+            selectedUnitIdx={targetResources.selectedUnitIdx}
+            selectedLessonIdx={targetResources.selectedLessonIdx}
+            onSelectTargetLesson={targetResources.selectTargetLesson}
+            currentLesson={targetResources.currentLesson}
+            loadingCourse={targetResources.loadingCourse}
+            loadingLesson={targetResources.loadingLesson}
+            resourceSummary={targetResources.resourceSummary}
+            tasks={studyData.tasks}
+            onAddTask={studyData.addTask}
+            onToggleTask={studyData.toggleTask}
+            onRemoveTask={studyData.removeTask}
+            onClearCompletedTasks={studyData.clearCompletedTasks}
+            onOpenGuide={() => setIsOnboardingOpen(true)}
+            onShareWhatsApp={handleShareWhatsAppMeet}
           />
         )}
 
-        {/* ── LIVE VIDEO PARTY MODE ── */}
         {mode === 'party' && (
           <PartyView
             key="party"
+            sessionTitle={effectiveSessionTitle}
             meetCode={meetCode}
-            meetUri={meetUri}
             videoProvider={videoProvider}
-            setVideoProvider={setVideoProvider}
+            setVideoProvider={handleSwitchVideoProvider}
+            activeStageView={activeStageView}
+            setActiveStageView={setActiveStageView}
             networkProfile={networkProfile}
             setNetworkProfile={setNetworkProfile}
             inAppJitsiUrl={inAppJitsiUrl}
             copiedLink={copiedLink}
             onCopyLink={handleCopyLink}
             onShareWhatsAppMeet={handleShareWhatsAppMeet}
-            onBackToLobby={() => setMode('lobby')}
+            onBackToLobby={handleBackToLobby}
             peers={peers}
             messages={messages}
             setMessages={setMessages}
+            onSendMessage={broadcastMessage}
             sessionSpeedKbps={sessionSpeedKbps}
             sessionPingMs={sessionPingMs}
             sessionBytes={sessionBytes}
-            initialSubject={initialSubject}
-          />
-        )}
-
-        {/* ── BATTLE QUIZ MODE ── */}
-        {mode === 'battle' && selectedOpponent && (
-          <BattleQuizView
-            key="battle"
-            selectedOpponent={selectedOpponent}
-            battleSubject={battleSubject}
-            onBackToLobby={() => setMode('lobby')}
-            onRestartBattle={startBattle}
+            initialSubject={activeSubject}
+            tasks={studyData.tasks}
+            onAddTask={studyData.addTask}
+            onToggleTask={studyData.toggleTask}
+            onRemoveTask={studyData.removeTask}
+            hasFixedCourse={Boolean(courseData)}
+            courseCatalog={targetResources.courseCatalog}
+            selectedCourseSlug={targetResources.selectedCourseSlug}
+            onSelectCourseSlug={targetResources.setSelectedCourseSlug}
+            activeCourseData={targetResources.activeCourseData}
+            units={targetResources.units}
+            selectedUnitIdx={targetResources.selectedUnitIdx}
+            selectedLessonIdx={targetResources.selectedLessonIdx}
+            onSelectTargetLesson={targetResources.selectTargetLesson}
+            currentLesson={targetResources.currentLesson}
+            lessonData={targetResources.lessonData}
+            loadingCourse={targetResources.loadingCourse}
+            loadingLesson={targetResources.loadingLesson}
+            resourceSummary={targetResources.resourceSummary}
+            activeResourceKind={activeResourceKind}
+            onChangeActiveResourceKind={setActiveResourceKind}
+            onShareTargetSync={handleShareTargetSync}
+            incomingTargetSync={incomingTargetSync}
+            onFollowTargetSync={handleFollowTargetSync}
+            onDismissTargetSync={() => setIncomingTargetSync(null)}
+            onAskDeepTutor={() => setIsDeepTutorModalOpen(true)}
           />
         )}
       </AnimatePresence>
 
-      {/* Guest Lock Modal */}
+      {/* DeepTutor Shortcut Inside StudyParty Target Lesson */}
+      {isDeepTutorModalOpen && targetResources.lessonData && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-md">
+          <div className="w-full max-w-4xl h-[85vh] bg-slate-900 border border-purple-500/40 rounded-3xl overflow-hidden flex flex-col shadow-2xl">
+            <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+              <span className="text-xs sm:text-sm font-black text-purple-300">
+                المعلم الذكي DeepTutor • {targetResources.lessonData.lesson_name}
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsDeepTutorModalOpen(false)}
+                className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer"
+                aria-label="إغلاق المعلم الذكي"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <Suspense
+                fallback={
+                  <div className="h-full flex items-center justify-center text-slate-400 gap-2 text-xs font-bold">
+                    <Loader2 className="w-5 h-5 animate-spin text-purple-400" />
+                    <span>جاري فتح المعلم الذكي DeepTutor...</span>
+                  </div>
+                }
+              >
+                <DeepTutorPlugin
+                  courseData={{
+                    subject_name: targetResources.lessonData.subject_name,
+                    subject_code: targetResources.lessonData.subject_code,
+                    unit_name: targetResources.lessonData.unit_name,
+                    unit_code: targetResources.lessonData.unit_code,
+                    lesson_name: targetResources.lessonData.lesson_name,
+                    lesson_code: targetResources.lessonData.lesson_code,
+                    content_pages: targetResources.lessonData.content_pages,
+                    questions: targetResources.lessonData.questions,
+                    flashcards: targetResources.lessonData.flashcards,
+                    lesson_html: targetResources.lessonData.lesson_html
+                  }}
+                  mode="embed"
+                  isOpen={true}
+                  onClose={() => setIsDeepTutorModalOpen(false)}
+                />
+              </Suspense>
+            </div>
+          </div>
+        </div>
+      )}
+
       {guestLockModal && (
         <GuestLockModal
           isOpen={guestLockModal.isOpen}
@@ -328,10 +728,28 @@ export const StudyParty: React.FC<StudyPartyProps> = ({
 
       <ParentalGateModal
         isOpen={isParentalGateOpen}
-        onClose={() => setIsParentalGateOpen(false)}
-        onVerified={() => setIsParentalGateOpen(false)}
-        featureLabel="غرف المذاكرة الصوتية والتحديات المباشرة"
+        onClose={() => {
+          setIsParentalGateOpen(false);
+          setPendingGroupAction(null);
+        }}
+        onVerified={() => {
+          setIsParentalGateOpen(false);
+          const pending = pendingGroupAction;
+          setPendingGroupAction(null);
+          pending?.();
+        }}
+        featureLabel="غرف المذاكرة الصوتية والمرئية"
       />
+
+      <AnimatePresence>
+        {isOnboardingOpen && !isParentalGateOpen && !guestLockModal?.isOpen && (
+          <StudyPartyOnboarding
+            isOpen={isOnboardingOpen && !isParentalGateOpen && !guestLockModal?.isOpen}
+            onClose={() => setIsOnboardingOpen(false)}
+            onStartSolo={() => handleStartMeet('solo')}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 };

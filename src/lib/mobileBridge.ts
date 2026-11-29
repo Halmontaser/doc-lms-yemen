@@ -155,6 +155,49 @@ export function notifyImmersiveMode(isImmersive: boolean): boolean {
 }
 
 /**
+ * Validates that an external URL uses an allowed safe scheme.
+ */
+export function isSafeExternalUrl(url: string): boolean {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) return false;
+  return /^(https?:\/\/|whatsapp:|tg:|mailto:|tel:|sms:)/i.test(trimmed);
+}
+
+/**
+ * Opens an external URL reliably across Desktop, Mobile Browsers, and Expo React Native WebView.
+ */
+export function openExternalUrl(url: string): void {
+  if (typeof window === 'undefined' || !isSafeExternalUrl(url)) return;
+  const safeUrl = url.trim();
+  if (isMobileApp() && postMessageToNative({ type: 'OPEN_EXTERNAL_URL', payload: { url: safeUrl } })) {
+    return;
+  }
+  const opened = window.open(safeUrl, '_blank', 'noopener,noreferrer');
+  if (!opened) {
+    if (typeof document !== 'undefined' && document.body) {
+      const a = document.createElement('a');
+      a.href = safeUrl;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+  }
+}
+
+/**
+ * Opens WhatsApp with a pre-filled message (and optional phone number) reliably on mobile & desktop.
+ */
+export function openWhatsAppShare(message: string, phone?: string | null): void {
+  const digits = String(phone || '').replace(/[^\d]/g, '').replace(/^00+/, '');
+  const base = digits ? `https://wa.me/${digits}` : 'https://wa.me/';
+  const url = `${base}?text=${encodeURIComponent(message)}`;
+  openExternalUrl(url);
+}
+
+/**
  * Registers a listener for messages sent from native shell to web.
  */
 export function onNativeMessage(type: string, handler: NativeMessageHandler): () => void {

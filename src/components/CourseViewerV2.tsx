@@ -688,6 +688,10 @@ export const CourseViewerV2: React.FC = () => {
               <StudyParty
                 initialSubject={studyPartySubject}
                 initialTitle={studyPartyTitle}
+                courseData={courseData}
+                initialUnitIdx={selectedUnitIdx}
+                initialLessonIdx={selectedLessonIdx}
+                initialLessonData={viewerLessonData}
                 onClose={() => setIsStudyPartyOpen(false)}
                 isModal={true}
               />

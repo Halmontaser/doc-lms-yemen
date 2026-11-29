@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { BookOpen, RotateCcw, Maximize2, Minimize2, Loader2, Zap } from 'lucide-react';
 import { generatePrintedPagesUrl, CLOUDFLARE_PAGES_BASE } from '../../lib/utils';
 import { EmptyState } from './EmptyState';
@@ -31,6 +31,17 @@ export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; cu
     url += (url.includes('?') ? '&' : '?') + 'offline=1';
   }
 
+  useEffect(() => {
+    if (!url) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    // Fail-safe timeout so slow networks never leave spinner permanently stuck
+    const timer = setTimeout(() => setLoading(false), 12000);
+    return () => clearTimeout(timer);
+  }, [url, iframeKey]);
+
   const toggleFullscreen = () => {
     if (!containerRef.current) return;
     if (!document.fullscreenElement) {
@@ -49,7 +60,7 @@ export function PrintedPagesViewer({ data, customBuckets = {} }: { data: any; cu
   return (
     <div
       ref={containerRef}
-      className={`w-full flex flex-col bg-slate-950 rounded-2xl overflow-hidden relative border border-white/10 shadow-2xl transition-all select-none ${isFullscreen ? 'fixed inset-0 z-[200] rounded-none' : 'h-full min-h-[600px]'}`}
+      className={`w-full flex flex-col bg-slate-950 rounded-2xl overflow-hidden relative border border-white/10 shadow-2xl transition-all select-none ${isFullscreen ? 'fixed inset-0 z-[200] rounded-none' : 'h-full min-h-[420px] sm:min-h-[600px]'}`}
       dir="rtl"
     >
       {!isMobileApp() && (

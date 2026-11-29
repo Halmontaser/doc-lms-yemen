@@ -181,9 +181,16 @@ export function generateCloudflarePrintedPagesUrl(
     cleanSubject = cleanSubject.replace(/^en(\d+)p/i, 'eng$1p');
   }
 
-  const total = data.total_pages || (data.start_page && data.end_page ? (data.end_page - data.start_page + 1) : 10);
-  const start = data.start_page || 1;
-  const end = data.end_page || (start + total - 1);
+  const totalInput = Math.trunc(Number(data?.total_pages) || 0);
+  const start = Math.max(1, Math.trunc(Number(data?.start_page) || 1));
+  const rawEnd = Math.trunc(Number(data?.end_page) || 0);
+  const end =
+    rawEnd >= start
+      ? rawEnd
+      : totalInput > 0
+        ? start + totalInput - 1
+        : start + 9;
+  const total = Math.max(1, end - start + 1);
 
   const unit = cleanUnitCode(data.unit_code || data.unit_id);
   const lesson = cleanLessonCode(data.lesson_code || data.lesson_id);
@@ -321,7 +328,7 @@ export function generateHtmlUrl(data: any, customBaseUrl?: string, token?: strin
     return "";
   }
 
-  const isLocalDev = typeof window !== 'undefined' && (
+  const isLocalDev = typeof window !== 'undefined' && Boolean(window.location?.hostname) && (
     window.location.hostname === 'localhost' ||
     window.location.hostname === '127.0.0.1' ||
     window.location.hostname.endsWith('.local')

@@ -15,6 +15,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import confetti from 'canvas-confetti';
 import { useSubscription } from '../../../../hooks/useSubscription';
 import { cn } from '../../../../lib/utils';
+import { getDailyPomodoroCount, incrementDailyPomodoroCount } from '../../hooks/useStudyPartyData';
 
 export const PomodoroTimer: React.FC = () => {
   const { awardPoints } = useSubscription();
@@ -24,16 +25,40 @@ export const PomodoroTimer: React.FC = () => {
   const [remainingSeconds, setRemainingSeconds] = useState(25 * 60);
   const [isRunning, setIsRunning] = useState(false);
   const [timerMode, setTimerMode] = useState<'focus' | 'break' | 'deep'>('focus');
-  const [completedSessions, setCompletedSessions] = useState(0);
+  const [completedSessions, setCompletedSessions] = useState<number>(() => getDailyPomodoroCount());
   const [audioTick, setAudioTick] = useState(false);
-  const [showRewardToast, setShowRewardToast] = useState(false);
+  const [lastReward, setLastReward] = useState<number | null>(null);
 
-  // Audio Context for soft mechanical tick & finish chime
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const endTimeRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const awardPointsRef = useRef(awardPoints);
+
+  useEffect(() => {
+    awardPointsRef.current = awardPoints;
+  }, [awardPoints]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        audioCtxRef.current.close().catch(() => {});
+      }
+    };
+  }, []);
+
+  // Reuse single AudioContext for soft mechanical tick & finish chime
   const playChime = (freq = 880) => {
     try {
       const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioContextClass) return;
-      const ctx = new AudioContextClass();
+      if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+        audioCtxRef.current = new AudioContextClass();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
@@ -49,6 +74,7 @@ export const PomodoroTimer: React.FC = () => {
 
   const setPreset = (mode: 'focus' | 'break' | 'deep') => {
     setIsRunning(false);
+    endTimeRef.current = null;
     setTimerMode(mode);
     let seconds = 25 * 60;
     if (mode === 'break') seconds = 5 * 60;
@@ -58,41 +84,54 @@ export const PomodoroTimer: React.FC = () => {
   };
 
   useEffect(() => {
-    let interval: any = null;
-    if (isRunning) {
-      interval = setInterval(() => {
-        setRemainingSeconds(prev => {
-          if (prev <= 1) {
-            // Timer Finished
-            setIsRunning(false);
-            playChime(1100);
-            confetti({
-              particleCount: 80,
-              spread: 60,
-              origin: { y: 0.6 }
-            });
-
-            if (timerMode === 'focus' || timerMode === 'deep') {
-              const reward = timerMode === 'deep' ? 50 : 25;
-              awardPoints(reward, 'study_party', `إتمام جلسة بومودورو ${timerMode === 'deep' ? '50' : '25'} دقيقة`);
-              setShowRewardToast(true);
-              setCompletedSessions(c => c + 1);
-              setTimeout(() => setShowRewardToast(false), 5000);
-            }
-
-            return 0;
-          }
-
-          if (audioTick && prev % 2 === 0) {
-            playChime(440);
-          }
-
-          return prev - 1;
-        });
-      }, 1000);
+    if (!isRunning) {
+      endTimeRef.current = null;
+      return;
     }
+
+    endTimeRef.current = Date.now() + remainingSeconds * 1000;
+
+    const interval = setInterval(() => {
+      if (!endTimeRef.current) return;
+      const nextRemaining = Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000));
+
+      if (nextRemaining <= 0) {
+        clearInterval(interval);
+        endTimeRef.current = null;
+        setIsRunning(false);
+        setRemainingSeconds(0);
+        playChime(1100);
+        confetti({
+          particleCount: 80,
+          spread: 60,
+          origin: { y: 0.6 }
+        });
+
+        if (timerMode === 'focus' || timerMode === 'deep') {
+          const reward = timerMode === 'deep' ? 50 : 25;
+          awardPointsRef.current(
+            reward,
+            'study_party',
+            `إتمام جلسة بومودورو ${timerMode === 'deep' ? '50' : '25'} دقيقة`
+          );
+          setLastReward(reward);
+          setCompletedSessions(incrementDailyPomodoroCount());
+          if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+          toastTimerRef.current = setTimeout(() => setLastReward(null), 5000);
+        }
+        return;
+      }
+
+      setRemainingSeconds(prev => {
+        if (audioTick && nextRemaining !== prev && nextRemaining % 2 === 0) {
+          playChime(440);
+        }
+        return nextRemaining;
+      });
+    }, 1000);
+
     return () => clearInterval(interval);
-  }, [isRunning, audioTick, timerMode, awardPoints]);
+  }, [isRunning, audioTick, timerMode]);
 
   const minutes = Math.floor(remainingSeconds / 60);
   const seconds = remainingSeconds % 60;
@@ -244,7 +283,7 @@ export const PomodoroTimer: React.FC = () => {
 
       {/* Floating Gem Reward Notification */}
       <AnimatePresence>
-        {showRewardToast && (
+        {lastReward !== null && (
           <motion.div
             initial={{ opacity: 0, y: 15, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -253,7 +292,7 @@ export const PomodoroTimer: React.FC = () => {
           >
             <div className="flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-amber-300" />
-              <span>مبارك! تم إضافة +25 نقطة إنجاز 💎</span>
+              <span>مبارك! تم إضافة +{lastReward} نقطة إنجاز 💎</span>
             </div>
             <CheckCircle2 className="w-4 h-4 text-white" />
           </motion.div>

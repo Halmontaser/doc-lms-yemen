@@ -570,23 +570,6 @@ export const Dashboard: React.FC = () => {
                 onClick={() => handleTabChange('courses-v2')}
               />
               <SidebarItem 
-                icon={Zap} 
-                label="المعلم الذكي DeepTutor" 
-                active={activeTab === 'deeptutor'} 
-                lockBadge={isGuest ? '🔒' : undefined}
-                onClick={() => {
-                  if (isGuest) {
-                    setGuestLockModal({
-                      isOpen: true,
-                      title: 'المعلم الذكي DeepTutor متاح للطلاب المسجلين',
-                      description: 'معلمك الخصوصي بالذكاء الاصطناعي متاح على مدار 24 ساعة للإجابة عن أسئلتك وحل المسائل خطوة بخطوة. أنشئ حسابك المجاني في ثوانٍ لتفعيله!'
-                    });
-                    return;
-                  }
-                  handleTabChange('deeptutor');
-                }}
-              />
-              <SidebarItem 
                 icon={Trophy} 
                 label="تقدمي الدراسي" 
                 active={activeTab === 'progress'} 
@@ -626,15 +609,6 @@ export const Dashboard: React.FC = () => {
                   handleTabChange('my-bookings');
                 }}
               />
-              {isStudyPartyEnabled && (
-                <SidebarItem 
-                  icon={Users} 
-                  label="غرف المذاكرة والتركيز" 
-                  active={activeTab === 'study-party'} 
-                  badgeText={isGuest ? 'مشاهدة 👁️' : undefined}
-                  onClick={() => handleTabChange('study-party')}
-                />
-              )}
               {isSocialHubEnabled && (
                 <SidebarItem 
                   icon={MessageSquare} 
@@ -832,20 +806,6 @@ export const Dashboard: React.FC = () => {
                 active={activeTab === 'teachers'} 
                 onClick={() => handleTabChange('teachers')}
               />
-              <SidebarItem 
-                icon={Zap} 
-                label="المعلم الذكي DeepTutor" 
-                active={activeTab === 'deeptutor'} 
-                onClick={() => handleTabChange('deeptutor')}
-              />
-              {isStudyPartyEnabled && (
-                <SidebarItem 
-                  icon={Users} 
-                  label="غرف المذاكرة والتركيز" 
-                  active={activeTab === 'study-party'} 
-                  onClick={() => handleTabChange('study-party')}
-                />
-              )}
               {isSocialHubEnabled && (
                 <SidebarItem 
                   icon={MessageSquare} 
@@ -1647,21 +1607,12 @@ export const Dashboard: React.FC = () => {
                   active={activeTab === 'courses-v2'} 
                   onClick={() => handleTabChange('courses-v2')}
                 />
-                {isStudyPartyEnabled ? (
-                  <BottomNavItem 
-                    icon={Users} 
-                    label="جلسة المذاكرة" 
-                    active={activeTab === 'study-party'} 
-                    onClick={() => handleTabChange('study-party')}
-                  />
-                ) : (
-                  <BottomNavItem 
-                    icon={Target} 
-                    label="التقدم" 
-                    active={activeTab === 'progress'} 
-                    onClick={() => navigate('/settings?tab=progress')}
-                  />
-                )}
+                <BottomNavItem 
+                  icon={Target} 
+                  label="التقدم" 
+                  active={activeTab === 'progress'} 
+                  onClick={() => navigate('/settings?tab=progress')}
+                />
                 <BottomNavItem 
                   icon={SettingsIcon} 
                   label="الإعدادات" 
@@ -1676,22 +1627,6 @@ export const Dashboard: React.FC = () => {
                   label="لوحة التحكم" 
                   active={activeTab === 'courses-v2'} 
                   onClick={() => handleTabChange('courses-v2')}
-                />
-                <BottomNavItem 
-                  icon={Zap} 
-                  label="المعلم الذكي" 
-                  active={activeTab === 'deeptutor'} 
-                  onClick={() => {
-                    if (isGuest) {
-                      setGuestLockModal({
-                        isOpen: true,
-                        title: 'المعلم الذكي DeepTutor متاح للطلاب المسجلين',
-                        description: 'معلمك الخصوصي بالذكاء الاصطناعي متاح على مدار 24 ساعة للإجابة عن أسئلتك وحل المسائل خطوة بخطوة. أنشئ حسابك المجاني في ثوانٍ لتفعيله!'
-                      });
-                      return;
-                    }
-                    handleTabChange('deeptutor');
-                  }}
                 />
                 <BottomNavItem 
                   icon={Sparkles} 

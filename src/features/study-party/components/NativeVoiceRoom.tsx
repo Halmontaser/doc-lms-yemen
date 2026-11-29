@@ -1,15 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Radio, 
-  Activity, 
-  Signal, 
-  Mic, 
-  MicOff, 
-  Zap, 
-  Volume2, 
-  Sparkles, 
-  ShieldCheck, 
-  Users 
+import {
+  Radio,
+  Activity,
+  Signal,
+  Mic,
+  Zap,
+  Volume2,
+  Users
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../../lib/utils';
@@ -31,16 +28,15 @@ export const NativeVoiceRoom: React.FC<NativeVoiceRoomProps> = ({
 }) => {
   const { profile } = useAuth();
   const [isTalking, setIsTalking] = useState<boolean>(false);
-  const [isMicMuted, setIsMicMuted] = useState<boolean>(false);
   const [activeSpeaker, setActiveSpeaker] = useState<string | null>(null);
 
   // Spacebar Push-To-Talk for Native Voice & Low-Speed mode
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
-        e.code === 'Space' && 
-        !e.repeat && 
-        document.activeElement?.tagName !== 'INPUT' && 
+        e.code === 'Space' &&
+        !e.repeat &&
+        document.activeElement?.tagName !== 'INPUT' &&
         document.activeElement?.tagName !== 'TEXTAREA'
       ) {
         e.preventDefault();
@@ -63,21 +59,6 @@ export const NativeVoiceRoom: React.FC<NativeVoiceRoomProps> = ({
       window.removeEventListener('keyup', handleKeyUp);
     };
   }, []);
-
-  // Simulated peer audio activity in native voice room
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (Math.random() > 0.6 && !isTalking && peers.length > 0) {
-        const randomPeer = peers[Math.floor(Math.random() * peers.length)];
-        setActiveSpeaker(randomPeer.id);
-        setTimeout(() => {
-          setActiveSpeaker(null);
-        }, 2800 + Math.random() * 2000);
-      }
-    }, 7000);
-
-    return () => clearInterval(interval);
-  }, [isTalking, peers]);
 
   const activeSpeakerName = activeSpeaker === 'me' 
     ? (profile?.full_name || 'أنت') 
@@ -235,26 +216,32 @@ export const NativeVoiceRoom: React.FC<NativeVoiceRoomProps> = ({
           </div>
 
           {/* Peer Avatars */}
-          {peers.map(peer => {
-            const isPeerSpeaking = activeSpeaker === peer.id;
-            return (
-              <div
-                key={peer.id}
-                className={cn(
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all",
-                  isPeerSpeaking
-                    ? "bg-emerald-500/20 border-emerald-500 text-emerald-300 shadow-sm"
-                    : "bg-slate-800 border-slate-700 text-slate-300"
-                )}
-              >
-                <div className="w-5 h-5 rounded-full bg-slate-700 text-slate-300 flex items-center justify-center text-[10px]">
-                  {peer.name[0]}
+          {peers.length === 0 ? (
+            <span className="text-[11px] text-slate-400 px-2">
+              في انتظار انضمام زملائك عبر كود الغرفة...
+            </span>
+          ) : (
+            peers.map(peer => {
+              const isPeerSpeaking = activeSpeaker === peer.id;
+              return (
+                <div
+                  key={peer.id}
+                  className={cn(
+                    "flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all",
+                    isPeerSpeaking
+                      ? "bg-emerald-500/20 border-emerald-500 text-emerald-300 shadow-sm"
+                      : "bg-slate-800 border-slate-700 text-slate-300"
+                  )}
+                >
+                  <div className="w-5 h-5 rounded-full bg-slate-700 text-slate-300 flex items-center justify-center text-[10px]">
+                    {peer.name[0]}
+                  </div>
+                  <span>{peer.name}</span>
+                  {isPeerSpeaking && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />}
                 </div>
-                <span>{peer.name}</span>
-                {isPeerSpeaking && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />}
-              </div>
-            );
-          })}
+              );
+            })
+          )}
         </div>
       </div>
     </div>

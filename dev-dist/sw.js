@@ -79,12 +79,21 @@ define(['./workbox-8c5d9594'], (function (workbox) { 'use strict';
    */
   workbox.precacheAndRoute([{
     "url": "index.html",
-    "revision": "0.lfefvttq50g"
+    "revision": "0.a1egnj5bn1o"
   }], {});
   workbox.cleanupOutdatedCaches();
   workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("index.html"), {
     allowlist: [/^\/$/]
   }));
+  workbox.registerRoute(/\/assets\/.*\.js$/i, new workbox.StaleWhileRevalidate({
+    "cacheName": "app-dynamic-chunks-cache",
+    plugins: [new workbox.ExpirationPlugin({
+      maxEntries: 100,
+      maxAgeSeconds: 2592000
+    }), new workbox.CacheableResponsePlugin({
+      statuses: [0, 200]
+    })]
+  }), 'GET');
   workbox.registerRoute(/^\/courses\/.*\.html$/i, new workbox.StaleWhileRevalidate({
     "cacheName": "courses-html-cache",
     plugins: [new workbox.ExpirationPlugin({
@@ -103,10 +112,10 @@ define(['./workbox-8c5d9594'], (function (workbox) { 'use strict';
       statuses: [0, 200]
     })]
   }), 'GET');
-  workbox.registerRoute(/^\/api\/classrooms\/.*|^https:\/\/.*\.pages\.dev\/.*/i, new workbox.StaleWhileRevalidate({
+  workbox.registerRoute(/^\/api\/classrooms\/.*|^https:\/\/.*\.pages\.dev\/.*|^https:\/\/courseviewer\.lms-yemen\.com\/.*/i, new workbox.StaleWhileRevalidate({
     "cacheName": "classrooms-player-cache",
     plugins: [new workbox.ExpirationPlugin({
-      maxEntries: 50,
+      maxEntries: 100,
       maxAgeSeconds: 2592000
     }), new workbox.CacheableResponsePlugin({
       statuses: [0, 200]
@@ -130,10 +139,10 @@ define(['./workbox-8c5d9594'], (function (workbox) { 'use strict';
       statuses: [0, 200]
     })]
   }), 'GET');
-  workbox.registerRoute(/^https:\/\/.*\.r2\.dev\/.*\.(webp|png|jpg|jpeg|svg)$/i, new workbox.CacheFirst({
+  workbox.registerRoute(/^https:\/\/.*\.r2\.dev\/.*\.(webp|png|jpg|jpeg|svg|mp3|m4a|wav|json)$/i, new workbox.CacheFirst({
     "cacheName": "r2-images-cache",
     plugins: [new workbox.ExpirationPlugin({
-      maxEntries: 600,
+      maxEntries: 1200,
       maxAgeSeconds: 2592000
     }), new workbox.CacheableResponsePlugin({
       statuses: [0, 200]

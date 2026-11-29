@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   BookOpen, ChevronLeft, Download, CheckCircle2, Award, 
@@ -11,21 +11,24 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useAppContext } from '../context/AppContext';
-import { StudyParty } from './StudyParty';
 import { useFeature } from '../features';
 import { GuestLockModal } from './Subscription/GuestLockModal';
 import { GuestBanner } from './GuestBanner';
 import { 
   fetchCourseFlashcardsAndQuestions,
+  fetchLessonData,
   type CourseStructureData, 
   type UnitStructureSummary, 
   type LessonStructureSummary,
+  type LessonActivityData,
   type ProcessedFlashcard,
   type ProcessedQuestion
 } from '../services/courseApi';
 import { clearCourseStructureCache } from '../lib/courseStorageCache';
 import { getSubjectMeta, formatGrade, formatTerm } from '../lib/subjectIcons';
-import { generateImageUrl } from '../lib/utils';
+import { generateImageUrl, cleanUnitCode, cleanLessonCode } from '../lib/utils';
+import { buildCourseDeepTutorContexts, findNextRecommendedLesson } from '../lib/courseStudyContext';
+import type { CourseLessonContext } from './DeepTutor/deeptutor-types';
 import { 
   downloadUnit, 
   isUnitDownloaded, 
@@ -38,7 +41,16 @@ import { QuotaExceededError } from '../services/contentProtectionService';
 import { isMobileApp } from '../lib/mobileBridge';
 import { useAutoHideHeader } from '../hooks/useAutoHideHeader';
 
-const baseImageUrl = import.meta.env.VITE_R2_IMAGE_PAGES_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
+const StudyParty = lazy(() =>
+  import('./StudyParty').then(m => ({ default: m.StudyParty }))
+);
+const DeepTutorPlugin = lazy(() =>
+  import('./DeepTutor').then(m => ({ default: m.DeepTutorPlugin }))
+);
+
+const baseImageUrl =
+  (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_R2_IMAGE_PAGES_BUCKET_URL) ||
+  'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
 
 interface MasterBranchCardProps {
   sc: any;
@@ -279,8 +291,34 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
   const [testScore, setTestScore] = useState(0);
   const [answeredCount, setAnsweredCount] = useState(0);
   const [isTestFinished, setIsTestFinished] = useState(false);
-  const [isStudyPartyOpen, setIsStudyPartyOpen] = useState(false);
+  const [studyPartyConfig, setStudyPartyConfig] = useState<{
+    isOpen: boolean;
+    unitIdx: number;
+    lessonIdx: number;
+    initialView: 'session' | 'resources';
+    title?: string;
+  }>({ isOpen: false, unitIdx: 0, lessonIdx: 0, initialView: 'session' });
+  const [deepTutorModal, setDeepTutorModal] = useState<{
+    isOpen: boolean;
+    lessonContext?: CourseLessonContext;
+    selectedUnitIndices?: number[];
+    loadingLesson?: boolean;
+  }>({ isOpen: false });
+  const [selectedRevisionUnitIdxs, setSelectedRevisionUnitIdxs] = useState<number[]>([]);
+  const deepTutorSeqRef = useRef(0);
   const { isEnabled: isStudyPartyEnabled } = useFeature('study-party');
+
+  useEffect(() => {
+    if (!studyPartyConfig.isOpen && !deepTutorModal.isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setStudyPartyConfig(prev => (prev.isOpen ? { ...prev, isOpen: false } : prev));
+        setDeepTutorModal(prev => (prev.isOpen ? { ...prev, isOpen: false } : prev));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [studyPartyConfig.isOpen, deepTutorModal.isOpen]);
 
   const subjectMeta = getSubjectMeta(courseData.subject, courseData.title);
   const SubjectIcon = subjectMeta.icon;
@@ -292,6 +330,135 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
     if (slug.includes('math')) return 'math';
     return 'physics';
   }, [activeSubcourseSlug, courseData.slug, courseData.id]);
+
+  const courseDeepTutorContexts = useMemo(
+    () => buildCourseDeepTutorContexts(courseData, units, activeSubcourseSlug),
+    [courseData, units, activeSubcourseSlug]
+  );
+
+  const selectedDeepTutorContexts = useMemo(() => {
+    if (selectedRevisionUnitIdxs.length > 0) {
+      const idxSet = new Set(selectedRevisionUnitIdxs);
+      const filtered = units
+        .filter((_, idx) => idxSet.has(idx))
+        .map(u => {
+          const uCode = cleanUnitCode(u.unit_code || '');
+          return courseDeepTutorContexts.find(ctx => ctx.unit_code === uCode);
+        })
+        .filter((ctx): ctx is NonNullable<typeof ctx> => Boolean(ctx));
+      if (filtered.length > 0) return filtered;
+    }
+    return courseDeepTutorContexts;
+  }, [selectedRevisionUnitIdxs, units, courseDeepTutorContexts]);
+
+  const toggleRevisionUnit = useCallback((uIdx: number) => {
+    setSelectedRevisionUnitIdxs(prev =>
+      prev.includes(uIdx) ? prev.filter(i => i !== uIdx) : [...prev, uIdx].slice(-3)
+    );
+  }, []);
+
+  const openCourseStudyParty = useCallback(
+    (uIdx = 0, lIdx = 0, initialView: 'session' | 'resources' = 'session', lessonTitle?: string) => {
+      setStudyPartyConfig({
+        isOpen: true,
+        unitIdx: uIdx,
+        lessonIdx: lIdx,
+        initialView,
+        title: lessonTitle || `مذاكرة: ${courseData.title}`
+      });
+    },
+    [courseData.title]
+  );
+
+  const openCourseDeepTutor = useCallback(() => {
+    if (isGuest) {
+      setGuestLockModal({
+        isOpen: true,
+        title: 'المعلم الذكي DeepTutor متاح للطلاب المسجلين',
+        description: 'أنشئ حسابك المجاني في ثوانٍ للاستفادة من الشرح التفاعلي وحل التمارين ومراجعة وحدات هذا المقرر بالذكاء الاصطناعي!'
+      });
+      return;
+    }
+    deepTutorSeqRef.current++;
+    setDeepTutorModal({
+      isOpen: true,
+      lessonContext: {
+        subject_name: courseData.subject || courseData.title,
+        subject_code: courseData.subject_code || activeSubcourseSlug || courseData.slug,
+        unit_name: selectedRevisionUnitIdxs.length > 0 ? `مراجعة ${selectedRevisionUnitIdxs.length} وحدات` : courseData.title,
+        lesson_name: `مراجعة شاملة: ${courseData.title}`
+      },
+      loadingLesson: false
+    });
+  }, [isGuest, courseData, activeSubcourseSlug, selectedRevisionUnitIdxs.length]);
+
+  const openLessonDeepTutor = useCallback(
+    (uIdx: number, lIdx: number, lesson: LessonStructureSummary, unit: UnitStructureSummary) => {
+      if (isGuest) {
+        setGuestLockModal({
+          isOpen: true,
+          title: 'المعلم الذكي DeepTutor متاح للطلاب المسجلين',
+          description: 'سجّل حسابك المجاني في ثوانٍ لطرح أسئلتك والحصول على شرح فوري خطوة بخطوة لهذا الدرس!',
+          lessonName: lesson.lesson_name,
+          unitName: unit.unit_name
+        });
+        return;
+      }
+
+      const cleanU = cleanUnitCode(unit.unit_code || `u${uIdx + 1}`);
+      const cleanL = cleanLessonCode(lesson.lesson_code || `l${lIdx + 1}`);
+      const baseContext: CourseLessonContext = {
+        subject_name: courseData.subject || courseData.title,
+        subject_code: courseData.subject_code || activeSubcourseSlug || courseData.slug,
+        unit_name: unit.unit_name,
+        unit_code: cleanU,
+        lesson_name: lesson.lesson_name,
+        lesson_code: cleanL
+      };
+
+      const seq = ++deepTutorSeqRef.current;
+      setDeepTutorModal({ isOpen: true, lessonContext: baseContext, loadingLesson: true });
+
+      fetchLessonData(
+        lesson.id,
+        {
+          subject_code: baseContext.subject_code,
+          subject_name: baseContext.subject_name,
+          unit_code: cleanU,
+          unit_name: unit.unit_name,
+          course_slug: activeSubcourseSlug || courseData.slug || courseData.id,
+          htmlfolder: courseData.metadata?.htmlfolder || courseData.subject_code || activeSubcourseSlug || ''
+        },
+        activeAcademicYear
+      )
+        .then((fullData: LessonActivityData) => {
+          if (deepTutorSeqRef.current !== seq) return;
+          setDeepTutorModal(prev =>
+            prev.isOpen
+              ? {
+                  ...prev,
+                  loadingLesson: false,
+                  lessonContext: {
+                    ...baseContext,
+                    content_pages: fullData.content_pages,
+                    questions: fullData.questions,
+                    flashcards: fullData.flashcards,
+                    lesson_html: fullData.lesson_html,
+                    slides: fullData.slides,
+                    practices: fullData.practices,
+                    classrooms: fullData.classrooms
+                  }
+                }
+              : prev
+          );
+        })
+        .catch(() => {
+          if (deepTutorSeqRef.current !== seq) return;
+          setDeepTutorModal(prev => (prev.isOpen ? { ...prev, loadingLesson: false } : prev));
+        });
+    },
+    [isGuest, courseData, activeSubcourseSlug, activeAcademicYear]
+  );
 
   // Refresh downloaded units state
   useEffect(() => {
@@ -765,13 +932,18 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
     },
   ];
 
-  // Find first lesson to resume
+  // Find first lesson to resume & progress-aware recommended next lesson
   const firstLessonCoords = useMemo(() => {
     if (units.length > 0 && units[0].lessons?.length > 0) {
       return { uIdx: 0, lIdx: 0, lesson: units[0].lessons[0] };
     }
     return null;
   }, [units]);
+
+  const recommendedCandidate = useMemo(
+    () => findNextRecommendedLesson(units, isLessonCompleted, getLessonMastery),
+    [units, authProgress, getLessonMastery]
+  );
 
   return (
     <div
@@ -824,15 +996,26 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {isStudyPartyEnabled && !isMobileNative && (
+            <button
+              type="button"
+              onClick={openCourseDeepTutor}
+              className="min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-purple-200 border border-purple-500/35 font-bold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer"
+              title="اسأل المعلم الذكي DeepTutor عن هذا المقرر"
+            >
+              <Brain className="w-3.5 h-3.5 text-purple-300" />
+              <span className="hidden sm:inline">المعلم الذكي</span>
+            </button>
+
+            {isStudyPartyEnabled && (
               <button
-                onClick={() => setIsStudyPartyOpen(true)}
-                className="px-3 sm:px-3.5 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 font-bold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition-all"
-                title="بدء سهرة مذاكرة تفاعلية بالصوت أو الفيديو لهذا المقرر"
+                type="button"
+                onClick={() => openCourseStudyParty(recommendedCandidate?.uIdx ?? 0, recommendedCandidate?.lIdx ?? 0, 'resources')}
+                className="min-h-[38px] px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 font-bold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer"
+                title="بدء سهرة مذاكرة تفاعلية بأنشطة الدرس"
               >
                 <Users className="w-3.5 h-3.5 text-indigo-400" />
-                <span className="hidden sm:inline">سهرة مذاكرة</span>
-                <span className="inline sm:hidden">سهرة</span>
+                <span className="hidden sm:inline">غرفة مذاكرة</span>
+                <span className="inline sm:hidden">مذاكرة</span>
               </button>
             )}
 
@@ -1033,6 +1216,126 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
         {/* ─── 1. UNITS & LESSONS TAB (ENHANCED TOC) ─── */}
         {activeTab === 'units' && (
           <div className="space-y-4">
+            {/* ═══ Course AI & Collaborative Study Hub (DeepTutor + StudyParty) ═══ */}
+            {units.length > 0 && (
+              <div className="rounded-2xl sm:rounded-3xl border border-indigo-500/30 bg-gradient-to-br from-slate-900 via-indigo-950/35 to-slate-900 p-4 sm:p-5 shadow-xl space-y-3.5">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-indigo-500/20 text-indigo-300 border border-indigo-400/35 flex items-center gap-1">
+                        <Sparkles className="w-3 h-3 text-amber-400" />
+                        <span>مركز المذاكرة الذكية للمقرر</span>
+                      </span>
+                      {recommendedCandidate?.reason === 'weak' && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/35">
+                          فرصة لرفع الإتقان ({recommendedCandidate.mastery}%)
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="text-sm sm:text-base font-black text-white truncate">
+                      {recommendedCandidate
+                        ? `الدرس المقترح الآن: ${recommendedCandidate.lesson.lesson_name}`
+                        : `أدوات المذاكرة والتفاعل لـ ${courseData.title}`}
+                    </h3>
+                    <p className="text-[11px] sm:text-xs text-slate-400">
+                      {recommendedCandidate
+                        ? `${recommendedCandidate.unit.unit_name} • ابدأ المذاكرة الفردية/الجماعية بالأنشطة أو اطلب شرحاً فورياً من DeepTutor.`
+                        : 'استخدم غرف المذاكرة التفاعلية مع أنشطة الدروس أو استعن بالمعلم الذكي DeepTutor للمراجعة.'}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {recommendedCandidate && (
+                      <button
+                        type="button"
+                        onClick={() => onSelectLesson(recommendedCandidate.uIdx, recommendedCandidate.lIdx)}
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                      >
+                        <Play className="w-3.5 h-3.5 fill-slate-950" />
+                        <span>دخول الدرس</span>
+                      </button>
+                    )}
+
+                    {isStudyPartyEnabled && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openCourseStudyParty(
+                            recommendedCandidate?.uIdx ?? 0,
+                            recommendedCandidate?.lIdx ?? 0,
+                            'resources',
+                            recommendedCandidate?.lesson.lesson_name
+                          )
+                        }
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-md shadow-indigo-600/25 cursor-pointer active:scale-95"
+                      >
+                        <Users className="w-3.5 h-3.5" />
+                        <span>غرفة مذاكرة بالأنشطة</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        recommendedCandidate
+                          ? openLessonDeepTutor(
+                              recommendedCandidate.uIdx,
+                              recommendedCandidate.lIdx,
+                              recommendedCandidate.lesson,
+                              recommendedCandidate.unit
+                            )
+                          : openCourseDeepTutor()
+                      }
+                      className="min-h-[40px] px-3.5 py-2 rounded-xl bg-purple-600/90 hover:bg-purple-500 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-md shadow-purple-600/25 cursor-pointer active:scale-95"
+                    >
+                      <Brain className="w-3.5 h-3.5" />
+                      <span>اسأل المعلم الذكي DeepTutor</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Multi-Unit Revision Selector for DeepTutor */}
+                {units.length > 1 && (
+                  <div className="pt-2.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                      <span className="text-[11px] font-bold text-purple-300 shrink-0 ml-1">
+                        مراجعة وحدات محددة مع DeepTutor:
+                      </span>
+                      {units.map((u, idx) => {
+                        const isPicked = selectedRevisionUnitIdxs.includes(idx);
+                        return (
+                          <button
+                            key={u.id || idx}
+                            type="button"
+                            aria-pressed={isPicked}
+                            onClick={() => toggleRevisionUnit(idx)}
+                            className={`px-2.5 py-1 min-h-[32px] rounded-lg border text-[11px] font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1 ${
+                              isPicked
+                                ? 'bg-purple-500/25 border-purple-400 text-purple-100'
+                                : 'bg-slate-950/60 border-white/10 text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            {isPicked && <Check className="w-3 h-3 text-purple-300" />}
+                            <span>الوحدة {idx + 1}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={openCourseDeepTutor}
+                      className="px-3 py-1.5 min-h-[34px] rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-400/35 text-purple-200 text-[11px] font-bold shrink-0 cursor-pointer self-start sm:self-auto"
+                    >
+                      {selectedRevisionUnitIdxs.length > 0
+                        ? `مراجعة (${selectedRevisionUnitIdxs.length}) وحدات الآن`
+                        : 'مراجعة كل المقرر'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
             {downloadError && (
               <div className="flex items-center justify-between gap-3 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-3">
                 <div className="flex items-center gap-2 text-amber-300 text-sm font-bold">
@@ -1376,8 +1679,58 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                                   )}
                                 </div>
 
-                                {/* Action Button */}
-                                <div className="flex items-center gap-2 shrink-0">
+                                {/* Action Button & Per-Lesson Study Shortcuts */}
+                                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (isGuestLessonLocked) {
+                                        setGuestLockModal({
+                                          isOpen: true,
+                                          title: 'المعلم الذكي DeepTutor متاح للطلاب المسجلين',
+                                          description: 'لقد قمت بتجربة الدرس الأول مجاناً! أنشئ حسابك المجاني في ثوانٍ لاستخدام المعلم الذكي في جميع الدروس.',
+                                          lessonName: lesson.lesson_name,
+                                          unitName: unit.unit_name
+                                        });
+                                        return;
+                                      }
+                                      openLessonDeepTutor(uIdx, lIdx, lesson, unit);
+                                    }}
+                                    className="w-9 h-9 sm:w-auto sm:px-2.5 sm:py-1.5 min-h-[36px] rounded-xl bg-purple-500/15 hover:bg-purple-500/30 text-purple-300 border border-purple-500/30 flex items-center justify-center gap-1 text-[11px] font-bold transition-all active:scale-95 cursor-pointer"
+                                    title={`اسأل المعلم الذكي DeepTutor عن: ${lesson.lesson_name}`}
+                                    aria-label={`اسأل المعلم الذكي عن ${lesson.lesson_name}`}
+                                  >
+                                    <Brain className="w-3.5 h-3.5 text-purple-300 shrink-0" />
+                                    <span className="hidden md:inline">AI</span>
+                                  </button>
+
+                                  {isStudyPartyEnabled && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (isGuestLessonLocked) {
+                                          setGuestLockModal({
+                                            isOpen: true,
+                                            title: 'غرف المذاكرة بالأنشطة متاحة للطلاب المسجلين',
+                                            description: 'لقد قمت بتجربة الدرس الأول مجاناً! أنشئ حسابك المجاني في ثوانٍ لمذاكرة جميع الدروس.',
+                                            lessonName: lesson.lesson_name,
+                                            unitName: unit.unit_name
+                                          });
+                                          return;
+                                        }
+                                        openCourseStudyParty(uIdx, lIdx, 'resources', lesson.lesson_name);
+                                      }}
+                                      className="w-9 h-9 sm:w-auto sm:px-2.5 sm:py-1.5 min-h-[36px] rounded-xl bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 flex items-center justify-center gap-1 text-[11px] font-bold transition-all active:scale-95 cursor-pointer"
+                                      title={`فتح غرفة مذاكرة وأنشطة لـ: ${lesson.lesson_name}`}
+                                      aria-label={`مذاكرة ${lesson.lesson_name} في غرفة تفاعلية`}
+                                    >
+                                      <Users className="w-3.5 h-3.5 text-indigo-300 shrink-0" />
+                                      <span className="hidden md:inline">غرفة</span>
+                                    </button>
+                                  )}
+
                                   {isMobileNative ? (
                                     <span className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all shadow-sm ${
                                       isGuestLessonLocked
@@ -1535,12 +1888,23 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
                 {courseFeatures.map((feat, idx) => {
                   const FeatIcon = feat.icon;
+                  const handleFeatureClick = () => {
+                    if (feat.tag === 'ذكاء اصطناعي') {
+                      openCourseDeepTutor();
+                    } else if (feat.tag === 'تقييم ذاتي') {
+                      setActiveTab('tests');
+                    } else {
+                      setActiveTab('units');
+                    }
+                  };
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={idx}
-                      className={`p-4 rounded-2xl border transition-all duration-200 hover:scale-[1.01] flex flex-col justify-between ${feat.cardBg} ${feat.cardBorder}`}
+                      onClick={handleFeatureClick}
+                      className={`p-4 rounded-2xl border transition-all duration-200 hover:scale-[1.01] flex flex-col justify-between text-right cursor-pointer ${feat.cardBg} ${feat.cardBorder}`}
                     >
-                      <div className="flex items-center justify-between gap-1.5 mb-3">
+                      <div className="flex items-center justify-between gap-1.5 mb-3 w-full">
                         <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${feat.iconBg}`}>
                           <FeatIcon className="w-4 h-4" />
                         </div>
@@ -1548,7 +1912,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                           {feat.tag}
                         </span>
                       </div>
-                      <div>
+                      <div className="w-full">
                         <h4 className="text-xs sm:text-sm font-black text-white mb-1.5">
                           {feat.title}
                         </h4>
@@ -1556,7 +1920,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                           {feat.description}
                         </p>
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -2077,16 +2441,89 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
 
       </main>
 
-      {/* Course Study Party Modal */}
-      {isStudyPartyOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
+      {/* Course Study Party Modal (Lazy-loaded, Course + Target Lesson Context) */}
+      {studyPartyConfig.isOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setStudyPartyConfig(prev => ({ ...prev, isOpen: false }));
+            }
+          }}
+        >
           <div className="w-full max-w-7xl max-h-[96vh] overflow-y-auto rounded-[2.5rem] shadow-2xl border border-slate-800 bg-slate-900">
-            <StudyParty
-              initialSubject={studyPartySubject}
-              initialTitle={`مذاكرة: ${courseData.title}`}
-              onClose={() => setIsStudyPartyOpen(false)}
-              isModal={true}
-            />
+            <Suspense
+              fallback={
+                <div className="p-12 text-center text-slate-400">
+                  <Loader2 className="w-8 h-8 text-indigo-400 animate-spin mx-auto mb-2" />
+                  <p className="text-xs font-bold">جاري فتح غرفة المذاكرة وأنشطة الدرس...</p>
+                </div>
+              }
+            >
+              <StudyParty
+                initialSubject={studyPartySubject}
+                initialTitle={studyPartyConfig.title || `مذاكرة: ${courseData.title}`}
+                initialPartyView={studyPartyConfig.initialView}
+                courseData={courseData}
+                initialUnitIdx={studyPartyConfig.unitIdx}
+                initialLessonIdx={studyPartyConfig.lessonIdx}
+                onClose={() => setStudyPartyConfig(prev => ({ ...prev, isOpen: false }))}
+                isModal={true}
+              />
+            </Suspense>
+          </div>
+        </div>
+      )}
+
+      {/* Course / Lesson DeepTutor Modal (Lazy-loaded, Course + Multi-Unit + Lesson Context) */}
+      {deepTutorModal.isOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setDeepTutorModal(prev => ({ ...prev, isOpen: false }));
+            }
+          }}
+        >
+          <div className="w-full max-w-5xl h-[88vh] rounded-3xl shadow-2xl border border-purple-500/40 bg-slate-900 overflow-hidden flex flex-col">
+            <div className="px-4 py-3 border-b border-slate-800 bg-slate-950/80 flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <Brain className="w-5 h-5 text-purple-400 shrink-0" />
+                <span className="text-xs sm:text-sm font-black text-white truncate">
+                  المعلم الذكي DeepTutor • {deepTutorModal.lessonContext?.lesson_name || courseData.title}
+                </span>
+                {deepTutorModal.loadingLesson && (
+                  <Loader2 className="w-3.5 h-3.5 text-purple-300 animate-spin shrink-0" />
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeepTutorModal(prev => ({ ...prev, isOpen: false }))}
+                className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                aria-label="إغلاق المعلم الذكي"
+              >
+                <XCircle className="w-4 h-4" />
+                <span>إغلاق</span>
+              </button>
+            </div>
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <Suspense
+                fallback={
+                  <div className="h-full flex flex-col items-center justify-center text-slate-400 gap-2">
+                    <Loader2 className="w-8 h-8 text-purple-400 animate-spin" />
+                    <span className="text-xs font-bold">جاري تشغيل المعلم الذكي DeepTutor...</span>
+                  </div>
+                }
+              >
+                <DeepTutorPlugin
+                  courseData={deepTutorModal.lessonContext}
+                  selectedContexts={selectedDeepTutorContexts}
+                  mode="embed"
+                  isOpen={true}
+                  onClose={() => setDeepTutorModal(prev => ({ ...prev, isOpen: false }))}
+                />
+              </Suspense>
+            </div>
           </div>
         </div>
       )}

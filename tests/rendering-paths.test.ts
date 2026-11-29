@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   generateHtmlUrl,
   generateCloudflareHtmlViewerUrl,
+  generateCloudflarePrintedPagesUrl,
   cleanUnitCode,
   cleanLessonCode,
   COURSE_FOLDERS,
@@ -190,4 +191,46 @@ test('generateHtmlUrl correctly respects string and numeric true flags', () => {
   assert.strictEqual(generateHtmlUrl({ ...baseLesson, html_file_enabled: 1 }, testBase), expectedUrl);
   assert.strictEqual(generateHtmlUrl({ ...baseLesson, html_file_enabled: '1' }, testBase), expectedUrl);
 });
+
+test('generateCloudflarePrintedPagesUrl handles mid-book lessons, inverted bounds, and canonical u/l prefixes', () => {
+  const pagesUrl = generateCloudflarePrintedPagesUrl(
+    {
+      subject_code: 'phy10p1',
+      unit_code: 'c2',
+      lesson_code: 'u2l3',
+      start_page: 24,
+      end_page: 31
+    },
+    'https://courseviewer.lms-yemen.com'
+  );
+  assert.ok(pagesUrl.startsWith('https://courseviewer.lms-yemen.com/printed-pages?'));
+  assert.ok(pagesUrl.includes('subject=phy10p1'));
+  assert.ok(pagesUrl.includes('unit=u2'));
+  assert.ok(pagesUrl.includes('lesson=l3'));
+  assert.ok(pagesUrl.includes('start=24&end=31&total=8'));
+
+  // Guard against inverted end < start (e.g., manual start=24 while stale end=10, total=10)
+  const clampedUrl = generateCloudflarePrintedPagesUrl(
+    {
+      subject_code: 'en10p1',
+      unit_code: 'unit3',
+      lesson_code: 'lesson2',
+      start_page: 24,
+      end_page: 10,
+      total_pages: 10
+    },
+    'https://courseviewer.lms-yemen.com'
+  );
+  const parsed = new URL(clampedUrl);
+  assert.strictEqual(parsed.searchParams.get('subject'), 'eng10p1');
+  assert.strictEqual(parsed.searchParams.get('unit'), 'u3');
+  assert.strictEqual(parsed.searchParams.get('lesson'), 'l2');
+  const start = Number(parsed.searchParams.get('start'));
+  const end = Number(parsed.searchParams.get('end'));
+  const total = Number(parsed.searchParams.get('total'));
+  assert.strictEqual(start, 24);
+  assert.ok(end >= start, `expected end (${end}) >= start (${start})`);
+  assert.strictEqual(total, end - start + 1);
+});
+
 

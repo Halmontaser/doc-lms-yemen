@@ -1,52 +1,51 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import { WhatsAppIcon } from '../ui';
-import { 
-  Radio, 
-  Mic, 
-  MicOff, 
-  Users, 
-  Share2, 
-  Check, 
+import {
+  Radio,
+  Mic,
+  MicOff,
+  Users,
+  Check,
   CheckCircle,
-  Copy, 
-  Sparkles, 
-  Send, 
-  Clock, 
-  Wifi, 
-  Zap, 
-  Award, 
-  Gamepad2, 
-  ChevronLeft,
-  X,
-  FileText,
-  Volume2,
+  Copy,
+  Sparkles,
+  Send,
   BookOpen,
   FlaskConical,
-  GraduationCap,
-  Layers,
-  ChevronRight,
-  Maximize2,
-  Minimize2,
-  RotateCcw,
-  Sliders,
-  ExternalLink,
-  Info
+  ChevronLeft,
+  X,
+  FileText
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../context/AuthContext';
-import { ClassSession, teacherService } from '../../services/teacherService';
-import { useAppNotifications } from '../../hooks';
+import { useAppContext } from '../../context/AppContext';
+import { ClassCourse, ClassSession, teacherService } from '../../services/teacherService';
+import {
+  fetchCourseStructure,
+  fetchLessonData,
+  type CourseStructureData,
+  type LessonActivityData
+} from '../../services/courseApi';
 import { NativeVoiceRoom } from '../../features/study-party/components/NativeVoiceRoom';
-import { BattleQuizView } from '../../features/study-party/components/BattleQuizView';
-import { Message, Peer, NetworkProfile, VideoProvider, SubjectType } from '../../features/study-party/types';
-import { DEFAULT_PEERS, DEFAULT_MESSAGES } from '../../features/study-party/constants';
+import { Message, Peer, NetworkProfile } from '../../features/study-party/types';
 import { supabase } from '../../lib/supabase';
+import { resolveShareOrigin } from '../../lib/apiOrigin';
+import { openWhatsAppShare } from '../../lib/mobileBridge';
+import { cleanUnitCode, cleanLessonCode } from '../../lib/utils';
+import {
+  resolveSessionContext,
+  resolveSessionSubcourses,
+  resolveSessionPrintedPagesData,
+  filterSimulationsByContext,
+  SimCategory
+} from '../../lib/sessionContextFilter';
 import { PrintedPagesViewer } from '../renderers/PrintedPagesViewer';
 import { SimulationViewer } from '../renderers/SimulationViewer';
 
 // ─── Supported Interactive Session Modes ──────────────────────────────
-export type ClassSessionMode = 'voice_room' | 'materials' | 'simulation' | 'battle';
+export type ClassSessionMode = 'voice_room' | 'materials' | 'simulation';
 
 export interface ClassroomSim {
   id: string;
@@ -68,9 +67,11 @@ export interface ActivityChangePayload {
   timestamp: number;
   metadata?: {
     course_slug?: string;
+    subcourse_slug?: string;
     unit_code?: string;
     lesson_code?: string;
     page?: number;
+    end_page?: number;
     sim_title?: string;
     sim_key?: string;
   };
@@ -237,17 +238,34 @@ function deriveCourseSlug(session: ClassSession | null): string {
   return `phy10p1`;
 }
 
+export function resolveSessionFallbackRoute(
+  historyLength: number,
+  role?: string | null
+): -1 | '/courses-v2' | '/teacher-dashboard?tab=classes' {
+  if (historyLength > 1) return -1;
+  return role === 'teacher' ? '/teacher-dashboard?tab=classes' : '/courses-v2';
+}
+
+export function pickActiveSimulation<T>(filtered: T[], activeSimIndex: number): T | null {
+  return filtered[activeSimIndex] || filtered[0] || null;
+}
+
 export const ClassSessionRoom: React.FC = () => {
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
   const { user, profile } = useAuth();
-  const { notifySessionLive } = useAppNotifications();
+  const { activeAcademicYear } = useAppContext();
 
   const [session, setSession] = useState<ClassSession | null>(null);
+  const [teacherCourses, setTeacherCourses] = useState<ClassCourse[]>([]);
+  const [selectedTeacherCourseSlug, setSelectedTeacherCourseSlug] = useState<string>('');
+  const [courseStructure, setCourseStructure] = useState<CourseStructureData | null>(null);
+  const [selectedSubcourseSlug, setSelectedSubcourseSlug] = useState<string>('');
+  const [activeLessonData, setActiveLessonData] = useState<LessonActivityData | null>(null);
   const [loading, setLoading] = useState(true);
   const [isFinishingSession, setIsFinishingSession] = useState(false);
 
-  // Live Session Modes: 'voice_room' | 'materials' | 'simulation' | 'battle'
+  // Live Session Modes: 'voice_room' | 'materials' | 'simulation'
   const [sessionMode, setSessionMode] = useState<ClassSessionMode>('voice_room');
   const [networkProfile, setNetworkProfile] = useState<NetworkProfile>('3g_saver');
   const [copiedLink, setCopiedLink] = useState(false);
@@ -262,22 +280,33 @@ export const ClassSessionRoom: React.FC = () => {
   const [currentLesson, setCurrentLesson] = useState<string>('l1');
   const [currentStartPage, setCurrentStartPage] = useState<number>(1);
   const [currentEndPage, setCurrentEndPage] = useState<number>(10);
-  const [currentTotalPages, setCurrentTotalPages] = useState<number>(10);
+  const hasManualPageRef = useRef<boolean>(false);
+  const lessonFetchSeqRef = useRef<number>(0);
 
   // Virtual Science Lab & Simulation State
   const [simulations, setSimulations] = useState<ClassroomSim[]>(DEFAULT_CLASSROOM_SIMULATIONS);
   const [selectedSimCategory, setSelectedSimCategory] = useState<'all' | 'physics' | 'chemistry' | 'biology' | 'math' | 'science'>('all');
   const [activeSimIndex, setActiveSimIndex] = useState<number>(0);
 
-  // Network stats simulation (Yemen bandwidth reality)
-  const [sessionBytes, setSessionBytes] = useState(380000);
-  const [sessionPingMs, setSessionPingMs] = useState(90);
+  // Dynamic Network Telemetry (Yemen bandwidth reality)
+  const [sessionBytes, setSessionBytes] = useState(0);
+  const [sessionPingMs, setSessionPingMs] = useState(85);
   const [sessionSpeedKbps, setSessionSpeedKbps] = useState(2.1);
 
-  // Interactive Live Chat & Peers
-  const [peers, setPeers] = useState<Peer[]>(DEFAULT_PEERS);
-  const [messages, setMessages] = useState<Message[]>(DEFAULT_MESSAGES);
+  // Interactive Live Chat & Realtime Peers
+  const [peers, setPeers] = useState<Peer[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [newMessageText, setNewMessageText] = useState('');
+
+  const realtimeChannelRef = useRef<RealtimeChannel | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const chatStreamRef = useRef<HTMLDivElement | null>(null);
+  const autoFollowRef = useRef<boolean>(autoFollowTeacher);
+  const isMutedRef = useRef<boolean>(false);
+  const isChannelSubscribedRef = useRef<boolean>(false);
+  const selfPresenceKeyRef = useRef<string>(
+    user?.id || `guest_${Math.random().toString(36).slice(2, 8)}`
+  );
 
   // Audio / Mic controls
   const [isMuted, setIsMuted] = useState(false);
@@ -287,25 +316,63 @@ export const ClassSessionRoom: React.FC = () => {
   const isTeacherHost = user?.id === session?.teacher_id || profile?.role === 'teacher';
 
   useEffect(() => {
+    autoFollowRef.current = autoFollowTeacher;
+  }, [autoFollowTeacher]);
+
+  useEffect(() => {
+    isMutedRef.current = isMuted;
+  }, [isMuted]);
+
+  useEffect(() => {
+    if (user?.id) {
+      selfPresenceKeyRef.current = user.id;
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
     async function loadSession() {
-      if (!token) return;
-      setLoading(true);
-      const data = await teacherService.getSessionByShareToken(token);
-      setSession(data);
-
-      // Adapt simulation category to course subject
-      if (data?.subject) {
-        const s = data.subject.toLowerCase();
-        if (s.includes('فيزياء') || s.includes('physics')) setSelectedSimCategory('physics');
-        else if (s.includes('كيمياء') || s.includes('chemistry')) setSelectedSimCategory('chemistry');
-        else if (s.includes('أحياء') || s.includes('biology')) setSelectedSimCategory('biology');
-        else if (s.includes('رياضيات') || s.includes('math')) setSelectedSimCategory('math');
-        else if (s.includes('علوم') || s.includes('science')) setSelectedSimCategory('science');
+      if (!token) {
+        if (mounted) setLoading(false);
+        return;
       }
+      setLoading(true);
+      setTeacherCourses([]);
+      setSelectedTeacherCourseSlug('');
+      try {
+        const data = await teacherService.getSessionByShareToken(token);
+        if (!mounted) return;
+        setSession(data);
 
-      setLoading(false);
+        if (data?.teacher_id) {
+          teacherService
+            .getClassCourses(data.teacher_id)
+            .then(courses => {
+              if (mounted) {
+                setTeacherCourses(Array.isArray(courses) ? courses : []);
+              }
+            })
+            .catch(() => {
+              if (mounted) setTeacherCourses([]);
+            });
+        }
+      } catch (err) {
+        console.warn('Error loading class session:', err);
+        if (mounted) setSession(null);
+      } finally {
+        if (mounted) setLoading(false);
+      }
     }
     loadSession();
+    return () => {
+      mounted = false;
+    };
   }, [token]);
 
   // Optional: load dynamic simulations from Supabase if online
@@ -329,7 +396,7 @@ export const ClassSessionRoom: React.FC = () => {
             grade_high: d.grade_high ?? 12,
             url: d.url || (d.bucket_path ? `https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev/${d.bucket_path}` : ''),
             description: d.description || '',
-            category: (d.subject?.includes('chem') ? 'chemistry' : d.subject?.includes('bio') ? 'biology' : d.subject?.includes('math') ? 'math' : 'physics') as any
+            category: (d.subject?.includes('chem') ? 'chemistry' : d.subject?.includes('bio') ? 'biology' : d.subject?.includes('math') ? 'math' : d.subject?.includes('sci') ? 'science' : 'physics') as any
           }));
 
           setSimulations(prev => {
@@ -345,13 +412,276 @@ export const ClassSessionRoom: React.FC = () => {
     return () => { mounted = false; };
   }, []);
 
-  // Filtered simulations for current view
-  const filteredSimulations = useMemo(() => {
-    if (selectedSimCategory === 'all') return simulations;
-    return simulations.filter(s => s.category === selectedSimCategory);
-  }, [simulations, selectedSimCategory]);
+  // Context resolved from session course, parent class_courses metadata, and teacher's courses
+  const sessionContext = useMemo(
+    () =>
+      resolveSessionContext({
+        session,
+        teacherCourses,
+        selectedCourseSlug: selectedTeacherCourseSlug || null
+      }),
+    [session, teacherCourses, selectedTeacherCourseSlug]
+  );
 
-  const activeSimulation = filteredSimulations[activeSimIndex] || filteredSimulations[0] || simulations[0];
+  // Load real textbook structure (including composite raw_subcourses) for active session course
+  useEffect(() => {
+    let mounted = true;
+    const activeSlug = sessionContext.activeCourseSlug;
+    if (!session || !activeSlug) {
+      setCourseStructure(null);
+      setActiveLessonData(null);
+      return;
+    }
+
+    hasManualPageRef.current = false;
+    fetchCourseStructure(activeSlug, activeAcademicYear)
+      .then(struct => {
+        if (!mounted) return;
+        setCourseStructure(struct || null);
+        const subs = resolveSessionSubcourses(struct);
+        const preferredSub =
+          subs.find(
+            s =>
+              s.slug === activeSlug ||
+              s.subject_code === activeSlug
+          ) || subs[0];
+        if (preferredSub?.slug) {
+          setSelectedSubcourseSlug(prev =>
+            subs.some(s => s.slug === prev) ? prev : preferredSub.slug
+          );
+        }
+        const units = preferredSub?.units || [];
+        if (units.length > 0) {
+          const targetUnit =
+            units.find(u => cleanUnitCode(u.unit_code) === currentUnit) || units[0];
+          const firstUnitCode = cleanUnitCode(targetUnit.unit_code || 'u1');
+          setCurrentUnit(prev =>
+            units.some(u => cleanUnitCode(u.unit_code) === prev) ? prev : firstUnitCode
+          );
+          const targetLesson =
+            (targetUnit.lessons || []).find(l => cleanLessonCode(l.lesson_code) === currentLesson) ||
+            targetUnit.lessons?.[0];
+          if (targetLesson) {
+            const firstLessonCode = cleanLessonCode(targetLesson.lesson_code || 'l1');
+            setCurrentLesson(prev =>
+              units.some(u =>
+                (u.lessons || []).some(l => cleanLessonCode(l.lesson_code) === prev)
+              )
+                ? prev
+                : firstLessonCode
+            );
+            if (!hasManualPageRef.current) {
+              const sPage = Math.max(1, Number(targetLesson.start_page) || 1);
+              const ePage = Math.max(sPage, Number(targetLesson.end_page) || sPage + 9);
+              setCurrentStartPage(sPage);
+              setCurrentEndPage(ePage);
+            }
+          }
+        }
+      })
+      .catch(() => {
+        if (mounted) {
+          setCourseStructure(null);
+          setActiveLessonData(null);
+        }
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [session?.id, sessionContext.activeCourseSlug, activeAcademicYear]);
+
+  const courseSubcourses = useMemo(
+    () => resolveSessionSubcourses(courseStructure),
+    [courseStructure]
+  );
+
+  const activeSubcourse = useMemo(
+    () =>
+      courseSubcourses.find(s => s.slug === selectedSubcourseSlug) ||
+      courseSubcourses[0] ||
+      null,
+    [courseSubcourses, selectedSubcourseSlug]
+  );
+
+  const courseUnits = useMemo(
+    () => activeSubcourse?.units || [],
+    [activeSubcourse]
+  );
+
+  const activeUnitEntry = useMemo(
+    () =>
+      courseUnits.find(u => cleanUnitCode(u.unit_code || 'u1') === cleanUnitCode(currentUnit)) ||
+      courseUnits[0] ||
+      null,
+    [courseUnits, currentUnit]
+  );
+
+  const activeLessonSummary = useMemo(
+    () =>
+      (activeUnitEntry?.lessons || []).find(
+        (l: any) => cleanLessonCode(l.lesson_code || 'l1') === cleanLessonCode(currentLesson)
+      ) ||
+      activeUnitEntry?.lessons?.[0] ||
+      null,
+    [activeUnitEntry, currentLesson]
+  );
+
+  // Fetch authoritative lesson data (exact subject_code, start_page, end_page, total_pages) for active lesson
+  useEffect(() => {
+    const lessonId = activeLessonSummary?.id;
+    if (!lessonId) {
+      setActiveLessonData(null);
+      return;
+    }
+
+    let mounted = true;
+    const seq = ++lessonFetchSeqRef.current;
+    const context = {
+      subject_code:
+        activeSubcourse?.subject_code ||
+        courseStructure?.subject_code ||
+        sessionContext.activeCourseSlug,
+      subject_name:
+        activeSubcourse?.title ||
+        courseStructure?.title ||
+        sessionContext.activeSubject,
+      unit_code: cleanUnitCode(activeUnitEntry?.unit_code || currentUnit),
+      unit_name: activeUnitEntry?.unit_name,
+      course_slug:
+        activeSubcourse?.slug ||
+        courseStructure?.slug ||
+        sessionContext.activeCourseSlug,
+      htmlfolder: activeSubcourse?.htmlfolder || ''
+    };
+
+    fetchLessonData(lessonId, context, activeAcademicYear)
+      .then(data => {
+        if (!mounted || lessonFetchSeqRef.current !== seq) return;
+        setActiveLessonData(data);
+        if (!hasManualPageRef.current) {
+          const sPage = Math.max(1, Number(data?.start_page || activeLessonSummary?.start_page) || 1);
+          const rawEnd = Number(data?.end_page || activeLessonSummary?.end_page) || 0;
+          const ePage = rawEnd >= sPage ? rawEnd : sPage + 9;
+          setCurrentStartPage(sPage);
+          setCurrentEndPage(ePage);
+        }
+      })
+      .catch(() => {
+        if (mounted && lessonFetchSeqRef.current === seq) {
+          setActiveLessonData(null);
+        }
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [
+    activeLessonSummary?.id,
+    activeLessonSummary?.start_page,
+    activeLessonSummary?.end_page,
+    activeUnitEntry?.unit_code,
+    activeUnitEntry?.unit_name,
+    activeSubcourse?.slug,
+    activeSubcourse?.subject_code,
+    activeSubcourse?.title,
+    activeSubcourse?.htmlfolder,
+    courseStructure?.slug,
+    courseStructure?.subject_code,
+    courseStructure?.title,
+    sessionContext.activeCourseSlug,
+    sessionContext.activeSubject,
+    currentUnit,
+    activeAcademicYear
+  ]);
+
+  const printedPagesData = useMemo(
+    () =>
+      resolveSessionPrintedPagesData({
+        courseStructure,
+        activeSubcourse,
+        activeUnit: activeUnitEntry,
+        activeLesson: activeLessonSummary,
+        lessonData: activeLessonData,
+        fallbackCourseSlug: sessionContext.activeCourseSlug || deriveCourseSlug(session),
+        unitCode: currentUnit,
+        lessonCode: currentLesson,
+        startPageOverride: hasManualPageRef.current ? currentStartPage : null,
+        endPageOverride: hasManualPageRef.current ? currentEndPage : null
+      }),
+    [
+      courseStructure,
+      activeSubcourse,
+      activeUnitEntry,
+      activeLessonSummary,
+      activeLessonData,
+      sessionContext.activeCourseSlug,
+      session,
+      currentUnit,
+      currentLesson,
+      currentStartPage,
+      currentEndPage
+    ]
+  );
+
+  const customBuckets = useMemo(() => {
+    const slug = printedPagesData.course_slug || printedPagesData.subject_code;
+    if (!slug || typeof localStorage === 'undefined') return {};
+    try {
+      const saved = localStorage.getItem(`course_settings_${slug}`);
+      return saved ? (JSON.parse(saved)?.buckets || {}) : {};
+    } catch {
+      return {};
+    }
+  }, [printedPagesData.course_slug, printedPagesData.subject_code]);
+
+  // All simulations matching active session course, teacher courses, and grade
+  const contextSimulations = useMemo(
+    () => filterSimulationsByContext(simulations, sessionContext, 'all'),
+    [simulations, sessionContext]
+  );
+
+  const availableSimCategories = useMemo(() => {
+    const cats = new Set<SimCategory>();
+    for (const s of contextSimulations) {
+      cats.add(s.category);
+    }
+    return Array.from(cats);
+  }, [contextSimulations]);
+
+  // Keep simulation category pill and active mode consistent with session context
+  useEffect(() => {
+    if (availableSimCategories.length === 1) {
+      if (selectedSimCategory !== availableSimCategories[0]) {
+        setSelectedSimCategory(availableSimCategories[0]);
+      }
+    } else if (
+      selectedSimCategory !== 'all' &&
+      !availableSimCategories.includes(selectedSimCategory)
+    ) {
+      setSelectedSimCategory('all');
+    }
+  }, [availableSimCategories, selectedSimCategory]);
+
+  useEffect(() => {
+    if (contextSimulations.length === 0 && sessionMode === 'simulation') {
+      setSessionMode('voice_room');
+    }
+  }, [contextSimulations.length, sessionMode]);
+
+  // Filtered simulations for current view
+  const filteredSimulations = useMemo(
+    () => filterSimulationsByContext(simulations, sessionContext, selectedSimCategory),
+    [simulations, sessionContext, selectedSimCategory]
+  );
+
+  useEffect(() => {
+    if (activeSimIndex >= filteredSimulations.length && filteredSimulations.length > 0) {
+      setActiveSimIndex(0);
+    }
+  }, [filteredSimulations.length, activeSimIndex]);
+
+  const activeSimulation = pickActiveSimulation(filteredSimulations, activeSimIndex);
 
   const getModeTitle = (mode: ClassSessionMode): string => {
     switch (mode) {
@@ -361,43 +691,72 @@ export const ClassSessionRoom: React.FC = () => {
         return 'الكتاب المدرسي والمقرر المعتمد 📖';
       case 'simulation':
         return 'المعمل الافتراضي وتجارب المحاكاة 🧪';
-      case 'battle':
-        return 'تحدي أسئلة الأتمتة الوزارية 🏆';
       default:
         return 'نشاط تعليمي تفاعلي';
     }
   };
 
-  // Broadcast activity change to all connected peers over Supabase Realtime
+  // Broadcast activity change to all connected peers over subscribed Supabase Realtime channel
   const broadcastActivityChange = (newMode: ClassSessionMode, meta?: any) => {
     setSessionMode(newMode);
-    if (!session?.id) return;
+    if (!session?.id || !realtimeChannelRef.current) return;
 
     const title = getModeTitle(newMode);
-    const channelName = `class_session_${session.id}`;
-    const channel = supabase.channel(channelName);
-    
-    channel.send({
+    realtimeChannelRef.current.send({
       type: 'broadcast',
       event: 'session_activity_change',
       payload: {
         mode: newMode,
         title,
-        senderId: user?.id || 'teacher',
+        senderId: user?.id || selfPresenceKeyRef.current,
         senderName: session.teacher_name || profile?.full_name || 'المعلم المعتمد',
         timestamp: Date.now(),
         metadata: meta
       }
-    });
+    }).catch(() => {});
   };
 
-  // Realtime Supabase Channel for live chat and activity synchronizations
+  // Dynamic bandwidth telemetry while voice room is active
+  useEffect(() => {
+    if (sessionMode !== 'voice_room') return;
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const bytesPerSec =
+        networkProfile === '2g_voice' ? 1400 : networkProfile === '3g_saver' ? 2500 : 12000;
+      setSessionBytes(prev => prev + bytesPerSec);
+      setSessionSpeedKbps(Number((bytesPerSec / 1024).toFixed(1)));
+      setSessionPingMs(75 + Math.floor(Math.random() * 25));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [sessionMode, networkProfile]);
+
+  // Realtime Supabase Channel for live presence, chat, and activity synchronizations
   useEffect(() => {
     if (!session?.id) return;
     const channelName = `class_session_${session.id}`;
-    const channel = supabase.channel(channelName);
+    const channel = supabase.channel(channelName, {
+      config: { presence: { key: selfPresenceKeyRef.current } }
+    });
 
     channel
+      .on('presence', { event: 'sync' }, () => {
+        const state = channel.presenceState<Record<string, any>>();
+        const connected: Peer[] = [];
+        Object.entries(state).forEach(([key, entries]) => {
+          if (key === selfPresenceKeyRef.current) return;
+          const latest = (entries[entries.length - 1] ?? {}) as Record<string, any>;
+          connected.push({
+            id: key,
+            name: latest.name || 'طالب مشارك',
+            avatar: latest.avatar || '',
+            status: 'active',
+            isMuted: Boolean(latest.isMuted),
+            isVideoOn: false,
+            score: Number(latest.score) || 0
+          });
+        });
+        setPeers(connected);
+      })
       .on('broadcast', { event: 'chat_message' }, ({ payload }) => {
         if (payload && payload.id) {
           setMessages(prev => {
@@ -408,8 +767,7 @@ export const ClassSessionRoom: React.FC = () => {
       })
       .on('broadcast', { event: 'session_activity_change' }, ({ payload }) => {
         if (payload && payload.mode) {
-          // If broadcast is received from another peer (usually the teacher host)
-          if (payload.senderId !== user?.id) {
+          if (payload.senderId !== (user?.id || selfPresenceKeyRef.current)) {
             setActivityPrompt({
               mode: payload.mode,
               title: payload.title || getModeTitle(payload.mode),
@@ -419,30 +777,87 @@ export const ClassSessionRoom: React.FC = () => {
               metadata: payload.metadata
             });
 
-            // If student has auto-follow active, switch immediately
-            if (autoFollowTeacher) {
+            if (autoFollowRef.current) {
               setSessionMode(payload.mode);
-              if (payload.metadata?.unit_code) setCurrentUnit(payload.metadata.unit_code);
-              if (payload.metadata?.lesson_code) setCurrentLesson(payload.metadata.lesson_code);
-              if (payload.metadata?.page) setCurrentStartPage(payload.metadata.page);
+              if (payload.metadata?.subcourse_slug) {
+                setSelectedSubcourseSlug(payload.metadata.subcourse_slug);
+              }
+              if (payload.metadata?.unit_code) {
+                setCurrentUnit(cleanUnitCode(payload.metadata.unit_code));
+              }
+              if (payload.metadata?.lesson_code) {
+                setCurrentLesson(cleanLessonCode(payload.metadata.lesson_code));
+              }
+              if (payload.metadata?.page) {
+                hasManualPageRef.current = true;
+                const incomingStart = Math.max(1, Number(payload.metadata.page) || 1);
+                const incomingEnd = Number(payload.metadata.end_page) || 0;
+                setCurrentStartPage(incomingStart);
+                setCurrentEndPage(prev =>
+                  incomingEnd >= incomingStart ? incomingEnd : Math.max(incomingStart, prev)
+                );
+              }
             }
           }
         }
       })
-      .subscribe();
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          isChannelSubscribedRef.current = true;
+          channel.track({
+            name: profile?.full_name || (isTeacherHost ? session.teacher_name || 'المعلم' : 'طالب متميز'),
+            avatar: profile?.avatar_url || '',
+            isMuted: isMutedRef.current,
+            joinedAt: new Date().toISOString()
+          }).catch(() => {});
+        }
+      });
+
+    realtimeChannelRef.current = channel;
 
     return () => {
+      isChannelSubscribedRef.current = false;
+      realtimeChannelRef.current = null;
       supabase.removeChannel(channel);
     };
-  }, [session?.id, user?.id, autoFollowTeacher]);
+  }, [session?.id, session?.teacher_name, user?.id, profile?.full_name, profile?.avatar_url, isTeacherHost]);
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://lms-yemen.com';
+  useEffect(() => {
+    if (!realtimeChannelRef.current || !isChannelSubscribedRef.current) return;
+    realtimeChannelRef.current
+      .track({
+        name: profile?.full_name || (isTeacherHost ? session?.teacher_name || 'المعلم' : 'طالب متميز'),
+        avatar: profile?.avatar_url || '',
+        isMuted,
+        joinedAt: new Date().toISOString()
+      })
+      .catch(() => {});
+  }, [isMuted, profile?.full_name, profile?.avatar_url, isTeacherHost, session?.teacher_name]);
+
+  useEffect(() => {
+    if (messages.length === 0 || !chatStreamRef.current) return;
+    chatStreamRef.current.scrollTo({
+      top: chatStreamRef.current.scrollHeight,
+      behavior: 'smooth'
+    });
+  }, [messages]);
+
+  const origin = resolveShareOrigin();
   const sessionUrl = `${origin}/session/${token}`;
 
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(sessionUrl);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2500);
+  const handleCopyLink = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(sessionUrl);
+      } else {
+        throw new Error('Clipboard unavailable');
+      }
+      setCopiedLink(true);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedLink(false), 2500);
+    } catch {
+      setCopiedLink(false);
+    }
   };
 
   const handleFinishSession = async () => {
@@ -464,7 +879,7 @@ export const ClassSessionRoom: React.FC = () => {
   const handleShareWhatsApp = () => {
     if (!session) return;
     const msg = `🎙️ انضم الآن للحصة التفاعلية المباشرة: "${session.title}" مع الأستاذ ${session.teacher_name || ''} عبر منصة مدرستي الذكية:\n${sessionUrl}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    openWhatsAppShare(msg);
   };
 
   const handleSendMessage = (e: React.FormEvent) => {
@@ -473,7 +888,7 @@ export const ClassSessionRoom: React.FC = () => {
 
     const newMsg: Message = {
       id: `msg-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-      sender: user?.id || 'guest',
+      sender: user?.id || selfPresenceKeyRef.current,
       senderName: profile?.full_name || (isTeacherHost ? (session?.teacher_name || 'المعلم') : 'طالب متميز'),
       text: newMessageText.trim(),
       time: new Date().toLocaleTimeString('ar-YE', { hour: '2-digit', minute: '2-digit' })
@@ -482,14 +897,12 @@ export const ClassSessionRoom: React.FC = () => {
     setMessages(prev => [...prev, newMsg]);
     setNewMessageText('');
 
-    if (session?.id) {
-      const channelName = `class_session_${session.id}`;
-      const channel = supabase.channel(channelName);
-      channel.send({
+    if (realtimeChannelRef.current) {
+      realtimeChannelRef.current.send({
         type: 'broadcast',
         event: 'chat_message',
         payload: newMsg
-      });
+      }).catch(() => {});
     }
   };
 
@@ -497,13 +910,16 @@ export const ClassSessionRoom: React.FC = () => {
   const handleBroadcastTextbookPage = () => {
     if (!isTeacherHost) return;
     broadcastActivityChange('materials', {
-      unit_code: currentUnit,
-      lesson_code: currentLesson,
-      page: currentStartPage
+      course_slug: printedPagesData.course_slug,
+      subcourse_slug: activeSubcourse?.slug,
+      unit_code: printedPagesData.unit_code,
+      lesson_code: printedPagesData.lesson_code,
+      page: printedPagesData.start_page,
+      end_page: printedPagesData.end_page
     });
   };
 
-  if (loading || !session) {
+  if (loading) {
     return (
       <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center gap-3" dir="rtl">
         <div className="w-10 h-10 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin" />
@@ -512,15 +928,86 @@ export const ClassSessionRoom: React.FC = () => {
     );
   }
 
-  const textbookCourseSlug = deriveCourseSlug(session);
-  const battleSubject: SubjectType = session.subject?.includes('كيمياء') ? 'chemistry' : session.subject?.includes('رياضيات') ? 'math' : 'physics';
+  if (!session) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center gap-4 p-6 text-center" dir="rtl">
+        <div className="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center">
+          <X className="w-7 h-7 text-rose-400" />
+        </div>
+        <div className="space-y-1 max-w-sm">
+          <h2 className="text-base font-black text-white">تعذر العثور على غرفة الحصة</h2>
+          <p className="text-xs text-slate-400 leading-relaxed">
+            قد يكون رابط الحصة منتهي الصلاحية أو غير صحيح، أو تعذر الاتصال بالخادم حالياً.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            const historyLen = typeof window !== 'undefined' ? window.history.length : 0;
+            const target = resolveSessionFallbackRoute(historyLen, profile?.role);
+            if (target === -1) navigate(-1);
+            else navigate(target);
+          }}
+          className="px-4 py-2.5 min-h-[44px] bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+        >
+          العودة للخلف
+        </button>
+      </div>
+    );
+  }
+
+  const textbookCourseSlug = printedPagesData.course_slug || sessionContext.activeCourseSlug || deriveCourseSlug(session);
+  const displaySubject = activeSubcourse?.title || sessionContext.activeSubject || session.subject || '';
+  const displayGrade = sessionContext.activeGrade || session.grade || '';
+
+  const SIM_CATEGORY_LABELS: Record<SimCategory, string> = {
+    physics: 'الفيزياء',
+    chemistry: 'الكيمياء',
+    biology: 'الأحياء',
+    math: 'الرياضيات',
+    science: 'العلوم'
+  };
+
+  const fallbackUnits = [
+    { code: 'u1', label: 'الوحدة الأولى' },
+    { code: 'u2', label: 'الوحدة الثانية' },
+    { code: 'u3', label: 'الوحدة الثالثة' },
+    { code: 'u4', label: 'الوحدة الرابعة' },
+    { code: 'u5', label: 'الوحدة الخامسة' },
+    { code: 'u6', label: 'الوحدة السادسة' }
+  ];
+
+  const unitOptions = courseUnits.length > 0
+    ? courseUnits.map((u: any) => ({
+        code: cleanUnitCode(u.unit_code || 'u1'),
+        label: u.unit_name || cleanUnitCode(u.unit_code || 'u1'),
+        lessons: u.lessons || []
+      }))
+    : fallbackUnits.map(u => ({ ...u, lessons: [] as any[] }));
+
+  const matchedUnitForOptions = unitOptions.find(u => u.code === cleanUnitCode(currentUnit)) || unitOptions[0];
+  const lessonOptions = matchedUnitForOptions && matchedUnitForOptions.lessons.length > 0
+    ? matchedUnitForOptions.lessons.map((l: any) => ({
+        code: cleanLessonCode(l.lesson_code || 'l1'),
+        label: l.lesson_name || cleanLessonCode(l.lesson_code || 'l1'),
+        start_page: l.start_page,
+        end_page: l.end_page
+      }))
+    : [
+        { code: 'l1', label: 'الدرس الأول', start_page: undefined, end_page: undefined },
+        { code: 'l2', label: 'الدرس الثاني', start_page: undefined, end_page: undefined },
+        { code: 'l3', label: 'الدرس الثالث', start_page: undefined, end_page: undefined },
+        { code: 'l4', label: 'الدرس الرابع', start_page: undefined, end_page: undefined },
+        { code: 'l5', label: 'الدرس الخامس', start_page: undefined, end_page: undefined }
+      ];
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans" dir="rtl">
       {/* Top Header */}
-      <header className="bg-slate-900/90 backdrop-blur-xl border-b border-slate-800 p-3 md:p-4 flex items-center justify-between sticky top-0 z-40">
+      <header className="bg-slate-900/90 backdrop-blur-xl border-b border-slate-800 p-3 md:p-4 flex items-center justify-between sticky top-0 z-40 gap-2 flex-wrap">
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={() => {
               if (isTeacherHost) {
                 navigate('/teacher-dashboard?tab=classes');
@@ -568,6 +1055,7 @@ export const ClassSessionRoom: React.FC = () => {
         <div className="flex items-center gap-2 flex-wrap">
           {/* Voice Room Trigger */}
           <button
+            type="button"
             onClick={() => isTeacherHost ? broadcastActivityChange('voice_room') : setSessionMode('voice_room')}
             className={`px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
               sessionMode === 'voice_room'
@@ -575,12 +1063,13 @@ export const ClassSessionRoom: React.FC = () => {
                 : 'bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 border border-emerald-500/30'
             }`}
           >
-            <Radio className="w-4 h-4" />
-            <span className="hidden sm:inline">الغرفة الصوتية</span>
+            <Radio className="w-4 h-4 shrink-0" />
+            <span>الغرفة الصوتية</span>
           </button>
 
           {/* Materials / Textbook Trigger */}
           <button
+            type="button"
             onClick={() => isTeacherHost ? broadcastActivityChange('materials') : setSessionMode('materials')}
             className={`px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
               sessionMode === 'materials'
@@ -588,38 +1077,31 @@ export const ClassSessionRoom: React.FC = () => {
                 : 'bg-blue-500/10 text-blue-300 hover:bg-blue-500/20 border border-blue-500/30'
             }`}
           >
-            <BookOpen className="w-4 h-4" />
+            <BookOpen className="w-4 h-4 shrink-0" />
+            <span className="sm:hidden">الكتاب</span>
             <span className="hidden sm:inline">الكتاب المعتمد</span>
           </button>
 
-          {/* Simulation Lab Trigger */}
-          <button
-            onClick={() => isTeacherHost ? broadcastActivityChange('simulation') : setSessionMode('simulation')}
-            className={`px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-              sessionMode === 'simulation'
-                ? 'bg-cyan-600 text-white shadow-md shadow-cyan-600/30'
-                : 'bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 border border-cyan-500/30'
-            }`}
-          >
-            <FlaskConical className="w-4 h-4" />
-            <span className="hidden sm:inline">معمل المحاكاة 🧪</span>
-          </button>
-
-          {/* Battle Trigger */}
-          <button
-            onClick={() => isTeacherHost ? broadcastActivityChange('battle') : setSessionMode('battle')}
-            className={`px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-              sessionMode === 'battle'
-                ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30'
-                : 'bg-purple-500/10 text-purple-300 hover:bg-purple-500/20 border border-purple-500/30'
-            }`}
-          >
-            <Gamepad2 className="w-4 h-4" />
-            <span className="hidden sm:inline">تحدي الأتمتة</span>
-          </button>
+          {/* Simulation Lab Trigger (only when relevant simulations exist for course/grade) */}
+          {contextSimulations.length > 0 && (
+            <button
+              type="button"
+              onClick={() => isTeacherHost ? broadcastActivityChange('simulation') : setSessionMode('simulation')}
+              className={`px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                sessionMode === 'simulation'
+                  ? 'bg-cyan-600 text-white shadow-md shadow-cyan-600/30'
+                  : 'bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 border border-cyan-500/30'
+              }`}
+            >
+              <FlaskConical className="w-4 h-4 shrink-0" />
+              <span className="sm:hidden">المحاكاة</span>
+              <span className="hidden sm:inline">معمل المحاكاة 🧪</span>
+            </button>
+          )}
 
           {isTeacherHost && (token?.startsWith('tutor-') || session?.is_private_tutoring) && (
             <button
+              type="button"
               onClick={handleFinishSession}
               disabled={isFinishingSession}
               className="px-3 py-2 min-h-[44px] bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shadow-md shadow-emerald-600/30 border border-emerald-400/30"
@@ -631,14 +1113,16 @@ export const ClassSessionRoom: React.FC = () => {
           )}
 
           <button
+            type="button"
             onClick={handleShareWhatsApp}
-            className="px-3 py-2 min-h-[44px] bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm shadow-emerald-600/20"
+            className="px-3 py-2 min-h-[44px] bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm shadow-emerald-600/20 shrink-0"
           >
             <WhatsAppIcon className="w-4 h-4 shrink-0" />
-            <span className="hidden sm:inline">واتساب</span>
+            <span>واتساب</span>
           </button>
 
           <button
+            type="button"
             onClick={handleCopyLink}
             className="p-2 min-h-[44px] min-w-[44px] bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition-colors cursor-pointer flex items-center justify-center"
             title="نسخ رابط الحصة"
@@ -681,6 +1165,7 @@ export const ClassSessionRoom: React.FC = () => {
 
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => {
                       setSessionMode(activityPrompt.mode);
                       if (activityPrompt.metadata?.unit_code) setCurrentUnit(activityPrompt.metadata.unit_code);
@@ -694,6 +1179,7 @@ export const ClassSessionRoom: React.FC = () => {
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <button
+                    type="button"
                     onClick={() => setActivityPrompt(null)}
                     className="p-2 min-h-[44px] min-w-[44px] text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors flex items-center justify-center cursor-pointer"
                     title="تجاهل"
@@ -727,6 +1213,7 @@ export const ClassSessionRoom: React.FC = () => {
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3 flex-wrap">
                   <div className="flex items-center gap-2">
                     <button
+                      type="button"
                       onClick={() => setIsMuted(!isMuted)}
                       className={`px-4 py-2 min-h-[44px] rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                         isMuted 
@@ -739,6 +1226,7 @@ export const ClassSessionRoom: React.FC = () => {
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => setIsHandRaised(!isHandRaised)}
                       className={`px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                         isHandRaised 
@@ -753,6 +1241,7 @@ export const ClassSessionRoom: React.FC = () => {
                     {/* Auto-follow toggle for students */}
                     {!isTeacherHost && (
                       <button
+                        type="button"
                         onClick={() => setAutoFollowTeacher(!autoFollowTeacher)}
                         className={`px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                           autoFollowTeacher
@@ -798,50 +1287,134 @@ export const ClassSessionRoom: React.FC = () => {
                     </div>
                     <div>
                       <h3 className="font-bold text-white text-sm">
-                        الكتاب المدرسي المعتمد 📖 • {session.subject ? `مادة ${session.subject}` : 'المنهج اليمني'}
+                        الكتاب المدرسي المعتمد 📖 • {displaySubject ? `مادة ${displaySubject}` : 'المنهج اليمني'}
                       </h3>
                       <p className="text-[11px] text-slate-400 mt-0.5">
-                        {session.subject ? `مادة ${session.subject}` : 'المقرر'} {session.grade ? `• الصف ${session.grade}` : ''} • المنهج اليمني المعتمد 🇾🇪
+                        {displaySubject ? `مادة ${displaySubject}` : 'المقرر'} {displayGrade ? `• الصف ${displayGrade}` : ''} • المنهج اليمني المعتمد 🇾🇪
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
+                    {/* Teacher's Registered Course Selector (shown only when teacher hosts multiple courses) */}
+                    {sessionContext.teacherCourseOptions.length > 1 && (
+                      <select
+                        value={sessionContext.activeCourseSlug}
+                        onChange={(e) => {
+                          hasManualPageRef.current = false;
+                          setSelectedTeacherCourseSlug(e.target.value);
+                          setSelectedSubcourseSlug('');
+                          setActiveSimIndex(0);
+                        }}
+                        aria-label="مقررات المعلم"
+                        className="bg-slate-800 border border-slate-700 text-white text-xs font-bold px-3 py-2 min-h-[44px] rounded-xl outline-none max-w-[180px]"
+                      >
+                        {sessionContext.teacherCourseOptions.map(opt => (
+                          <option key={opt.course_slug} value={opt.course_slug}>
+                            {opt.title}{opt.grade ? ` (ص ${opt.grade})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+
+                    {/* Subcourse Branch Selector (shown when a parent course contains multiple books/branches) */}
+                    {courseSubcourses.length > 1 && (
+                      <select
+                        value={activeSubcourse?.slug || ''}
+                        onChange={(e) => {
+                          const nextSlug = e.target.value;
+                          const matchedSub = courseSubcourses.find(s => s.slug === nextSlug);
+                          const firstU = matchedSub?.units?.[0];
+                          const firstL = firstU?.lessons?.[0];
+                          const nextU = firstU ? cleanUnitCode(firstU.unit_code || 'u1') : 'u1';
+                          const nextL = firstL ? cleanLessonCode(firstL.lesson_code || 'l1') : 'l1';
+                          const nextStart = Math.max(1, Number(firstL?.start_page) || 1);
+                          const nextEnd = Math.max(nextStart, Number(firstL?.end_page) || nextStart + 9);
+
+                          hasManualPageRef.current = false;
+                          setSelectedSubcourseSlug(nextSlug);
+                          setCurrentUnit(nextU);
+                          setCurrentLesson(nextL);
+                          setCurrentStartPage(nextStart);
+                          setCurrentEndPage(nextEnd);
+                          if (isTeacherHost) {
+                            broadcastActivityChange('materials', {
+                              subcourse_slug: nextSlug,
+                              unit_code: nextU,
+                              lesson_code: nextL,
+                              page: nextStart,
+                              end_page: nextEnd
+                            });
+                          }
+                        }}
+                        aria-label="أقسام المقرر"
+                        className="bg-slate-800 border border-slate-700 text-white text-xs font-bold px-3 py-2 min-h-[44px] rounded-xl outline-none max-w-[180px]"
+                      >
+                        {courseSubcourses.map(sc => (
+                          <option key={sc.slug} value={sc.slug}>{sc.title || sc.slug}</option>
+                        ))}
+                      </select>
+                    )}
+
                     {/* Unit Selector */}
                     <select
-                      value={currentUnit}
+                      value={cleanUnitCode(currentUnit)}
                       onChange={(e) => {
-                        setCurrentUnit(e.target.value);
+                        const nextUnitCode = cleanUnitCode(e.target.value);
+                        const matchedU = unitOptions.find(u => u.code === nextUnitCode);
+                        const firstL = matchedU?.lessons?.[0];
+                        const nextLessonCode = firstL ? cleanLessonCode(firstL.lesson_code || 'l1') : 'l1';
+                        const nextStart = Math.max(1, Number(firstL?.start_page) || 1);
+                        const nextEnd = Math.max(nextStart, Number(firstL?.end_page) || nextStart + 9);
+                        hasManualPageRef.current = false;
+                        setCurrentUnit(nextUnitCode);
+                        setCurrentLesson(nextLessonCode);
+                        setCurrentStartPage(nextStart);
+                        setCurrentEndPage(nextEnd);
                         if (isTeacherHost) {
-                          broadcastActivityChange('materials', { unit_code: e.target.value, lesson_code: currentLesson, page: currentStartPage });
+                          broadcastActivityChange('materials', {
+                            subcourse_slug: activeSubcourse?.slug,
+                            unit_code: nextUnitCode,
+                            lesson_code: nextLessonCode,
+                            page: nextStart,
+                            end_page: nextEnd
+                          });
                         }
                       }}
-                      className="bg-slate-800 border border-slate-700 text-white text-xs font-bold px-3 py-2 min-h-[44px] rounded-xl outline-none"
+                      className="bg-slate-800 border border-slate-700 text-white text-xs font-bold px-3 py-2 min-h-[44px] rounded-xl outline-none max-w-[200px]"
                     >
-                      <option value="u1">الوحدة الأولى</option>
-                      <option value="u2">الوحدة الثانية</option>
-                      <option value="u3">الوحدة الثالثة</option>
-                      <option value="u4">الوحدة الرابعة</option>
-                      <option value="u5">الوحدة الخامسة</option>
-                      <option value="u6">الوحدة السادسة</option>
+                      {unitOptions.map(u => (
+                        <option key={u.code} value={u.code}>{u.label}</option>
+                      ))}
                     </select>
 
                     {/* Lesson Selector */}
                     <select
-                      value={currentLesson}
+                      value={cleanLessonCode(currentLesson)}
                       onChange={(e) => {
-                        setCurrentLesson(e.target.value);
+                        const nextLessonCode = cleanLessonCode(e.target.value);
+                        const matchedL = lessonOptions.find(l => l.code === nextLessonCode);
+                        const nextStart = Math.max(1, Number(matchedL?.start_page) || 1);
+                        const nextEnd = Math.max(nextStart, Number(matchedL?.end_page) || nextStart + 9);
+                        hasManualPageRef.current = false;
+                        setCurrentLesson(nextLessonCode);
+                        setCurrentStartPage(nextStart);
+                        setCurrentEndPage(nextEnd);
                         if (isTeacherHost) {
-                          broadcastActivityChange('materials', { unit_code: currentUnit, lesson_code: e.target.value, page: currentStartPage });
+                          broadcastActivityChange('materials', {
+                            subcourse_slug: activeSubcourse?.slug,
+                            unit_code: cleanUnitCode(currentUnit),
+                            lesson_code: nextLessonCode,
+                            page: nextStart,
+                            end_page: nextEnd
+                          });
                         }
                       }}
-                      className="bg-slate-800 border border-slate-700 text-white text-xs font-bold px-3 py-2 min-h-[44px] rounded-xl outline-none"
+                      className="bg-slate-800 border border-slate-700 text-white text-xs font-bold px-3 py-2 min-h-[44px] rounded-xl outline-none max-w-[220px]"
                     >
-                      <option value="l1">الدرس الأول</option>
-                      <option value="l2">الدرس الثاني</option>
-                      <option value="l3">الدرس الثالث</option>
-                      <option value="l4">الدرس الرابع</option>
-                      <option value="l5">الدرس الخامس</option>
+                      {lessonOptions.map(l => (
+                        <option key={l.code} value={l.code}>{l.label}</option>
+                      ))}
                     </select>
 
                     {/* Start Page */}
@@ -850,15 +1423,23 @@ export const ClassSessionRoom: React.FC = () => {
                       <input
                         type="number"
                         min={1}
-                        max={300}
+                        max={400}
                         value={currentStartPage}
-                        onChange={(e) => setCurrentStartPage(Number(e.target.value) || 1)}
+                        onChange={(e) => {
+                          const nextStart = Math.max(1, Math.trunc(Number(e.target.value) || 1));
+                          const prevSpan = Math.max(1, printedPagesData.end_page - printedPagesData.start_page + 1);
+                          const nextEnd = Math.max(nextStart, nextStart + prevSpan - 1);
+                          hasManualPageRef.current = true;
+                          setCurrentStartPage(nextStart);
+                          setCurrentEndPage(nextEnd);
+                        }}
                         className="w-12 bg-transparent text-white text-xs font-bold text-center outline-none"
                       />
                     </div>
 
                     {isTeacherHost && (
                       <button
+                        type="button"
                         onClick={handleBroadcastTextbookPage}
                         className="px-3 py-2 min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-md shadow-blue-600/20"
                         title="بث الصفحة المحددة للطلاب"
@@ -869,6 +1450,7 @@ export const ClassSessionRoom: React.FC = () => {
                     )}
 
                     <button
+                      type="button"
                       onClick={() => setMaterialsView(materialsView === 'pages' ? 'overview' : 'pages')}
                       className="px-3 py-2 min-h-[44px] bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-colors cursor-pointer"
                     >
@@ -876,6 +1458,7 @@ export const ClassSessionRoom: React.FC = () => {
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => isTeacherHost ? broadcastActivityChange('voice_room') : setSessionMode('voice_room')}
                       className="px-3 py-2 min-h-[44px] bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-colors cursor-pointer"
                     >
@@ -886,16 +1469,10 @@ export const ClassSessionRoom: React.FC = () => {
 
                 {/* Embedded In-Canvas Viewer: Never tears down live session */}
                 {materialsView === 'pages' ? (
-                  <div className="h-[620px] rounded-2xl overflow-hidden border border-slate-800 shadow-xl bg-slate-950">
+                  <div className="h-[65vh] min-h-[460px] sm:h-[620px] rounded-2xl overflow-hidden border border-slate-800 shadow-xl bg-slate-950">
                     <PrintedPagesViewer
-                      data={{
-                        subject_code: textbookCourseSlug,
-                        unit_code: currentUnit,
-                        lesson_code: currentLesson,
-                        start_page: currentStartPage,
-                        end_page: currentEndPage,
-                        total_pages: currentTotalPages
-                      }}
+                      data={printedPagesData}
+                      customBuckets={customBuckets}
                     />
                   </div>
                 ) : (
@@ -914,7 +1491,7 @@ export const ClassSessionRoom: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                    <div className={`grid grid-cols-1 ${contextSimulations.length > 0 ? 'sm:grid-cols-2' : ''} gap-3 pt-2`}>
                       <div className="p-4 bg-slate-800/60 rounded-xl border border-slate-700/60 space-y-2">
                         <span className="font-bold text-white flex items-center gap-1.5">
                           <FileText className="w-4 h-4 text-blue-400" />
@@ -924,6 +1501,7 @@ export const ClassSessionRoom: React.FC = () => {
                           تصفح صفحات الكتاب الوزاري بدقة عالية مباشرة بالتوازي مع الشرح الصوتي للأستاذ دون مغادرة الحصة.
                         </p>
                         <button
+                          type="button"
                           onClick={() => setMaterialsView('pages')}
                           className="px-3 py-2 min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold text-xs cursor-pointer flex items-center gap-1.5"
                         >
@@ -932,27 +1510,32 @@ export const ClassSessionRoom: React.FC = () => {
                         </button>
                       </div>
 
-                      <div className="p-4 bg-slate-800/60 rounded-xl border border-slate-700/60 space-y-2">
-                        <span className="font-bold text-white flex items-center gap-1.5">
-                          <Sparkles className="w-4 h-4 text-purple-400" />
-                          أسئلة الأتمتة الوزارية
-                        </span>
-                        <p className="text-[11px] text-slate-400 leading-relaxed">
-                          حل بنك أسئلة الوزارة ونماذج الأعوام السابقة الخاصة بهذه الحصة بصورة تفاعلية مع الطلاب.
-                        </p>
-                        <button
-                          onClick={() => isTeacherHost ? broadcastActivityChange('battle') : setSessionMode('battle')}
-                          className="px-3 py-2 min-h-[44px] bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-bold text-xs cursor-pointer flex items-center gap-1.5"
-                        >
-                          <Gamepad2 className="w-4 h-4" />
-                          <span>بدء جولة الأسئلة</span>
-                        </button>
-                      </div>
+                      {contextSimulations.length > 0 && (
+                        <div className="p-4 bg-slate-800/60 rounded-xl border border-slate-700/60 space-y-2">
+                          <span className="font-bold text-white flex items-center gap-1.5">
+                            <FlaskConical className="w-4 h-4 text-cyan-400" />
+                            المعمل الافتراضي وتجارب المحاكاة
+                          </span>
+                          <p className="text-[11px] text-slate-400 leading-relaxed">
+                            {availableSimCategories.length === 1
+                              ? `استكشف تجارب ${SIM_CATEGORY_LABELS[availableSimCategories[0]]}${displayGrade ? ` للصف ${displayGrade}` : ''} التفاعلية بالتوازي مع الشرح الصوتي.`
+                              : 'استكشف تجارب المحاكاة التفاعلية المخصصة لمقررات هذه الحصة بالتوازي مع الشرح الصوتي.'}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => isTeacherHost ? broadcastActivityChange('simulation') : setSessionMode('simulation')}
+                            className="px-3 py-2 min-h-[44px] bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-bold text-xs cursor-pointer flex items-center gap-1.5"
+                          >
+                            <FlaskConical className="w-4 h-4" />
+                            <span>فتح معمل المحاكاة</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
               </motion.div>
-            ) : sessionMode === 'simulation' ? (
+            ) : (
               /* ─── Mode 3: Integrated PhET & STEM Simulation Viewer ─── */
               <motion.div
                 key="simulation"
@@ -972,33 +1555,43 @@ export const ClassSessionRoom: React.FC = () => {
                         المعمل الافتراضي وتجارب المحاكاة 🧪
                       </h3>
                       <p className="text-[11px] text-slate-400 mt-0.5">
-                        تجارب فيزياء وكيمياء وأحياء ورياضيات تفاعلية (PhET / STEM) مباشرة داخل الحصة
+                        {displaySubject
+                          ? `تجارب ${displaySubject}${displayGrade ? ` • الصف ${displayGrade}` : ''} التفاعلية مباشرة داخل الحصة`
+                          : 'تجارب علمية تفاعلية متوافقة مع الحصة'}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
-                    {/* Category Filter */}
-                    <div className="flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700/60">
-                      {(['all', 'physics', 'chemistry', 'biology', 'math', 'science'] as const).map(cat => (
-                        <button
-                          key={cat}
-                          onClick={() => {
-                            setSelectedSimCategory(cat);
-                            setActiveSimIndex(0);
-                          }}
-                          className={`px-2.5 py-1 min-h-[36px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                            selectedSimCategory === cat
-                              ? 'bg-cyan-600 text-white shadow-sm'
-                              : 'text-slate-400 hover:text-white'
-                          }`}
-                        >
-                          {cat === 'all' ? 'الكل' : cat === 'physics' ? 'فيزياء' : cat === 'chemistry' ? 'كيمياء' : cat === 'biology' ? 'أحياء' : cat === 'math' ? 'رياضيات' : 'علوم'}
-                        </button>
-                      ))}
-                    </div>
+                    {/* Category Filter: only shown when multiple allowed categories apply */}
+                    {availableSimCategories.length > 1 ? (
+                      <div className="flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700/60">
+                        {(['all', ...availableSimCategories] as const).map(cat => (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => {
+                              setSelectedSimCategory(cat);
+                              setActiveSimIndex(0);
+                            }}
+                            className={`px-2.5 py-1 min-h-[36px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                              selectedSimCategory === cat
+                                ? 'bg-cyan-600 text-white shadow-sm'
+                                : 'text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            {cat === 'all' ? 'الكل' : SIM_CATEGORY_LABELS[cat]}
+                          </button>
+                        ))}
+                      </div>
+                    ) : availableSimCategories.length === 1 ? (
+                      <span className="px-3 py-1.5 bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 rounded-xl text-xs font-bold">
+                        {SIM_CATEGORY_LABELS[availableSimCategories[0]]}{displayGrade ? ` • الصف ${displayGrade}` : ''}
+                      </span>
+                    ) : null}
 
                     <button
+                      type="button"
                       onClick={() => isTeacherHost ? broadcastActivityChange('voice_room') : setSessionMode('voice_room')}
                       className="px-3 py-2 min-h-[44px] bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-colors cursor-pointer"
                     >
@@ -1013,6 +1606,7 @@ export const ClassSessionRoom: React.FC = () => {
                     {filteredSimulations.map((sim, idx) => (
                       <button
                         key={sim.id}
+                        type="button"
                         onClick={() => {
                           setActiveSimIndex(idx);
                           if (isTeacherHost) {
@@ -1034,39 +1628,16 @@ export const ClassSessionRoom: React.FC = () => {
 
                 {/* Embedded Simulation Viewer */}
                 <div className="h-[620px] rounded-2xl overflow-hidden border border-slate-800 shadow-xl bg-slate-950">
-                  <SimulationViewer
-                    simulations={[activeSimulation]}
-                  />
+                  {activeSimulation ? (
+                    <SimulationViewer simulations={[activeSimulation]} />
+                  ) : (
+                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 gap-2">
+                      <FlaskConical className="w-8 h-8 text-cyan-400/70" />
+                      <p className="text-sm font-bold text-slate-300">لا توجد تجارب محاكاة متاحة لهذا القسم حالياً</p>
+                      <p className="text-xs text-slate-500">اختر تصنيفاً آخر أو انتقل إلى الكتاب المعتمد.</p>
+                    </div>
+                  )}
                 </div>
-              </motion.div>
-            ) : (
-              /* ─── Mode 4: Automated Exam Review & Battle Quiz ─── */
-              <motion.div
-                key="battle"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="space-y-4 flex-1 flex flex-col"
-              >
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Gamepad2 className="w-5 h-5 text-purple-400" />
-                    <h3 className="font-bold text-white text-sm">جولة التحدي وحل أسئلة الأتمتة الوزارية 🏆</h3>
-                  </div>
-                  <button
-                    onClick={() => isTeacherHost ? broadcastActivityChange('voice_room') : setSessionMode('voice_room')}
-                    className="px-3 py-2 min-h-[44px] bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    العودة لغرفة الصوت 🎙️
-                  </button>
-                </div>
-
-                <BattleQuizView
-                  selectedOpponent={peers[0]}
-                  battleSubject={battleSubject}
-                  onBackToLobby={() => isTeacherHost ? broadcastActivityChange('voice_room') : setSessionMode('voice_room')}
-                  onRestartBattle={() => isTeacherHost ? broadcastActivityChange('battle') : setSessionMode('battle')}
-                />
               </motion.div>
             )}
           </AnimatePresence>
@@ -1084,18 +1655,25 @@ export const ClassSessionRoom: React.FC = () => {
           </div>
 
           {/* Messages Stream */}
-          <div className="flex-1 p-3.5 overflow-y-auto space-y-3">
-            {messages.map(msg => (
-              <div key={msg.id} className="text-xs space-y-1">
-                <div className="flex items-center justify-between text-[10px] text-slate-400">
-                  <span className="font-bold text-slate-300">{msg.senderName}</span>
-                  <span>{msg.time}</span>
-                </div>
-                <div className="p-2.5 bg-slate-800/80 rounded-xl text-slate-200 border border-slate-700/50 leading-relaxed">
-                  {msg.text}
-                </div>
+          <div ref={chatStreamRef} className="flex-1 p-3.5 overflow-y-auto space-y-3">
+            {messages.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-center text-slate-500 text-xs px-4 space-y-1">
+                <p className="font-bold text-slate-400">مرحباً بكم في الحصة التفاعلية</p>
+                <p className="text-[11px]">اكتب سؤالك أو مشاركتك هنا ليظهر للجميع فوراً.</p>
               </div>
-            ))}
+            ) : (
+              messages.map(msg => (
+                <div key={msg.id} className="text-xs space-y-1">
+                  <div className="flex items-center justify-between text-[10px] text-slate-400">
+                    <span className="font-bold text-slate-300">{msg.senderName}</span>
+                    <span>{msg.time}</span>
+                  </div>
+                  <div className="p-2.5 bg-slate-800/80 rounded-xl text-slate-200 border border-slate-700/50 leading-relaxed">
+                    {msg.text}
+                  </div>
+                </div>
+              ))
+            )}
           </div>
 
           {/* Chat Input */}

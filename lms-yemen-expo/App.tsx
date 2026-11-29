@@ -28,10 +28,30 @@ import { NativeEmbeddedViewerModal, type EmbeddedViewerPayload } from './compone
 import { nativeSyncQueue } from './services/nativeSyncQueue';
 import { nativeOfflineStorage } from './services/nativeOfflineStorage';
 import { nativeTelemetry } from './services/nativeTelemetry';
+import {
+  isAllowedExternalUrl,
+  isExternalSocialNavigationUrl,
+  isTrustedInAppNavigationUrl,
+  isTrustedWebMessageOrigin,
+  isWhatsAppExternalUrl,
+} from './externalUrlGuard';
 
 const APP_URL = 'https://lms-yemen.com';
 const LOCAL_ASSET_URI = 'file:///android_asset/web/index.html';
 const CURRENT_APP_VERSION = '1.0.5';
+
+const openExternalUrlSafe = (rawUrl: string) => {
+  const trimmed = rawUrl.trim();
+  if (!isAllowedExternalUrl(trimmed)) return;
+
+  Linking.canOpenURL(trimmed)
+    .catch(() => false)
+    .then(supported => {
+      if (supported || isWhatsAppExternalUrl(trimmed)) {
+        Linking.openURL(trimmed).catch(() => {});
+      }
+    });
+};
 
 const INJECTED_COURSEVIEWER_INTERCEPTOR = `
 (function() {
@@ -530,6 +550,16 @@ function MainApp() {
           closeEmbeddedViewer();
           break;
 
+        case 'OPEN_EXTERNAL_URL':
+          if (
+            isTrustedWebMessageOrigin(event?.nativeEvent?.url) &&
+            typeof data.payload?.url === 'string' &&
+            data.payload.url
+          ) {
+            openExternalUrlSafe(data.payload.url);
+          }
+          break;
+
         default:
           break;
       }
@@ -638,15 +668,7 @@ function MainApp() {
       return false;
     }
 
-    if (
-      url.startsWith(APP_URL) ||
-      url.startsWith('https://lms-yemen.com') ||
-      url.startsWith('https://lmsyemen.vercel.app') ||
-      url.startsWith('https://courseviewer.lms-yemen.com') ||
-      url.includes('.pages.dev') ||
-      url.startsWith('http://localhost') ||
-      url.startsWith('http://127.0.0.1')
-    ) {
+    if (isTrustedInAppNavigationUrl(url)) {
       return true;
     }
 
@@ -675,22 +697,10 @@ function MainApp() {
       return true;
     }
 
-    const isExternalSocial =
-      url.includes('wa.me') ||
-      url.includes('api.whatsapp.com') ||
-      url.includes('t.me') ||
-      (request.isTopFrame && !url.includes('/embed/') && (url.includes('youtube.com') || url.includes('youtu.be')));
+    const isExternalSocial = isExternalSocialNavigationUrl(url, request.isTopFrame);
 
     if (isSpecialScheme || isExternalSocial) {
-      Linking.canOpenURL(url)
-        .then(supported => {
-          if (supported) {
-            Linking.openURL(url);
-          } else if (url.includes('wa.me')) {
-            Linking.openURL(url);
-          }
-        })
-        .catch(() => {});
+      openExternalUrlSafe(url);
       return false;
     }
 

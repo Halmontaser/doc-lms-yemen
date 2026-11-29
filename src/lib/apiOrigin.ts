@@ -33,3 +33,13 @@ export function resolvePublicLegalUrl(slug: string): string {
   }
   return cleanSlug;
 }
+
+export function resolveShareOrigin(): string {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    const origin = window.location.origin;
+    if (/^https?:\/\//i.test(origin)) {
+      return origin.replace(/\/+$/, '');
+    }
+  }
+  return PUBLIC_WEB_ORIGIN;
+}
