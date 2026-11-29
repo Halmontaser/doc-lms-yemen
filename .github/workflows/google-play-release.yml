@@ -1,0 +1,213 @@
+name: Google Play Production Release & Closed Testing Readiness
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Workflow operation to execute'
+        required: true
+        default: 'readiness_check'
+        type: choice
+        options:
+          - readiness_check
+          - build_and_submit_closed
+          - promote_to_production
+      track:
+        description: 'Target Google Play track (alpha / internal / production)'
+        required: false
+        default: 'alpha'
+        type: choice
+        options:
+          - alpha
+          - internal
+          - production
+      rollout_fraction:
+        description: 'Staged production rollout fraction (e.g. 0.25 for 25%)'
+        required: false
+        default: '0.25'
+  push:
+    tags:
+      - 'mobile-v*'
+  schedule:
+    - cron: '0 8 * * *'
+
+concurrency:
+  group: google-play-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compliance-and-bundle:
+    name: Verify Compliance, Tests & <12MB Web Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install root and Expo dependencies
+        run: |
+          npm ci
+          npm --prefix lms-yemen-expo ci
+
+      - name: TypeScript typechecks (Web + Mobile)
+        run: |
+          npx tsc --noEmit
+          npm --prefix lms-yemen-expo run check
+
+      - name: Run Google Play, Mobile Role Isolation & Compliance Suites
+        run: |
+          npm run test:mobile-edition
+          npm run test:google-play
+          npm run test:google-play:e2e
+          npx tsx --test tests/play-production-readiness.test.ts tests/expo-play-internal-skill.test.ts tests/store-compliance-apple-google.test.ts
+
+      - name: Build and verify embedded Expo offline web bundle (<12 MB cap)
+        run: npm run bundle:expo:local
+
+  readiness-audit:
+    name: Check 14-Day Closed Testing Readiness
+    needs: compliance-and-bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Generate 14-Day Production Readiness Report
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PLAY_CLOSED_TEST_START_DATE: ${{ vars.PLAY_CLOSED_TEST_START_DATE }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            npx tsx scripts/play-production-readiness.ts --out=play-readiness-report.md || true
+          else
+            npx tsx scripts/play-production-readiness.ts --dry-run --out=play-readiness-report.md
+          fi
+
+      - name: Upload Play Readiness Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: google-play-readiness-report
+          path: play-readiness-report.md
+          retention-days: 30
+
+  eas-build-and-submit:
+    name: Build Signed AAB & Submit to Google Play
+    needs: compliance-and-bundle
+    if: >
+      startsWith(github.ref, 'refs/tags/mobile-v') ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.action == 'build_and_submit_closed')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Expo and EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies and verify <12MB bundle
+        run: |
+          npm ci
+          npm --prefix lms-yemen-expo ci
+          npm run bundle:expo:local
+
+      - name: Write Google Play Service Account key
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON secret is required."
+            exit 1
+          fi
+          mkdir -p lms-yemen-expo/secrets
+          printf '%s' "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" > lms-yemen-expo/secrets/google-play-api-key.json
+
+      - name: Run non-interactive EAS Android build and submit
+        env:
+          TARGET_TRACK: ${{ github.event.inputs.track || 'alpha' }}
+        run: |
+          cd lms-yemen-expo
+          PROFILE="closed"
+          if [ "$TARGET_TRACK" = "internal" ]; then
+            PROFILE="production"
+          elif [ "$TARGET_TRACK" = "production" ]; then
+            PROFILE="production_store"
+          fi
+          eas build --platform android --profile "$PROFILE" --non-interactive --auto-submit
+
+      - name: Clean up service account credential file
+        if: always()
+        run: rm -f lms-yemen-expo/secrets/google-play-api-key.json
+
+  promote-to-production:
+    name: Promote Approved Alpha Track to Production
+    needs: readiness-audit
+    if: >
+      github.event_name == 'workflow_dispatch' &&
+      github.event.inputs.action == 'promote_to_production'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify 14-day readiness gate strictly
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PLAY_CLOSED_TEST_START_DATE: ${{ vars.PLAY_CLOSED_TEST_START_DATE }}
+        run: |
+          npx tsx scripts/play-production-readiness.ts --out=readiness.json
+          node -e "const fs=require('fs'); const r=JSON.parse(fs.readFileSync('readiness.json','utf8')); if(!r.countdown?.readyForProductionApply){console.error('Blocked: active=',r.countdown?.activeCount,'daysElapsed=',r.countdown?.daysElapsed); process.exit(1);}"
+
+      - name: Write Google Play Service Account key
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON secret is required."
+            exit 1
+          fi
+          mkdir -p lms-yemen-expo/secrets
+          printf '%s' "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" > lms-yemen-expo/secrets/google-play-api-key.json
+
+      - name: Promote alpha track to staged production rollout
+        env:
+          ROLLOUT_FRACTION: ${{ github.event.inputs.rollout_fraction || '0.25' }}
+        run: |
+          npm run play:promote -- --promote-from=alpha --track=production --rollout="$ROLLOUT_FRACTION"
+
+      - name: Clean up service account credential file
+        if: always()
+        run: rm -f lms-yemen-expo/secrets/google-play-api-key.json
