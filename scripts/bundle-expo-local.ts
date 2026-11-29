@@ -62,9 +62,9 @@ const totalBytes = getDirSizeBytes(targetAssetsWebDir);
 const totalMB = (totalBytes / (1024 * 1024)).toFixed(2);
 console.log(`✅ [BundleExpoLocal] Successfully embedded web bundle! Total size: ${totalMB} MB`);
 
-if (totalBytes > 25 * 1024 * 1024) {
-  console.error(`❌ [ERROR] Bundled size (${totalMB} MB) exceeds maximum 25 MB limit!`);
+if (totalBytes > 12 * 1024 * 1024) {
+  console.error(`❌ [ERROR] Bundled size (${totalMB} MB) exceeds maximum 12 MB limit!`);
   process.exit(1);
 } else {
-  console.log(`🎉 [SUCCESS] Embedded asset bundle size: ${totalMB} MB (< 25 MB limit).`);
+  console.log(`🎉 [SUCCESS] Embedded asset bundle size: ${totalMB} MB (< 12 MB invariant).`);
 }

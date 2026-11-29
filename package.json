@@ -43,6 +43,8 @@
     "play:status": "tsx scripts/check-google-play-status.ts",
     "play:testers": "tsx scripts/manage-google-play-testers.ts",
     "play:testers:add": "tsx scripts/manage-google-play-testers.ts --add",
+    "play:production:check": "tsx scripts/play-production-readiness.ts",
+    "play:promote": "tsx scripts/publish-google-play-headless.ts --promote-from=alpha --track=production",
     "strix:check": "tsx scripts/strix-cloud-client.ts check",
     "strix:assets": "tsx scripts/strix-cloud-client.ts assets",
     "strix:verify": "tsx scripts/strix-cloud-client.ts verify",

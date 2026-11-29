@@ -1,113 +1,14 @@
-import fs from 'fs';
 import path from 'path';
-import crypto from 'crypto';
-import https from 'https';
-import dns from 'dns';
-
-try {
-  dns.setDefaultResultOrder('ipv4first');
-} catch {}
-
-interface ServiceAccountKey {
-  client_email: string;
-  private_key: string;
-  token_uri: string;
-}
-
-function base64UrlEncode(str: string): string {
-  return Buffer.from(str)
-    .toString('base64')
-    .replace(/=/g, '')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_');
-}
-
-async function getAccessToken(key: ServiceAccountKey): Promise<string> {
-  const now = Math.floor(Date.now() / 1000);
-  const header = { alg: 'RS256', typ: 'JWT' };
-  const claimSet = {
-    iss: key.client_email,
-    scope: 'https://www.googleapis.com/auth/androidpublisher',
-    aud: key.token_uri,
-    exp: now + 3600,
-    iat: now,
-  };
-
-  const encodedHeader = base64UrlEncode(JSON.stringify(header));
-  const encodedClaim = base64UrlEncode(JSON.stringify(claimSet));
-  const signatureInput = `${encodedHeader}.${encodedClaim}`;
-
-  const signer = crypto.createSign('RSA-SHA256');
-  signer.update(signatureInput);
-  signer.end();
-  const signature = signer
-    .sign(key.private_key, 'base64')
-    .replace(/=/g, '')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_');
-
-  const jwt = `${signatureInput}.${signature}`;
-  const postData = `grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=${jwt}`;
-
-  return new Promise((resolve, reject) => {
-    const req = https.request(
-      key.token_uri,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'Content-Length': Buffer.byteLength(postData),
-        },
-      },
-      res => {
-        let body = '';
-        res.on('data', chunk => (body += chunk));
-        res.on('end', () => {
-          if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
-            resolve(JSON.parse(body).access_token);
-          } else {
-            reject(new Error(`Failed to obtain Google OAuth2 token (${res.statusCode}): ${body}`));
-          }
-        });
-      }
-    );
-    req.on('error', reject);
-    req.write(postData);
-    req.end();
-  });
-}
-
-function apiRequest(url: string, method: string, token: string, body?: any): Promise<any> {
-  return new Promise((resolve, reject) => {
-    const data = body ? JSON.stringify(body) : null;
-    const req = https.request(
-      url,
-      {
-        method,
-        headers: {
-          Authorization: `Bearer ${token}`,
-          ...(data
-            ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) }
-            : { 'Content-Length': 0 }),
-        },
-      },
-      res => {
-        let resBody = '';
-        res.on('data', c => (resBody += c));
-        res.on('end', () => {
-          try {
-            resolve({ status: res.statusCode, data: resBody ? JSON.parse(resBody) : {} });
-          } catch {
-            resolve({ status: res.statusCode, raw: resBody });
-          }
-        });
-      }
-    );
-    req.on('error', reject);
-    if (data) req.write(data);
-    req.end();
-  });
-}
+import {
+  PlayTrack,
+  getAndroidPublisherToken,
+  loadServiceAccountKey,
+  promotePlayTrack,
+  readExpoAppMetadata,
+  updateTrackRelease,
+  uploadAabBundle,
+  withPlayEdit,
+} from './lib/googlePlayClient';
 
 export function parseArgs(args: string[]) {
   const options: Record<string, string> = {
@@ -118,11 +19,17 @@ export function parseArgs(args: string[]) {
     if (arg === '--help' || arg === '-h') {
       options.help = 'true';
     } else if (arg.startsWith('--track=')) {
-      options.track = arg.split('=')[1].toLowerCase();
+      options.track = arg.slice('--track='.length).toLowerCase();
     } else if (arg.startsWith('--code=')) {
-      options.code = arg.split('=')[1];
+      options.code = arg.slice('--code='.length);
     } else if (arg.startsWith('--version=')) {
-      options.version = arg.split('=')[1];
+      options.version = arg.slice('--version='.length);
+    } else if (arg.startsWith('--aab=')) {
+      options.aab = arg.slice('--aab='.length);
+    } else if (arg.startsWith('--promote-from=')) {
+      options.promoteFrom = arg.slice('--promote-from='.length).toLowerCase();
+    } else if (arg.startsWith('--rollout=')) {
+      options.rollout = arg.slice('--rollout='.length);
     }
   }
 
@@ -139,127 +46,83 @@ Usage:
   npx tsx scripts/publish-google-play-headless.ts [options]
 
 Options:
-  --track=<internal|alpha>   Target release track (default: internal)
-  --code=<versionCode>       Android versionCode (e.g. 9)
-  --version=<versionName>    App versionName (e.g. 1.0.3)
-  --help, -h                 Show this help message
+  --track=<internal|alpha|beta|production>   Target release track (default: internal)
+  --code=<versionCode>                       Android versionCode (defaults to app.json)
+  --version=<versionName>                    App versionName (defaults to app.json)
+  --aab=<path-to-bundle.aab>                 Upload local .aab binary in the same atomic edit
+  --promote-from=<internal|alpha|beta>       Promote latest active release to --track
+  --rollout=<0.1..1.0>                       Staged rollout fraction (default: 1.0 completed)
+  --help, -h                                 Show this help message
 `);
     return { success: true, action: 'help' };
   }
 
-  const validTracks = ['internal', 'alpha', 'beta', 'production'];
-  if (!validTracks.includes(options.track)) {
+  const validTracks: PlayTrack[] = ['internal', 'alpha', 'beta', 'production'];
+  if (!validTracks.includes(options.track as PlayTrack)) {
     throw new Error(`Invalid track: "${options.track}". Supported tracks: ${validTracks.join(', ')}`);
   }
 
-  // Load app.json metadata defaults
-  const appJsonPath = path.resolve('lms-yemen-expo/app.json');
-  let defaultCode = '9';
-  let defaultVersion = '1.0.3';
-  if (fs.existsSync(appJsonPath)) {
-    try {
-      const appJson = JSON.parse(fs.readFileSync(appJsonPath, 'utf8'));
-      if (appJson.expo?.android?.versionCode) {
-        defaultCode = String(appJson.expo.android.versionCode);
-      }
-      if (appJson.expo?.version) {
-        defaultVersion = String(appJson.expo.version);
-      }
-    } catch {}
-  }
+  const meta = readExpoAppMetadata();
+  const track = options.track as PlayTrack;
+  const rolloutFraction = options.rollout ? Number(options.rollout) : undefined;
+  const key = loadServiceAccountKey();
 
-  const versionCode = options.code || defaultCode;
-  const versionName = options.version || defaultVersion;
-  const track = options.track;
-
-  const keyPath = path.resolve('lms-yemen-expo/secrets/google-play-api-key.json');
-  if (!fs.existsSync(keyPath)) {
-    throw new Error(`Google Play API key file not found at: ${keyPath}`);
-  }
-
-  const key: ServiceAccountKey = JSON.parse(fs.readFileSync(keyPath, 'utf8'));
   console.log('==================================================================');
   console.log('🚀 LMS YEMEN: HEADLESS GOOGLE PLAY PUBLISHER (expo-play-internal)');
   console.log(`Service Account : ${key.client_email}`);
   console.log(`Target Track    : ${track.toUpperCase()}`);
-  console.log(`Version         : ${versionName} (Code ${versionCode})`);
-  console.log(`Headless Mode   : 100% Non-interactive`);
   console.log('==================================================================\n');
 
-  console.log('🔄 Step 1: Minting OAuth2 Access Token via JWT RS256...');
-  const token = await getAccessToken(key);
-  console.log('✅ Step 1: OAuth2 Access Token obtained.');
+  const token = await getAndroidPublisherToken(key);
 
-  const pkg = 'com.lmsyemen.expo';
-  console.log(`\n🔄 Step 2: Creating new edit session for package "${pkg}"...`);
-  const editRes = await apiRequest(
-    `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${pkg}/edits`,
-    'POST',
-    token
-  );
-
-  if (editRes.status !== 200 || !editRes.data?.id) {
-    throw new Error(`Failed to create edit session: ${JSON.stringify(editRes)}`);
-  }
-  const editId = editRes.data.id;
-  console.log(`✅ Step 2: Edit session active: ${editId}`);
-
-  console.log(`\n🔄 Step 3: Updating Track "${track}" to Version ${versionName} (Code ${versionCode})...`);
-  const trackPayload = {
-    track,
-    releases: [
-      {
-        name: versionName,
-        versionCodes: [versionCode],
-        status: 'completed',
-        releaseNotes: [
-          {
-            language: 'ar',
-            text: `إصدار ${versionName}: تحسين استقرار متصفح المدرسة الرقمية للأندرويد، ودعم مسارات المناهج الحديثة (/courses-v2)، وإلغاء الوميض وتأمين التصفح دون إنترنت.`,
-          },
-          {
-            language: 'en-US',
-            text: `Release ${versionName}: Enhance Android digital school browser stability, resolve relative asset paths and modern curriculum routes (/courses-v2), eliminate screen flicker, and enhance offline resilience.`,
-          },
-        ],
-      },
-    ],
-  };
-
-  const updateRes = await apiRequest(
-    `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${pkg}/edits/${editId}/tracks/${track}`,
-    'PUT',
-    token,
-    trackPayload
-  );
-
-  if (updateRes.status !== 200) {
-    console.error(`❌ Failed to update track "${track}":`, JSON.stringify(updateRes.data));
-    // Clean up edit
-    await apiRequest(
-      `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${pkg}/edits/${editId}`,
-      'DELETE',
-      token
+  if (options.promoteFrom) {
+    if (!validTracks.includes(options.promoteFrom as PlayTrack)) {
+      throw new Error(`Invalid source track: "${options.promoteFrom}"`);
+    }
+    const promoted = await promotePlayTrack({
+      packageName: meta.packageName,
+      fromTrack: options.promoteFrom as PlayTrack,
+      toTrack: track,
+      rolloutFraction,
+      token,
+    });
+    console.log(
+      `🎉 [PROMOTED] ${options.promoteFrom} -> ${track} (${promoted.releaseName} / codes ${promoted.versionCodes.join(',')})`
     );
-    throw new Error(`Google Play API returned error on track update: ${JSON.stringify(updateRes.data)}`);
+    return {
+      success: true,
+      track,
+      versionName: promoted.releaseName,
+      versionCode: promoted.versionCodes[0],
+      submissionId: promoted.submissionId,
+    };
   }
-  console.log(`✅ Step 3: Track "${track}" updated successfully.`);
 
-  console.log('\n🔄 Step 4: Committing edit session to Google Play Console headlessly...');
-  const commitRes = await apiRequest(
-    `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${pkg}/edits/${editId}:commit`,
-    'POST',
-    token
+  let versionCode = options.code || meta.versionCode;
+  const versionName = options.version || meta.versionName;
+
+  const { submissionId } = await withPlayEdit(
+    { packageName: meta.packageName, token, autoCommit: true },
+    async editId => {
+      if (options.aab) {
+        const uploaded = await uploadAabBundle(meta.packageName, editId, options.aab, token);
+        versionCode = String(uploaded.versionCode);
+        console.log(`✅ Uploaded AAB bundle with versionCode: ${versionCode}`);
+      }
+
+      await updateTrackRelease({
+        packageName: meta.packageName,
+        editId,
+        track,
+        versionCodes: [versionCode],
+        releaseName: versionName,
+        rolloutFraction,
+        token,
+      });
+    }
   );
 
-  if (commitRes.status !== 200) {
-    throw new Error(`Failed to commit edit session: ${JSON.stringify(commitRes.data)}`);
-  }
-
-  const submissionId = commitRes.data.id || editId;
-  console.log(`🎉 [SUCCESS] Version ${versionName} (Code ${versionCode}) is now PUBLISHED to Track "${track}"!`);
-  console.log(`Submission ID: ${submissionId}`);
-
+  console.log(`🎉 [SUCCESS] Version ${versionName} (Code ${versionCode}) PUBLISHED to "${track}"! ID: ${submissionId}`);
   return {
     success: true,
     track,
@@ -269,7 +132,7 @@ Options:
   };
 }
 
-if (process.argv[1] && process.argv[1].endsWith('publish-google-play-headless.ts')) {
+if (path.basename(process.argv[1] || '') === 'publish-google-play-headless.ts') {
   publishHeadless().catch(err => {
     console.error('Fatal headless publisher error:', err);
     process.exit(1);
