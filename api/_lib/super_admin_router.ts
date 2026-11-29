@@ -233,6 +233,34 @@ const inMemoryBroadcasts: any[] = [
 
 import { invalidateSystemConfigCache } from './yemen_privacy_router';
 
+export function createRequireSuperAdmin(getSupabaseAdmin?: () => any) {
+  return async (req: any, res: any, next: any) => {
+    if (req.user?.id === 'default-super-admin' || req.user?.user_metadata?.role === 'super_admin') {
+      return next();
+    }
+    const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
+    if (!admin || !req.user?.id) {
+      return res.status(403).json({ error: 'Unauthorized: Super Admin access required' });
+    }
+    try {
+      const { data: mem } = await admin
+        .from('memberships')
+        .select('role, tenants!inner(slug)')
+        .eq('user_id', req.user.id)
+        .eq('tenants.slug', 'general')
+        .eq('role', 'super_admin')
+        .maybeSingle();
+
+      if (!mem) {
+        return res.status(403).json({ error: 'Unauthorized: Super Admin access required' });
+      }
+      next();
+    } catch {
+      return res.status(403).json({ error: 'Unauthorized: Super Admin access required' });
+    }
+  };
+}
+
 export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any, authenticateUser?: any) {
   const router = Router();
   const auth = authenticateUser || ((req: any, res: any, next: any) => {
@@ -241,27 +269,7 @@ export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any,
   });
 
   // Strict Super Admin Verification Guard
-  const requireSuperAdmin = async (req: any, res: any, next: any) => {
-    if (req.user?.id === 'default-super-admin' || req.user?.user_metadata?.role === 'super_admin') {
-      return next();
-    }
-    const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
-    if (!admin || !req.user?.id) {
-      return res.status(403).json({ error: 'Unauthorized: Super Admin access required' });
-    }
-    const { data: mem } = await admin
-      .from('memberships')
-      .select('role, tenants!inner(slug)')
-      .eq('user_id', req.user.id)
-      .eq('tenants.slug', 'general')
-      .eq('role', 'super_admin')
-      .maybeSingle();
-
-    if (!mem) {
-      return res.status(403).json({ error: 'Unauthorized: Super Admin access required' });
-    }
-    next();
-  };
+  const requireSuperAdmin = createRequireSuperAdmin(getSupabaseAdmin);
 
   // ── 1. National Overview & Stats ───────────────────────────────────────────
   router.get('/api/super-admin/stats', auth, async (req: any, res: any) => {
@@ -1115,6 +1123,83 @@ export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any,
 
       invalidateSystemConfigCache('support_contact');
       return res.json({ success: true, data: value });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  router.put('/api/super-admin/config/app-update-control', auth, requireSuperAdmin, async (req: any, res: any) => {
+    try {
+      const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
+      let existingValue: Record<string, any> = {
+        release_stage: 'closed_testing',
+        min_version: '1.0.3',
+        latest_version: '1.0.5',
+        version_code: 11,
+        force_update: false,
+        maintenance_mode: false,
+        rollout_fraction: 1.0,
+        google_group_email: 'lms-yemen-testers@googlegroups.com',
+        testing_opt_in_url: 'https://play.google.com/apps/testing/com.lmsyemen.expo',
+        store_url: 'https://play.google.com/store/apps/details?id=com.lmsyemen.expo',
+      };
+
+      if (admin) {
+        try {
+          const { data: cur } = await admin
+            .from('system_app_config')
+            .select('value')
+            .eq('key', 'app_update_control')
+            .maybeSingle();
+          if (cur?.value && typeof cur.value === 'object') {
+            existingValue = { ...existingValue, ...cur.value };
+          }
+        } catch {}
+      }
+
+      const patch = req.body || {};
+      const nextValue = {
+        ...existingValue,
+        ...(patch.release_stage === 'closed_testing' || patch.release_stage === 'production'
+          ? { release_stage: patch.release_stage }
+          : {}),
+        ...(typeof patch.latest_version === 'string' && patch.latest_version.trim()
+          ? { latest_version: patch.latest_version.trim() }
+          : {}),
+        ...(typeof patch.min_version === 'string' && patch.min_version.trim()
+          ? { min_version: patch.min_version.trim() }
+          : {}),
+        ...(typeof patch.version_code === 'number' ? { version_code: patch.version_code } : {}),
+        ...(typeof patch.force_update === 'boolean' ? { force_update: patch.force_update } : {}),
+        ...(typeof patch.maintenance_mode === 'boolean' ? { maintenance_mode: patch.maintenance_mode } : {}),
+        ...(typeof patch.rollout_fraction === 'number' ? { rollout_fraction: patch.rollout_fraction } : {}),
+        ...(typeof patch.closed_testing_started_at === 'string' || patch.closed_testing_started_at === null
+          ? { closed_testing_started_at: patch.closed_testing_started_at }
+          : {}),
+        ...(typeof patch.notice_title === 'string' ? { notice_title: patch.notice_title } : {}),
+        ...(typeof patch.notice_message === 'string' ? { notice_message: patch.notice_message } : {}),
+      };
+
+      if (admin) {
+        const { error } = await admin
+          .from('system_app_config')
+          .upsert(
+            {
+              key: 'app_update_control',
+              value: nextValue,
+              description: 'التحكم الديناميكي في دورة إطلاق Google Play والتحديثات',
+              is_public: true,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'key' }
+          );
+        if (error) {
+          return res.status(500).json({ error: error.message });
+        }
+      }
+
+      invalidateSystemConfigCache('app_update_control');
+      return res.json({ success: true, data: nextValue });
     } catch (err: any) {
       return res.status(500).json({ error: err.message });
     }

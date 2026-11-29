@@ -65,7 +65,7 @@ function scrubEventPII(event: TelemetryEventPayload): TelemetryEventPayload {
   return sanitized;
 }
 
-export function registerTelemetryRoutes(app: any) {
+export function registerTelemetryRoutes(app: any, getSupabaseAdmin?: () => any) {
   /**
    * POST /api/v1/telemetry/report
    * Batch ingest for Android and client telemetry events
@@ -79,6 +79,7 @@ export function registerTelemetryRoutes(app: any) {
 
       const clientVersion = req.headers['x-client-version'] || 'unknown';
       const clientPlatform = req.headers['x-platform'] || 'unknown';
+      const rowsToPersist: any[] = [];
 
       for (const rawEvent of events) {
         const event = scrubEventPII(rawEvent);
@@ -113,7 +114,29 @@ export function registerTelemetryRoutes(app: any) {
           stats.coldStartSamples += 1;
           stats.avgColdStartMs = Math.round((currentTotal + duration) / stats.coldStartSamples);
         }
+
+        rowsToPersist.push({
+          id: String(event.id || `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`).slice(0, 120),
+          event_type: String(event.type || 'info').slice(0, 40),
+          name: String(event.name || 'event').slice(0, 120),
+          level: String(event.level || 'info').slice(0, 20),
+          app_version: String(event.appVersion || clientVersion).slice(0, 30),
+          os: String(event.os || clientPlatform).slice(0, 24),
+          duration_ms: typeof event.payload?.durationMs === 'number' ? Math.round(event.payload.durationMs) : null,
+          latency_ms: typeof event.networkState?.latencyMs === 'number' ? Math.round(event.networkState.latencyMs) : null,
+          payload: event.payload || {},
+        });
       }
+
+      // Persist asynchronously when Supabase admin is wired, preserving non-blocking 202 response
+      try {
+        const client = getSupabaseAdmin ? getSupabaseAdmin() : null;
+        if (client && rowsToPersist.length > 0) {
+          Promise.resolve(
+            client.from('mobile_telemetry_events').upsert(rowsToPersist, { onConflict: 'id' })
+          ).catch(() => {});
+        }
+      } catch {}
 
       return res.status(202).json({
         success: true,

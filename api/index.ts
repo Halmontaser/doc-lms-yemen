@@ -14,13 +14,14 @@ import { registerStudyPartyRoutes } from '../src/features/study-party/server/rou
 import { registerSocialHubRoutes } from '../src/features/social-hub/server/router';
 import { registerContentProtectionRoutes } from './_lib/content_protection_router';
 import { registerSchoolAdminRoutes } from './_lib/school_admin_router';
-import { registerSuperAdminRoutes } from './_lib/super_admin_router';
+import { registerSuperAdminRoutes, createRequireSuperAdmin } from './_lib/super_admin_router';
 import { registerMoeSupervisionRoutes } from './_lib/moe_supervision_router';
 import { registerYemenPrivacyAndConfigRoutes } from './_lib/yemen_privacy_router';
 import { registerAssetLinksRoutes } from './_lib/assetlinks_router';
 import { registerModerationRoutes } from './_lib/moderation_router';
 import { registerOfflineSyncRoutes } from './_lib/offline_sync_router';
 import { registerTelemetryRoutes } from './_lib/telemetry_router';
+import { registerPlayReleaseRoutes } from './_lib/play_release_router';
 import { initServerSentry } from './_lib/sentry';
 import { registerSentryTunnelRoutes } from './_lib/sentry_tunnel_router';
 import * as Sentry from '@sentry/node';
@@ -204,8 +205,9 @@ registerSuperAdminRoutes(app, getSupabaseAdmin, authenticateUser);
 registerMoeSupervisionRoutes(app, getSupabaseAdmin, authenticateUser);
 registerContentProtectionRoutes(app, getSupabaseAdmin, authenticateUser);
 registerOfflineSyncRoutes(app, getSupabaseAdmin);
-registerTelemetryRoutes(app);
+registerTelemetryRoutes(app, getSupabaseAdmin);
 registerYemenPrivacyAndConfigRoutes(app, getSupabaseAdmin, authenticateUser);
+registerPlayReleaseRoutes(app, getSupabaseAdmin, authenticateUser, createRequireSuperAdmin(getSupabaseAdmin));
 registerModerationRoutes(app, getSupabaseAdmin, authenticateUser);
 registerAssetLinksRoutes(app, getSupabaseAdmin);
 
