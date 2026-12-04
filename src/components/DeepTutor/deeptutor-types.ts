@@ -42,6 +42,9 @@ export interface ChatMessage {
   isAudioPlaying?: boolean;
   thinkingSteps?: string[];
   partnerId?: string;
+  citations?: Array<{ sourceType: string; label: string; pageNumber?: number }>;
+  sourceMode?: 'bridge' | 'direct-ws' | 'offline-fallback';
+  isUnavailable?: boolean;
 }
 
 export interface DeepTutorNote {

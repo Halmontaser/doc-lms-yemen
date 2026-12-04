@@ -25,6 +25,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { WhatsAppIcon } from '../components/ui';
 import { schoolAdminService } from '../services/schoolAdminService';
 import { cn } from '../lib/utils';
+import { copyTextToClipboard } from '../lib/clipboard';
 
 export const PublicSchoolPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -56,7 +57,7 @@ export const PublicSchoolPage: React.FC = () => {
       }
     } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
       try {
-        await navigator.clipboard.writeText(window.location.href);
+        await copyTextToClipboard(window.location.href);
         setCopiedLink(true);
         setTimeout(() => setCopiedLink(false), 2500);
       } catch {

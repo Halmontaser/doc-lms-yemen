@@ -60,6 +60,7 @@ import { CurriculumCoursePicker } from './CurriculumCoursePicker';
 import { supabase } from '../../lib/supabase';
 import { filterCoursesByStageAndSpecialization, detectStageFromGrades } from '../../utils/curriculumTaxonomy';
 import { isMobileApp } from '../../lib/mobileBridge';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 interface QuizExamStudioTabProps {
   teacherId: string;
@@ -565,12 +566,12 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
   const unitDropdownOptions: DropdownOption[] = useMemo(() => {
     return [
       { value: '', label: '(اختياري) جميع وحدات المقرر / اختبار شامل', badge: 'شامل', badgeColor: 'slate' as const },
-      ...availableUnits.map(u => ({
+      ...availableUnits.map((u, idx) => ({
         value: u.unit_code,
         label: u.unit_name,
         badge: `${u.lessons?.length || 0} دروس`,
         badgeColor: 'blue' as const,
-        description: u.unit_code ? `رمز الوحدة: ${u.unit_code}` : undefined
+        description: `الوحدة ${idx + 1}`
       }))
     ];
   }, [availableUnits]);
@@ -1241,9 +1242,13 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
     return `${origin}/quiz/${quizId}`;
   };
 
-  const handleCopyLink = (quiz: TeacherQuiz) => {
+  const handleCopyLink = async (quiz: TeacherQuiz) => {
     const url = getQuizShareUrl(quiz.id);
-    navigator.clipboard.writeText(url);
+    const copied = await copyTextToClipboard(url);
+    if (!copied) {
+      showBanner('error', 'تعذر نسخ رابط الاختبار تلقائياً، يرجى نسخه يدوياً');
+      return;
+    }
     setCopiedQuizId(quiz.id);
     showBanner('success', 'تم نسخ رابط الاختبار ✅ يمكنك إرساله الآن لطلابك على واتساب أو تيليجرام');
     setTimeout(() => {

@@ -3,6 +3,7 @@ import { Gift, Copy, Check, Send, Users, Sparkles, Share2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { WhatsAppIcon } from '../ui';
 import { getAppOrigin } from '../../lib/apiConfig';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 interface ReferralRewardsCardProps {
   referralCode?: string;
@@ -16,7 +17,7 @@ export const ReferralRewardsCard: React.FC<ReferralRewardsCardProps> = ({ referr
   const inviteUrl = `${appOrigin}/auth?ref=${code}`;
 
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(inviteUrl);
+    copyTextToClipboard(inviteUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

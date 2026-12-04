@@ -25,6 +25,7 @@ import { getAppOrigin } from '../../lib/apiConfig';
 import confetti from 'canvas-confetti';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 interface ReferralInviteModalProps {
   isOpen: boolean;
@@ -119,13 +120,13 @@ export const ReferralInviteModal: React.FC<ReferralInviteModalProps> = ({
   if (!isOpen) return null;
 
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(inviteUrl);
+    copyTextToClipboard(inviteUrl);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
   const handleCopyCode = () => {
-    navigator.clipboard.writeText(displayCode);
+    copyTextToClipboard(displayCode);
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
   };

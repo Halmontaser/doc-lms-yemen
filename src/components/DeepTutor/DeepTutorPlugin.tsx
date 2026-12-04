@@ -200,7 +200,7 @@ export function DeepTutorPlugin({
                 title="إعدادات الخادم"
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${backendStatus.isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`}></span>
-                {backendStatus.isConnected ? 'DeepTutor Core' : 'وضع المستقل'}
+                {backendStatus.isConnected ? `DeepTutor Core${backendStatus.model ? ` (${backendStatus.model})` : ''}` : 'وضع المستقل'}
               </button>
             </div>
           </div>

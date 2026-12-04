@@ -1,22 +1,29 @@
 /**
- * CourseViewer Offline Storage Engine
- * Interoperable with Cloudflare Pages CourseViewer (courseviewer.lms-yemen.com)
- * 
- * Provides:
- * 1. IndexedDB 'CourseViewerLocalDB' (v1) with stores: lessons, units, download_queue.
- * 2. CacheStorage 'courseviewer-media-v1' for audio TTS voiceovers, visual media, and strictly 900px WebP printed pages.
+ * Local Offline Media & Lesson Storage Engine
+ * Persists lesson classroom manifests, audio voiceovers, images, and printed pages
+ * in IndexedDB (including binary media_blobs for file:// Android WebView compatibility)
+ * with CacheStorage mirroring on secure HTTPS contexts.
  */
 
 import { cleanUnitCode, cleanLessonCode } from './utils';
 
 export const COURSEVIEWER_DB_NAME = 'CourseViewerLocalDB';
-export const COURSEVIEWER_DB_VERSION = 1;
+export const COURSEVIEWER_DB_VERSION = 2;
 
 export const STORE_CV_LESSONS = 'lessons';
 export const STORE_CV_UNITS = 'units';
 export const STORE_CV_DOWNLOAD_QUEUE = 'download_queue';
+export const STORE_CV_MEDIA_BLOBS = 'media_blobs';
 
 export const COURSEVIEWER_MEDIA_CACHE_NAME = 'courseviewer-media-v1';
+
+export interface MediaBlobRecord {
+  key: string;
+  mimeType: string;
+  data: ArrayBuffer;
+  size: number;
+  updatedAt: number;
+}
 
 export interface LocalLessonRecord {
   lessonKey: string; // e.g. "bio10p1/u1/l1/1v_nRmh_wh"
@@ -118,6 +125,11 @@ export function openCourseViewerDB(): Promise<IDBDatabase | null> {
           const store = db.createObjectStore(STORE_CV_DOWNLOAD_QUEUE, { keyPath: 'taskId' });
           store.createIndex('by_status', 'status', { unique: false });
           store.createIndex('by_created_at', 'createdAt', { unique: false });
+        }
+
+        if (!db.objectStoreNames.contains(STORE_CV_MEDIA_BLOBS)) {
+          const store = db.createObjectStore(STORE_CV_MEDIA_BLOBS, { keyPath: 'key' });
+          store.createIndex('by_updated_at', 'updatedAt', { unique: false });
         }
       };
 
@@ -276,10 +288,17 @@ export async function clearAllCvStorage(): Promise<void> {
 
   return new Promise((resolve) => {
     try {
-      const tx = db.transaction([STORE_CV_LESSONS, STORE_CV_UNITS, STORE_CV_DOWNLOAD_QUEUE], 'readwrite');
+      const storeNames = [STORE_CV_LESSONS, STORE_CV_UNITS, STORE_CV_DOWNLOAD_QUEUE];
+      if (db.objectStoreNames.contains(STORE_CV_MEDIA_BLOBS)) {
+        storeNames.push(STORE_CV_MEDIA_BLOBS);
+      }
+      const tx = db.transaction(storeNames, 'readwrite');
       tx.objectStore(STORE_CV_LESSONS).clear();
       tx.objectStore(STORE_CV_UNITS).clear();
       tx.objectStore(STORE_CV_DOWNLOAD_QUEUE).clear();
+      if (db.objectStoreNames.contains(STORE_CV_MEDIA_BLOBS)) {
+        tx.objectStore(STORE_CV_MEDIA_BLOBS).clear();
+      }
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
     } catch {
@@ -289,8 +308,163 @@ export async function clearAllCvStorage(): Promise<void> {
 }
 
 // ══════════════════════════════════════════════════════════════
-// CacheStorage: courseviewer-media-v1
+// Binary Media Storage: IndexedDB media_blobs + CacheStorage
 // ══════════════════════════════════════════════════════════════
+
+async function putIdbMediaBlob(key: string, buffer: ArrayBuffer, mimeType: string): Promise<void> {
+  const db = await openCourseViewerDB();
+  if (!db || !db.objectStoreNames.contains(STORE_CV_MEDIA_BLOBS)) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_CV_MEDIA_BLOBS, 'readwrite');
+      const record: MediaBlobRecord = {
+        key,
+        mimeType,
+        data: buffer,
+        size: buffer.byteLength,
+        updatedAt: Date.now(),
+      };
+      tx.objectStore(STORE_CV_MEDIA_BLOBS).put(record);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+async function getIdbMediaBlob(key: string): Promise<Blob | null> {
+  const db = await openCourseViewerDB();
+  if (!db || !db.objectStoreNames.contains(STORE_CV_MEDIA_BLOBS)) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_CV_MEDIA_BLOBS, 'readonly');
+      const req = tx.objectStore(STORE_CV_MEDIA_BLOBS).get(key);
+      req.onsuccess = () => {
+        const rec = req.result as MediaBlobRecord | undefined;
+        if (rec && rec.data) {
+          resolve(new Blob([rec.data], { type: rec.mimeType || 'application/octet-stream' }));
+        } else {
+          resolve(null);
+        }
+      };
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function deleteIdbMediaBlob(key: string): Promise<void> {
+  const db = await openCourseViewerDB();
+  if (!db || !db.objectStoreNames.contains(STORE_CV_MEDIA_BLOBS)) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_CV_MEDIA_BLOBS, 'readwrite');
+      tx.objectStore(STORE_CV_MEDIA_BLOBS).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+export async function deleteCvMediaExactKeys(keys: string[]): Promise<void> {
+  const uniqueKeys = new Set<string>();
+  for (const rawKey of keys) {
+    if (typeof rawKey !== 'string') continue;
+    const trimmed = rawKey.trim();
+    if (!trimmed) continue;
+    uniqueKeys.add(trimmed);
+    const norm = normalizeCvMediaKey(trimmed);
+    if (norm) uniqueKeys.add(norm);
+  }
+  if (uniqueKeys.size === 0) return;
+
+  const db = await openCourseViewerDB();
+  if (db && db.objectStoreNames.contains(STORE_CV_MEDIA_BLOBS)) {
+    await new Promise<void>((resolve) => {
+      try {
+        const tx = db.transaction(STORE_CV_MEDIA_BLOBS, 'readwrite');
+        const store = tx.objectStore(STORE_CV_MEDIA_BLOBS);
+        for (const k of uniqueKeys) {
+          store.delete(k);
+        }
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
+
+  const cache = await openCvMediaCache();
+  if (cache) {
+    try {
+      const reqs = await cache.keys();
+      for (const r of reqs) {
+        const reqNorm = normalizeCvMediaKey(r.url);
+        if (uniqueKeys.has(r.url) || (reqNorm && uniqueKeys.has(reqNorm))) {
+          await cache.delete(r);
+        }
+      }
+    } catch {}
+  }
+}
+
+export function matchesSegmentFragments(candidateKey: string, fragments: string[]): boolean {
+  const lower = String(candidateKey || '').toLowerCase();
+  const cleanFrags = fragments.map((f) => String(f || '').trim().toLowerCase()).filter(Boolean);
+  if (!lower || cleanFrags.length === 0) return false;
+  return cleanFrags.every((frag) => {
+    const escaped = frag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(?:^|[/\\\\?&=_-])${escaped}(?=$|[/\\\\?&=_-])`, 'i');
+    return re.test(lower);
+  });
+}
+
+export async function deleteCvMediaByPrefix(prefixFragments: string[]): Promise<void> {
+  const lowerFrags = prefixFragments.map(f => f.toLowerCase()).filter(Boolean);
+  if (lowerFrags.length === 0) return;
+
+  const matchesAll = (key: string) => matchesSegmentFragments(key, lowerFrags);
+
+  const db = await openCourseViewerDB();
+  if (db && db.objectStoreNames.contains(STORE_CV_MEDIA_BLOBS)) {
+    await new Promise<void>((resolve) => {
+      try {
+        const tx = db.transaction(STORE_CV_MEDIA_BLOBS, 'readwrite');
+        const store = tx.objectStore(STORE_CV_MEDIA_BLOBS);
+        const req = store.getAllKeys();
+        req.onsuccess = () => {
+          const keys = (req.result || []) as string[];
+          for (const k of keys) {
+            if (typeof k === 'string' && matchesAll(k)) {
+              store.delete(k);
+            }
+          }
+        };
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
+
+  const cache = await openCvMediaCache();
+  if (cache) {
+    try {
+      const reqs = await cache.keys();
+      for (const r of reqs) {
+        if (matchesAll(r.url)) {
+          await cache.delete(r);
+        }
+      }
+    } catch {}
+  }
+}
 
 export async function openCvMediaCache(): Promise<Cache | null> {
   if (typeof caches === 'undefined') return null;
@@ -302,41 +476,65 @@ export async function openCvMediaCache(): Promise<Cache | null> {
 }
 
 export async function storeCvMediaBlob(urlOrKey: string, blob: Blob, mimeType?: string): Promise<void> {
+  const cleanKey = normalizeCvMediaKey(urlOrKey);
+  if (!cleanKey || !blob || blob.size === 0) return;
+  const contentType = mimeType || blob.type || 'application/octet-stream';
+
+  // 1. Always store in IndexedDB media_blobs (works on file:// Android WebView & all browsers)
+  try {
+    const buffer = await blob.arrayBuffer();
+    await putIdbMediaBlob(cleanKey, buffer, contentType);
+    if (urlOrKey.startsWith('http://') || urlOrKey.startsWith('https://')) {
+      await putIdbMediaBlob(urlOrKey, buffer, contentType);
+    }
+  } catch (err) {
+    console.warn('[courseviewerStorage] IDB storeCvMediaBlob failed:', err);
+  }
+
+  // 2. Also mirror into CacheStorage when available (secure HTTPS contexts)
   const cache = await openCvMediaCache();
   if (!cache) return;
 
-  const cleanKey = normalizeCvMediaKey(urlOrKey);
   const cacheUrl = `https://local-media.courseviewer.internal/${cleanKey}`;
-  const contentType = mimeType || blob.type || 'application/octet-stream';
-
   const response = new Response(blob, {
     status: 200,
     headers: {
       'Content-Type': contentType,
       'Content-Length': String(blob.size),
       'Cache-Control': 'public, max-age=31536000, immutable',
-      'X-CourseViewer-Cached': 'true',
+      'X-Local-Cached': 'true',
     },
   });
 
   try {
-    // Put under both internal protocol and raw/direct key if it was a full URL
     await cache.put(cacheUrl, response.clone());
     if (urlOrKey.startsWith('http://') || urlOrKey.startsWith('https://')) {
       await cache.put(urlOrKey, response.clone());
     }
   } catch (err) {
-    console.warn('[courseviewerStorage] storeCvMediaBlob failed:', err);
+    console.warn('[courseviewerStorage] CacheStorage storeCvMediaBlob failed:', err);
   }
 }
 
 export async function getCvMediaBlob(urlOrKey: string): Promise<Blob | null> {
+  const cleanKey = normalizeCvMediaKey(urlOrKey);
+  if (!cleanKey) return null;
+  const basename = cleanKey.split('/').pop();
+
+  // 1. Try IndexedDB media_blobs first (works in Android WebView file:// & browsers)
+  const idbBlob =
+    (await getIdbMediaBlob(cleanKey)) ||
+    ((urlOrKey.startsWith('http://') || urlOrKey.startsWith('https://')) ? await getIdbMediaBlob(urlOrKey) : null) ||
+    (basename && basename !== cleanKey ? await getIdbMediaBlob(basename) : null);
+  if (idbBlob && idbBlob.size > 0) {
+    return idbBlob;
+  }
+
+  // 2. Fallback to CacheStorage
   const cache = await openCvMediaCache();
   if (!cache) return null;
 
-  const cleanKey = normalizeCvMediaKey(urlOrKey);
   const cacheUrl = `https://local-media.courseviewer.internal/${cleanKey}`;
-
   let response = await cache.match(cacheUrl);
   if (!response && (urlOrKey.startsWith('http://') || urlOrKey.startsWith('https://'))) {
     response = await cache.match(urlOrKey);
@@ -346,7 +544,6 @@ export async function getCvMediaBlob(urlOrKey: string): Promise<Blob | null> {
     return await response.blob();
   }
 
-  const basename = cleanKey.split('/').pop();
   if (basename && basename !== cleanKey) {
     const baseMatch = await cache.match(`https://local-media.courseviewer.internal/${basename}`);
     if (baseMatch && baseMatch.ok) {
@@ -355,6 +552,13 @@ export async function getCvMediaBlob(urlOrKey: string): Promise<Blob | null> {
   }
 
   return null;
+}
+
+export async function getCvMediaObjectUrl(urlOrKey: string): Promise<string | null> {
+  const blob = await getCvMediaBlob(urlOrKey);
+  if (!blob || blob.size === 0) return null;
+  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return null;
+  return URL.createObjectURL(blob);
 }
 
 export function buildCvPageImageKey(subject: string, unit: string, lesson: string, pageNum: number): string {
@@ -373,21 +577,57 @@ export async function storeCvPageImageBlob(
 ): Promise<void> {
   const key = buildCvPageImageKey(subject, unit, lesson, pageNum);
   await storeCvMediaBlob(key, blob, 'image/webp');
-  // Also cache under direct /pages/ URL for seamless edge proxy parity
-  const directPath = `/pages/${subject.trim().toLowerCase()}/pages/page-${pageNum}-w900.webp`;
-  await storeCvMediaBlob(directPath, blob, 'image/webp');
+  // Scoped alias for fast direct lookups without cross-lesson collisions
+  const s = (subject || '').trim().toLowerCase();
+  const u = cleanUnitCode(unit).toLowerCase();
+  const l = cleanLessonCode(lesson).toLowerCase();
+  const scopedPath = `pages/${s}/${u}/${l}/${pageNum}`;
+  await storeCvMediaBlob(scopedPath, blob, 'image/webp');
+}
+
+export async function getCvPageImageBlob(
+  subject: string,
+  unit: string,
+  lesson: string,
+  pageNum: number
+): Promise<Blob | null> {
+  const key = buildCvPageImageKey(subject, unit, lesson, pageNum);
+  const direct = await getCvMediaBlob(key);
+  if (direct) return direct;
+
+  const s = (subject || '').trim().toLowerCase();
+  const u = cleanUnitCode(unit).toLowerCase();
+  const l = cleanLessonCode(lesson).toLowerCase();
+  return await getCvMediaBlob(`pages/${s}/${u}/${l}/${pageNum}`);
+}
+
+export async function getCvPageImageObjectUrl(
+  subject: string,
+  unit: string,
+  lesson: string,
+  pageNum: number
+): Promise<string | null> {
+  const blob = await getCvPageImageBlob(subject, unit, lesson, pageNum);
+  if (!blob || blob.size === 0) return null;
+  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return null;
+  return URL.createObjectURL(blob);
 }
 
 export async function deleteCvLessonMedia(mediaKeys: string[]): Promise<void> {
   const cache = await openCvMediaCache();
-  if (!cache) return;
 
   for (const k of mediaKeys) {
     const cleanKey = normalizeCvMediaKey(k);
-    await cache.delete(`https://local-media.courseviewer.internal/${cleanKey}`);
     const basename = cleanKey.split('/').pop();
+    await deleteIdbMediaBlob(cleanKey);
     if (basename && basename !== cleanKey) {
-      await cache.delete(`https://local-media.courseviewer.internal/${basename}`);
+      await deleteIdbMediaBlob(basename);
+    }
+    if (cache) {
+      await cache.delete(`https://local-media.courseviewer.internal/${cleanKey}`);
+      if (basename && basename !== cleanKey) {
+        await cache.delete(`https://local-media.courseviewer.internal/${basename}`);
+      }
     }
   }
 }
@@ -400,13 +640,21 @@ export async function deleteCvPagesRange(
   endPage: number
 ): Promise<void> {
   const cache = await openCvMediaCache();
-  if (!cache) return;
+  const s = (subject || '').trim().toLowerCase();
+  const u = cleanUnitCode(unit).toLowerCase();
+  const l = cleanLessonCode(lesson).toLowerCase();
 
   for (let p = startPage; p <= endPage; p++) {
     const key = buildCvPageImageKey(subject, unit, lesson, p);
-    await cache.delete(`https://local-media.courseviewer.internal/${key}`);
-    const directPath = `/pages/${subject.trim().toLowerCase()}/pages/page-${p}-w900.webp`;
-    await cache.delete(`https://local-media.courseviewer.internal/${directPath}`);
+    const scopedPath = `pages/${s}/${u}/${l}/${p}`;
+    await deleteIdbMediaBlob(key);
+    await deleteIdbMediaBlob(scopedPath);
+    if (cache) {
+      await cache.delete(`https://local-media.courseviewer.internal/${key}`);
+      await cache.delete(`https://local-media.courseviewer.internal/${scopedPath}`);
+      const directPath = `/pages/${s}/pages/page-${p}-w900.webp`;
+      await cache.delete(`https://local-media.courseviewer.internal/${directPath}`);
+    }
   }
 }
 
@@ -417,22 +665,14 @@ export async function checkCvPagesRangeCached(
   startPage: number,
   endPage: number
 ): Promise<{ cachedPages: number[]; totalPages: number; isFullyCached: boolean }> {
-  const cache = await openCvMediaCache();
-  if (!cache) {
-    return { cachedPages: [], totalPages: Math.max(0, endPage - startPage + 1), isFullyCached: false };
-  }
-
   const cachedPages: number[] = [];
-  const totalPages = Math.max(0, endPage - startPage + 1);
+  const start = Math.min(startPage, endPage);
+  const end = Math.max(startPage, endPage);
+  const totalPages = Math.max(0, end - start + 1);
 
-  for (let p = startPage; p <= endPage; p++) {
-    const key = buildCvPageImageKey(subject, unit, lesson, p);
-    const directPath = `/pages/${subject.trim().toLowerCase()}/pages/page-${p}-w900.webp`;
-
-    const matchInternal = await cache.match(`https://local-media.courseviewer.internal/${key}`);
-    const matchDirect = matchInternal || (await cache.match(`https://local-media.courseviewer.internal/${directPath}`));
-
-    if (matchDirect && matchDirect.ok) {
+  for (let p = start; p <= end; p++) {
+    const blob = await getCvPageImageBlob(subject, unit, lesson, p);
+    if (blob && blob.size > 0) {
       cachedPages.push(p);
     }
   }

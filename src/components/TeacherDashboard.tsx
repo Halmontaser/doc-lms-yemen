@@ -65,6 +65,7 @@ import { loadCsvCache, getCsvCacheSync } from '../data/courses-cache';
 import { CourseCard, CourseData } from './CourseCard';
 import { isCourseInTerm } from '../pages/CourseListV2';
 import { CurriculumCoursePicker } from './TeacherDashboard/CurriculumCoursePicker';
+import { copyTextToClipboard } from '../lib/clipboard';
 const PrintableQuizPaper = React.lazy(() => 
   import('./TeacherDashboard/PrintableQuizPaper').then(m => ({ default: m.PrintableQuizPaper }))
 );
@@ -1215,7 +1216,7 @@ export const TeacherDashboard: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    navigator.clipboard.writeText(`${window.location.origin}/quiz/${q.id}`);
+                                    copyTextToClipboard(`${window.location.origin}/quiz/${q.id}`);
                                     showToast('تم نسخ رابط الاختبار 📋 يمكنك لصقه في قروب طلابك على واتساب');
                                   }}
                                   className="px-3 py-1.5 min-h-[38px] text-xs bg-sky-600 hover:bg-sky-500 text-white font-black rounded-xl cursor-pointer shadow-sm transition-colors"
@@ -1584,7 +1585,7 @@ export const TeacherDashboard: React.FC = () => {
                               return;
                             } catch {}
                           }
-                          navigator.clipboard?.writeText(shareUrl);
+                          copyTextToClipboard(shareUrl);
                           showToast('تم نسخ رابط صفحتك 📋 شاركه الآن مع طلابك على واتساب');
                         }}
                         className="flex-1 sm:flex-initial min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"

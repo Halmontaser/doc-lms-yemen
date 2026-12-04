@@ -34,6 +34,7 @@ import {
 } from '../../services/teacherService';
 import { Button, Modal, WhatsAppIcon } from '../ui';
 import { useNavigate } from 'react-router-dom';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 export interface TeacherTutoringTabProps {
   teacherProfile: TeacherProfile;
@@ -269,7 +270,7 @@ export const TeacherTutoringTab: React.FC<TeacherTutoringTabProps> = ({ teacherP
   const handleCopyMeetingLink = (order: TeacherBookingOrder) => {
     const rawLink = order.meeting_link || `/session/tutor-${order.order_code.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
     const fullLink = rawLink.startsWith('http') ? rawLink : `${window.location.origin}${rawLink}`;
-    navigator.clipboard.writeText(fullLink);
+    copyTextToClipboard(fullLink);
     setCopiedMeetingId(order.id);
     setTimeout(() => setCopiedMeetingId(null), 2500);
     showToast('تم نسخ رابط القاعة التفاعلية بنجاح ✓');

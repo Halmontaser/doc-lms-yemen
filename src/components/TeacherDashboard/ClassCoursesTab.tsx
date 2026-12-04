@@ -62,6 +62,7 @@ import { filterCoursesByStageAndSpecialization, StageTier } from '../../utils/cu
 import { BatchManagementModal } from './BatchManagementModal';
 import { WhatsAppIcon } from '../ui';
 import { buildSupportWhatsappUrl } from '../../lib/supportContact';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 export type ClassroomSubView = 'classes' | 'students' | 'batches';
 
@@ -766,7 +767,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
 
   // Copy single student code
   const handleCopyStudentCode = (codeStr: string) => {
-    navigator.clipboard.writeText(codeStr);
+    copyTextToClipboard(codeStr);
     showToast(`تم نسخ كود الطالب: ${codeStr}`, 'success');
   };
 
@@ -830,7 +831,7 @@ ${link}
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://lms-yemen.com';
     const link = `${origin}/join-class/${cls.invite_code}`;
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(link).catch(() => {
+      copyTextToClipboard(link).catch(() => {
         fallbackCopyText(link);
       });
     } else {
@@ -878,7 +879,7 @@ ${link}
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://lms-yemen.com';
     const link = `${origin}/teachers/${teacherId}`;
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(link).catch(() => fallbackCopyText(link));
+      copyTextToClipboard(link).catch(() => fallbackCopyText(link));
     } else {
       fallbackCopyText(link);
     }
@@ -3133,7 +3134,7 @@ ${link}
                   type="button"
                   onClick={() => {
                     const text = `السلام عليكم ورحمة الله وبركاته، أولياء الأمور والطلاب الكرام 🇾🇪✨\n\nندعوكم للانضمام إلى الفصل الدراسي الإلكتروني عبر منصة مدرستي اليمنية الذكية:\n\n📚 المادة: ${managingClass.subject}\n🏫 الفصل: ${managingClass.title} (الصف ${managingClass.grade})\n👨‍🏫 المعلم: ${managingClass.teacher_name || 'معلم المادة'}\n\n🔗 رابط الانضمام المباشر:\nhttps://lms-yemen.com/join-class/${managingClass.invite_code}\n\nأكواد تفعيل الطلاب المقيدين:\n${enrolledStudents.map((s, i) => `${i+1}. ${s.student_name}: ${s.student_code || '---'}`).join('\n')}\n\nيرجى الدخول وتفعيل الحساب لمتابعة الدروس والاختبارات المؤتمتة.`;
-                    navigator.clipboard.writeText(text);
+                    copyTextToClipboard(text);
                     showToast('تم نسخ نص الرسالة بالكامل بنجاح! 📋');
                   }}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"

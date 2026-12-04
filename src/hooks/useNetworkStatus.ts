@@ -1,38 +1,45 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
-/**
- * Custom hook to monitor online/offline status with browser event listeners.
- */
-export function useNetworkStatus() {
-  const [isOnline, setIsOnline] = useState<boolean>(() => {
-    return typeof navigator !== 'undefined' ? navigator.onLine : true;
-  });
+export function getIsOnlineNow(): boolean {
+  if (typeof window === 'undefined') return true;
+  if (typeof (window as any).__LMS_IS_CONNECTED__ === 'boolean') {
+    return (window as any).__LMS_IS_CONNECTED__ && (typeof navigator === 'undefined' || navigator.onLine !== false);
+  }
+  if (typeof navigator !== 'undefined' && typeof navigator.onLine === 'boolean') {
+    return navigator.onLine;
+  }
+  return true;
+}
 
-  const [wasOffline, setWasOffline] = useState(false);
+export function useNetworkStatus(): {
+  isOnline: boolean;
+  wasOffline: boolean;
+  resetWasOffline: () => void;
+} {
+  const [isOnline, setIsOnline] = useState<boolean>(getIsOnlineNow);
+  const [wasOffline, setWasOffline] = useState<boolean>(() => !getIsOnlineNow());
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const handleOnline = () => {
-      setIsOnline(true);
-      // Mark that we transitioned from offline to online to trigger a temporary re-sync message
-      setWasOffline(true);
+    const sync = () => {
+      const online = getIsOnlineNow();
+      setIsOnline(online);
+      if (!online) setWasOffline(true);
     };
-
-    const handleOffline = () => {
-      setIsOnline(false);
-    };
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    window.addEventListener('lms:connectivity-change', sync as EventListener);
     return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', sync);
+      window.removeEventListener('offline', sync);
+      window.removeEventListener('lms:connectivity-change', sync as EventListener);
     };
   }, []);
 
-  const resetWasOffline = () => setWasOffline(false);
+  const resetWasOffline = useCallback(() => setWasOffline(false), []);
 
   return { isOnline, wasOffline, resetWasOffline };
+}
+
+export function useIsOnline(): boolean {
+  return useNetworkStatus().isOnline;
 }

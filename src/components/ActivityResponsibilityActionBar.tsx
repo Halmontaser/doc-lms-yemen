@@ -37,6 +37,7 @@ import {
   CoreActivityType
 } from '../utils/activityResponsibilityActions';
 import { useLessonActivityState } from '../utils/lessonActivityStateManager';
+import { copyTextToClipboard } from '../lib/clipboard';
 
 export interface ActivityResponsibilityActionBarProps {
   activityType: CoreActivityType | string | null;
@@ -187,7 +188,7 @@ export const ActivityResponsibilityActionBar: React.FC<ActivityResponsibilityAct
         toggleAssigned();
         try {
           if (typeof window !== 'undefined' && navigator.clipboard) {
-            navigator.clipboard.writeText(window.location.href);
+            copyTextToClipboard(window.location.href);
           }
           showToast('📚 تم إسناد النشاط كواجب ونسخ رابط المهمة الصفية');
         } catch {
@@ -199,7 +200,7 @@ export const ActivityResponsibilityActionBar: React.FC<ActivityResponsibilityAct
       case 'share':
         try {
           if (typeof window !== 'undefined' && navigator.clipboard) {
-            navigator.clipboard.writeText(window.location.href);
+            copyTextToClipboard(window.location.href);
             showToast('🔗 تم نسخ رابط النشاط بنجاح للمشاركة');
           } else {
             showToast('الرابط: ' + (typeof window !== 'undefined' ? window.location.href : ''));

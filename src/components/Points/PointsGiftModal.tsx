@@ -4,6 +4,7 @@ import ReactDOM from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { WhatsAppIcon } from '../ui';
 import confetti from 'canvas-confetti';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 interface PointsGiftModalProps {
   isOpen: boolean;
@@ -114,7 +115,7 @@ export const PointsGiftModal: React.FC<PointsGiftModalProps> = ({
 
   const handleCopyVoucher = () => {
     if (!successCode) return;
-    navigator.clipboard.writeText(successCode);
+    copyTextToClipboard(successCode);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

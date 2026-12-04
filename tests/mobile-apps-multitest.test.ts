@@ -34,8 +34,9 @@ describe('LMS Yemen Mobile App Multi-Test Suite', () => {
   describe('1. Mobile App Shell & Interceptor Engine', () => {
     const appTsxSource = fs.readFileSync('lms-yemen-expo/App.tsx', 'utf8');
 
-    it('1.1 CURRENT_APP_VERSION matches 1.0.5 and local assets are configured', () => {
+    it('1.1 CURRENT_APP_VERSION matches versionUtils and local assets are configured', () => {
       assert.ok(
+        appTsxSource.includes("const CURRENT_APP_VERSION = APP_VERSION_NAME;") ||
         appTsxSource.includes("const CURRENT_APP_VERSION = '1.0.5';") ||
         appTsxSource.includes("const CURRENT_APP_VERSION = '1.0.4';")
       );
@@ -43,10 +44,10 @@ describe('LMS Yemen Mobile App Multi-Test Suite', () => {
       assert.ok(appTsxSource.includes("const APP_URL = 'https://lms-yemen.com';"));
     });
 
-    it('1.2 Injected Interceptor catches courseviewer.lms-yemen.com and pages.dev', () => {
-      assert.ok(appTsxSource.includes("function isCourseViewerUrl(url)"));
-      assert.ok(appTsxSource.includes("courseviewer.lms-yemen.com"));
-      assert.ok(appTsxSource.includes("pages.dev"));
+    it('1.2 Injected Interceptor handles YouTube embeds cleanly without courseviewer.lms-yemen.com', () => {
+      assert.strictEqual(appTsxSource.includes("courseviewer.lms-yemen.com"), false, 'Must not reference courseviewer.lms-yemen.com');
+      assert.strictEqual(appTsxSource.includes("courseviewer-cf-pages.pages.dev"), false, 'Must not reference pages.dev');
+      assert.ok(appTsxSource.includes("isYouTubeEmbedUrl"));
       assert.ok(appTsxSource.includes("OPEN_EMBEDDED_VIEWER"));
     });
 
@@ -56,9 +57,10 @@ describe('LMS Yemen Mobile App Multi-Test Suite', () => {
       assert.ok(appTsxSource.includes("BackHandler.addEventListener"));
     });
 
-    it('1.4 Whitelist allows courseviewer.lms-yemen.com in handleShouldStartLoadWithRequest', () => {
-      assert.ok(appTsxSource.includes("url.startsWith('https://courseviewer.lms-yemen.com')"));
-      assert.ok(appTsxSource.includes("url.includes('.pages.dev')"));
+    it('1.4 handleShouldStartLoadWithRequest syncs NetInfo connectivity and excludes courseviewer domains', () => {
+      assert.strictEqual(appTsxSource.includes("url.startsWith('https://courseviewer.lms-yemen.com')"), false);
+      assert.ok(appTsxSource.includes('window.__LMS_IS_CONNECTED__'));
+      assert.ok(appTsxSource.includes('lms:connectivity-change'));
     });
 
     it('1.5 handleShouldStartLoadWithRequest allows YouTube embed URLs and subframes', () => {

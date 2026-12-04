@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import type { ChatMessage, CourseLessonContext, TutorPersona, SelectedUnitContext } from './deeptutor-types';
 import { DeepTutorClient } from './deeptutor-api-client';
 import { DeepTutorMemoryManager } from './deeptutor-memory';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 interface DeepTutorChatProps {
   courseData?: CourseLessonContext;
@@ -163,6 +164,9 @@ export function DeepTutorChat({
         text: responseData.text || 'شرح غير متوفر حالياً.',
         suggestions: responseData.suggestions || [],
         concepts: responseData.concepts || [],
+        citations: responseData.citations,
+        sourceMode: responseData.sourceMode,
+        isUnavailable: responseData.isUnavailable,
         timestamp: Date.now()
       };
 
@@ -202,7 +206,7 @@ export function DeepTutorChat({
   };
 
   const handleCopy = (msgId: string, text: string) => {
-    navigator.clipboard.writeText(text);
+    copyTextToClipboard(text);
     setCopiedId(msgId);
     setTimeout(() => setCopiedId(null), 2000);
   };
@@ -415,6 +419,22 @@ export function DeepTutorChat({
                         #{c}
                       </span>
                     ))}
+                  </div>
+                )}
+
+                {/* Grounded Lesson Citations & Mode Indicator */}
+                {!isUser && ((msg.citations && msg.citations.length > 0) || msg.sourceMode) && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px]">
+                    {msg.citations?.map((cit, idx) => (
+                      <span key={idx} className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
+                        📖 {cit.label}
+                      </span>
+                    ))}
+                    {msg.sourceMode === 'offline-fallback' && (
+                      <span className="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-300">
+                        وضع محلي (خادم DeepTutor غير متصل)
+                      </span>
+                    )}
                   </div>
                 )}
 

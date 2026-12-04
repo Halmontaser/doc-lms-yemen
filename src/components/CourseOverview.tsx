@@ -866,7 +866,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
     },
     {
       icon: Zap,
-      tag: 'HTML تفاعلي',
+      tag: 'دروس تفاعلية',
       title: 'الأنشطة الرقمية التفاعلية',
       description: 'تمارين تفاعلية مباشرة وأنشطة تطبيقية لترسيخ المفاهيم واستيعابها',
       cardBg: 'bg-amber-500/10 hover:bg-amber-500/15',
@@ -877,7 +877,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
     },
     {
       icon: Video,
-      tag: 'Cloudflare',
+      tag: 'تعلّم ذكي',
       title: 'الفصول الافتراضية الذكية',
       description: 'شروحات وحصص افتراضية ذكية بأعلى سرعة وأقل استهلاك للإنترنت',
       cardBg: 'bg-sky-500/10 hover:bg-sky-500/15',
@@ -1633,8 +1633,8 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                                           <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse" />
                                           <span>⚡ جاهز أوفلاين</span>
                                           <span className="text-teal-400/60">•</span>
-                                          <span title="محاكاة القاعة الافتراضية والصوتيات مخزنة محلياً">🎓</span>
-                                          <span title="صفحات الكتاب المدرسي 900px مخزنة محلياً">📖</span>
+                                          <span title="الحصة الافتراضية والصوتيات محفوظة محلياً">🎓</span>
+                                          <span title="صفحات الكتاب المدرسي محفوظة محلياً">📖</span>
                                         </span>
                                       )}
 
@@ -2433,7 +2433,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
             <div className="p-4 rounded-2xl bg-slate-950/60 border border-white/5">
               <div className="text-xs font-bold text-white mb-1">حالة اتصال المنصة</div>
               <div className="text-[11px] text-slate-400">
-                المقرر متصل بشبكة التوزيع السحابية Cloudflare R2 ومجهز للعمل في البيئات ذات الاتصال الضعيف.
+                المقرر مجهز للعمل السريع والموثوق حتى في البيئات ذات الاتصال الضعيف أو المنقطع.
               </div>
             </div>
           </div>
@@ -2559,7 +2559,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                 </div>
               </div>
 
-              {/* Option 1: Classroom DSL & TTS Audio */}
+              {/* Option 1: Classroom Audio & Visuals */}
               <label className={`flex items-start gap-3 p-3.5 rounded-2xl border transition-all cursor-pointer ${
                 optClassroom 
                   ? 'bg-cyan-950/20 border-cyan-500/40 text-white' 
@@ -2574,7 +2574,6 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                 <div className="flex-1">
                   <div className="text-xs font-bold flex items-center gap-1.5 text-white">
                     <span>🎓 قاعة المحاكاة التفاعلية والصوتيات</span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 font-mono">OpenMAIC</span>
                   </div>
                   <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
                     سيناريو المعلم الرقمي التفاعلي، ملفات الصوت عالية النقاء، والأنشطة المبرمجة للمذاكرة بدون اتصال.
@@ -2582,7 +2581,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                 </div>
               </label>
 
-              {/* Option 2: 900px WebP Printed Pages */}
+              {/* Option 2: Printed Pages */}
               <label className={`flex items-start gap-3 p-3.5 rounded-2xl border transition-all cursor-pointer ${
                 optPages 
                   ? 'bg-amber-950/20 border-amber-500/40 text-white' 
@@ -2597,10 +2596,9 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                 <div className="flex-1">
                   <div className="text-xs font-bold flex items-center gap-1.5 text-white">
                     <span>📖 صفحات الكتاب المدرسي المصورة</span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 font-mono">900px WebP</span>
                   </div>
                   <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                    نسخ عالية الدقة ومضغوطة من صفحات كتاب الوزارة المقابلة لدروس الوحدة للمطالعة البصرية المستمرة.
+                    نسخ واضحة ومضغوطة من صفحات كتاب الوزارة المقابلة لدروس الوحدة للمطالعة البصرية المستمرة.
                   </p>
                 </div>
               </label>
@@ -2608,7 +2606,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
               <div className="p-2.5 rounded-xl bg-slate-950/40 border border-white/5 flex items-center gap-2 text-[10px] text-slate-400">
                 <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                 <span>
-                  يتم تخزين المحتوى تلقائياً في CacheStorage و CourseViewerLocalDB ليعمل العارض بسلاسة تامة.
+                  يتم حفظ المحتوى في ذاكرة الجهاز ليعمل العارض بسلاسة تامة بدون اتصال بالإنترنت.
                 </span>
               </div>
             </div>

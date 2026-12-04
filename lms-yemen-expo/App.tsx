@@ -80,13 +80,6 @@ const INJECTED_COURSEVIEWER_INTERCEPTOR = `
   window.addEventListener('hashchange', enforceModernCoursesRoute);
   window.addEventListener('popstate', enforceModernCoursesRoute);
 
-  function isCourseViewerUrl(url) {
-    if (!url || typeof url !== 'string') return false;
-    return url.indexOf('courseviewer.lms-yemen.com') !== -1 ||
-           url.indexOf('courseviewer-cf-pages.pages.dev') !== -1 ||
-           url.indexOf('.pages.dev') !== -1;
-  }
-
   function isYouTubeEmbedUrl(url) {
     if (!url || typeof url !== 'string') return false;
     return url.indexOf('youtube.com/embed/') !== -1 ||
@@ -95,17 +88,11 @@ const INJECTED_COURSEVIEWER_INTERCEPTOR = `
 
   function getViewerTitle(url) {
     if (isYouTubeEmbedUrl(url)) return '\\u0645\\u0634\\u063a\\u0644 \\u0627\\u0644\\u0641\\u064a\\u062f\\u064a\\u0648 \\u0627\\u0644\\u062a\\u0639\\u0644\\u064a\\u0645\\u064a';
-    if (url.indexOf('/classroom') !== -1) return '\\u0642\\u0627\\u0639\\u0629 OpenMAIC \\u0627\\u0644\\u0630\\u0643\\u064a\\u0629 (\\u0645\\u062d\\u0627\\u0643\\u0627\\u0629 \\u0627\\u0644\\u062f\\u0631\\u0633)';
-    if (url.indexOf('/printed-pages') !== -1) return '\\u0627\\u0644\\u0643\\u062a\\u0627\\u0628 \\u0627\\u0644\\u0645\\u062f\\u0631\\u0633\\u064a (\\u0627\\u0644\\u0635\\u0641\\u062d\\u0627\\u062a \\u0627\\u0644\\u0645\\u0637\\u0628\\u0648\\u0639\\u0629)';
-    if (url.indexOf('/html') !== -1) return '\\u0627\\u0644\\u062f\\u0631\\u0633 \\u0627\\u0644\\u062a\\u0641\\u0627\\u0639\\u0644\\u064a HTML';
-    return '\\u0645\\u0634\\u063a\\u0644 \\u0627\\u0644\\u0645\\u062d\\u062a\\u0648\\u0649 \\u0627\\u0644\\u0633\\u062d\\u0627\\u0628\\u064a';
+    return '\\u0639\\u0631\\u0636 \\u0627\\u0644\\u062f\\u0631\\u0633';
   }
 
   function getActivityType(url) {
     if (isYouTubeEmbedUrl(url)) return 'youtube';
-    if (url.indexOf('/classroom') !== -1) return 'classroom';
-    if (url.indexOf('/printed-pages') !== -1) return 'printed-pages';
-    if (url.indexOf('/html') !== -1) return 'html';
     return 'generic';
   }
 
@@ -121,7 +108,7 @@ const INJECTED_COURSEVIEWER_INTERCEPTOR = `
   function interceptIframe(iframe) {
     if (!iframe) return;
     var src = iframe.getAttribute('src') || iframe.src;
-    if (!isCourseViewerUrl(src) && !isYouTubeEmbedUrl(src)) return;
+    if (!isYouTubeEmbedUrl(src)) return;
     if (iframe.__lms_intercepted_src__ === src) return;
     iframe.__lms_intercepted_src__ = src;
 
@@ -325,11 +312,24 @@ function MainApp() {
     return () => { isMounted = false; };
   }, []);
 
-  // 2. Monitor network connection
+  // 2. Monitor network connection & sync into WebView offline gate
   useEffect(() => {
+    const syncConnectivityToWebView = (connected: boolean) => {
+      try {
+        webViewRef.current?.injectJavaScript(`
+          try {
+            window.__LMS_IS_CONNECTED__ = ${connected};
+            window.dispatchEvent(new CustomEvent('lms:connectivity-change', { detail: { isConnected: ${connected} } }));
+          } catch (e) {}
+          true;
+        `);
+      } catch {}
+    };
+
     const unsubscribe = NetInfo.addEventListener(state => {
       const connected = Boolean(state.isConnected && (state.isInternetReachable ?? true));
       setIsConnected(connected);
+      syncConnectivityToWebView(connected);
       if (connected && hasError) {
         handleRetry();
       }
@@ -783,6 +783,16 @@ function MainApp() {
             setIsLoading(false);
             setLoadProgress(1);
             setHasInitialLoaded(true);
+            try {
+              const connectedFlag = isConnected !== false;
+              webViewRef.current?.injectJavaScript(`
+                try {
+                  window.__LMS_IS_CONNECTED__ = ${connectedFlag};
+                  window.dispatchEvent(new CustomEvent('lms:connectivity-change', { detail: { isConnected: ${connectedFlag} } }));
+                } catch (e) {}
+                true;
+              `);
+            } catch {}
             if (!coldStartRecordedRef.current) {
               coldStartRecordedRef.current = true;
               nativeTelemetry.captureEvent({
@@ -937,7 +947,7 @@ function MainApp() {
           const script = `
             (function() {
               if (typeof window.__LMS_DELETE_PAGES_ONLY__ === 'function') {
-                window.__LMS_DELETE_PAGES_ONLY__("${courseSlug}", "${unitCode}", 1, 100);
+                window.__LMS_DELETE_PAGES_ONLY__("${courseSlug}", "${unitCode}");
               }
             })();
             true;
@@ -969,7 +979,7 @@ function MainApp() {
         onClose={() => setIsDiagnosticsOpen(false)}
       />
 
-      {/* 5. Native Fullscreen Top-Level Activity Viewer Modal (OpenMAIC Classroom & Printed Pages) */}
+      {/* 5. Native Fullscreen Top-Level Video Viewer Modal */}
       <NativeEmbeddedViewerModal
         viewerData={embeddedViewer}
         onClose={closeEmbeddedViewer}

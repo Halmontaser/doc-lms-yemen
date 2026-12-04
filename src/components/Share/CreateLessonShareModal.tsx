@@ -3,6 +3,7 @@ import { Share2, Clock, Copy, Check, Send, Sparkles, X, AlertCircle } from 'luci
 import { motion, AnimatePresence } from 'motion/react';
 import { WhatsAppIcon } from '../ui';
 import { subscriptionService } from '../../services/subscriptionService';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 interface CreateLessonShareModalProps {
   isOpen: boolean;
@@ -53,7 +54,7 @@ export const CreateLessonShareModal: React.FC<CreateLessonShareModalProps> = ({
 
   const handleCopy = () => {
     if (!shareUrl) return;
-    navigator.clipboard.writeText(shareUrl);
+    copyTextToClipboard(shareUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

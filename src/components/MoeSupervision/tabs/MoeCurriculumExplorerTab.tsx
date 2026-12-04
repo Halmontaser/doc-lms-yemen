@@ -323,9 +323,6 @@ export const MoeCurriculumExplorerTab: React.FC<MoeCurriculumExplorerTabProps> =
                         <GraduationCap className="w-3.5 h-3.5" />
                         <span>قمرة التفتيش والتدقيق المنهجي المباشر</span>
                       </span>
-                      <span className="text-[10px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold px-2 py-0.5 rounded-full border border-emerald-500/20">
-                        كود: {selectedCourse.subject_code || selectedCourse.id}
-                      </span>
                     </div>
                     <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-1">
                       {selectedCourse.title}

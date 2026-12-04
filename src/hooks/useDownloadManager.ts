@@ -1,10 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   openCourseViewerDB,
-  listCvLocalLessons,
   getCvLocalLesson,
   deleteCvLocalLesson,
-  deleteCvLocalUnit,
   buildCvLessonKey,
   deleteCvPagesRange,
   checkCvPagesRangeCached,
@@ -13,12 +11,16 @@ import {
   type DownloadTaskRecord,
 } from '../lib/courseviewerStorage';
 import {
-  generatePageImageUrl,
+  generatePageImageCandidates,
   cleanUnitCode,
   cleanLessonCode,
-  generateClassroomUrl,
 } from '../lib/utils';
-import { extractClassroomMediaUrls, isForeignResource } from '../services/unitOfflineManager';
+import {
+  downloadAndCacheClassroomAssets,
+  fetchBinaryWithPriority,
+  fetchClassroomManifestDirect,
+  purgeUnitMediaForLessons,
+} from '../services/unitOfflineManager';
 
 export interface LessonDownloadTarget {
   subject: string;
@@ -147,7 +149,7 @@ export function useDownloadManager(): UseDownloadManagerReturn {
 
   const deleteUnit = useCallback(
     async (subject: string, unit: string) => {
-      await deleteCvLocalUnit(subject, unit);
+      await purgeUnitMediaForLessons(subject, unit);
       await refreshStats();
     },
     [refreshStats]
@@ -169,12 +171,11 @@ export function useDownloadManager(): UseDownloadManagerReturn {
       let current = 0;
 
       for (let p = startPage; p <= endPage; p++) {
-        const pageUrl = generatePageImageUrl(s, u, l, p, 900);
+        const candidates = generatePageImageCandidates(s, u, l, p, startPage, 900);
         try {
-          const res = await fetch(pageUrl);
-          if (res.ok) {
-            const blob = await res.blob();
-            await storeCvPageImageBlob(s, u, l, p, blob);
+          const fetched = await fetchBinaryWithPriority(candidates, 'image/webp');
+          if (fetched) {
+            await storeCvPageImageBlob(s, u, l, p, fetched.blob);
           }
         } catch (err) {
           console.warn(`[useDownloadManager] Failed caching page ${p}:`, err);
@@ -216,39 +217,29 @@ export function useDownloadManager(): UseDownloadManagerReturn {
         const l = cleanLessonCode(target.lesson);
         const cId = target.classroomId.trim();
 
-        // Fetch classroom manifest via Cloudflare API endpoint or direct R2 JSON
-        const apiManifestUrl = `/api/classroom-data?subject=${s}&unit=${u}&lesson=${l}&id=${cId}`;
-        const fallbackUrl = generateClassroomUrl(cId, { subject_code: s, unit_code: u, lesson_code: l });
-
-        let classJson: any = null;
-        let res = await fetch(apiManifestUrl).catch(() => null);
-        if (res && res.ok) {
-          const body = await res.json();
-          classJson = body.data || body;
-        } else {
-          res = await fetch(fallbackUrl).catch(() => null);
-          if (res && res.ok) {
-            classJson = await res.json();
-          }
-        }
+        const resolvedManifest = await fetchClassroomManifestDirect(cId, {
+          subject_code: s,
+          unit_code: u,
+          lesson_code: l,
+          classroom_id: cId,
+        });
+        const classJson = resolvedManifest?.classJson || null;
 
         taskRecord.progress = 50;
         setActiveTask({ ...taskRecord });
 
-        const mediaUrls = extractClassroomMediaUrls(classJson);
-        for (const mUrl of mediaUrls) {
-          if (!isForeignResource(mUrl)) {
-            try {
-              const mRes = await fetch(mUrl);
-              if (mRes.ok) {
-                const mBlob = await mRes.blob();
-                const basename = mUrl.split('/').pop() || mUrl;
-                const { storeCvMediaBlob } = await import('../lib/courseviewerStorage');
-                await storeCvMediaBlob(`classroom-media/${cId}/media/${basename}`, mBlob);
-                await storeCvMediaBlob(basename, mBlob);
-              }
-            } catch {}
-          }
+        let mediaUrls: string[] = [];
+        let totalBytes = 0;
+
+        if (classJson) {
+          const cached = await downloadAndCacheClassroomAssets(classJson, {
+            subject: s,
+            unit: u,
+            lesson: l,
+            classroomId: cId,
+          });
+          totalBytes = cached.totalBytes;
+          mediaUrls = cached.mediaUrls;
         }
 
         const { saveCvLocalLesson } = await import('../lib/courseviewerStorage');
@@ -260,15 +251,15 @@ export function useDownloadManager(): UseDownloadManagerReturn {
           classroomId: cId,
           title: taskRecord.title,
           scenesCount: Array.isArray(classJson?.scenes) ? classJson.scenes.length : 0,
-          sizeBytes: 0,
+          sizeBytes: totalBytes,
           classroomData: classJson || { id: cId },
           downloadedAt: Date.now(),
           mediaFiles: mediaUrls,
-          isComplete: true,
+          isComplete: Boolean(classJson),
         });
 
         taskRecord.progress = 100;
-        taskRecord.status = 'completed';
+        taskRecord.status = classJson ? 'completed' : 'error';
         taskRecord.completedAt = Date.now();
         setActiveTask(null);
         setTasks((prev) => [taskRecord, ...prev.filter((t) => t.taskId !== taskId)]);

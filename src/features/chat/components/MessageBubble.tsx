@@ -17,6 +17,7 @@ import {
 import { ChatMessage } from '../types';
 import { MESSAGE_REACTIONS } from '../constants';
 import { cn } from '../../../lib/utils';
+import { copyTextToClipboard } from '../../../lib/clipboard';
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -64,7 +65,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   const handleCopy = async () => {
     if (!message.content) return;
     try {
-      await navigator.clipboard.writeText(message.content);
+      await copyTextToClipboard(message.content);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {

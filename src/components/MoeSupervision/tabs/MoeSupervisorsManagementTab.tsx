@@ -27,6 +27,7 @@ import {
 } from '../../../types/moeSupervision';
 import { moeSupervisionService } from '../../../services/moeSupervisionService';
 import { CreateSupervisorModal } from '../modals/CreateSupervisorModal';
+import { copyTextToClipboard } from '../../../lib/clipboard';
 
 export const MoeSupervisorsManagementTab: React.FC = () => {
   const [supervisors, setSupervisors] = useState<SupervisorUser[]>([]);
@@ -89,7 +90,7 @@ export const MoeSupervisorsManagementTab: React.FC = () => {
 كلمة المرور: ${sup.temporary_password || 'مخصصة'}
 الرابط: ${typeof window !== 'undefined' ? window.location.origin : 'https://lms-yemen.com'}/moe-inspection`;
 
-    navigator.clipboard?.writeText(text);
+    copyTextToClipboard(text);
     setCopiedId(sup.id);
     setTimeout(() => setCopiedId(null), 2500);
   };

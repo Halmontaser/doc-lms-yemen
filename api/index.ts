@@ -13,6 +13,7 @@ import { registerSubscriptionAndParentRoutes } from './_lib/subscriptions_and_pa
 import { registerStudyPartyRoutes } from '../src/features/study-party/server/router';
 import { registerSocialHubRoutes } from '../src/features/social-hub/server/router';
 import { registerContentProtectionRoutes } from './_lib/content_protection_router';
+import { registerDeepTutorRoutes } from './_lib/deeptutor_router';
 import { registerSchoolAdminRoutes } from './_lib/school_admin_router';
 import { registerSuperAdminRoutes, createRequireSuperAdmin } from './_lib/super_admin_router';
 import { registerMoeSupervisionRoutes } from './_lib/moe_supervision_router';
@@ -204,6 +205,7 @@ registerSchoolAdminRoutes(app, getSupabaseAdmin, authenticateUser);
 registerSuperAdminRoutes(app, getSupabaseAdmin, authenticateUser);
 registerMoeSupervisionRoutes(app, getSupabaseAdmin, authenticateUser);
 registerContentProtectionRoutes(app, getSupabaseAdmin, authenticateUser);
+registerDeepTutorRoutes(app, getSupabaseAdmin, authenticateUser);
 registerOfflineSyncRoutes(app, getSupabaseAdmin);
 registerTelemetryRoutes(app, getSupabaseAdmin);
 registerYemenPrivacyAndConfigRoutes(app, getSupabaseAdmin, authenticateUser);

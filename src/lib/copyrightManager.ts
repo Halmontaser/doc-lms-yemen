@@ -1,5 +1,5 @@
 /**
- * Copyright Policy & Asset Management for LMS Yemen / MoE Yemen / OpenMAIC.
+ * Copyright Policy & Asset Management for LMS Yemen / MoE Yemen.
  * 
  * Central registry mapping curriculum assets, printable documents, and lesson activities
  * to their authoritative intellectual property owners.
@@ -22,9 +22,9 @@ export const COPYRIGHT_POLICIES: Record<CopyrightOwner, { label: string; notice:
     microNotice: '© وزارة التربية والتعليم 🇾🇪'
   },
   lms: {
-    label: 'منصة مدرستي الذكية LMS Yemen / OpenMAIC',
-    notice: '© جميع حقوق الأنشطة التفاعلية والبرمجيات مطورة ومحمية بواسطة LMS Yemen / OpenMAIC 🖥️',
-    microNotice: '© LMS Yemen / OpenMAIC 🖥️'
+    label: 'منصة مدرستي الذكية LMS Yemen',
+    notice: '© جميع حقوق الأنشطة التفاعلية والبرمجيات مطورة ومحمية بواسطة منصة LMS Yemen 🖥️',
+    microNotice: '© منصة LMS Yemen 🖥️'
   },
   external_directory: {
     label: 'المؤلفون وقنوات النشر الأصلية (دليل تعليمي)',
@@ -50,30 +50,30 @@ export const ACTIVITY_COPYRIGHT_REGISTRY: Record<string, CopyrightBadge> = {
   html_file: {
     owner: 'lms',
     badgeLabel: 'محتوى تفاعلي رقمي',
-    legalNotice: '© حقوق المحتوى التفاعلي والبرمجي محفوظة لمنصة مدرستي الذكية LMS Yemen / OpenMAIC 🖥️',
+    legalNotice: '© حقوق المحتوى التفاعلي والبرمجي محفوظة لمنصة مدرستي الذكية LMS Yemen 🖥️',
     isExternalDirectory: false,
     colorClass: 'bg-indigo-500/10 text-indigo-300 border-indigo-500/30'
   },
   html_view: {
     owner: 'lms',
     badgeLabel: 'عرض تفاعلي',
-    legalNotice: '© حقوق العرض التفاعلي محفوظة لمنصة LMS Yemen / OpenMAIC 🖥️',
+    legalNotice: '© حقوق العرض التفاعلي محفوظة لمنصة LMS Yemen 🖥️',
     isExternalDirectory: false,
     colorClass: 'bg-indigo-500/10 text-indigo-300 border-indigo-500/30'
   },
   engyup: {
     owner: 'lms',
-    badgeLabel: 'مشغل إنجي أب الذكي',
+    badgeLabel: 'تطبيقات لغوية تفاعلية',
     legalNotice: '© حقوق المشغل التفاعلي محفوظة لمنصة LMS Yemen 🖥️',
     isExternalDirectory: false,
     colorClass: 'bg-indigo-500/10 text-indigo-300 border-indigo-500/30'
   },
 
-  // 3. Virtual 3D Classrooms
+  // 3. Virtual Classrooms
   classrooms: {
     owner: 'lms',
-    badgeLabel: 'فصل 3D تفاعلي',
-    legalNotice: '© تكنولوجيا الفصول الافتراضية ثلاثية الأبعاد مطورة بواسطة LMS Yemen / OpenMAIC 🎓',
+    badgeLabel: 'فصل تفاعلي',
+    legalNotice: '© تقنية الفصول الافتراضية مطورة بواسطة منصة LMS Yemen 🎓',
     isExternalDirectory: false,
     colorClass: 'bg-purple-500/10 text-purple-300 border-purple-500/30'
   },

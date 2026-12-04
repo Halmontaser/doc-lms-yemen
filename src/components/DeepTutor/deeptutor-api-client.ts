@@ -1,16 +1,87 @@
 import type { CourseLessonContext, ChatMessage, TutorPersona, SelectedUnitContext } from './deeptutor-types';
 import { generateTutorResponse } from './deeptutor-ai';
+import { supabase } from '../../lib/supabase';
 
 export interface DeepTutorBackendStatus {
   isConnected: boolean;
   serverUrl: string;
   version?: string;
+  model?: string;
+  authRequired?: boolean;
   error?: string;
 }
 
+export interface DeepTutorServerQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  hint: string;
+  explanation: string;
+  source: 'deeptutor-bank' | 'local';
+}
+
+const PERSONA_TO_DEEPTUTOR: Record<TutorPersona, string> = {
+  socratic: 'teacher',
+  explainer: 'teacher',
+  quizmaster: 'teacher',
+  simplified: 'peer',
+  coach: 'teacher',
+};
+
+function sanitizeClientText(raw: string): string {
+  return String(raw || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/https?:\/\/[^\s]*?(?:\.r2\.dev|supabase\.co\/storage|r2\.cloudflarestorage\.com)[^\s]*/gi, '[مورد تعليمي]')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function buildDirectWsPrompt(
+  query: string,
+  courseData?: CourseLessonContext,
+  persona: TutorPersona = 'socratic',
+  selectedContexts?: SelectedUnitContext[]
+): string {
+  const pages = (courseData?.content_pages || [])
+    .slice(0, 4)
+    .map((p, i) => `[صفحة ${p.page_number ?? i + 1}]: ${sanitizeClientText(p.text).slice(0, 500)}`)
+    .filter(Boolean)
+    .join('\n');
+
+  const unitsText = (selectedContexts || [])
+    .slice(0, 5)
+    .map((c) => `${c.subject_name}: ${c.unit_name}`)
+    .join(' | ');
+
+  return [
+    'أنت المعلم الذكي DeepTutor لمنصة LMS Yemen. أجب باللغة العربية بوضوح واعتمد على سياق الدرس التالي.',
+    `نمط الشرح: ${persona}`,
+    courseData?.subject_name ? `المادة: ${courseData.subject_name}` : '',
+    courseData?.unit_name ? `الوحدة: ${courseData.unit_name}` : '',
+    courseData?.lesson_name ? `الدرس: ${courseData.lesson_name}` : '',
+    unitsText ? `الوحدات المختارة: ${unitsText}` : '',
+    pages ? `مقتطفات الدرس:\n${pages}` : '',
+    `سؤال الطالب: ${sanitizeClientText(query)}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+async function getAccessToken(): Promise<string | null> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data?.session?.access_token || null;
+  } catch {
+    return null;
+  }
+}
+
 export class DeepTutorClient {
-  private static DEFAULT_SERVER_URL = "http://localhost:8001";
-  private static STORAGE_KEY = "deeptutor_backend_url";
+  private static DEFAULT_SERVER_URL = 'http://localhost:8001';
+  private static STORAGE_KEY = 'deeptutor_backend_url';
 
   public static getServerUrl(): string {
     if (typeof localStorage !== 'undefined') {
@@ -27,36 +98,168 @@ export class DeepTutorClient {
   }
 
   public static getWsUrl(): string {
-    const httpUrl = this.getServerUrl();
-    return httpUrl.replace(/^http/, 'ws');
+    return `${this.getServerUrl().replace(/^http/, 'ws')}/api/v1/ws`;
   }
 
   /**
-   * Check connection status to D:\projects\deeptutor backend
+   * Check connection status to DeepTutor backend (default http://localhost:8001)
    */
   public static async checkHealth(): Promise<DeepTutorBackendStatus> {
     const serverUrl = this.getServerUrl();
     try {
-      const res = await fetch(`${serverUrl}/api/v1/settings`, { method: 'GET', headers: { 'Accept': 'application/json' } });
-      if (res.ok) {
-        const data = await res.json();
-        return { isConnected: true, serverUrl, version: data?.version || '1.4.12' };
-      }
-      
-      // Secondary health check fallback
-      const healthRes = await fetch(`${serverUrl}/api/v1/system/health`).catch(() => null);
-      if (healthRes && healthRes.ok) {
-        return { isConnected: true, serverUrl, version: '1.4.12' };
+      const statusRes = await fetch(`${serverUrl}/api/v1/system/status`, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      });
+
+      if (statusRes.ok) {
+        const data = await statusRes.json();
+        return {
+          isConnected: true,
+          serverUrl,
+          version: '1.4.12',
+          model: data?.llm?.model || undefined,
+        };
       }
 
-      return { isConnected: false, serverUrl, error: `استجابة غير صحيحة (${res.status})` };
-    } catch (err: any) {
-      return { isConnected: false, serverUrl, error: 'سيرفر DeepTutor (D:\\projects\\deeptutor) غير متصل حالياً' };
+      if (statusRes.status === 401) {
+        return {
+          isConnected: false,
+          serverUrl,
+          authRequired: true,
+          error: 'خادم DeepTutor يتطلب مصادقة (401). عطّل auth.enabled في بيئة التطوير أو استخدم الجسر المعتمد.',
+        };
+      }
+
+      const settingsRes = await fetch(`${serverUrl}/api/v1/settings`, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      }).catch(() => null);
+
+      if (settingsRes && settingsRes.ok) {
+        const data = await settingsRes.json();
+        return { isConnected: true, serverUrl, version: data?.version || '1.4.12' };
+      }
+    } catch {
+      // Fall through to LMS bridge health check
     }
+
+    try {
+      const bridgeRes = await fetch(`/api/deeptutor/health?serverUrl=${encodeURIComponent(serverUrl)}`, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      });
+      if (bridgeRes.ok) {
+        const data = await bridgeRes.json();
+        if (data?.isConnected) {
+          return {
+            isConnected: true,
+            serverUrl: data.serverUrl || serverUrl,
+            version: data.version || '1.4.12',
+            model: data?.llm?.model,
+          };
+        }
+      }
+    } catch {
+      // Ignore bridge failure
+    }
+
+    return {
+      isConnected: false,
+      serverUrl,
+      error: `سيرفر DeepTutor (${serverUrl}) غير متصل حالياً`,
+    };
   }
 
   /**
-   * Send chat query to D:\projects\deeptutor or fallback to AI engine
+   * Execute a chat turn directly over DeepTutor's WebSocket /api/v1/ws protocol.
+   */
+  public static async queryViaWebSocket(
+    prompt: string,
+    persona: TutorPersona = 'socratic',
+    serverUrl: string = this.getServerUrl(),
+    timeoutMs = 25000
+  ): Promise<{ text: string; sessionId?: string }> {
+    if (typeof WebSocket === 'undefined') {
+      throw new Error('WebSocket is not available in this runtime');
+    }
+    const wsEndpoint = `${serverUrl.replace(/^http/, 'ws')}/api/v1/ws`;
+
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      let contentText = '';
+      let resultText = '';
+      let resolvedSessionId: string | undefined;
+      const ws = new WebSocket(wsEndpoint);
+
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          try { ws.close(); } catch {}
+          reject(new Error('انتهت مهلة الاتصال بسيرفر DeepTutor'));
+        }
+      }, timeoutMs);
+
+      const finish = (err?: Error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try { ws.close(); } catch {}
+        if (err) reject(err);
+        else resolve({ text: (resultText || contentText).trim(), sessionId: resolvedSessionId });
+      };
+
+      ws.onopen = () => {
+        ws.send(
+          JSON.stringify({
+            type: 'start_turn',
+            content: prompt,
+            capability: 'chat',
+            language: 'ar',
+            persona: PERSONA_TO_DEEPTUTOR[persona] || 'teacher',
+            tools: [],
+          })
+        );
+      };
+
+      ws.onmessage = (ev: MessageEvent) => {
+        try {
+          const msg = JSON.parse(String(ev.data));
+          if (msg.session_id) resolvedSessionId = String(msg.session_id);
+          if (msg.type === 'content' && typeof msg.content === 'string') {
+            const callKind = msg.metadata?.call_kind;
+            if (!callKind || callKind === 'llm_final_response' || callKind === 'agent_loop_round') {
+              contentText += msg.content;
+            }
+          } else if (msg.type === 'result') {
+            const resp = msg.metadata?.response ?? msg.content;
+            if (typeof resp === 'string' && resp.trim()) {
+              resultText = resp;
+            }
+            finish();
+          } else if (msg.type === 'error') {
+            finish(new Error(String(msg.content || msg.message || 'خطأ في معالجة المحادثة')));
+          } else if (msg.type === 'done' || msg.metadata?.turn_terminal) {
+            finish();
+          }
+        } catch {
+          // ignore malformed frames
+        }
+      };
+
+      ws.onerror = () => finish(new Error('تعذر الاتصال بخادم DeepTutor WebSocket'));
+      ws.onclose = (ev: CloseEvent) => {
+        if (!settled) {
+          if (resultText || contentText) finish();
+          else finish(new Error(`تم إغلاق اتصال DeepTutor (${ev.code || 1006})`));
+        }
+      };
+    });
+  }
+
+  /**
+   * Send chat query through the LMS contract bridge (/api/deeptutor/chat) or directly via WebSocket to localhost:8001,
+   * falling back to the offline heuristic engine only when both live paths are unavailable.
    */
   public static async queryTutor(
     query: string,
@@ -65,66 +268,175 @@ export class DeepTutorClient {
     sessionId?: string,
     selectedContexts?: SelectedUnitContext[]
   ): Promise<Partial<ChatMessage>> {
-    const status = await this.checkHealth();
+    const serverUrl = this.getServerUrl();
+    const token = await getAccessToken();
 
-    // If D:\projects\deeptutor server is connected, query the API
-    if (status.isConnected) {
+    // 1. Contract-validated LMS backend bridge (when user session exists)
+    if (token && (courseData?.lesson_code || courseData?.subject_code || selectedContexts?.length)) {
       try {
-        const res = await fetch(`${status.serverUrl}/api/v1/chat/sessions`, {
+        const res = await fetch('/api/deeptutor/chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
           body: JSON.stringify({
-            message: query,
+            query,
             persona,
-            session_id: sessionId || `course-${courseData?.lesson_code || 'default'}`,
+            sessionId: sessionId || `lms-${courseData?.lesson_code || 'default'}`,
+            serverUrl,
             context: {
-              subject: courseData?.subject_name,
-              unit: courseData?.unit_name,
-              lesson: courseData?.lesson_name,
-              pages: courseData?.content_pages,
-              selected_units: selectedContexts?.map(c => ({
-                subject: c.subject_name,
-                unit: c.unit_name,
-                lessons: c.lessons.map(l => l.lesson_name)
-              }))
-            }
-          })
+              courseSlug: courseData?.subject_code || selectedContexts?.[0]?.course_slug,
+              subjectCode: courseData?.subject_code || selectedContexts?.[0]?.subject_code,
+              subjectName: courseData?.subject_name || selectedContexts?.[0]?.subject_name,
+              unitCode: courseData?.unit_code || selectedContexts?.[0]?.unit_code,
+              unitName: courseData?.unit_name || selectedContexts?.[0]?.unit_name,
+              lessonCode: courseData?.lesson_code || selectedContexts?.[0]?.lessons?.[0]?.lesson_code,
+              lessonName: courseData?.lesson_name || selectedContexts?.[0]?.lessons?.[0]?.lesson_name,
+              contentPages: courseData?.content_pages?.slice(0, 5).map((p) => ({
+                page_number: p.page_number,
+                text: sanitizeClientText(p.text),
+              })),
+              questions: courseData?.questions?.slice(0, 3).map((q) => ({
+                question_text: q.question_text,
+                question_type: q.question_type,
+              })),
+            },
+            selectedUnits: selectedContexts?.map((c) => ({
+              subjectName: c.subject_name,
+              unitCode: c.unit_code,
+              unitName: c.unit_name,
+              lessons: c.lessons.map((l) => ({ lessonName: l.lesson_name, lessonCode: l.lesson_code })),
+            })),
+          }),
         });
 
-        if (res.ok) {
-          const json = await res.json();
+        const json = await res.json().catch(() => null);
+        if (res.status === 403 && json?.unavailableReason) {
           return {
-            text: json.response || json.message || json.text,
-            suggestions: json.suggestions || ['اشرح لي المزيد', 'سؤال آخر'],
-            concepts: json.concepts || ['مفهوم مستخرج']
+            text: `🔒 ${json.unavailableReason}`,
+            citations: json.citations || [],
+            suggestions: [],
+            concepts: [],
+            isUnavailable: true,
+            sourceMode: 'bridge',
           };
         }
-      } catch (e) {
-        console.warn("Direct HTTP chat failed, using fallback:", e);
+
+        if (res.ok && json?.status === 'ok' && json.response) {
+          return {
+            text: json.response,
+            citations: json.citations || [],
+            suggestions: json.suggestions || ['اشرح لي المزيد', 'سؤال آخر'],
+            concepts: json.concepts || ['DeepTutor Core'],
+            sourceMode: 'bridge',
+          };
+        }
+      } catch (err) {
+        console.warn('LMS DeepTutor bridge failed, trying direct WS:', err);
       }
     }
 
-    // Fallback to internal heuristic AI engine
-    return generateTutorResponse(query, courseData, persona);
+    // 2. Direct developer WebSocket connection to http://localhost:8001/api/v1/ws
+    const status = await this.checkHealth();
+    if (status.isConnected) {
+      try {
+        const prompt = buildDirectWsPrompt(query, courseData, persona, selectedContexts);
+        const wsResult = await this.queryViaWebSocket(prompt, persona, status.serverUrl);
+        if (wsResult.text) {
+          return {
+            text: wsResult.text,
+            suggestions: ['اشرح لي مثالاً تطبيقياً', 'اختبر فهمي بسؤال'],
+            concepts: [courseData?.subject_name || 'DeepTutor Core', courseData?.lesson_name || 'الدرس'].filter(Boolean),
+            sourceMode: 'direct-ws',
+          };
+        }
+      } catch (e) {
+        console.warn('Direct DeepTutor WS failed, using offline fallback:', e);
+      }
+    }
+
+    // 3. Offline local fallback when DeepTutor server is unreachable
+    const fallback = generateTutorResponse(query, courseData, persona);
+    return {
+      ...fallback,
+      sourceMode: 'offline-fallback',
+    };
   }
 
   /**
-   * Fetch generated questions from D:\projects\deeptutor API
+   * Fetch generated questions from DeepTutor API (/api/v1/questions)
    */
-  public static async fetchServerQuestions(courseData?: CourseLessonContext): Promise<any[] | null> {
-    const status = await this.checkHealth();
-    if (!status.isConnected) return null;
+  public static async fetchServerQuestions(courseData?: CourseLessonContext): Promise<DeepTutorServerQuestion[] | null> {
+    const serverUrl = this.getServerUrl();
+    const qs = new URLSearchParams({ limit: '10' });
+    if (courseData?.subject_code) qs.set('book_id', courseData.subject_code);
+    if (courseData?.lesson_code) qs.set('module_id', courseData.lesson_code);
+
+    const mapRows = (rawQuestions: any[]): DeepTutorServerQuestion[] =>
+      rawQuestions
+        .filter((q) => q && (q.question || q.question_text))
+        .map((q, idx) => {
+          const opts: string[] = Array.isArray(q.options) && q.options.length > 0
+            ? q.options.map((o: any) => String(o))
+            : [String(q.expected_answer || 'إجابة صحيحة'), 'خيار بديل', 'غير ذلك'];
+          const answerStr = String(q.expected_answer || q.correct_answer || '');
+          let correctIndex = typeof q.correct_index === 'number' ? q.correct_index : opts.findIndex((o) => o === answerStr);
+          if (correctIndex < 0) correctIndex = 0;
+          return {
+            id: String(q.id || `dt-q-${idx}`),
+            question: String(q.question || q.question_text),
+            options: opts,
+            correctIndex,
+            hint: String(q.hint || 'راجع المفاهيم الرئيسية في هذا الدرس.'),
+            explanation: String(q.explanation || `الإجابة المعتمدة: ${answerStr || opts[correctIndex]}`),
+            source: 'deeptutor-bank' as const,
+          };
+        });
 
     try {
-      const res = await fetch(`${status.serverUrl}/api/v1/questions?module_id=${courseData?.lesson_code || ''}&limit=10`);
+      const res = await fetch(`${serverUrl}/api/v1/questions?${qs.toString()}`);
       if (res.ok) {
         const json = await res.json();
-        if (json.questions && json.questions.length > 0) {
-          return json.questions;
+        if (Array.isArray(json.questions) && json.questions.length > 0) {
+          return mapRows(json.questions);
         }
       }
     } catch (err) {
-      console.warn("Could not fetch server questions:", err);
+      console.warn('Could not fetch direct DeepTutor questions:', err);
+    }
+
+    const token = await getAccessToken();
+    if (token) {
+      try {
+        const res = await fetch(`/api/deeptutor/questions?${qs.toString()}&serverUrl=${encodeURIComponent(serverUrl)}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json.questions) && json.questions.length > 0) {
+            return mapRows(json.questions);
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    return null;
+  }
+
+  /**
+   * Fetch Mastery Path progress map from DeepTutor (/api/v1/learning/progress/{book_id}/map)
+   */
+  public static async fetchMasteryMap(bookId: string): Promise<any | null> {
+    if (!bookId) return null;
+    const serverUrl = this.getServerUrl();
+    try {
+      const res = await fetch(`${serverUrl}/api/v1/learning/progress/${encodeURIComponent(bookId)}/map`);
+      if (res.ok) return await res.json();
+    } catch {
+      // ignore
     }
     return null;
   }

@@ -274,7 +274,7 @@ test('Expo WebView externalUrlGuard: rejects spoofed origin domains, userinfo by
   assert.strictEqual(typeof guardMod.isTrustedInAppNavigationUrl, 'function', 'isTrustedInAppNavigationUrl must be exported');
   assert.strictEqual(guardMod.isTrustedInAppNavigationUrl('https://lms-yemen.com.evil.com/'), false);
   assert.strictEqual(guardMod.isTrustedInAppNavigationUrl('https://evil.com/?q=.pages.dev'), false);
-  assert.strictEqual(guardMod.isTrustedInAppNavigationUrl('https://courseviewer.pages.dev/index.html'), true);
+  assert.strictEqual(guardMod.isTrustedInAppNavigationUrl('https://courseviewer.pages.dev/index.html'), false);
   assert.strictEqual(guardMod.isTrustedInAppNavigationUrl('https://lms-yemen.com/courses-v2'), true);
 
   assert.strictEqual(typeof guardMod.isExternalSocialNavigationUrl, 'function', 'isExternalSocialNavigationUrl must be exported');

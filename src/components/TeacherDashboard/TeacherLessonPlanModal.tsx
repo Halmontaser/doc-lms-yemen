@@ -304,16 +304,6 @@ export const TeacherLessonPlanModal: React.FC<TeacherLessonPlanModalProps> = ({
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">
                   {subject} • الصف {grade}
                 </span>
-                {plan.lesson_code && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-950/60 text-cyan-300 border border-cyan-500/30">
-                    📖 الدرس: {plan.lesson_code}
-                  </span>
-                )}
-                {plan.course_slug && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-950/60 text-indigo-300 border border-indigo-500/30">
-                    المقرر: {plan.course_slug}
-                  </span>
-                )}
               </div>
               <p className="text-[11px] text-slate-400 mt-0.5">
                 {isMaster ? 'خطة نموذجية معتمدة جاهزة من المنهاج الوزاري' : 'نسختك المخصصة والمعتمدة في دفتر التحضير'}

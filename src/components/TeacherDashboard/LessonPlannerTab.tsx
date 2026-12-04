@@ -441,22 +441,22 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
 
   // SearchableDropdown options for Unit and Lesson
   const unitDropdownOptions: DropdownOption[] = useMemo(() => {
-    return availableUnits.map(u => ({
+    return availableUnits.map((u, idx) => ({
       value: u.unit_code,
       label: u.unit_name,
       badge: u.lessons ? `${u.lessons.length} دروس` : undefined,
       badgeColor: 'blue' as const,
-      description: u.unit_code ? `رمز الوحدة: ${u.unit_code}` : undefined
+      description: `الوحدة ${idx + 1}`
     }));
   }, [availableUnits]);
 
   const lessonDropdownOptions: DropdownOption[] = useMemo(() => {
-    return availableLessons.map(l => ({
+    return availableLessons.map((l, idx) => ({
       value: l.lesson_code || l.id || '',
       label: l.lesson_name,
       badge: l.order_index ? `الدرس ${l.order_index}` : undefined,
       badgeColor: 'emerald' as const,
-      description: l.lesson_code ? `رمز الدرس: ${l.lesson_code}` : undefined
+      description: `الدرس ${l.order_index || idx + 1}`
     }));
   }, [availableLessons]);
 
@@ -691,11 +691,6 @@ ${plan.teaching_strategies?.length ? `💡 *طرق التدريس:* ${plan.teach
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-300 border border-blue-500/20">
                       {plan.subject} • الصف {plan.grade} • {plan.duration_minutes} دقيقة
                     </span>
-                    {plan.lesson_code && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-300 border border-cyan-500/20">
-                        كود: {plan.lesson_code}
-                      </span>
-                    )}
                     {plan.is_master && (
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-300 border border-purple-500/20">
                         ✨ نموذج وزاري

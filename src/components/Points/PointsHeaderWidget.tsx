@@ -8,6 +8,7 @@ import { PointsGiftModal } from './PointsGiftModal';
 import { RedeemPointVoucherModal } from './RedeemPointVoucherModal';
 import { ReferralInviteModal } from './ReferralInviteModal';
 import { getAppOrigin } from '../../lib/apiConfig';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 export const PointsHeaderWidget: React.FC = () => {
   const navigate = useNavigate();
@@ -70,7 +71,7 @@ export const PointsHeaderWidget: React.FC = () => {
 
   const handleCopyReferral = (e: React.MouseEvent) => {
     e.stopPropagation();
-    navigator.clipboard.writeText(referralUrl);
+    copyTextToClipboard(referralUrl);
     setCopiedReferral(true);
     setTimeout(() => setCopiedReferral(false), 2000);
   };

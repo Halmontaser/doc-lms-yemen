@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
+import { copyTextToClipboard } from '../lib/clipboard';
 
 export const UserManagement: React.FC = () => {
   const { activeTenant } = useAuth();
@@ -134,7 +135,7 @@ export const UserManagement: React.FC = () => {
       if (data.success) {
         setStatus({ type: 'success', message: `Reset link generated: ${data.resetLink}` });
         // In a real app, you'd copy this to clipboard or send an email
-        navigator.clipboard.writeText(data.resetLink);
+        copyTextToClipboard(data.resetLink);
       } else {
         throw new Error(data.error);
       }

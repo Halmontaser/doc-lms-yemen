@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Edit3, Plus, Sparkles, Copy, Check, Trash2 } from 'lucide-react';
 import type { CourseLessonContext, DeepTutorNote } from './deeptutor-types';
 import { extractKeywordsFromLesson } from './deeptutor-ai';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 interface DeepTutorNotesProps {
   courseData?: CourseLessonContext;
@@ -90,7 +91,7 @@ export function DeepTutorNotes({ courseData, onXPEarned }: DeepTutorNotesProps) 
   };
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(`${activeTitle}\n\n${activeContent}`);
+    copyTextToClipboard(`${activeTitle}\n\n${activeContent}`);
     setIsCopied(true);
     setTimeout(() => setIsCopied(false), 2000);
   };

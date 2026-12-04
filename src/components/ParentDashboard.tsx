@@ -17,6 +17,7 @@ import { formatGrade, getSubjectMeta } from '../lib/subjectIcons';
 import { GradeSelector } from './GradeSelector';
 import { schoolAdminService, SchoolAnnouncement } from '../services/schoolAdminService';
 import { teacherService, TeacherBookingOrder } from '../services/teacherService';
+import { copyTextToClipboard } from '../lib/clipboard';
 
 
 interface Student {
@@ -461,7 +462,7 @@ https://lms-yemen.com/dashboard
   const handleCopyParentId = () => {
     const idToCopy = (profile as any)?.custom_id || user?.id;
     if (idToCopy) {
-      navigator.clipboard.writeText(idToCopy);
+      copyTextToClipboard(idToCopy);
       setStatus({ type: 'success', message: 'تم نسخ معرف ولي الأمر إلى الحافظة!' });
       setTimeout(() => setStatus(null), 3000);
     }

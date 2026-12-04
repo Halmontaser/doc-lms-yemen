@@ -42,6 +42,7 @@ import {
 import { superAdminService, NationalSchoolItem } from '../../services/superAdminService';
 import { PrintableVouchersSheet } from './PrintableVouchersSheet';
 import confetti from 'canvas-confetti';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 interface SuperadminPlansStudioProps {
   onBackToUserView?: () => void;
@@ -838,7 +839,7 @@ export const SuperadminPlansStudio: React.FC<SuperadminPlansStudioProps> = ({
                   <div
                     key={idx}
                     onClick={() => {
-                      navigator.clipboard.writeText(code);
+                      copyTextToClipboard(code);
                       showToast(`تم نسخ الكود: ${code}`);
                     }}
                     className="p-2.5 bg-slate-950 border border-slate-800 hover:border-amber-500/50 rounded-xl text-center cursor-pointer transition-all group"
@@ -1006,7 +1007,7 @@ export const SuperadminPlansStudio: React.FC<SuperadminPlansStudioProps> = ({
                           <td className="py-3 pl-2 text-left">
                             <button
                               onClick={() => {
-                                navigator.clipboard.writeText(voucher.code);
+                                copyTextToClipboard(voucher.code);
                                 showToast(`تم نسخ الكود: ${voucher.code}`);
                               }}
                               className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-lg transition-all cursor-pointer"

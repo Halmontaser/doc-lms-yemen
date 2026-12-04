@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Target, CheckCircle2, XCircle, Lightbulb, Trophy, RotateCcw, HelpCircle } from 'lucide-react';
 import type { CourseLessonContext } from './deeptutor-types';
 import { extractKeywordsFromLesson } from './deeptutor-ai';
+import { DeepTutorClient, type DeepTutorServerQuestion } from './deeptutor-api-client';
 
 interface DeepTutorPracticeProps {
   courseData?: CourseLessonContext;
@@ -12,10 +13,10 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
   const keywords = extractKeywordsFromLesson(courseData);
   const lessonTitle = courseData?.lesson_name || 'الدرس التفاعلي';
 
-  // Dynamic Quiz Questions based on lesson keywords & content
-  const questions = [
+  // Fallback Quiz Questions based on lesson keywords & content
+  const fallbackQuestions: DeepTutorServerQuestion[] = [
     {
-      id: 1,
+      id: 'local-1',
       question: `ما العلاقة الأساسية التي تحكم ${keywords[0] || 'المفهوم الأول'} في درس ${lessonTitle}؟`,
       options: [
         'علاقة طردية مباشرة بين القوة والتسارع ($F = m \\cdot a$)',
@@ -25,10 +26,11 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
       ],
       correctIndex: 0,
       hint: `فكر في قانون نيوتن الثاني: زيادة القوة المؤثرة تؤدي لزيادة التسارع بنفس النسبة ($F = m \\cdot a$).`,
-      explanation: `ينص قانون نيوتن الثاني على أن تسارع الجسم يتناسب طردياً مع القوة المحصلة المؤثرة فيه ويكون في اتجاهها، ويتناسب عكسياً مع كتلته.`
+      explanation: `ينص قانون نيوتن الثاني على أن تسارع الجسم يتناسب طردياً مع القوة المحصلة المؤثرة فيه ويكون في اتجاهها، ويتناسب عكسياً مع كتلته.`,
+      source: 'local'
     },
     {
-      id: 2,
+      id: 'local-2',
       question: `إذا تضاعفت القوة المؤثرة على جسم كتلته ثابتة، فماذا يحدث لتسارعه؟`,
       options: [
         'يقل إلى النصف',
@@ -38,10 +40,11 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
       ],
       correctIndex: 1,
       hint: `التناسب طردي خطي بين القوة والتسارع ($a = \\frac{F}{m}$).`,
-      explanation: `بما أن $a = \\frac{F}{m}$، فعند مضاعفة القوة $F$ مع ثبات الكتلة $m$، فإن التسارع $a$ يتضاعف تلقائياً بنفس النسبة.`
+      explanation: `بما أن $a = \\frac{F}{m}$، فعند مضاعفة القوة $F$ مع ثبات الكتلة $m$، فإن التسارع $a$ يتضاعف تلقائياً بنفس النسبة.`,
+      source: 'local'
     },
     {
-      id: 3,
+      id: 'local-3',
       question: `ما وحدة قياس القوة في النظام الدولي للوحدات (SI)؟`,
       options: [
         'الجول (Joule)',
@@ -51,9 +54,27 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
       ],
       correctIndex: 1,
       hint: `تُقاس القوة بوحدة سُميت تيمناً بالعالم الذي وضع قوانين الحركة.`,
-      explanation: `وحدة النيوتن (N) هي القوة التي إذا أثرت على جسم كتلته $1\\text{ kg}$ أكسبته تسارعاً مقداره $1\\text{ m/s}^2$.`
+      explanation: `وحدة النيوتن (N) هي القوة التي إذا أثرت على جسم كتلته $1\\text{ kg}$ أكسبته تسارعاً مقداره $1\\text{ m/s}^2$.`,
+      source: 'local'
     }
   ];
+
+  const [questions, setQuestions] = useState<DeepTutorServerQuestion[]>(fallbackQuestions);
+
+  useEffect(() => {
+    let active = true;
+    DeepTutorClient.fetchServerQuestions(courseData).then((serverQuestions) => {
+      if (active && serverQuestions && serverQuestions.length > 0) {
+        setQuestions(serverQuestions);
+        setCurrentIndex(0);
+        setSelectedOption(null);
+        setIsSubmitted(false);
+        setShowHint(false);
+        setScore(0);
+      }
+    });
+    return () => { active = false; };
+  }, [courseData?.subject_code, courseData?.lesson_code]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);

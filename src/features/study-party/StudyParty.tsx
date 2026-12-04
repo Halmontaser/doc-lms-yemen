@@ -25,6 +25,7 @@ import { resolveShareOrigin } from '../../lib/apiOrigin';
 import { cleanLessonCode, cleanUnitCode } from '../../lib/utils';
 import { openWhatsAppShare } from '../../lib/mobileBridge';
 import { ParentalGateModal, isMinorGradeProfile, isParentalGatePassed } from '../../components/Privacy/ParentalGateModal';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 const DeepTutorPlugin = lazy(() =>
   import('../../components/DeepTutor').then(m => ({ default: m.DeepTutorPlugin }))
@@ -360,7 +361,7 @@ export const StudyParty: React.FC<StudyPartyProps> = ({
 
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(linkToCopy);
+        await copyTextToClipboard(linkToCopy);
       } else {
         throw new Error('Clipboard unavailable');
       }

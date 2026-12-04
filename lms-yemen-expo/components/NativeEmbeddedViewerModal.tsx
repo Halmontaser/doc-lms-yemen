@@ -109,8 +109,7 @@ interface NativeEmbeddedViewerModalProps {
 
 /**
  * NativeEmbeddedViewerModal
- * Dedicated full-screen top-level WebView container for Cloudflare Pages activities
- * (OpenMAIC Classroom, Printed Pages, Cloudflare HTML lessons).
+ * Dedicated full-screen top-level WebView container for embedded educational video media.
  * 
  * By rendering as a top-level document inside its own native WebView,
  * it completely avoids iframe CSP frame-ancestors violations on Android,
@@ -222,9 +221,7 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
     }
 
     if (
-      url.startsWith('https://courseviewer.lms-yemen.com') ||
       url.startsWith('https://lms-yemen.com') ||
-      url.includes('.pages.dev') ||
       url.includes('r2.dev') ||
       url.includes('supabase.co') ||
       url.includes('youtube.com/embed') ||
@@ -259,13 +256,13 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
       case 'youtube':
         return '▶️ فيديو تعليمي';
       case 'classroom':
-        return '🎓 قاعة افتراضية';
+        return '🎓 الحصة الافتراضية';
       case 'printed-pages':
-        return '📖 صفحات مطبوعة';
+        return '📖 صفحات الكتاب';
       case 'html':
         return '💻 درس تفاعلي';
       default:
-        return '⚡ مشغل سحابي';
+        return '📱 عرض الدرس';
     }
   };
 
@@ -454,7 +451,7 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
           {isLoading && loadProgress < 0.25 && (
             <View style={styles.loadingOverlay}>
               <ActivityIndicator size="large" color="#38bdf8" />
-              <Text style={styles.loadingText}>جاري تحميل المشغل السحابي الذكي...</Text>
+              <Text style={styles.loadingText}>جاري تحميل الدرس...</Text>
             </View>
           )}
 
@@ -462,7 +459,7 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
           {hasError && (
             <View style={styles.errorOverlay}>
               <Text style={styles.errorIcon}>📡</Text>
-              <Text style={styles.errorTitle}>تعذر تحميل المشغل السحابي</Text>
+              <Text style={styles.errorTitle}>تعذر تحميل المحتوى</Text>
               <Text style={styles.errorDesc}>
                 يرجى التحقق من اتصال الإنترنت، أو يمكنك إعادة المحاولة لاحقاً بعد تحميل الوحدة للاستخدام دون اتصال.
               </Text>

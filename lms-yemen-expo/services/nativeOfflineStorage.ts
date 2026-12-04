@@ -39,6 +39,19 @@ const OFFLINE_BASE_DIR = `${FileSystem.documentDirectory}lms_offline_units/`;
 const METADATA_STORAGE_KEY = '@lms_yemen_offline_units_meta_v1';
 const GRADE_COURSES_STORAGE_KEY = '@lms_yemen_grade_courses_meta_v1';
 
+function normalizeCodePrefix(rawCode: string, prefix: 'u' | 'l'): string {
+  const str = String(rawCode || '').trim();
+  if (!str) return `${prefix}1`;
+  if (prefix === 'u') {
+    const match = str.match(/(?:unit|chapter|ch|[cu])[\s_]*(\d+)/i) || str.match(/(\d+)/);
+    return match ? `u${match[1]}` : 'u1';
+  }
+  const lessonMatch = str.match(/(?:lesson|les|l)[\s_]*(\d+)/i);
+  if (lessonMatch) return `l${lessonMatch[1]}`;
+  const numMatch = str.match(/(?:[c]|_|^)(\d+)$/i) || str.match(/(\d+)$/);
+  return numMatch ? `l${numMatch[1]}` : 'l1';
+}
+
 class NativeOfflineStorageService {
   constructor() {
     this.ensureBaseDir();
@@ -135,8 +148,8 @@ class NativeOfflineStorageService {
   }): Promise<{ manifestPath: string | null; audioCount: number }> {
     const { courseSlug, unitCode, lessonCode, classroomId, subjectCode, onProgress } = params;
     const s = (subjectCode || courseSlug).trim().toLowerCase();
-    const u = unitCode.replace(/^[^0-9]+/, 'u');
-    const l = lessonCode.replace(/^[^0-9]+/, 'l');
+    const u = normalizeCodePrefix(unitCode, 'u');
+    const l = normalizeCodePrefix(lessonCode, 'l');
     const cId = classroomId.trim();
 
     try {
@@ -146,59 +159,175 @@ class NativeOfflineStorageService {
       await FileSystem.makeDirectoryAsync(lessonsDir, { intermediates: true });
       await FileSystem.makeDirectoryAsync(audioDir, { intermediates: true });
 
-      // 1. Fetch classroom manifest from CourseViewer API
-      const apiUrl = `https://courseviewer.lms-yemen.com/api/classroom-data?subject=${s}&unit=${u}&lesson=${l}&id=${cId}`;
-      const res = await fetch(apiUrl);
+      // 1. Fetch classroom manifest directly from R2 storage
+      const r2CoursesBase = 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev';
+      const manifestUrl = `${r2CoursesBase}/classrooms/${s}/${u}/${l}/${cId}/classdata.json`;
+      const res = await fetch(manifestUrl);
       if (!res.ok) {
-        throw new Error(`HTTP ${res.status} from CourseViewer API`);
+        throw new Error(`HTTP ${res.status} from Classroom asset storage`);
       }
 
       const body = await res.json();
       const classJson = body.data || body;
       const manifestPath = `${lessonsDir}classroom_${cId}.json`;
-      await FileSystem.writeAsStringAsync(manifestPath, JSON.stringify(classJson));
 
       onProgress?.(30);
 
-      // 2. Extract and download audio files
-      const audioUrls: string[] = [];
-      const extractAudio = (arr?: any[]) => {
+      // 2. Extract and download audio & image files (CF R2 audio/ folder first, external link fallback; deduplicated)
+      const assetGroupsMap = new Map<
+        string,
+        {
+          urls: string[];
+          targetDir: string;
+          fallbackExt: string;
+          callbacks: Array<(localRelativePath: string, winningUrl: string) => void>;
+        }
+      >();
+      const registerAssetGroup = (
+        urls: string[],
+        targetDir: string,
+        fallbackExt: string,
+        onResolved?: (localRelativePath: string, winningUrl: string) => void
+      ) => {
+        const uniqueUrls = Array.from(new Set(urls));
+        if (uniqueUrls.length === 0) return;
+        const mapKey = `${targetDir}:${uniqueUrls[0]}`;
+        const existing = assetGroupsMap.get(mapKey);
+        if (existing) {
+          for (const uUrl of uniqueUrls) {
+            if (!existing.urls.includes(uUrl)) existing.urls.push(uUrl);
+          }
+          if (onResolved) existing.callbacks.push(onResolved);
+        } else {
+          assetGroupsMap.set(mapKey, {
+            urls: uniqueUrls,
+            targetDir,
+            fallbackExt,
+            callbacks: onResolved ? [onResolved] : [],
+          });
+        }
+      };
+      const mediaDir = `${lessonsDir}media/`;
+      await FileSystem.makeDirectoryAsync(mediaDir, { intermediates: true });
+
+      const enqueueAudio = (
+        rawAudio: any,
+        audioId?: string,
+        onResolved?: (localRelativePath: string, winningUrl: string) => void
+      ) => {
+        const rawTrimmed = typeof rawAudio === 'string' ? rawAudio.trim() : '';
+        const refName = audioId || (rawTrimmed ? rawTrimmed.split(/[?#]/)[0].split('/').pop() : '');
+        const cleanName = refName ? (/\.(mp3|wav|ogg|m4a|aac)$/i.test(refName) ? refName : `${refName}.mp3`) : '';
+        const candidates: string[] = [];
+        if (cleanName) {
+          candidates.push(`${r2CoursesBase}/classrooms/${s}/${u}/${l}/${cId}/audio/${cleanName}`);
+          if (/\.mp3$/i.test(cleanName)) {
+            candidates.push(`${r2CoursesBase}/classrooms/${s}/${u}/${l}/${cId}/audio/${cleanName.replace(/\.mp3$/i, '.wav')}`);
+          }
+          candidates.push(`${r2CoursesBase}/classrooms/${cId}/audio/${cleanName}`);
+        }
+        if (rawTrimmed && /^https?:\/\//i.test(rawTrimmed) && !rawTrimmed.includes('.r2.dev')) {
+          candidates.push(rawTrimmed.replace(/^http:\/\//i, 'https://'));
+        }
+        if (cId && cleanName && !rawTrimmed.includes('open.maic.chat')) {
+          candidates.push(`https://open.maic.chat/api/classroom-media/${encodeURIComponent(cId)}/audio/${encodeURIComponent(cleanName)}`);
+        }
+        registerAssetGroup(candidates, audioDir, 'mp3', onResolved);
+      };
+
+      const enqueueVisual = (
+        rawVis: any,
+        onResolved?: (localRelativePath: string, winningUrl: string) => void
+      ) => {
+        const rawTrimmed = typeof rawVis === 'string' ? rawVis.trim() : '';
+        if (!rawTrimmed || rawTrimmed.startsWith('data:') || rawTrimmed.startsWith('blob:')) return;
+        const filename = rawTrimmed.split(/[?#]/)[0].split('/').pop() || '';
+        const candidates: string[] = [];
+        if (filename) {
+          candidates.push(`${r2CoursesBase}/classrooms/${s}/${u}/${l}/${cId}/media/${filename}`);
+          candidates.push(`https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev/${s}/${u}/${l}/${filename}`);
+        }
+        if (/^https?:\/\//i.test(rawTrimmed) && !rawTrimmed.includes('.r2.dev')) {
+          candidates.push(rawTrimmed.replace(/^http:\/\//i, 'https://'));
+        }
+        registerAssetGroup(candidates, mediaDir, 'webp', onResolved);
+      };
+
+      const extractAssets = (arr?: any[]) => {
         if (!Array.isArray(arr)) return;
         for (const item of arr) {
           if (!item || typeof item !== 'object') continue;
           const a = item.audio_url || item.audio || item.voiceover || item.voiceover_url || item.narration;
-          if (typeof a === 'string' && a.trim()) audioUrls.push(a.trim());
+          if (typeof a === 'string' && a.trim()) {
+            enqueueAudio(a, undefined, (rel) => {
+              item.localAudioPath = rel;
+            });
+          }
+
+          const elements = item?.content?.canvas?.elements;
+          if (Array.isArray(elements)) {
+            for (const el of elements) {
+              if ((el?.type === 'image' || el?.type === 'video') && typeof el.src === 'string') {
+                enqueueVisual(el.src, (rel) => {
+                  el.localMediaPath = rel;
+                });
+              }
+            }
+          }
+
           if (Array.isArray(item.actions)) {
             for (const act of item.actions) {
-              const actAudio = act.audioUrl || act.url || act.audio;
-              if (typeof actAudio === 'string' && actAudio.trim()) audioUrls.push(actAudio.trim());
+              if (!act || typeof act !== 'object') continue;
+              if (act.visualUrl) {
+                enqueueVisual(act.visualUrl, (rel) => {
+                  act.localVisualPath = rel;
+                });
+              }
+              const actAudio = act.audioUrl || act.url || act.audioRef || act.audio;
+              if (actAudio || act.audioId) {
+                enqueueAudio(actAudio, act.audioId, (rel) => {
+                  act.localAudioPath = rel;
+                });
+              }
             }
           }
         }
       };
 
-      extractAudio(classJson.steps);
-      extractAudio(classJson.scenes);
-      extractAudio(classJson.dialogue);
+      extractAssets(classJson.steps);
+      extractAssets(classJson.scenes);
+      extractAssets(classJson.dialogue);
 
+      const assetGroups = Array.from(assetGroupsMap.values());
       let downloadedAudio = 0;
-      for (let i = 0; i < audioUrls.length; i++) {
-        let aUrl = audioUrls[i];
-        if (aUrl.startsWith('/api/')) {
-          aUrl = `https://courseviewer.lms-yemen.com${aUrl}`;
+      for (let i = 0; i < assetGroups.length; i++) {
+        const group = assetGroups[i];
+
+        for (const candidateUrl of group.urls) {
+          const candName = candidateUrl.split(/[?#]/)[0].split('/').pop() || `asset_${i}.${group.fallbackExt}`;
+          const localPath = `${group.targetDir}${candName}`;
+          try {
+            const downloadResumable = FileSystem.createDownloadResumable(candidateUrl, localPath);
+            const result = await downloadResumable.downloadAsync();
+            if (result && result.status >= 200 && result.status < 300) {
+              const relSubDir = group.targetDir === audioDir ? 'audio' : 'media';
+              for (const cb of group.callbacks) {
+                cb(`${relSubDir}/${candName}`, candidateUrl);
+              }
+              if (group.targetDir === audioDir) downloadedAudio++;
+              break;
+            }
+            await FileSystem.deleteAsync(localPath, { idempotent: true }).catch(() => {});
+          } catch {
+            await FileSystem.deleteAsync(localPath, { idempotent: true }).catch(() => {});
+          }
         }
-        const fileName = aUrl.split(/[?#]/)[0].split('/').pop() || `audio_${i}.mp3`;
-        const localAudioPath = `${audioDir}${fileName}`;
 
-        try {
-          const downloadResumable = FileSystem.createDownloadResumable(aUrl, localAudioPath);
-          await downloadResumable.downloadAsync();
-          downloadedAudio++;
-        } catch {}
-
-        const percent = 30 + Math.round(((i + 1) / Math.max(1, audioUrls.length)) * 70);
+        const percent = 30 + Math.round(((i + 1) / Math.max(1, assetGroups.length)) * 70);
         onProgress?.(percent);
       }
+
+      await FileSystem.writeAsStringAsync(manifestPath, JSON.stringify(classJson));
 
       return { manifestPath, audioCount: downloadedAudio };
     } catch (err) {
@@ -216,9 +345,12 @@ class NativeOfflineStorageService {
     subjectCode?: string;
     onProgress?: (current: number, total: number) => void;
   }): Promise<number> {
-    const { courseSlug, unitCode, startPage, endPage, subjectCode, onProgress } = params;
+    const { courseSlug, unitCode, lessonCode, startPage, endPage, subjectCode, onProgress } = params;
     const s = (subjectCode || courseSlug).trim().toLowerCase();
+    const u = normalizeCodePrefix(unitCode, 'u');
+    const l = normalizeCodePrefix(lessonCode, 'l');
     const pagesDir = this.getUnitPagesDir(courseSlug, unitCode);
+    const r2ImagesBase = 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
 
     try {
       await FileSystem.makeDirectoryAsync(pagesDir, { intermediates: true });
@@ -226,16 +358,35 @@ class NativeOfflineStorageService {
       let downloaded = 0;
 
       for (let p = startPage; p <= endPage; p++) {
-        const pageFileName = `page-${p}-w900.webp`;
-        const localPath = `${pagesDir}${pageFileName}`;
-        const remoteUrl = `https://courseviewer.lms-yemen.com/pages/${s}/pages/${pageFileName}`;
+        const candidates = [
+          { ext: 'webp', fileName: `page-${p}-w900.webp` },
+          { ext: 'jpg', fileName: `page-${p}.jpg` },
+          { ext: 'png', fileName: `page-${p}.png` },
+        ];
+        let pageOk = false;
+        let lastErr: unknown = null;
 
-        try {
-          const downloadResumable = FileSystem.createDownloadResumable(remoteUrl, localPath);
-          await downloadResumable.downloadAsync();
-          downloaded++;
-        } catch (err) {
-          console.warn(`[NativeOfflineStorage] Error downloading page ${p}:`, err);
+        for (const cand of candidates) {
+          const localPath = `${pagesDir}${cand.fileName}`;
+          const remoteUrl = `${r2ImagesBase}/${s}/${u}/${l}/${cand.fileName}`;
+          try {
+            const downloadResumable = FileSystem.createDownloadResumable(remoteUrl, localPath);
+            const result = await downloadResumable.downloadAsync();
+            if (result && result.status >= 200 && result.status < 300) {
+              downloaded++;
+              pageOk = true;
+              break;
+            }
+            // Remove invalid/empty fallback file on non-2xx
+            await FileSystem.deleteAsync(localPath, { idempotent: true }).catch(() => {});
+          } catch (err) {
+            lastErr = err;
+            await FileSystem.deleteAsync(localPath, { idempotent: true }).catch(() => {});
+          }
+        }
+
+        if (!pageOk && lastErr) {
+          console.warn(`[NativeOfflineStorage] Error downloading page ${p}:`, lastErr);
         }
 
         onProgress?.(downloaded, total);

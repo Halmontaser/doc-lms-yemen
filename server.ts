@@ -13,6 +13,7 @@ import { registerSchoolAdminRoutes } from './api/_lib/school_admin_router';
 import { registerSuperAdminRoutes } from './api/_lib/super_admin_router';
 import { registerMoeSupervisionRoutes } from './api/_lib/moe_supervision_router';
 import { registerContentProtectionRoutes } from './api/_lib/content_protection_router';
+import { registerDeepTutorRoutes } from './api/_lib/deeptutor_router';
 import { createRateLimiter } from './src/services/contentProtection';
 import {
   resolveAcademicYear,
@@ -160,6 +161,7 @@ async function startServer() {
   registerSuperAdminRoutes(app, () => supabaseAdmin, authenticateUser);
   registerMoeSupervisionRoutes(app, () => supabaseAdmin, authenticateUser);
   registerContentProtectionRoutes(app, () => supabaseAdmin, authenticateUser);
+  registerDeepTutorRoutes(app, () => supabaseAdmin, authenticateUser);
 
   // --- LMS Partner Integration Endpoints ---
   app.get('/api/lms/lessons', async (req, res) => {

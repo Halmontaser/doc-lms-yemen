@@ -9,8 +9,17 @@
  */
 
 import { fetchLessonData, type CourseStructureData, type UnitStructureSummary } from './courseApi';
-import { generatePageImageUrl, generateHtmlCandidates, generateCloudflareClassroomUrl, generateClassroomUrl, cleanUnitCode, cleanLessonCode } from '../lib/utils';
-import { contentProtectionEnabled, requestDownloadLicense } from './contentProtectionService';
+import {
+  generatePageImageUrl,
+  generatePageImageCandidates,
+  generateHtmlCandidates,
+  cleanUnitCode,
+  cleanLessonCode,
+  R2_COURSES_BASE,
+  R2_IMAGES_BASE,
+  toApiUrl,
+} from '../lib/utils';
+import { contentProtectionEnabled, requestDownloadLicense, getSignedUrls } from './contentProtectionService';
 import { unwrapContentKey, encryptAsset, decryptAsset, type EncryptedBlob } from '../lib/contentCrypto';
 import { isMobileApp, reportDownloadProgressToNative, reportDownloadCompleteToNative } from '../lib/mobileBridge';
 import {
@@ -18,12 +27,17 @@ import {
   COURSEVIEWER_MEDIA_CACHE_NAME,
   saveCvLocalLesson,
   getCvLocalLesson,
+  listCvLocalLessons,
   deleteCvLocalLesson,
   deleteCvLocalUnit,
   clearAllCvStorage,
   storeCvMediaBlob,
+  getCvMediaBlob,
   storeCvPageImageBlob,
   deleteCvPagesRange,
+  deleteCvMediaExactKeys,
+  deleteCvMediaByPrefix,
+  matchesSegmentFragments,
   checkCvPagesRangeCached,
   buildCvLessonKey,
   openCvMediaCache,
@@ -138,33 +152,292 @@ function normalizeCfMediaUrl(rawUrl: string): string {
   if (!rawUrl || typeof rawUrl !== 'string') return '';
   if (rawUrl.includes('open.maic.chat')) {
     const filename = rawUrl.split(/[/\\]/).pop();
-    return `https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev/${filename}`;
+    return `${R2_IMAGES_BASE}/${filename}`;
   }
   return rawUrl;
 }
 
+export interface ClassroomAssetContext {
+  subject: string;
+  unit: string;
+  lesson: string;
+  classroomId: string;
+}
+
+export interface ClassroomMediaAssetDescriptor {
+  kind: 'audio' | 'image' | 'video';
+  storageKeys: string[];
+  candidateUrls: string[];
+  originalRef?: string;
+}
+
+function resolveClassroomIdFromItem(item: any, fallbackData?: any): string {
+  let classId = typeof item === 'string'
+    ? item
+    : (item?.classroom_id || item?.id || fallbackData?.classroom_id || '');
+  if (!classId && typeof item?.url === 'string') {
+    const m = item.url.match(/classroom\/([a-zA-Z0-9_-]+)/i);
+    if (m) classId = m[1];
+  } else if (typeof classId === 'string' && classId.includes('open.maic.chat')) {
+    const m = classId.match(/classroom\/([a-zA-Z0-9_-]+)/i);
+    if (m) classId = m[1];
+  }
+  return String(classId || '').trim();
+}
+
+function normalizeSubjectForR2(rawSubject?: string): string {
+  let s = String(rawSubject || '').trim();
+  if (!s) return '';
+  if (/^en\d+p/i.test(s) && !/^eng\d+p/i.test(s)) {
+    s = s.replace(/^en(\d+)p/i, 'eng$1p');
+  }
+  return s;
+}
+
+/**
+ * Extracts structured classroom media descriptors (audio & images) with
+ * Cloudflare R2 audio strictly prioritized first before any legacy fallback.
+ */
+export function extractClassroomMediaAssets(
+  classData: any,
+  ctx?: ClassroomAssetContext
+): ClassroomMediaAssetDescriptor[] {
+  if (!classData || typeof classData !== 'object') return [];
+  const results: ClassroomMediaAssetDescriptor[] = [];
+  const seenKey = new Set<string>();
+
+  const s = normalizeSubjectForR2(ctx?.subject);
+  const u = ctx?.unit ? cleanUnitCode(ctx.unit) : '';
+  const l = ctx?.lesson ? cleanLessonCode(ctx.lesson) : '';
+  const cId = (ctx?.classroomId || classData.id || classData.stage?.id || '').trim();
+  const r2Courses = R2_COURSES_BASE.replace(/\/$/, '');
+  const r2Images = R2_IMAGES_BASE.replace(/\/$/, '');
+
+  const pushDescriptor = (desc: ClassroomMediaAssetDescriptor) => {
+    const dedup = `${desc.kind}:${desc.storageKeys[0] || desc.candidateUrls[0]}`;
+    if (!dedup || seenKey.has(dedup)) return;
+    const filteredUrls = desc.candidateUrls.filter(url => url && !isForeignResource(url));
+    if (filteredUrls.length === 0) return;
+    seenKey.add(dedup);
+    results.push({ ...desc, candidateUrls: [...new Set(filteredUrls)] });
+  };
+
+  const buildAudioCandidates = (rawAudio: string | undefined, audioId: string | undefined) => {
+    const candidates: string[] = [];
+    const storageKeys: string[] = [];
+    const rawTrimmed = typeof rawAudio === 'string' ? rawAudio.trim() : '';
+
+    if (rawTrimmed.startsWith('blob:') || rawTrimmed.startsWith('data:')) {
+      return { storageKeys: [], candidates: [] };
+    }
+
+    let audioFilename = '';
+    if (rawTrimmed) {
+      const clean = rawTrimmed.split('?')[0];
+      const name = clean.split(/[/\\]/).pop() || '';
+      if (name) {
+        audioFilename = /\.(mp3|wav|ogg|m4a|aac)$/i.test(name) ? name : `${name}.mp3`;
+      }
+      storageKeys.push(clean.replace(/^\/+/, ''));
+    }
+    if (!audioFilename && audioId) {
+      const cleanId = String(audioId).trim();
+      audioFilename = /\.(mp3|wav|ogg|m4a|aac)$/i.test(cleanId) ? cleanId : `${cleanId}.mp3`;
+    }
+
+    // Nothing to fetch if no explicit audio URL/filename exists on the action
+    if (!audioFilename && !/^https?:\/\//i.test(rawTrimmed)) {
+      return { storageKeys: [], candidates: [] };
+    }
+
+    // 1. First priority: Cloudflare R2 explicit URL if already targeting .r2.dev
+    if (/^https?:\/\/[^/]*\.r2\.dev\//i.test(rawTrimmed)) {
+      candidates.push(rawTrimmed.replace(/^http:\/\//i, 'https://'));
+    }
+
+    // 2. First priority: Cloudflare R2 classroom audio/ folder ONLY (no /tts/ folder)
+    if (s && u && l && cId && audioFilename) {
+      candidates.push(`${r2Courses}/classrooms/${s}/${u}/${l}/${cId}/audio/${audioFilename}`);
+      if (audioFilename.endsWith('.mp3')) {
+        candidates.push(`${r2Courses}/classrooms/${s}/${u}/${l}/${cId}/audio/${audioFilename.replace(/\.mp3$/i, '.wav')}`);
+      }
+    }
+    if (cId && audioFilename) {
+      candidates.push(`${r2Courses}/classrooms/${cId}/audio/${audioFilename}`);
+    }
+
+    // 3. Fallback when absent in CF audio/ folder: original external link from manifest
+    if (/^https?:\/\//i.test(rawTrimmed) && !rawTrimmed.includes('.r2.dev')) {
+      candidates.push(rawTrimmed.replace(/^http:\/\//i, 'https://'));
+    }
+    if (cId && audioFilename && !rawTrimmed.includes('open.maic.chat')) {
+      candidates.push(`https://open.maic.chat/api/classroom-media/${encodeURIComponent(cId)}/audio/${encodeURIComponent(audioFilename)}`);
+    }
+
+    if (audioFilename) {
+      if (cId) storageKeys.push(`classroom-media/${cId}/audio/${audioFilename}`);
+      if (cId) storageKeys.push(`classroom-media/${cId}/media/${audioFilename}`);
+      storageKeys.push(audioFilename);
+      if (s && u && l && cId) {
+        storageKeys.push(`classrooms/${s}/${u}/${l}/${cId}/audio/${audioFilename}`);
+      }
+    }
+
+    return { storageKeys: [...new Set(storageKeys)], candidates: [...new Set(candidates)] };
+  };
+
+  const buildVisualCandidates = (rawSrc: string | undefined, kind: 'image' | 'video' = 'image') => {
+    const rawTrimmed = typeof rawSrc === 'string' ? rawSrc.trim() : '';
+    if (!rawTrimmed || rawTrimmed.startsWith('blob:') || rawTrimmed.startsWith('data:')) {
+      return { storageKeys: [], candidates: [] };
+    }
+
+    const clean = rawTrimmed.split('?')[0].replace(/^\/+/, '');
+    const filename = clean.split(/[/\\]/).pop() || clean;
+    const candidates: string[] = [];
+    const storageKeys: string[] = [clean, filename];
+
+    if (cId) {
+      storageKeys.push(`classroom-media/${cId}/media/${filename}`);
+      storageKeys.push(`media/${filename}`);
+    }
+
+    // 1. CF R2 first priority
+    if (/^https?:\/\/[^/]*\.r2\.dev\//i.test(rawTrimmed)) {
+      candidates.push(rawTrimmed.replace(/^http:\/\//i, 'https://'));
+    }
+    if (s && u && l && cId && filename) {
+      candidates.push(`${r2Courses}/classrooms/${s}/${u}/${l}/${cId}/media/${filename}`);
+      candidates.push(`${r2Images}/${s}/${u}/${l}/${filename}`);
+    }
+    if (cId && filename) {
+      candidates.push(`${r2Courses}/classrooms/${cId}/media/${filename}`);
+    }
+    if (filename) {
+      candidates.push(`${r2Images}/${filename}`);
+    }
+
+    // 2. Non-legacy explicit HTTPS URL
+    if (/^https?:\/\//i.test(rawTrimmed) && !rawTrimmed.includes('open.maic.chat') && !rawTrimmed.includes('.r2.dev')) {
+      candidates.push(rawTrimmed.replace(/^http:\/\//i, 'https://'));
+    }
+
+    // 3. Legacy open.maic.chat fallback only if CF lacks it
+    if (cId && filename) {
+      candidates.push(`https://open.maic.chat/api/classroom-media/${encodeURIComponent(cId)}/media/${encodeURIComponent(filename)}`);
+    } else if (rawTrimmed.includes('open.maic.chat')) {
+      candidates.push(rawTrimmed.replace(/^http:\/\//i, 'https://'));
+    }
+
+    return { storageKeys: [...new Set(storageKeys)], candidates, kind };
+  };
+
+  // Top-level audio/media fields
+  for (const topAudio of [classData.audio_url, classData.voiceover_url, classData.voiceover, classData.bgm_url, classData.soundtrack]) {
+    if (typeof topAudio === 'string' && topAudio.trim()) {
+      const { storageKeys, candidates } = buildAudioCandidates(topAudio, undefined);
+      pushDescriptor({ kind: 'audio', storageKeys, candidateUrls: candidates, originalRef: topAudio.trim() });
+    }
+  }
+
+  // Classroom scenes[] (canvas elements + actions[])
+  if (Array.isArray(classData.scenes)) {
+    classData.scenes.forEach((sc: any) => {
+      if (!sc || typeof sc !== 'object') return;
+
+      const elements = sc?.content?.canvas?.elements;
+      if (Array.isArray(elements)) {
+        for (const el of elements) {
+          if ((el?.type === 'image' || el?.type === 'video') && typeof el.src === 'string' && el.src.trim()) {
+            const kind = el.type === 'video' ? 'video' : 'image';
+            const { storageKeys, candidates } = buildVisualCandidates(el.src, kind);
+            pushDescriptor({ kind, storageKeys, candidateUrls: candidates, originalRef: el.src.trim() });
+          }
+        }
+      }
+
+      if (Array.isArray(sc.actions)) {
+        for (const act of sc.actions) {
+          if (!act || typeof act !== 'object') continue;
+          if (typeof act.visualUrl === 'string' && act.visualUrl.trim()) {
+            const { storageKeys, candidates } = buildVisualCandidates(act.visualUrl, 'image');
+            pushDescriptor({ kind: 'image', storageKeys, candidateUrls: candidates, originalRef: act.visualUrl.trim() });
+          }
+
+          const rawAudio = act.audioUrl || act.url || act.audioRef || act.audio;
+          if (rawAudio || act.audioId) {
+            const { storageKeys, candidates } = buildAudioCandidates(rawAudio, act.audioId);
+            pushDescriptor({
+              kind: 'audio',
+              storageKeys,
+              candidateUrls: candidates,
+              originalRef: typeof rawAudio === 'string' ? rawAudio.trim() : act.audioId,
+            });
+          }
+        }
+      }
+    });
+  }
+
+  // Legacy/flat arrays: steps, dialogue, dialogues, slides, scenes, timeline
+  const stepArrays = [
+    classData.steps,
+    classData.dialogue,
+    classData.dialogues,
+    classData.slides,
+    classData.scenes,
+    classData.timeline,
+  ];
+
+  for (const arr of stepArrays) {
+    if (Array.isArray(arr)) {
+      arr.forEach((item: any) => {
+        if (!item || typeof item !== 'object') return;
+        for (const aField of [item.audio_url, item.audio, item.voiceover, item.voiceover_url, item.narration, item.narration_url]) {
+          if (typeof aField === 'string' && aField.trim()) {
+            const { storageKeys, candidates } = buildAudioCandidates(aField, undefined);
+            pushDescriptor({ kind: 'audio', storageKeys, candidateUrls: candidates, originalRef: aField.trim() });
+          }
+        }
+        for (const iField of [item.image_url, item.img, item.image, item.diagram_url, item.illustration_url]) {
+          if (typeof iField === 'string' && iField.trim()) {
+            const { storageKeys, candidates } = buildVisualCandidates(iField, 'image');
+            pushDescriptor({ kind: 'image', storageKeys, candidateUrls: candidates, originalRef: iField.trim() });
+          }
+        }
+      });
+    }
+  }
+
+  return results;
+}
+
 /**
  * Extracts all audio voiceovers, slide diagrams, and illustration URLs
- * from an OpenMAIC / Cloudflare classroom classdata.json manifest.
+ * from a classroom manifest, prioritizing Cloudflare R2 URLs.
  */
-export function extractClassroomMediaUrls(classData: any): string[] {
+export function extractClassroomMediaUrls(classData: any, ctx?: ClassroomAssetContext): string[] {
+  const descriptors = extractClassroomMediaAssets(classData, ctx);
+  if (ctx) {
+    return descriptors.map(d => d.candidateUrls[0]).filter(Boolean);
+  }
+
+  // Context-free extraction (preserves backwards-compatible exact URL normalization)
   const urls: Set<string> = new Set();
   if (!classData || typeof classData !== 'object') return [];
 
   const addUrl = (raw?: string) => {
-    if (typeof raw === 'string' && raw.trim()) {
+    if (typeof raw === 'string' && raw.trim() && !raw.trim().startsWith('blob:') && !raw.trim().startsWith('data:')) {
       urls.add(normalizeCfMediaUrl(raw.trim()));
     }
   };
 
-  // Top-level audio/media fields
   addUrl(classData.audio_url);
   addUrl(classData.voiceover_url);
   addUrl(classData.voiceover);
   addUrl(classData.bgm_url);
   addUrl(classData.soundtrack);
 
-  // Steps, dialogues, slides, and scenes
   const stepArrays = [
     classData.steps,
     classData.dialogue,
@@ -189,6 +462,24 @@ export function extractClassroomMediaUrls(classData: any): string[] {
         addUrl(item.image);
         addUrl(item.diagram_url);
         addUrl(item.illustration_url);
+
+        const elements = item?.content?.canvas?.elements;
+        if (Array.isArray(elements)) {
+          for (const el of elements) {
+            if ((el?.type === 'image' || el?.type === 'video') && typeof el.src === 'string') {
+              addUrl(el.src);
+            }
+          }
+        }
+        if (Array.isArray(item.actions)) {
+          for (const act of item.actions) {
+            if (!act || typeof act !== 'object') continue;
+            addUrl(act.audioUrl);
+            addUrl(act.url);
+            addUrl(act.audio);
+            addUrl(act.visualUrl);
+          }
+        }
       }
     }
   }
@@ -223,28 +514,224 @@ export function getDownloadedUnits(courseSlug: string): Set<string> {
   return downloaded;
 }
 
-// ══════════════════════════════════════════════════════════════
-// Helper to Cache an Asset Safely
-// ══════════════════════════════════════════════════════════════
+function getLessonStorageKey(courseSlug: string, unitCode: string, lessonCode: string): string {
+  return `offline_lesson_${courseSlug.toLowerCase()}_${cleanUnitCode(unitCode).toLowerCase()}_${cleanLessonCode(lessonCode).toLowerCase()}`;
+}
 
-async function cacheAssetUrl(cache: Cache | null, url: string): Promise<boolean> {
-  if (!cache || !url || isForeignResource(url)) return false;
+function getAllLocalStorageKeys(): string[] {
+  if (typeof localStorage === 'undefined') return [];
+  const out = new Set<string>();
   try {
-    const matched = await cache.match(url);
-    if (!matched) {
-      let res = await fetch(url).catch(() => null);
-      if (!res || (!res.ok && res.type !== 'opaque')) {
-        res = await fetch(url, { mode: 'no-cors' }).catch(() => null);
-      }
-      if (res && (res.ok || res.type === 'opaque')) {
-        await cache.put(url, res);
-        return true;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k) out.add(k);
+    }
+    for (const k of Object.keys(localStorage)) {
+      if (k && !['length', 'clear', 'getItem', 'key', 'removeItem', 'setItem'].includes(k)) {
+        out.add(k);
       }
     }
-    return true;
+  } catch {}
+  return Array.from(out);
+}
+
+export interface PerLessonOfflineMeta {
+  hasClassroom: boolean;
+  hasPages: boolean;
+  hasHtml: boolean;
+  hasQuiz: boolean;
+  hasFlashcards: boolean;
+  classroomId?: string;
+  pagesCount?: number;
+  mediaCount?: number;
+  sizeBytes?: number;
+  updatedAt: number;
+}
+
+function setPerLessonOfflineMeta(courseSlug: string, unitCode: string, lessonCode: string, meta: PerLessonOfflineMeta) {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(getLessonStorageKey(courseSlug, unitCode, lessonCode), JSON.stringify(meta));
+  } catch {}
+}
+
+function getPerLessonOfflineMeta(courseSlug: string, unitCode: string, lessonCode: string): PerLessonOfflineMeta | null {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(getLessonStorageKey(courseSlug, unitCode, lessonCode));
+    return raw ? (JSON.parse(raw) as PerLessonOfflineMeta) : null;
+  } catch {
+    return null;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// Helper to Fetch & Cache Assets Safely (CF R2 First Priority)
+// ══════════════════════════════════════════════════════════════
+
+async function fetchWithProxyFallback(url: string): Promise<Response | null> {
+  if (!url || isForeignResource(url)) return null;
+  try {
+    const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
+    if (res.ok) return res;
+  } catch {}
+  if (/^https?:\/\/[^/]*(\.r2\.dev|cloudflarestorage\.com)/i.test(url)) {
+    try {
+      const proxyUrl = toApiUrl(`/api/proxy?url=${encodeURIComponent(url)}`);
+      const proxyRes = await fetch(proxyUrl);
+      if (proxyRes.ok) return proxyRes;
+    } catch {}
+  }
+  return null;
+}
+
+export async function fetchBinaryWithPriority(
+  candidateUrls: string[],
+  expectedMime?: string
+): Promise<{ blob: Blob; resolvedUrl: string } | null> {
+  for (const url of candidateUrls) {
+    if (!url || isForeignResource(url)) continue;
+    const res = await fetchWithProxyFallback(url);
+    if (res) {
+      try {
+        const blob = await res.blob();
+        if (blob && blob.size > 0) {
+          const typedBlob = expectedMime && !blob.type
+            ? new Blob([blob], { type: expectedMime })
+            : blob;
+          return { blob: typedBlob, resolvedUrl: url };
+        }
+      } catch {}
+    }
+  }
+  return null;
+}
+
+export async function fetchClassroomManifestDirect(
+  classroomItem: any,
+  lessonData: any
+): Promise<{ classJson: any; classroomId: string; resolvedUrl: string } | null> {
+  const cId = resolveClassroomIdFromItem(classroomItem, lessonData);
+  const s = normalizeSubjectForR2(lessonData?.subject_code || lessonData?.course_slug || lessonData?.course);
+  const u = cleanUnitCode(lessonData?.unit_code || lessonData?.unit_id);
+  const l = cleanLessonCode(lessonData?.lesson_code || lessonData?.lesson_id);
+  const r2Courses = R2_COURSES_BASE.replace(/\/$/, '');
+
+  const candidates: string[] = [];
+  if (s && u && l && cId) {
+    candidates.push(
+      `${r2Courses}/classrooms/${s}/${u}/${l}/${cId}/classdata.json`,
+      `${r2Courses}/classrooms/${s}/${u}/${l}/${cId}/${s}_${u}_${l}_${cId}_classdata.json`,
+      `${r2Courses}/classrooms/${s}/${u}/${l}/${cId}/classroom.json`,
+      `${r2Courses}/classrooms/${s}/${u}/${l}/${cId}/manifest.json`
+    );
+  }
+  if (cId) {
+    candidates.push(
+      `${r2Courses}/classrooms/${cId}/classdata.json`,
+      `${r2Courses}/classrooms/${cId}/classroom.json`,
+      `${r2Courses}/classrooms/${cId}/manifest.json`
+    );
+  }
+
+  for (const url of candidates) {
+    const res = await fetchWithProxyFallback(url);
+    if (res) {
+      try {
+        const json = await res.json();
+        const classJson = json?.data || json;
+        if (classJson && typeof classJson === 'object') {
+          return { classJson, classroomId: cId || classJson.id || 'classroom', resolvedUrl: url };
+        }
+      } catch {}
+    }
+  }
+  return null;
+}
+
+async function cacheAssetUrl(cache: Cache | null, url: string): Promise<boolean> {
+  if (!url || isForeignResource(url)) return false;
+  try {
+    if (cache) {
+      const matched = await cache.match(url);
+      if (matched) return true;
+    }
+    let res = await fetchWithProxyFallback(url);
+    if (!res && cache) {
+      res = await fetch(url, { mode: 'no-cors' }).catch(() => null);
+    }
+    if (res && (res.ok || res.type === 'opaque')) {
+      if (cache) {
+        await cache.put(url, res.clone());
+      }
+      if (res.ok) {
+        try {
+          const blob = await res.blob();
+          if (blob && blob.size > 0) {
+            await storeCvMediaBlob(url, blob);
+          }
+        } catch {}
+      }
+      return true;
+    }
+    return false;
+  return true;
   } catch {
     return false;
   }
+}
+
+export async function downloadAndCacheClassroomAssets(
+  classJson: any,
+  ctx: ClassroomAssetContext,
+  opts?: {
+    contentKey?: CryptoKey;
+    concurrency?: number;
+  }
+): Promise<{ mediaUrls: string[]; totalBytes: number; mediaCount: number }> {
+  const descriptors = extractClassroomMediaAssets(classJson, ctx);
+  const mediaUrls: string[] = [];
+  let totalBytes = 0;
+  let mediaCount = 0;
+
+  const CONCURRENCY = Math.max(1, opts?.concurrency ?? 4);
+  for (let i = 0; i < descriptors.length; i += CONCURRENCY) {
+    const batch = descriptors.slice(i, i + CONCURRENCY);
+    await Promise.allSettled(
+      batch.map(async (desc) => {
+        const fetched = await fetchBinaryWithPriority(
+          desc.candidateUrls,
+          desc.kind === 'audio' ? 'audio/mpeg' : undefined
+        );
+        if (!fetched) return;
+
+        if (opts?.contentKey) {
+          try {
+            const buf = await fetched.blob.arrayBuffer();
+            const enc = await encryptAsset(opts.contentKey, buf);
+            await saveEncryptedAsset(
+              fetched.resolvedUrl,
+              fetched.blob.type || (desc.kind === 'audio' ? 'audio/mpeg' : 'application/octet-stream'),
+              enc
+            );
+          } catch {}
+        }
+
+        totalBytes += fetched.blob.size;
+        mediaCount++;
+        mediaUrls.push(fetched.resolvedUrl);
+        for (const key of desc.storageKeys) {
+          await storeCvMediaBlob(key, fetched.blob);
+        }
+        await storeCvMediaBlob(fetched.resolvedUrl, fetched.blob);
+        if (desc.originalRef) {
+          await storeCvMediaBlob(desc.originalRef, fetched.blob);
+        }
+      })
+    );
+  }
+
+  return { mediaUrls, totalBytes, mediaCount };
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -332,16 +819,26 @@ export async function downloadUnit(
   };
 
   let completed = 0;
+  let totalDownloadedBytes = 0;
+  let totalClassroomCount = 0;
+  let totalPagesCount = 0;
 
   for (const lesson of lessons) {
     try {
       // 1. Fetch & persistently cache lesson activity data
       const lessonData = await fetchLessonData(lesson.id, context);
 
-      if (cache && lessonData) {
-        const sCode = courseData.subject_code || lessonData.subject_code;
+      if (lessonData) {
+        const sCode = courseData.subject_code || lessonData.subject_code || courseSlug;
         const uCode = cleanUnitCode(unit.unit_code);
         const lCode = cleanLessonCode(lesson.lesson_code);
+        let lessonHasClassroom = false;
+        let lessonHasPages = false;
+        let lessonHasHtml = false;
+        let lessonMediaCount = 0;
+        let lessonPagesCount = 0;
+        let lessonBytes = 0;
+        let primaryClassroomId = '';
 
         // 2. Cache lesson icon / thumbnail in IndexedDB and CacheStorage
         const lessonIconUrl = lesson.icon || (lessonData as any).icon || (lessonData as any).thumbnail || (lessonData as any).cover_image;
@@ -355,92 +852,83 @@ export async function downloadUnit(
           });
         }
 
-        // 3. Cloudflare Classrooms Pre-Caching & CourseViewer Local DB Sync:
+        // 3. Classrooms Pre-Caching (CF Audio First Priority + All Images)
         if (includeClassroom) {
-          const classrooms = lessonData.classrooms || (lessonData as any).classroomsid || (lessonData as any).classroom_id || (lessonData as any).classroom;
+          const classrooms =
+            lessonData.classrooms ||
+            (lessonData as any).classroomsid ||
+            (lessonData as any).classroom_id ||
+            (lessonData as any).classroom ||
+            (lesson as any).classrooms ||
+            (lesson as any).classroomsid ||
+            (lesson as any).classroom_id ||
+            (lesson as any).classroom;
           if (classrooms) {
             const classroomItems = Array.isArray(classrooms) ? classrooms : [classrooms];
             for (const item of classroomItems) {
               try {
-                const cfPlayerUrl = generateCloudflareClassroomUrl(item, lessonData);
-                const r2ClassdataUrl = generateClassroomUrl(item, lessonData);
-                const classroomId = typeof item === 'string' ? item : (item?.classroom_id || item?.id || 'cf-class');
-
-                const cfCache = typeof window !== 'undefined' && 'caches' in window 
-                  ? await caches.open('classrooms-player-cache') 
-                  : cache;
-
-                if (cfPlayerUrl && !isForeignResource(cfPlayerUrl)) {
-                  await cacheAssetUrl(cfCache, cfPlayerUrl);
-                }
-
-                let classJson: any = null;
-                const mediaUrls: string[] = [];
-
-                if (r2ClassdataUrl && !isForeignResource(r2ClassdataUrl)) {
-                  await cacheAssetUrl(cfCache, r2ClassdataUrl);
-
-                  // Fetch and parse classdata.json to extract audio, voiceovers, and slide media
-                  try {
-                    const res = await fetch(r2ClassdataUrl);
-                    if (res.ok) {
-                      classJson = await res.json();
-                      const extractedUrls = extractClassroomMediaUrls(classJson);
-                      for (const mUrl of extractedUrls) {
-                        if (!isForeignResource(mUrl)) {
-                          mediaUrls.push(mUrl);
-                          await cacheAssetUrl(cfCache, mUrl);
-                          // Also mirror to CourseViewer media cache
-                          if (cvMediaCache) {
-                            try {
-                              const mRes = await fetch(mUrl);
-                              if (mRes.ok) {
-                                const mBlob = await mRes.blob();
-                                const basename = mUrl.split('/').pop() || mUrl;
-                                await storeCvMediaBlob(`classroom-media/${classroomId}/media/${basename}`, mBlob);
-                                await storeCvMediaBlob(basename, mBlob);
-                              }
-                            } catch {}
-                          }
-                        }
-                      }
-                    }
-                  } catch (cfMediaErr) {
-                    console.warn(`[unitOfflineManager] Could not pre-cache classroom media from ${r2ClassdataUrl}:`, cfMediaErr);
-                  }
-                }
-
-                // Save in legacy LMS offline DB
-                await saveOfflineRecord(STORE_CLASSROOMS, {
-                  id: `classroom_${lesson.lesson_code}_${classroomId}`,
-                  lessonCode: lesson.lesson_code,
-                  classroomId,
-                  cfPlayerUrl,
-                  r2ClassdataUrl,
-                  cachedAt: Date.now(),
+                const resolvedManifest = await fetchClassroomManifestDirect(item, {
+                  ...lessonData,
+                  subject_code: sCode,
+                  unit_code: uCode,
+                  lesson_code: lCode,
                 });
 
-                // Save in CourseViewerLocalDB for 100% offline player playback
-                if (sCode && classJson) {
-                  await saveCvLocalLesson({
-                    lessonKey: buildCvLessonKey(sCode, uCode, lCode, classroomId),
+                const classroomId = resolvedManifest?.classroomId || resolveClassroomIdFromItem(item, lessonData) || 'classroom';
+                if (!primaryClassroomId) primaryClassroomId = classroomId;
+
+                const classJson = resolvedManifest?.classJson || null;
+                let mediaUrls: string[] = [];
+
+                if (classJson) {
+                  const cachedAssets = await downloadAndCacheClassroomAssets(classJson, {
                     subject: sCode,
                     unit: uCode,
                     lesson: lCode,
                     classroomId,
-                    title: (lessonData as any).lesson_name || lesson.lesson_name || `درس ${lCode}`,
-                    scenesCount: Array.isArray(classJson?.scenes) ? classJson.scenes.length : 0,
-                    sizeBytes: 0,
-                    classroomData: classJson,
-                    downloadedAt: Date.now(),
-                    mediaFiles: mediaUrls,
-                    hasPrintedPages: includePages,
-                    printedPagesRange: {
-                      start: lessonData.start_page || lesson.start_page || 1,
-                      end: lessonData.end_page || lesson.end_page || 1,
-                    },
-                    isComplete: true,
                   });
+                  lessonBytes += cachedAssets.totalBytes;
+                  lessonMediaCount += cachedAssets.mediaCount;
+                  mediaUrls = cachedAssets.mediaUrls;
+
+                  const jsonBytes = new Blob([JSON.stringify(classJson)]).size;
+                  lessonBytes += jsonBytes;
+
+                  // Save in legacy LMS offline DB
+                  await saveOfflineRecord(STORE_CLASSROOMS, {
+                    id: `classroom_${lesson.lesson_code}_${classroomId}`,
+                    lessonCode: lesson.lesson_code,
+                    classroomId,
+                    resolvedUrl: resolvedManifest?.resolvedUrl,
+                    cachedAt: Date.now(),
+                  });
+
+                  // Save in CourseViewerLocalDB for 100% offline local player playback
+                  if (sCode) {
+                    const startPg = lessonData.start_page ?? lesson.start_page ?? 1;
+                    const endPg = lessonData.end_page ?? lesson.end_page ?? startPg;
+                    await saveCvLocalLesson({
+                      lessonKey: buildCvLessonKey(sCode, uCode, lCode, classroomId),
+                      subject: sCode,
+                      unit: uCode,
+                      lesson: lCode,
+                      classroomId,
+                      title: (lessonData as any).lesson_name || lesson.lesson_name || `درس ${lCode}`,
+                      scenesCount: Array.isArray(classJson?.scenes) ? classJson.scenes.length : 0,
+                      sizeBytes: lessonBytes,
+                      classroomData: classJson,
+                      downloadedAt: Date.now(),
+                      mediaFiles: mediaUrls,
+                      hasPrintedPages: includePages,
+                      printedPagesRange: {
+                        start: startPg,
+                        end: endPg,
+                      },
+                      isComplete: true,
+                    });
+                    lessonHasClassroom = true;
+                    totalClassroomCount++;
+                  }
                 }
               } catch (cfErr) {
                 console.warn(`[unitOfflineManager] Failed to cache classroom for lesson ${lesson.lesson_code}:`, cfErr);
@@ -449,30 +937,43 @@ export async function downloadUnit(
           }
         }
 
-        // 4. Pre-cache page images for printed pages (strictly 900px WebP)
+        // 4. Pre-cache page images for printed pages (w900 WebP, 0-indexed safe)
         if (includePages) {
-          const start = options?.pageRange?.start || lessonData.start_page || lesson.start_page || 1;
-          const end = options?.pageRange?.end || lessonData.end_page || lesson.end_page || start;
+          const start = options?.pageRange?.start ?? lessonData.start_page ?? lesson.start_page ?? 1;
+          const end = options?.pageRange?.end ?? lessonData.end_page ?? lesson.end_page ?? start;
 
-          if (sCode && unit.unit_code && lesson.lesson_code) {
-            const imagePromises: Promise<any>[] = [];
-            for (let p = start; p <= end; p++) {
-              const pageUrl = generatePageImageUrl(sCode, unit.unit_code, lesson.lesson_code, p, 900);
-              imagePromises.push(
-                cacheAssetUrl(cache, pageUrl).then(async (success) => {
-                  if (success && cvMediaCache) {
-                    try {
-                      const imgRes = await fetch(pageUrl);
-                      if (imgRes.ok) {
-                        const blob = await imgRes.blob();
-                        await storeCvPageImageBlob(sCode, uCode, lCode, p, blob);
-                      }
-                    } catch {}
+          if (sCode && unit.unit_code && lesson.lesson_code && end >= start) {
+            const pageNumbers: number[] = [];
+            for (let p = start; p <= end; p++) pageNumbers.push(p);
+
+            const PAGE_CONCURRENCY = 4;
+            for (let i = 0; i < pageNumbers.length; i += PAGE_CONCURRENCY) {
+              const batch = pageNumbers.slice(i, i + PAGE_CONCURRENCY);
+              await Promise.allSettled(
+                batch.map(async (p) => {
+                  const candidates = generatePageImageCandidates(sCode, uCode, lCode, p, start, 900);
+                  const fetched = await fetchBinaryWithPriority(candidates, 'image/webp');
+                  if (fetched) {
+                    lessonBytes += fetched.blob.size;
+                    lessonPagesCount++;
+                    totalPagesCount++;
+                    await storeCvPageImageBlob(sCode, uCode, lCode, p, fetched.blob);
+                    if (cache) {
+                      try {
+                        await cache.put(
+                          fetched.resolvedUrl,
+                          new Response(fetched.blob, {
+                            status: 200,
+                            headers: { 'Content-Type': fetched.blob.type || 'image/webp' },
+                          })
+                        );
+                      } catch {}
+                    }
                   }
                 })
               );
             }
-            await Promise.allSettled(imagePromises);
+            lessonHasPages = lessonPagesCount > 0;
           }
         }
 
@@ -487,8 +988,8 @@ export async function downloadUnit(
           }
         }
 
-        // 6. Pre-cache HTML lesson candidate if present (strictly internal only)
-        if (lessonData.lesson_html || lesson.html_url) {
+        // 6. Pre-cache interactive HTML lesson candidate if present (internal R2/courses only)
+        if (lessonData.lesson_html || lesson.html_url || lessonData.html_file_enabled) {
           const candidates = generateHtmlCandidates({
             ...lessonData,
             ...context,
@@ -498,11 +999,32 @@ export async function downloadUnit(
           if (candidates.length > 0) {
             const firstUrl = candidates[0];
             if (!isForeignResource(firstUrl)) {
-              await cacheAssetUrl(cache, firstUrl);
+              const fetched = await fetchBinaryWithPriority([firstUrl], 'text/html');
+              if (fetched) {
+                lessonBytes += fetched.blob.size;
+                await storeCvMediaBlob(firstUrl, fetched.blob, 'text/html');
+                await storeCvMediaBlob(`html/${sCode}/${uCode}/${lCode}`, fetched.blob, 'text/html');
+                lessonHasHtml = true;
+              }
             }
           }
         }
-        
+
+        totalDownloadedBytes += lessonBytes;
+
+        setPerLessonOfflineMeta(courseSlug, uCode, lCode, {
+          hasClassroom: lessonHasClassroom,
+          hasPages: lessonHasPages,
+          hasHtml: lessonHasHtml,
+          hasQuiz: Array.isArray(questions) && questions.length > 0,
+          hasFlashcards: Array.isArray(lessonData.flashcards) && lessonData.flashcards.length > 0,
+          classroomId: primaryClassroomId || undefined,
+          pagesCount: lessonPagesCount,
+          mediaCount: lessonMediaCount,
+          sizeBytes: lessonBytes,
+          updatedAt: Date.now(),
+        });
+
         // Note: YouTube resources and foreign simulators are strictly excluded and stay streaming only.
       }
 
@@ -590,20 +1112,19 @@ export async function downloadUnit(
       unitName: unit.unit_name || unit.unit_code,
       courseTitle: courseData.title || courseData.subject || courseSlug,
       lessonCount: total,
-      totalSizeBytes: Math.round(total * 1.5 * 1024 * 1024),
+      totalSizeBytes: totalDownloadedBytes > 0 ? totalDownloadedBytes : Math.round(total * 512 * 1024),
       downloadedAt: Date.now(),
-      hasClassroomData: includeClassroom,
-      hasPrintedPages: includePages,
+      hasClassroomData: includeClassroom && totalClassroomCount > 0,
+      classroomSessionsCount: totalClassroomCount,
+      hasPrintedPages: includePages && totalPagesCount > 0,
+      printedPagesCount: totalPagesCount,
+      downloadOptions: { includeClassroom, includePages },
     });
   }
 }
 
 export async function removeUnitOffline(courseSlug: string, unitCode: string): Promise<void> {
-  if (typeof localStorage !== 'undefined') {
-    localStorage.removeItem(getStorageKey(courseSlug, unitCode));
-    localStorage.removeItem(getStorageKey(courseSlug, unitCode) + '_opts');
-  }
-  await clearEncryptedUnit(courseSlug, unitCode);
+  await deleteDownloadedUnit(courseSlug, unitCode);
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -732,27 +1253,28 @@ async function clearEncryptedUnit(courseSlug: string, unitCode: string): Promise
   } catch (_e) {}
 }
 
-/** Fetch raw bytes for an asset (direct, then same-origin proxy fallback). */
+/** Fetch raw bytes for an asset (direct, then same-origin/mobile-origin proxy fallback). */
 async function fetchAssetBytes(url: string): Promise<ArrayBuffer | null> {
-  try {
-    const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
-    if (res.ok) return await res.arrayBuffer();
-  } catch (_e) {}
-  try {
-    const res = await fetch(`/api/proxy?url=${encodeURIComponent(url)}`);
-    if (res.ok) return await res.arrayBuffer();
-  } catch (_e) {}
+  const res = await fetchWithProxyFallback(url);
+  if (res) {
+    try {
+      return await res.arrayBuffer();
+    } catch {}
+  }
   return null;
 }
 
-async function encryptAndStore(url: string, mime: string, contentKey: CryptoKey): Promise<void> {
-  if (!url || isForeignResource(url)) return;
+async function encryptAndStore(url: string, mime: string, contentKey: CryptoKey): Promise<number> {
+  if (!url || isForeignResource(url)) return 0;
   const bytes = await fetchAssetBytes(url);
-  if (!bytes) return;
+  if (!bytes) return 0;
   try {
     const enc = await encryptAsset(contentKey, bytes);
     await saveEncryptedAsset(url, mime, enc);
-  } catch (_e) {}
+    return bytes.byteLength;
+  } catch (_e) {
+    return 0;
+  }
 }
 
 async function downloadUnitProtected(
@@ -806,24 +1328,108 @@ async function downloadUnitProtected(
   };
 
   let completed = 0;
+  let totalBytes = 0;
+  let totalClassroomCount = 0;
+  let totalPagesCount = 0;
+
   for (const lesson of lessons) {
     try {
       const lessonData = await fetchLessonData(lesson.id, context);
 
-      const start = lessonData.start_page || lesson.start_page || 1;
-      const end = lessonData.end_page || lesson.end_page || start;
-      const sCode = courseData.subject_code || lessonData.subject_code;
+      const start = options?.pageRange?.start ?? lessonData.start_page ?? lesson.start_page ?? 1;
+      const end = options?.pageRange?.end ?? lessonData.end_page ?? lesson.end_page ?? start;
+      const sCode = courseData.subject_code || lessonData.subject_code || courseSlug;
+      const uCode = cleanUnitCode(unit.unit_code);
+      const lCode = cleanLessonCode(lesson.lesson_code);
+
+      let lessonHasPages = false;
+      let lessonHasClassroom = false;
+      let lessonHasHtml = false;
+      let primaryClassroomId = '';
+      let lessonPagesCount = 0;
+      let lessonMediaCount = 0;
+      let lessonBytes = 0;
 
       // 3a. Encrypt textbook page images (strictly medium w900 for mobile).
-      if (sCode && unit.unit_code && lesson.lesson_code) {
+      if (includePages && sCode && unit.unit_code && lesson.lesson_code && end >= start) {
         for (let p = start; p <= end; p++) {
-          const pageUrl = generatePageImageUrl(sCode, unit.unit_code, lesson.lesson_code, p, 900);
-          await encryptAndStore(pageUrl, 'image/webp', contentKey);
+          const candidates = generatePageImageCandidates(sCode, uCode, lCode, p, start, 900);
+          const fetched = await fetchBinaryWithPriority(candidates, 'image/webp');
+          if (fetched) {
+            const buf = await fetched.blob.arrayBuffer();
+            const enc = await encryptAsset(contentKey, buf);
+            await saveEncryptedAsset(fetched.resolvedUrl, 'image/webp', enc);
+            await storeCvPageImageBlob(sCode, uCode, lCode, p, fetched.blob);
+            lessonBytes += buf.byteLength;
+            lessonPagesCount++;
+            totalPagesCount++;
+          }
+        }
+        lessonHasPages = lessonPagesCount > 0;
+      }
+
+      // 3b. Encrypt classroom manifest + CF audio (first priority) + classroom images
+      if (includeClassroom) {
+        const classrooms =
+          lessonData.classrooms ||
+          (lessonData as any).classroomsid ||
+          (lessonData as any).classroom_id ||
+          (lessonData as any).classroom ||
+          (lesson as any).classrooms ||
+          (lesson as any).classroomsid ||
+          (lesson as any).classroom_id ||
+          (lesson as any).classroom;
+        if (classrooms) {
+          const classroomItems = Array.isArray(classrooms) ? classrooms : [classrooms];
+          for (const item of classroomItems) {
+            const resolvedManifest = await fetchClassroomManifestDirect(item, {
+              ...lessonData,
+              subject_code: sCode,
+              unit_code: uCode,
+              lesson_code: lCode,
+            });
+            if (resolvedManifest?.classJson) {
+              const cId = resolvedManifest.classroomId;
+              if (!primaryClassroomId) primaryClassroomId = cId;
+              const cachedAssets = await downloadAndCacheClassroomAssets(
+                resolvedManifest.classJson,
+                {
+                  subject: sCode,
+                  unit: uCode,
+                  lesson: lCode,
+                  classroomId: cId,
+                },
+                { contentKey }
+              );
+              const mediaUrls = cachedAssets.mediaUrls;
+              lessonBytes += cachedAssets.totalBytes;
+              lessonMediaCount += cachedAssets.mediaCount;
+
+              await saveCvLocalLesson({
+                lessonKey: buildCvLessonKey(sCode, uCode, lCode, cId),
+                subject: sCode,
+                unit: uCode,
+                lesson: lCode,
+                classroomId: cId,
+                title: (lessonData as any).lesson_name || lesson.lesson_name || `درس ${lCode}`,
+                scenesCount: Array.isArray(resolvedManifest.classJson?.scenes) ? resolvedManifest.classJson.scenes.length : 0,
+                sizeBytes: lessonBytes,
+                classroomData: resolvedManifest.classJson,
+                downloadedAt: Date.now(),
+                mediaFiles: mediaUrls,
+                hasPrintedPages: includePages,
+                printedPagesRange: { start, end },
+                isComplete: true,
+              });
+              lessonHasClassroom = true;
+              totalClassroomCount++;
+            }
+          }
         }
       }
 
-      // 3b. Encrypt the interactive HTML lesson.
-      if (lessonData.lesson_html || lesson.html_url) {
+      // 3c. Encrypt and cache the interactive HTML lesson.
+      if (lessonData.lesson_html || lesson.html_url || lessonData.html_file_enabled) {
         const candidates = generateHtmlCandidates({
           ...lessonData,
           ...context,
@@ -831,9 +1437,35 @@ async function downloadUnitProtected(
           lesson_code: lesson.lesson_code,
         });
         if (candidates.length > 0) {
-          await encryptAndStore(candidates[0], 'text/html', contentKey);
+          const fetched = await fetchBinaryWithPriority(candidates.filter((u) => !isForeignResource(u)), 'text/html');
+          if (fetched) {
+            try {
+              const buf = await fetched.blob.arrayBuffer();
+              const enc = await encryptAsset(contentKey, buf);
+              await saveEncryptedAsset(fetched.resolvedUrl, 'text/html', enc);
+              await storeCvMediaBlob(fetched.resolvedUrl, fetched.blob, 'text/html');
+              await storeCvMediaBlob(`html/${sCode}/${uCode}/${lCode}`, fetched.blob, 'text/html');
+              lessonBytes += buf.byteLength;
+              lessonHasHtml = true;
+            } catch {}
+          }
         }
       }
+
+      totalBytes += lessonBytes;
+      const questions = lessonData.questions || (lessonData as any).quiz?.questions || [];
+      setPerLessonOfflineMeta(courseSlug, uCode, lCode, {
+        hasClassroom: lessonHasClassroom,
+        hasPages: lessonHasPages,
+        hasHtml: lessonHasHtml,
+        hasQuiz: Array.isArray(questions) && questions.length > 0,
+        hasFlashcards: Array.isArray(lessonData.flashcards) && lessonData.flashcards.length > 0,
+        classroomId: primaryClassroomId || undefined,
+        pagesCount: lessonPagesCount,
+        mediaCount: lessonMediaCount,
+        sizeBytes: lessonBytes,
+        updatedAt: Date.now(),
+      });
     } catch (err: any) {
       console.warn(`[unitOfflineManager] Failed to offline-encrypt lesson ${lesson.lesson_code}:`, err);
     }
@@ -877,8 +1509,13 @@ async function downloadUnitProtected(
       unitName: unit.unit_name || unit.unit_code,
       courseTitle: courseData.title || courseData.subject || courseSlug,
       lessonCount: total,
-      totalSizeBytes: Math.round(total * 1.5 * 1024 * 1024),
+      totalSizeBytes: totalBytes > 0 ? totalBytes : Math.round(total * 512 * 1024),
       downloadedAt: Date.now(),
+      hasClassroomData: includeClassroom && totalClassroomCount > 0,
+      classroomSessionsCount: totalClassroomCount,
+      hasPrintedPages: includePages && totalPagesCount > 0,
+      printedPagesCount: totalPagesCount,
+      downloadOptions: { includeClassroom, includePages },
     });
   }
 }
@@ -955,6 +1592,40 @@ export async function verifyUnitOfflineIntegrity(
   };
 }
 
+export async function purgeUnitMediaForLessons(subject: string, unit: string): Promise<void> {
+  const normSlug = String(subject || '').trim().toLowerCase();
+  const normUnit = cleanUnitCode(unit).toLowerCase();
+  if (!normSlug) return;
+
+  const subjNorm = normalizeSubjectForR2(normSlug).toLowerCase();
+  const subjList = subjNorm && subjNorm !== normSlug ? [normSlug, subjNorm] : [normSlug];
+  const exactMediaKeys: string[] = [];
+  const classroomIds = new Set<string>();
+
+  for (const subj of subjList) {
+    const unitLessons = await listCvLocalLessons(subj, normUnit);
+    for (const rec of unitLessons) {
+      if (rec.classroomId) classroomIds.add(rec.classroomId);
+      if (Array.isArray(rec.mediaFiles)) {
+        for (const mf of rec.mediaFiles) {
+          if (typeof mf === 'string' && mf.trim()) {
+            exactMediaKeys.push(mf.trim());
+          }
+        }
+      }
+    }
+    await deleteCvLocalUnit(subj, normUnit);
+    await deleteCvMediaByPrefix([subj, normUnit]);
+  }
+
+  for (const cId of classroomIds) {
+    await deleteCvMediaByPrefix(['classroom-media', cId]);
+  }
+  if (exactMediaKeys.length > 0) {
+    await deleteCvMediaExactKeys(exactMediaKeys);
+  }
+}
+
 /**
  * Completely deletes all cached data, encrypted keys, licenses, and media for a unit.
  * Synchronizes with native container or web browser storage, including CourseViewerLocalDB.
@@ -963,29 +1634,42 @@ export async function deleteDownloadedUnit(courseSlug: string, unitCode: string)
   const normSlug = courseSlug.toLowerCase();
   const normUnit = cleanUnitCode(unitCode).toLowerCase();
 
-  // 1. Remove localStorage flag
+  // 1. Remove localStorage unit and per-lesson flags
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(getStorageKey(normSlug, normUnit));
+      localStorage.removeItem(getStorageKey(normSlug, normUnit) + '_opts');
       localStorage.removeItem(getStorageKey(normSlug, unitCode.toLowerCase()));
+      localStorage.removeItem(getStorageKey(normSlug, unitCode.toLowerCase()) + '_opts');
+      const lessonPrefix = `offline_lesson_${normSlug}_${normUnit}_`;
+      getAllLocalStorageKeys().forEach(k => {
+        if (k.startsWith(lessonPrefix)) {
+          localStorage.removeItem(k);
+        }
+      });
     }
   } catch (_e) {}
 
   // 2. Clear encrypted DB licenses & keys
   await clearEncryptedUnit(normSlug, normUnit);
 
-  // 3. Clear CourseViewerLocalDB lessons and unit records
+  // 3. Clear CourseViewerLocalDB lessons, unit records, and media_blobs cleanly in batched pass
   try {
-    await deleteCvLocalUnit(normSlug, normUnit);
+    await purgeUnitMediaForLessons(normSlug, normUnit);
   } catch (_e) {}
 
   // 4. Purge related assets from CacheStorage (LMS Cache & CourseViewer Media Cache)
   if (typeof window !== 'undefined' && 'caches' in window) {
     try {
+      const subjNorm = normalizeSubjectForR2(normSlug).toLowerCase();
+      const subjList = subjNorm && subjNorm !== normSlug ? [normSlug, subjNorm] : [normSlug];
+      const matchesUnitCacheUrl = (url: string) =>
+        subjList.some((subj) => matchesSegmentFragments(url, [subj, normUnit]));
+
       const cache = await caches.open(OFFLINE_MEDIA_CACHE_NAME);
       const keys = await cache.keys();
       for (const req of keys) {
-        if (req.url.toLowerCase().includes(normSlug) && req.url.toLowerCase().includes(normUnit)) {
+        if (matchesUnitCacheUrl(req.url)) {
           await cache.delete(req);
         }
       }
@@ -994,7 +1678,7 @@ export async function deleteDownloadedUnit(courseSlug: string, unitCode: string)
       if (cvCache) {
         const cvKeys = await cvCache.keys();
         for (const req of cvKeys) {
-          if (req.url.toLowerCase().includes(normSlug) && req.url.toLowerCase().includes(normUnit)) {
+          if (matchesUnitCacheUrl(req.url)) {
             await cvCache.delete(req);
           }
         }
@@ -1014,11 +1698,11 @@ export async function deleteDownloadedUnit(courseSlug: string, unitCode: string)
  * Purges all downloaded units and media from browser storage across LMS and CourseViewer.
  */
 export async function clearAllDownloadedUnits(): Promise<void> {
-  // Clear all localStorage offline_unit_ keys
+  // Clear all localStorage offline_unit_ and offline_lesson_ keys
   if (typeof localStorage !== 'undefined') {
     try {
-      Object.keys(localStorage).forEach(k => {
-        if (k.startsWith('offline_unit_')) {
+      getAllLocalStorageKeys().forEach(k => {
+        if (k.startsWith('offline_unit_') || k.startsWith('offline_lesson_')) {
           localStorage.removeItem(k);
         }
       });
@@ -1048,16 +1732,82 @@ export async function clearAllDownloadedUnits(): Promise<void> {
 }
 
 /**
- * Delete cached printed pages only for a lesson without removing classroom data
+ * Delete cached printed pages only for a specific lesson (when lesson/bounds are provided)
+ * or across an entire unit (when called as deletePagesOnly(subject, unit)) without removing classrooms.
  */
 export async function deletePagesOnly(
   subject: string,
   unit: string,
-  lesson: string,
-  startPage: number,
-  endPage: number
+  lesson?: string | number,
+  startPage?: number,
+  endPage?: number
 ): Promise<void> {
-  await deleteCvPagesRange(subject, unit, lesson, startPage, endPage);
+  const normSlug = String(subject || '').trim().toLowerCase();
+  const normUnit = cleanUnitCode(unit).toLowerCase();
+  const subjNorm = normalizeSubjectForR2(normSlug).toLowerCase();
+  const subjList = subjNorm && subjNorm !== normSlug ? [normSlug, subjNorm] : [normSlug];
+
+  if (typeof lesson === 'string' && lesson.trim() && startPage !== undefined && endPage !== undefined) {
+    for (const subj of subjList) {
+      await deleteCvPagesRange(subj, normUnit, lesson, startPage, endPage);
+    }
+    return;
+  }
+
+  for (const subj of subjList) {
+    await deleteCvMediaByPrefix(['pages', subj, normUnit]);
+  }
+
+  if (typeof window !== 'undefined' && 'caches' in window) {
+    try {
+      const cache = await caches.open(OFFLINE_MEDIA_CACHE_NAME);
+      const keys = await cache.keys();
+      for (const req of keys) {
+        if (subjList.some((subj) => matchesSegmentFragments(req.url, [subj, normUnit])) && /page-\d+/i.test(req.url)) {
+          await cache.delete(req);
+        }
+      }
+      const cvCache = await openCvMediaCache();
+      if (cvCache) {
+        const cvKeys = await cvCache.keys();
+        for (const req of cvKeys) {
+          if (subjList.some((subj) => matchesSegmentFragments(req.url, [subj, normUnit])) && /page-\d+/i.test(req.url)) {
+            await cvCache.delete(req);
+          }
+        }
+      }
+    } catch {}
+  }
+
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const lessonPrefix = `offline_lesson_${normSlug}_${normUnit}_`;
+      getAllLocalStorageKeys().forEach((k) => {
+        if (k.startsWith(lessonPrefix)) {
+          try {
+            const parsed = JSON.parse(localStorage.getItem(k) || '{}');
+            parsed.hasPages = false;
+            parsed.pagesCount = 0;
+            parsed.updatedAt = Date.now();
+            localStorage.setItem(k, JSON.stringify(parsed));
+          } catch {}
+        }
+      });
+      const optsKey = getStorageKey(normSlug, normUnit) + '_opts';
+      const rawOpts = localStorage.getItem(optsKey);
+      if (rawOpts) {
+        const opts = JSON.parse(rawOpts);
+        opts.includePages = false;
+        localStorage.setItem(optsKey, JSON.stringify(opts));
+      }
+    } catch {}
+  }
+
+  if (typeof window !== 'undefined') {
+    try {
+      window.dispatchEvent(new CustomEvent('lms:offline-unit-updated', { detail: { courseSlug: normSlug, unitCode: normUnit } }));
+    } catch {}
+  }
 }
 
 /**
@@ -1086,33 +1836,56 @@ export async function checkIsClassroomDownloaded(
     const rec = await getCvLocalLesson(subject, unit, lesson, classroomId);
     if (rec && rec.isComplete) return true;
   }
-  return isUnitDownloaded(subject, unit);
+  const meta = getPerLessonOfflineMeta(subject, unit, lesson);
+  if (meta) return meta.hasClassroom;
+  return false;
 }
 
 export interface LessonOfflineStatus {
   isDownloaded: boolean;
   hasClassroom: boolean;
   hasPages: boolean;
+  hasHtml?: boolean;
+  hasQuizData?: boolean;
+  hasFlashcardsData?: boolean;
   isUnitDownloaded?: boolean;
 }
 
 /**
- * Checks offline availability of an individual lesson synchronously
+ * Checks offline availability of an individual lesson synchronously.
+ * Uses per-lesson verified metadata when available, and falls back to unit-level flags.
  */
 export function getLessonOfflineStatus(
   courseSlug: string,
   unitCode: string,
   lessonCode: string,
-  startPage?: number,
-  endPage?: number,
-  classroomId?: string
+  _startPage?: number,
+  _endPage?: number,
+  _classroomId?: string
 ): LessonOfflineStatus {
+  const perLesson = getPerLessonOfflineMeta(courseSlug, unitCode, lessonCode);
   const isUnitDown = isUnitDownloaded(courseSlug, unitCode);
+
+  if (perLesson) {
+    return {
+      isDownloaded: Boolean(perLesson.hasClassroom || perLesson.hasPages || perLesson.hasHtml || isUnitDown),
+      hasClassroom: Boolean(perLesson.hasClassroom),
+      hasPages: Boolean(perLesson.hasPages),
+      hasHtml: Boolean(perLesson.hasHtml),
+      hasQuizData: Boolean(perLesson.hasQuiz),
+      hasFlashcardsData: Boolean(perLesson.hasFlashcards),
+      isUnitDownloaded: isUnitDown,
+    };
+  }
+
   if (!isUnitDown) {
     return {
       isDownloaded: false,
       hasClassroom: false,
       hasPages: false,
+      hasHtml: false,
+      hasQuizData: false,
+      hasFlashcardsData: false,
       isUnitDownloaded: false,
     };
   }
@@ -1135,8 +1908,140 @@ export function getLessonOfflineStatus(
     isDownloaded: true,
     hasClassroom,
     hasPages,
+    hasHtml: false,
+    hasQuizData: false,
+    hasFlashcardsData: false,
     isUnitDownloaded: true,
   };
+}
+
+/**
+ * Asynchronous ground-truth verifier for whether a lesson's specific activity
+ * actually has a valid offline copy stored on device.
+ */
+export async function verifyLessonOfflineAvailability(params: {
+  courseSlug: string;
+  subjectCode?: string;
+  unitCode: string;
+  lessonCode: string;
+  startPage?: number;
+  endPage?: number;
+  classroomId?: string;
+  htmlUrl?: string;
+}): Promise<{
+  hasClassroom: boolean;
+  hasPages: boolean;
+  hasHtml: boolean;
+  hasQuizData: boolean;
+  hasFlashcardsData: boolean;
+}> {
+  const s = params.subjectCode || params.courseSlug;
+  const u = cleanUnitCode(params.unitCode);
+  const l = cleanLessonCode(params.lessonCode);
+  const meta = getPerLessonOfflineMeta(params.courseSlug, u, l) || getPerLessonOfflineMeta(s, u, l);
+
+  let hasClassroom = false;
+  if (params.classroomId) {
+    const rec = await getCvLocalLesson(s, u, l, params.classroomId);
+    hasClassroom = Boolean(rec && rec.isComplete && rec.classroomData);
+  }
+  if (!hasClassroom && meta?.classroomId) {
+    const rec = await getCvLocalLesson(s, u, l, meta.classroomId);
+    hasClassroom = Boolean(rec && rec.isComplete && rec.classroomData);
+  }
+  if (!hasClassroom && s && u && l) {
+    const unitLessons = await listCvLocalLessons(s, u);
+    const matching = unitLessons.filter(
+      (rec) => cleanLessonCode(rec.lesson) === l && rec.isComplete && rec.classroomData
+    );
+    hasClassroom = matching.length > 0;
+    if (!hasClassroom && params.courseSlug && params.courseSlug !== s) {
+      const slugLessons = await listCvLocalLessons(params.courseSlug, u);
+      hasClassroom = slugLessons.some(
+        (rec) => cleanLessonCode(rec.lesson) === l && rec.isComplete && rec.classroomData
+      );
+    }
+  }
+
+  let hasPages = false;
+  const start = params.startPage ?? 1;
+  const end = params.endPage ?? start;
+  if (s && end >= start) {
+    const pageCheck = await checkCvPagesRangeCached(s, u, l, start, end);
+    hasPages = pageCheck.cachedPages.length > 0;
+  }
+
+  let hasHtml = false;
+  if (params.htmlUrl) {
+    const blob = await getCvMediaBlob(params.htmlUrl);
+    hasHtml = Boolean(blob && blob.size > 0);
+  }
+  if (!hasHtml) {
+    const blob = await getCvMediaBlob(`html/${s}/${u}/${l}`);
+    hasHtml = Boolean(blob && blob.size > 0);
+  }
+
+  return {
+    hasClassroom,
+    hasPages,
+    hasHtml,
+    hasQuizData: Boolean(meta?.hasQuiz),
+    hasFlashcardsData: Boolean(meta?.hasFlashcards),
+  };
+}
+
+/**
+ * Synchronous gate evaluator for whether a given activity type can open right now.
+ * When offline, any activity without a verified offline copy is strictly blocked.
+ */
+export function canOpenActivityNow(params: {
+  activityId: string;
+  isOnline: boolean;
+  offlineStatus: {
+    hasClassroom: boolean;
+    hasPages: boolean;
+    hasHtml?: boolean;
+    hasQuizData?: boolean;
+    hasFlashcardsData?: boolean;
+  };
+}): { allowed: boolean; reason?: string } {
+  const { activityId, isOnline, offlineStatus } = params;
+  if (isOnline) {
+    return { allowed: true };
+  }
+
+  switch (activityId) {
+    case 'classrooms':
+      return offlineStatus.hasClassroom
+        ? { allowed: true }
+        : { allowed: false, reason: 'هذه الحصة غير محفوظة بدون إنترنت. يرجى تحميل الوحدة أولاً أو الاتصال بالإنترنت.' };
+    case 'printed':
+      return offlineStatus.hasPages
+        ? { allowed: true }
+        : { allowed: false, reason: 'صفحات الكتاب لهذا الدرس غير محفوظة بدون إنترنت. يرجى تحميل الوحدة أولاً أو الاتصال بالإنترنت.' };
+    case 'html_file':
+    case 'html_view':
+      return offlineStatus.hasHtml
+        ? { allowed: true }
+        : { allowed: false, reason: 'الدرس التفاعلي غير محفوظ بدون إنترنت. يرجى تحميل الوحدة أولاً أو الاتصال بالإنترنت.' };
+    case 'flashcards':
+      return offlineStatus.hasFlashcardsData
+        ? { allowed: true }
+        : { allowed: false, reason: 'البطاقات التعليمية غير متوفرة بدون إنترنت حالياً.' };
+    case 'questions':
+    case 'practices':
+    case 'challenges':
+    case 'test':
+      return offlineStatus.hasQuizData
+        ? { allowed: true }
+        : { allowed: false, reason: 'الأسئلة والاختبارات غير محفوظة بدون إنترنت حالياً.' };
+    default:
+      // Streaming activities (videos, generated_video, simulations, engyup, almotahib, slides, etc.)
+      return {
+        allowed: false,
+        reason: 'هذا النشاط يتطلب اتصالاً بالإنترنت ولا يتوفر له نسخة محفوظة.',
+      };
+  }
 }
 
 // Attach to window for React Native bridge access

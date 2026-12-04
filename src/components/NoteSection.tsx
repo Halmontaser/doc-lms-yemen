@@ -10,6 +10,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { useUgcSafety, containsObjectionableContent } from '../hooks/useUgcSafety';
 import { UgcModerationControls } from './Privacy/UgcModerationControls';
+import { copyTextToClipboard } from '../lib/clipboard';
 
 interface Note {
   id: string;
@@ -359,7 +360,7 @@ export const NoteSection: React.FC<NoteSectionProps> = ({ targetId, targetType, 
   };
 
   const handleCopy = (note: Note) => {
-    navigator.clipboard.writeText(note.content);
+    copyTextToClipboard(note.content);
     setCopiedId(note.id);
     setTimeout(() => setCopiedId(null), 2000);
   };

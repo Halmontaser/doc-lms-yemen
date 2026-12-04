@@ -168,7 +168,7 @@ export function CourseSidebar({
                     ) : isUnitLocked && userRole === 'student' ? (
                       <Lock className="w-3.5 h-3.5 text-rose-500/50" />
                     ) : (
-                      <span>و{uIdx + 1}</span>
+                      <span>{uIdx + 1}</span>
                     )}
                   </button>
                 );
@@ -316,7 +316,7 @@ export function CourseSidebar({
                               <span className="text-[9px]" title="قاعة افتراضية محملة">🎓</span>
                             )}
                             {lessonOffline.hasPages && (
-                              <span className="text-[9px]" title="صفحات الكتاب 900px محملة">📖</span>
+                              <span className="text-[9px]" title="صفحات الكتاب محفوظة محلياً">📖</span>
                             )}
                           </div>
                         )}

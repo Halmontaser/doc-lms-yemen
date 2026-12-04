@@ -12,6 +12,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { superAdminService } from '../../services/superAdminService';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 export const PlayReleaseControlTab: React.FC = () => {
   const [loading, setLoading] = useState(true);
@@ -85,7 +86,7 @@ export const PlayReleaseControlTab: React.FC = () => {
   };
 
   const copyText = (key: string, text: string) => {
-    navigator.clipboard.writeText(text);
+    copyTextToClipboard(text);
     setCopiedKey(key);
     setTimeout(() => setCopiedKey(null), 2000);
   };

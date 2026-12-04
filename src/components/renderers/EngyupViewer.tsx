@@ -15,7 +15,8 @@ import {
   RefreshCw,
   ExternalLink
 } from 'lucide-react';
-import { EmptyState } from './EmptyState';
+import { EmptyState, NoActivityAvailable } from './EmptyState';
+import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 
 export function EngyupLesson({
   lessonId,
@@ -36,6 +37,7 @@ export function EngyupLesson({
   onActivityComplete?: (activityId: string) => void;
   onExit?: () => void;
 }) {
+  const { isOnline } = useNetworkStatus();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [embedUrl, setEmbedUrl] = useState<string | null>(null);
   const [activities, setActivities] = useState<any[]>([]);
@@ -115,6 +117,10 @@ export function EngyupLesson({
     return () => window.removeEventListener('message', handleMessage);
   }, [sendInit, onComplete, onActivityComplete, onExit]);
 
+  if (!isOnline) {
+    return <NoActivityAvailable offlineBlocked />;
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-[600px] bg-slate-900 rounded-xl border border-white/10">
@@ -124,20 +130,16 @@ export function EngyupLesson({
   }
 
   if (error || !embedUrl) {
-    return (
-      <div className="flex items-center justify-center h-[600px] bg-red-950/30 rounded-xl border border-red-500/20">
-        <p className="text-red-400 font-semibold">{error || 'Something went wrong'}</p>
-      </div>
-    );
+    return <NoActivityAvailable />;
   }
 
   return (
     <div className="w-full flex flex-col bg-slate-950 rounded-2xl overflow-hidden relative border border-white/10 shadow-2xl h-full min-h-full" dir="rtl">
-      {/* Toolbar (matches classrooms/simulations style) */}
+      {/* Toolbar */}
       <div className="h-12 bg-slate-900/95 border-b border-white/10 px-4 flex items-center justify-between shrink-0 text-xs font-bold text-slate-300 z-30">
         <div className="flex items-center gap-2 min-w-0">
           <Dices size={16} className="text-cyan-400 shrink-0" />
-          <span className="font-extrabold text-white truncate">الأنشطة اللغوية التفاعلية (Engyup)</span>
+          <span className="font-extrabold text-white truncate">الأنشطة اللغوية التفاعلية</span>
           {activities.length > 0 && (
             <span className="text-[11px] text-slate-400 font-normal bg-slate-800/80 border border-white/5 px-2 py-0.5 rounded-full shrink-0">{activities.length} نشاط</span>
           )}
@@ -233,14 +235,14 @@ export const ENGYUP_COLORS: Record<string, { card: string; icon: string }> = {
 
 export function EngyupActivities({ activities }: { activities: any[] }) {
   if (!activities || !activities.length) {
-    return <EmptyState icon={Dices} message="لا توجد أنشطة لغوية تفاعلية لهذا الدرس" color="text-slate-400" />;
+    return <NoActivityAvailable />;
   }
 
   return (
     <div className="p-4 sm:p-6" dir="rtl">
       <div className="flex items-center gap-2 mb-4">
         <Dices className="text-cyan-400 w-5 h-5" />
-        <h3 className="text-white font-black text-sm sm:text-base">الأنشطة اللغوية التفاعلية (Engyup)</h3>
+        <h3 className="text-white font-black text-sm sm:text-base">الأنشطة اللغوية التفاعلية</h3>
         <span className="text-slate-400 text-xs font-bold bg-slate-800/80 border border-white/10 px-2 py-0.5 rounded-full">{activities.length} نشاط</span>
       </div>
 

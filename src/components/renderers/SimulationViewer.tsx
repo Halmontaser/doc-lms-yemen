@@ -11,10 +11,12 @@ import {
 } from 'lucide-react';
 import { resolveUrl } from '../../lib/r2';
 import { subscriptionService } from '../../services/subscriptionService';
-import { EmptyState } from './EmptyState';
+import { EmptyState, NoActivityAvailable } from './EmptyState';
 import { isMobileApp } from '../../lib/mobileBridge';
+import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 
 export function SimulationViewer({ simulations = [] }: { simulations?: any[] }) {
+  const { isOnline } = useNetworkStatus();
   const sims = useMemo(() => {
     const raw = Array.isArray(simulations) ? simulations : [];
     const seen = new Set<string>();
@@ -127,11 +129,11 @@ export function SimulationViewer({ simulations = [] }: { simulations?: any[] }) 
     }
   };
 
-  if (sims.length === 0) {
-    return <EmptyState icon={FlaskConical} message="لا توجد أنشطة معمل افتراضي لهذا الدرس" color="text-cyan-400" />;
+  if (!isOnline) {
+    return <NoActivityAvailable offlineBlocked />;
   }
-  if (!url) {
-    return <EmptyState icon={FlaskConical} message="تعذر تحميل رابط المعمل الافتراضي" color="text-cyan-400" />;
+  if (sims.length === 0 || !url) {
+    return <NoActivityAvailable />;
   }
 
   return (

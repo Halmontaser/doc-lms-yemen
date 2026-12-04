@@ -32,6 +32,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { superAdminService, NationalSchoolItem } from '../services/superAdminService';
 import { cn } from '../lib/utils';
 import { WhatsAppIcon } from './ui';
+import { copyTextToClipboard } from '../lib/clipboard';
 
 export const SchoolManagement: React.FC = () => {
   const navigate = useNavigate();
@@ -199,12 +200,12 @@ export const SchoolManagement: React.FC = () => {
         link = `${window.location.origin}/accept-invite?tenant=${school.slug}&role=school_admin`;
       }
 
-      await navigator.clipboard.writeText(link);
+      await copyTextToClipboard(link);
       setSuccess(`تم نسخ رابط دعوة مدير مدرسة "${school.name}" إلى الحافظة!`);
     } catch (_) {
       const fallbackLink = `${window.location.origin}/accept-invite?tenant=${school.slug}&role=school_admin`;
       try {
-        await navigator.clipboard.writeText(fallbackLink);
+        await copyTextToClipboard(fallbackLink);
         setSuccess(`تم نسخ رابط دعوة مدير مدرسة "${school.name}" إلى الحافظة!`);
       } catch (err: any) {
         setError('تعذر نسخ رابط الدعوة');
@@ -430,7 +431,7 @@ export const SchoolManagement: React.FC = () => {
               </div>
               <button
                 onClick={() => {
-                  navigator.clipboard.writeText(lastInviteLink!);
+                  copyTextToClipboard(lastInviteLink!);
                   setSuccess('تم نسخ رابط الدعوة إلى الحافظة!');
                 }}
                 className="p-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-all shrink-0"
@@ -444,7 +445,7 @@ export const SchoolManagement: React.FC = () => {
             <div className="bg-amber-500/10 border border-amber-500/30 p-2.5 rounded-xl text-amber-300 flex items-center justify-between text-xs">
               <span>كلمة المرور المؤقتة لمدير المدرسة: <strong className="font-mono text-white ml-2">{createdTempPassword}</strong></span>
               <button
-                onClick={() => navigator.clipboard.writeText(createdTempPassword!)}
+                onClick={() => copyTextToClipboard(createdTempPassword!)}
                 className="p-1 hover:bg-amber-500/20 rounded text-amber-300"
                 title="نسخ كلمة المرور"
               >

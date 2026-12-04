@@ -15,6 +15,7 @@ import {
 import { Modal, Button, WhatsAppIcon } from '../ui';
 import { TeacherProfile } from '../../services/teacherService';
 import { VerifiedTeacherBadge } from './VerifiedTeacherBadge';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 export interface TeacherVerificationModalProps {
   teacher: TeacherProfile | null;
@@ -38,7 +39,7 @@ export const TeacherVerificationModal: React.FC<TeacherVerificationModalProps> =
 
   const handleCopyLink = () => {
     const url = `${window.location.origin}/t/${teacher.slug || teacher.id}?verified=true`;
-    navigator.clipboard.writeText(url);
+    copyTextToClipboard(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 3000);
   };

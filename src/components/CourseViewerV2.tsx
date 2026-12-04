@@ -218,20 +218,21 @@ export const CourseViewerV2: React.FC = () => {
       setShowingUnitQuiz(false);
     }
 
-    // Canonicalize route in address bar: enforce rule that units are ALWAYS u{N} and lessons are ALWAYS l{M}
-    // If incoming route had 'c1' or 'c1l4', rewrite URL to canonical 'u1/l4'
-    const canonicalUnit = cleanUnitCode(units[activeUIdx]?.unit_code || `u${activeUIdx + 1}`);
-    const isQuiz = urlLessonCode?.toLowerCase() === 'quiz';
-    const canonicalLesson = isQuiz ? 'quiz' : cleanLessonCode(units[activeUIdx]?.lessons?.[activeLIdx]?.lesson_code || `l${activeLIdx + 1}`);
+    // Skip pushing /{course}/{unit}/{lesson} into URL bar on mobile so internal structure paths are never exposed
+    if (!isMobileNative) {
+      const canonicalUnit = cleanUnitCode(units[activeUIdx]?.unit_code || `u${activeUIdx + 1}`);
+      const isQuiz = urlLessonCode?.toLowerCase() === 'quiz';
+      const canonicalLesson = isQuiz ? 'quiz' : cleanLessonCode(units[activeUIdx]?.lessons?.[activeLIdx]?.lesson_code || `l${activeLIdx + 1}`);
 
-    if (urlUnitCode !== canonicalUnit || (urlLessonCode && !isQuiz && urlLessonCode !== canonicalLesson)) {
-      const activeSlug = activeSubcourseSlug || courseSlug;
-      const canonicalPath = `/courses-v2/${activeSlug}/${canonicalUnit}/${canonicalLesson}`;
-      if (location.pathname !== canonicalPath) {
-        navigate(canonicalPath, { replace: true });
+      if (urlUnitCode !== canonicalUnit || (urlLessonCode && !isQuiz && urlLessonCode !== canonicalLesson)) {
+        const activeSlug = activeSubcourseSlug || courseSlug;
+        const canonicalPath = `/courses-v2/${activeSlug}/${canonicalUnit}/${canonicalLesson}`;
+        if (location.pathname !== canonicalPath) {
+          navigate(canonicalPath, { replace: true });
+        }
       }
     }
-  }, [units, urlPathParts, courseSlug, navigate, location.pathname]);
+  }, [units, urlPathParts, courseSlug, navigate, location.pathname, isMobileNative]);
 
   // 4. Fetch full lesson data on-demand whenever current lesson changes
   useEffect(() => {
@@ -286,27 +287,31 @@ export const CourseViewerV2: React.FC = () => {
     };
   }, [currentLessonSummary?.id, currentUnit?.unit_code, courseData?.subject_code, courseData?.slug, courseData?.raw_subcourses, activeSubcourseSlug, courseSlug, selectedLessonIdx, currentUnit, activeAcademicYear]);
 
-  // Sync unit/lesson selection → URL path (strictly canonical u{N} and l{M})
+  // Keep mobile URL clean (no /{slug}/u1/l4 segments); keep web deep-links synchronized
   const handleSelectLesson = useCallback((uIdx: number, lIdx: number) => {
     setSelectedUnitIdx(uIdx);
     setSelectedLessonIdx(lIdx);
     setShowingUnitQuiz(false);
-    const unitCode = units[uIdx]?.unit_code;
-    const lessonCode = units[uIdx]?.lessons?.[lIdx]?.lesson_code;
-    const cleanU = cleanUnitCode(unitCode || `u${uIdx + 1}`);
-    const cleanL = cleanLessonCode(lessonCode || `l${lIdx + 1}`);
-    const activeSlug = activeSubcourseSlug || courseSlug;
-    navigate(`/courses-v2/${activeSlug}/${cleanU}/${cleanL}`, { replace: true });
-  }, [navigate, courseSlug, activeSubcourseSlug, units]);
+    if (!isMobileNative) {
+      const unitCode = units[uIdx]?.unit_code;
+      const lessonCode = units[uIdx]?.lessons?.[lIdx]?.lesson_code;
+      const cleanU = cleanUnitCode(unitCode || `u${uIdx + 1}`);
+      const cleanL = cleanLessonCode(lessonCode || `l${lIdx + 1}`);
+      const activeSlug = activeSubcourseSlug || courseSlug;
+      navigate(`/courses-v2/${activeSlug}/${cleanU}/${cleanL}`, { replace: true });
+    }
+  }, [navigate, courseSlug, activeSubcourseSlug, units, isMobileNative]);
 
   const handleSelectUnitQuiz = useCallback((uIdx: number) => {
     setSelectedUnitIdx(uIdx);
     setShowingUnitQuiz(true);
-    const unitCode = units[uIdx]?.unit_code;
-    const cleanU = cleanUnitCode(unitCode || `u${uIdx + 1}`);
-    const activeSlug = activeSubcourseSlug || courseSlug;
-    navigate(`/courses-v2/${activeSlug}/${cleanU}/quiz`, { replace: true });
-  }, [navigate, courseSlug, activeSubcourseSlug, units]);
+    if (!isMobileNative) {
+      const unitCode = units[uIdx]?.unit_code;
+      const cleanU = cleanUnitCode(unitCode || `u${uIdx + 1}`);
+      const activeSlug = activeSubcourseSlug || courseSlug;
+      navigate(`/courses-v2/${activeSlug}/${cleanU}/quiz`, { replace: true });
+    }
+  }, [navigate, courseSlug, activeSubcourseSlug, units, isMobileNative]);
 
   const handleNavigateHome = useCallback(() => navigate('/courses-v2'), [navigate]);
 
@@ -474,7 +479,7 @@ export const CourseViewerV2: React.FC = () => {
             <div className="min-w-0 pr-1">
               <p className="text-[10px] text-slate-400 font-bold flex items-center gap-1 truncate">
                 <span className="text-sky-400 shrink-0">
-                  {showingUnitQuiz ? 'اختبار' : `و${selectedUnitIdx + 1} • د${selectedLessonIdx + 1}`}
+                  {showingUnitQuiz ? 'اختبار الوحدة' : `الوحدة ${selectedUnitIdx + 1} • الدرس ${selectedLessonIdx + 1}`}
                 </span>
                 <span className="text-slate-600 hidden sm:inline">•</span>
                 <span className="hidden sm:inline text-slate-400 truncate">{currentUnit?.unit_name}</span>

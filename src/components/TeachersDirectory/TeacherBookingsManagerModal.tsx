@@ -21,6 +21,7 @@ import {
   Copy
 } from 'lucide-react';
 import { Modal, Button, WhatsAppIcon } from '../ui';
+import { copyTextToClipboard } from '../../lib/clipboard';
 import { 
   TeacherProfile, 
   TeacherTutoringOffering, 
@@ -145,7 +146,7 @@ export const TeacherBookingsManagerModal: React.FC<TeacherBookingsManagerModalPr
 
   const handleCopyMeetingLink = (order: TeacherBookingOrder) => {
     const meetingLink = order.meeting_link ? `${window.location.origin}${order.meeting_link}` : `${window.location.origin}/session/tutor-${order.order_code.toLowerCase()}`;
-    navigator.clipboard.writeText(meetingLink);
+    copyTextToClipboard(meetingLink);
     setCopiedMeetingId(order.id);
     setTimeout(() => setCopiedMeetingId(null), 2500);
   };

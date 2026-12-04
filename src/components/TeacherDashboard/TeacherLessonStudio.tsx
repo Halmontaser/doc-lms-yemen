@@ -635,7 +635,6 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
                 <span className="font-black text-indigo-300">لوحة واستوديو المعلم</span>
                 {' • '}
                 {data.subject_name || 'المادة'} • الصف {grade}
-                {data.lesson_code ? ` • كود: ${data.lesson_code}` : ''}
                 {/* Duration stays visible on mobile, where the health-chip row is hidden */}
                 {(calculatedTotalDuration || duration) ? ` • ${calculatedTotalDuration || duration} دقيقة` : ''}
               </p>

@@ -43,6 +43,7 @@ import {
 } from '../../lib/sessionContextFilter';
 import { PrintedPagesViewer } from '../renderers/PrintedPagesViewer';
 import { SimulationViewer } from '../renderers/SimulationViewer';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 // ─── Supported Interactive Session Modes ──────────────────────────────
 export type ClassSessionMode = 'voice_room' | 'materials' | 'simulation';
@@ -848,7 +849,7 @@ export const ClassSessionRoom: React.FC = () => {
   const handleCopyLink = async () => {
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(sessionUrl);
+        await copyTextToClipboard(sessionUrl);
       } else {
         throw new Error('Clipboard unavailable');
       }

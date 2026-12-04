@@ -34,6 +34,7 @@ import { Link } from 'react-router-dom';
 import { WhatsAppIcon } from '../components/ui';
 import { useSupportContact } from '../lib/supportContact';
 import { TesterFeedbackModal } from '../components/PlayTesting/TesterFeedbackModal';
+import { copyTextToClipboard } from '../lib/clipboard';
 
 interface AppUpdateControlConfig {
   release_stage: 'closed_testing' | 'production' | string;
@@ -186,7 +187,7 @@ export const DownloadAppPage: React.FC = () => {
   const qrExpoProject = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(EXPO_PROJECT_URL)}&bgcolor=0a1628&color=38bdf8&margin=1`;
 
   const copyShareLink = () => {
-    navigator.clipboard.writeText(window.location.href);
+    copyTextToClipboard(window.location.href);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
   };

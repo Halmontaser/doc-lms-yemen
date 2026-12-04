@@ -22,6 +22,7 @@ import {
   CreateSupervisorDto 
 } from '../../../types/moeSupervision';
 import { moeSupervisionService } from '../../../services/moeSupervisionService';
+import { copyTextToClipboard } from '../../../lib/clipboard';
 
 export interface CreateSupervisorModalProps {
   isOpen: boolean;
@@ -73,7 +74,7 @@ export const CreateSupervisorModal: React.FC<CreateSupervisorModalProps> = ({
 ━━━━━━━━━━━━━━━━━━━━
 ⚠️ الحساب صادر حصرياً من المشرف العام ومقيد بنطاق تخصص الموجه.`;
 
-    navigator.clipboard?.writeText(text);
+    copyTextToClipboard(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 3000);
   };

@@ -52,6 +52,7 @@ import { TeacherStoreShowcase } from '../TeachersDirectory/TeacherStoreShowcase'
 import { TeacherBookingModal } from '../TeachersDirectory/TeacherBookingModal';
 import { TeacherBookingsManagerModal } from '../TeachersDirectory/TeacherBookingsManagerModal';
 import { TeacherTutoringOffering } from '../../services/teacherService';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 interface PublicTeacherProfileProps {
   initialProfile?: TeacherProfile;
@@ -497,7 +498,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
   const profileUrl = `${origin}/teacher/${profile.slug || profile.id}`;
 
   const handleCopyProfile = () => {
-    navigator.clipboard.writeText(profileUrl);
+    copyTextToClipboard(profileUrl);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
   };
@@ -1261,7 +1262,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
                     </button>
                     <button
                       onClick={() => {
-                        navigator.clipboard.writeText(`${res.title}\n${res.content}\n${res.linkUrl || profileUrl}`);
+                        copyTextToClipboard(`${res.title}\n${res.content}\n${res.linkUrl || profileUrl}`);
                         showToast('تم نسخ تفاصيل المورد التعليمي إلى الحافظة.', 'info');
                       }}
                       className="p-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg transition-colors cursor-pointer border border-slate-200 dark:border-slate-700"

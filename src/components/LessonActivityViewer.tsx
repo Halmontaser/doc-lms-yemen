@@ -6,7 +6,7 @@ import {
   Gamepad2, Presentation, PenTool, Users, ClipboardCheck, Beaker, Monitor,
   Eye, Sparkles, Navigation, Brain, Flame, Trophy, User, Shield, Rocket,
   GraduationCap, Lightbulb, Compass, Award, Star, Wand2, Dices, Cpu, MessageSquare, MessageSquareQuote,
-  Lock, Unlock, Gem, Radio, CheckSquare, FlaskConical, Check, CheckCircle2, Zap, ArrowRight
+  Lock, Unlock, Gem, Radio, CheckSquare, FlaskConical, Check, CheckCircle2, Zap, ArrowRight, WifiOff
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
@@ -23,7 +23,13 @@ import { useLessonPlanAssets } from '../hooks/useLessonPlanAssets';
 import { TeacherLessonActionBar } from './TeacherDashboard/TeacherLessonActionBar';
 import { ActivityResponsibilityActionBar } from './ActivityResponsibilityActionBar';
 import { useLessonAllActivitiesState } from '../utils/lessonActivityStateManager';
-import { getLessonOfflineStatus } from '../services/unitOfflineManager';
+import {
+  getLessonOfflineStatus,
+  verifyLessonOfflineAvailability,
+  canOpenActivityNow,
+  type LessonOfflineStatus,
+} from '../services/unitOfflineManager';
+import { useNetworkStatus } from '../hooks/useNetworkStatus';
 
 const CreateAmendmentModal = React.lazy(() => 
   import('./MoeSupervision/modals/CreateAmendmentModal').then(m => ({ default: m.CreateAmendmentModal }))
@@ -61,6 +67,7 @@ export interface LessonActivityData {
   html_file_enabled?: boolean;
   html_view_enabled?: boolean;
   lesson_html?: string;
+  html_url?: string;
   htmlfolder?: string;
   htmlbaseurl?: string;
   html_base_url?: string;
@@ -159,6 +166,56 @@ export function LessonActivityViewer({
     );
   }, [data?.course_slug, data?.subject_code, data?.unit_code, data?.unit_id, data?.lesson_code, data?.lesson_id, data?.start_page, data?.end_page, offlineRev]);
 
+  const { isOnline } = useNetworkStatus();
+  const [verifiedOffline, setVerifiedOffline] = useState<LessonOfflineStatus>(lessonOffline);
+  const [offlineBlockedNotice, setOfflineBlockedNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setVerifiedOffline(lessonOffline);
+    let active = true;
+    const courseSlugVal = data?.course_slug || data?.subject_code || '';
+    const unitCodeVal = data?.unit_code || data?.unit_id || '';
+    const lessonCodeVal = data?.lesson_code || data?.lesson_id || '';
+    if (!courseSlugVal || !unitCodeVal || !lessonCodeVal) return;
+
+    verifyLessonOfflineAvailability({
+      courseSlug: courseSlugVal,
+      subjectCode: data?.subject_code || courseSlugVal,
+      unitCode: unitCodeVal,
+      lessonCode: lessonCodeVal,
+      startPage: data?.start_page,
+      endPage: data?.end_page,
+      classroomId: data?.classroom_id || data?.classroom,
+      htmlUrl: data ? generateHtmlUrl(data) : undefined,
+    }).then((res) => {
+      if (active) {
+        setVerifiedOffline({
+          isDownloaded: Boolean(
+            res.hasClassroom ||
+            res.hasPages ||
+            res.hasHtml ||
+            res.hasQuizData ||
+            res.hasFlashcardsData
+          ),
+          hasClassroom: res.hasClassroom,
+          hasPages: res.hasPages,
+          hasHtml: res.hasHtml,
+          hasQuizData: res.hasQuizData,
+          hasFlashcardsData: res.hasFlashcardsData,
+        });
+      }
+    }).catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [lessonOffline, data?.course_slug, data?.subject_code, data?.unit_code, data?.unit_id, data?.lesson_code, data?.lesson_id, data?.start_page, data?.end_page, data?.classroom_id, data?.lesson_html, data?.html_file_enabled, data?.html_url]);
+
+  useEffect(() => {
+    if (isOnline && offlineBlockedNotice) {
+      setOfflineBlockedNotice(null);
+    }
+  }, [isOnline, offlineBlockedNotice]);
+
   // Lesson Plan and Custom Activities integration (Scoped for Teacher and Students)
   const {
     isActualTeacher,
@@ -215,6 +272,34 @@ export function LessonActivityViewer({
     if (spec.includes('علوم') || spec.includes('sci')) return 'sci';
     return 'phy';
   })();
+
+  const effectiveOfflineStatus = useMemo<LessonOfflineStatus>(() => ({
+    ...verifiedOffline,
+    hasFlashcardsData: Boolean(
+      verifiedOffline.hasFlashcardsData ||
+      (Array.isArray(effectiveFlashcards) && effectiveFlashcards.length > 0)
+    ),
+    hasQuizData: Boolean(
+      verifiedOffline.hasQuizData ||
+      (Array.isArray(effectiveQuestions) && effectiveQuestions.length > 0)
+    ),
+  }), [verifiedOffline, effectiveFlashcards, effectiveQuestions]);
+
+  const openActivityWithGate = useCallback((actId: string) => {
+    const gate = canOpenActivityNow({
+      activityId: actId,
+      isOnline,
+      offlineStatus: effectiveOfflineStatus,
+    });
+    if (!gate.allowed) {
+      setOfflineBlockedNotice(gate.reason || 'هذا النشاط غير محفوظ للاستخدام بدون إنترنت.');
+      return;
+    }
+    setOfflineBlockedNotice(null);
+    if (data.lesson_code) markActivityVisited(data.lesson_code, actId);
+    setActiveActivity(actId as ActivityType);
+    setIsActivityModalOpen(true);
+  }, [isOnline, effectiveOfflineStatus, data?.lesson_code, markActivityVisited]);
 
   const handleTriggerAmendment = useCallback((prefill: any) => {
     setSupervisorAmendmentPrefill(prefill);
@@ -334,7 +419,7 @@ export function LessonActivityViewer({
       borderColor: 'border-amber-400/40',
       textColor: 'text-amber-400',
       activities: [
-        { id: 'engyup', label: 'تطبيقات لغوية تفاعلية (Engyup)', shortLabel: 'تطبيقات لغوية', icon: Gamepad2, color: 'cyan', available: hasEngyup },
+        { id: 'engyup', label: 'تطبيقات لغوية تفاعلية', shortLabel: 'تطبيقات لغوية', icon: Gamepad2, color: 'cyan', available: hasEngyup },
         { id: 'flashcards', label: 'البطاقات التعليمية', shortLabel: 'البطاقات', icon: Layers, color: 'amber', available: hasFlashcards },
         { id: 'edu_games', label: 'الألعاب التعليمية', shortLabel: 'الألعاب', icon: Dices, color: 'purple', available: hasGames },
         { id: 'simulations', label: 'المعمل الافتراضي', shortLabel: 'المعمل الافتراضي', icon: FlaskConical, color: 'cyan', available: hasSimulations },
@@ -672,18 +757,10 @@ export function LessonActivityViewer({
               teacherAnnouncement={teacherAnnouncement}
               recommendedActivity={recommendedActivity}
               onPreviewAsStudent={() => setTeacherPerspective('student_preview')}
-              onLaunchActivity={(actId) => {
-                if (data.lesson_code) markActivityVisited(data.lesson_code, actId);
-                setActiveActivity(actId as ActivityType);
-                setIsActivityModalOpen(true);
-              }}
+              onLaunchActivity={(actId) => openActivityWithGate(actId)}
               onPrintPlan={() => handlePrintLessonPlan(plan)}
               onSavePlan={saveCustomPlan}
-              onStartLiveSession={() => {
-                if (data.lesson_code) markActivityVisited(data.lesson_code, 'classrooms');
-                setActiveActivity('classrooms');
-                setIsActivityModalOpen(true);
-              }}
+              onStartLiveSession={() => openActivityWithGate('classrooms')}
             />
           </React.Suspense>
         ) : (
@@ -815,6 +892,26 @@ export function LessonActivityViewer({
               )}
             </div>
 
+            {offlineBlockedNotice && (
+              <div
+                className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-amber-950/70 border border-amber-500/40 text-amber-200 text-xs sm:text-sm font-bold shadow-lg"
+                dir="rtl"
+              >
+                <div className="flex items-center gap-2">
+                  <WifiOff className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>{offlineBlockedNotice}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOfflineBlockedNotice(null)}
+                  className="p-1 rounded-lg hover:bg-white/10 text-amber-300 shrink-0"
+                  aria-label="إغلاق التنبيه"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
             {/* Activity Cards Grid with Visibility Filtering */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5 pb-10" dir="rtl">
               {currentPhase?.activities.filter((act) => {
@@ -827,6 +924,17 @@ export function LessonActivityViewer({
               }).map((act) => {
                 const ActIcon = act.icon;
                 const isAvailable = act.available;
+                const offlineGate = canOpenActivityNow({
+                  activityId: act.id,
+                  isOnline,
+                  offlineStatus: effectiveOfflineStatus,
+                });
+                const isBlockedOffline = !offlineGate.allowed;
+                const isActOfflineReady = canOpenActivityNow({
+                  activityId: act.id,
+                  isOnline: false,
+                  offlineStatus: effectiveOfflineStatus,
+                }).allowed;
                 const actState = getActivityState(act.id);
                 const isCompleted = actState.completed || !!visitedActivities[`${data.lesson_code}_${act.id}`];
                 const isBookmarked = actState.bookmarked;
@@ -852,16 +960,14 @@ export function LessonActivityViewer({
                 return (
                   <motion.div
                     key={act.id}
-                    whileHover={isAvailable ? { y: -6, scale: 1.03 } : {}}
-                    whileTap={isAvailable ? { scale: 0.97 } : {}}
+                    whileHover={isAvailable && !isBlockedOffline ? { y: -6, scale: 1.03 } : {}}
+                    whileTap={isAvailable && !isBlockedOffline ? { scale: 0.97 } : {}}
                     onClick={() => {
                       if (!isAvailable) return;
-                      if (data.lesson_code) markActivityVisited(data.lesson_code, act.id);
-                      setActiveActivity(act.id as ActivityType);
-                      setIsActivityModalOpen(true);
+                      openActivityWithGate(act.id);
                     }}
                     className={`group relative flex flex-col items-center gap-2 p-3 sm:p-5 rounded-2xl sm:rounded-[2rem] transition-all duration-300 ${isBig ? 'col-span-full max-w-md mx-auto sm:p-6' : ''} ${
-                      isAvailable
+                      isAvailable && !isBlockedOffline
                         ? `cursor-pointer bg-gradient-to-b ${cc.bg} border ${
                             isEndorsed 
                               ? 'border-emerald-400/60 shadow-emerald-500/20' 
@@ -871,7 +977,7 @@ export function LessonActivityViewer({
                           } shadow-lg sm:shadow-xl hover:shadow-2xl ring-1 ring-inset ${
                             isEndorsed ? 'ring-emerald-400/40' : isCompleted ? 'ring-emerald-500/30' : cc.ring
                           }`
-                        : 'cursor-not-allowed bg-slate-900/40 border border-white/5 opacity-40 grayscale-[40%]'
+                        : 'cursor-not-allowed bg-slate-900/40 border border-white/5 opacity-45 grayscale-[45%]'
                     }`}
                   >
                     {/* Quick Bookmark Star Button in card header */}
@@ -929,12 +1035,15 @@ export function LessonActivityViewer({
 
                     {/* Single Unified High-Signal Status Chip with Rich Badges */}
                     {(() => {
-                      const isActOffline = (act.id === 'classrooms' && lessonOffline.hasClassroom) || 
-                                           (act.id === 'printed' && lessonOffline.hasPages);
-
                       return (
                         <div className="relative z-10 flex flex-wrap justify-center items-center gap-1 mt-0.5">
-                          {isActOffline && (
+                          {isBlockedOffline && (
+                            <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-950/90 border border-amber-500/40 text-amber-300 flex items-center gap-1 shadow-xs">
+                              <WifiOff size={9} className="text-amber-400" />
+                              <span>يتطلب إنترنت</span>
+                            </span>
+                          )}
+                          {isActOfflineReady && (
                             <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-teal-950/90 border border-teal-400/50 text-teal-300 flex items-center gap-1 shadow-xs" title="متاح للمذاكرة بدون إنترنت">
                               <Zap size={9} className="text-teal-400" />
                               <span>أوفلاين</span>

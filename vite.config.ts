@@ -10,6 +10,11 @@ import { sentryVitePlugin } from '@sentry/vite-plugin';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const mathjaxPkgPath = path.resolve(__dirname, 'node_modules/mathjax-full/package.json');
+const mathjaxVersion = fs.existsSync(mathjaxPkgPath)
+  ? JSON.parse(fs.readFileSync(mathjaxPkgPath, 'utf8')).version || '3.2.1'
+  : '3.2.1';
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
@@ -272,6 +277,14 @@ export default defineConfig(({ mode }) => {
       'process.env.VITE_CLOUDFLARE_PAGES_URL': JSON.stringify(env.VITE_CLOUDFLARE_PAGES_URL || 'https://courseviewer.lms-yemen.com'),
       'window.VITE_R2_PUBLIC_URL': JSON.stringify(env.VITE_R2_PUBLIC_URL || env.R2_PUBLIC_URL || 'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev'),
       'window.__CONTENT_SIGNING_MODE__': JSON.stringify(env.CONTENT_SIGNING_MODE || 'off'),
+      'PACKAGE_VERSION': JSON.stringify(mathjaxVersion),
+    },
+    optimizeDeps: {
+      esbuildOptions: {
+        define: {
+          PACKAGE_VERSION: JSON.stringify(mathjaxVersion),
+        },
+      },
     },
     resolve: {
       alias: {
@@ -371,6 +384,10 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
         },
         '/api/moe-supervision': {
+          target: 'http://localhost:3000',
+          changeOrigin: true,
+        },
+        '/api/deeptutor': {
           target: 'http://localhost:3000',
           changeOrigin: true,
         },

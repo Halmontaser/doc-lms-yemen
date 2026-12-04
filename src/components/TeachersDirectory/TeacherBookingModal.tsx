@@ -29,6 +29,7 @@ import {
 import { useAuth, GUEST_USER_ID } from '../../context/AuthContext';
 import { useSubscription } from '../../hooks/useSubscription';
 import { useAppNotifications } from '../../hooks';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 export interface TeacherBookingModalProps {
   teacher: TeacherProfile;
@@ -274,7 +275,7 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
 
   const handleCopyOrderCode = () => {
     if (!createdOrder) return;
-    navigator.clipboard.writeText(createdOrder.order_code);
+    copyTextToClipboard(createdOrder.order_code);
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 3000);
   };
@@ -282,7 +283,7 @@ export const TeacherBookingModal: React.FC<TeacherBookingModalProps> = ({
   const handleCopyAllDetails = () => {
     if (!createdOrder) return;
     const summary = `🇾🇪 حجز موعد جلسة تدريس خصوصية (منصة LMS Yemen)\nالأستاذ: ${teacher.full_name}\nكود الحجز: ${createdOrder.order_code}\nالباقة: ${createdOrder.offering_title}\nالتاريخ: ${createdOrder.booking_date} الساعة ${createdOrder.booking_time}\nالطالب: ${createdOrder.student_name} (${createdOrder.student_phone})\nطريقة الدفع: ${createdOrder.pricing_type === 'points' ? `${createdOrder.amount_points} نقطة 💎` : `${(createdOrder.amount_yer ?? 0).toLocaleString('ar-YE')} ر.ي`}`;
-    navigator.clipboard.writeText(summary);
+    copyTextToClipboard(summary);
     setCopiedAll(true);
     setTimeout(() => setCopiedAll(false), 3000);
   };

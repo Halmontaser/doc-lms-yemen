@@ -25,6 +25,7 @@ import {
 } from '../../services/schoolAdminService';
 import { cn } from '../../lib/utils';
 import { WhatsAppIcon } from '../ui';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 interface SchoolParentsTabProps {
   tenantId: string;
@@ -64,7 +65,7 @@ export const SchoolParentsTab: React.FC<SchoolParentsTabProps> = ({ tenantId }) 
 
   const handleCopyBroadcast = async () => {
     try {
-      await navigator.clipboard.writeText(customBroadcastText);
+      await copyTextToClipboard(customBroadcastText);
       setCopiedBroadcast(true);
       setTimeout(() => setCopiedBroadcast(false), 2500);
     } catch {

@@ -41,6 +41,7 @@ import { useSocialFriends } from './hooks/useSocialFriends';
 import { GuestLockModal } from '../../components/Subscription/GuestLockModal';
 import { useUgcSafety } from '../../hooks/useUgcSafety';
 import { ParentalGateModal, isMinorGradeProfile, isParentalGatePassed } from '../../components/Privacy/ParentalGateModal';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 export const SocialHub: React.FC = () => {
   const { user, profile, activeTenant, isGuest } = useAuth();
@@ -151,7 +152,7 @@ export const SocialHub: React.FC = () => {
         // user cancelled or share failed
       }
     } else {
-      navigator.clipboard.writeText(`${shareText}\n${url}`);
+      copyTextToClipboard(`${shareText}\n${url}`);
       showToast('🚀 تم نسخ رابط المشاركة إلى الحافظة!', 'success');
     }
   };

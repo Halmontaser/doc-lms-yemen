@@ -258,7 +258,7 @@ export const NativeOfflineSheet: React.FC<NativeOfflineSheetProps> = ({
                       )}
                       {unit.hasPrintedPages && (
                         <View style={[styles.contentBadgePill, styles.pagesBadgePill]}>
-                          <Text style={[styles.contentBadgeText, styles.pagesBadgeText]}>📖 صفحات 900px</Text>
+                          <Text style={[styles.contentBadgeText, styles.pagesBadgeText]}>📖 صفحات الكتاب</Text>
                         </View>
                       )}
                     </View>

@@ -9,8 +9,9 @@ import {
   Maximize2,
   X
 } from 'lucide-react';
-import { EmptyState } from './EmptyState';
+import { EmptyState, NoActivityAvailable } from './EmptyState';
 import { isMobileApp } from '../../lib/mobileBridge';
+import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 
 // ─── Enhanced Video Player with Mobile Landscape & Rating Check ──
 export interface VideoRatingData {
@@ -21,6 +22,7 @@ export interface VideoRatingData {
 }
 
 export function VideoPlayer({ videos, onInteraction }: { videos: any[], onInteraction?: (action: string, detail: Record<string, unknown>) => void }) {
+  const { isOnline } = useNetworkStatus();
   const [activeVideo, setActiveVideo] = useState<any | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isLandscape, setIsLandscape] = useState(false);
@@ -133,8 +135,12 @@ export function VideoPlayer({ videos, onInteraction }: { videos: any[], onIntera
     onInteraction?.('rate_video', { videoId: vid, rating: currentRating, feedback: currentFeedback });
   };
 
+  if (!isOnline) {
+    return <NoActivityAvailable offlineBlocked />;
+  }
+
   if (!videos || !videos.length) {
-    return <EmptyState icon={MonitorPlay} message="لا توجد شروحات فيديو متاحة لهذا الدرس" color="text-slate-400" />;
+    return <NoActivityAvailable />;
   }
 
   const activeVideoId = activeVideo ? (activeVideo.video_id || activeVideo.id) : null;

@@ -1,12 +1,9 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   cleanUnitCode,
   cleanLessonCode,
-  COURSE_FOLDERS,
   generateHtmlUrl,
-  generateCloudflareHtmlViewerUrl,
   R2_COURSES_BASE,
-  CLOUDFLARE_PAGES_BASE,
 } from '../../lib/utils';
 import {
   Loader2,
@@ -14,15 +11,14 @@ import {
   RefreshCw,
   Maximize2,
   Minimize2,
-  ExternalLink,
   Printer,
-  Cloud,
-  FileCode,
 } from 'lucide-react';
 import { HtmlLessonIframeViewer } from './HtmlLessonIframeViewer';
 import { HtmlLessonViewer } from './HtmlLessonViewer';
-import { useContentToken } from '../../hooks/useContentToken';
 import { isMobileApp } from '../../lib/mobileBridge';
+import { useNetworkStatus } from '../../hooks/useNetworkStatus';
+import { getCvMediaBlob } from '../../lib/courseviewerStorage';
+import { NoActivityAvailable } from './EmptyState';
 
 export { HtmlLessonIframeViewer, HtmlLessonViewer };
 
@@ -35,8 +31,8 @@ export interface HtmlViewerProps {
 
 /**
  * HtmlViewer
- * Adapted directly from courseviewer's HtmlLessonIframeViewer & HtmlLessonViewer.
- * Provides instantaneous loading with a seamless toggle between Direct File and Cloudflare Pages.
+ * Renders interactive lesson pages cleanly from offline cache or direct origin
+ * without relying on any external proxy player or revealing system architecture.
  */
 export function HtmlViewer({
   data,
@@ -44,20 +40,18 @@ export function HtmlViewer({
   mode = 'file',
   onInteraction,
 }: HtmlViewerProps) {
-  const [activeEngine, setActiveEngine] = useState<'direct' | 'cloudflare'>(
-    mode === 'view' ? 'cloudflare' : 'direct'
-  );
+  const { isOnline } = useNetworkStatus();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [iframeKey, setIframeKey] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [offlineHtmlDoc, setOfflineHtmlDoc] = useState<string | null>(null);
+  const [cacheChecked, setCacheChecked] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const s = data?.subject_code || data?.course_slug || data?.course;
+  const s = (data?.subject_code || data?.course_slug || data?.course || '').trim();
   const u = cleanUnitCode(data?.unit_code || data?.unit_id);
   const l = cleanLessonCode(data?.lesson_code || data?.lesson_id);
-  const folder = data?.htmlfolder || (s ? COURSE_FOLDERS[s] : undefined) || s;
-  const contentToken = useContentToken(s);
 
   // Track user engagement safely without causing re-render loops
   const onInteractionRef = useRef(onInteraction);
@@ -65,24 +59,23 @@ export function HtmlViewer({
   const reportedRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const reportKey = `${data?.lesson_code}_${activeEngine}`;
+    const reportKey = `${data?.lesson_code}_${mode}`;
     if (data?.lesson_code && reportedRef.current !== reportKey) {
       reportedRef.current = reportKey;
       onInteractionRef.current?.('html_lesson_opened', {
         lesson_code: data.lesson_code,
         subject_code: data.subject_code,
-        engine: activeEngine,
+        mode,
       });
     }
-  }, [data?.lesson_code, data?.subject_code, activeEngine]);
+  }, [data?.lesson_code, data?.subject_code, mode]);
 
-  // Direct HTML URL
-  const isLocalDev = typeof window !== 'undefined' && (
-    window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1' ||
-    window.location.hostname.endsWith('.local')
-  );
-  
+  const isLocalDev =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1' ||
+      window.location.hostname.endsWith('.local'));
+
   const pagesBase =
     customBuckets?.html ||
     customBuckets?.htmlBaseUrl ||
@@ -91,37 +84,69 @@ export function HtmlViewer({
 
   const directUrl = data ? generateHtmlUrl(data, pagesBase) : '';
 
-  // Cloudflare Pages Player URL
-  const cfPagesBase =
-    customBuckets?.html ||
-    customBuckets?.pages ||
-    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_CLOUDFLARE_PAGES_URL) ||
-    CLOUDFLARE_PAGES_BASE;
+  const lessonKey = `${s}_${u}_${l}_${directUrl}`;
 
-  const cloudflareUrl = data
-    ? generateCloudflareHtmlViewerUrl(data, cfPagesBase, contentToken || undefined)
-    : '';
-
-  const currentUrl = activeEngine === 'cloudflare' ? cloudflareUrl : directUrl;
-
-  // Reset loading whenever lesson changes
-  const lessonKey = `${data?.subject_code}_${data?.unit_code}_${data?.lesson_code}`;
   useEffect(() => {
+    let active = true;
     setLoading(true);
-  }, [lessonKey]);
+    setCacheChecked(false);
+    setOfflineHtmlDoc(null);
 
-  if (!currentUrl || (!data?.lesson_html && !data?.html_file_enabled)) {
-    return (
-      <div
-        className="w-full flex-1 flex flex-col items-center justify-center p-12 text-center bg-slate-950 min-h-[450px]"
-        dir="rtl"
-      >
-        <MonitorPlay size={48} className="text-slate-500 mb-3" />
-        <h3 className="text-base font-bold text-slate-300">
-          لا توجد صفحة درس تفاعلية لهذا الدرس
-        </h3>
-      </div>
-    );
+    async function checkLocalHtml() {
+      try {
+        const candidateKeys = [
+          directUrl,
+          s && u && l ? `html/${s}/${u}/${l}` : '',
+        ].filter(Boolean);
+
+        for (const key of candidateKeys) {
+          const cached = await getCvMediaBlob(key);
+          if (cached) {
+            const text = await cached.text();
+            if (active && text.trim()) {
+              setOfflineHtmlDoc(text);
+              setCacheChecked(true);
+              setLoading(false);
+              return;
+            }
+          }
+        }
+
+        if (typeof caches !== 'undefined' && directUrl) {
+          const match = await caches.match(directUrl);
+          if (match) {
+            const text = await match.text();
+            if (active && text.trim()) {
+              setOfflineHtmlDoc(text);
+              setCacheChecked(true);
+              setLoading(false);
+              return;
+            }
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+      if (active) {
+        setCacheChecked(true);
+        if (!isOnline) setLoading(false);
+      }
+    }
+
+    checkLocalHtml();
+    return () => {
+      active = false;
+    };
+  }, [lessonKey, directUrl, s, u, l, isOnline, iframeKey]);
+
+  const hasFlag = Boolean(data?.lesson_html || data?.html_file_enabled || data?.html_url);
+
+  if (!directUrl || !hasFlag) {
+    return <NoActivityAvailable />;
+  }
+
+  if (cacheChecked && !offlineHtmlDoc && !isOnline) {
+    return <NoActivityAvailable offlineBlocked />;
   }
 
   const toggleFullscreen = () => {
@@ -177,18 +202,6 @@ export function HtmlViewer({
               <Printer size={14} />
             </button>
 
-            {currentUrl && (
-              <a
-                href={currentUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition flex items-center"
-                title="فتح في نافذة مستقلة"
-              >
-                <ExternalLink size={14} />
-              </a>
-            )}
-
             <button
               type="button"
               onClick={toggleFullscreen}
@@ -212,21 +225,53 @@ export function HtmlViewer({
           </div>
         )}
 
-        <iframe
-          key={`${iframeKey}_${activeEngine}_${currentUrl}`}
-          src={currentUrl}
-          title="Interactive HTML Lesson"
-          onLoad={() => setLoading(false)}
-          onError={() => {
-            setLoading(false);
-            if (activeEngine === 'direct' && cloudflareUrl) {
-              setActiveEngine('cloudflare');
-            }
-          }}
-          className="w-full h-full min-h-[calc(100vh-185px)] border-none m-0 p-0 block bg-white"
-          allowFullScreen
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-        />
+        {offlineHtmlDoc ? (
+          <iframe
+            key={`${iframeKey}_offline_${lessonKey}_${isOnline ? 'on' : 'off'}`}
+            srcDoc={(() => {
+              let html = offlineHtmlDoc;
+              const storageShim = `<script>(function(){var mk=function(){var d={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}};try{window.localStorage}catch(e){try{Object.defineProperty(window,'localStorage',{configurable:true,value:mk()})}catch(_){}}try{window.sessionStorage}catch(e){try{Object.defineProperty(window,'sessionStorage',{configurable:true,value:mk()})}catch(_){}}})();</script>`;
+              const injectTags: string[] = [storageShim];
+              if (isOnline && directUrl && !/<base\b/i.test(html)) {
+                const resolvedDirect = typeof window !== 'undefined' && window.location?.href
+                  ? (() => { try { return new URL(directUrl, window.location.href).href; } catch { return directUrl; } })()
+                  : directUrl;
+                const slashIdx = resolvedDirect.lastIndexOf('/');
+                const dir = slashIdx >= 0 ? resolvedDirect.slice(0, slashIdx + 1).replace(/["<>]/g, '') : '';
+                if (dir) {
+                  injectTags.unshift(`<base href="${dir}" />`);
+                }
+              }
+              const headBlock = injectTags.join('\n');
+              if (/<head\b[^>]*>/i.test(html)) {
+                return html.replace(/<head\b[^>]*>/i, (m) => `${m}\n${headBlock}`);
+              }
+              if (/^\s*<!doctype\b[^>]*>/i.test(html)) {
+                return html.replace(/^\s*<!doctype\b[^>]*>/i, (m) => `${m}\n${headBlock}`);
+              }
+              if (/<html\b[^>]*>/i.test(html)) {
+                return html.replace(/<html\b[^>]*>/i, (m) => `${m}\n${headBlock}`);
+              }
+              return `${headBlock}\n${html}`;
+            })()}
+            title="الدرس التفاعلي"
+            onLoad={() => setLoading(false)}
+            className="w-full h-full min-h-[calc(100vh-185px)] border-none m-0 p-0 block bg-white"
+            allowFullScreen
+            sandbox="allow-scripts allow-forms allow-popups"
+          />
+        ) : (
+          <iframe
+            key={`${iframeKey}_direct_${directUrl}`}
+            src={directUrl}
+            title="الدرس التفاعلي"
+            onLoad={() => setLoading(false)}
+            onError={() => setLoading(false)}
+            className="w-full h-full min-h-[calc(100vh-185px)] border-none m-0 p-0 block bg-white"
+            allowFullScreen
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+          />
+        )}
       </div>
     </div>
   );

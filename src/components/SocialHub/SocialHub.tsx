@@ -35,6 +35,7 @@ import { SocialFeedTab } from './components/SocialFeedTab';
 import { SocialResourcesTab } from './components/SocialResourcesTab';
 import { SocialNewsTab } from './components/SocialNewsTab';
 import { SocialFriendsTab } from './components/SocialFriendsTab';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 export const SocialHub: React.FC = () => {
   const { user, profile, activeTenant } = useAuth();
@@ -543,7 +544,7 @@ export const SocialHub: React.FC = () => {
         // user cancelled or share failed
       }
     } else {
-      navigator.clipboard.writeText(`${shareText}\n${url}`);
+      copyTextToClipboard(`${shareText}\n${url}`);
       showToast('🚀 تم نسخ رابط المشاركة إلى الحافظة!', 'success');
     }
   };

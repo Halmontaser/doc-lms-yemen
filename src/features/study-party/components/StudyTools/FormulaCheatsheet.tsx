@@ -3,6 +3,7 @@ import { BookOpen, Search, Copy, Check, Sparkles } from 'lucide-react';
 import { cn } from '../../../../lib/utils';
 import { SubjectType } from '../../types';
 import { FORMULAS_DB } from '../../constants';
+import { copyTextToClipboard } from '../../../../lib/clipboard';
 
 interface FormulaCheatsheetProps {
   initialSubject?: SubjectType;
@@ -25,7 +26,7 @@ export const FormulaCheatsheet: React.FC<FormulaCheatsheetProps> = ({ initialSub
   }, [formulaSubject, searchQuery]);
 
   const handleCopy = (formulaText: string) => {
-    navigator.clipboard.writeText(formulaText);
+    copyTextToClipboard(formulaText);
     setCopiedFormula(formulaText);
     setTimeout(() => setCopiedFormula(null), 1800);
   };

@@ -52,12 +52,7 @@ export function isTrustedInAppNavigationUrl(rawUrl?: string | null): boolean {
   const protocol = parsed.protocol.toLowerCase();
   const host = parsed.hostname.toLowerCase();
   if (protocol === 'https:') {
-    return (
-      host === 'lms-yemen.com' ||
-      host === 'lmsyemen.vercel.app' ||
-      host === 'courseviewer.lms-yemen.com' ||
-      (host.endsWith('.pages.dev') && host.length > '.pages.dev'.length)
-    );
+    return host === 'lms-yemen.com' || host === 'lmsyemen.vercel.app';
   }
   return protocol === 'http:' && (host === 'localhost' || host === '127.0.0.1');
 }

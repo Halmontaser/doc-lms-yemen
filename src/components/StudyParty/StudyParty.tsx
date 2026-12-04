@@ -13,6 +13,7 @@ import { DEFAULT_PEERS, DEFAULT_MESSAGES } from './constants';
 import { LobbyView } from './components/LobbyView';
 import { PartyView } from './components/PartyView';
 import { BattleQuizView } from './components/BattleQuizView';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 export const StudyParty: React.FC<StudyPartyProps> = ({
   initialSubject,
@@ -104,7 +105,7 @@ export const StudyParty: React.FC<StudyPartyProps> = ({
     const linkToCopy = videoProvider === 'in_app' 
       ? `https://meet.jit.si/LMS_Yemen_${meetCode.replace(/[^a-zA-Z0-9]/g, '')}` 
       : meetUri;
-    navigator.clipboard.writeText(linkToCopy);
+    copyTextToClipboard(linkToCopy);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
   };

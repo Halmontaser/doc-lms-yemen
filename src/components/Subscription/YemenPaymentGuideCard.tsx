@@ -3,6 +3,7 @@ import { CreditCard, Copy, Check, Send, ShieldCheck, HelpCircle, PhoneCall, Spar
 import { motion } from 'motion/react';
 import { WhatsAppIcon } from '../ui';
 import { useSupportContact } from '../../lib/supportContact';
+import { copyTextToClipboard } from '../../lib/clipboard';
 
 export const YemenPaymentGuideCard: React.FC = () => {
   const [copiedAccount, setCopiedAccount] = useState<string | null>(null);
@@ -36,7 +37,7 @@ export const YemenPaymentGuideCard: React.FC = () => {
   ];
 
   const handleCopy = (text: string, id: string) => {
-    navigator.clipboard.writeText(text);
+    copyTextToClipboard(text);
     setCopiedAccount(id);
     setTimeout(() => setCopiedAccount(null), 2000);
   };

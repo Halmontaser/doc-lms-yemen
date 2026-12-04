@@ -1,9 +1,20 @@
 import React, { useState } from 'react';
 import { BookOpen } from 'lucide-react';
+import { useNetworkStatus } from '../../hooks/useNetworkStatus';
+import { NoActivityAvailable } from './EmptyState';
 
 // ─── Content Reader ───────────────────────────────────────────────
 export function ContentReader({ pages, data, customBuckets = {} }: { pages: any[]; data: any; customBuckets?: Record<string, string> }) {
+  const { isOnline } = useNetworkStatus();
   const [viewType, setViewType] = useState<'content' | 'gallery'>('content');
+
+  if (!isOnline) {
+    return <NoActivityAvailable offlineBlocked />;
+  }
+
+  if (!data?.subject_code || !data?.unit_code || !data?.lesson_code) {
+    return <NoActivityAvailable />;
+  }
 
   const contentUrl = `/api/content-html?subject=${encodeURIComponent(data?.subject_code || '')}&unit=${encodeURIComponent(data?.unit_code || '')}&lesson=${encodeURIComponent(data?.lesson_code || '')}&bucket=${encodeURIComponent(customBuckets.images || '')}`;
   const galleryUrl = `/pages/${encodeURIComponent(data?.subject_code || '')}/${encodeURIComponent(data?.unit_code || '')}/${encodeURIComponent(data?.lesson_code || '')}/`;
