@@ -62,16 +62,18 @@ export function useFeaturesMap(): UseFeaturesMapReturn {
 
   const isMultiRoleSuperAdmin =
     String(profile?.role || '').toLowerCase() === 'super_admin' ||
-    String(user?.user_metadata?.role || '').toLowerCase() === 'super_admin' ||
     memberships.some((m) => String(m?.role || '').toLowerCase() === 'super_admin');
 
   const activeMembershipRole = activeTenant
     ? memberships.find((m) => m.tenant_id === activeTenant.id)?.role
     : undefined;
 
+  const rawMetaRole = String(user?.user_metadata?.role || '').toLowerCase();
+  const safeMetaRole = rawMetaRole === 'super_admin' || rawMetaRole === 'authenticated' ? 'student' : rawMetaRole;
+
   const rawUserRole = isMultiRoleSuperAdmin
     ? 'super_admin'
-    : String(activeMembershipRole || profile?.role || user?.user_metadata?.role || 'student').toLowerCase();
+    : String(activeMembershipRole || profile?.role || safeMetaRole || 'student').toLowerCase();
   const userRole = rawUserRole === 'authenticated' ? 'student' : rawUserRole;
 
   const planId = sub.entitlements?.planId || (sub.isPioneer ? 'pioneer_annual' : 'free');
@@ -182,13 +184,15 @@ export function useFeaturesMap(): UseFeaturesMapReturn {
     ]
   );
 
+  const { refresh: refreshSubscription, redeemFeature: redeemSubscriptionFeature } = sub;
+
   const refresh = useCallback(async () => {
     setLoading(true);
-    const [resolved] = await Promise.all([loadFeatures(true), sub.refresh()]);
+    const [resolved] = await Promise.all([loadFeatures(true), refreshSubscription()]);
     setFeatures(resolved);
     setLoading(false);
     return resolved;
-  }, [loadFeatures, sub]);
+  }, [loadFeatures, refreshSubscription]);
 
   return {
     features,
@@ -220,6 +224,7 @@ export interface UseFeatureAccessReturn {
 
 export function useFeatureAccess(featureId: FeatureId): UseFeatureAccessReturn {
   const { features, evaluate, loading, refresh, subscription: sub } = useFeaturesMap();
+  const { redeemFeature: redeemSubscriptionFeature } = sub;
 
   const decision = useMemo(() => evaluate(featureId), [evaluate, featureId]);
 
@@ -237,7 +242,7 @@ export function useFeatureAccess(featureId: FeatureId): UseFeatureAccessReturn {
       if (!decision.redeemFeatureType || decision.unlockCost <= 0) {
         return { success: false, error: 'هذه الميزة لا تدعم الفتح بالنقاط حالياً' };
       }
-      const res = await sub.redeemFeature(
+      const res = await redeemSubscriptionFeature(
         decision.redeemFeatureType,
         targetId || String(featureId),
         decision.unlockCost
@@ -247,7 +252,7 @@ export function useFeatureAccess(featureId: FeatureId): UseFeatureAccessReturn {
       }
       return res;
     },
-    [decision.redeemFeatureType, decision.unlockCost, featureId, sub, refresh]
+    [decision.redeemFeatureType, decision.unlockCost, featureId, redeemSubscriptionFeature, refresh]
   );
 
   const setEnabled = useCallback(

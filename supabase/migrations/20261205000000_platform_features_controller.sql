@@ -38,7 +38,10 @@ CREATE TABLE IF NOT EXISTS public.feature_overrides (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT chk_override_has_target CHECK (
-    user_id IS NOT NULL OR tenant_id IS NOT NULL OR role_target IS NOT NULL
+    num_nonnulls(user_id, tenant_id, role_target) = 1
+  ),
+  CONSTRAINT chk_override_role_lowercase CHECK (
+    role_target IS NULL OR role_target = LOWER(role_target)
   )
 );
 
@@ -51,7 +54,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_feature_override_tenant
   WHERE tenant_id IS NOT NULL;
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_feature_override_role
-  ON public.feature_overrides(feature_id, role_target)
+  ON public.feature_overrides(feature_id, LOWER(role_target))
   WHERE role_target IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_feature_overrides_lookup

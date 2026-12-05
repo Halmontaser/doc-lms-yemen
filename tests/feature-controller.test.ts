@@ -1205,3 +1205,107 @@ test('Fix GREEN-6: GET /api/admin/feature-tenants returns only valid UUID tenant
     clearFeatureCache();
   });
 });
+
+import {
+  clientFeatureEngine,
+  extractValidApiFeatures,
+} from '../src/features/core/featureController';
+
+test('CavemanFix RED-1: client useFeatureAccess ignores mutable user_metadata.role=super_admin when profile/memberships are student', () => {
+  withMockBrowserStorage((store) => {
+    clearFeatureCache();
+    store['lms_subscription_enforced'] = 'true';
+    const defaults = getCachedFeatures();
+    store[CACHE_KEY] = JSON.stringify({
+      timestamp: Date.now(),
+      scopeKey: 'spoof-1:student:none:free',
+      data: {
+        ...defaults,
+        'social-hub': { ...defaults['social-hub'], state: 'hidden' },
+      },
+    });
+
+    const authValue: any = {
+      user: { id: 'spoof-1', user_metadata: { role: 'super_admin' } },
+      session: null,
+      profile: { id: 'spoof-1', role: 'student', full_name: 'Student' },
+      memberships: [{ id: 'm1', user_id: 'spoof-1', tenant_id: 't1', role: 'student' }],
+      activeTenant: null,
+      setActiveTenant: () => {},
+      enrollments: {},
+      setEnrollments: () => {},
+      progress: {},
+      setProgress: () => {},
+      loading: false,
+      isGuest: false,
+      loginAsGuest: () => {},
+      exitGuestMode: () => {},
+      signOut: async () => {},
+      refreshData: async () => {},
+      fetchEnrollments: async () => {},
+    };
+
+    const html = renderToStaticMarkup(
+      React.createElement(
+        AuthContext.Provider,
+        { value: authValue },
+        React.createElement(
+          MemoryRouter,
+          null,
+          React.createElement(
+            FeatureGuard,
+            { feature: 'social-hub' },
+            React.createElement('div', { id: 'spoofed-bypass' }, 'ShouldNotRender')
+          )
+        )
+      )
+    );
+    assert.strictEqual(
+      html.includes('spoofed-bypass'),
+      false,
+      `Client FeatureGuard must ignore mutable user_metadata.role=super_admin, got: ${html}`
+    );
+    clearFeatureCache();
+  });
+});
+
+test('CavemanFix RED-2: /api/features/resolved returns 503 on internal failure and client rejects fallback:true payloads', async () => {
+  const app = express();
+  app.use(express.json());
+  const failingDb: any = {
+    rpc: async () => ({ data: null, error: { message: 'db timeout' } }),
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }),
+  };
+  const gate = createFeatureGate(() => failingDb);
+  gate.resolveForRequest = async () => {
+    throw new Error('forced failure');
+  };
+  registerFeatureControllerRoutes(app, () => failingDb, (_r: any, _s: any, n: any) => n(), (_r: any, _s: any, n: any) => n(), gate);
+
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = (server.address() as any).port;
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/api/features/resolved`);
+    assert.strictEqual(res.status, 503, 'Error path on /api/features/resolved must return 503 so client falls back to Supabase RPC');
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+
+  // Verify extractValidApiFeatures rejects fallback:true JSON instead of caching defaults
+  assert.strictEqual(
+    extractValidApiFeatures({ success: true, fallback: true, features: DEFAULT_RESOLVED_FEATURES }),
+    null
+  );
+  assert.ok(
+    extractValidApiFeatures({ success: true, fallback: false, features: DEFAULT_RESOLVED_FEATURES })
+  );
+  void clientFeatureEngine;
+});
+
+test('CavemanFix RED-3: FeatureAdminService rejects invalid plan_access_map even in offline/fallback validation', async () => {
+  await assert.rejects(
+    () => FeatureAdminService.updateFeature('deeptutor', { plan_access_map: { free: 'bogus' as any } }),
+    /صلاحية|plan_access_map/i
+  );
+});

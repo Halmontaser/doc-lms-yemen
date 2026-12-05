@@ -47,6 +47,16 @@ const browserStorageAdapter: FeatureStorageAdapter = {
   },
 };
 
+export function extractValidApiFeatures(json: any): ResolvedFeaturesMap | null {
+  if (!json || typeof json !== 'object' || json.fallback === true) {
+    return null;
+  }
+  if (!json.features || typeof json.features !== 'object') {
+    return null;
+  }
+  return normalizeResolvedFeatures(json.features);
+}
+
 export const clientFeatureEngine = createFeatureEngine({
   ttlMs: CACHE_TTL_MS,
   storage: browserStorageAdapter,
@@ -76,8 +86,9 @@ export const clientFeatureEngine = createFeatureEngine({
           const res = await fetch(url, { headers });
           if (res.ok && (res.headers.get('content-type') || '').includes('application/json')) {
             const json = await res.json();
-            if (json?.features && typeof json.features === 'object') {
-              return normalizeResolvedFeatures(json.features);
+            const parsed = extractValidApiFeatures(json);
+            if (parsed) {
+              return parsed;
             }
           }
         } catch {

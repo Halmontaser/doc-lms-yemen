@@ -1,5 +1,6 @@
 import { DEFAULT_RESOLVED_FEATURES } from '../features/core/features.config';
 import { clearFeatureCache, forceRefreshFeatures } from '../features/core/featureController';
+import { validateFeatureUpdates } from '../features/core/resolver';
 import type { FeatureAccessState, FeatureCategory } from '../features/core/types';
 import { toApiUrl } from '../lib/apiConfig';
 import { supabase } from '../lib/supabase';
@@ -217,11 +218,24 @@ export class FeatureAdminService {
     >,
     performedBy?: string
   ): Promise<PlatformFeatureRow> {
+    const validation = validateFeatureUpdates(updates);
+    if (!validation.ok) {
+      throw new Error(validation.error);
+    }
+
     const cachedList = readCachedJson<PlatformFeatureRow[]>(ADMIN_FEATURES_CACHE_KEY, []);
     const cachedTarget = cachedList.find((f) => f.id === featureId);
     if (cachedTarget?.is_core && updates.global_state === 'hidden') {
       throw new Error('لا يمكن إخفاء ميزة أساسية في المنصة');
     }
+
+    const mergeFeatureIntoCache = (row: PlatformFeatureRow) => {
+      const base = cachedList.length > 0 ? cachedList : defaultFeatureRows();
+      const next = base.some((f) => f.id === featureId)
+        ? base.map((f) => (f.id === featureId ? row : f))
+        : [...base, row];
+      writeCachedJson(ADMIN_FEATURES_CACHE_KEY, next);
+    };
 
     // 1. Backend API (handles audit + backend cache invalidation)
     const apiRes = await callAdminApi<{ success: boolean; feature: PlatformFeatureRow }>(
@@ -233,10 +247,7 @@ export class FeatureAdminService {
     );
 
     if (apiRes?.feature) {
-      const next = cachedList.some((f) => f.id === featureId)
-        ? cachedList.map((f) => (f.id === featureId ? apiRes.feature : f))
-        : [...cachedList, apiRes.feature];
-      writeCachedJson(ADMIN_FEATURES_CACHE_KEY, next);
+      mergeFeatureIntoCache(apiRes.feature);
       clearFeatureCache();
       return apiRes.feature;
     }
@@ -279,8 +290,7 @@ export class FeatureAdminService {
       // Non-fatal if audit insert fails in fallback
     }
 
-    const next = cachedList.map((f) => (f.id === featureId ? (updated as PlatformFeatureRow) : f));
-    writeCachedJson(ADMIN_FEATURES_CACHE_KEY, next);
+    mergeFeatureIntoCache(updated as PlatformFeatureRow);
     clearFeatureCache();
     return updated as PlatformFeatureRow;
   }
@@ -366,15 +376,27 @@ export class FeatureAdminService {
     if (!input.feature_id || !input.state) {
       throw new Error('feature_id والحالة مطلوبان');
     }
-    if (!input.user_id && !input.tenant_id && !input.role_target) {
+    const normUserId = input.user_id ? String(input.user_id).trim() : null;
+    const normTenantId = input.tenant_id ? String(input.tenant_id).trim() : null;
+    const normRole = input.role_target ? String(input.role_target).trim().toLowerCase() : null;
+
+    if (!normUserId && !normTenantId && !normRole) {
       throw new Error('يجب تحديد مستهدف (مستخدم أو مدرسة أو دور)');
     }
+
+    const targetType: 'user' | 'tenant' | 'role' = normUserId ? 'user' : normTenantId ? 'tenant' : 'role';
+    const normalizedInput: CreateOverrideInput = {
+      ...input,
+      user_id: targetType === 'user' ? normUserId : null,
+      tenant_id: targetType === 'tenant' ? normTenantId : null,
+      role_target: targetType === 'role' ? normRole : null,
+    };
 
     const apiRes = await callAdminApi<{ success: boolean; override: FeatureOverrideRow }>(
       '/api/admin/feature-overrides',
       {
         method: 'POST',
-        body: JSON.stringify(input),
+        body: JSON.stringify(normalizedInput),
       }
     );
 
@@ -388,18 +410,18 @@ export class FeatureAdminService {
       .from('feature_overrides')
       .select('*')
       .eq('feature_id', input.feature_id);
-    if (input.user_id) existingQuery = existingQuery.eq('user_id', input.user_id);
-    else if (input.tenant_id) existingQuery = existingQuery.eq('tenant_id', input.tenant_id);
-    else if (input.role_target) existingQuery = existingQuery.eq('role_target', input.role_target);
+    if (targetType === 'user') existingQuery = existingQuery.eq('user_id', normUserId);
+    else if (targetType === 'tenant') existingQuery = existingQuery.eq('tenant_id', normTenantId);
+    else existingQuery = existingQuery.eq('role_target', normRole);
 
     const { data: existingList } = await existingQuery;
     const existing = Array.isArray(existingList) ? existingList[0] : null;
 
     const payload = {
       feature_id: input.feature_id,
-      user_id: input.user_id || null,
-      tenant_id: input.tenant_id || null,
-      role_target: input.role_target || null,
+      user_id: normalizedInput.user_id,
+      tenant_id: normalizedInput.tenant_id,
+      role_target: normalizedInput.role_target,
       state: input.state,
       reason: input.reason || null,
       expires_at: input.expires_at || null,
@@ -413,11 +435,6 @@ export class FeatureAdminService {
 
     if (error) throw new Error(error.message);
 
-    const targetType: 'user' | 'tenant' | 'role' = input.user_id
-      ? 'user'
-      : input.tenant_id
-        ? 'tenant'
-        : 'role';
     try {
       await supabase.from('feature_audit_log').insert({
         feature_id: input.feature_id,
@@ -425,7 +442,7 @@ export class FeatureAdminService {
         old_state: existing?.state ?? null,
         new_state: input.state,
         target_type: targetType,
-        target_id: String(input.user_id || input.tenant_id || input.role_target),
+        target_id: String(normalizedInput.user_id || normalizedInput.tenant_id || normalizedInput.role_target),
         performed_by: input.created_by || null,
         metadata: { reason: input.reason || null, expires_at: input.expires_at || null },
       });

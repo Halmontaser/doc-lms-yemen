@@ -42,6 +42,37 @@ export function isValidFeatureState(val: unknown): val is FeatureAccessState {
   return typeof val === 'string' && VALID_STATES.has(val as FeatureAccessState);
 }
 
+export function validateFeatureUpdates(updates: {
+  global_state?: unknown;
+  unlock_cost_gems?: unknown;
+  plan_access_map?: unknown;
+}): { ok: true } | { ok: false; error: string } {
+  if (updates.global_state !== undefined && !isValidFeatureState(updates.global_state)) {
+    return { ok: false, error: 'حالة غير صالحة للميزة' };
+  }
+  if (updates.unlock_cost_gems !== undefined) {
+    const cost = Number(updates.unlock_cost_gems);
+    if (!Number.isFinite(cost) || cost < 0) {
+      return { ok: false, error: 'تكلفة الفتح بالنقاط غير صالحة' };
+    }
+  }
+  if (updates.plan_access_map !== undefined) {
+    if (
+      updates.plan_access_map === null ||
+      typeof updates.plan_access_map !== 'object' ||
+      Array.isArray(updates.plan_access_map)
+    ) {
+      return { ok: false, error: 'صيغة مصفوفة الباقات (plan_access_map) غير صالحة' };
+    }
+    for (const [planKey, planVal] of Object.entries(updates.plan_access_map)) {
+      if (!planKey || !isValidFeatureState(planVal)) {
+        return { ok: false, error: `قيمة صلاحية غير صالحة للخطة ${planKey}` };
+      }
+    }
+  }
+  return { ok: true };
+}
+
 /**
  * Normalizes raw JSONB output from `resolve_user_features` RPC or cached payloads
  * into a strongly typed `ResolvedFeaturesMap`, always preserving defaults for missing keys.

@@ -6,6 +6,7 @@ import {
   isValidFeatureState,
   normalizeResolvedFeatures,
   normalizeUuid,
+  validateFeatureUpdates,
 } from '../../src/features/core/resolver';
 import type {
   FeatureAccessState,
@@ -159,66 +160,81 @@ export function createFeatureGate(
     let planId = 'free';
 
     if (userId && admin && typeof admin.from === 'function') {
-      try {
-        const { data: prof } = await admin
-          .from('profiles')
-          .select('role, is_pioneer')
-          .eq('id', userId)
-          .maybeSingle();
+      const [profResult, memsResult, subResult, unlocksResult] = await Promise.all([
+        (async () => {
+          try {
+            return await admin.from('profiles').select('role, is_pioneer').eq('id', userId).maybeSingle();
+          } catch {
+            return { data: null };
+          }
+        })(),
+        (async () => {
+          try {
+            const q = admin.from('memberships').select('tenant_id, role').eq('user_id', userId);
+            return typeof q.order === 'function' ? await q.order('created_at', { ascending: true }) : await q;
+          } catch {
+            return { data: null };
+          }
+        })(),
+        (async () => {
+          try {
+            return await admin
+              .from('subscriptions')
+              .select('plan_id, status, end_date')
+              .eq('user_id', userId)
+              .eq('status', 'active')
+              .maybeSingle();
+          } catch {
+            return { data: null };
+          }
+        })(),
+        (async () => {
+          try {
+            return await admin
+              .from('feature_point_unlocks')
+              .select('feature_type, target_id')
+              .eq('user_id', userId);
+          } catch {
+            return { data: null };
+          }
+        })(),
+      ]);
 
-        if (prof?.role && String(prof.role).toLowerCase() !== 'authenticated') {
-          userRole = String(prof.role).toLowerCase();
-        }
-        if (prof?.is_pioneer) {
-          isPioneer = true;
-          isSubscribed = true;
-          planId = 'pioneer_annual';
-        }
-      } catch {
-        // Ignore on partial mock DBs
+      const prof = profResult?.data;
+      if (prof?.role && String(prof.role).toLowerCase() !== 'authenticated') {
+        userRole = String(prof.role).toLowerCase();
+      }
+      if (prof?.is_pioneer) {
+        isPioneer = true;
+        isSubscribed = true;
+        planId = 'pioneer_annual';
       }
 
-      try {
-        const { data: mems } = await admin
-          .from('memberships')
-          .select('tenant_id, role')
-          .eq('user_id', userId);
-        if (Array.isArray(mems) && mems.length > 0) {
-          if (mems.some((m: any) => String(m?.role || '').toLowerCase() === 'super_admin')) {
-            userRole = 'super_admin';
-          }
-          const matched = requestedTenantId
-            ? mems.find((m: any) => m.tenant_id === requestedTenantId)
-            : mems[0];
-          if (matched) {
-            tenantId = matched.tenant_id || null;
-            if (
-              userRole !== 'super_admin' &&
-              matched.role &&
-              String(matched.role).toLowerCase() !== 'authenticated'
-            ) {
-              userRole = String(matched.role).toLowerCase();
-            }
+      const mems = memsResult?.data;
+      if (Array.isArray(mems) && mems.length > 0) {
+        if (mems.some((m: any) => String(m?.role || '').toLowerCase() === 'super_admin')) {
+          userRole = 'super_admin';
+        }
+        const matched = requestedTenantId
+          ? mems.find((m: any) => m.tenant_id === requestedTenantId)
+          : mems[0];
+        if (matched) {
+          tenantId = matched.tenant_id || null;
+          if (
+            userRole !== 'super_admin' &&
+            matched.role &&
+            String(matched.role).toLowerCase() !== 'authenticated'
+          ) {
+            userRole = String(matched.role).toLowerCase();
           }
         }
-      } catch {
-        // Ignore on partial mock DBs
       }
 
       if (userRole !== 'super_admin') {
-        try {
-          const { data: activeSub } = await admin
-            .from('subscriptions')
-            .select('plan_id, status, end_date')
-            .eq('user_id', userId)
-            .eq('status', 'active')
-            .maybeSingle();
-          if (activeSub && (!activeSub.end_date || new Date(activeSub.end_date).getTime() > now())) {
-            isSubscribed = true;
-            if (activeSub.plan_id) planId = String(activeSub.plan_id);
-          }
-        } catch {
-          // Ignore
+        const activeSub = subResult?.data;
+        if (activeSub && (!activeSub.end_date || new Date(activeSub.end_date).getTime() > now())) {
+          isSubscribed = true;
+          if (activeSub.plan_id) planId = String(activeSub.plan_id);
         }
 
         if (!isSubscribed && tenantId) {
@@ -238,16 +254,9 @@ export function createFeatureGate(
           }
         }
 
-        try {
-          const { data: unlocks } = await admin
-            .from('feature_point_unlocks')
-            .select('feature_type, target_id')
-            .eq('user_id', userId);
-          if (Array.isArray(unlocks) && unlocks.length > 0) {
-            pointUnlockedFeatureIds = mapPointUnlockRows(unlocks);
-          }
-        } catch {
-          // Ignore on partial mock DBs
+        const unlocks = unlocksResult?.data;
+        if (Array.isArray(unlocks) && unlocks.length > 0) {
+          pointUnlockedFeatureIds = mapPointUnlockRows(unlocks);
         }
       }
     }
@@ -398,11 +407,11 @@ export function registerFeatureControllerRoutes(
         timestamp: new Date().toISOString(),
       });
     } catch (err: any) {
-      return res.status(200).json({
-        success: true,
+      return res.status(503).json({
+        success: false,
         fallback: true,
         features: normalizeResolvedFeatures(null),
-        error: err?.message,
+        error: err?.message || 'Feature resolution unavailable',
       });
     }
   });
@@ -451,26 +460,12 @@ export function registerFeatureControllerRoutes(
       if (fetchErr) return res.status(500).json({ error: fetchErr.message });
       if (!existing) return res.status(404).json({ error: 'الميزة غير موجودة' });
 
-      if (body.global_state !== undefined && !VALID_STATES.has(body.global_state)) {
-        return res.status(400).json({ error: 'حالة غير صالحة للميزة' });
+      const validation = validateFeatureUpdates(body);
+      if (!validation.ok) {
+        return res.status(400).json({ error: validation.error });
       }
       if (existing.is_core && body.global_state === 'hidden') {
         return res.status(400).json({ error: 'لا يمكن إخفاء ميزة أساسية في المنصة' });
-      }
-
-      if (body.plan_access_map !== undefined) {
-        if (
-          body.plan_access_map === null ||
-          typeof body.plan_access_map !== 'object' ||
-          Array.isArray(body.plan_access_map)
-        ) {
-          return res.status(400).json({ error: 'صيغة مصفوفة الباقات (plan_access_map) غير صالحة' });
-        }
-        for (const [planKey, planVal] of Object.entries(body.plan_access_map)) {
-          if (!planKey || !VALID_STATES.has(planVal as FeatureAccessState)) {
-            return res.status(400).json({ error: `قيمة صلاحية غير صالحة للخطة ${planKey}` });
-          }
-        }
       }
 
       const updates: Record<string, any> = { updated_at: new Date().toISOString() };
