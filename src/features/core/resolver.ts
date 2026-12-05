@@ -1,0 +1,268 @@
+import { DEFAULT_RESOLVED_FEATURES, FEATURES_CONFIG } from './features.config';
+import {
+  FeatureAccessState,
+  FeatureCategory,
+  FeatureDecision,
+  FeatureDecisionSource,
+  FeatureEvaluationContext,
+  FeatureId,
+  RedeemFeatureType,
+  ResolvedFeature,
+  ResolvedFeaturesMap,
+} from './types';
+
+export const FEATURE_REDEEM_TYPE_MAP: Partial<Record<FeatureId, RedeemFeatureType>> = Object.values(
+  FEATURES_CONFIG
+).reduce((acc, cfg) => {
+  if (cfg.redeemFeatureType) {
+    acc[cfg.id] = cfg.redeemFeatureType;
+  }
+  return acc;
+}, {} as Partial<Record<FeatureId, RedeemFeatureType>>);
+
+const VALID_STATES = new Set<FeatureAccessState>(['enabled', 'locked', 'hidden']);
+const VALID_CATEGORIES = new Set<FeatureCategory>([
+  'social',
+  'ai',
+  'content',
+  'collaboration',
+  'gamification',
+]);
+
+export function isValidFeatureState(val: unknown): val is FeatureAccessState {
+  return typeof val === 'string' && VALID_STATES.has(val as FeatureAccessState);
+}
+
+/**
+ * Normalizes raw JSONB output from `resolve_user_features` RPC or cached payloads
+ * into a strongly typed `ResolvedFeaturesMap`, always preserving defaults for missing keys.
+ */
+export function normalizeResolvedFeatures(raw: unknown): ResolvedFeaturesMap {
+  const result: ResolvedFeaturesMap = {};
+  for (const [id, def] of Object.entries(DEFAULT_RESOLVED_FEATURES)) {
+    result[id] = { ...def };
+  }
+
+  if (!raw || typeof raw !== 'object') {
+    return result;
+  }
+
+  for (const [id, entry] of Object.entries(raw as Record<string, any>)) {
+    if (!entry || typeof entry !== 'object') continue;
+    const base = result[id] || DEFAULT_RESOLVED_FEATURES[id];
+    const cfg = FEATURES_CONFIG[id];
+
+    const state: FeatureAccessState = isValidFeatureState(entry.state)
+      ? entry.state
+      : base?.state ?? 'enabled';
+
+    const rawCategory = entry.category ?? base?.category ?? cfg?.category ?? 'content';
+    const category: FeatureCategory = VALID_CATEGORIES.has(rawCategory)
+      ? rawCategory
+      : 'content';
+
+    result[id] = {
+      id,
+      state,
+      nameAr: String(entry.nameAr ?? entry.name_ar ?? base?.nameAr ?? cfg?.nameAr ?? id),
+      nameEn: String(entry.nameEn ?? entry.name_en ?? base?.nameEn ?? cfg?.name ?? id),
+      descriptionAr: String(
+        entry.descriptionAr ?? entry.description_ar ?? base?.descriptionAr ?? cfg?.descriptionAr ?? ''
+      ),
+      descriptionEn: String(
+        entry.descriptionEn ?? entry.description_en ?? base?.descriptionEn ?? cfg?.description ?? ''
+      ),
+      icon: String(entry.icon ?? base?.icon ?? cfg?.icon ?? 'Sparkles'),
+      category,
+      unlockCost: Number(entry.unlockCost ?? entry.unlock_cost ?? base?.unlockCost ?? cfg?.unlockCost ?? 0) || 0,
+      requiresSubscription: Boolean(
+        entry.requiresSubscription ??
+          entry.requires_subscription ??
+          base?.requiresSubscription ??
+          cfg?.requiresSubscription ??
+          false
+      ),
+      isCore: Boolean(entry.isCore ?? entry.is_core ?? base?.isCore ?? cfg?.isCore ?? false),
+      sortOrder: Number(entry.sortOrder ?? entry.sort_order ?? base?.sortOrder ?? cfg?.sortOrder ?? 99) || 0,
+    };
+  }
+
+  return result;
+}
+
+/**
+ * Applies role, grace-period, pioneer, and subscription bypass rules on top of a server state.
+ * Note: `hidden` is NEVER unhidden by grace period, pioneers, or subscriptions — only `super_admin`.
+ */
+export function computeEffectiveState(
+  serverState: FeatureAccessState,
+  opts: FeatureEvaluationContext & { requiresSubscription?: boolean }
+): FeatureAccessState {
+  const role = String(opts.userRole || '').toLowerCase();
+  if (role === 'super_admin') {
+    return 'enabled';
+  }
+
+  if (serverState === 'hidden') {
+    return 'hidden';
+  }
+
+  if (serverState === 'locked') {
+    if (opts.isGracePeriodActive) return 'enabled';
+    if (opts.isPioneer) return 'enabled';
+    if (opts.isSubscribed && opts.requiresSubscription) return 'enabled';
+    return 'locked';
+  }
+
+  return 'enabled';
+}
+
+function getFallbackFeature(featureId: FeatureId): ResolvedFeature {
+  const cfg = FEATURES_CONFIG[featureId];
+  return (
+    DEFAULT_RESOLVED_FEATURES[featureId] || {
+      id: featureId,
+      state: cfg?.defaultState ?? 'enabled',
+      nameAr: cfg?.nameAr ?? String(featureId),
+      nameEn: cfg?.name ?? String(featureId),
+      descriptionAr: cfg?.descriptionAr ?? '',
+      descriptionEn: cfg?.description ?? '',
+      icon: cfg?.icon ?? 'Sparkles',
+      category: cfg?.category ?? 'content',
+      unlockCost: cfg?.unlockCost ?? 0,
+      requiresSubscription: cfg?.requiresSubscription ?? false,
+      isCore: cfg?.isCore ?? false,
+      sortOrder: cfg?.sortOrder ?? 99,
+    }
+  );
+}
+
+/**
+ * Pure, deterministic evaluation shared across backend middleware and frontend hooks.
+ */
+export function evaluateFeatureAccess(
+  featureId: FeatureId,
+  featuresMap: ResolvedFeaturesMap,
+  ctx: FeatureEvaluationContext,
+  devOverride?: FeatureAccessState | null
+): FeatureDecision {
+  const mappedId = featureId === 'contacts' && !featuresMap['contacts'] ? 'chat' : featureId;
+  const feature = featuresMap[mappedId] || getFallbackFeature(featureId);
+  const serverState: FeatureAccessState = isValidFeatureState(feature.state) ? feature.state : 'enabled';
+
+  if (devOverride && isValidFeatureState(devOverride)) {
+    return {
+      featureId,
+      state: devOverride,
+      serverState,
+      isEnabled: devOverride === 'enabled',
+      isLocked: devOverride === 'locked',
+      isHidden: devOverride === 'hidden',
+      feature,
+      unlockCost: feature.unlockCost,
+      requiresSubscription: feature.requiresSubscription,
+      redeemFeatureType: FEATURE_REDEEM_TYPE_MAP[featureId],
+      source: 'dev_override',
+    };
+  }
+
+  const effectiveState = computeEffectiveState(serverState, {
+    ...ctx,
+    requiresSubscription: feature.requiresSubscription,
+  });
+
+  let source: FeatureDecisionSource = featuresMap[mappedId] ? 'server' : 'default';
+  const role = String(ctx.userRole || '').toLowerCase();
+  if (role === 'super_admin' && serverState !== 'enabled') {
+    source = 'super_admin';
+  } else if (serverState === 'locked' && effectiveState === 'enabled') {
+    if (ctx.isGracePeriodActive) source = 'grace_period';
+    else if (ctx.isPioneer) source = 'pioneer';
+    else if (ctx.isSubscribed && feature.requiresSubscription) source = 'subscription';
+  }
+
+  return {
+    featureId,
+    state: effectiveState,
+    serverState,
+    isEnabled: effectiveState === 'enabled',
+    isLocked: effectiveState === 'locked',
+    isHidden: effectiveState === 'hidden',
+    feature,
+    unlockCost: feature.unlockCost,
+    requiresSubscription: feature.requiresSubscription,
+    redeemFeatureType: FEATURE_REDEEM_TYPE_MAP[featureId],
+    source,
+  };
+}
+
+export interface ScopedTtlCache<T> {
+  get(key: string, allowStale?: boolean): T | null;
+  set(key: string, value: T): void;
+  delete(key: string): void;
+  clear(): void;
+  getOrFetch(key: string, fetcher: () => Promise<T>, force?: boolean): Promise<T>;
+}
+
+/**
+ * Reusable TTL + in-flight request deduplication cache shared by backend and frontend engines.
+ */
+export function createScopedTtlCache<T>(
+  ttlMs: number = 5 * 60 * 1000,
+  now: () => number = () => Date.now()
+): ScopedTtlCache<T> {
+  const entries = new Map<string, { value: T; timestamp: number }>();
+  const inFlight = new Map<string, Promise<T>>();
+
+  const get = (key: string, allowStale: boolean = false): T | null => {
+    const entry = entries.get(key);
+    if (!entry) return null;
+    if (!allowStale && now() - entry.timestamp > ttlMs) {
+      return null;
+    }
+    return entry.value;
+  };
+
+  const set = (key: string, value: T): void => {
+    entries.set(key, { value, timestamp: now() });
+  };
+
+  const del = (key: string): void => {
+    entries.delete(key);
+    inFlight.delete(key);
+  };
+
+  const clear = (): void => {
+    entries.clear();
+    inFlight.clear();
+  };
+
+  const getOrFetch = async (
+    key: string,
+    fetcher: () => Promise<T>,
+    force: boolean = false
+  ): Promise<T> => {
+    if (!force) {
+      const cached = get(key, false);
+      if (cached !== null) return cached;
+    }
+
+    const existing = inFlight.get(key);
+    if (existing) return existing;
+
+    const promise = (async () => {
+      try {
+        const result = await fetcher();
+        set(key, result);
+        return result;
+      } finally {
+        inFlight.delete(key);
+      }
+    })();
+
+    inFlight.set(key, promise);
+    return promise;
+  };
+
+  return { get, set, delete: del, clear, getOrFetch };
+}

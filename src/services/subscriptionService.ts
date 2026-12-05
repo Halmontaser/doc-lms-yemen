@@ -1,4 +1,13 @@
 import { supabase } from '../lib/supabase';
+import {
+  PLATFORM_LAUNCH_DATE,
+  PROMOTIONAL_GRACE_MONTHS,
+  GRACE_PERIOD_EXPIRY,
+  isWithinGracePeriod,
+  getGracePeriodStatus as getSharedGracePeriodStatus,
+} from '../features/core/gracePeriod';
+
+export { PLATFORM_LAUNCH_DATE, PROMOTIONAL_GRACE_MONTHS, GRACE_PERIOD_EXPIRY };
 
 export interface SubscriptionPlan {
   id: string;
@@ -52,14 +61,10 @@ export interface UserEntitlements {
 }
 
 /**
- * 4-Month Promotional Grace Period Policy
+ * 4-Month Promotional Grace Period Policy (backed by src/features/core/gracePeriod.ts)
  * Subscription gating & point paywalls are kept optional/soft during the first 4 months of platform launch.
  * Enforcement is applied only after the 4-month promotional period expires, or when explicitly turned ON.
  */
-export const PLATFORM_LAUNCH_DATE = new Date('2026-09-01T00:00:00Z');
-export const PROMOTIONAL_GRACE_MONTHS = 4;
-export const GRACE_PERIOD_EXPIRY = new Date(PLATFORM_LAUNCH_DATE.getTime() + PROMOTIONAL_GRACE_MONTHS * 30 * 24 * 60 * 60 * 1000);
-
 export function isSubscriptionEnforced(): boolean {
   // Allow manual toggle via localStorage for testing / admin preview
   const manual = typeof localStorage !== 'undefined' ? localStorage.getItem('lms_subscription_enforced') : null;
@@ -81,13 +86,8 @@ export function isSubscriptionEnforced(): boolean {
     }
   }
 
-  // Environment variable override if specified
-  const env = (import.meta as any).env?.VITE_ENFORCE_SUBSCRIPTION;
-  if (env === 'true') return true;
-  if (env === 'false') return false;
-
   // By default, during the 4-month promotional period, enforcement is disabled
-  return new Date() > GRACE_PERIOD_EXPIRY;
+  return !isWithinGracePeriod();
 }
 
 export function getGracePeriodStatus(): {
@@ -95,14 +95,7 @@ export function getGracePeriodStatus(): {
   remainingDays: number;
   expiryDate: Date;
 } {
-  const now = new Date();
-  const diffMs = GRACE_PERIOD_EXPIRY.getTime() - now.getTime();
-  const remainingDays = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
-  return {
-    isGracePeriod: !isSubscriptionEnforced(),
-    remainingDays,
-    expiryDate: GRACE_PERIOD_EXPIRY
-  };
+  return getSharedGracePeriodStatus(Date.now(), isSubscriptionEnforced());
 }
 
 export const subscriptionService = {
