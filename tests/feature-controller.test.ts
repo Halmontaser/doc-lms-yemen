@@ -543,3 +543,106 @@ test('Task 3: PATCH /api/admin/features rejects hiding is_core feature and overr
     assert.strictEqual(relockedRes.status, 403);
   });
 });
+
+import {
+  CACHE_KEY,
+  getCachedFeatures,
+  getActiveCachedFeatures,
+  resolveFeatureState,
+  clearFeatureCache,
+  readDevFeatureOverride,
+} from '../src/features/core/featureController';
+import {
+  isFeatureEnabled,
+  setFeatureEnabled,
+  resetFeatureOverride,
+} from '../src/features/core/featureManager';
+
+function withMockBrowserStorage(fn: (store: Record<string, string>) => void) {
+  const store: Record<string, string> = {};
+  const prevWin = (globalThis as any).window;
+  const prevLs = (globalThis as any).localStorage;
+  const mockLs = {
+    getItem: (k: string) => (store[k] !== undefined ? store[k] : null),
+    setItem: (k: string, v: string) => { store[k] = String(v); },
+    removeItem: (k: string) => { delete store[k]; },
+    clear: () => { Object.keys(store).forEach((k) => delete store[k]); },
+  };
+  (globalThis as any).window = {
+    localStorage: mockLs,
+    location: { protocol: 'https:', origin: 'https://lms-yemen.com' },
+    dispatchEvent: () => true,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  };
+  (globalThis as any).localStorage = mockLs;
+  try {
+    fn(store);
+  } finally {
+    (globalThis as any).window = prevWin;
+    (globalThis as any).localStorage = prevLs;
+  }
+}
+
+test('Task 4: featureController cache respects 5-minute TTL and falls back to defaults', () => {
+  withMockBrowserStorage((store) => {
+    clearFeatureCache();
+    assert.strictEqual(getActiveCachedFeatures(), null);
+
+    const defaults = getCachedFeatures();
+    assert.strictEqual(defaults['social-hub'].state, 'enabled');
+
+    // Fresh cache
+    store[CACHE_KEY] = JSON.stringify({
+      timestamp: Date.now(),
+      scopeKey: 'u1:student:none:free',
+      data: {
+        ...defaults,
+        'social-hub': { ...defaults['social-hub'], state: 'hidden' },
+      },
+    });
+    const fresh = getCachedFeatures('u1:student:none:free');
+    assert.strictEqual(fresh['social-hub'].state, 'hidden');
+
+    // Expired cache (> 5 min)
+    store[CACHE_KEY] = JSON.stringify({
+      timestamp: Date.now() - 6 * 60 * 1000,
+      scopeKey: 'u1:student:none:free',
+      data: {
+        ...defaults,
+        'social-hub': { ...defaults['social-hub'], state: 'hidden' },
+      },
+    });
+    const expired = getCachedFeatures('u1:student:none:free');
+    assert.strictEqual(expired['social-hub'].state, 'enabled');
+  });
+});
+
+test('Task 4: isFeatureEnabled and resolveFeatureState honor dev override over cached state', () => {
+  withMockBrowserStorage((store) => {
+    clearFeatureCache();
+    const defaults = getCachedFeatures();
+    store[CACHE_KEY] = JSON.stringify({
+      timestamp: Date.now(),
+      scopeKey: 'anon:student:none:free',
+      data: {
+        ...defaults,
+        'chat': { ...defaults['chat'], state: 'hidden' },
+      },
+    });
+
+    // Cached hidden -> isFeatureEnabled returns false
+    resetFeatureOverride('chat');
+    assert.strictEqual(isFeatureEnabled('chat'), false);
+    assert.strictEqual(resolveFeatureState('chat', getCachedFeatures()), 'hidden');
+
+    // Dev override true -> wins over cached hidden
+    setFeatureEnabled('chat', true);
+    assert.strictEqual(readDevFeatureOverride('chat'), 'enabled');
+    assert.strictEqual(isFeatureEnabled('chat'), true);
+    assert.strictEqual(resolveFeatureState('chat', getCachedFeatures()), 'enabled');
+
+    resetFeatureOverride('chat');
+    clearFeatureCache();
+  });
+});
