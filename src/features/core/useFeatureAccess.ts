@@ -5,6 +5,7 @@ import {
   FEATURES_UPDATED_EVENT,
   fetchResolvedFeatures,
   forceRefreshFeatures,
+  getActiveCachedFeatures,
   getCachedFeatures,
   readDevFeatureOverride,
 } from './featureController';
@@ -19,29 +20,27 @@ import type {
   ResolvedFeaturesMap,
 } from './types';
 
-function isFeatureRedeemedViaPoints(
-  featureId: FeatureId,
-  unlockedFeatures?: {
-    classrooms?: string[];
-    almotahib?: string[];
-    bookAnswers?: string[];
-    deeptutorUnits?: string[];
+function collectPointUnlockedFeatures(unlockedFeatures?: {
+  classrooms?: string[];
+  almotahib?: string[];
+  bookAnswers?: string[];
+  deeptutorUnits?: string[];
+}): string[] {
+  if (!unlockedFeatures) return [];
+  const ids: string[] = [];
+  if (unlockedFeatures.deeptutorUnits?.some((v) => v === 'deeptutor' || v === '*')) {
+    ids.push('deeptutor');
   }
-): boolean {
-  if (!unlockedFeatures) return false;
-  const id = String(featureId);
-  switch (id) {
-    case 'deeptutor':
-      return Boolean(unlockedFeatures.deeptutorUnits?.includes('deeptutor') || unlockedFeatures.deeptutorUnits?.includes('*'));
-    case 'classroom':
-      return Boolean(unlockedFeatures.classrooms?.includes('classroom') || unlockedFeatures.classrooms?.includes('*'));
-    case 'almotahib':
-      return Boolean(unlockedFeatures.almotahib?.includes('almotahib') || unlockedFeatures.almotahib?.includes('*'));
-    case 'book-solutions':
-      return Boolean(unlockedFeatures.bookAnswers?.includes('book-solutions') || unlockedFeatures.bookAnswers?.includes('*'));
-    default:
-      return false;
+  if (unlockedFeatures.classrooms?.some((v) => v === 'classroom' || v === '*')) {
+    ids.push('classroom');
   }
+  if (unlockedFeatures.almotahib?.some((v) => v === 'almotahib' || v === '*')) {
+    ids.push('almotahib');
+  }
+  if (unlockedFeatures.bookAnswers?.some((v) => v === 'book-solutions' || v === '*')) {
+    ids.push('book-solutions');
+  }
+  return ids;
 }
 
 export interface UseFeaturesMapReturn {
@@ -49,6 +48,7 @@ export interface UseFeaturesMapReturn {
   evaluate: (featureId: FeatureId) => FeatureDecision;
   loading: boolean;
   refresh: () => Promise<ResolvedFeaturesMap>;
+  subscription: ReturnType<typeof useSubscription>;
 }
 
 export function useFeaturesMap(): UseFeaturesMapReturn {
@@ -57,11 +57,23 @@ export function useFeaturesMap(): UseFeaturesMapReturn {
 
   const user = auth?.user ?? null;
   const profile = auth?.profile ?? null;
+  const memberships = auth?.memberships ?? [];
   const activeTenant = auth?.activeTenant ?? null;
 
-  const userRole = String(
-    profile?.role || user?.user_metadata?.role || (user as any)?.role || 'student'
-  ).toLowerCase();
+  const isMultiRoleSuperAdmin =
+    String(profile?.role || '').toLowerCase() === 'super_admin' ||
+    String(user?.user_metadata?.role || '').toLowerCase() === 'super_admin' ||
+    memberships.some((m) => String(m?.role || '').toLowerCase() === 'super_admin');
+
+  const activeMembershipRole = activeTenant
+    ? memberships.find((m) => m.tenant_id === activeTenant.id)?.role
+    : undefined;
+
+  const rawUserRole = isMultiRoleSuperAdmin
+    ? 'super_admin'
+    : String(activeMembershipRole || profile?.role || user?.user_metadata?.role || 'student').toLowerCase();
+  const userRole = rawUserRole === 'authenticated' ? 'student' : rawUserRole;
+
   const planId = sub.entitlements?.planId || (sub.isPioneer ? 'pioneer_annual' : 'free');
   const scopeKey = `${user?.id || 'anon'}:${userRole}:${activeTenant?.id || 'none'}:${planId}`;
 
@@ -72,49 +84,81 @@ export function useFeaturesMap(): UseFeaturesMapReturn {
   const loadFeatures = useCallback(
     async (force: boolean = false) => {
       try {
-        const resolved = force
+        return force
           ? await forceRefreshFeatures(user?.id, userRole, activeTenant?.id, planId)
           : await fetchResolvedFeatures(user?.id, userRole, activeTenant?.id, planId);
-        setFeatures(resolved);
-        return resolved;
-      } finally {
-        setLoading(false);
+      } catch {
+        return getCachedFeatures(scopeKey);
       }
     },
-    [user?.id, userRole, activeTenant?.id, planId]
+    [user?.id, userRole, activeTenant?.id, planId, scopeKey]
   );
 
   useEffect(() => {
+    let cancelled = false;
     setFeatures(getCachedFeatures(scopeKey));
-    void loadFeatures(false);
+
+    void (async () => {
+      const resolved = await loadFeatures(false);
+      if (!cancelled) {
+        setFeatures(resolved);
+        setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [scopeKey, loadFeatures]);
 
   useEffect(() => {
+    let cancelled = false;
+
     const unsubChanges = subscribeToFeatureChanges(() => {
       setRev((r) => r + 1);
     });
 
     const onUpdated = () => {
-      setFeatures(getCachedFeatures(scopeKey));
-      setRev((r) => r + 1);
+      const active = getActiveCachedFeatures();
+      if (active) {
+        setFeatures(active);
+        setRev((r) => r + 1);
+      } else {
+        void (async () => {
+          const resolved = await loadFeatures(false);
+          if (!cancelled) {
+            setFeatures(resolved);
+            setRev((r) => r + 1);
+          }
+        })();
+      }
     };
 
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener(FEATURES_UPDATED_EVENT, onUpdated);
       return () => {
+        cancelled = true;
         unsubChanges();
         window.removeEventListener(FEATURES_UPDATED_EVENT, onUpdated);
       };
     }
 
-    return unsubChanges;
-  }, [scopeKey]);
+    return () => {
+      cancelled = true;
+      unsubChanges();
+    };
+  }, [loadFeatures]);
+
+  const pointUnlockedFeatureIds = useMemo(
+    () => collectPointUnlockedFeatures(sub.entitlements?.unlockedFeatures),
+    [sub.entitlements?.unlockedFeatures]
+  );
 
   const evaluate = useCallback(
     (featureId: FeatureId): FeatureDecision => {
       void rev;
       const devOverride = readDevFeatureOverride(featureId);
-      const base = evaluateFeatureAccess(
+      return evaluateFeatureAccess(
         featureId,
         features,
         {
@@ -122,25 +166,10 @@ export function useFeaturesMap(): UseFeaturesMapReturn {
           isPioneer: sub.isPioneer,
           isSubscribed: sub.isSubscribed,
           isGracePeriodActive: sub.isGracePeriodActive,
+          pointUnlockedFeatureIds,
         },
         devOverride
       );
-
-      if (
-        base.state === 'locked' &&
-        isFeatureRedeemedViaPoints(featureId, sub.entitlements?.unlockedFeatures)
-      ) {
-        return {
-          ...base,
-          state: 'enabled',
-          isEnabled: true,
-          isLocked: false,
-          isHidden: false,
-          source: 'subscription',
-        };
-      }
-
-      return base;
     },
     [
       features,
@@ -148,7 +177,7 @@ export function useFeaturesMap(): UseFeaturesMapReturn {
       sub.isPioneer,
       sub.isSubscribed,
       sub.isGracePeriodActive,
-      sub.entitlements?.unlockedFeatures,
+      pointUnlockedFeatureIds,
       rev,
     ]
   );
@@ -156,6 +185,8 @@ export function useFeaturesMap(): UseFeaturesMapReturn {
   const refresh = useCallback(async () => {
     setLoading(true);
     const [resolved] = await Promise.all([loadFeatures(true), sub.refresh()]);
+    setFeatures(resolved);
+    setLoading(false);
     return resolved;
   }, [loadFeatures, sub]);
 
@@ -164,6 +195,7 @@ export function useFeaturesMap(): UseFeaturesMapReturn {
     evaluate,
     loading,
     refresh,
+    subscription: sub,
   };
 }
 
@@ -187,8 +219,7 @@ export interface UseFeatureAccessReturn {
 }
 
 export function useFeatureAccess(featureId: FeatureId): UseFeatureAccessReturn {
-  const { features, evaluate, loading, refresh } = useFeaturesMap();
-  const sub = useSubscription();
+  const { features, evaluate, loading, refresh, subscription: sub } = useFeaturesMap();
 
   const decision = useMemo(() => evaluate(featureId), [evaluate, featureId]);
 

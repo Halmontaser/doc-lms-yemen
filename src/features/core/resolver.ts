@@ -28,6 +28,15 @@ const VALID_CATEGORIES = new Set<FeatureCategory>([
   'collaboration',
   'gamification',
 ]);
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(val: unknown): val is string {
+  return typeof val === 'string' && UUID_REGEX.test(val.trim());
+}
+
+export function normalizeUuid(val: unknown): string | null {
+  return isUuid(val) ? val.trim() : null;
+}
 
 export function isValidFeatureState(val: unknown): val is FeatureAccessState {
   return typeof val === 'string' && VALID_STATES.has(val as FeatureAccessState);
@@ -166,15 +175,24 @@ export function evaluateFeatureAccess(
     };
   }
 
-  const effectiveState = computeEffectiveState(serverState, {
+  let effectiveState = computeEffectiveState(serverState, {
     ...ctx,
     requiresSubscription: feature.requiresSubscription,
   });
+
+  const unlockedViaPoints =
+    effectiveState === 'locked' &&
+    Boolean(ctx.pointUnlockedFeatureIds?.includes(String(featureId)));
+  if (unlockedViaPoints) {
+    effectiveState = 'enabled';
+  }
 
   let source: FeatureDecisionSource = featuresMap[mappedId] ? 'server' : 'default';
   const role = String(ctx.userRole || '').toLowerCase();
   if (role === 'super_admin' && serverState !== 'enabled') {
     source = 'super_admin';
+  } else if (unlockedViaPoints) {
+    source = 'subscription';
   } else if (serverState === 'locked' && effectiveState === 'enabled') {
     if (ctx.isGracePeriodActive) source = 'grace_period';
     else if (ctx.isPioneer) source = 'pioneer';

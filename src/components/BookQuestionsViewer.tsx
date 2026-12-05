@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useSubscription } from '../hooks/useSubscription';
+import { useFeatureAccess } from '../features/core';
 
 // Arabic letter enumeration for multiple-choice options (أ، ب، ج، د)
 const ARABIC_LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح'];
@@ -127,6 +128,7 @@ const BookQuizActivity: React.FC<BookQuizActivityProps> = ({ activity, activityI
   const questions = Array.isArray(rawQuestions) ? rawQuestions : [];
 
   const { isSubscribed, canAccessBookSolutions, gemsBalance, redeemFeature, awardPoints } = useSubscription();
+  const bookSolutionsAccess = useFeatureAccess('book-solutions');
   const [answers, setAnswers] = useState<Record<number, any>>({});
   const [submitted, setSubmitted] = useState(false);
   const [score, setScore] = useState<number | null>(null);
@@ -137,7 +139,9 @@ const BookQuizActivity: React.FC<BookQuizActivityProps> = ({ activity, activityI
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [unlockError, setUnlockError] = useState<string | null>(null);
 
-  const hasAccess = isSubscribed || (targetId ? canAccessBookSolutions(targetId) : false);
+  const hasAccess =
+    !bookSolutionsAccess.isHidden &&
+    (bookSolutionsAccess.isEnabled || isSubscribed || (targetId ? canAccessBookSolutions(targetId) : false));
 
   const activityInstanceId = useId();
   const optionRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -291,19 +295,20 @@ const BookQuizActivity: React.FC<BookQuizActivityProps> = ({ activity, activityI
           </div>
 
           {/* Quick Actions & Model Answer Toggle */}
-          <div className="flex items-center gap-2.5 self-end sm:self-auto">
-            <button
-              type="button"
-              onClick={() => {
-                if (!hasAccess && !showModelAnswers) {
-                  setShowUnlockPrompt(true);
-                  return;
-                }
-                setShowModelAnswers(prev => !prev);
-              }}
-              aria-pressed={showModelAnswers}
-              className="px-4 py-2.5 rounded-xl text-sm font-bold border-2 transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-400 focus-visible:ring-4 focus-visible:ring-indigo-600 focus-visible:outline-none min-h-[44px]"
-            >
+          {!bookSolutionsAccess.isHidden && (
+            <div className="flex items-center gap-2.5 self-end sm:self-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!hasAccess && !showModelAnswers) {
+                    setShowUnlockPrompt(true);
+                    return;
+                  }
+                  setShowModelAnswers(prev => !prev);
+                }}
+                aria-pressed={showModelAnswers}
+                className="px-4 py-2.5 rounded-xl text-sm font-bold border-2 transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-400 focus-visible:ring-4 focus-visible:ring-indigo-600 focus-visible:outline-none min-h-[44px]"
+              >
               {!hasAccess ? (
                 <>
                   <Lock className="w-4 h-4 text-amber-500" aria-hidden="true" />
@@ -320,12 +325,13 @@ const BookQuizActivity: React.FC<BookQuizActivityProps> = ({ activity, activityI
                   <span>عرض الإجابات النموذجية</span>
                 </>
               )}
-            </button>
-          </div>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Unlock Prompt Banner */}
-        {showUnlockPrompt && !hasAccess && (
+        {showUnlockPrompt && !hasAccess && !bookSolutionsAccess.isHidden && (
           <div className="mt-4 p-4 sm:p-5 rounded-2xl bg-amber-500/10 border-2 border-amber-500/30 text-right space-y-3">
             <div className="flex items-center gap-2.5 text-amber-400 font-black text-sm">
               <Lock className="w-4 h-4 text-amber-400" />

@@ -41,17 +41,32 @@ export function isWithinGracePeriod(
   return nowMs <= GRACE_PERIOD_EXPIRY_MS;
 }
 
+function getSafeStorage(): Storage | null {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage;
+    }
+    if (typeof localStorage !== 'undefined') {
+      return localStorage;
+    }
+  } catch {
+    // Ignore storage access errors in restricted contexts
+  }
+  return null;
+}
+
 /**
  * Computes whether subscription/point paywalls are currently enforced
  * across browser and Node environments, respecting local admin/test toggles when available.
  */
 export function isGracePeriodActive(nowMs: number = Date.now()): boolean {
-  if (typeof localStorage !== 'undefined') {
+  const ls = getSafeStorage();
+  if (ls) {
     try {
-      const manual = localStorage.getItem('lms_subscription_enforced');
+      const manual = ls.getItem('lms_subscription_enforced');
       if (manual !== null) return manual !== 'true';
 
-      const cachedPolicyStr = localStorage.getItem('lms_admin_points_policy');
+      const cachedPolicyStr = ls.getItem('lms_admin_points_policy');
       if (cachedPolicyStr) {
         const policy = JSON.parse(cachedPolicyStr);
         if (policy?.emergencyFreeAccess) return true;

@@ -262,7 +262,10 @@ export async function checkDeepTutorLessonAccess(
         .map((v) => String(v))
     );
     const hasUnlock = (unlocks || []).some(
-      (u: any) => (u.feature_type === 'deeptutor_unit' || u.feature_type === 'lesson') && targetIds.has(String(u.target_id))
+      (u: any) =>
+        (u.feature_type === 'deeptutor_unit' &&
+          (targetIds.has(String(u.target_id)) || u.target_id === 'deeptutor' || u.target_id === '*')) ||
+        (u.feature_type === 'lesson' && targetIds.has(String(u.target_id)))
     );
     if (hasUnlock) return { allowed: true };
 

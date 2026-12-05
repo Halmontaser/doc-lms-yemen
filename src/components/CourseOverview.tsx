@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useAppContext } from '../context/AppContext';
-import { useFeature } from '../features';
+import { FeatureGuard, useFeature } from '../features';
 import { GuestLockModal } from './Subscription/GuestLockModal';
 import { GuestBanner } from './GuestBanner';
 import { 
@@ -2507,22 +2507,24 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
               </button>
             </div>
             <div className="flex-1 min-h-0 overflow-hidden">
-              <Suspense
-                fallback={
-                  <div className="h-full flex flex-col items-center justify-center text-slate-400 gap-2">
-                    <Loader2 className="w-8 h-8 text-purple-400 animate-spin" />
-                    <span className="text-xs font-bold">جاري تشغيل المعلم الذكي DeepTutor...</span>
-                  </div>
-                }
-              >
-                <DeepTutorPlugin
-                  courseData={deepTutorModal.lessonContext}
-                  selectedContexts={selectedDeepTutorContexts}
-                  mode="embed"
-                  isOpen={true}
-                  onClose={() => setDeepTutorModal(prev => ({ ...prev, isOpen: false }))}
-                />
-              </Suspense>
+              <FeatureGuard feature="deeptutor" mode="inline">
+                <Suspense
+                  fallback={
+                    <div className="h-full flex flex-col items-center justify-center text-slate-400 gap-2">
+                      <Loader2 className="w-8 h-8 text-purple-400 animate-spin" />
+                      <span className="text-xs font-bold">جاري تشغيل المعلم الذكي DeepTutor...</span>
+                    </div>
+                  }
+                >
+                  <DeepTutorPlugin
+                    courseData={deepTutorModal.lessonContext}
+                    selectedContexts={selectedDeepTutorContexts}
+                    mode="embed"
+                    isOpen={true}
+                    onClose={() => setDeepTutorModal(prev => ({ ...prev, isOpen: false }))}
+                  />
+                </Suspense>
+              </FeatureGuard>
             </div>
           </div>
         </div>

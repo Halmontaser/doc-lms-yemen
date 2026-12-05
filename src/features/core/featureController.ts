@@ -2,7 +2,11 @@ import { toApiUrl } from '../../lib/apiConfig';
 import { supabase } from '../../lib/supabase';
 import { createFeatureEngine } from './engine';
 import { DEFAULT_RESOLVED_FEATURES } from './features.config';
-import { isValidFeatureState, normalizeResolvedFeatures } from './resolver';
+import {
+  isValidFeatureState,
+  normalizeResolvedFeatures,
+  normalizeUuid,
+} from './resolver';
 import type {
   FeatureAccessState,
   FeatureId,
@@ -81,11 +85,11 @@ export const clientFeatureEngine = createFeatureEngine({
         }
       }
 
-      // 2. Fallback path: Direct Supabase tamper-safe RPC
+      // 2. Fallback path: Direct Supabase tamper-safe RPC (sanitize non-UUIDs such as guest-student-session)
       const { data, error } = await supabase.rpc('resolve_user_features', {
-        p_user_id: ctx.userId || null,
+        p_user_id: normalizeUuid(ctx.userId),
         p_user_role: ctx.userRole || 'student',
-        p_tenant_id: ctx.tenantId || null,
+        p_tenant_id: normalizeUuid(ctx.tenantId),
         p_plan_id: ctx.planId || 'free',
       });
 

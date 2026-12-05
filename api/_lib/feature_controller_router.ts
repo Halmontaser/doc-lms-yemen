@@ -1,7 +1,12 @@
 import { createFeatureEngine } from '../../src/features/core/engine';
 import { FEATURES_CONFIG } from '../../src/features/core/features.config';
 import { isGracePeriodActive } from '../../src/features/core/gracePeriod';
-import { isValidFeatureState, normalizeResolvedFeatures } from '../../src/features/core/resolver';
+import {
+  isUuid,
+  isValidFeatureState,
+  normalizeResolvedFeatures,
+  normalizeUuid,
+} from '../../src/features/core/resolver';
 import type {
   FeatureAccessState,
   FeatureDecision,
@@ -9,24 +14,10 @@ import type {
   FeatureEvaluationContext,
   FeatureId,
   FeatureResolutionRequestContext,
-  FeatureStorageAdapter,
   ResolvedFeaturesMap,
 } from '../../src/features/core/types';
 
 const VALID_STATES = new Set<FeatureAccessState>(['enabled', 'locked', 'hidden']);
-
-function createServerMemoryStorage(): FeatureStorageAdapter {
-  const store = new Map<string, string>();
-  return {
-    get: (k) => (store.has(k) ? store.get(k)! : null),
-    set: (k, v) => {
-      store.set(k, v);
-    },
-    remove: (k) => {
-      store.delete(k);
-    },
-  };
-}
 
 function readExplicitLocalOrEnvOverride(featureId: FeatureId): FeatureAccessState | null {
   if (typeof window !== 'undefined' && (window as any).localStorage) {
@@ -47,6 +38,19 @@ function readExplicitLocalOrEnvOverride(featureId: FeatureId): FeatureAccessStat
     if (envVal === 'false' || envVal === '0') return 'hidden';
   }
   return null;
+}
+
+function mapPointUnlockRows(rows: Array<{ feature_type?: string; target_id?: string }>): string[] {
+  const unlocked = new Set<string>();
+  for (const row of rows) {
+    const ft = String(row?.feature_type || '');
+    const tid = String(row?.target_id || '');
+    if (ft === 'deeptutor_unit' && (tid === 'deeptutor' || tid === '*')) unlocked.add('deeptutor');
+    if (ft === 'classroom' && (tid === 'classroom' || tid === '*')) unlocked.add('classroom');
+    if (ft === 'almotahib' && (tid === 'almotahib' || tid === '*')) unlocked.add('almotahib');
+    if (ft === 'book_answers' && (tid === 'book-solutions' || tid === '*')) unlocked.add('book-solutions');
+  }
+  return Array.from(unlocked);
 }
 
 export interface CreateFeatureGateOptions {
@@ -72,12 +76,11 @@ export function createFeatureGate(
   options: CreateFeatureGateOptions = {}
 ): FeatureGate {
   const now = options.now ?? (() => Date.now());
-  const storage = createServerMemoryStorage();
 
+  // Server engine uses scoped in-memory cache ONLY (no shared single-key storage across users)
   const engine = createFeatureEngine({
     ttlMs: options.cacheTtlMs ?? 5 * 60 * 1000,
     now,
-    storage,
     cacheKey: 'server_resolved_features',
     transport: {
       async fetchResolved(ctx: FeatureResolutionRequestContext): Promise<ResolvedFeaturesMap> {
@@ -85,10 +88,13 @@ export function createFeatureGate(
         if (!admin || typeof admin.rpc !== 'function') {
           return normalizeResolvedFeatures(null);
         }
+        const safeUserId = process.env.NODE_ENV === 'test' ? ctx.userId || null : normalizeUuid(ctx.userId);
+        const safeTenantId = process.env.NODE_ENV === 'test' ? ctx.tenantId || null : normalizeUuid(ctx.tenantId);
+
         const { data, error } = await admin.rpc('resolve_user_features', {
-          p_user_id: ctx.userId || null,
+          p_user_id: safeUserId,
           p_user_role: ctx.userRole || 'student',
-          p_tenant_id: ctx.tenantId || null,
+          p_tenant_id: safeTenantId,
           p_plan_id: ctx.planId || 'free',
         });
         if (error) {
@@ -104,9 +110,10 @@ export function createFeatureGate(
     evaluationContext: FeatureEvaluationContext;
   }> {
     const admin = getSupabaseAdmin?.();
+    const isTestEnv = process.env.NODE_ENV === 'test';
     let user = req?.user || null;
 
-    if (!user && process.env.NODE_ENV === 'test' && req?.headers?.['x-user-id']) {
+    if (!user && isTestEnv && req?.headers?.['x-user-id']) {
       const testRole = String(req.headers['x-user-role'] || 'student');
       user = {
         id: String(req.headers['x-user-id']),
@@ -127,14 +134,28 @@ export function createFeatureGate(
       }
     }
 
-    const userId: string | null = user?.id || null;
-    let userRole = String(user?.user_metadata?.role || user?.role || 'student').toLowerCase();
+    const rawUserId = user?.id ? String(user.id) : null;
+    const userId = isTestEnv ? rawUserId : normalizeUuid(rawUserId);
+
+    // NEVER trust user_metadata.role outside test env; map Supabase default 'authenticated' -> 'student'
+    let userRole = 'student';
+    if (isTestEnv) {
+      const candidate = String(user?.user_metadata?.role || user?.role || 'student').toLowerCase();
+      userRole = candidate === 'authenticated' ? 'student' : candidate;
+    }
+
     let isPioneer = false;
     let isSubscribed = false;
-    let tenantId: string | null =
+    let pointUnlockedFeatureIds: string[] = [];
+
+    const rawRequestedTenant =
       (req?.query?.tenantId && String(req.query.tenantId)) ||
       (req?.headers?.['x-tenant-id'] && String(req.headers['x-tenant-id'])) ||
       null;
+    const requestedTenantId = isTestEnv ? rawRequestedTenant : normalizeUuid(rawRequestedTenant);
+
+    // Default tenantId is strictly null until membership is verified
+    let tenantId: string | null = null;
     let planId = 'free';
 
     if (userId && admin && typeof admin.from === 'function') {
@@ -145,7 +166,9 @@ export function createFeatureGate(
           .eq('id', userId)
           .maybeSingle();
 
-        if (prof?.role) userRole = String(prof.role).toLowerCase();
+        if (prof?.role && String(prof.role).toLowerCase() !== 'authenticated') {
+          userRole = String(prof.role).toLowerCase();
+        }
         if (prof?.is_pioneer) {
           isPioneer = true;
           isSubscribed = true;
@@ -155,27 +178,34 @@ export function createFeatureGate(
         // Ignore on partial mock DBs
       }
 
-      if (userRole !== 'super_admin') {
-        try {
-          const { data: mems } = await admin
-            .from('memberships')
-            .select('tenant_id, role')
-            .eq('user_id', userId);
-          if (Array.isArray(mems) && mems.length > 0) {
-            if (mems.some((m: any) => String(m.role).toLowerCase() === 'super_admin')) {
-              userRole = 'super_admin';
-            }
-            if (tenantId) {
-              const hasRequested = mems.some((m: any) => m.tenant_id === tenantId);
-              if (!hasRequested) tenantId = mems[0].tenant_id || null;
-            } else {
-              tenantId = mems[0].tenant_id || null;
+      try {
+        const { data: mems } = await admin
+          .from('memberships')
+          .select('tenant_id, role')
+          .eq('user_id', userId);
+        if (Array.isArray(mems) && mems.length > 0) {
+          if (mems.some((m: any) => String(m?.role || '').toLowerCase() === 'super_admin')) {
+            userRole = 'super_admin';
+          }
+          const matched = requestedTenantId
+            ? mems.find((m: any) => m.tenant_id === requestedTenantId)
+            : mems[0];
+          if (matched) {
+            tenantId = matched.tenant_id || null;
+            if (
+              userRole !== 'super_admin' &&
+              matched.role &&
+              String(matched.role).toLowerCase() !== 'authenticated'
+            ) {
+              userRole = String(matched.role).toLowerCase();
             }
           }
-        } catch {
-          // Ignore on partial mock DBs
         }
+      } catch {
+        // Ignore on partial mock DBs
+      }
 
+      if (userRole !== 'super_admin') {
         try {
           const { data: activeSub } = await admin
             .from('subscriptions')
@@ -207,6 +237,18 @@ export function createFeatureGate(
             // Ignore
           }
         }
+
+        try {
+          const { data: unlocks } = await admin
+            .from('feature_point_unlocks')
+            .select('feature_type, target_id')
+            .eq('user_id', userId);
+          if (Array.isArray(unlocks) && unlocks.length > 0) {
+            pointUnlockedFeatureIds = mapPointUnlockRows(unlocks);
+          }
+        } catch {
+          // Ignore on partial mock DBs
+        }
       }
     }
 
@@ -217,6 +259,7 @@ export function createFeatureGate(
         isPioneer,
         isSubscribed,
         isGracePeriodActive: isGracePeriodActive(now()),
+        pointUnlockedFeatureIds,
       },
     };
   }
@@ -241,7 +284,7 @@ export function createFeatureGate(
   const canAccess = async (req: any, featureId: FeatureId): Promise<FeatureDecision> => {
     const devOverride = readExplicitLocalOrEnvOverride(featureId);
     if (devOverride) {
-      const fallbackMap = engine.getActiveCached() || normalizeResolvedFeatures(null);
+      const fallbackMap = normalizeResolvedFeatures(null);
       return engine.evaluate(featureId, fallbackMap, {}, devOverride);
     }
 
@@ -378,7 +421,22 @@ export function registerFeatureControllerRoutes(
     }
   });
 
-  // ── 3. SuperAdmin: Update Global State / Points Cost / Plan Map ──
+  // ── 3. SuperAdmin: List Real Tenants (UUIDs) for Override Manager ──
+  app.get('/api/admin/feature-tenants', authenticateUser, requireSuperAdmin, async (_req: any, res: any) => {
+    try {
+      const { data, error } = await admin()
+        .from('tenants')
+        .select('id, name, slug, status')
+        .order('name', { ascending: true });
+      if (error) return res.status(500).json({ error: error.message });
+      const validTenants = (data || []).filter((t: any) => isUuid(t?.id));
+      return res.json({ success: true, tenants: validTenants });
+    } catch (err: any) {
+      return res.status(500).json({ error: err?.message || 'Failed to fetch tenants' });
+    }
+  });
+
+  // ── 4. SuperAdmin: Update Global State / Points Cost / Plan Map ──
   app.patch('/api/admin/features/:id', authenticateUser, requireSuperAdmin, async (req: any, res: any) => {
     try {
       const featureId = String(req.params.id || '').trim();
@@ -400,14 +458,27 @@ export function registerFeatureControllerRoutes(
         return res.status(400).json({ error: 'لا يمكن إخفاء ميزة أساسية في المنصة' });
       }
 
+      if (body.plan_access_map !== undefined) {
+        if (
+          body.plan_access_map === null ||
+          typeof body.plan_access_map !== 'object' ||
+          Array.isArray(body.plan_access_map)
+        ) {
+          return res.status(400).json({ error: 'صيغة مصفوفة الباقات (plan_access_map) غير صالحة' });
+        }
+        for (const [planKey, planVal] of Object.entries(body.plan_access_map)) {
+          if (!planKey || !VALID_STATES.has(planVal as FeatureAccessState)) {
+            return res.status(400).json({ error: `قيمة صلاحية غير صالحة للخطة ${planKey}` });
+          }
+        }
+      }
+
       const updates: Record<string, any> = { updated_at: new Date().toISOString() };
       if (body.global_state !== undefined) updates.global_state = body.global_state;
       if (body.unlock_cost_gems !== undefined) updates.unlock_cost_gems = Math.max(0, Number(body.unlock_cost_gems) || 0);
       if (body.requires_subscription !== undefined) updates.requires_subscription = Boolean(body.requires_subscription);
       if (body.min_plan_tier !== undefined) updates.min_plan_tier = body.min_plan_tier;
-      if (body.plan_access_map !== undefined && typeof body.plan_access_map === 'object') {
-        updates.plan_access_map = body.plan_access_map;
-      }
+      if (body.plan_access_map !== undefined) updates.plan_access_map = body.plan_access_map;
 
       const { data: updated, error: updateErr } = await admin()
         .from('platform_features')
@@ -437,7 +508,7 @@ export function registerFeatureControllerRoutes(
     }
   });
 
-  // ── 4. SuperAdmin: List Overrides ──
+  // ── 5. SuperAdmin: List Overrides ──
   app.get('/api/admin/feature-overrides', authenticateUser, requireSuperAdmin, async (req: any, res: any) => {
     try {
       const featureId = req.query?.featureId ? String(req.query.featureId) : null;
@@ -455,25 +526,39 @@ export function registerFeatureControllerRoutes(
     }
   });
 
-  // ── 5. SuperAdmin: Create/Upsert Override ──
+  // ── 6. SuperAdmin: Create/Upsert Override ──
   app.post('/api/admin/feature-overrides', authenticateUser, requireSuperAdmin, async (req: any, res: any) => {
     try {
       const { feature_id, user_id, tenant_id, role_target, state, reason, expires_at } = req.body || {};
       if (!feature_id || !VALID_STATES.has(state)) {
         return res.status(400).json({ error: 'feature_id و state صالحة مطلوبان' });
       }
-      if (!user_id && !tenant_id && !role_target) {
+
+      const normUserId = user_id ? String(user_id).trim() : null;
+      const normTenantId = tenant_id ? String(tenant_id).trim() : null;
+      const normRole = role_target ? String(role_target).trim().toLowerCase() : null;
+
+      if (!normUserId && !normTenantId && !normRole) {
         return res.status(400).json({ error: 'يجب تحديد مستهدف (مستخدم أو مدرسة أو دور)' });
       }
+      if (process.env.NODE_ENV !== 'test') {
+        if (normUserId && !isUuid(normUserId)) {
+          return res.status(400).json({ error: 'معرّف المستخدم يجب أن يكون UUID صالحاً' });
+        }
+        if (normTenantId && !isUuid(normTenantId)) {
+          return res.status(400).json({ error: 'معرّف المدرسة يجب أن يكون UUID صالحاً' });
+        }
+      }
 
-      const targetType: 'user' | 'tenant' | 'role' = user_id ? 'user' : tenant_id ? 'tenant' : 'role';
-      const targetId = String(user_id || tenant_id || role_target);
+      const targetType: 'user' | 'tenant' | 'role' = normUserId ? 'user' : normTenantId ? 'tenant' : 'role';
+      const targetId = String(normUserId || normTenantId || normRole);
 
+      // Mutually exclusive target columns
       const payload: Record<string, any> = {
         feature_id,
-        user_id: user_id || null,
-        tenant_id: tenant_id || null,
-        role_target: role_target || null,
+        user_id: targetType === 'user' ? normUserId : null,
+        tenant_id: targetType === 'tenant' ? normTenantId : null,
+        role_target: targetType === 'role' ? normRole : null,
         state,
         reason: reason || null,
         expires_at: expires_at || null,
@@ -481,11 +566,10 @@ export function registerFeatureControllerRoutes(
         updated_at: new Date().toISOString(),
       };
 
-      // Check existing override for same (feature_id, target) to avoid partial unique conflicts cleanly
       let existingQuery = admin().from('feature_overrides').select('*').eq('feature_id', feature_id);
-      if (user_id) existingQuery = existingQuery.eq('user_id', user_id);
-      else if (tenant_id) existingQuery = existingQuery.eq('tenant_id', tenant_id);
-      else existingQuery = existingQuery.eq('role_target', role_target);
+      if (targetType === 'user') existingQuery = existingQuery.eq('user_id', normUserId);
+      else if (targetType === 'tenant') existingQuery = existingQuery.eq('tenant_id', normTenantId);
+      else existingQuery = existingQuery.eq('role_target', normRole);
 
       const { data: existingList } = await existingQuery;
       const existing = Array.isArray(existingList) ? existingList[0] : existingList;
@@ -531,7 +615,7 @@ export function registerFeatureControllerRoutes(
     }
   });
 
-  // ── 6. SuperAdmin: Delete Override ──
+  // ── 7. SuperAdmin: Delete Override ──
   app.delete('/api/admin/feature-overrides/:id', authenticateUser, requireSuperAdmin, async (req: any, res: any) => {
     try {
       const overrideId = String(req.params.id || '').trim();
@@ -568,7 +652,7 @@ export function registerFeatureControllerRoutes(
     }
   });
 
-  // ── 7. SuperAdmin: Audit Log & Force Refresh ──
+  // ── 8. SuperAdmin: Audit Log & Force Refresh ──
   app.get('/api/admin/feature-audit', authenticateUser, requireSuperAdmin, async (req: any, res: any) => {
     try {
       const limit = Math.min(Math.max(Number(req.query?.limit || 50), 1), 200);

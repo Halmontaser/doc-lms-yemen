@@ -126,7 +126,7 @@ export function createFeatureEngine(options: CreateFeatureEngineOptions): Featur
       const staleMem = cache.get(scopeKey, true);
       if (staleMem) return staleMem;
 
-      const stalePersisted = readPersisted(scopeKey, true) || readPersisted(undefined, true);
+      const stalePersisted = readPersisted(scopeKey, true);
       if (stalePersisted) return stalePersisted;
 
       return DEFAULT_RESOLVED_FEATURES;
@@ -142,18 +142,26 @@ export function createFeatureEngine(options: CreateFeatureEngineOptions): Featur
     return evaluateFeatureAccess(featureId, features, ctx, devOverride);
   };
 
+  const safeRemovePersisted = () => {
+    try {
+      options.storage?.remove(cacheKey);
+    } catch {
+      // Ignore quota / security errors on restricted storage
+    }
+  };
+
   const invalidate = (scopeKey?: string): void => {
     if (scopeKey) {
       cache.delete(scopeKey);
       if (lastActiveScopeKey === scopeKey) {
         lastActiveScopeKey = null;
-        options.storage?.remove(cacheKey);
+        safeRemovePersisted();
       }
       return;
     }
     cache.clear();
     lastActiveScopeKey = null;
-    options.storage?.remove(cacheKey);
+    safeRemovePersisted();
   };
 
   return {

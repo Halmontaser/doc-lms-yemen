@@ -73,6 +73,7 @@ export interface FeatureEvaluationContext {
   isPioneer?: boolean;
   isSubscribed?: boolean;
   isGracePeriodActive?: boolean;
+  pointUnlockedFeatureIds?: string[];
 }
 
 export type FeatureDecisionSource =

@@ -55,10 +55,10 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
     navigate = (to: any) => {
       if (typeof window !== 'undefined') {
         if (typeof to === 'number') {
-          window.history.go(to);
-        } else if (window.location.protocol === 'file:') {
+          window.history?.go(to);
+        } else if (window.location?.protocol === 'file:') {
           window.location.hash = String(to);
-        } else {
+        } else if (window.location) {
           window.location.href = String(to);
         }
       }
@@ -154,6 +154,9 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
     }
   };
 
+  const showPointsAction = unlockCost > 0 && Boolean(redeemFeatureType);
+  const showUpgradeAction = needsSubscriptionUpgrade || Boolean(resolvedFeature?.requiresSubscription);
+
   return (
     <div
       className={
@@ -183,7 +186,7 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
         )}
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center pt-1">
-          {unlockCost > 0 && redeemFeatureType && (
+          {showPointsAction && (
             <button
               onClick={handlePointsUnlock}
               disabled={!canUnlockWithPoints || unlocking}
@@ -202,7 +205,7 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
             </button>
           )}
 
-          {(needsSubscriptionUpgrade || resolvedFeature?.requiresSubscription) && (
+          {showUpgradeAction && (
             <button
               onClick={() => navigate('/subscriptions')}
               className="px-5 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer"
@@ -210,6 +213,12 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
               <Crown className="w-4 h-4" />
               <span>ترقية الاشتراك</span>
             </button>
+          )}
+
+          {!showPointsAction && !showUpgradeAction && (
+            <div className="w-full p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/80 text-xs font-bold text-slate-300">
+              هذه الميزة مقفلة حالياً من إدارة المنصة. تواصل مع إدارة مدرستك أو الدعم لتفعيلها.
+            </div>
           )}
         </div>
 

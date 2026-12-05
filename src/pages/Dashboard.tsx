@@ -1531,7 +1531,7 @@ export const Dashboard: React.FC = () => {
               <Route path="/moe-inspection/*" element={isMobile ? <Navigate to="/" replace /> : <MoeSupervisionDashboard />} />
               <Route path="/supervision" element={<Navigate to={isMobile ? "/" : "/moe-inspection"} replace />} />
               <Route path="/admin" element={<Navigate to={isMobile ? "/" : "/super-admin"} replace />} />
-              <Route path="/classroom/:id" element={<ClassroomTest />} />
+              <Route path="/classroom/:id" element={<FeatureGuard feature="classroom"><ClassroomTest /></FeatureGuard>} />
             </Routes>
           </Suspense>
         </div>

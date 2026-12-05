@@ -224,15 +224,16 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  v_jwt_role TEXT := COALESCE(current_setting('request.jwt.claim.role', true), '');
+  v_jwt_role TEXT := COALESCE(auth.role(), '');
   v_caller_uid UUID := auth.uid();
-  v_user_id UUID := p_user_id;
-  v_user_role TEXT := LOWER(COALESCE(NULLIF(BTRIM(p_user_role), ''), 'student'));
-  v_tenant_id UUID := p_tenant_id;
-  v_plan_id TEXT := COALESCE(NULLIF(BTRIM(p_plan_id), ''), 'free');
+  v_user_id UUID := NULL;
+  v_user_role TEXT := 'student';
+  v_tenant_id UUID := NULL;
+  v_plan_id TEXT := 'free';
   v_is_pioneer BOOLEAN := false;
   v_sub_plan TEXT := NULL;
   v_tenant_plan TEXT := NULL;
+  v_membership_role TEXT := NULL;
   v_result JSONB := '{}'::jsonb;
   v_feat RECORD;
   v_user_state TEXT;
@@ -240,9 +241,17 @@ DECLARE
   v_role_state TEXT;
   v_plan_state TEXT;
   v_final_state TEXT;
+  v_point_unlocked BOOLEAN := false;
 BEGIN
-  -- Prevent parameter spoofing when invoked directly by an authenticated client JWT
-  IF v_jwt_role = 'authenticated' AND v_caller_uid IS NOT NULL THEN
+  -- Trust caller-supplied args ONLY for service_role or direct SQL superuser sessions
+  IF v_jwt_role = 'service_role'
+     OR (v_jwt_role = '' AND v_caller_uid IS NULL AND current_user IN ('postgres', 'supabase_admin')) THEN
+    v_user_id := p_user_id;
+    v_user_role := LOWER(COALESCE(NULLIF(BTRIM(p_user_role), ''), 'student'));
+    v_tenant_id := p_tenant_id;
+    v_plan_id := COALESCE(NULLIF(BTRIM(p_plan_id), ''), 'free');
+  ELSIF v_jwt_role = 'authenticated' AND v_caller_uid IS NOT NULL THEN
+    -- Prevent parameter spoofing when invoked directly by an authenticated client JWT
     v_user_id := v_caller_uid;
 
     SELECT LOWER(COALESCE(p.role, 'student')), COALESCE(p.is_pioneer, false)
@@ -260,22 +269,25 @@ BEGIN
     END IF;
 
     -- Verify tenant membership instead of trusting arbitrary p_tenant_id
-    IF v_tenant_id IS NOT NULL THEN
-      IF NOT EXISTS (
-        SELECT 1 FROM public.memberships m
-        WHERE m.user_id = v_user_id AND m.tenant_id = v_tenant_id
-      ) THEN
-        v_tenant_id := NULL;
-      END IF;
+    IF p_tenant_id IS NOT NULL THEN
+      SELECT m.tenant_id, LOWER(m.role)
+      INTO v_tenant_id, v_membership_role
+      FROM public.memberships m
+      WHERE m.user_id = v_user_id AND m.tenant_id = p_tenant_id
+      LIMIT 1;
     END IF;
 
     IF v_tenant_id IS NULL THEN
-      SELECT m.tenant_id
-      INTO v_tenant_id
+      SELECT m.tenant_id, LOWER(m.role)
+      INTO v_tenant_id, v_membership_role
       FROM public.memberships m
       WHERE m.user_id = v_user_id
       ORDER BY m.created_at ASC
       LIMIT 1;
+    END IF;
+
+    IF v_user_role <> 'super_admin' AND v_membership_role IS NOT NULL AND v_membership_role <> '' THEN
+      v_user_role := v_membership_role;
     END IF;
 
     -- Derive effective plan_id from server subscription records
@@ -305,7 +317,8 @@ BEGIN
     ELSE
       v_plan_id := 'free';
     END IF;
-  ELSIF v_jwt_role = 'anon' THEN
+  ELSE
+    -- Unauthenticated anon or untrusted context: force safe defaults
     v_user_id := NULL;
     v_user_role := 'student';
     v_tenant_id := NULL;
@@ -350,7 +363,6 @@ BEGIN
         LIMIT 1;
       END IF;
 
-      -- Global hidden acts as platform kill-switch unless explicitly overridden per user/tenant/role
       IF v_feat.global_state = 'hidden' THEN
         v_final_state := COALESCE(v_user_state, v_tenant_state, v_role_state, 'hidden');
       ELSE
@@ -363,6 +375,23 @@ BEGIN
           v_feat.global_state,
           'enabled'
         );
+      END IF;
+
+      -- Honor points unlocks for locked features (never unhides hidden)
+      IF v_final_state = 'locked' AND v_user_id IS NOT NULL THEN
+        SELECT EXISTS (
+          SELECT 1 FROM public.feature_point_unlocks u
+          WHERE u.user_id = v_user_id
+            AND (
+              (v_feat.id = 'deeptutor' AND u.feature_type = 'deeptutor_unit' AND u.target_id IN ('deeptutor', '*'))
+              OR (v_feat.id = 'classroom' AND u.feature_type = 'classroom' AND u.target_id IN ('classroom', '*'))
+              OR (v_feat.id = 'almotahib' AND u.feature_type = 'almotahib' AND u.target_id IN ('almotahib', '*'))
+              OR (v_feat.id = 'book-solutions' AND u.feature_type = 'book_answers' AND u.target_id IN ('book-solutions', '*'))
+            )
+        ) INTO v_point_unlocked;
+        IF v_point_unlocked THEN
+          v_final_state := 'enabled';
+        END IF;
       END IF;
     END IF;
 

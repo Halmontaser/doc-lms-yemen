@@ -11,6 +11,7 @@ import {
 import { useAppContext } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { useSubscription } from '../hooks/useSubscription';
+import { FeatureGuard, useFeaturesMap } from '../features/core';
 import { PrintedPagesViewer } from './ActivityRenderers';
 import {
   HtmlViewer, ContentReader, VideoPlayer,
@@ -129,6 +130,10 @@ export function LessonActivityViewer({
   }, [data?.lesson_code, data?.subject_code, markActivityVisited]);
   
   const { isSubscribed, canAccessClassroom, canAccessAlmotahib, gemsBalance, redeemFeature } = useSubscription();
+  const { evaluate: evaluateFeature } = useFeaturesMap();
+  const classroomAccess = evaluateFeature('classroom');
+  const almotahibAccess = evaluateFeature('almotahib');
+  const flashcardsAccess = evaluateFeature('flashcards');
   const [unlockingFeature, setUnlockingFeature] = useState<string | null>(null);
   const [featureUnlockError, setFeatureUnlockError] = useState<string | null>(null);
 
@@ -401,7 +406,7 @@ export function LessonActivityViewer({
       borderColor: 'border-emerald-400/40',
       textColor: 'text-emerald-400',
       activities: [
-        { id: 'classrooms', label: 'الحصة الافتراضية', shortLabel: 'الحصة الافتراضية', icon: Radio, color: 'emerald', available: hasClassrooms },
+        { id: 'classrooms', label: 'الحصة الافتراضية', shortLabel: 'الحصة الافتراضية', icon: Radio, color: 'emerald', available: hasClassrooms && !classroomAccess.isHidden },
         { id: 'printed', label: 'الكتاب المدرسي', shortLabel: 'الكتاب المدرسي', icon: BookOpen, color: 'emerald', available: hasPrinted },
         { id: 'html_file', label: 'الدرس التفاعلي', shortLabel: 'الدرس التفاعلي', icon: Sparkles, color: 'sky', available: effectiveHasHtml },
         { id: 'videos', label: 'فيديوهات شروحات', shortLabel: 'فيديوهات', icon: Video, color: 'rose', available: hasVideos },
@@ -420,7 +425,7 @@ export function LessonActivityViewer({
       textColor: 'text-amber-400',
       activities: [
         { id: 'engyup', label: 'تطبيقات لغوية تفاعلية', shortLabel: 'تطبيقات لغوية', icon: Gamepad2, color: 'cyan', available: hasEngyup },
-        { id: 'flashcards', label: 'البطاقات التعليمية', shortLabel: 'البطاقات', icon: Layers, color: 'amber', available: hasFlashcards },
+        { id: 'flashcards', label: 'البطاقات التعليمية', shortLabel: 'البطاقات', icon: Layers, color: 'amber', available: hasFlashcards && !flashcardsAccess.isHidden },
         { id: 'edu_games', label: 'الألعاب التعليمية', shortLabel: 'الألعاب', icon: Dices, color: 'purple', available: hasGames },
         { id: 'simulations', label: 'المعمل الافتراضي', shortLabel: 'المعمل الافتراضي', icon: FlaskConical, color: 'cyan', available: hasSimulations },
         { id: 'practices', label: 'التمارين والأنشطة', shortLabel: 'التمارين', icon: PenTool, color: 'emerald', available: hasPractices },
@@ -439,7 +444,7 @@ export function LessonActivityViewer({
         { id: 'questions', label: 'حلول الكتاب', shortLabel: 'حلول الكتاب', icon: CheckSquare, color: 'sky', available: hasQuestions },
         { id: 'challenges', label: 'تحديات تنافسية', shortLabel: 'التحديات', icon: Award, color: 'amber', available: hasChallenges },
         { id: 'test', label: 'الاختبار التقييمي', shortLabel: 'الاختبار', icon: Star, color: 'rose', available: hasTest },
-        { id: 'almotahib', label: 'اختبار المتأهب', shortLabel: 'المتأهب', icon: Trophy, color: 'rose', available: hasAlmotahib },
+        { id: 'almotahib', label: 'اختبار المتأهب', shortLabel: 'المتأهب', icon: Trophy, color: 'rose', available: hasAlmotahib && !almotahibAccess.isHidden },
       ],
     },
   ];
@@ -457,7 +462,12 @@ export function LessonActivityViewer({
       case 'videos': return <VideoPlayer videos={effectiveYoutube} onInteraction={handleLearnerInteraction} />;
       case 'generated_video': return <VideoPlayer videos={data.generated_video ? [data.generated_video] : []} onInteraction={handleLearnerInteraction} />;
       case 'slides': return <PlaceholderSection icon={Presentation} title="الشرائح التعليمية" message="عرض ملخص المفاهيم والشرائح" color="text-purple-400" />;
-      case 'flashcards': return <FlashcardDeck flashcards={effectiveFlashcards} />;
+      case 'flashcards':
+        return (
+          <FeatureGuard feature="flashcards" mode="inline">
+            <FlashcardDeck flashcards={effectiveFlashcards} />
+          </FeatureGuard>
+        );
       case 'edu_games': return <PlaceholderSection icon={Dices} title="الألعاب التعليمية" message="ألعاب تفاعلية لترسيخ المعلومات" color="text-purple-400" />;
       case 'simulations': return <SimulationViewer simulations={data?.simulations || (data?.simulation ? (Array.isArray(data.simulation) ? data.simulation : [data.simulation]) : [])} />;
       case 'practices': return <PlaceholderSection icon={PenTool} title="التمارين" message="تدريبات عملية مخصصة للدرس" color="text-emerald-400" />;
@@ -465,8 +475,12 @@ export function LessonActivityViewer({
       case 'challenges': return <PlaceholderSection icon={Award} title="تحديات الدرس" message="أسئلة وتحديات تنافسية" color="text-amber-400" />;
       case 'test': return <QuestionBank questions={data.test?.questions || effectiveQuestions} userRole={userRole} isTest={true} onInteraction={handleLearnerInteraction} />;
       case 'classrooms': {
+        if (classroomAccess.isHidden) {
+          return <FeatureGuard feature="classroom" mode="inline" />;
+        }
         const lessonTargetId = data.id || data.lesson_code;
-        const hasClassroomAccess = canAccessClassroom(lessonTargetId);
+        const hasClassroomAccess =
+          classroomAccess.isEnabled || canAccessClassroom(lessonTargetId);
         if (!hasClassroomAccess && userRole === 'student') {
           return (
             <div className="p-6 sm:p-8 max-w-lg mx-auto my-12 text-center bg-slate-900/90 border border-purple-500/30 rounded-3xl space-y-4 shadow-2xl backdrop-blur-xl">
@@ -514,8 +528,12 @@ export function LessonActivityViewer({
           onExit={closeActivityModal}
         />;
       case 'almotahib': {
+        if (almotahibAccess.isHidden) {
+          return <FeatureGuard feature="almotahib" mode="inline" />;
+        }
         const lessonTargetId = data.id || data.lesson_code;
-        const hasAlmotahibAccess = canAccessAlmotahib(lessonTargetId);
+        const hasAlmotahibAccess =
+          almotahibAccess.isEnabled || canAccessAlmotahib(lessonTargetId);
         if (!hasAlmotahibAccess && userRole === 'student') {
           return (
             <div className="p-6 sm:p-8 max-w-lg mx-auto my-12 text-center bg-slate-900/90 border border-rose-500/30 rounded-3xl space-y-4 shadow-2xl backdrop-blur-xl">

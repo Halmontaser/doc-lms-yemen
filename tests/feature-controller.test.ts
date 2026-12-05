@@ -206,6 +206,9 @@ import {
 import { registerSocialHubRoutes } from '../src/features/social-hub/server/router';
 import { registerStudyPartyRoutes } from '../src/features/study-party/server/router';
 
+const TEST_ADMIN_UUID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const TEST_STUDENT_2_UUID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
 function createMockBackendDb(initialNowMs: number) {
   const featuresTable: Record<string, any> = {
     'social-hub': {
@@ -349,6 +352,18 @@ function createMockBackendDb(initialNowMs: number) {
           return { data: [...auditLogs], error: null };
         }
         if (table === 'profiles') {
+          if (filters.id === TEST_ADMIN_UUID) {
+            return { data: [{ id: TEST_ADMIN_UUID, role: 'super_admin', is_pioneer: false }], error: null };
+          }
+          if (filters.id) {
+            return { data: [{ id: filters.id, role: 'student', is_pioneer: false }], error: null };
+          }
+          return { data: [], error: null };
+        }
+        if (table === 'memberships') {
+          if (filters.user_id === TEST_ADMIN_UUID) {
+            return { data: [{ user_id: TEST_ADMIN_UUID, tenant_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', role: 'super_admin' }], error: null };
+          }
           return { data: [], error: null };
         }
         return { data: [], error: null };
@@ -465,7 +480,7 @@ test('Task 3: gate.require enforces locked (403 FEATURE_LOCKED), hidden (503 FEA
     assert.strictEqual(lockedJson.unlockCost, 40);
 
     const adminRes = await fetch(`${baseUrl}/api/test/deeptutor-check`, {
-      headers: { 'x-test-user': 'admin-1', 'x-test-role': 'super_admin' },
+      headers: { 'x-test-user': TEST_ADMIN_UUID, 'x-test-role': 'super_admin' },
     });
     assert.strictEqual(adminRes.status, 200);
 
@@ -477,7 +492,7 @@ test('Task 3: gate.require enforces locked (403 FEATURE_LOCKED), hidden (503 FEA
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
-        'x-test-user': 'admin-1',
+        'x-test-user': TEST_ADMIN_UUID,
         'x-test-role': 'super_admin',
       },
       body: JSON.stringify({ global_state: 'hidden' }),
@@ -518,7 +533,7 @@ test('Task 3: PATCH /api/admin/features rejects hiding is_core feature and overr
       },
       body: JSON.stringify({
         feature_id: 'deeptutor',
-        user_id: 'student-2',
+        user_id: TEST_STUDENT_2_UUID,
         state: 'enabled',
         reason: 'Reward student',
       }),
@@ -527,7 +542,7 @@ test('Task 3: PATCH /api/admin/features rejects hiding is_core feature and overr
     const createdOvJson: any = await createOv.json();
 
     const unlockedRes = await fetch(`${baseUrl}/api/test/deeptutor-check`, {
-      headers: { 'x-test-user': 'student-2', 'x-test-role': 'student' },
+      headers: { 'x-test-user': TEST_STUDENT_2_UUID, 'x-test-role': 'student' },
     });
     assert.strictEqual(unlockedRes.status, 200);
 
@@ -538,7 +553,7 @@ test('Task 3: PATCH /api/admin/features rejects hiding is_core feature and overr
     assert.strictEqual(delOv.status, 200);
 
     const relockedRes = await fetch(`${baseUrl}/api/test/deeptutor-check`, {
-      headers: { 'x-test-user': 'student-2', 'x-test-role': 'student' },
+      headers: { 'x-test-user': TEST_STUDENT_2_UUID, 'x-test-role': 'student' },
     });
     assert.strictEqual(relockedRes.status, 403);
   });
@@ -797,4 +812,396 @@ test('Task 7: FeatureAdminService falls back to defaults/cache offline and block
     (globalThis as any).window = prevWin;
     (globalThis as any).localStorage = prevLs;
   }
+});
+
+import { createRequireSuperAdmin } from '../api/_lib/super_admin_router';
+import { checkDeepTutorLessonAccess } from '../api/_lib/deeptutor_router';
+import { isGracePeriodActive } from '../src/features/core/gracePeriod';
+import { AuthContext } from '../src/context/AuthContext';
+
+test('Fix RED-1: extractContext strips unverified/non-UUID tenantId, rejects user_metadata spoofing, and never leaks across server scopes', async () => {
+  const expiredGraceNow = Date.parse('2027-02-01T00:00:00Z');
+  const prevEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  try {
+    const db = createMockBackendDb(expiredGraceNow);
+    db.featuresTable['social-hub'].global_state = 'hidden';
+
+    // Simulate non-member student trying to spoof user_metadata.role=super_admin and ?tenantId=not-a-uuid
+    db.rpc = async (_fn: string, params: any) => {
+      if (params.p_tenant_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.p_tenant_id)) {
+        return { data: null, error: { message: 'invalid input syntax for type uuid' } };
+      }
+      if (params.p_user_role === 'super_admin') {
+        return {
+          data: {
+            'social-hub': { state: 'enabled', name_ar: 'ملتقى الطلاب', name_en: 'Social Hub' },
+          },
+          error: null,
+        };
+      }
+      return {
+        data: {
+          'social-hub': { state: 'hidden', name_ar: 'ملتقى الطلاب', name_en: 'Social Hub' },
+        },
+        error: null,
+      };
+    };
+
+    const app = express();
+    app.use(express.json());
+    const authUser = (req: any, _res: any, next: any) => {
+      req.user = {
+        id: '11111111-1111-4111-8111-111111111111',
+        role: 'authenticated',
+        user_metadata: { role: 'super_admin' },
+      };
+      next();
+    };
+    const gate = createFeatureGate(() => db, { now: () => expiredGraceNow });
+    app.get('/api/test/social', authUser, gate.require('social-hub'), (_req, res) => res.json({ ok: true }));
+    app.get('/api/test/anon-bad-tenant', gate.require('social-hub'), (_req, res) => res.json({ ok: true }));
+
+    const server = http.createServer(app);
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const port = (server.address() as any).port;
+    try {
+      const spoofedRes = await fetch(`http://127.0.0.1:${port}/api/test/social?tenantId=22222222-2222-4222-8222-222222222222`);
+      assert.strictEqual(spoofedRes.status, 503, 'Student with user_metadata.role=super_admin must not bypass hidden social-hub');
+
+      const badUuidRes = await fetch(`http://127.0.0.1:${port}/api/test/anon-bad-tenant?tenantId=not-a-uuid`);
+      assert.strictEqual(badUuidRes.status, 503, 'Invalid tenantId UUID must be ignored instead of triggering 22P02 fail-open');
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  } finally {
+    process.env.NODE_ENV = prevEnv;
+  }
+});
+
+test('Fix RED-2: Points redemption (feature_point_unlocks) unlocks backend FeatureGate & DeepTutor, and multi-role super_admin works across memberships/profiles', async () => {
+  const expiredGraceNow = Date.parse('2027-02-01T00:00:00Z');
+  const prevEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  try {
+    const uidStudent = '33333333-3333-4333-8333-333333333333';
+    const uidMultiAdmin = '44444444-4444-4444-8444-444444444444';
+    const baseDb = createMockBackendDb(expiredGraceNow);
+    const customDb: any = {
+      ...baseDb,
+      from: (table: string) => {
+        if (table === 'feature_point_unlocks') {
+          return {
+            select: () => ({
+              eq: async (_k: string, uid: string) => ({
+                data:
+                  uid === uidStudent
+                    ? [{ feature_type: 'deeptutor_unit', target_id: 'deeptutor' }]
+                    : [],
+                error: null,
+              }),
+            }),
+          };
+        }
+        if (table === 'profiles') {
+          return {
+            select: () => ({
+              eq: (_k: string, uid: string) => ({
+                maybeSingle: async () => ({
+                  data:
+                    uid === uidMultiAdmin
+                      ? { role: 'teacher', is_pioneer: false }
+                      : { role: 'student', is_pioneer: false },
+                  error: null,
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === 'memberships') {
+          const rowsFor = (uid: string) =>
+            uid === uidMultiAdmin
+              ? [{ tenant_id: '55555555-5555-4555-8555-555555555555', role: 'super_admin' }]
+              : [];
+          const memChain: any = {
+            _uid: '',
+            select: () => memChain,
+            eq: (col: string, val: any) => {
+              if (col === 'user_id') memChain._uid = val;
+              return memChain;
+            },
+            maybeSingle: async () => {
+              const r = rowsFor(memChain._uid);
+              return { data: r[0] || null, error: null };
+            },
+            then: (resolve: any, reject: any) =>
+              Promise.resolve({ data: rowsFor(memChain._uid), error: null }).then(resolve, reject),
+          };
+          return memChain;
+        }
+        return baseDb.from(table);
+      },
+    };
+
+    const gate = createFeatureGate(() => customDb, { now: () => expiredGraceNow });
+    const reqStudent: any = { user: { id: uidStudent, role: 'authenticated' }, query: {}, headers: {} };
+    const decision = await gate.canAccess(reqStudent, 'deeptutor');
+    assert.strictEqual(decision.isEnabled, true, 'Point-redeemed deeptutor must unlock backend FeatureGate');
+
+    const dtAccess = await checkDeepTutorLessonAccess(
+      customDb,
+      { id: uidStudent, role: 'student' },
+      { lessonCode: 'u1_l1' },
+      null,
+      { nowMs: expiredGraceNow, enforceSubscription: true }
+    );
+    assert.strictEqual(dtAccess.allowed, true, 'Point-redeemed deeptutor must allow DeepTutor lesson access');
+
+    // Multi-role super_admin check in createRequireSuperAdmin (even on non-general tenant & teacher profile)
+    const requireSA = createRequireSuperAdmin(() => customDb);
+    let passed = false;
+    await requireSA(
+      { user: { id: uidMultiAdmin, user_metadata: { role: 'teacher' } } },
+      { status: () => ({ json: () => {} }) },
+      () => { passed = true; }
+    );
+    assert.strictEqual(passed, true, 'Multi-role user with super_admin membership must pass createRequireSuperAdmin');
+
+    // Spoofed user_metadata.role=super_admin must NOT pass in production
+    let spoofStatus = 0;
+    await requireSA(
+      { user: { id: uidStudent, user_metadata: { role: 'super_admin' } } },
+      { status: (c: number) => { spoofStatus = c; return { json: () => {} }; } },
+      () => {}
+    );
+    assert.strictEqual(spoofStatus, 403, 'Spoofed user_metadata.role=super_admin must be rejected with 403 in production');
+  } finally {
+    process.env.NODE_ENV = prevEnv;
+  }
+});
+
+test('Fix RED-3: Multi-role super_admin in AuthContext memberships unlocks hidden features in useFeatureAccess, and FeatureGuard locked non-redeemable renders status message', () => {
+  withMockBrowserStorage((store) => {
+    clearFeatureCache();
+    store['lms_subscription_enforced'] = 'true';
+    const defaults = getCachedFeatures();
+    store[CACHE_KEY] = JSON.stringify({
+      timestamp: Date.now(),
+      scopeKey: 'multi-1:super_admin:none:free',
+      data: {
+        ...defaults,
+        'social-hub': { ...defaults['social-hub'], state: 'hidden' },
+      },
+    });
+
+    const authValue: any = {
+      user: { id: 'multi-1', user_metadata: { role: 'teacher' } },
+      session: null,
+      profile: { id: 'multi-1', role: 'teacher', full_name: 'أستاذ مشرف' },
+      memberships: [{ id: 'm1', user_id: 'multi-1', tenant_id: 't1', role: 'super_admin' }],
+      activeTenant: null,
+      setActiveTenant: () => {},
+      enrollments: {},
+      setEnrollments: () => {},
+      progress: {},
+      setProgress: () => {},
+      loading: false,
+      isGuest: false,
+      loginAsGuest: () => {},
+      exitGuestMode: () => {},
+      signOut: async () => {},
+      refreshData: async () => {},
+      fetchEnrollments: async () => {},
+    };
+
+    const html = renderToStaticMarkup(
+      React.createElement(
+        AuthContext.Provider,
+        { value: authValue },
+        React.createElement(
+          MemoryRouter,
+          null,
+          React.createElement(
+            FeatureGuard,
+            { feature: 'social-hub' },
+            React.createElement('div', { id: 'multi-superadmin-ok' }, 'Allowed')
+          )
+        )
+      )
+    );
+    assert.ok(html.includes('multi-superadmin-ok'), `Multi-role super_admin must bypass hidden feature, got: ${html}`);
+
+    // Test non-redeemable feature ('social-hub') when locked for student renders guidance message
+    store[CACHE_KEY] = JSON.stringify({
+      timestamp: Date.now(),
+      scopeKey: 'anon:student:none:free',
+      data: {
+        ...defaults,
+        'social-hub': { ...defaults['social-hub'], state: 'locked', unlockCost: 0, requiresSubscription: false },
+      },
+    });
+    const lockedSocialHtml = renderToStaticMarkup(
+      React.createElement(
+        MemoryRouter,
+        null,
+        React.createElement(
+          FeatureGuard,
+          { feature: 'social-hub' },
+          React.createElement('div', null, 'Social')
+        )
+      )
+    );
+    assert.ok(
+      lockedSocialHtml.includes('مقفلة حالياً من إدارة المنصة'),
+      `Expected informative locked notice for non-redeemable feature, got: ${lockedSocialHtml}`
+    );
+    clearFeatureCache();
+  });
+});
+
+test('Fix RED-4: isGracePeriodActive reads window.localStorage in Node SSR mocks and backend validates plan_access_map + all admin updates', async () => {
+  const prevWin = (globalThis as any).window;
+  const prevLs = (globalThis as any).localStorage;
+  delete (globalThis as any).localStorage;
+  (globalThis as any).window = {
+    localStorage: {
+      getItem: (k: string) => (k === 'lms_subscription_enforced' ? 'true' : null),
+    },
+  };
+  try {
+    assert.strictEqual(isGracePeriodActive(), false, 'isGracePeriodActive must inspect window.localStorage when global localStorage is unset');
+  } finally {
+    (globalThis as any).window = prevWin;
+    (globalThis as any).localStorage = prevLs;
+  }
+
+  // Full Admin Update suite (cost, requires_subscription, plan_access_map validation, role_target lowercase)
+  const expiredGraceNow = Date.parse('2027-02-01T00:00:00Z');
+  const db = createMockBackendDb(expiredGraceNow);
+  await withFeatureBackendApp(db, expiredGraceNow, async (baseUrl) => {
+    const badPlanMap = await fetch(`${baseUrl}/api/admin/features/deeptutor`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'x-test-user': 'admin-1', 'x-test-role': 'super_admin' },
+      body: JSON.stringify({ plan_access_map: ['invalid'] }),
+    });
+    assert.strictEqual(badPlanMap.status, 400);
+
+    const goodUpdate = await fetch(`${baseUrl}/api/admin/features/deeptutor`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'x-test-user': 'admin-1', 'x-test-role': 'super_admin' },
+      body: JSON.stringify({
+        unlock_cost_gems: 75,
+        requires_subscription: false,
+        plan_access_map: { free: 'enabled', term_pass: 'enabled' },
+      }),
+    });
+    assert.strictEqual(goodUpdate.status, 200);
+    const updatedJson: any = await goodUpdate.json();
+    assert.strictEqual(updatedJson.feature.unlock_cost_gems, 75);
+    assert.strictEqual(updatedJson.feature.requires_subscription, false);
+    assert.strictEqual(updatedJson.feature.plan_access_map.free, 'enabled');
+
+    // Verify role_target normalized to lowercase
+    const roleOvRes = await fetch(`${baseUrl}/api/admin/feature-overrides`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-test-user': 'admin-1', 'x-test-role': 'super_admin' },
+      body: JSON.stringify({ feature_id: 'social-hub', role_target: 'Teacher', state: 'locked' }),
+    });
+    assert.strictEqual(roleOvRes.status, 200);
+    const roleOvJson: any = await roleOvRes.json();
+    assert.strictEqual(roleOvJson.override.role_target, 'teacher');
+  });
+});
+
+import { normalizeUuid } from '../src/features/core/resolver';
+
+test('Fix GREEN-5: normalizeUuid sanitizes guest-student-session and engine never leaks across user scopes on error', async () => {
+  assert.strictEqual(normalizeUuid('guest-student-session'), null);
+  assert.strictEqual(normalizeUuid('school_alrowad_01'), null);
+  assert.strictEqual(
+    normalizeUuid('bf9c76f6-0d37-41ba-8a55-731270ad1af7'),
+    'bf9c76f6-0d37-41ba-8a55-731270ad1af7'
+  );
+
+  let failNext = false;
+  const engine = createFeatureEngine({
+    ttlMs: 60_000,
+    transport: {
+      async fetchResolved(ctx) {
+        if (failNext) throw new Error('rpc failed');
+        if (ctx.userRole === 'super_admin') {
+          return normalizeResolvedFeatures({ deeptutor: { state: 'enabled' }, 'social-hub': { state: 'enabled' } });
+        }
+        return normalizeResolvedFeatures({ deeptutor: { state: 'locked' } });
+      },
+    },
+  });
+
+  const adminRes = await engine.resolveAll({ userId: 'u-admin', userRole: 'super_admin', planId: 'free' });
+  assert.strictEqual(adminRes.deeptutor.state, 'enabled');
+
+  // If student fetch fails, student must NOT receive admin's resolved features
+  failNext = true;
+  const studentFallback = await engine.resolveAll({ userId: 'u-student', userRole: 'student', planId: 'free' });
+  assert.strictEqual(studentFallback.deeptutor.state, DEFAULT_RESOLVED_FEATURES.deeptutor.state);
+});
+
+test('Fix GREEN-6: GET /api/admin/feature-tenants returns only valid UUID tenants and FeatureGuard supports inline mode', async () => {
+  const expiredGraceNow = Date.parse('2027-02-01T00:00:00Z');
+  const db = createMockBackendDb(expiredGraceNow);
+  const origFrom = db.from;
+  db.from = (table: string) => {
+    if (table === 'tenants') {
+      const chain: any = {
+        select: () => chain,
+        order: async () => ({
+          data: [
+            { id: 'school_alrowad_01', name: 'Invalid ID School', slug: 'bad', status: 'active' },
+            { id: 'bf9c76f6-0d37-41ba-8a55-731270ad1af7', name: 'Valid School', slug: 'general', status: 'active' },
+          ],
+          error: null,
+        }),
+      };
+      return chain;
+    }
+    return origFrom(table);
+  };
+
+  await withFeatureBackendApp(db, expiredGraceNow, async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/api/admin/feature-tenants`, {
+      headers: { 'x-test-user': 'admin-1', 'x-test-role': 'super_admin' },
+    });
+    assert.strictEqual(res.status, 200);
+    const json: any = await res.json();
+    assert.strictEqual(json.tenants.length, 1);
+    assert.strictEqual(json.tenants[0].id, 'bf9c76f6-0d37-41ba-8a55-731270ad1af7');
+  });
+
+  withMockBrowserStorage((store) => {
+    clearFeatureCache();
+    store['lms_subscription_enforced'] = 'true';
+    const defaults = getCachedFeatures();
+    store[CACHE_KEY] = JSON.stringify({
+      timestamp: Date.now(),
+      scopeKey: 'anon:student:none:free',
+      data: {
+        ...defaults,
+        deeptutor: { ...defaults.deeptutor, state: 'locked', unlockCost: 40, requiresSubscription: true },
+      },
+    });
+    const inlineHtml = renderToStaticMarkup(
+      React.createElement(
+        MemoryRouter,
+        null,
+        React.createElement(
+          FeatureGuard,
+          { feature: 'deeptutor', mode: 'inline' },
+          React.createElement('div', null, 'Hidden')
+        )
+      )
+    );
+    assert.ok(!inlineHtml.includes('min-h-[60vh]'), 'Inline mode should not apply full-page min-h-[60vh]');
+    assert.ok(inlineHtml.includes('المعلم الذكي'));
+    clearFeatureCache();
+  });
 });

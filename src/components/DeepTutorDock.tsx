@@ -2,6 +2,7 @@ import { useState, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Brain, X, ChevronLeft, Minus, Maximize2, Minimize2, MoreVertical, Sparkles, SlidersHorizontal, Loader2 } from 'lucide-react';
 import type { CourseLessonContext } from './DeepTutor/deeptutor-types';
+import { FeatureGuard, useFeatureAccess } from '../features/core';
 
 const DeepTutorPlugin = lazy(() => 
   import('./DeepTutor').then(m => ({ default: m.DeepTutorPlugin }))
@@ -22,6 +23,7 @@ interface DeepTutorDockProps {
 }
 
 export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
+  const deeptutorAccess = useFeatureAccess('deeptutor');
   // States: 'expanded' | 'collapsed' | 'hidden'
   const [dockState, setDockState] = useState<'expanded' | 'collapsed' | 'hidden'>('hidden');
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -29,6 +31,10 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
 
   // Mobile: bottom sheet state
   const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
+
+  if (deeptutorAccess.isHidden) {
+    return null;
+  }
 
   if (dockState === 'hidden') {
     return (
@@ -186,13 +192,15 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
 
               {/* Plugin content */}
               <div className="flex-1 min-h-0 overflow-hidden bg-slate-950/40">
-                <Suspense fallback={<DeepTutorLoading />}>
-                  <DeepTutorPlugin
-                    courseData={courseData}
-                    mode={isFullScreen ? 'fullscreen' : 'sidebar'}
-                    isOpen={true}
-                  />
-                </Suspense>
+                <FeatureGuard feature="deeptutor" mode="inline">
+                  <Suspense fallback={<DeepTutorLoading />}>
+                    <DeepTutorPlugin
+                      courseData={courseData}
+                      mode="embed"
+                      isOpen={true}
+                    />
+                  </Suspense>
+                </FeatureGuard>
               </div>
             </>
           )}
@@ -278,14 +286,16 @@ function MobileDeepTutorSheet({ courseData, onClose }: { courseData?: CourseLess
 
         {/* Plugin Container */}
         <div className="flex-1 min-h-0 overflow-hidden bg-slate-950/50">
-          <Suspense fallback={<DeepTutorLoading />}>
-            <DeepTutorPlugin
-              courseData={courseData}
-              mode="fullscreen"
-              isOpen={true}
-              onClose={onClose}
-            />
-          </Suspense>
+          <FeatureGuard feature="deeptutor" mode="inline">
+            <Suspense fallback={<DeepTutorLoading />}>
+              <DeepTutorPlugin
+                courseData={courseData}
+                mode="embed"
+                isOpen={true}
+                onClose={onClose}
+              />
+            </Suspense>
+          </FeatureGuard>
         </div>
       </motion.div>
     </>

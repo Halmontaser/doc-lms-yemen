@@ -27,9 +27,9 @@ import { useAuth } from '../../context/AuthContext';
 import type { FeatureAccessState } from '../../features/core/types';
 import type { SubscriptionPlan } from '../../services/subscriptionService';
 import { SubscriptionAdminService } from '../../services/subscriptionAdminService';
-import { superAdminService, type NationalSchoolItem } from '../../services/superAdminService';
 import {
   FeatureAdminService,
+  type FeatureTenantOption,
   type PlatformFeatureRow,
   type FeatureOverrideRow,
   type FeatureAuditLogRow,
@@ -57,8 +57,9 @@ export const FeatureControllerTab: React.FC = () => {
   const { user, activeTenant } = useAuth();
 
   const [features, setFeatures] = useState<PlatformFeatureRow[]>([]);
+  const [costDrafts, setCostDrafts] = useState<Record<string, number>>({});
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
-  const [schools, setSchools] = useState<NationalSchoolItem[]>([]);
+  const [tenants, setTenants] = useState<FeatureTenantOption[]>([]);
   const [overrides, setOverrides] = useState<FeatureOverrideRow[]>([]);
   const [auditLogs, setAuditLogs] = useState<FeatureAuditLogRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -91,27 +92,32 @@ export const FeatureControllerTab: React.FC = () => {
 
   const loadAll = useCallback(async () => {
     try {
-      const [featRows, planRows, schoolRows, overrideRows, logRows] = await Promise.all([
+      const [featRows, planRows, tenantRows, overrideRows, logRows] = await Promise.all([
         FeatureAdminService.getAllFeatures(),
         SubscriptionAdminService.getAdminPlans(),
-        superAdminService.getSchools(),
+        FeatureAdminService.getTenants(),
         FeatureAdminService.getOverrides(),
         FeatureAdminService.getAuditLog(50),
       ]);
       setFeatures(featRows);
+      const nextDrafts: Record<string, number> = {};
+      for (const f of featRows) {
+        nextDrafts[f.id] = f.unlock_cost_gems;
+      }
+      setCostDrafts(nextDrafts);
       setPlans(planRows);
-      setSchools(schoolRows);
+      setTenants(tenantRows);
       setOverrides(overrideRows);
       setAuditLogs(logRows);
-      if (featRows.length > 0 && !featRows.some((f) => f.id === selectedFeatureId)) {
-        setSelectedFeatureId(featRows[0].id);
-      }
+      setSelectedFeatureId((prev) =>
+        featRows.length > 0 && !featRows.some((f) => f.id === prev) ? featRows[0].id : prev
+      );
     } catch (err: any) {
       showToast(err?.message || 'تعذر تحميل بيانات التحكم بالميزات', 'error');
     } finally {
       setLoading(false);
     }
-  }, [selectedFeatureId, showToast]);
+  }, [showToast]);
 
   useEffect(() => {
     void loadAll();
@@ -158,6 +164,7 @@ export const FeatureControllerTab: React.FC = () => {
     try {
       const updated = await FeatureAdminService.updateFeature(featureId, updates, user?.id);
       setFeatures((prev) => prev.map((f) => (f.id === featureId ? updated : f)));
+      setCostDrafts((prev) => ({ ...prev, [featureId]: updated.unlock_cost_gems }));
       const logs = await FeatureAdminService.getAuditLog(50);
       setAuditLogs(logs);
       showToast(`تم حفظ تحديثات "${updated.name_ar}"`, 'success');
@@ -374,9 +381,13 @@ export const FeatureControllerTab: React.FC = () => {
                     <input
                       type="number"
                       min={0}
-                      defaultValue={feat.unlock_cost_gems}
-                      onBlur={(e) => {
+                      value={costDrafts[feat.id] ?? feat.unlock_cost_gems}
+                      onChange={(e) => {
                         const val = Math.max(0, Number(e.target.value) || 0);
+                        setCostDrafts((prev) => ({ ...prev, [feat.id]: val }));
+                      }}
+                      onBlur={() => {
+                        const val = Math.max(0, Number(costDrafts[feat.id] ?? feat.unlock_cost_gems) || 0);
                         if (val !== feat.unlock_cost_gems) {
                           void handleUpdateFeature(feat.id, { unlock_cost_gems: val });
                         }
@@ -574,9 +585,9 @@ export const FeatureControllerTab: React.FC = () => {
                 className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
               >
                 <option value="">-- اختر مدرسة --</option>
-                {schools.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} ({s.governorate})
+                {tenants.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} {t.slug ? `(${t.slug})` : ''}
                   </option>
                 ))}
               </select>
@@ -668,9 +679,19 @@ export const FeatureControllerTab: React.FC = () => {
                     </span>
                     {ov.reason && <span className="text-slate-400">• {ov.reason}</span>}
                     {ov.expires_at && (
-                      <span className="text-slate-500 inline-flex items-center gap-1">
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-1',
+                          new Date(ov.expires_at).getTime() <= Date.now()
+                            ? 'text-rose-400 font-bold'
+                            : 'text-slate-500'
+                        )}
+                      >
                         <Clock className="w-3 h-3" />
-                        ينتهي: {new Date(ov.expires_at).toLocaleDateString('ar-YE')}
+                        {new Date(ov.expires_at).getTime() <= Date.now()
+                          ? 'منتهي الصلاحية: '
+                          : 'ينتهي: '}
+                        {new Date(ov.expires_at).toLocaleDateString('ar-YE')}
                       </span>
                     )}
                   </div>

@@ -3,7 +3,7 @@ import {
   PLATFORM_LAUNCH_DATE,
   PROMOTIONAL_GRACE_MONTHS,
   GRACE_PERIOD_EXPIRY,
-  isWithinGracePeriod,
+  isGracePeriodActive,
   getGracePeriodStatus as getSharedGracePeriodStatus,
 } from '../features/core/gracePeriod';
 
@@ -66,28 +66,7 @@ export interface UserEntitlements {
  * Enforcement is applied only after the 4-month promotional period expires, or when explicitly turned ON.
  */
 export function isSubscriptionEnforced(): boolean {
-  // Allow manual toggle via localStorage for testing / admin preview
-  const manual = typeof localStorage !== 'undefined' ? localStorage.getItem('lms_subscription_enforced') : null;
-  if (manual !== null) return manual === 'true';
-
-  // Check dynamic Superadmin points policy if cached
-  if (typeof localStorage !== 'undefined') {
-    try {
-      const cachedPolicyStr = localStorage.getItem('lms_admin_points_policy');
-      if (cachedPolicyStr) {
-        const policy = JSON.parse(cachedPolicyStr);
-        // Emergency Ministerial Exam Pass grants free access to everyone
-        if (policy.emergencyFreeAccess) return false;
-        // Grace period toggle from superadmin controller
-        if (policy.isGracePeriodEnabled === false) return true;
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  // By default, during the 4-month promotional period, enforcement is disabled
-  return !isWithinGracePeriod();
+  return !isGracePeriodActive();
 }
 
 export function getGracePeriodStatus(): {

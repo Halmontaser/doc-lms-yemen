@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useRef } from 'r
 import { User, Session } from '@supabase/supabase-js';
 import { supabase, Profile, Membership, Tenant } from '../lib/supabase';
 import { toApiUrl } from '../lib/apiConfig';
+import { clearFeatureCache } from '../features/core/featureController';
 
 interface AuthContextType {
   user: User | null;
@@ -535,6 +536,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setProgress({});
       setIsGuest(false);
       clearCachedAuthState();
+      clearFeatureCache();
       try {
         localStorage.removeItem(GUEST_SESSION_KEY);
         localStorage.removeItem('preferred_tenant_id');

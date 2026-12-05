@@ -64,6 +64,13 @@ export interface FeatureAuditLogRow {
   created_at: string;
 }
 
+export interface FeatureTenantOption {
+  id: string;
+  name: string;
+  slug?: string;
+  status?: string;
+}
+
 const ADMIN_FEATURES_CACHE_KEY = 'lms_admin_features_cache';
 const ADMIN_OVERRIDES_CACHE_KEY = 'lms_admin_overrides_cache';
 const ADMIN_AUDIT_CACHE_KEY = 'lms_admin_feature_audit_cache';
@@ -147,11 +154,17 @@ async function callAdminApi<T>(path: string, init?: RequestInit): Promise<T | nu
     if (!contentType.includes('application/json')) return null;
     const json = await res.json();
     if (!res.ok) {
-      throw new Error(json?.error || `HTTP ${res.status}`);
+      // Fall back to direct Supabase on server/gateway errors or unmounted local routes
+      if (res.status >= 500 || res.status === 404) {
+        return null;
+      }
+      const err = new Error(json?.error || `HTTP ${res.status}`) as Error & { status?: number };
+      err.status = res.status;
+      throw err;
     }
     return json as T;
   } catch (err: any) {
-    if (err?.message && !String(err.message).includes('fetch')) {
+    if (typeof err?.status === 'number' && err.status >= 400 && err.status < 500) {
       throw err;
     }
     return null;
@@ -538,6 +551,32 @@ export class FeatureAdminService {
           username: u.username,
           role: u.role || 'student',
         }));
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  }
+
+  static async getTenants(): Promise<FeatureTenantOption[]> {
+    try {
+      const apiRes = await callAdminApi<{ success: boolean; tenants: FeatureTenantOption[] }>(
+        '/api/admin/feature-tenants'
+      );
+      if (apiRes?.tenants && Array.isArray(apiRes.tenants)) {
+        return apiRes.tenants;
+      }
+    } catch {
+      // Fallback to direct Supabase query
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('tenants')
+        .select('id, name, slug, status')
+        .order('name', { ascending: true });
+      if (!error && Array.isArray(data)) {
+        return data as FeatureTenantOption[];
       }
     } catch {
       // ignore
