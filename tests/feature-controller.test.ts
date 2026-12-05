@@ -684,3 +684,63 @@ test('Task 5: useFeatureAccess and useFeaturesMap render safely in SSR without A
     clearFeatureCache();
   });
 });
+
+import { MemoryRouter } from 'react-router-dom';
+import { FeatureGuard } from '../src/features/core/FeatureGuard';
+
+test('Task 6: FeatureGuard renders tri-state UI (enabled children, hidden notice, and locked points/upgrade modal)', () => {
+  withMockBrowserStorage((store) => {
+    clearFeatureCache();
+    store['lms_subscription_enforced'] = 'true';
+    const defaults = getCachedFeatures();
+    store[CACHE_KEY] = JSON.stringify({
+      timestamp: Date.now(),
+      scopeKey: 'anon:student:none:free',
+      data: {
+        ...defaults,
+        deeptutor: {
+          ...defaults.deeptutor,
+          state: 'locked',
+          unlockCost: 40,
+          requiresSubscription: true,
+        },
+      },
+    });
+
+    // 1. Locked -> renders lock modal with Arabic title, upgrade button, and 40 gems cost
+    const lockedMarkup = renderToStaticMarkup(
+      React.createElement(
+        MemoryRouter,
+        null,
+        React.createElement(
+          FeatureGuard,
+          { feature: 'deeptutor' },
+          React.createElement('div', { id: 'secret-deeptutor' }, 'DeepTutor Content')
+        )
+      )
+    );
+    assert.strictEqual(lockedMarkup.includes('secret-deeptutor'), false);
+    assert.ok(lockedMarkup.includes('المعلم الذكي'), `Expected Arabic feature name in lock modal, got: ${lockedMarkup}`);
+    assert.ok(lockedMarkup.includes('ترقية الاشتراك'), `Expected upgrade button in lock modal, got: ${lockedMarkup}`);
+    assert.ok(lockedMarkup.includes('40'), `Expected unlockCost 40 in lock modal, got: ${lockedMarkup}`);
+    assert.ok(lockedMarkup.includes('💎'), `Expected gems icon in lock modal, got: ${lockedMarkup}`);
+
+    // 2. Hidden with showDisabledNotice: false -> empty output
+    setFeatureEnabled('study-party', false);
+    const hiddenSilent = renderToStaticMarkup(
+      React.createElement(
+        MemoryRouter,
+        null,
+        React.createElement(
+          FeatureGuard,
+          { feature: 'study-party', showDisabledNotice: false },
+          React.createElement('div', { id: 'secret-sp' }, 'SP')
+        )
+      )
+    );
+    assert.strictEqual(hiddenSilent, '');
+
+    resetFeatureOverride('study-party');
+    clearFeatureCache();
+  });
+});

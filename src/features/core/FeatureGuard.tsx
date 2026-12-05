@@ -1,15 +1,26 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShieldAlert, ArrowRight, LayoutDashboard } from 'lucide-react';
+import {
+  ShieldAlert,
+  ArrowRight,
+  LayoutDashboard,
+  Lock,
+  Sparkles,
+  Crown,
+  Loader2,
+} from 'lucide-react';
 import { FeatureId } from './types';
-import { useFeature } from './useFeature';
+import { useFeatureAccess } from './useFeatureAccess';
+import { getFeatureManifest } from './featureManager';
 
 interface FeatureGuardProps {
   feature?: FeatureId;
   featureId?: FeatureId;
   children?: React.ReactNode;
   fallback?: React.ReactNode;
+  lockedFallback?: React.ReactNode;
   showDisabledNotice?: boolean;
+  mode?: 'page' | 'inline';
 }
 
 export const FeatureGuard: React.FC<FeatureGuardProps> = ({
@@ -17,11 +28,25 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
   featureId,
   children,
   fallback,
-  showDisabledNotice = true
+  lockedFallback,
+  showDisabledNotice = true,
+  mode = 'page',
 }) => {
   const targetId = feature || featureId || 'study-party';
-  const { isEnabled, manifest } = useFeature(targetId);
-  
+  const {
+    state,
+    feature: resolvedFeature,
+    unlockCost,
+    canUnlockWithPoints,
+    needsSubscriptionUpgrade,
+    redeemFeatureType,
+    gemsBalance,
+    redeem,
+  } = useFeatureAccess(targetId);
+
+  const [unlocking, setUnlocking] = useState(false);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+
   // Safe navigation that degrades gracefully if outside Router context
   let navigate: (to: any) => void;
   try {
@@ -40,50 +65,168 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
     };
   }
 
-  if (isEnabled) {
+  if (state === 'enabled') {
     return <>{children}</>;
   }
 
+  const manifest = getFeatureManifest(targetId);
+  const featureName = resolvedFeature?.nameAr || manifest?.nameAr || manifest?.name || String(targetId);
+  const featureDescription =
+    resolvedFeature?.descriptionAr ||
+    manifest?.descriptionAr ||
+    'قم بترقية باقتك أو استخدم نقاط المذاكرة لفتح هذه الميزة والاستفادة منها.';
+
+  if (state === 'hidden') {
+    if (fallback) {
+      return <>{fallback}</>;
+    }
+    if (!showDisabledNotice) {
+      return null;
+    }
+
+    return (
+      <div
+        className={
+          mode === 'inline'
+            ? 'flex items-center justify-center p-4 text-right'
+            : 'min-h-[60vh] flex items-center justify-center p-6 text-right'
+        }
+        dir="rtl"
+      >
+        <div className="max-w-md w-full bg-slate-900/90 border border-slate-800 rounded-3xl p-8 text-center shadow-2xl space-y-6">
+          <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto shadow-inner">
+            <ShieldAlert className="w-8 h-8" />
+          </div>
+
+          <div className="space-y-2">
+            <h3 className="text-xl font-black text-white">الميزة غير مفعّلة حالياً</h3>
+            <p className="text-sm text-slate-400 leading-relaxed">
+              تم تعطيل ميزة{' '}
+              <strong className="text-amber-300 font-bold">"{featureName}"</strong> في هذا الإعداد أو عبر سياسات المنصة.
+            </p>
+          </div>
+
+          <div className="flex gap-3 justify-center pt-2">
+            <button
+              onClick={() => navigate(-1)}
+              className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            >
+              <ArrowRight className="w-4 h-4" />
+              <span>الرجوع للصفحة السابقة</span>
+            </button>
+            <button
+              onClick={() => navigate('/')}
+              className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            >
+              <LayoutDashboard className="w-4 h-4" />
+              <span>لوحة التحكم الرئيسية</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // state === 'locked'
+  if (lockedFallback) {
+    return <>{lockedFallback}</>;
+  }
   if (fallback) {
     return <>{fallback}</>;
   }
-
   if (!showDisabledNotice) {
     return null;
   }
 
-  const featureName = manifest?.nameAr || manifest?.name || feature;
+  const handlePointsUnlock = async () => {
+    if (!canUnlockWithPoints || unlocking) return;
+    setUnlocking(true);
+    setUnlockError(null);
+    try {
+      const res = await redeem();
+      if (!res.success) {
+        setUnlockError(res.error || 'تعذر فتح الميزة بالنقاط حالياً');
+      }
+    } catch (err: any) {
+      setUnlockError(err?.message || 'حدث خطأ أثناء استبدال النقاط');
+    } finally {
+      setUnlocking(false);
+    }
+  };
 
   return (
-    <div className="min-h-[60vh] flex items-center justify-center p-6 text-right" dir="rtl">
-      <div className="max-w-md w-full bg-slate-900/90 border border-slate-800 rounded-3xl p-8 text-center shadow-2xl space-y-6">
+    <div
+      className={
+        mode === 'inline'
+          ? 'flex items-center justify-center p-4 text-right'
+          : 'min-h-[60vh] flex items-center justify-center p-6 text-right'
+      }
+      dir="rtl"
+    >
+      <div className="max-w-lg w-full bg-slate-900/95 border border-amber-500/30 rounded-3xl p-8 text-center shadow-2xl space-y-6 relative overflow-hidden">
         <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto shadow-inner">
-          <ShieldAlert className="w-8 h-8" />
+          <Lock className="w-8 h-8" />
         </div>
 
         <div className="space-y-2">
-          <h3 className="text-xl font-black text-white">
-            الميزة غير مفعّلة حالياً
-          </h3>
-          <p className="text-sm text-slate-400 leading-relaxed">
-            تم تعطيل ميزة <strong className="text-amber-300 font-bold">"{featureName}"</strong> في هذا الإعداد أو عبر سياسات المنصة.
-          </p>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-bold">
+            <span>🔒 ميزة مميزة مقفلة</span>
+          </div>
+          <h3 className="text-xl font-black text-white">{featureName}</h3>
+          <p className="text-sm text-slate-400 leading-relaxed">{featureDescription}</p>
         </div>
 
-        <div className="flex gap-3 justify-center pt-2">
+        {unlockError && (
+          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold">
+            {unlockError}
+          </div>
+        )}
+
+        <div className="flex flex-col sm:flex-row gap-3 justify-center pt-1">
+          {unlockCost > 0 && redeemFeatureType && (
+            <button
+              onClick={handlePointsUnlock}
+              disabled={!canUnlockWithPoints || unlocking}
+              className="px-5 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-400 text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+            >
+              {unlocking ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Sparkles className="w-4 h-4" />
+              )}
+              <span>
+                {canUnlockWithPoints
+                  ? `فتح بـ ${unlockCost} 💎`
+                  : `تحتاج ${unlockCost} 💎 (رصيدك ${gemsBalance})`}
+              </span>
+            </button>
+          )}
+
+          {(needsSubscriptionUpgrade || resolvedFeature?.requiresSubscription) && (
+            <button
+              onClick={() => navigate('/subscriptions')}
+              className="px-5 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Crown className="w-4 h-4" />
+              <span>ترقية الاشتراك</span>
+            </button>
+          )}
+        </div>
+
+        <div className="flex gap-3 justify-center pt-2 border-t border-slate-800/80">
           <button
             onClick={() => navigate(-1)}
-            className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <ArrowRight className="w-4 h-4" />
-            <span>الرجوع للصفحة السابقة</span>
+            <span>الرجوع</span>
           </button>
           <button
             onClick={() => navigate('/')}
-            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <LayoutDashboard className="w-4 h-4" />
-            <span>لوحة التحكم الرئيسية</span>
+            <span>لوحة التحكم</span>
           </button>
         </div>
       </div>

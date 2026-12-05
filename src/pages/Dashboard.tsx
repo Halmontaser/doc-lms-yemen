@@ -59,7 +59,7 @@ import { NotificationSystem } from '../components/NotificationSystem';
 import { PublicActivityFeed } from '../components/PublicActivityFeed';
 import { resolveUrl } from '../lib/r2';
 import { formatRelativeTime } from '../lib/utils';
-import { FeatureGuard, useFeature } from '../features';
+import { FeatureGuard, useFeaturesMap } from '../features';
 import { isMobileApp, notifyImmersiveMode } from '../lib/mobileBridge';
 import { useAutoHideHeader } from '../hooks/useAutoHideHeader';
 
@@ -70,6 +70,7 @@ const ClassroomViewer = lazy(() => import('../components/ActivityRenderers').the
 const SchoolManagement = lazy(() => import('../components/SchoolManagement').then(m => ({ default: m.SchoolManagement })));
 const SchoolSettings = lazy(() => import('../components/SchoolSettings').then(m => ({ default: m.SchoolSettings })));
 const DeepTutorPage = lazy(() => import('./DeepTutorPage').then(m => ({ default: m.DeepTutorPage })));
+const QuestionBankPage = lazy(() => import('./QuestionBankPage').then(m => ({ default: m.QuestionBankPage })));
 const SimulatorLab = lazy(() => import('../components/SimulatorLab').then(m => ({ default: m.SimulatorLab })));
 const MemberList = lazy(() => import('../components/MemberList').then(m => ({ default: m.MemberList })));
 const UserManagement = lazy(() => import('../components/UserManagement').then(m => ({ default: m.UserManagement })));
@@ -264,10 +265,15 @@ export const Dashboard: React.FC = () => {
   const [isTenantMenuOpen, setIsTenantMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
-  // Feature Flags
-  const { isEnabled: isStudyPartyEnabled } = useFeature('study-party');
-  const { isEnabled: isSocialHubEnabled } = useFeature('social-hub');
-  const { isEnabled: isChatEnabled } = useFeature('chat');
+  // Feature Flags (unified tri-state Feature Controller)
+  const { evaluate: evaluateFeature } = useFeaturesMap();
+  const studyPartyAccess = evaluateFeature('study-party');
+  const socialHubAccess = evaluateFeature('social-hub');
+  const chatAccess = evaluateFeature('chat');
+  const isStudyPartyEnabled = !studyPartyAccess.isHidden;
+  const isSocialHubEnabled = !socialHubAccess.isHidden;
+  const isChatEnabled = !chatAccess.isHidden;
+  void isStudyPartyEnabled;
 
   // Immersive mode for courses (when course viewer is active), deeptutor, quiz studio, lesson plans, or exam mode
   const pathParts = location.pathname.split('/').filter(Boolean);
@@ -542,12 +548,15 @@ export const Dashboard: React.FC = () => {
                 active={activeTab === 'progress'} 
                 onClick={() => navigate('/settings?tab=progress')}
               />
-              <SidebarItem 
-                icon={MessagesSquare} 
-                label="الملاحظات والمحادثات" 
-                active={activeTab === 'chat' || activeTab === 'communication'} 
-                onClick={() => handleTabChange('chat')}
-              />
+              {isChatEnabled && (
+                <SidebarItem 
+                  icon={MessagesSquare} 
+                  label="الملاحظات والمحادثات" 
+                  active={activeTab === 'chat' || activeTab === 'communication'} 
+                  lockBadge={chatAccess.isLocked ? '🔒' : undefined}
+                  onClick={() => handleTabChange('chat')}
+                />
+              )}
               <SidebarItem 
                 icon={Calendar} 
                 label="مواعيد وحجوزات الأبناء" 
@@ -615,6 +624,7 @@ export const Dashboard: React.FC = () => {
                   label="ملتقى الطلاب" 
                   active={activeTab === 'social'} 
                   badgeText={isGuest ? 'مشاهدة 👁️' : undefined}
+                  lockBadge={socialHubAccess.isLocked ? '🔒' : undefined}
                   onClick={() => handleTabChange('social')}
                 />
               )}
@@ -623,7 +633,7 @@ export const Dashboard: React.FC = () => {
                   icon={MessagesSquare} 
                   label="المحادثات والتواصل" 
                   active={activeTab === 'chat'} 
-                  lockBadge={isGuest ? '🔒' : undefined}
+                  lockBadge={isGuest || chatAccess.isLocked ? '🔒' : undefined}
                   onClick={() => {
                     if (isGuest) {
                       setGuestLockModal({
@@ -725,6 +735,7 @@ export const Dashboard: React.FC = () => {
                   icon={MessagesSquare} 
                   label="الرسائل والمحادثات" 
                   active={activeTab === 'chat'} 
+                  lockBadge={chatAccess.isLocked ? '🔒' : undefined}
                   onClick={() => handleTabChange('chat')}
                 />
               )}
@@ -811,6 +822,7 @@ export const Dashboard: React.FC = () => {
                   icon={MessageSquare} 
                   label="ملتقى الطلاب" 
                   active={activeTab === 'social'} 
+                  lockBadge={socialHubAccess.isLocked ? '🔒' : undefined}
                   onClick={() => handleTabChange('social')}
                 />
               )}
@@ -819,6 +831,7 @@ export const Dashboard: React.FC = () => {
                   icon={MessagesSquare} 
                   label="المحادثات والتواصل" 
                   active={activeTab === 'chat'} 
+                  lockBadge={chatAccess.isLocked ? '🔒' : undefined}
                   onClick={() => handleTabChange('chat')}
                 />
               )}
@@ -1494,7 +1507,8 @@ export const Dashboard: React.FC = () => {
               <Route path="/my-bookings" element={isGuest ? <GuestLockedFeatureTeaser feature="bookings" /> : <MyBookingsView />} />
               <Route path="/parent-bookings" element={<MyBookingsView isParentView={true} />} />
               <Route path="/bookings" element={<MyBookingsView isParentView={activeRole === 'parent'} />} />
-              <Route path="/deeptutor/*" element={isGuest ? <GuestLockedFeatureTeaser feature="deeptutor" /> : <DeepTutorPage />} />
+              <Route path="/deeptutor/*" element={<FeatureGuard feature="deeptutor">{isGuest ? <GuestLockedFeatureTeaser feature="deeptutor" /> : <DeepTutorPage />}</FeatureGuard>} />
+              <Route path="/question-bank/*" element={<QuestionBankPage />} />
               <Route path="/my-courses/*" element={isMobile ? <Navigate to="/courses-v2?enrolled=true" replace /> : <CourseList onlyEnrolled />} />
               <Route path="/simulators" element={<SimulatorLab />} />
               <Route path="/members" element={<MemberList />} />
