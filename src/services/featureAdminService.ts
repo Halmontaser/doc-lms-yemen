@@ -1,0 +1,561 @@
+import { DEFAULT_RESOLVED_FEATURES } from '../features/core/features.config';
+import { clearFeatureCache, forceRefreshFeatures } from '../features/core/featureController';
+import type { FeatureAccessState, FeatureCategory } from '../features/core/types';
+import { toApiUrl } from '../lib/apiConfig';
+import { supabase } from '../lib/supabase';
+
+export interface PlatformFeatureRow {
+  id: string;
+  name_ar: string;
+  name_en: string;
+  description_ar?: string | null;
+  description_en?: string | null;
+  icon: string;
+  category: FeatureCategory;
+  global_state: FeatureAccessState;
+  unlock_cost_gems: number;
+  requires_subscription: boolean;
+  min_plan_tier?: string | null;
+  plan_access_map: Record<string, FeatureAccessState>;
+  sort_order: number;
+  is_core: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface FeatureOverrideRow {
+  id: string;
+  feature_id: string;
+  user_id?: string | null;
+  tenant_id?: string | null;
+  role_target?: string | null;
+  state: FeatureAccessState;
+  reason?: string | null;
+  expires_at?: string | null;
+  created_by?: string | null;
+  created_at?: string;
+  updated_at?: string;
+  user_name?: string | null;
+  tenant_name?: string | null;
+}
+
+export interface CreateOverrideInput {
+  feature_id: string;
+  user_id?: string | null;
+  tenant_id?: string | null;
+  role_target?: string | null;
+  state: FeatureAccessState;
+  reason?: string | null;
+  expires_at?: string | null;
+  created_by?: string | null;
+}
+
+export interface FeatureAuditLogRow {
+  id: string;
+  feature_id: string;
+  action: string;
+  old_state?: string | null;
+  new_state?: string | null;
+  target_type: 'global' | 'plan' | 'user' | 'tenant' | 'role';
+  target_id?: string | null;
+  performed_by?: string | null;
+  performer_name?: string | null;
+  metadata?: Record<string, any>;
+  created_at: string;
+}
+
+const ADMIN_FEATURES_CACHE_KEY = 'lms_admin_features_cache';
+const ADMIN_OVERRIDES_CACHE_KEY = 'lms_admin_overrides_cache';
+const ADMIN_AUDIT_CACHE_KEY = 'lms_admin_feature_audit_cache';
+
+function getStorage(): Storage | null {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) return window.localStorage;
+    if (typeof localStorage !== 'undefined') return localStorage;
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function defaultFeatureRows(): PlatformFeatureRow[] {
+  return Object.values(DEFAULT_RESOLVED_FEATURES)
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((f) => ({
+      id: String(f.id),
+      name_ar: f.nameAr,
+      name_en: f.nameEn,
+      description_ar: f.descriptionAr,
+      description_en: f.descriptionEn,
+      icon: f.icon,
+      category: f.category,
+      global_state: f.state,
+      unlock_cost_gems: f.unlockCost,
+      requires_subscription: f.requiresSubscription,
+      min_plan_tier: f.requiresSubscription ? 'term_pass' : null,
+      plan_access_map: f.requiresSubscription
+        ? { free: 'locked', free_tier: 'locked', term_pass: 'enabled', annual_pro: 'enabled', school_standard: 'enabled', pioneer_annual: 'enabled' }
+        : {},
+      sort_order: f.sortOrder,
+      is_core: f.isCore,
+    }));
+}
+
+function readCachedJson<T>(key: string, fallback: T): T {
+  const ls = getStorage();
+  if (!ls) return fallback;
+  try {
+    const raw = ls.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeCachedJson(key: string, value: unknown): void {
+  const ls = getStorage();
+  if (!ls) return;
+  try {
+    ls.setItem(key, JSON.stringify(value));
+  } catch {
+    // ignore
+  }
+}
+
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data?.session?.access_token;
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+  } catch {
+    // ignore
+  }
+  return headers;
+}
+
+async function callAdminApi<T>(path: string, init?: RequestInit): Promise<T | null> {
+  if (typeof fetch !== 'function') return null;
+  if (typeof window !== 'undefined' && !window.location) return null;
+  try {
+    const headers = await getAuthHeaders();
+    const res = await fetch(toApiUrl(path), {
+      ...init,
+      headers: { ...headers, ...(init?.headers || {}) },
+    });
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) return null;
+    const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json?.error || `HTTP ${res.status}`);
+    }
+    return json as T;
+  } catch (err: any) {
+    if (err?.message && !String(err.message).includes('fetch')) {
+      throw err;
+    }
+    return null;
+  }
+}
+
+export class FeatureAdminService {
+  static async getAllFeatures(options?: { skipRemote?: boolean }): Promise<PlatformFeatureRow[]> {
+    const cached = readCachedJson<PlatformFeatureRow[] | null>(ADMIN_FEATURES_CACHE_KEY, null);
+    if (options?.skipRemote) {
+      return cached && cached.length > 0 ? cached : defaultFeatureRows();
+    }
+
+    // 1. Backend API
+    try {
+      const apiRes = await callAdminApi<{ success: boolean; features: PlatformFeatureRow[] }>('/api/admin/features');
+      if (apiRes?.features && Array.isArray(apiRes.features)) {
+        writeCachedJson(ADMIN_FEATURES_CACHE_KEY, apiRes.features);
+        return apiRes.features;
+      }
+    } catch {
+      // Fallback to direct Supabase
+    }
+
+    // 2. Direct Supabase query
+    try {
+      const { data, error } = await supabase
+        .from('platform_features')
+        .select('*')
+        .order('sort_order', { ascending: true });
+      if (!error && Array.isArray(data) && data.length > 0) {
+        writeCachedJson(ADMIN_FEATURES_CACHE_KEY, data);
+        return data as PlatformFeatureRow[];
+      }
+    } catch {
+      // Fallback to cache/defaults
+    }
+
+    // 3. Cache / Default rows
+    return cached && cached.length > 0 ? cached : defaultFeatureRows();
+  }
+
+  static async updateFeature(
+    featureId: string,
+    updates: Partial<
+      Pick<
+        PlatformFeatureRow,
+        'global_state' | 'unlock_cost_gems' | 'requires_subscription' | 'plan_access_map' | 'min_plan_tier'
+      >
+    >,
+    performedBy?: string
+  ): Promise<PlatformFeatureRow> {
+    const cachedList = readCachedJson<PlatformFeatureRow[]>(ADMIN_FEATURES_CACHE_KEY, []);
+    const cachedTarget = cachedList.find((f) => f.id === featureId);
+    if (cachedTarget?.is_core && updates.global_state === 'hidden') {
+      throw new Error('لا يمكن إخفاء ميزة أساسية في المنصة');
+    }
+
+    // 1. Backend API (handles audit + backend cache invalidation)
+    const apiRes = await callAdminApi<{ success: boolean; feature: PlatformFeatureRow }>(
+      `/api/admin/features/${encodeURIComponent(featureId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(updates),
+      }
+    );
+
+    if (apiRes?.feature) {
+      const next = cachedList.some((f) => f.id === featureId)
+        ? cachedList.map((f) => (f.id === featureId ? apiRes.feature : f))
+        : [...cachedList, apiRes.feature];
+      writeCachedJson(ADMIN_FEATURES_CACHE_KEY, next);
+      clearFeatureCache();
+      return apiRes.feature;
+    }
+
+    // 2. Direct Supabase fallback
+    const { data: existing, error: fetchErr } = await supabase
+      .from('platform_features')
+      .select('*')
+      .eq('id', featureId)
+      .maybeSingle();
+
+    if (fetchErr) throw new Error(fetchErr.message);
+    if (!existing) throw new Error('الميزة غير موجودة');
+    if (existing.is_core && updates.global_state === 'hidden') {
+      throw new Error('لا يمكن إخفاء ميزة أساسية في المنصة');
+    }
+
+    const { data: updated, error: updateErr } = await supabase
+      .from('platform_features')
+      .update({ ...updates, updated_at: new Date().toISOString() })
+      .eq('id', featureId)
+      .select()
+      .single();
+
+    if (updateErr) throw new Error(updateErr.message);
+
+    const isPlanUpdate = updates.plan_access_map !== undefined && updates.global_state === undefined;
+    try {
+      await supabase.from('feature_audit_log').insert({
+        feature_id: featureId,
+        action: isPlanUpdate ? 'update_plan_map' : 'update_global',
+        old_state: isPlanUpdate ? JSON.stringify(existing.plan_access_map || {}) : existing.global_state,
+        new_state: isPlanUpdate ? JSON.stringify(updated.plan_access_map || {}) : updated.global_state,
+        target_type: isPlanUpdate ? 'plan' : 'global',
+        target_id: featureId,
+        performed_by: performedBy || null,
+        metadata: { updates },
+      });
+    } catch {
+      // Non-fatal if audit insert fails in fallback
+    }
+
+    const next = cachedList.map((f) => (f.id === featureId ? (updated as PlatformFeatureRow) : f));
+    writeCachedJson(ADMIN_FEATURES_CACHE_KEY, next);
+    clearFeatureCache();
+    return updated as PlatformFeatureRow;
+  }
+
+  static async getOverrides(featureId?: string): Promise<FeatureOverrideRow[]> {
+    let rows: FeatureOverrideRow[] | null = null;
+
+    try {
+      const qs = featureId ? `?featureId=${encodeURIComponent(featureId)}` : '';
+      const apiRes = await callAdminApi<{ success: boolean; overrides: FeatureOverrideRow[] }>(
+        `/api/admin/feature-overrides${qs}`
+      );
+      if (apiRes?.overrides) rows = apiRes.overrides;
+    } catch {
+      // Fallback to direct Supabase
+    }
+
+    if (!rows) {
+      try {
+        let query = supabase
+          .from('feature_overrides')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (featureId) query = query.eq('feature_id', featureId);
+        const { data, error } = await query;
+        if (!error && Array.isArray(data)) rows = data as FeatureOverrideRow[];
+      } catch {
+        // Fallback to cache
+      }
+    }
+
+    if (!rows) {
+      const cached = readCachedJson<FeatureOverrideRow[]>(ADMIN_OVERRIDES_CACHE_KEY, []);
+      return featureId ? cached.filter((o) => o.feature_id === featureId) : cached;
+    }
+
+    // Enrich display names in batch
+    const userIds = Array.from(new Set(rows.map((r) => r.user_id).filter(Boolean) as string[]));
+    const tenantIds = Array.from(new Set(rows.map((r) => r.tenant_id).filter(Boolean) as string[]));
+
+    const userMap = new Map<string, string>();
+    const tenantMap = new Map<string, string>();
+
+    if (userIds.length > 0) {
+      try {
+        const { data: users } = await supabase
+          .from('profiles')
+          .select('id, full_name, username')
+          .in('id', userIds);
+        for (const u of users || []) {
+          userMap.set(u.id, u.full_name || u.username || u.id);
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    if (tenantIds.length > 0) {
+      try {
+        const { data: tenants } = await supabase
+          .from('tenants')
+          .select('id, name')
+          .in('id', tenantIds);
+        for (const t of tenants || []) {
+          tenantMap.set(t.id, t.name || t.id);
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    const enriched = rows.map((r) => ({
+      ...r,
+      user_name: r.user_id ? userMap.get(r.user_id) || r.user_id : null,
+      tenant_name: r.tenant_id ? tenantMap.get(r.tenant_id) || r.tenant_id : null,
+    }));
+
+    if (!featureId) writeCachedJson(ADMIN_OVERRIDES_CACHE_KEY, enriched);
+    return enriched;
+  }
+
+  static async createOverride(input: CreateOverrideInput): Promise<FeatureOverrideRow> {
+    if (!input.feature_id || !input.state) {
+      throw new Error('feature_id والحالة مطلوبان');
+    }
+    if (!input.user_id && !input.tenant_id && !input.role_target) {
+      throw new Error('يجب تحديد مستهدف (مستخدم أو مدرسة أو دور)');
+    }
+
+    const apiRes = await callAdminApi<{ success: boolean; override: FeatureOverrideRow }>(
+      '/api/admin/feature-overrides',
+      {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }
+    );
+
+    if (apiRes?.override) {
+      clearFeatureCache();
+      return apiRes.override;
+    }
+
+    // Direct Supabase fallback
+    let existingQuery = supabase
+      .from('feature_overrides')
+      .select('*')
+      .eq('feature_id', input.feature_id);
+    if (input.user_id) existingQuery = existingQuery.eq('user_id', input.user_id);
+    else if (input.tenant_id) existingQuery = existingQuery.eq('tenant_id', input.tenant_id);
+    else if (input.role_target) existingQuery = existingQuery.eq('role_target', input.role_target);
+
+    const { data: existingList } = await existingQuery;
+    const existing = Array.isArray(existingList) ? existingList[0] : null;
+
+    const payload = {
+      feature_id: input.feature_id,
+      user_id: input.user_id || null,
+      tenant_id: input.tenant_id || null,
+      role_target: input.role_target || null,
+      state: input.state,
+      reason: input.reason || null,
+      expires_at: input.expires_at || null,
+      created_by: input.created_by || null,
+      updated_at: new Date().toISOString(),
+    };
+
+    const { data: saved, error } = existing?.id
+      ? await supabase.from('feature_overrides').update(payload).eq('id', existing.id).select().single()
+      : await supabase.from('feature_overrides').insert(payload).select().single();
+
+    if (error) throw new Error(error.message);
+
+    const targetType: 'user' | 'tenant' | 'role' = input.user_id
+      ? 'user'
+      : input.tenant_id
+        ? 'tenant'
+        : 'role';
+    try {
+      await supabase.from('feature_audit_log').insert({
+        feature_id: input.feature_id,
+        action: 'create_override',
+        old_state: existing?.state ?? null,
+        new_state: input.state,
+        target_type: targetType,
+        target_id: String(input.user_id || input.tenant_id || input.role_target),
+        performed_by: input.created_by || null,
+        metadata: { reason: input.reason || null, expires_at: input.expires_at || null },
+      });
+    } catch {
+      // ignore
+    }
+
+    clearFeatureCache();
+    return saved as FeatureOverrideRow;
+  }
+
+  static async deleteOverride(overrideId: string, performedBy?: string): Promise<void> {
+    const apiRes = await callAdminApi<{ success: boolean }>(
+      `/api/admin/feature-overrides/${encodeURIComponent(overrideId)}`,
+      { method: 'DELETE' }
+    );
+    if (apiRes?.success) {
+      clearFeatureCache();
+      return;
+    }
+
+    const { data: existing } = await supabase
+      .from('feature_overrides')
+      .select('*')
+      .eq('id', overrideId)
+      .maybeSingle();
+
+    const { error } = await supabase.from('feature_overrides').delete().eq('id', overrideId);
+    if (error) throw new Error(error.message);
+
+    if (existing) {
+      const targetType: 'user' | 'tenant' | 'role' = existing.user_id
+        ? 'user'
+        : existing.tenant_id
+          ? 'tenant'
+          : 'role';
+      try {
+        await supabase.from('feature_audit_log').insert({
+          feature_id: existing.feature_id,
+          action: 'delete_override',
+          old_state: existing.state,
+          new_state: null,
+          target_type: targetType,
+          target_id: String(existing.user_id || existing.tenant_id || existing.role_target || overrideId),
+          performed_by: performedBy || null,
+        });
+      } catch {
+        // ignore
+      }
+    }
+
+    clearFeatureCache();
+  }
+
+  static async getAuditLog(limit: number = 50): Promise<FeatureAuditLogRow[]> {
+    let logs: FeatureAuditLogRow[] | null = null;
+
+    try {
+      const apiRes = await callAdminApi<{ success: boolean; logs: FeatureAuditLogRow[] }>(
+        `/api/admin/feature-audit?limit=${limit}`
+      );
+      if (apiRes?.logs) logs = apiRes.logs;
+    } catch {
+      // Fallback
+    }
+
+    if (!logs) {
+      try {
+        const { data, error } = await supabase
+          .from('feature_audit_log')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(limit);
+        if (!error && Array.isArray(data)) logs = data as FeatureAuditLogRow[];
+      } catch {
+        // Fallback
+      }
+    }
+
+    if (!logs) {
+      return readCachedJson<FeatureAuditLogRow[]>(ADMIN_AUDIT_CACHE_KEY, []);
+    }
+
+    const actorIds = Array.from(new Set(logs.map((l) => l.performed_by).filter(Boolean) as string[]));
+    const actorMap = new Map<string, string>();
+    if (actorIds.length > 0) {
+      try {
+        const { data: actors } = await supabase
+          .from('profiles')
+          .select('id, full_name, username')
+          .in('id', actorIds);
+        for (const a of actors || []) {
+          actorMap.set(a.id, a.full_name || a.username || a.id);
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    const enriched = logs.map((l) => ({
+      ...l,
+      performer_name: l.performed_by ? actorMap.get(l.performed_by) || l.performed_by : 'النظام',
+    }));
+    writeCachedJson(ADMIN_AUDIT_CACHE_KEY, enriched);
+    return enriched;
+  }
+
+  static async searchUsers(
+    query: string
+  ): Promise<Array<{ id: string; full_name: string; username?: string; role: string }>> {
+    const q = query.trim();
+    if (!q) return [];
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, full_name, username, role')
+        .or(`full_name.ilike.%${q}%,username.ilike.%${q}%,custom_id.ilike.%${q}%`)
+        .limit(12);
+      if (!error && Array.isArray(data)) {
+        return data.map((u: any) => ({
+          id: u.id,
+          full_name: u.full_name || u.username || u.id,
+          username: u.username,
+          role: u.role || 'student',
+        }));
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  }
+
+  static async forceRefreshAll(
+    userId?: string | null,
+    userRole: string = 'super_admin',
+    tenantId?: string | null,
+    planId: string = 'free'
+  ): Promise<void> {
+    try {
+      await callAdminApi('/api/admin/features/refresh', { method: 'POST' });
+    } catch {
+      // Fallback still clears client cache
+    }
+    await forceRefreshFeatures(userId, userRole, tenantId, planId);
+  }
+}

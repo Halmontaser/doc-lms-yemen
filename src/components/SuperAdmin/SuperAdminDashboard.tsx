@@ -14,7 +14,8 @@ import {
   Loader2,
   ExternalLink,
   ChevronLeft,
-  Rocket
+  Rocket,
+  Sliders
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
@@ -45,11 +46,14 @@ const PlayReleaseControlTab = React.lazy(() =>
 const SuperadminPlansStudio = React.lazy(() => 
   import('../Subscription/SuperadminPlansStudio').then(m => ({ default: m.SuperadminPlansStudio }))
 );
+const FeatureControllerTab = React.lazy(() => 
+  import('./FeatureControllerTab').then(m => ({ default: m.FeatureControllerTab }))
+);
 
 export const SuperAdminDashboard: React.FC = () => {
   const { user } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'schools' | 'users' | 'curriculum' | 'economics' | 'broadcasts' | 'health' | 'play_release'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'schools' | 'users' | 'curriculum' | 'economics' | 'features' | 'broadcasts' | 'health' | 'play_release'>('overview');
   const [stats, setStats] = useState<NationalStats | null>(null);
   const [schools, setSchools] = useState<NationalSchoolItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -93,6 +97,7 @@ export const SuperAdminDashboard: React.FC = () => {
     { id: 'users', label: 'الدليل الوطني والمستخدمون', icon: Users },
     { id: 'curriculum', label: 'المناهج والمعامل الذكية', icon: BookOpen },
     { id: 'economics', label: 'استوديو الخطط والنقاط', icon: CreditCard },
+    { id: 'features', label: 'التحكم بالميزات والصلاحيات', icon: Sliders },
     { id: 'broadcasts', label: 'الإذاعة والتعاميم الوطنية', icon: Radio },
     { id: 'health', label: 'صحة النظام وسحابة R2', icon: Activity },
     { id: 'play_release', label: 'إصدار Google Play والمختبرون', icon: Rocket }
@@ -230,6 +235,10 @@ export const SuperAdminDashboard: React.FC = () => {
             <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 md:p-6 shadow-sm">
               <SuperadminPlansStudio />
             </div>
+          )}
+
+          {activeTab === 'features' && (
+            <FeatureControllerTab />
           )}
 
           {activeTab === 'broadcasts' && (

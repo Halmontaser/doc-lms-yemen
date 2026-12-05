@@ -744,3 +744,57 @@ test('Task 6: FeatureGuard renders tri-state UI (enabled children, hidden notice
     clearFeatureCache();
   });
 });
+
+import { FeatureAdminService } from '../src/services/featureAdminService';
+
+test('Task 7: FeatureAdminService falls back to defaults/cache offline and blocks hiding is_core features', async () => {
+  const store: Record<string, string> = {};
+  const prevWin = (globalThis as any).window;
+  const prevLs = (globalThis as any).localStorage;
+  const mockLs = {
+    getItem: (k: string) => (store[k] !== undefined ? store[k] : null),
+    setItem: (k: string, v: string) => { store[k] = String(v); },
+    removeItem: (k: string) => { delete store[k]; },
+    clear: () => { Object.keys(store).forEach((k) => delete store[k]); },
+  };
+  (globalThis as any).window = {
+    localStorage: mockLs,
+    dispatchEvent: () => true,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  };
+  (globalThis as any).localStorage = mockLs;
+
+  try {
+    // Seed admin cache with a core feature and verify getAllFeatures reads cache offline
+    store['lms_admin_features_cache'] = JSON.stringify([
+      {
+        id: 'core-lessons',
+        name_ar: 'الدروس الأساسية',
+        name_en: 'Core Lessons',
+        description_ar: 'الدروس',
+        description_en: 'Lessons',
+        icon: 'BookOpen',
+        category: 'content',
+        global_state: 'enabled',
+        unlock_cost_gems: 0,
+        requires_subscription: false,
+        plan_access_map: {},
+        sort_order: 1,
+        is_core: true,
+      },
+    ]);
+
+    const cachedList = await FeatureAdminService.getAllFeatures({ skipRemote: true });
+    assert.strictEqual(cachedList.length, 1);
+    assert.strictEqual(cachedList[0].id, 'core-lessons');
+
+    await assert.rejects(
+      () => FeatureAdminService.updateFeature('core-lessons', { global_state: 'hidden' }),
+      /أساسية|core/i
+    );
+  } finally {
+    (globalThis as any).window = prevWin;
+    (globalThis as any).localStorage = prevLs;
+  }
+});
