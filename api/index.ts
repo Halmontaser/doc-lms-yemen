@@ -14,6 +14,8 @@ import { registerStudyPartyRoutes } from '../src/features/study-party/server/rou
 import { registerSocialHubRoutes } from '../src/features/social-hub/server/router';
 import { registerContentProtectionRoutes } from './_lib/content_protection_router';
 import { registerDeepTutorRoutes } from './_lib/deeptutor_router';
+import { createFeatureGate, registerFeatureControllerRoutes } from './_lib/feature_controller_router';
+import { registerQuestionBankRoutes } from './_lib/question_bank_router';
 import { registerSchoolAdminRoutes } from './_lib/school_admin_router';
 import { registerSuperAdminRoutes, createRequireSuperAdmin } from './_lib/super_admin_router';
 import { registerMoeSupervisionRoutes } from './_lib/moe_supervision_router';
@@ -198,14 +200,17 @@ app.get(['/api/health', '/health', '/api/index', '/api'], (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+const featureGate = createFeatureGate(getSupabaseAdmin);
+registerFeatureControllerRoutes(app, getSupabaseAdmin, authenticateUser, createRequireSuperAdmin(getSupabaseAdmin), featureGate);
 registerSubscriptionAndParentRoutes(app, getSupabaseAdmin, authenticateUser);
-registerStudyPartyRoutes(app);
-registerSocialHubRoutes(app);
+registerStudyPartyRoutes(app, { featureMiddleware: featureGate.require('study-party') });
+registerSocialHubRoutes(app, { featureMiddleware: featureGate.require('social-hub') });
 registerSchoolAdminRoutes(app, getSupabaseAdmin, authenticateUser);
 registerSuperAdminRoutes(app, getSupabaseAdmin, authenticateUser);
 registerMoeSupervisionRoutes(app, getSupabaseAdmin, authenticateUser);
 registerContentProtectionRoutes(app, getSupabaseAdmin, authenticateUser);
-registerDeepTutorRoutes(app, getSupabaseAdmin, authenticateUser);
+registerDeepTutorRoutes(app, getSupabaseAdmin, authenticateUser, { featureMiddleware: featureGate.require('deeptutor') });
+registerQuestionBankRoutes(app, getSupabaseAdmin, authenticateUser);
 registerOfflineSyncRoutes(app, getSupabaseAdmin);
 registerTelemetryRoutes(app, getSupabaseAdmin);
 registerYemenPrivacyAndConfigRoutes(app, getSupabaseAdmin, authenticateUser);

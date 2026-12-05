@@ -3,11 +3,12 @@
  * Implements docs/deeptutor-future-work.md and bridges LMS Yemen to the DeepTutor backend (default http://localhost:8001).
  */
 import crypto from 'crypto';
+import { GRACE_PERIOD_EXPIRY_MS } from '../../src/features/core/gracePeriod';
 
 export const DEFAULT_DEEPTUTOR_SERVER_URL = 'http://localhost:8001';
 
-// Keep aligned with src/services/subscriptionService.ts
-export const DEEPTUTOR_GRACE_EXPIRY_MS = Date.parse('2026-09-01T00:00:00Z') + 4 * 30 * 24 * 60 * 60 * 1000;
+// Single source of truth from src/features/core/gracePeriod.ts
+export const DEEPTUTOR_GRACE_EXPIRY_MS = GRACE_PERIOD_EXPIRY_MS;
 
 export type DeepTutorPersona = 'socratic' | 'explainer' | 'quizmaster' | 'simplified' | 'coach';
 
@@ -85,6 +86,7 @@ export interface DeepTutorRouterOptions {
   now?: () => number;
   enforceSubscription?: () => boolean;
   onLog?: (entry: Record<string, any>) => void;
+  featureMiddleware?: any;
 }
 
 const VALID_PERSONAS = new Set<DeepTutorPersona>(['socratic', 'explainer', 'quizmaster', 'simplified', 'coach']);
@@ -516,6 +518,7 @@ export function registerDeepTutorRoutes(
   const isSubscriptionEnforced =
     options.enforceSubscription ||
     (() => process.env.CONTENT_REQUIRE_ENTITLEMENT === 'true' || nowFn() > DEEPTUTOR_GRACE_EXPIRY_MS);
+  const featureMiddlewares = options.featureMiddleware ? [options.featureMiddleware] : [];
   const logTelemetry =
     options.onLog ||
     ((entry: Record<string, any>) => {
@@ -583,7 +586,7 @@ export function registerDeepTutorRoutes(
   });
 
   // ── 2. Context Resolver & Access Guard Preview ──
-  app.post('/api/deeptutor/context', authenticateUser, async (req: any, res: any) => {
+  app.post('/api/deeptutor/context', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
     const startedAt = nowFn();
     const requestId = crypto.randomUUID();
     const ctxInput = req.body?.context as DeepTutorContextInput | undefined;
@@ -631,7 +634,7 @@ export function registerDeepTutorRoutes(
   });
 
   // ── 3. Authenticated & Contract-Validated DeepTutor Chat Endpoint ──
-  app.post('/api/deeptutor/chat', authenticateUser, async (req: any, res: any) => {
+  app.post('/api/deeptutor/chat', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
     const startedAt = nowFn();
     const requestId = crypto.randomUUID();
     const body = (req.body || {}) as DeepTutorChatRequestBody;
@@ -768,7 +771,7 @@ export function registerDeepTutorRoutes(
   });
 
   // ── 4. Question Bank & Mastery Path Proxy ──
-  app.get('/api/deeptutor/questions', authenticateUser, async (req: any, res: any) => {
+  app.get('/api/deeptutor/questions', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
     const serverUrl = resolveDeepTutorServerUrl(req.query?.serverUrl as string | undefined, options.defaultServerUrl);
     const bookId = String(req.query?.book_id || '').trim();
     const moduleId = String(req.query?.module_id || '').trim();
@@ -789,7 +792,7 @@ export function registerDeepTutorRoutes(
     }
   });
 
-  app.get('/api/deeptutor/mastery/:bookId', authenticateUser, async (req: any, res: any) => {
+  app.get('/api/deeptutor/mastery/:bookId', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
     const bookId = String(req.params?.bookId || '').trim();
     if (!bookId || !/^[A-Za-z0-9_-]{1,64}$/.test(bookId)) {
       return res.status(400).json({ error: 'Invalid bookId' });

@@ -10,10 +10,12 @@ import { registerStudyPartyRoutes } from './src/features/study-party/server/rout
 import { registerSocialHubRoutes } from './src/features/social-hub/server/router';
 import { registerSubscriptionAndParentRoutes } from './api/_lib/subscriptions_and_parent_router';
 import { registerSchoolAdminRoutes } from './api/_lib/school_admin_router';
-import { registerSuperAdminRoutes } from './api/_lib/super_admin_router';
+import { createRequireSuperAdmin, registerSuperAdminRoutes } from './api/_lib/super_admin_router';
 import { registerMoeSupervisionRoutes } from './api/_lib/moe_supervision_router';
 import { registerContentProtectionRoutes } from './api/_lib/content_protection_router';
 import { registerDeepTutorRoutes } from './api/_lib/deeptutor_router';
+import { createFeatureGate, registerFeatureControllerRoutes } from './api/_lib/feature_controller_router';
+import { registerQuestionBankRoutes } from './api/_lib/question_bank_router';
 import { createRateLimiter } from './src/services/contentProtection';
 import {
   resolveAcademicYear,
@@ -154,14 +156,17 @@ async function startServer() {
   });
 
   // Feature & Subscription Routers
+  const featureGate = createFeatureGate(() => supabaseAdmin);
+  registerFeatureControllerRoutes(app, () => supabaseAdmin, authenticateUser, createRequireSuperAdmin(() => supabaseAdmin), featureGate);
   registerSubscriptionAndParentRoutes(app, () => supabaseAdmin, authenticateUser);
-  registerStudyPartyRoutes(app);
-  registerSocialHubRoutes(app);
+  registerStudyPartyRoutes(app, { featureMiddleware: featureGate.require('study-party') });
+  registerSocialHubRoutes(app, { featureMiddleware: featureGate.require('social-hub') });
   registerSchoolAdminRoutes(app, () => supabaseAdmin, authenticateUser);
   registerSuperAdminRoutes(app, () => supabaseAdmin, authenticateUser);
   registerMoeSupervisionRoutes(app, () => supabaseAdmin, authenticateUser);
   registerContentProtectionRoutes(app, () => supabaseAdmin, authenticateUser);
-  registerDeepTutorRoutes(app, () => supabaseAdmin, authenticateUser);
+  registerDeepTutorRoutes(app, () => supabaseAdmin, authenticateUser, { featureMiddleware: featureGate.require('deeptutor') });
+  registerQuestionBankRoutes(app, () => supabaseAdmin, authenticateUser);
 
   // --- LMS Partner Integration Endpoints ---
   app.get('/api/lms/lessons', async (req, res) => {
@@ -223,9 +228,7 @@ async function startServer() {
     }
   });
 
-  // ── Feature Plugins Routers (Study Party & Social Hub) ──
-  registerStudyPartyRoutes(app);
-  registerSocialHubRoutes(app);
+  // Feature plugins already registered above with FeatureGate middleware
 
   app.post('/api/engyup/embed-token', async (req: any, res: any) => {
     try {

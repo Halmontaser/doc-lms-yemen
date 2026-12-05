@@ -196,3 +196,350 @@ test('Task 2: createScopedTtlCache and createFeatureEngine deduplicate fetches a
   engine.invalidate();
   assert.strictEqual(engine.getActiveCached(), null);
 });
+
+import express from 'express';
+import http from 'node:http';
+import {
+  createFeatureGate,
+  registerFeatureControllerRoutes,
+} from '../api/_lib/feature_controller_router';
+import { registerSocialHubRoutes } from '../src/features/social-hub/server/router';
+import { registerStudyPartyRoutes } from '../src/features/study-party/server/router';
+
+function createMockBackendDb(initialNowMs: number) {
+  const featuresTable: Record<string, any> = {
+    'social-hub': {
+      id: 'social-hub',
+      name_ar: 'ملتقى الطلاب',
+      name_en: 'Social Hub',
+      description_ar: 'مجتمع طلابي',
+      description_en: 'Social feed',
+      icon: 'MessagesSquare',
+      category: 'social',
+      global_state: 'enabled',
+      unlock_cost_gems: 0,
+      requires_subscription: false,
+      plan_access_map: {},
+      sort_order: 1,
+      is_core: false,
+    },
+    'deeptutor': {
+      id: 'deeptutor',
+      name_ar: 'المعلم الذكي DeepTutor',
+      name_en: 'DeepTutor AI',
+      description_ar: 'مساعد ذكي',
+      description_en: 'AI Tutor',
+      icon: 'Bot',
+      category: 'ai',
+      global_state: 'enabled',
+      unlock_cost_gems: 40,
+      requires_subscription: true,
+      plan_access_map: { free: 'locked', term_pass: 'enabled' },
+      sort_order: 4,
+      is_core: false,
+    },
+    'core-lessons': {
+      id: 'core-lessons',
+      name_ar: 'الدروس الأساسية',
+      name_en: 'Core Lessons',
+      description_ar: 'الدروس',
+      description_en: 'Core lessons',
+      icon: 'BookOpen',
+      category: 'content',
+      global_state: 'enabled',
+      unlock_cost_gems: 0,
+      requires_subscription: false,
+      plan_access_map: {},
+      sort_order: 9,
+      is_core: true,
+    },
+  };
+  const overridesTable: any[] = [];
+  const auditLogs: any[] = [];
+  let rpcCalls = 0;
+
+  const db: any = {
+    get rpcCalls() {
+      return rpcCalls;
+    },
+    featuresTable,
+    overridesTable,
+    auditLogs,
+    rpc: async (fnName: string, params: any = {}) => {
+      if (fnName !== 'resolve_user_features') return { data: null, error: { message: 'unknown rpc' } };
+      rpcCalls += 1;
+      const role = String(params.p_user_role || 'student').toLowerCase();
+      const planId = String(params.p_plan_id || 'free');
+      const userId = params.p_user_id || null;
+      const out: Record<string, any> = {};
+      for (const f of Object.values(featuresTable)) {
+        let state = f.global_state;
+        if (role === 'super_admin') {
+          state = 'enabled';
+        } else {
+          const userOv = userId
+            ? overridesTable.find((o) => o.feature_id === f.id && o.user_id === userId)
+            : null;
+          if (userOv) {
+            state = userOv.state;
+          } else if (f.global_state !== 'hidden') {
+            state = f.plan_access_map?.[planId] || f.global_state;
+          }
+        }
+        out[f.id] = {
+          state,
+          name_ar: f.name_ar,
+          name_en: f.name_en,
+          description_ar: f.description_ar,
+          description_en: f.description_en,
+          icon: f.icon,
+          category: f.category,
+          unlock_cost: f.unlock_cost_gems,
+          requires_subscription: f.requires_subscription,
+          is_core: f.is_core,
+          sort_order: f.sort_order,
+        };
+      }
+      return { data: out, error: null };
+    },
+    from: (table: string) => {
+      const filters: Record<string, any> = {};
+      let pendingInsert: any = null;
+      let pendingUpdate: any = null;
+      let isDelete = false;
+      const execute = async () => {
+        if (table === 'platform_features') {
+          if (pendingUpdate) {
+            const row = featuresTable[filters.id];
+            if (!row) return { data: null, error: { message: 'Not found' } };
+            Object.assign(row, pendingUpdate);
+            return { data: [row], error: null };
+          }
+          if (filters.id) {
+            const row = featuresTable[filters.id] || null;
+            return { data: row ? [row] : [], error: null };
+          }
+          return {
+            data: Object.values(featuresTable).sort((a, b) => a.sort_order - b.sort_order),
+            error: null,
+          };
+        }
+        if (table === 'feature_overrides') {
+          if (pendingInsert) {
+            const item = { id: `ov-${overridesTable.length + 1}`, created_at: new Date(initialNowMs).toISOString(), ...pendingInsert };
+            overridesTable.push(item);
+            return { data: [item], error: null };
+          }
+          if (isDelete) {
+            const idx = overridesTable.findIndex((o) => o.id === filters.id);
+            const removed = idx >= 0 ? overridesTable.splice(idx, 1) : [];
+            return { data: removed, error: null };
+          }
+          const rows = filters.feature_id
+            ? overridesTable.filter((o) => o.feature_id === filters.feature_id)
+            : [...overridesTable];
+          return { data: rows, error: null };
+        }
+        if (table === 'feature_audit_log') {
+          if (pendingInsert) {
+            const row = { id: `aud-${auditLogs.length + 1}`, created_at: new Date(initialNowMs).toISOString(), ...pendingInsert };
+            auditLogs.unshift(row);
+            return { data: [row], error: null };
+          }
+          return { data: [...auditLogs], error: null };
+        }
+        if (table === 'profiles') {
+          return { data: [], error: null };
+        }
+        return { data: [], error: null };
+      };
+
+      const chain: any = {
+        select: () => chain,
+        order: () => chain,
+        limit: () => chain,
+        eq: (k: string, v: any) => {
+          filters[k] = v;
+          return chain;
+        },
+        insert: (payload: any) => {
+          pendingInsert = Array.isArray(payload) ? payload[0] : payload;
+          return chain;
+        },
+        update: (payload: any) => {
+          pendingUpdate = payload;
+          return chain;
+        },
+        upsert: (payload: any) => {
+          pendingInsert = Array.isArray(payload) ? payload[0] : payload;
+          return chain;
+        },
+        delete: () => {
+          isDelete = true;
+          return chain;
+        },
+        maybeSingle: async () => {
+          const res = await execute();
+          return { data: Array.isArray(res.data) ? res.data[0] || null : res.data, error: res.error };
+        },
+        single: async () => {
+          const res = await execute();
+          const row = Array.isArray(res.data) ? res.data[0] || null : res.data;
+          return { data: row, error: row ? res.error : { message: 'Not found' } };
+        },
+        then: (resolve: any, reject: any) => execute().then(resolve, reject),
+      };
+      return chain;
+    },
+  };
+  return db;
+}
+
+async function withFeatureBackendApp(
+  db: any,
+  nowMs: number,
+  fn: (baseUrl: string, gate: ReturnType<typeof createFeatureGate>) => Promise<void>
+) {
+  const app = express();
+  app.use(express.json());
+  const mockAuth = (req: any, res: any, next: any) => {
+    const uid = req.headers['x-test-user'];
+    if (!uid) return res.status(401).json({ error: 'Unauthorized' });
+    const role = String(req.headers['x-test-role'] || 'student');
+    req.user = { id: String(uid), role, user_metadata: { role } };
+    next();
+  };
+  const requireSuperAdmin = (req: any, res: any, next: any) => {
+    if (req.user?.user_metadata?.role !== 'super_admin') {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    next();
+  };
+
+  const gate = createFeatureGate(() => db, { now: () => nowMs });
+  registerFeatureControllerRoutes(app, () => db, mockAuth, requireSuperAdmin, gate);
+  registerSocialHubRoutes(app, { featureMiddleware: gate.require('social-hub') });
+  registerStudyPartyRoutes(app, { featureMiddleware: gate.require('study-party') });
+  app.get('/api/test/deeptutor-check', mockAuth, gate.require('deeptutor'), (_req, res) => {
+    res.json({ ok: true });
+  });
+
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const addr = server.address() as any;
+  const baseUrl = `http://127.0.0.1:${addr.port}`;
+  try {
+    await fn(baseUrl, gate);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+}
+
+test('Task 3: GET /api/features/resolved works for anonymous users and caches within TTL', async () => {
+  const expiredGraceNow = Date.parse('2027-02-01T00:00:00Z');
+  const db = createMockBackendDb(expiredGraceNow);
+  await withFeatureBackendApp(db, expiredGraceNow, async (baseUrl) => {
+    const res1 = await fetch(`${baseUrl}/api/features/resolved`);
+    assert.strictEqual(res1.status, 200);
+    const json1: any = await res1.json();
+    assert.strictEqual(json1.success, true);
+    assert.strictEqual(json1.features['deeptutor'].state, 'locked');
+    assert.strictEqual(json1.features['social-hub'].state, 'enabled');
+
+    const res2 = await fetch(`${baseUrl}/api/features/resolved`);
+    assert.strictEqual(res2.status, 200);
+    assert.strictEqual(db.rpcCalls, 1, 'Second request within TTL must hit server cache');
+  });
+});
+
+test('Task 3: gate.require enforces locked (403 FEATURE_LOCKED), hidden (503 FEATURE_DISABLED), and super_admin bypass', async () => {
+  const expiredGraceNow = Date.parse('2027-02-01T00:00:00Z');
+  const db = createMockBackendDb(expiredGraceNow);
+  await withFeatureBackendApp(db, expiredGraceNow, async (baseUrl) => {
+    const lockedRes = await fetch(`${baseUrl}/api/test/deeptutor-check`, {
+      headers: { 'x-test-user': 'student-1', 'x-test-role': 'student' },
+    });
+    assert.strictEqual(lockedRes.status, 403);
+    const lockedJson: any = await lockedRes.json();
+    assert.strictEqual(lockedJson.code, 'FEATURE_LOCKED');
+    assert.strictEqual(lockedJson.unlockCost, 40);
+
+    const adminRes = await fetch(`${baseUrl}/api/test/deeptutor-check`, {
+      headers: { 'x-test-user': 'admin-1', 'x-test-role': 'super_admin' },
+    });
+    assert.strictEqual(adminRes.status, 200);
+
+    // Admin hides social-hub -> cache invalidates immediately -> /api/social/status returns 503
+    const activeSocial = await fetch(`${baseUrl}/api/social/status`);
+    assert.strictEqual(activeSocial.status, 200);
+
+    const patchRes = await fetch(`${baseUrl}/api/admin/features/social-hub`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-test-user': 'admin-1',
+        'x-test-role': 'super_admin',
+      },
+      body: JSON.stringify({ global_state: 'hidden' }),
+    });
+    assert.strictEqual(patchRes.status, 200);
+    assert.strictEqual(db.auditLogs.length, 1);
+    assert.strictEqual(db.auditLogs[0].new_state, 'hidden');
+
+    const hiddenSocial = await fetch(`${baseUrl}/api/social/status`);
+    assert.strictEqual(hiddenSocial.status, 503);
+    const hiddenJson: any = await hiddenSocial.json();
+    assert.strictEqual(hiddenJson.code, 'FEATURE_DISABLED');
+  });
+});
+
+test('Task 3: PATCH /api/admin/features rejects hiding is_core feature and overrides invalidate gate cache', async () => {
+  const expiredGraceNow = Date.parse('2027-02-01T00:00:00Z');
+  const db = createMockBackendDb(expiredGraceNow);
+  await withFeatureBackendApp(db, expiredGraceNow, async (baseUrl) => {
+    const corePatch = await fetch(`${baseUrl}/api/admin/features/core-lessons`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-test-user': 'admin-1',
+        'x-test-role': 'super_admin',
+      },
+      body: JSON.stringify({ global_state: 'hidden' }),
+    });
+    assert.strictEqual(corePatch.status, 400);
+
+    // Create per-user override unlocking deeptutor for student-2
+    const createOv = await fetch(`${baseUrl}/api/admin/feature-overrides`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-test-user': 'admin-1',
+        'x-test-role': 'super_admin',
+      },
+      body: JSON.stringify({
+        feature_id: 'deeptutor',
+        user_id: 'student-2',
+        state: 'enabled',
+        reason: 'Reward student',
+      }),
+    });
+    assert.strictEqual(createOv.status, 200);
+    const createdOvJson: any = await createOv.json();
+
+    const unlockedRes = await fetch(`${baseUrl}/api/test/deeptutor-check`, {
+      headers: { 'x-test-user': 'student-2', 'x-test-role': 'student' },
+    });
+    assert.strictEqual(unlockedRes.status, 200);
+
+    const delOv = await fetch(`${baseUrl}/api/admin/feature-overrides/${createdOvJson.override.id}`, {
+      method: 'DELETE',
+      headers: { 'x-test-user': 'admin-1', 'x-test-role': 'super_admin' },
+    });
+    assert.strictEqual(delOv.status, 200);
+
+    const relockedRes = await fetch(`${baseUrl}/api/test/deeptutor-check`, {
+      headers: { 'x-test-user': 'student-2', 'x-test-role': 'student' },
+    });
+    assert.strictEqual(relockedRes.status, 403);
+  });
+});

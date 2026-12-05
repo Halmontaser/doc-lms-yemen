@@ -4,13 +4,17 @@ import { isFeatureEnabled } from '../../core/featureManager';
  * Study Party Feature API Router
  * Single source of truth for Study Party backend endpoints across dev server and production API.
  */
-export function registerStudyPartyRoutes(app: any, options?: { isEnabled?: () => boolean }) {
+export function registerStudyPartyRoutes(
+  app: any,
+  options?: { isEnabled?: () => boolean; featureMiddleware?: any }
+) {
   const checkEnabled = options?.isEnabled ?? (() => isFeatureEnabled('study-party'));
+  const middlewares = options?.featureMiddleware ? [options.featureMiddleware] : [];
 
   // ── POST /api/meet/create-space ──
-  app.post('/api/meet/create-space', async (req: any, res: any) => {
-    // Feature flag check
-    if (!checkEnabled()) {
+  app.post('/api/meet/create-space', ...middlewares, async (req: any, res: any) => {
+    // Feature flag check (local/test override fallback when featureMiddleware not supplied)
+    if (!options?.featureMiddleware && !checkEnabled()) {
       return res.status(503).json({
         error: 'ميزة سهرة المذاكرة الجماعية معطلة حالياً في هذا الخادم.',
         code: 'FEATURE_DISABLED'
