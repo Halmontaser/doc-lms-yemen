@@ -17,7 +17,7 @@ export const PRODUCTION_ORIGIN = 'https://lms-yemen.com';
  */
 export function getAppOrigin(): string {
   if (typeof window === 'undefined') return PRODUCTION_ORIGIN;
-  const origin = window.location.origin;
+  const origin = window.location?.origin;
   if (!origin || origin === 'null' || origin.startsWith('file:') || origin === 'undefined') {
     return PRODUCTION_ORIGIN;
   }
@@ -30,7 +30,7 @@ export function getAppOrigin(): string {
  */
 export function isFileProtocol(): boolean {
   if (typeof window === 'undefined') return false;
-  return window.location.protocol === 'file:';
+  return window.location?.protocol === 'file:';
 }
 
 /**
@@ -46,7 +46,7 @@ export function toApiUrl(path: string): string {
 
   // In mobile client or file:// protocol, prefix remote origin so Android Chromium
   // doesn't search device filesystem file:///api/...
-  if (isFileProtocol() || (isMobileApp() && !window.location.origin.startsWith('http'))) {
+  if (isFileProtocol() || (isMobileApp() && !(window.location?.origin || '').startsWith('http'))) {
     return `${PRODUCTION_ORIGIN}${normalizedPath}`;
   }
 

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useRef } from 'r
 import { User, Session } from '@supabase/supabase-js';
 import { supabase, Profile, Membership, Tenant } from '../lib/supabase';
 import { toApiUrl } from '../lib/apiConfig';
+import { clearFeatureCache } from '../features/core/featureController';
 
 interface AuthContextType {
   user: User | null;
@@ -402,11 +403,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         supabase.from('memberships').select('*, tenants(*)').eq('user_id', userId)
       ]);
 
-      const userMetaRole = user?.user_metadata?.role;
-      const isSuperAdmin = profileRes.data?.role === 'super_admin' || userMetaRole === 'super_admin' || (membershipRes.data || []).some(m => m.role === 'super_admin');
-      const isSupervisor = profileRes.data?.role === 'supervisor' || userMetaRole === 'supervisor' || (!!user?.email && user.email.startsWith('sup_') && user.email.endsWith('@moe.lms-yemen.com')) || (membershipRes.data || []).some(m => m.role === 'supervisor');
-      const isParent = !isSuperAdmin && !isSupervisor && (profileRes.data?.role === 'parent' || userMetaRole === 'parent');
-      const initialRole = isSuperAdmin ? 'super_admin' : (isSupervisor ? 'supervisor' : (isParent ? 'parent' : (profileRes.data?.role || userMetaRole || 'student')));
+      const profileRole = String(profileRes.data?.role || '').toLowerCase();
+      const memRows = membershipRes.data || [];
+      const isSuperAdmin =
+        profileRole === 'super_admin' ||
+        memRows.some((m) => String(m?.role || '').toLowerCase() === 'super_admin');
+      const isSupervisor =
+        profileRole === 'supervisor' ||
+        (!!user?.email && user.email.startsWith('sup_') && user.email.endsWith('@moe.lms-yemen.com')) ||
+        memRows.some((m) => String(m?.role || '').toLowerCase() === 'supervisor');
+      const isParent =
+        !isSuperAdmin &&
+        !isSupervisor &&
+        (profileRole === 'parent' || memRows.some((m) => String(m?.role || '').toLowerCase() === 'parent'));
+      const initialRole = isSuperAdmin
+        ? 'super_admin'
+        : isSupervisor
+          ? 'supervisor'
+          : isParent
+            ? 'parent'
+            : profileRes.data?.role || 'student';
 
       let finalProfile: Profile | null = null;
       if (profileRes.data) {
@@ -535,6 +551,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setProgress({});
       setIsGuest(false);
       clearCachedAuthState();
+      clearFeatureCache();
       try {
         localStorage.removeItem(GUEST_SESSION_KEY);
         localStorage.removeItem('preferred_tenant_id');
@@ -571,6 +588,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       {children}
     </AuthContext.Provider>
   );
+};
+
+export const useOptionalAuth = () => {
+  return useContext(AuthContext) ?? null;
 };
 
 export const useAuth = () => {

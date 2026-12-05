@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '../context/AuthContext';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useOptionalAuth } from '../context/AuthContext';
 import { 
   subscriptionService, 
   isSubscriptionEnforced, 
@@ -8,14 +8,18 @@ import {
   type SubscriptionPlan 
 } from '../services/subscriptionService';
 
-export function useSubscription() {
-  const { user, activeTenant, isGuest } = useAuth();
+function useSubscriptionInternal(enabled: boolean = true) {
+  const auth = useOptionalAuth();
+  const user = auth?.user ?? null;
+  const activeTenant = auth?.activeTenant ?? null;
+  const isGuest = auth?.isGuest ?? false;
   const [entitlements, setEntitlements] = useState<UserEntitlements | null>(null);
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState<boolean>(enabled);
   const [enforcedState, setEnforcedState] = useState<boolean>(isSubscriptionEnforced());
 
   const fetchEntitlements = useCallback(async () => {
+    if (!enabled) return;
     if (!user) {
       setEntitlements(null);
       setLoading(false);
@@ -29,9 +33,10 @@ export function useSubscription() {
     } finally {
       setLoading(false);
     }
-  }, [user, activeTenant]);
+  }, [enabled, user, activeTenant]);
 
   useEffect(() => {
+    if (!enabled) return undefined;
     fetchEntitlements();
     subscriptionService.getPlans().then(setPlans);
 
@@ -41,9 +46,12 @@ export function useSubscription() {
         setEntitlements(prev => prev ? { ...prev, gemsBalance: newBal } : null);
       }
     };
-    window.addEventListener('lms_points_updated', handlePointsUpdated);
-    return () => window.removeEventListener('lms_points_updated', handlePointsUpdated);
-  }, [fetchEntitlements]);
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('lms_points_updated', handlePointsUpdated);
+      return () => window.removeEventListener('lms_points_updated', handlePointsUpdated);
+    }
+    return undefined;
+  }, [enabled, fetchEntitlements]);
 
   const isSubscribed = !!entitlements?.isSubscribed;
   const isPioneer = !!entitlements?.isPioneer;
@@ -219,7 +227,7 @@ export function useSubscription() {
     return res;
   };
 
-  return {
+  return useMemo(() => ({
     entitlements,
     plans,
     loading,
@@ -248,5 +256,41 @@ export function useSubscription() {
     redeemSubVoucher,
     awardPoints,
     refresh: fetchEntitlements
-  };
+  }), [
+    entitlements,
+    plans,
+    loading,
+    isSubscribed,
+    isPioneer,
+    isSchoolSubscriber,
+    gemsBalance,
+    unlockedLessons,
+    isEnforcementActive,
+    isGracePeriodActive,
+    graceStatus.remainingDays,
+    canAccessLesson,
+    canAccessLessonByCoords,
+    canAccessUnit,
+    isGuest,
+    canAccessBookSolutions,
+    canAccessClassroom,
+    canAccessAlmotahib,
+    canAccessDeepTutor,
+    fetchEntitlements,
+  ]);
+}
+
+export type UseSubscriptionReturn = ReturnType<typeof useSubscriptionInternal>;
+
+const SubscriptionContext = createContext<UseSubscriptionReturn | null>(null);
+
+export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const value = useSubscriptionInternal(true);
+  return React.createElement(SubscriptionContext.Provider, { value }, children);
+};
+
+export function useSubscription(): UseSubscriptionReturn {
+  const shared = useContext(SubscriptionContext);
+  const standalone = useSubscriptionInternal(shared === null);
+  return shared ?? standalone;
 }

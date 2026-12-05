@@ -11,6 +11,7 @@ import {
 import { useAppContext } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { useSubscription } from '../hooks/useSubscription';
+import { FeatureGuard, useFeaturesMap } from '../features/core';
 import { PrintedPagesViewer } from './ActivityRenderers';
 import {
   HtmlViewer, ContentReader, VideoPlayer,
@@ -128,7 +129,12 @@ export function LessonActivityViewer({
     }));
   }, [data?.lesson_code, data?.subject_code, markActivityVisited]);
   
-  const { isSubscribed, canAccessClassroom, canAccessAlmotahib, gemsBalance, redeemFeature } = useSubscription();
+  const { canAccessClassroom, canAccessAlmotahib, gemsBalance, redeemFeature } = useSubscription();
+  const { evaluate: evaluateFeature, refresh: refreshFeatures } = useFeaturesMap();
+  const classroomAccess = evaluateFeature('classroom');
+  const almotahibAccess = evaluateFeature('almotahib');
+  const flashcardsAccess = evaluateFeature('flashcards');
+  const bookSolutionsAccess = evaluateFeature('book-solutions');
   const [unlockingFeature, setUnlockingFeature] = useState<string | null>(null);
   const [featureUnlockError, setFeatureUnlockError] = useState<string | null>(null);
 
@@ -401,7 +407,7 @@ export function LessonActivityViewer({
       borderColor: 'border-emerald-400/40',
       textColor: 'text-emerald-400',
       activities: [
-        { id: 'classrooms', label: 'الحصة الافتراضية', shortLabel: 'الحصة الافتراضية', icon: Radio, color: 'emerald', available: hasClassrooms },
+        { id: 'classrooms', label: 'الحصة الافتراضية', shortLabel: 'الحصة الافتراضية', icon: Radio, color: 'emerald', available: hasClassrooms && !classroomAccess.isHidden },
         { id: 'printed', label: 'الكتاب المدرسي', shortLabel: 'الكتاب المدرسي', icon: BookOpen, color: 'emerald', available: hasPrinted },
         { id: 'html_file', label: 'الدرس التفاعلي', shortLabel: 'الدرس التفاعلي', icon: Sparkles, color: 'sky', available: effectiveHasHtml },
         { id: 'videos', label: 'فيديوهات شروحات', shortLabel: 'فيديوهات', icon: Video, color: 'rose', available: hasVideos },
@@ -420,7 +426,7 @@ export function LessonActivityViewer({
       textColor: 'text-amber-400',
       activities: [
         { id: 'engyup', label: 'تطبيقات لغوية تفاعلية', shortLabel: 'تطبيقات لغوية', icon: Gamepad2, color: 'cyan', available: hasEngyup },
-        { id: 'flashcards', label: 'البطاقات التعليمية', shortLabel: 'البطاقات', icon: Layers, color: 'amber', available: hasFlashcards },
+        { id: 'flashcards', label: 'البطاقات التعليمية', shortLabel: 'البطاقات', icon: Layers, color: 'amber', available: hasFlashcards && !flashcardsAccess.isHidden },
         { id: 'edu_games', label: 'الألعاب التعليمية', shortLabel: 'الألعاب', icon: Dices, color: 'purple', available: hasGames },
         { id: 'simulations', label: 'المعمل الافتراضي', shortLabel: 'المعمل الافتراضي', icon: FlaskConical, color: 'cyan', available: hasSimulations },
         { id: 'practices', label: 'التمارين والأنشطة', shortLabel: 'التمارين', icon: PenTool, color: 'emerald', available: hasPractices },
@@ -436,10 +442,10 @@ export function LessonActivityViewer({
       borderColor: 'border-rose-400/40',
       textColor: 'text-rose-400',
       activities: [
-        { id: 'questions', label: 'حلول الكتاب', shortLabel: 'حلول الكتاب', icon: CheckSquare, color: 'sky', available: hasQuestions },
+        { id: 'questions', label: 'حلول الكتاب', shortLabel: 'حلول الكتاب', icon: CheckSquare, color: 'sky', available: hasQuestions && !bookSolutionsAccess.isHidden },
         { id: 'challenges', label: 'تحديات تنافسية', shortLabel: 'التحديات', icon: Award, color: 'amber', available: hasChallenges },
         { id: 'test', label: 'الاختبار التقييمي', shortLabel: 'الاختبار', icon: Star, color: 'rose', available: hasTest },
-        { id: 'almotahib', label: 'اختبار المتأهب', shortLabel: 'المتأهب', icon: Trophy, color: 'rose', available: hasAlmotahib },
+        { id: 'almotahib', label: 'اختبار المتأهب', shortLabel: 'المتأهب', icon: Trophy, color: 'rose', available: hasAlmotahib && !almotahibAccess.isHidden },
       ],
     },
   ];
@@ -457,17 +463,34 @@ export function LessonActivityViewer({
       case 'videos': return <VideoPlayer videos={effectiveYoutube} onInteraction={handleLearnerInteraction} />;
       case 'generated_video': return <VideoPlayer videos={data.generated_video ? [data.generated_video] : []} onInteraction={handleLearnerInteraction} />;
       case 'slides': return <PlaceholderSection icon={Presentation} title="الشرائح التعليمية" message="عرض ملخص المفاهيم والشرائح" color="text-purple-400" />;
-      case 'flashcards': return <FlashcardDeck flashcards={effectiveFlashcards} />;
+      case 'flashcards':
+        return (
+          <FeatureGuard feature="flashcards" mode="inline">
+            <FlashcardDeck flashcards={effectiveFlashcards} />
+          </FeatureGuard>
+        );
       case 'edu_games': return <PlaceholderSection icon={Dices} title="الألعاب التعليمية" message="ألعاب تفاعلية لترسيخ المعلومات" color="text-purple-400" />;
       case 'simulations': return <SimulationViewer simulations={data?.simulations || (data?.simulation ? (Array.isArray(data.simulation) ? data.simulation : [data.simulation]) : [])} />;
       case 'practices': return <PlaceholderSection icon={PenTool} title="التمارين" message="تدريبات عملية مخصصة للدرس" color="text-emerald-400" />;
-      case 'questions': return <QuestionBank questions={effectiveQuestions} userRole={userRole} onInteraction={handleLearnerInteraction} />;
+      case 'questions':
+        if (bookSolutionsAccess.isHidden) {
+          return <FeatureGuard feature="book-solutions" mode="inline" />;
+        }
+        return <QuestionBank questions={effectiveQuestions} userRole={userRole} onInteraction={handleLearnerInteraction} />;
       case 'challenges': return <PlaceholderSection icon={Award} title="تحديات الدرس" message="أسئلة وتحديات تنافسية" color="text-amber-400" />;
       case 'test': return <QuestionBank questions={data.test?.questions || effectiveQuestions} userRole={userRole} isTest={true} onInteraction={handleLearnerInteraction} />;
       case 'classrooms': {
+        if (classroomAccess.isHidden) {
+          return <FeatureGuard feature="classroom" mode="inline" />;
+        }
         const lessonTargetId = data.id || data.lesson_code;
-        const hasClassroomAccess = canAccessClassroom(lessonTargetId);
-        if (!hasClassroomAccess && userRole === 'student') {
+        const isExplicitlyLocked =
+          classroomAccess.isLocked &&
+          (classroomAccess.stateSource === 'override' || classroomAccess.stateSource === 'plan');
+        const hasClassroomAccess =
+          classroomAccess.isEnabled || (!isExplicitlyLocked && canAccessClassroom(lessonTargetId));
+        const classroomCost = classroomAccess.unlockCost > 0 ? classroomAccess.unlockCost : 100;
+        if (!hasClassroomAccess) {
           return (
             <div className="p-6 sm:p-8 max-w-lg mx-auto my-12 text-center bg-slate-900/90 border border-purple-500/30 rounded-3xl space-y-4 shadow-2xl backdrop-blur-xl">
               <div className="w-16 h-16 rounded-2xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center mx-auto text-purple-400">
@@ -475,7 +498,7 @@ export function LessonActivityViewer({
               </div>
               <h3 className="text-lg font-black text-white">الحصة الافتراضية</h3>
               <p className="text-xs text-slate-300 leading-relaxed">
-                عش تجربة الحصة الافتراضية التفاعلية مع السبورة التوضيحية والشروحات الصوتية المتزامنة والمشاهد التفاعلية. يمكنك فتح الحصة الافتراضية لهذا الدرس بـ 100 نقطة إنجاز أو الاشتراك في الباقة لفتح كافة الحصص!
+                عش تجربة الحصة الافتراضية التفاعلية مع السبورة التوضيحية والشروحات الصوتية المتزامنة والمشاهد التفاعلية. يمكنك فتح الحصة الافتراضية لهذا الدرس بـ {classroomCost} نقطة إنجاز أو الاشتراك في الباقة لفتح كافة الحصص!
               </p>
               <div className="bg-slate-950/70 p-3.5 rounded-2xl border border-white/5 flex items-center justify-between text-xs">
                 <span className="text-slate-400">رصيدك الحالي:</span>
@@ -486,18 +509,19 @@ export function LessonActivityViewer({
               </div>
               {featureUnlockError && <p className="text-xs text-rose-400 font-bold">{featureUnlockError}</p>}
               <button
-                disabled={unlockingFeature === 'classroom' || gemsBalance < 100}
+                disabled={unlockingFeature === 'classroom' || gemsBalance < classroomCost}
                 onClick={async () => {
                   setUnlockingFeature('classroom');
                   setFeatureUnlockError(null);
-                  const res = await redeemFeature('classroom', lessonTargetId, 100);
+                  const res = await redeemFeature('classroom', lessonTargetId, classroomCost);
+                  if (res.success) await refreshFeatures();
                   setUnlockingFeature(null);
                   if (!res.success) setFeatureUnlockError(res.error || 'تعذر الخصم من النقاط');
                 }}
                 className="w-full py-3.5 rounded-2xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
               >
                 <Unlock className="w-4 h-4" />
-                {unlockingFeature === 'classroom' ? 'جارٍ الفتح...' : gemsBalance < 100 ? 'نقاطك غير كافية (المطلوب 100 نقطة)' : 'فتح الحصة الافتراضية بـ 100 نقطة'}
+                {unlockingFeature === 'classroom' ? 'جارٍ الفتح...' : gemsBalance < classroomCost ? `نقاطك غير كافية (المطلوب ${classroomCost} نقطة)` : `فتح الحصة الافتراضية بـ ${classroomCost} نقطة`}
               </button>
             </div>
           );
@@ -514,9 +538,17 @@ export function LessonActivityViewer({
           onExit={closeActivityModal}
         />;
       case 'almotahib': {
+        if (almotahibAccess.isHidden) {
+          return <FeatureGuard feature="almotahib" mode="inline" />;
+        }
         const lessonTargetId = data.id || data.lesson_code;
-        const hasAlmotahibAccess = canAccessAlmotahib(lessonTargetId);
-        if (!hasAlmotahibAccess && userRole === 'student') {
+        const isExplicitlyLocked =
+          almotahibAccess.isLocked &&
+          (almotahibAccess.stateSource === 'override' || almotahibAccess.stateSource === 'plan');
+        const hasAlmotahibAccess =
+          almotahibAccess.isEnabled || (!isExplicitlyLocked && canAccessAlmotahib(lessonTargetId));
+        const almotahibCost = almotahibAccess.unlockCost > 0 ? almotahibAccess.unlockCost : 50;
+        if (!hasAlmotahibAccess) {
           return (
             <div className="p-6 sm:p-8 max-w-lg mx-auto my-12 text-center bg-slate-900/90 border border-rose-500/30 rounded-3xl space-y-4 shadow-2xl backdrop-blur-xl">
               <div className="w-16 h-16 rounded-2xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center mx-auto text-rose-400">
@@ -524,7 +556,7 @@ export function LessonActivityViewer({
               </div>
               <h3 className="text-lg font-black text-white">اختبار المتأهب الوزاري المؤتمت</h3>
               <p className="text-xs text-slate-300 leading-relaxed">
-                محاكاة واقعية لنماذج الاختبارات الوزارية المؤتمتة مع التصحيح الفوري وتحديد نقاط القوة والضعف. يمكنك فتحه بـ 50 نقطة إنجاز أو عبر الاشتراك المميز!
+                محاكاة واقعية لنماذج الاختبارات الوزارية المؤتمتة مع التصحيح الفوري وتحديد نقاط القوة والضعف. يمكنك فتحه بـ {almotahibCost} نقطة إنجاز أو عبر الاشتراك المميز!
               </p>
               <div className="bg-slate-950/70 p-3.5 rounded-2xl border border-white/5 flex items-center justify-between text-xs">
                 <span className="text-slate-400">رصيدك الحالي:</span>
@@ -535,18 +567,19 @@ export function LessonActivityViewer({
               </div>
               {featureUnlockError && <p className="text-xs text-rose-400 font-bold">{featureUnlockError}</p>}
               <button
-                disabled={unlockingFeature === 'almotahib' || gemsBalance < 50}
+                disabled={unlockingFeature === 'almotahib' || gemsBalance < almotahibCost}
                 onClick={async () => {
                   setUnlockingFeature('almotahib');
                   setFeatureUnlockError(null);
-                  const res = await redeemFeature('almotahib', lessonTargetId, 50);
+                  const res = await redeemFeature('almotahib', lessonTargetId, almotahibCost);
+                  if (res.success) await refreshFeatures();
                   setUnlockingFeature(null);
                   if (!res.success) setFeatureUnlockError(res.error || 'تعذر الخصم من النقاط');
                 }}
                 className="w-full py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
               >
                 <Unlock className="w-4 h-4" />
-                {unlockingFeature === 'almotahib' ? 'جارٍ الفتح...' : gemsBalance < 50 ? 'نقاطك غير كافية (المطلوب 50 نقطة)' : 'فتح الاختبار بـ 50 نقطة'}
+                {unlockingFeature === 'almotahib' ? 'جارٍ الفتح...' : gemsBalance < almotahibCost ? `نقاطك غير كافية (المطلوب ${almotahibCost} نقطة)` : `فتح الاختبار بـ ${almotahibCost} نقطة`}
               </button>
             </div>
           );
@@ -943,6 +976,11 @@ export function LessonActivityViewer({
                 const vv = getViewCount(act.id);
                 const isTeacherRecommended = recommendedActivity === act.id;
                 const isRec = isTeacherRecommended || (isAdaptiveMode && recommendedActivityId === act.id && isAvailable);
+                const isFeatureLockedCard =
+                  (act.id === 'classrooms' && classroomAccess.isLocked && !canAccessClassroom(data.id || data.lesson_code)) ||
+                  (act.id === 'almotahib' && almotahibAccess.isLocked && !canAccessAlmotahib(data.id || data.lesson_code)) ||
+                  (act.id === 'flashcards' && flashcardsAccess.isLocked) ||
+                  (act.id === 'questions' && bookSolutionsAccess.isLocked);
 
                 const clr: Record<string, any> = {
                   emerald: { bg: 'from-emerald-500/25 via-emerald-600/10 to-transparent', icon: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30', glow: 'from-emerald-400/40', ring: 'ring-emerald-500/30', text: 'group-hover:text-emerald-300' },
@@ -1041,6 +1079,12 @@ export function LessonActivityViewer({
                             <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-950/90 border border-amber-500/40 text-amber-300 flex items-center gap-1 shadow-xs">
                               <WifiOff size={9} className="text-amber-400" />
                               <span>يتطلب إنترنت</span>
+                            </span>
+                          )}
+                          {isFeatureLockedCard && (
+                            <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-950/90 border border-amber-500/40 text-amber-300 flex items-center gap-1 shadow-xs">
+                              <Lock size={9} className="text-amber-400" />
+                              <span>مقفل</span>
                             </span>
                           )}
                           {isActOfflineReady && (

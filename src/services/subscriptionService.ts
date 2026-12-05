@@ -1,4 +1,13 @@
 import { supabase } from '../lib/supabase';
+import {
+  PLATFORM_LAUNCH_DATE,
+  PROMOTIONAL_GRACE_MONTHS,
+  GRACE_PERIOD_EXPIRY,
+  isGracePeriodActive,
+  getGracePeriodStatus as getSharedGracePeriodStatus,
+} from '../features/core/gracePeriod';
+
+export { PLATFORM_LAUNCH_DATE, PROMOTIONAL_GRACE_MONTHS, GRACE_PERIOD_EXPIRY };
 
 export interface SubscriptionPlan {
   id: string;
@@ -52,42 +61,12 @@ export interface UserEntitlements {
 }
 
 /**
- * 4-Month Promotional Grace Period Policy
+ * 4-Month Promotional Grace Period Policy (backed by src/features/core/gracePeriod.ts)
  * Subscription gating & point paywalls are kept optional/soft during the first 4 months of platform launch.
  * Enforcement is applied only after the 4-month promotional period expires, or when explicitly turned ON.
  */
-export const PLATFORM_LAUNCH_DATE = new Date('2026-09-01T00:00:00Z');
-export const PROMOTIONAL_GRACE_MONTHS = 4;
-export const GRACE_PERIOD_EXPIRY = new Date(PLATFORM_LAUNCH_DATE.getTime() + PROMOTIONAL_GRACE_MONTHS * 30 * 24 * 60 * 60 * 1000);
-
 export function isSubscriptionEnforced(): boolean {
-  // Allow manual toggle via localStorage for testing / admin preview
-  const manual = typeof localStorage !== 'undefined' ? localStorage.getItem('lms_subscription_enforced') : null;
-  if (manual !== null) return manual === 'true';
-
-  // Check dynamic Superadmin points policy if cached
-  if (typeof localStorage !== 'undefined') {
-    try {
-      const cachedPolicyStr = localStorage.getItem('lms_admin_points_policy');
-      if (cachedPolicyStr) {
-        const policy = JSON.parse(cachedPolicyStr);
-        // Emergency Ministerial Exam Pass grants free access to everyone
-        if (policy.emergencyFreeAccess) return false;
-        // Grace period toggle from superadmin controller
-        if (policy.isGracePeriodEnabled === false) return true;
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  // Environment variable override if specified
-  const env = (import.meta as any).env?.VITE_ENFORCE_SUBSCRIPTION;
-  if (env === 'true') return true;
-  if (env === 'false') return false;
-
-  // By default, during the 4-month promotional period, enforcement is disabled
-  return new Date() > GRACE_PERIOD_EXPIRY;
+  return !isGracePeriodActive();
 }
 
 export function getGracePeriodStatus(): {
@@ -95,14 +74,7 @@ export function getGracePeriodStatus(): {
   remainingDays: number;
   expiryDate: Date;
 } {
-  const now = new Date();
-  const diffMs = GRACE_PERIOD_EXPIRY.getTime() - now.getTime();
-  const remainingDays = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
-  return {
-    isGracePeriod: !isSubscriptionEnforced(),
-    remainingDays,
-    expiryDate: GRACE_PERIOD_EXPIRY
-  };
+  return getSharedGracePeriodStatus(Date.now(), isSubscriptionEnforced());
 }
 
 export const subscriptionService = {
@@ -306,6 +278,8 @@ export const subscriptionService = {
         .select('*')
         .eq('tenant_id', tenantId)
         .eq('status', 'active')
+        .order('created_at', { ascending: false })
+        .limit(1)
         .maybeSingle() : Promise.resolve({ data: null })
     ]);
 
@@ -349,7 +323,7 @@ export const subscriptionService = {
 
     return {
       userId,
-      planId: activeSub?.plan_id || (isPioneer ? 'pioneer_annual' : (isSchool ? 'school_standard' : 'free')),
+      planId: activeSub?.plan_id || (isPioneer ? 'pioneer_annual' : (isSchool ? (tenantSubRes?.data?.plan_id || 'school_standard') : 'free')),
       planName: activeSub?.plan_name || (isPioneer ? 'منحة الرواد الأوائل' : (isSchool ? 'باقة مدرستك' : 'الخطة الأساسية')),
       planBadge: isPioneer ? '🌟 رائد المنصة' : (isSchool ? '🏫 طالب مدرسة معتمدة' : (isSubscribed ? '👑 مشترك مميز' : undefined)),
       isSubscribed,

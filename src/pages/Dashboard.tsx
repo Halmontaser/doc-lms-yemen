@@ -59,7 +59,7 @@ import { NotificationSystem } from '../components/NotificationSystem';
 import { PublicActivityFeed } from '../components/PublicActivityFeed';
 import { resolveUrl } from '../lib/r2';
 import { formatRelativeTime } from '../lib/utils';
-import { FeatureGuard, useFeature } from '../features';
+import { FeatureGuard, useFeaturesMap } from '../features';
 import { isMobileApp, notifyImmersiveMode } from '../lib/mobileBridge';
 import { useAutoHideHeader } from '../hooks/useAutoHideHeader';
 
@@ -133,15 +133,13 @@ export const Dashboard: React.FC = () => {
 
   const rawSuperAdmin = (
     profile?.role === 'super_admin' ||
-    memberships.some(m => m.role === 'super_admin') || 
-    (user?.user_metadata?.role as string | undefined) === 'super_admin'
+    memberships.some(m => m.role === 'super_admin')
   );
 
   const isSuperAdmin = !isMobile && rawSuperAdmin;
 
   const rawSupervisor = !isSuperAdmin && (
     profile?.role === 'supervisor' ||
-    (user?.user_metadata?.role as string | undefined) === 'supervisor' ||
     (!!user?.email && user.email.startsWith('sup_') && user.email.endsWith('@moe.lms-yemen.com')) ||
     memberships.some(m => m.role === 'supervisor')
   );
@@ -149,8 +147,7 @@ export const Dashboard: React.FC = () => {
   const isSupervisor = !isMobile && rawSupervisor;
 
   const isParent = !isSuperAdmin && !isSupervisor && (
-    profile?.role === 'parent' || 
-    (user?.user_metadata?.role as string | undefined) === 'parent' || 
+    profile?.role === 'parent' ||
     memberships.some(m => m.role === 'parent')
   );
 
@@ -160,9 +157,8 @@ export const Dashboard: React.FC = () => {
       ? 'supervisor'
       : isParent
         ? 'parent'
-        : (memberships.find(m => m.tenant_id === activeTenant?.id)?.role 
-           || profile?.role 
-           || (user?.user_metadata?.role as any) 
+        : (memberships.find(m => m.tenant_id === activeTenant?.id)?.role
+           || profile?.role
            || 'student');
 
   if (isMobile) {
@@ -264,10 +260,15 @@ export const Dashboard: React.FC = () => {
   const [isTenantMenuOpen, setIsTenantMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
-  // Feature Flags
-  const { isEnabled: isStudyPartyEnabled } = useFeature('study-party');
-  const { isEnabled: isSocialHubEnabled } = useFeature('social-hub');
-  const { isEnabled: isChatEnabled } = useFeature('chat');
+  // Feature Flags (unified tri-state Feature Controller)
+  const { evaluate: evaluateFeature } = useFeaturesMap();
+  const studyPartyAccess = evaluateFeature('study-party');
+  const socialHubAccess = evaluateFeature('social-hub');
+  const chatAccess = evaluateFeature('chat');
+  const isStudyPartyEnabled = !studyPartyAccess.isHidden;
+  const isSocialHubEnabled = !socialHubAccess.isHidden;
+  const isChatEnabled = !chatAccess.isHidden;
+  void isStudyPartyEnabled;
 
   // Immersive mode for courses (when course viewer is active), deeptutor, quiz studio, lesson plans, or exam mode
   const pathParts = location.pathname.split('/').filter(Boolean);
@@ -542,12 +543,15 @@ export const Dashboard: React.FC = () => {
                 active={activeTab === 'progress'} 
                 onClick={() => navigate('/settings?tab=progress')}
               />
-              <SidebarItem 
-                icon={MessagesSquare} 
-                label="الملاحظات والمحادثات" 
-                active={activeTab === 'chat' || activeTab === 'communication'} 
-                onClick={() => handleTabChange('chat')}
-              />
+              {isChatEnabled && (
+                <SidebarItem 
+                  icon={MessagesSquare} 
+                  label="الملاحظات والمحادثات" 
+                  active={activeTab === 'chat' || activeTab === 'communication'} 
+                  lockBadge={chatAccess.isLocked ? '🔒' : undefined}
+                  onClick={() => handleTabChange('chat')}
+                />
+              )}
               <SidebarItem 
                 icon={Calendar} 
                 label="مواعيد وحجوزات الأبناء" 
@@ -614,7 +618,8 @@ export const Dashboard: React.FC = () => {
                   icon={MessageSquare} 
                   label="ملتقى الطلاب" 
                   active={activeTab === 'social'} 
-                  badgeText={isGuest ? 'مشاهدة 👁️' : undefined}
+                  badgeText={isGuest && !socialHubAccess.isLocked ? 'مشاهدة 👁️' : undefined}
+                  lockBadge={socialHubAccess.isLocked ? '🔒' : undefined}
                   onClick={() => handleTabChange('social')}
                 />
               )}
@@ -623,7 +628,7 @@ export const Dashboard: React.FC = () => {
                   icon={MessagesSquare} 
                   label="المحادثات والتواصل" 
                   active={activeTab === 'chat'} 
-                  lockBadge={isGuest ? '🔒' : undefined}
+                  lockBadge={isGuest || chatAccess.isLocked ? '🔒' : undefined}
                   onClick={() => {
                     if (isGuest) {
                       setGuestLockModal({
@@ -725,6 +730,7 @@ export const Dashboard: React.FC = () => {
                   icon={MessagesSquare} 
                   label="الرسائل والمحادثات" 
                   active={activeTab === 'chat'} 
+                  lockBadge={chatAccess.isLocked ? '🔒' : undefined}
                   onClick={() => handleTabChange('chat')}
                 />
               )}
@@ -811,6 +817,7 @@ export const Dashboard: React.FC = () => {
                   icon={MessageSquare} 
                   label="ملتقى الطلاب" 
                   active={activeTab === 'social'} 
+                  lockBadge={socialHubAccess.isLocked ? '🔒' : undefined}
                   onClick={() => handleTabChange('social')}
                 />
               )}
@@ -819,6 +826,7 @@ export const Dashboard: React.FC = () => {
                   icon={MessagesSquare} 
                   label="المحادثات والتواصل" 
                   active={activeTab === 'chat'} 
+                  lockBadge={chatAccess.isLocked ? '🔒' : undefined}
                   onClick={() => handleTabChange('chat')}
                 />
               )}
@@ -1494,7 +1502,7 @@ export const Dashboard: React.FC = () => {
               <Route path="/my-bookings" element={isGuest ? <GuestLockedFeatureTeaser feature="bookings" /> : <MyBookingsView />} />
               <Route path="/parent-bookings" element={<MyBookingsView isParentView={true} />} />
               <Route path="/bookings" element={<MyBookingsView isParentView={activeRole === 'parent'} />} />
-              <Route path="/deeptutor/*" element={isGuest ? <GuestLockedFeatureTeaser feature="deeptutor" /> : <DeepTutorPage />} />
+              <Route path="/deeptutor/*" element={<FeatureGuard feature="deeptutor">{isGuest ? <GuestLockedFeatureTeaser feature="deeptutor" /> : <DeepTutorPage />}</FeatureGuard>} />
               <Route path="/my-courses/*" element={isMobile ? <Navigate to="/courses-v2?enrolled=true" replace /> : <CourseList onlyEnrolled />} />
               <Route path="/simulators" element={<SimulatorLab />} />
               <Route path="/members" element={<MemberList />} />
@@ -1517,7 +1525,7 @@ export const Dashboard: React.FC = () => {
               <Route path="/moe-inspection/*" element={isMobile ? <Navigate to="/" replace /> : <MoeSupervisionDashboard />} />
               <Route path="/supervision" element={<Navigate to={isMobile ? "/" : "/moe-inspection"} replace />} />
               <Route path="/admin" element={<Navigate to={isMobile ? "/" : "/super-admin"} replace />} />
-              <Route path="/classroom/:id" element={<ClassroomTest />} />
+              <Route path="/classroom/:id" element={<FeatureGuard feature="classroom"><ClassroomTest /></FeatureGuard>} />
             </Routes>
           </Suspense>
         </div>
@@ -1797,12 +1805,12 @@ const SidebarItem = ({
       <span className="text-sm truncate">{label}</span>
     </div>
     {lockBadge && (
-      <span className="text-[10px] text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full flex items-center gap-1 font-bold shrink-0">
+      <span className="text-[10px] text-amber-700 dark:text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full flex items-center gap-1 font-bold shrink-0">
         {lockBadge}
       </span>
     )}
     {badgeText && (
-      <span className="text-[10px] text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full flex items-center gap-1 font-bold shrink-0">
+      <span className="text-[10px] text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full flex items-center gap-1 font-bold shrink-0">
         {badgeText}
       </span>
     )}

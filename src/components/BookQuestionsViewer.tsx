@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useSubscription } from '../hooks/useSubscription';
+import { useFeatureAccess } from '../features/core';
 
 // Arabic letter enumeration for multiple-choice options (أ، ب، ج، د)
 const ARABIC_LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح'];
@@ -126,7 +127,8 @@ const BookQuizActivity: React.FC<BookQuizActivityProps> = ({ activity, activityI
   const rawQuestions = activity.data?.questions || activity.content?.questions || [];
   const questions = Array.isArray(rawQuestions) ? rawQuestions : [];
 
-  const { isSubscribed, canAccessBookSolutions, gemsBalance, redeemFeature, awardPoints } = useSubscription();
+  const { canAccessBookSolutions, gemsBalance, redeemFeature, awardPoints } = useSubscription();
+  const bookSolutionsAccess = useFeatureAccess('book-solutions');
   const [answers, setAnswers] = useState<Record<number, any>>({});
   const [submitted, setSubmitted] = useState(false);
   const [score, setScore] = useState<number | null>(null);
@@ -137,7 +139,14 @@ const BookQuizActivity: React.FC<BookQuizActivityProps> = ({ activity, activityI
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [unlockError, setUnlockError] = useState<string | null>(null);
 
-  const hasAccess = isSubscribed || (targetId ? canAccessBookSolutions(targetId) : false);
+  const isExplicitlyLocked =
+    bookSolutionsAccess.isLocked &&
+    (bookSolutionsAccess.stateSource === 'override' || bookSolutionsAccess.stateSource === 'plan');
+  const hasAccess =
+    !bookSolutionsAccess.isHidden &&
+    (bookSolutionsAccess.isEnabled ||
+      (!isExplicitlyLocked && (targetId ? canAccessBookSolutions(targetId) : false)));
+  const solutionCost = bookSolutionsAccess.unlockCost > 0 ? bookSolutionsAccess.unlockCost : 30;
 
   const activityInstanceId = useId();
   const optionRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -291,23 +300,24 @@ const BookQuizActivity: React.FC<BookQuizActivityProps> = ({ activity, activityI
           </div>
 
           {/* Quick Actions & Model Answer Toggle */}
-          <div className="flex items-center gap-2.5 self-end sm:self-auto">
-            <button
-              type="button"
-              onClick={() => {
-                if (!hasAccess && !showModelAnswers) {
-                  setShowUnlockPrompt(true);
-                  return;
-                }
-                setShowModelAnswers(prev => !prev);
-              }}
-              aria-pressed={showModelAnswers}
-              className="px-4 py-2.5 rounded-xl text-sm font-bold border-2 transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-400 focus-visible:ring-4 focus-visible:ring-indigo-600 focus-visible:outline-none min-h-[44px]"
-            >
+          {!bookSolutionsAccess.isHidden && (
+            <div className="flex items-center gap-2.5 self-end sm:self-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!hasAccess && !showModelAnswers) {
+                    setShowUnlockPrompt(true);
+                    return;
+                  }
+                  setShowModelAnswers(prev => !prev);
+                }}
+                aria-pressed={showModelAnswers}
+                className="px-4 py-2.5 rounded-xl text-sm font-bold border-2 transition-all flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-400 focus-visible:ring-4 focus-visible:ring-indigo-600 focus-visible:outline-none min-h-[44px]"
+              >
               {!hasAccess ? (
                 <>
                   <Lock className="w-4 h-4 text-amber-500" aria-hidden="true" />
-                  <span>الحل النموذجي (30 نقطة)</span>
+                  <span>الحل النموذجي ({solutionCost} نقطة)</span>
                 </>
               ) : showModelAnswers ? (
                 <>
@@ -320,19 +330,20 @@ const BookQuizActivity: React.FC<BookQuizActivityProps> = ({ activity, activityI
                   <span>عرض الإجابات النموذجية</span>
                 </>
               )}
-            </button>
-          </div>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Unlock Prompt Banner */}
-        {showUnlockPrompt && !hasAccess && (
+        {showUnlockPrompt && !hasAccess && !bookSolutionsAccess.isHidden && (
           <div className="mt-4 p-4 sm:p-5 rounded-2xl bg-amber-500/10 border-2 border-amber-500/30 text-right space-y-3">
             <div className="flex items-center gap-2.5 text-amber-400 font-black text-sm">
               <Lock className="w-4 h-4 text-amber-400" />
               <span>الإجابات النموذجية والشروحات ميزة مميزة</span>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              يمكنك كشف كافة الحلول النموذجية والشروحات المعتمدة لأسئلة هذا الدرس مقابل 30 نقطة إنجاز، أو الحصول عليها مجاناً لجميع المواد بالترقية للاشتراك المميز!
+              يمكنك كشف كافة الحلول النموذجية والشروحات المعتمدة لأسئلة هذا الدرس مقابل {solutionCost} نقطة إنجاز، أو الحصول عليها مجاناً لجميع المواد بالترقية للاشتراك المميز!
             </p>
             <div className="flex items-center justify-between pt-1">
               <div className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
@@ -352,24 +363,25 @@ const BookQuizActivity: React.FC<BookQuizActivityProps> = ({ activity, activityI
                 </button>
                 <button
                   type="button"
-                  disabled={isUnlocking || gemsBalance < 30}
+                  disabled={isUnlocking || gemsBalance < solutionCost}
                   onClick={async () => {
                     if (!targetId) return;
                     setIsUnlocking(true);
                     setUnlockError(null);
-                    const res = await redeemFeature('book_answers', targetId, 30);
-                    setIsUnlocking(false);
+                    const res = await redeemFeature('book_answers', targetId, solutionCost);
                     if (res.success) {
+                      await bookSolutionsAccess.refresh();
                       setShowUnlockPrompt(false);
                       setShowModelAnswers(true);
                     } else {
                       setUnlockError(res.error || 'تعذر الخصم من النقاط');
                     }
+                    setIsUnlocking(false);
                   }}
                   className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 disabled:opacity-50 text-slate-950 font-black text-xs shadow-md transition-all flex items-center gap-1.5"
                 >
                   <Unlock className="w-3.5 h-3.5" />
-                  {isUnlocking ? 'جارٍ الفتح...' : gemsBalance < 30 ? 'نقاطك غير كافية' : 'كشف الحلول بـ 30 نقطة'}
+                  {isUnlocking ? 'جارٍ الفتح...' : gemsBalance < solutionCost ? 'نقاطك غير كافية' : `كشف الحلول بـ ${solutionCost} نقطة`}
                 </button>
               </div>
             </div>
@@ -635,7 +647,7 @@ const BookQuizActivity: React.FC<BookQuizActivityProps> = ({ activity, activityI
                       onClick={() => setShowUnlockPrompt(true)}
                       className="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 hover:bg-amber-500/30 font-black transition-all shrink-0"
                     >
-                      كشف الحل (30 نقطة)
+                      كشف الحل ({solutionCost} نقطة)
                     </button>
                   </div>
                 )

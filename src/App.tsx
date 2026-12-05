@@ -2,6 +2,8 @@ import { BrowserRouter, HashRouter, Routes, Route, Navigate, useLocation, useNav
 import { lazy, Suspense, useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppProvider } from './context/AppContext';
+import { SubscriptionProvider } from './hooks/useSubscription';
+import { FeaturesProvider } from './features/core/useFeatureAccess';
 import { GamificationOverlay } from './components/GamificationOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -276,10 +278,14 @@ export default function App() {
       <RouterComponent>
         <AuthProvider>
           <AppProvider>
-            <ScrollToTop />
-            <AppContent />
-            <GamificationOverlay />
-            <OfflineIndicator />
+            <SubscriptionProvider>
+              <FeaturesProvider>
+                <ScrollToTop />
+                <AppContent />
+                <GamificationOverlay />
+                <OfflineIndicator />
+              </FeaturesProvider>
+            </SubscriptionProvider>
           </AppProvider>
         </AuthProvider>
       </RouterComponent>

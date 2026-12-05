@@ -1,5 +1,6 @@
-import { FeatureId, FeatureManifest, FeatureState } from './types';
+import { FeatureId, FeatureManifest } from './types';
 import { FEATURES_CONFIG } from './features.config';
+import { getActiveCachedFeatures, readDevFeatureOverride } from './featureController';
 
 // In-memory manifests registry
 const manifestsRegistry = new Map<FeatureId, FeatureManifest>();
@@ -24,19 +25,27 @@ export const getAllFeatures = (): FeatureManifest[] => {
  * Checks if a feature is currently enabled.
  * Priority order:
  * 1. LocalStorage override (e.g. for testing / runtime toggles)
- * 2. Environment variables (e.g. import.meta.env.VITE_FEATURE_STUDY_PARTY or process.env)
- * 3. Default feature config setting
+ * 2. Active server-resolved features cache (from featureController)
+ * 3. Environment variables (e.g. import.meta.env.VITE_FEATURE_STUDY_PARTY or process.env)
+ * 4. Default feature config setting
  */
 export const isFeatureEnabled = (featureId: FeatureId): boolean => {
-  // 1. Check LocalStorage if running in browser
-  if (typeof window !== 'undefined' && window.localStorage) {
-    const stored = window.localStorage.getItem(`lms_feature_${featureId}`);
-    if (stored !== null) {
-      return stored === 'true';
+  // 1. Check LocalStorage dev override if running in browser
+  const devOverride = readDevFeatureOverride(featureId);
+  if (devOverride !== null) {
+    return devOverride === 'enabled';
+  }
+
+  // 2. Check server-resolved cache (if fresh)
+  const cached = getActiveCachedFeatures();
+  if (cached) {
+    const mappedId = featureId === 'contacts' && !cached['contacts'] ? 'chat' : featureId;
+    if (cached[mappedId]) {
+      return cached[mappedId].state === 'enabled';
     }
   }
 
-  // 2. Check Environment variable
+  // 3. Check Environment variable
   const config = FEATURES_CONFIG[featureId];
   if (config?.envVar) {
     let envVal: string | undefined;

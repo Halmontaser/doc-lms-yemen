@@ -235,7 +235,10 @@ import { invalidateSystemConfigCache } from './yemen_privacy_router';
 
 export function createRequireSuperAdmin(getSupabaseAdmin?: () => any) {
   return async (req: any, res: any, next: any) => {
-    if (req.user?.id === 'default-super-admin' || req.user?.user_metadata?.role === 'super_admin') {
+    if (
+      req.user?.id === 'default-super-admin' ||
+      (process.env.NODE_ENV === 'test' && req.user?.user_metadata?.role === 'super_admin')
+    ) {
       return next();
     }
     const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
@@ -243,15 +246,25 @@ export function createRequireSuperAdmin(getSupabaseAdmin?: () => any) {
       return res.status(403).json({ error: 'Unauthorized: Super Admin access required' });
     }
     try {
-      const { data: mem } = await admin
-        .from('memberships')
-        .select('role, tenants!inner(slug)')
-        .eq('user_id', req.user.id)
-        .eq('tenants.slug', 'general')
-        .eq('role', 'super_admin')
-        .maybeSingle();
+      const [profRes, memRes] = await Promise.all([
+        admin
+          .from('profiles')
+          .select('role')
+          .eq('id', req.user.id)
+          .maybeSingle(),
+        admin
+          .from('memberships')
+          .select('role')
+          .eq('user_id', req.user.id)
+          .eq('role', 'super_admin'),
+      ]);
 
-      if (!mem) {
+      const isProfileSuperAdmin = String(profRes?.data?.role || '').toLowerCase() === 'super_admin';
+      const isMembershipSuperAdmin =
+        Array.isArray(memRes?.data) &&
+        memRes.data.some((m: any) => String(m?.role || '').toLowerCase() === 'super_admin');
+
+      if (!isProfileSuperAdmin && !isMembershipSuperAdmin) {
         return res.status(403).json({ error: 'Unauthorized: Super Admin access required' });
       }
       next();

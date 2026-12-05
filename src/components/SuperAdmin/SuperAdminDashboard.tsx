@@ -14,7 +14,8 @@ import {
   Loader2,
   ExternalLink,
   ChevronLeft,
-  Rocket
+  Rocket,
+  Sliders
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
@@ -45,11 +46,14 @@ const PlayReleaseControlTab = React.lazy(() =>
 const SuperadminPlansStudio = React.lazy(() => 
   import('../Subscription/SuperadminPlansStudio').then(m => ({ default: m.SuperadminPlansStudio }))
 );
+const FeatureControllerTab = React.lazy(() => 
+  import('./FeatureControllerTab').then(m => ({ default: m.FeatureControllerTab }))
+);
 
 export const SuperAdminDashboard: React.FC = () => {
   const { user } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'schools' | 'users' | 'curriculum' | 'economics' | 'broadcasts' | 'health' | 'play_release'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'schools' | 'users' | 'curriculum' | 'economics' | 'features' | 'broadcasts' | 'health' | 'play_release'>('overview');
   const [stats, setStats] = useState<NationalStats | null>(null);
   const [schools, setSchools] = useState<NationalSchoolItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -93,6 +97,7 @@ export const SuperAdminDashboard: React.FC = () => {
     { id: 'users', label: 'الدليل الوطني والمستخدمون', icon: Users },
     { id: 'curriculum', label: 'المناهج والمعامل الذكية', icon: BookOpen },
     { id: 'economics', label: 'استوديو الخطط والنقاط', icon: CreditCard },
+    { id: 'features', label: 'التحكم بالميزات والصلاحيات', icon: Sliders },
     { id: 'broadcasts', label: 'الإذاعة والتعاميم الوطنية', icon: Radio },
     { id: 'health', label: 'صحة النظام وسحابة R2', icon: Activity },
     { id: 'play_release', label: 'إصدار Google Play والمختبرون', icon: Rocket }
@@ -119,11 +124,11 @@ export const SuperAdminDashboard: React.FC = () => {
                 <h1 className="text-xl sm:text-2xl font-black text-white">
                   مركز القيادة والتحكم الوطني الشامل
                 </h1>
-                <span className="bg-amber-500/20 text-amber-300 text-[11px] font-black px-3 py-1 rounded-full border border-amber-500/40 flex items-center gap-1.5 shadow-sm">
-                  <Crown className="w-3.5 h-3.5 text-amber-400" />
+                <span className="bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[11px] font-black px-3 py-1 rounded-full border border-amber-500/40 flex items-center gap-1.5 shadow-sm">
+                  <Crown className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   <span>سلطة المشرف العام (Super Admin)</span>
                 </span>
-                <span className="bg-emerald-500/20 text-emerald-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1">
+                <span className="bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>الجمهورية اليمنية 🇾🇪</span>
                 </span>
@@ -179,8 +184,8 @@ export const SuperAdminDashboard: React.FC = () => {
               className={cn(
                 "px-4 py-3 rounded-2xl text-xs font-black whitespace-nowrap transition-all flex items-center gap-2 relative cursor-pointer",
                 isActive
-                  ? "bg-slate-800 text-amber-400 shadow-sm"
-                  : "text-slate-400 hover:text-white hover:bg-slate-900"
+                  ? "bg-slate-200 dark:bg-slate-800 text-amber-700 dark:text-amber-400 shadow-sm"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-900"
               )}
             >
               <Icon className="w-4 h-4" />
@@ -230,6 +235,10 @@ export const SuperAdminDashboard: React.FC = () => {
             <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 md:p-6 shadow-sm">
               <SuperadminPlansStudio />
             </div>
+          )}
+
+          {activeTab === 'features' && (
+            <FeatureControllerTab />
           )}
 
           {activeTab === 'broadcasts' && (
