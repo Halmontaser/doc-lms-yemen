@@ -172,6 +172,19 @@ async function callAdminApi<T>(path: string, init?: RequestInit): Promise<T | nu
   }
 }
 
+function isHttpAuthError(err: any): boolean {
+  return err?.status === 401 || err?.status === 403;
+}
+
+function sanitizeSearchTerm(raw: string): string {
+  return String(raw || '')
+    .trim()
+    .replace(/[,().%_*\\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 64);
+}
+
 export class FeatureAdminService {
   static async getAllFeatures(options?: { skipRemote?: boolean }): Promise<PlatformFeatureRow[]> {
     const cached = readCachedJson<PlatformFeatureRow[] | null>(ADMIN_FEATURES_CACHE_KEY, null);
@@ -186,8 +199,9 @@ export class FeatureAdminService {
         writeCachedJson(ADMIN_FEATURES_CACHE_KEY, apiRes.features);
         return apiRes.features;
       }
-    } catch {
-      // Fallback to direct Supabase
+    } catch (err) {
+      if (isHttpAuthError(err)) throw err;
+      // Fallback to direct Supabase when API is unreachable
     }
 
     // 2. Direct Supabase query
@@ -228,6 +242,13 @@ export class FeatureAdminService {
     if (cachedTarget?.is_core && updates.global_state === 'hidden') {
       throw new Error('لا يمكن إخفاء ميزة أساسية في المنصة');
     }
+    if (
+      cachedTarget?.is_core &&
+      updates.plan_access_map &&
+      Object.values(updates.plan_access_map).some((v) => v === 'hidden')
+    ) {
+      throw new Error('لا يمكن إخفاء ميزة أساسية ضمن خطط الاشتراك');
+    }
 
     const mergeFeatureIntoCache = (row: PlatformFeatureRow) => {
       const base = cachedList.length > 0 ? cachedList : defaultFeatureRows();
@@ -264,6 +285,18 @@ export class FeatureAdminService {
     if (existing.is_core && updates.global_state === 'hidden') {
       throw new Error('لا يمكن إخفاء ميزة أساسية في المنصة');
     }
+    if (
+      existing.is_core &&
+      updates.plan_access_map &&
+      Object.values(updates.plan_access_map).some((v) => v === 'hidden')
+    ) {
+      throw new Error('لا يمكن إخفاء ميزة أساسية ضمن خطط الاشتراك');
+    }
+
+    const prevGlobalState = existing.global_state;
+    const prevPlanAccessMap = existing.plan_access_map ? { ...existing.plan_access_map } : {};
+    const prevUnlockCost = existing.unlock_cost_gems;
+    const prevRequiresSubscription = existing.requires_subscription;
 
     const { data: updated, error: updateErr } = await supabase
       .from('platform_features')
@@ -275,12 +308,32 @@ export class FeatureAdminService {
     if (updateErr) throw new Error(updateErr.message);
 
     const isPlanUpdate = updates.plan_access_map !== undefined && updates.global_state === undefined;
+    const isGlobalStateUpdate = updates.global_state !== undefined && updates.global_state !== prevGlobalState;
+    const auditAction = isPlanUpdate
+      ? 'update_plan_map'
+      : isGlobalStateUpdate
+        ? 'update_global'
+        : 'update_config';
     try {
       await supabase.from('feature_audit_log').insert({
         feature_id: featureId,
-        action: isPlanUpdate ? 'update_plan_map' : 'update_global',
-        old_state: isPlanUpdate ? JSON.stringify(existing.plan_access_map || {}) : existing.global_state,
-        new_state: isPlanUpdate ? JSON.stringify(updated.plan_access_map || {}) : updated.global_state,
+        action: auditAction,
+        old_state: isPlanUpdate
+          ? JSON.stringify(prevPlanAccessMap)
+          : auditAction === 'update_config'
+            ? JSON.stringify({
+                unlock_cost_gems: prevUnlockCost,
+                requires_subscription: prevRequiresSubscription,
+              })
+            : prevGlobalState,
+        new_state: isPlanUpdate
+          ? JSON.stringify(updated.plan_access_map || {})
+          : auditAction === 'update_config'
+            ? JSON.stringify({
+                unlock_cost_gems: updated.unlock_cost_gems,
+                requires_subscription: updated.requires_subscription,
+              })
+            : updated.global_state,
         target_type: isPlanUpdate ? 'plan' : 'global',
         target_id: featureId,
         performed_by: performedBy || null,
@@ -304,8 +357,9 @@ export class FeatureAdminService {
         `/api/admin/feature-overrides${qs}`
       );
       if (apiRes?.overrides) rows = apiRes.overrides;
-    } catch {
-      // Fallback to direct Supabase
+    } catch (err) {
+      if (isHttpAuthError(err)) throw err;
+      // Fallback to direct Supabase when API is unreachable
     }
 
     if (!rows) {
@@ -327,9 +381,13 @@ export class FeatureAdminService {
       return featureId ? cached.filter((o) => o.feature_id === featureId) : cached;
     }
 
-    // Enrich display names in batch
-    const userIds = Array.from(new Set(rows.map((r) => r.user_id).filter(Boolean) as string[]));
-    const tenantIds = Array.from(new Set(rows.map((r) => r.tenant_id).filter(Boolean) as string[]));
+    // Enrich missing display names in batch (skip entries already enriched server-side)
+    const userIds = Array.from(
+      new Set(rows.filter((r) => r.user_id && !r.user_name).map((r) => r.user_id as string))
+    );
+    const tenantIds = Array.from(
+      new Set(rows.filter((r) => r.tenant_id && !r.tenant_name).map((r) => r.tenant_id as string))
+    );
 
     const userMap = new Map<string, string>();
     const tenantMap = new Map<string, string>();
@@ -380,8 +438,18 @@ export class FeatureAdminService {
     const normTenantId = input.tenant_id ? String(input.tenant_id).trim() : null;
     const normRole = input.role_target ? String(input.role_target).trim().toLowerCase() : null;
 
-    if (!normUserId && !normTenantId && !normRole) {
+    const targetCount = [normUserId, normTenantId, normRole].filter(Boolean).length;
+    if (targetCount === 0) {
       throw new Error('يجب تحديد مستهدف (مستخدم أو مدرسة أو دور)');
+    }
+    if (targetCount > 1) {
+      throw new Error('يجب اختيار مستهدف واحد فقط لكل استثناء (مستخدم أو مدرسة أو دور)');
+    }
+
+    const cachedFeatures = readCachedJson<PlatformFeatureRow[]>(ADMIN_FEATURES_CACHE_KEY, []);
+    const cachedFeatMeta = cachedFeatures.find((f) => f.id === input.feature_id);
+    if (cachedFeatMeta?.is_core && input.state === 'hidden') {
+      throw new Error('لا يمكن إخفاء ميزة أساسية عبر الاستثناءات المخصصة');
     }
 
     const targetType: 'user' | 'tenant' | 'role' = normUserId ? 'user' : normTenantId ? 'tenant' : 'role';
@@ -505,7 +573,8 @@ export class FeatureAdminService {
         `/api/admin/feature-audit?limit=${limit}`
       );
       if (apiRes?.logs) logs = apiRes.logs;
-    } catch {
+    } catch (err) {
+      if (isHttpAuthError(err)) throw err;
       // Fallback
     }
 
@@ -526,7 +595,13 @@ export class FeatureAdminService {
       return readCachedJson<FeatureAuditLogRow[]>(ADMIN_AUDIT_CACHE_KEY, []);
     }
 
-    const actorIds = Array.from(new Set(logs.map((l) => l.performed_by).filter(Boolean) as string[]));
+    const actorIds = Array.from(
+      new Set(
+        logs
+          .filter((l) => l.performed_by && !l.performer_name)
+          .map((l) => l.performed_by as string)
+      )
+    );
     const actorMap = new Map<string, string>();
     if (actorIds.length > 0) {
       try {
@@ -544,7 +619,7 @@ export class FeatureAdminService {
 
     const enriched = logs.map((l) => ({
       ...l,
-      performer_name: l.performed_by ? actorMap.get(l.performed_by) || l.performed_by : 'النظام',
+      performer_name: l.performer_name || (l.performed_by ? actorMap.get(l.performed_by) || l.performed_by : 'النظام'),
     }));
     writeCachedJson(ADMIN_AUDIT_CACHE_KEY, enriched);
     return enriched;
@@ -553,13 +628,33 @@ export class FeatureAdminService {
   static async searchUsers(
     query: string
   ): Promise<Array<{ id: string; full_name: string; username?: string; role: string }>> {
-    const q = query.trim();
-    if (!q) return [];
+    const clean = sanitizeSearchTerm(query);
+    if (clean.length < 2) return [];
+
+    // 1. Primary server-side search endpoint (service_role + safe filter)
+    try {
+      const apiRes = await callAdminApi<{
+        success: boolean;
+        users: Array<{ id: string; full_name?: string; username?: string; role?: string }>;
+      }>(`/api/admin/feature-users?q=${encodeURIComponent(clean)}`);
+      if (apiRes?.users && Array.isArray(apiRes.users)) {
+        return apiRes.users.map((u) => ({
+          id: u.id,
+          full_name: u.full_name || u.username || u.id,
+          username: u.username,
+          role: u.role || 'student',
+        }));
+      }
+    } catch (err) {
+      if (isHttpAuthError(err)) throw err;
+    }
+
+    // 2. Fallback direct Supabase query (sanitized to prevent PostgREST .or() injection)
     try {
       const { data, error } = await supabase
         .from('profiles')
         .select('id, full_name, username, role')
-        .or(`full_name.ilike.%${q}%,username.ilike.%${q}%,custom_id.ilike.%${q}%`)
+        .or(`full_name.ilike.%${clean}%,username.ilike.%${clean}%,custom_id.ilike.%${clean}%`)
         .limit(12);
       if (!error && Array.isArray(data)) {
         return data.map((u: any) => ({
@@ -583,7 +678,8 @@ export class FeatureAdminService {
       if (apiRes?.tenants && Array.isArray(apiRes.tenants)) {
         return apiRes.tenants;
       }
-    } catch {
+    } catch (err) {
+      if (isHttpAuthError(err)) throw err;
       // Fallback to direct Supabase query
     }
 

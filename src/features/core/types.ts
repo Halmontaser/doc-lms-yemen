@@ -44,9 +44,18 @@ export interface FeatureState {
   source: 'default' | 'env' | 'storage';
 }
 
+export type FeatureStateSource =
+  | 'super_admin'
+  | 'override'
+  | 'plan'
+  | 'global'
+  | 'point_unlock'
+  | 'default';
+
 export interface ResolvedFeature {
   id: FeatureId;
   state: FeatureAccessState;
+  stateSource?: FeatureStateSource;
   nameAr: string;
   nameEn: string;
   descriptionAr: string;
@@ -74,6 +83,7 @@ export interface FeatureEvaluationContext {
   isSubscribed?: boolean;
   isGracePeriodActive?: boolean;
   pointUnlockedFeatureIds?: string[];
+  stateSource?: FeatureStateSource;
 }
 
 export type FeatureDecisionSource =
@@ -89,6 +99,7 @@ export interface FeatureDecision {
   featureId: FeatureId;
   state: FeatureAccessState;
   serverState: FeatureAccessState;
+  stateSource?: FeatureStateSource;
   isEnabled: boolean;
   isLocked: boolean;
   isHidden: boolean;

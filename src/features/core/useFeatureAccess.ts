@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useOptionalAuth } from '../../context/AuthContext';
 import { useSubscription } from '../../hooks/useSubscription';
 import {
   FEATURES_UPDATED_EVENT,
   fetchResolvedFeatures,
   forceRefreshFeatures,
-  getActiveCachedFeatures,
   getCachedFeatures,
   readDevFeatureOverride,
 } from './featureController';
@@ -15,6 +14,7 @@ import type {
   FeatureAccessState,
   FeatureDecision,
   FeatureId,
+  FeatureStateSource,
   RedeemFeatureType,
   ResolvedFeature,
   ResolvedFeaturesMap,
@@ -51,7 +51,7 @@ export interface UseFeaturesMapReturn {
   subscription: ReturnType<typeof useSubscription>;
 }
 
-export function useFeaturesMap(): UseFeaturesMapReturn {
+function useFeaturesMapInternal(enabled: boolean = true): UseFeaturesMapReturn {
   const auth = useOptionalAuth();
   const sub = useSubscription();
 
@@ -66,21 +66,19 @@ export function useFeaturesMap(): UseFeaturesMapReturn {
 
   const activeMembershipRole = activeTenant
     ? memberships.find((m) => m.tenant_id === activeTenant.id)?.role
-    : undefined;
+    : memberships[0]?.role;
 
-  const rawMetaRole = String(user?.user_metadata?.role || '').toLowerCase();
-  const safeMetaRole = rawMetaRole === 'super_admin' || rawMetaRole === 'authenticated' ? 'student' : rawMetaRole;
-
+  // Never trust mutable user.user_metadata.role for authorization/feature checks
   const rawUserRole = isMultiRoleSuperAdmin
     ? 'super_admin'
-    : String(activeMembershipRole || profile?.role || safeMetaRole || 'student').toLowerCase();
-  const userRole = rawUserRole === 'authenticated' ? 'student' : rawUserRole;
+    : String(activeMembershipRole || profile?.role || 'student').toLowerCase();
+  const userRole = !rawUserRole || rawUserRole === 'authenticated' ? 'student' : rawUserRole;
 
   const planId = sub.entitlements?.planId || (sub.isPioneer ? 'pioneer_annual' : 'free');
   const scopeKey = `${user?.id || 'anon'}:${userRole}:${activeTenant?.id || 'none'}:${planId}`;
 
   const [features, setFeatures] = useState<ResolvedFeaturesMap>(() => getCachedFeatures(scopeKey));
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(enabled);
   const [rev, setRev] = useState<number>(0);
 
   const loadFeatures = useCallback(
@@ -97,6 +95,7 @@ export function useFeaturesMap(): UseFeaturesMapReturn {
   );
 
   useEffect(() => {
+    if (!enabled) return undefined;
     let cancelled = false;
     setFeatures(getCachedFeatures(scopeKey));
 
@@ -111,9 +110,10 @@ export function useFeaturesMap(): UseFeaturesMapReturn {
     return () => {
       cancelled = true;
     };
-  }, [scopeKey, loadFeatures]);
+  }, [enabled, scopeKey, loadFeatures]);
 
   useEffect(() => {
+    if (!enabled) return undefined;
     let cancelled = false;
 
     const unsubChanges = subscribeToFeatureChanges(() => {
@@ -121,19 +121,15 @@ export function useFeaturesMap(): UseFeaturesMapReturn {
     });
 
     const onUpdated = () => {
-      const active = getActiveCachedFeatures();
-      if (active) {
-        setFeatures(active);
-        setRev((r) => r + 1);
-      } else {
-        void (async () => {
-          const resolved = await loadFeatures(false);
-          if (!cancelled) {
-            setFeatures(resolved);
-            setRev((r) => r + 1);
-          }
-        })();
-      }
+      const scoped = getCachedFeatures(scopeKey);
+      setFeatures(scoped);
+      void (async () => {
+        const resolved = await loadFeatures(false);
+        if (!cancelled) {
+          setFeatures(resolved);
+          setRev((r) => r + 1);
+        }
+      })();
     };
 
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
@@ -149,7 +145,7 @@ export function useFeaturesMap(): UseFeaturesMapReturn {
       cancelled = true;
       unsubChanges();
     };
-  }, [loadFeatures]);
+  }, [enabled, scopeKey, loadFeatures]);
 
   const pointUnlockedFeatureIds = useMemo(
     () => collectPointUnlockedFeatures(sub.entitlements?.unlockedFeatures),
@@ -194,17 +190,34 @@ export function useFeaturesMap(): UseFeaturesMapReturn {
     return resolved;
   }, [loadFeatures, refreshSubscription]);
 
-  return {
-    features,
-    evaluate,
-    loading,
-    refresh,
-    subscription: sub,
-  };
+  return useMemo(
+    () => ({
+      features,
+      evaluate,
+      loading,
+      refresh,
+      subscription: sub,
+    }),
+    [features, evaluate, loading, refresh, sub]
+  );
+}
+
+const FeaturesContext = createContext<UseFeaturesMapReturn | null>(null);
+
+export const FeaturesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const value = useFeaturesMapInternal(true);
+  return React.createElement(FeaturesContext.Provider, { value }, children);
+};
+
+export function useFeaturesMap(): UseFeaturesMapReturn {
+  const shared = useContext(FeaturesContext);
+  const standalone = useFeaturesMapInternal(shared === null);
+  return shared ?? standalone;
 }
 
 export interface UseFeatureAccessReturn {
   state: FeatureAccessState;
+  stateSource?: FeatureStateSource;
   isEnabled: boolean;
   isLocked: boolean;
   isHidden: boolean;
@@ -264,6 +277,7 @@ export function useFeatureAccess(featureId: FeatureId): UseFeatureAccessReturn {
 
   return {
     state: decision.state,
+    stateSource: decision.stateSource,
     isEnabled: decision.isEnabled,
     isLocked: decision.isLocked,
     isHidden: decision.isHidden,

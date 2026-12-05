@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useContext, useState } from 'react';
+import { UNSAFE_NavigationContext } from 'react-router-dom';
 import {
   ShieldAlert,
   ArrowRight,
@@ -47,23 +47,28 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
   const [unlocking, setUnlocking] = useState(false);
   const [unlockError, setUnlockError] = useState<string | null>(null);
 
-  // Safe navigation that degrades gracefully if outside Router context
-  let navigate: (to: any) => void;
-  try {
-    navigate = useNavigate();
-  } catch {
-    navigate = (to: any) => {
-      if (typeof window !== 'undefined') {
-        if (typeof to === 'number') {
-          window.history?.go(to);
-        } else if (window.location?.protocol === 'file:') {
-          window.location.hash = String(to);
-        } else if (window.location) {
-          window.location.href = String(to);
-        }
+  // Safe navigation without conditional/try-catch hook calls; degrades gracefully outside Router context
+  const navigationContext = useContext(UNSAFE_NavigationContext);
+  const navigate = (to: any) => {
+    const navigator = navigationContext?.navigator;
+    if (navigator) {
+      if (typeof to === 'number') {
+        navigator.go(to);
+      } else {
+        navigator.push(to);
       }
-    };
-  }
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      if (typeof to === 'number') {
+        window.history?.go(to);
+      } else if (window.location?.protocol === 'file:') {
+        window.location.hash = String(to);
+      } else if (window.location) {
+        window.location.href = String(to);
+      }
+    }
+  };
 
   if (state === 'enabled') {
     return <>{children}</>;
@@ -106,22 +111,24 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
             </p>
           </div>
 
-          <div className="flex gap-3 justify-center pt-2">
-            <button
-              onClick={() => navigate(-1)}
-              className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
-            >
-              <ArrowRight className="w-4 h-4" />
-              <span>الرجوع للصفحة السابقة</span>
-            </button>
-            <button
-              onClick={() => navigate('/')}
-              className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              <span>لوحة التحكم الرئيسية</span>
-            </button>
-          </div>
+          {mode !== 'inline' && (
+            <div className="flex gap-3 justify-center pt-2">
+              <button
+                onClick={() => navigate(-1)}
+                className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+              >
+                <ArrowRight className="w-4 h-4" />
+                <span>الرجوع للصفحة السابقة</span>
+              </button>
+              <button
+                onClick={() => navigate('/')}
+                className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>لوحة التحكم الرئيسية</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -222,22 +229,24 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
           )}
         </div>
 
-        <div className="flex gap-3 justify-center pt-2 border-t border-slate-800/80">
-          <button
-            onClick={() => navigate(-1)}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
-          >
-            <ArrowRight className="w-4 h-4" />
-            <span>الرجوع</span>
-          </button>
-          <button
-            onClick={() => navigate('/')}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
-          >
-            <LayoutDashboard className="w-4 h-4" />
-            <span>لوحة التحكم</span>
-          </button>
-        </div>
+        {mode !== 'inline' && (
+          <div className="flex gap-3 justify-center pt-2 border-t border-slate-800/80">
+            <button
+              onClick={() => navigate(-1)}
+              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            >
+              <ArrowRight className="w-4 h-4" />
+              <span>الرجوع</span>
+            </button>
+            <button
+              onClick={() => navigate('/')}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            >
+              <LayoutDashboard className="w-4 h-4" />
+              <span>لوحة التحكم</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

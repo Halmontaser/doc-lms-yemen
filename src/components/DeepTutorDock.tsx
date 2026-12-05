@@ -1,6 +1,6 @@
 import { useState, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Brain, X, ChevronLeft, Minus, Maximize2, Minimize2, MoreVertical, Sparkles, SlidersHorizontal, Loader2 } from 'lucide-react';
+import { Brain, X, ChevronLeft, Minus, Maximize2, Minimize2, MoreVertical, Sparkles, SlidersHorizontal, Loader2, Lock } from 'lucide-react';
 import type { CourseLessonContext } from './DeepTutor/deeptutor-types';
 import { FeatureGuard, useFeatureAccess } from '../features/core';
 
@@ -47,6 +47,11 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
           title="إعادة فتح المعلم الذكي AI"
         >
           <Brain className="w-6 h-6 animate-pulse" />
+          {deeptutorAccess.isLocked && (
+            <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center border border-slate-900 shadow-sm">
+              <Lock className="w-3 h-3" />
+            </span>
+          )}
         </button>
 
         {/* Mobile: clean floating launcher button with accessible touch target */}
@@ -56,6 +61,11 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
           className="lg:hidden fixed left-4 bottom-5 z-40 min-w-[44px] min-h-[44px] w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center active:scale-95 transition-all border border-white/25 cursor-pointer"
         >
           <Brain className="w-6 h-6 animate-pulse" />
+          {deeptutorAccess.isLocked && (
+            <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center border border-slate-900 shadow-sm">
+              <Lock className="w-3 h-3" />
+            </span>
+          )}
         </button>
 
         <AnimatePresence>

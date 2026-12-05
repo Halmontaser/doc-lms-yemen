@@ -24,6 +24,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import confetti from 'canvas-confetti';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../context/AuthContext';
+import { useSubscription } from '../../hooks/useSubscription';
 import type { FeatureAccessState } from '../../features/core/types';
 import type { SubscriptionPlan } from '../../services/subscriptionService';
 import { SubscriptionAdminService } from '../../services/subscriptionAdminService';
@@ -55,6 +56,7 @@ const ROLE_TARGETS = [
 
 export const FeatureControllerTab: React.FC = () => {
   const { user, activeTenant } = useAuth();
+  const { entitlements } = useSubscription();
 
   const [features, setFeatures] = useState<PlatformFeatureRow[]>([]);
   const [costDrafts, setCostDrafts] = useState<Record<string, number>>({});
@@ -146,7 +148,12 @@ export const FeatureControllerTab: React.FC = () => {
   const handleForceRefresh = async () => {
     setRefreshing(true);
     try {
-      await FeatureAdminService.forceRefreshAll(user?.id, 'super_admin', activeTenant?.id, 'free');
+      await FeatureAdminService.forceRefreshAll(
+        user?.id,
+        'super_admin',
+        activeTenant?.id,
+        entitlements?.planId || 'free'
+      );
       await loadAll();
       showToast('تم تحديث الكاش وإعادة المزامنة مع الخادم بنجاح', 'success');
     } catch (err: any) {
@@ -471,7 +478,7 @@ export const FeatureControllerTab: React.FC = () => {
                           <option value="">تلقائي ({feat.global_state})</option>
                           <option value="enabled">مفعّل ✅</option>
                           <option value="locked">مقفل 🔒</option>
-                          <option value="hidden">مخفي 👁️</option>
+                          {!feat.is_core && <option value="hidden">مخفي 👁️</option>}
                         </select>
                       </td>
                     );
@@ -533,7 +540,9 @@ export const FeatureControllerTab: React.FC = () => {
             >
               <option value="enabled">تفعيل ✅</option>
               <option value="locked">قفل 🔒</option>
-              <option value="hidden">إخفاء 👁️‍🗨️</option>
+              {!features.find((f) => f.id === selectedFeatureId)?.is_core && (
+                <option value="hidden">إخفاء 👁️‍🗨️</option>
+              )}
             </select>
           </label>
 
@@ -675,7 +684,7 @@ export const FeatureControllerTab: React.FC = () => {
                         ov.state === 'hidden' && 'bg-rose-500/15 border-rose-500/30 text-rose-300'
                       )}
                     >
-                      {ov.state}
+                      {STATE_OPTIONS.find((s) => s.value === ov.state)?.label || ov.state}
                     </span>
                     {ov.reason && <span className="text-slate-400">• {ov.reason}</span>}
                     {ov.expires_at && (

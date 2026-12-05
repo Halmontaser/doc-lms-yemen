@@ -70,7 +70,6 @@ const ClassroomViewer = lazy(() => import('../components/ActivityRenderers').the
 const SchoolManagement = lazy(() => import('../components/SchoolManagement').then(m => ({ default: m.SchoolManagement })));
 const SchoolSettings = lazy(() => import('../components/SchoolSettings').then(m => ({ default: m.SchoolSettings })));
 const DeepTutorPage = lazy(() => import('./DeepTutorPage').then(m => ({ default: m.DeepTutorPage })));
-const QuestionBankPage = lazy(() => import('./QuestionBankPage').then(m => ({ default: m.QuestionBankPage })));
 const SimulatorLab = lazy(() => import('../components/SimulatorLab').then(m => ({ default: m.SimulatorLab })));
 const MemberList = lazy(() => import('../components/MemberList').then(m => ({ default: m.MemberList })));
 const UserManagement = lazy(() => import('../components/UserManagement').then(m => ({ default: m.UserManagement })));
@@ -134,15 +133,13 @@ export const Dashboard: React.FC = () => {
 
   const rawSuperAdmin = (
     profile?.role === 'super_admin' ||
-    memberships.some(m => m.role === 'super_admin') || 
-    (user?.user_metadata?.role as string | undefined) === 'super_admin'
+    memberships.some(m => m.role === 'super_admin')
   );
 
   const isSuperAdmin = !isMobile && rawSuperAdmin;
 
   const rawSupervisor = !isSuperAdmin && (
     profile?.role === 'supervisor' ||
-    (user?.user_metadata?.role as string | undefined) === 'supervisor' ||
     (!!user?.email && user.email.startsWith('sup_') && user.email.endsWith('@moe.lms-yemen.com')) ||
     memberships.some(m => m.role === 'supervisor')
   );
@@ -150,8 +147,7 @@ export const Dashboard: React.FC = () => {
   const isSupervisor = !isMobile && rawSupervisor;
 
   const isParent = !isSuperAdmin && !isSupervisor && (
-    profile?.role === 'parent' || 
-    (user?.user_metadata?.role as string | undefined) === 'parent' || 
+    profile?.role === 'parent' ||
     memberships.some(m => m.role === 'parent')
   );
 
@@ -161,9 +157,8 @@ export const Dashboard: React.FC = () => {
       ? 'supervisor'
       : isParent
         ? 'parent'
-        : (memberships.find(m => m.tenant_id === activeTenant?.id)?.role 
-           || profile?.role 
-           || (user?.user_metadata?.role as any) 
+        : (memberships.find(m => m.tenant_id === activeTenant?.id)?.role
+           || profile?.role
            || 'student');
 
   if (isMobile) {
@@ -1508,7 +1503,6 @@ export const Dashboard: React.FC = () => {
               <Route path="/parent-bookings" element={<MyBookingsView isParentView={true} />} />
               <Route path="/bookings" element={<MyBookingsView isParentView={activeRole === 'parent'} />} />
               <Route path="/deeptutor/*" element={<FeatureGuard feature="deeptutor">{isGuest ? <GuestLockedFeatureTeaser feature="deeptutor" /> : <DeepTutorPage />}</FeatureGuard>} />
-              <Route path="/question-bank/*" element={<QuestionBankPage />} />
               <Route path="/my-courses/*" element={isMobile ? <Navigate to="/courses-v2?enrolled=true" replace /> : <CourseList onlyEnrolled />} />
               <Route path="/simulators" element={<SimulatorLab />} />
               <Route path="/members" element={<MemberList />} />

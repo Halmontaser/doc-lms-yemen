@@ -144,7 +144,7 @@ VALUES
   40,
   true,
   'term_pass',
-  '{"free":"locked","free_tier":"locked","term_pass":"enabled","annual_pro":"enabled","school_standard":"enabled","pioneer_annual":"enabled"}'::jsonb,
+  '{"free":"locked","free_tier":"locked","term_pass":"enabled","annual_pro":"enabled","school_standard":"enabled","school_license":"enabled","pioneer_annual":"enabled"}'::jsonb,
   4,
   false
 ),
@@ -160,7 +160,7 @@ VALUES
   100,
   true,
   'term_pass',
-  '{"free":"locked","free_tier":"locked","term_pass":"enabled","annual_pro":"enabled","school_standard":"enabled","pioneer_annual":"enabled"}'::jsonb,
+  '{"free":"locked","free_tier":"locked","term_pass":"enabled","annual_pro":"enabled","school_standard":"enabled","school_license":"enabled","pioneer_annual":"enabled"}'::jsonb,
   5,
   false
 ),
@@ -176,7 +176,7 @@ VALUES
   50,
   true,
   'term_pass',
-  '{"free":"locked","free_tier":"locked","term_pass":"enabled","annual_pro":"enabled","school_standard":"enabled","pioneer_annual":"enabled"}'::jsonb,
+  '{"free":"locked","free_tier":"locked","term_pass":"enabled","annual_pro":"enabled","school_standard":"enabled","school_license":"enabled","pioneer_annual":"enabled"}'::jsonb,
   6,
   false
 ),
@@ -192,7 +192,7 @@ VALUES
   30,
   true,
   'term_pass',
-  '{"free":"locked","free_tier":"locked","term_pass":"enabled","annual_pro":"enabled","school_standard":"enabled","pioneer_annual":"enabled"}'::jsonb,
+  '{"free":"locked","free_tier":"locked","term_pass":"enabled","annual_pro":"enabled","school_standard":"enabled","school_license":"enabled","pioneer_annual":"enabled"}'::jsonb,
   7,
   false
 ),
@@ -213,6 +213,11 @@ VALUES
   false
 )
 ON CONFLICT (id) DO NOTHING;
+
+UPDATE public.platform_features
+SET plan_access_map = plan_access_map || '{"school_license":"enabled"}'::jsonb
+WHERE id IN ('deeptutor', 'classroom', 'almotahib', 'book-solutions')
+  AND NOT (plan_access_map ? 'school_license');
 
 -- 5. Tamper-Safe Cascading Resolution RPC
 CREATE OR REPLACE FUNCTION public.resolve_user_features(
@@ -244,6 +249,7 @@ DECLARE
   v_role_state TEXT;
   v_plan_state TEXT;
   v_final_state TEXT;
+  v_state_source TEXT;
   v_point_unlocked BOOLEAN := false;
 BEGIN
   -- Trust caller-supplied args ONLY for service_role or direct SQL superuser sessions
@@ -333,6 +339,7 @@ BEGIN
   LOOP
     IF v_user_role = 'super_admin' THEN
       v_final_state := 'enabled';
+      v_state_source := 'super_admin';
     ELSE
       v_user_state := NULL;
       v_tenant_state := NULL;
@@ -366,18 +373,21 @@ BEGIN
         LIMIT 1;
       END IF;
 
-      IF v_feat.global_state = 'hidden' THEN
-        v_final_state := COALESCE(v_user_state, v_tenant_state, v_role_state, 'hidden');
+      IF v_user_state IS NOT NULL OR v_tenant_state IS NOT NULL OR v_role_state IS NOT NULL THEN
+        v_final_state := COALESCE(v_user_state, v_tenant_state, v_role_state);
+        v_state_source := 'override';
+      ELSIF v_feat.global_state = 'hidden' THEN
+        v_final_state := 'hidden';
+        v_state_source := 'global';
       ELSE
-        v_plan_state := v_feat.plan_access_map ->> v_plan_id;
-        v_final_state := COALESCE(
-          v_user_state,
-          v_tenant_state,
-          v_role_state,
-          v_plan_state,
-          v_feat.global_state,
-          'enabled'
-        );
+        v_plan_state := NULLIF(BTRIM(v_feat.plan_access_map ->> v_plan_id), '');
+        IF v_plan_state IS NOT NULL THEN
+          v_final_state := v_plan_state;
+          v_state_source := 'plan';
+        ELSE
+          v_final_state := COALESCE(v_feat.global_state, 'enabled');
+          v_state_source := 'global';
+        END IF;
       END IF;
 
       -- Honor points unlocks for locked features (never unhides hidden)
@@ -394,6 +404,7 @@ BEGIN
         ) INTO v_point_unlocked;
         IF v_point_unlocked THEN
           v_final_state := 'enabled';
+          v_state_source := 'point_unlock';
         END IF;
       END IF;
     END IF;
@@ -402,6 +413,7 @@ BEGIN
       v_feat.id,
       jsonb_build_object(
         'state', v_final_state,
+        'source', v_state_source,
         'name_ar', v_feat.name_ar,
         'name_en', v_feat.name_en,
         'description_ar', COALESCE(v_feat.description_ar, ''),
@@ -428,25 +440,37 @@ ALTER TABLE public.feature_overrides ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.feature_audit_log ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Public can read platform_features" ON public.platform_features;
-CREATE POLICY "Public can read platform_features"
-  ON public.platform_features
+
+CREATE OR REPLACE FUNCTION public.is_super_admin_user(p_uid UUID DEFAULT auth.uid())
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT COALESCE(p_uid IS NOT NULL, false) AND (
+    EXISTS (SELECT 1 FROM public.profiles WHERE id = p_uid AND LOWER(COALESCE(role, '')) = 'super_admin')
+    OR EXISTS (SELECT 1 FROM public.memberships WHERE user_id = p_uid AND LOWER(COALESCE(role, '')) = 'super_admin')
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.is_super_admin_user(UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_super_admin_user(UUID) TO authenticated, service_role;
+
+DROP POLICY IF EXISTS "Super admins by profile role can view all profiles" ON public.profiles;
+CREATE POLICY "Super admins by profile role can view all profiles"
+  ON public.profiles
   FOR SELECT
-  TO anon, authenticated
-  USING (true);
+  TO authenticated
+  USING (public.is_super_admin_user(auth.uid()));
 
 DROP POLICY IF EXISTS "SuperAdmin full access on platform_features" ON public.platform_features;
 CREATE POLICY "SuperAdmin full access on platform_features"
   ON public.platform_features
   FOR ALL
   TO authenticated
-  USING (
-    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'super_admin')
-    OR EXISTS (SELECT 1 FROM public.memberships WHERE user_id = auth.uid() AND role = 'super_admin')
-  )
-  WITH CHECK (
-    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'super_admin')
-    OR EXISTS (SELECT 1 FROM public.memberships WHERE user_id = auth.uid() AND role = 'super_admin')
-  );
+  USING (public.is_super_admin_user(auth.uid()))
+  WITH CHECK (public.is_super_admin_user(auth.uid()));
 
 DROP POLICY IF EXISTS "Users can read own feature_overrides" ON public.feature_overrides;
 CREATE POLICY "Users can read own feature_overrides"
@@ -460,31 +484,19 @@ CREATE POLICY "SuperAdmin full access on feature_overrides"
   ON public.feature_overrides
   FOR ALL
   TO authenticated
-  USING (
-    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'super_admin')
-    OR EXISTS (SELECT 1 FROM public.memberships WHERE user_id = auth.uid() AND role = 'super_admin')
-  )
-  WITH CHECK (
-    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'super_admin')
-    OR EXISTS (SELECT 1 FROM public.memberships WHERE user_id = auth.uid() AND role = 'super_admin')
-  );
+  USING (public.is_super_admin_user(auth.uid()))
+  WITH CHECK (public.is_super_admin_user(auth.uid()));
 
 DROP POLICY IF EXISTS "SuperAdmin can read feature_audit_log" ON public.feature_audit_log;
 CREATE POLICY "SuperAdmin can read feature_audit_log"
   ON public.feature_audit_log
   FOR SELECT
   TO authenticated
-  USING (
-    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'super_admin')
-    OR EXISTS (SELECT 1 FROM public.memberships WHERE user_id = auth.uid() AND role = 'super_admin')
-  );
+  USING (public.is_super_admin_user(auth.uid()));
 
 DROP POLICY IF EXISTS "SuperAdmin can insert feature_audit_log" ON public.feature_audit_log;
 CREATE POLICY "SuperAdmin can insert feature_audit_log"
   ON public.feature_audit_log
   FOR INSERT
   TO authenticated
-  WITH CHECK (
-    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'super_admin')
-    OR EXISTS (SELECT 1 FROM public.memberships WHERE user_id = auth.uid() AND role = 'super_admin')
-  );
+  WITH CHECK (public.is_super_admin_user(auth.uid()));

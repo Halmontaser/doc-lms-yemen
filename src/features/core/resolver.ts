@@ -6,6 +6,7 @@ import {
   FeatureDecisionSource,
   FeatureEvaluationContext,
   FeatureId,
+  FeatureStateSource,
   RedeemFeatureType,
   ResolvedFeature,
   ResolvedFeaturesMap,
@@ -28,6 +29,14 @@ const VALID_CATEGORIES = new Set<FeatureCategory>([
   'collaboration',
   'gamification',
 ]);
+const VALID_STATE_SOURCES = new Set<FeatureStateSource>([
+  'super_admin',
+  'override',
+  'plan',
+  'global',
+  'point_unlock',
+  'default',
+]);
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isUuid(val: unknown): val is string {
@@ -46,7 +55,7 @@ export function validateFeatureUpdates(updates: {
   global_state?: unknown;
   unlock_cost_gems?: unknown;
   plan_access_map?: unknown;
-}): { ok: true } | { ok: false; error: string } {
+}): { ok: true; error?: never } | { ok: false; error: string } {
   if (updates.global_state !== undefined && !isValidFeatureState(updates.global_state)) {
     return { ok: false, error: 'حالة غير صالحة للميزة' };
   }
@@ -101,9 +110,15 @@ export function normalizeResolvedFeatures(raw: unknown): ResolvedFeaturesMap {
       ? rawCategory
       : 'content';
 
+    const rawSource = entry.stateSource ?? entry.source ?? base?.stateSource ?? 'default';
+    const stateSource: FeatureStateSource = VALID_STATE_SOURCES.has(rawSource)
+      ? rawSource
+      : 'default';
+
     result[id] = {
       id,
       state,
+      stateSource,
       nameAr: String(entry.nameAr ?? entry.name_ar ?? base?.nameAr ?? cfg?.nameAr ?? id),
       nameEn: String(entry.nameEn ?? entry.name_en ?? base?.nameEn ?? cfg?.name ?? id),
       descriptionAr: String(
@@ -132,7 +147,11 @@ export function normalizeResolvedFeatures(raw: unknown): ResolvedFeaturesMap {
 
 /**
  * Applies role, grace-period, pioneer, and subscription bypass rules on top of a server state.
- * Note: `hidden` is NEVER unhidden by grace period, pioneers, or subscriptions — only `super_admin`.
+ * Note:
+ * - `super_admin` always resolves to `'enabled'`.
+ * - `hidden` is NEVER unhidden except for `super_admin`.
+ * - Explicit `override` (`user`/`tenant`/`role`) locks hold against grace period, pioneer, and subscription.
+ * - Explicit `plan` locks hold against pioneer and subscription (grace period still unlocks free-tier locks).
  */
 export function computeEffectiveState(
   serverState: FeatureAccessState,
@@ -148,6 +167,15 @@ export function computeEffectiveState(
   }
 
   if (serverState === 'locked') {
+    if (opts.stateSource === 'override') {
+      return 'locked';
+    }
+    if (opts.stateSource === 'point_unlock') {
+      return 'enabled';
+    }
+    if (opts.stateSource === 'plan') {
+      return opts.isGracePeriodActive ? 'enabled' : 'locked';
+    }
     if (opts.isGracePeriodActive) return 'enabled';
     if (opts.isPioneer) return 'enabled';
     if (opts.isSubscribed && opts.requiresSubscription) return 'enabled';
@@ -163,6 +191,7 @@ function getFallbackFeature(featureId: FeatureId): ResolvedFeature {
     DEFAULT_RESOLVED_FEATURES[featureId] || {
       id: featureId,
       state: cfg?.defaultState ?? 'enabled',
+      stateSource: 'default',
       nameAr: cfg?.nameAr ?? String(featureId),
       nameEn: cfg?.name ?? String(featureId),
       descriptionAr: cfg?.descriptionAr ?? '',
@@ -195,6 +224,7 @@ export function evaluateFeatureAccess(
       featureId,
       state: devOverride,
       serverState,
+      stateSource: feature.stateSource,
       isEnabled: devOverride === 'enabled',
       isLocked: devOverride === 'locked',
       isHidden: devOverride === 'hidden',
@@ -209,6 +239,7 @@ export function evaluateFeatureAccess(
   let effectiveState = computeEffectiveState(serverState, {
     ...ctx,
     requiresSubscription: feature.requiresSubscription,
+    stateSource: ctx.stateSource ?? feature.stateSource,
   });
 
   const unlockedViaPoints =
@@ -222,7 +253,7 @@ export function evaluateFeatureAccess(
   const role = String(ctx.userRole || '').toLowerCase();
   if (role === 'super_admin' && serverState !== 'enabled') {
     source = 'super_admin';
-  } else if (unlockedViaPoints) {
+  } else if (unlockedViaPoints || feature.stateSource === 'point_unlock') {
     source = 'subscription';
   } else if (serverState === 'locked' && effectiveState === 'enabled') {
     if (ctx.isGracePeriodActive) source = 'grace_period';
@@ -234,6 +265,7 @@ export function evaluateFeatureAccess(
     featureId,
     state: effectiveState,
     serverState,
+    stateSource: unlockedViaPoints ? 'point_unlock' : feature.stateSource,
     isEnabled: effectiveState === 'enabled',
     isLocked: effectiveState === 'locked',
     isHidden: effectiveState === 'hidden',

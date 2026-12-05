@@ -83,8 +83,8 @@ export const FEATURES_CONFIG: Record<string, FeatureConfigItem> = {
   },
   'deeptutor': {
     id: 'deeptutor',
-    defaultEnabled: true,
-    defaultState: 'enabled',
+    defaultEnabled: false,
+    defaultState: 'locked',
     envVar: 'VITE_FEATURE_DEEPTUTOR',
     name: 'DeepTutor AI',
     nameAr: 'المعلم الذكي DeepTutor',
@@ -102,8 +102,8 @@ export const FEATURES_CONFIG: Record<string, FeatureConfigItem> = {
   },
   'classroom': {
     id: 'classroom',
-    defaultEnabled: true,
-    defaultState: 'enabled',
+    defaultEnabled: false,
+    defaultState: 'locked',
     envVar: 'VITE_FEATURE_CLASSROOM',
     name: 'Virtual Classrooms',
     nameAr: 'الفصول الافتراضية',
@@ -120,8 +120,8 @@ export const FEATURES_CONFIG: Record<string, FeatureConfigItem> = {
   },
   'almotahib': {
     id: 'almotahib',
-    defaultEnabled: true,
-    defaultState: 'enabled',
+    defaultEnabled: false,
+    defaultState: 'locked',
     envVar: 'VITE_FEATURE_ALMOTAHIB',
     name: 'Almotahib Exam Bank',
     nameAr: 'بنك المتأهب',
@@ -137,8 +137,8 @@ export const FEATURES_CONFIG: Record<string, FeatureConfigItem> = {
   },
   'book-solutions': {
     id: 'book-solutions',
-    defaultEnabled: true,
-    defaultState: 'enabled',
+    defaultEnabled: false,
+    defaultState: 'locked',
     envVar: 'VITE_FEATURE_BOOK_SOLUTIONS',
     name: 'Book Solutions',
     nameAr: 'حلول الكتب النموذجية',
@@ -203,6 +203,7 @@ export const DEFAULT_RESOLVED_FEATURES: ResolvedFeaturesMap = PLATFORM_FEATURE_I
     const resolved: ResolvedFeature = {
       id: cfg.id,
       state: cfg.defaultState,
+      stateSource: 'default',
       nameAr: cfg.nameAr,
       nameEn: cfg.name,
       descriptionAr: cfg.descriptionAr,

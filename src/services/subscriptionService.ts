@@ -278,6 +278,8 @@ export const subscriptionService = {
         .select('*')
         .eq('tenant_id', tenantId)
         .eq('status', 'active')
+        .order('created_at', { ascending: false })
+        .limit(1)
         .maybeSingle() : Promise.resolve({ data: null })
     ]);
 
@@ -321,7 +323,7 @@ export const subscriptionService = {
 
     return {
       userId,
-      planId: activeSub?.plan_id || (isPioneer ? 'pioneer_annual' : (isSchool ? 'school_standard' : 'free')),
+      planId: activeSub?.plan_id || (isPioneer ? 'pioneer_annual' : (isSchool ? (tenantSubRes?.data?.plan_id || 'school_standard') : 'free')),
       planName: activeSub?.plan_name || (isPioneer ? 'منحة الرواد الأوائل' : (isSchool ? 'باقة مدرستك' : 'الخطة الأساسية')),
       planBadge: isPioneer ? '🌟 رائد المنصة' : (isSchool ? '🏫 طالب مدرسة معتمدة' : (isSubscribed ? '👑 مشترك مميز' : undefined)),
       isSubscribed,

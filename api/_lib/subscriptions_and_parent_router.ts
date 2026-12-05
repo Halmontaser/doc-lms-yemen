@@ -144,7 +144,12 @@ const DEFAULT_PRESET_PLANS = [
   }
 ];
 
-export function registerSubscriptionAndParentRoutes(app: any, getSupabaseAdmin: () => any, authenticateUser: any) {
+export function registerSubscriptionAndParentRoutes(
+  app: any,
+  getSupabaseAdmin: () => any,
+  authenticateUser: any,
+  options: { onFeatureRedeemed?: (userId: string) => void } = {}
+) {
   const admin = () => getSupabaseAdmin();
 
   const requireSuperAdmin = async (req: any, res: any, next: any) => {
@@ -280,12 +285,16 @@ export function registerSubscriptionAndParentRoutes(app: any, getSupabaseAdmin: 
           .select('is_pioneer, pioneer_number, referral_code, full_name')
           .eq('id', userId)
           .maybeSingle(),
-        tenantId ? admin()
-          .from('tenant_subscriptions')
-          .select('*, tenants(name)')
-          .eq('tenant_id', tenantId)
-          .eq('status', 'active')
-          .maybeSingle() : Promise.resolve({ data: null })
+        tenantId ? (() => {
+          let tq = admin()
+            .from('tenant_subscriptions')
+            .select('*, tenants(name)')
+            .eq('tenant_id', tenantId)
+            .eq('status', 'active');
+          if (typeof tq.order === 'function') tq = tq.order('created_at', { ascending: false });
+          if (typeof tq.limit === 'function') tq = tq.limit(1);
+          return tq.maybeSingle();
+        })() : Promise.resolve({ data: null })
       ]);
 
       const activeSub = subRes.data;
@@ -315,7 +324,7 @@ export function registerSubscriptionAndParentRoutes(app: any, getSupabaseAdmin: 
 
       const entitlements = {
         userId,
-        planId: activeSub?.plan_id || (isPioneer ? 'pioneer_annual' : (isSchool ? 'school_standard' : 'free')),
+        planId: activeSub?.plan_id || (isPioneer ? 'pioneer_annual' : (isSchool ? (tenantSubRes?.data?.plan_id || 'school_standard') : 'free')),
         planName: activeSub?.plan_name || (isPioneer ? 'منحة الرواد الأوائل (5000 مستخدم)' : (isSchool ? 'باقة مدرستك المعتمدة' : 'الخطة الأساسية')),
         planBadge: isPioneer ? '🌟 رائد المنصة' : (isSchool ? '🏫 طالب مدرسة معتمدة' : (isSubscribed ? '👑 مشترك مميز' : undefined)),
         isSubscribed,
@@ -344,42 +353,69 @@ export function registerSubscriptionAndParentRoutes(app: any, getSupabaseAdmin: 
     const userId = req.user.id;
     const { featureType, targetId, cost } = req.body;
 
-    if (!featureType || !targetId || !cost || cost <= 0) {
+    let effectiveCost = Number(cost) || 0;
+    if (!featureType || !targetId || effectiveCost <= 0) {
       return res.status(400).json({ error: 'بيانات غير مكتملة لفتح الميزة' });
     }
 
+    const featureMapByType: Record<string, string> = {
+      deeptutor_unit: 'deeptutor',
+      classroom: 'classroom',
+      almotahib: 'almotahib',
+      book_answers: 'book-solutions',
+    };
+    const mappedFeatureId = featureMapByType[String(featureType)];
+
     try {
+      if (mappedFeatureId && typeof admin()?.from === 'function') {
+        try {
+          const { data: featRow } = await admin()
+            .from('platform_features')
+            .select('unlock_cost_gems')
+            .eq('id', mappedFeatureId)
+            .maybeSingle();
+          const serverCost = Number(featRow?.unlock_cost_gems);
+          if (Number.isFinite(serverCost) && serverCost > 0) {
+            effectiveCost = serverCost;
+          }
+        } catch {
+          // Preserve passed cost if platform_features table unavailable
+        }
+      }
+
       // 1. Try DB atomic function
       const { data: rpcResult, error: rpcErr } = await admin().rpc('redeem_feature_with_points', {
         p_user_id: userId,
         p_feature_type: featureType,
         p_target_id: String(targetId),
-        p_cost: parseInt(cost, 10)
+        p_cost: Math.floor(effectiveCost)
       });
 
       if (!rpcErr && rpcResult) {
         if (!rpcResult.success) {
           return res.status(400).json({ error: rpcResult.error || 'رصيد نقاطك غير كافٍ' });
         }
+        options?.onFeatureRedeemed?.(userId);
         return res.json({ success: true, remainingGems: rpcResult.remaining_gems });
       }
 
       // 2. Direct fallback
       const { data: userStats } = await admin().from('user_stats').select('gems').eq('user_id', userId).single();
       const currentGems = userStats?.gems || 0;
-      if (currentGems < cost) {
+      if (currentGems < effectiveCost) {
         return res.status(400).json({ error: 'رصيد نقاطك وجواهرك غير كافٍ' });
       }
 
-      const newGems = currentGems - cost;
+      const newGems = currentGems - effectiveCost;
       await admin().from('user_stats').update({ gems: newGems }).eq('user_id', userId);
       await admin().from('feature_point_unlocks').upsert({
         user_id: userId,
         feature_type: featureType,
         target_id: String(targetId),
-        points_spent: cost
+        points_spent: effectiveCost
       }, { onConflict: 'user_id,feature_type,target_id' });
 
+      options?.onFeatureRedeemed?.(userId);
       res.json({ success: true, remainingGems: newGems });
     } catch (e: any) {
       res.status(500).json({ error: e.message });

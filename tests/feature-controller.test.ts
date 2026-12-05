@@ -1309,3 +1309,359 @@ test('CavemanFix RED-3: FeatureAdminService rejects invalid plan_access_map even
     /صلاحية|plan_access_map/i
   );
 });
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { registerSubscriptionAndParentRoutes } from '../api/_lib/subscriptions_and_parent_router';
+
+test('CodeReview Fix 1 (Critical #3): paid features default fail-closed (locked) and gate.require returns 503 on error', async () => {
+  for (const paidId of ['deeptutor', 'classroom', 'almotahib', 'book-solutions']) {
+    assert.strictEqual(DEFAULT_RESOLVED_FEATURES[paidId].state, 'locked', `${paidId} default state must fail closed to locked`);
+    assert.strictEqual(FEATURES_CONFIG[paidId].defaultEnabled, false, `${paidId} defaultEnabled must be false`);
+    assert.strictEqual(
+      computeEffectiveState(DEFAULT_RESOLVED_FEATURES[paidId].state, {
+        userRole: 'student',
+        isGracePeriodActive: false,
+        stateSource: 'default',
+      }),
+      'locked'
+    );
+  }
+
+  const app = express();
+  app.use(express.json());
+  const gate = createFeatureGate(() => ({
+    rpc: async () => ({ data: null, error: null }),
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }),
+  }));
+  gate.canAccess = async () => {
+    throw new Error('simulated internal check boom');
+  };
+  app.get('/api/protected-check', gate.require('deeptutor'), (_req, res) => {
+    res.json({ ok: true });
+  });
+
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = (server.address() as any).port;
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/api/protected-check`);
+    assert.strictEqual(res.status, 503, 'gate.require must fail closed with 503 when canAccess throws');
+    const json = await res.json();
+    assert.strictEqual(json.code, 'FEATURE_CHECK_FAILED');
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('CodeReview Fix 2 (Critical #2): explicit override and paid plan locks hold for subscribers and Pioneers', async () => {
+  assert.strictEqual(
+    computeEffectiveState('locked', {
+      userRole: 'student',
+      isPioneer: true,
+      isSubscribed: true,
+      requiresSubscription: true,
+      isGracePeriodActive: true,
+      stateSource: 'override',
+    }),
+    'locked',
+    'Explicit user/tenant/role locked override must not be bypassed by Pioneer, subscriber, or grace period'
+  );
+  assert.strictEqual(
+    computeEffectiveState('locked', {
+      userRole: 'teacher',
+      isSubscribed: true,
+      requiresSubscription: true,
+      isGracePeriodActive: false,
+      stateSource: 'plan',
+    }),
+    'locked',
+    'Explicit plan locked state must not be bypassed by isSubscribed'
+  );
+
+  const pioneerUserId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  const db: any = {
+    rpc: async () => ({
+      data: {
+        deeptutor: {
+          state: 'locked',
+          source: 'override',
+          name_ar: 'المعلم الذكي DeepTutor',
+          name_en: 'DeepTutor AI',
+          unlock_cost: 40,
+          requires_subscription: true,
+          is_core: false,
+          sort_order: 4,
+        },
+      },
+      error: null,
+    }),
+    from: (table: string) => ({
+      select: () => ({
+        eq: () => {
+          const chain: any = {
+            eq: () => chain,
+            order: () => chain,
+            limit: () => chain,
+            maybeSingle: async () => {
+              if (table === 'profiles') return { data: { role: 'student', is_pioneer: true }, error: null };
+              return { data: null, error: null };
+            },
+            then: (onFulfilled: any) =>
+              Promise.resolve({ data: [], error: null }).then(onFulfilled),
+          };
+          return chain;
+        },
+      }),
+    }),
+  };
+
+  const gate = createFeatureGate(() => db);
+  const app = express();
+  app.use((req: any, _res, next) => {
+    req.user = { id: pioneerUserId };
+    next();
+  });
+  app.get('/api/deeptutor/locked-override', gate.require('deeptutor'), (_req, res) => res.json({ ok: true }));
+
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = (server.address() as any).port;
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/api/deeptutor/locked-override`);
+    assert.strictEqual(res.status, 403, 'Pioneer with explicit override=locked must receive 403 FEATURE_LOCKED');
+    const json = await res.json();
+    assert.strictEqual(json.code, 'FEATURE_LOCKED');
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('CodeReview Fix 3 (Important #4 & #5): SQL migration seeds school_license/RLS, entitlements preserve school plan_id, and foreign tenantId falls back to mems[0]', async () => {
+  const sql = fs.readFileSync(
+    path.join(process.cwd(), 'supabase/migrations/20261205000000_platform_features_controller.sql'),
+    'utf8'
+  );
+  assert.ok(sql.includes('"school_license":"enabled"'), 'Migration seed must include school_license');
+  assert.ok(sql.includes('is_super_admin_user'), 'Migration must define non-recursive is_super_admin_user RLS helper');
+  assert.ok(!sql.includes('CREATE POLICY "Public can read platform_features"'), 'Migration must not expose raw platform_features publicly');
+  assert.ok(sql.includes("'source', v_state_source"), 'resolve_user_features must emit state source provenance');
+
+  const userId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+  const memTenantId = '11111111-1111-4111-8111-111111111111';
+  const foreignTenantId = '22222222-2222-4222-8222-222222222222';
+  let capturedRpcTenantId: string | null = null;
+
+  const mockAdmin: any = {
+    rpc: async (_fn: string, params: any) => {
+      capturedRpcTenantId = params.p_tenant_id;
+      return { data: {}, error: null };
+    },
+    from: (table: string) => ({
+      select: () => ({
+        eq: () => {
+          const chain: any = {
+            eq: () => chain,
+            order: () => chain,
+            limit: () => chain,
+            maybeSingle: async () => {
+              if (table === 'profiles') return { data: { role: 'student', is_pioneer: false, referral_code: 'REF1' }, error: null };
+              if (table === 'tenant_subscriptions') {
+                return { data: { plan_id: 'school_license', status: 'active', tenants: { name: 'Al-Noor School' } }, error: null };
+              }
+              if (table === 'user_stats') return { data: { gems: 120, total_xp: 500, current_streak: 3 }, error: null };
+              return { data: null, error: null };
+            },
+            then: (onFulfilled: any) => {
+              if (table === 'memberships') {
+                return Promise.resolve({ data: [{ tenant_id: memTenantId, role: 'student' }], error: null }).then(onFulfilled);
+              }
+              return Promise.resolve({ data: [], error: null }).then(onFulfilled);
+            },
+          };
+          return chain;
+        },
+      }),
+    }),
+  };
+
+  const app = express();
+  app.use(express.json());
+  const authMw = (req: any, _res: any, next: any) => {
+    req.user = { id: userId };
+    next();
+  };
+  app.use(authMw);
+  const gate = createFeatureGate(() => mockAdmin);
+  registerFeatureControllerRoutes(app, () => mockAdmin, authMw, (_r: any, _s: any, n: any) => n(), gate);
+  registerSubscriptionAndParentRoutes(app, () => mockAdmin, authMw, {
+    onFeatureRedeemed: () => gate.invalidate(),
+  });
+
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = (server.address() as any).port;
+  try {
+    // Foreign ?tenantId falls back to mems[0] matching SQL RPC
+    const resolvedRes = await fetch(`http://127.0.0.1:${port}/api/features/resolved?tenantId=${foreignTenantId}`);
+    assert.strictEqual(resolvedRes.status, 200);
+    assert.strictEqual(resolvedRes.headers.get('cache-control'), 'private, no-store');
+    assert.strictEqual(capturedRpcTenantId, memTenantId, 'Foreign tenantId must fall back to earliest verified membership');
+
+    // Entitlements return actual school_license plan_id instead of hardcoded school_standard
+    const entRes = await fetch(`http://127.0.0.1:${port}/api/subscriptions/entitlements?tenantId=${memTenantId}`);
+    assert.strictEqual(entRes.status, 200);
+    const entJson = await entRes.json();
+    assert.strictEqual(entJson.entitlements.planId, 'school_license');
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('CodeReview Fix 4 (Important #6,#7,#9,#10 & Minor #13,#15): prod env block, redeem server cost + invalidation, admin validation, & inline FeatureGuard', async () => {
+  const prevNodeEnv = process.env.NODE_ENV;
+  const prevSocialEnv = process.env.VITE_FEATURE_SOCIAL_HUB;
+  let invalidatedCount = 0;
+  let redeemedCostCaptured = 0;
+
+  const mockAdmin: any = {
+    rpc: async (fn: string, params: any) => {
+      if (fn === 'resolve_user_features') {
+        return {
+          data: {
+            'social-hub': { state: 'enabled', source: 'global', name_ar: 'ملتقى الطلاب', name_en: 'Social Hub' },
+          },
+          error: null,
+        };
+      }
+      if (fn === 'redeem_feature_with_points') {
+        redeemedCostCaptured = params.p_cost;
+        return { data: { success: true, remaining_gems: 60 }, error: null };
+      }
+      return { data: null, error: null };
+    },
+    from: (table: string) => ({
+      select: () => ({
+        or: () => ({
+          limit: async () => ({
+            data: [{ id: TEST_STUDENT_2_UUID, full_name: 'أحمد علي', username: 'ahmad', role: 'student' }],
+            error: null,
+          }),
+        }),
+        eq: (_col: string, val: any) => ({
+          maybeSingle: async () => {
+            if (table === 'platform_features' && val === 'deeptutor') {
+              return { data: { id: 'deeptutor', unlock_cost_gems: 40, is_core: false }, error: null };
+            }
+            if (table === 'platform_features' && val === 'core-lessons') {
+              return { data: { id: 'core-lessons', unlock_cost_gems: 0, is_core: true }, error: null };
+            }
+            return { data: null, error: null };
+          },
+        }),
+      }),
+    }),
+  };
+
+  const gate = createFeatureGate(() => mockAdmin);
+  const origInvalidate = gate.invalidate;
+  gate.invalidate = (scope?: string) => {
+    invalidatedCount += 1;
+    origInvalidate(scope);
+  };
+
+  try {
+    // 1. Production blocks VITE_FEATURE_* override
+    process.env.NODE_ENV = 'production';
+    process.env.VITE_FEATURE_SOCIAL_HUB = 'false';
+    const decision = await gate.canAccess({}, 'social-hub');
+    assert.strictEqual(decision.state, 'enabled', 'Backend in NODE_ENV=production must ignore VITE_FEATURE_* override');
+  } finally {
+    process.env.NODE_ENV = prevNodeEnv;
+    if (prevSocialEnv === undefined) delete process.env.VITE_FEATURE_SOCIAL_HUB;
+    else process.env.VITE_FEATURE_SOCIAL_HUB = prevSocialEnv;
+  }
+
+  // 2. Redeem enforces server unlock_cost_gems and invalidates featureGate + Admin routes
+  const app = express();
+  app.use(express.json());
+  const authMw = (req: any, _res: any, next: any) => {
+    req.user = { id: TEST_STUDENT_2_UUID };
+    next();
+  };
+  registerFeatureControllerRoutes(app, () => mockAdmin, authMw, authMw, gate);
+  registerSubscriptionAndParentRoutes(app, () => mockAdmin, authMw, {
+    onFeatureRedeemed: () => gate.invalidate(),
+  });
+
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = (server.address() as any).port;
+  try {
+    const redeemRes = await fetch(`http://127.0.0.1:${port}/api/gamification/redeem-feature`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ featureType: 'deeptutor_unit', targetId: 'deeptutor', cost: 1 }),
+    });
+    assert.strictEqual(redeemRes.status, 200);
+    assert.strictEqual(redeemedCostCaptured, 40, 'Server must charge platform_features.unlock_cost_gems (40), ignoring client cost=1');
+    assert.strictEqual(invalidatedCount >= 1, true, 'Redemption must invalidate FeatureGate cache');
+
+    const conflictOvRes = await fetch(`http://127.0.0.1:${port}/api/admin/feature-overrides`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ feature_id: 'deeptutor', user_id: TEST_STUDENT_2_UUID, role_target: 'student', state: 'locked' }),
+    });
+    assert.strictEqual(conflictOvRes.status, 400, 'Conflicting multi-target override must be rejected with 400');
+
+    const coreHidePlanRes = await fetch(`http://127.0.0.1:${port}/api/admin/features/core-lessons`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan_access_map: { free: 'hidden' } }),
+    });
+    assert.strictEqual(coreHidePlanRes.status, 400, 'Hiding is_core inside plan_access_map must be rejected with 400');
+
+    const userSearchRes = await fetch(`http://127.0.0.1:${port}/api/admin/feature-users?q=ahmad(1),x`);
+    assert.strictEqual(userSearchRes.status, 200);
+    const searchJson = await userSearchRes.json();
+    assert.strictEqual(searchJson.users.length, 1);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+
+  // 3. Inline FeatureGuard omits page-level navigation buttons
+  withMockBrowserStorage((store) => {
+    clearFeatureCache();
+    store['lms_subscription_enforced'] = 'true';
+    const defaults = getCachedFeatures();
+    store[CACHE_KEY] = JSON.stringify({
+      timestamp: Date.now(),
+      scopeKey: 'anon:student:none:free',
+      data: {
+        ...defaults,
+        deeptutor: { ...defaults.deeptutor, state: 'locked', stateSource: 'override', unlockCost: 40, requiresSubscription: true },
+      },
+    });
+    const inlineHtml = renderToStaticMarkup(
+      React.createElement(
+        MemoryRouter,
+        null,
+        React.createElement(FeatureGuard, { feature: 'deeptutor', mode: 'inline' }, React.createElement('div', null, 'Blocked'))
+      )
+    );
+    assert.strictEqual(inlineHtml.includes('لوحة التحكم'), false, 'Inline FeatureGuard should omit page navigation buttons');
+    clearFeatureCache();
+  });
+
+  // 4. Service rejects multi-target overrides before API call
+  await assert.rejects(
+    () =>
+      FeatureAdminService.createOverride({
+        feature_id: 'deeptutor',
+        user_id: TEST_STUDENT_2_UUID,
+        role_target: 'student',
+        state: 'locked',
+      }),
+    /مستهدف واحد/
+  );
+});

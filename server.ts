@@ -15,7 +15,6 @@ import { registerMoeSupervisionRoutes } from './api/_lib/moe_supervision_router'
 import { registerContentProtectionRoutes } from './api/_lib/content_protection_router';
 import { registerDeepTutorRoutes } from './api/_lib/deeptutor_router';
 import { createFeatureGate, registerFeatureControllerRoutes } from './api/_lib/feature_controller_router';
-import { registerQuestionBankRoutes } from './api/_lib/question_bank_router';
 import { createRateLimiter } from './src/services/contentProtection';
 import {
   resolveAcademicYear,
@@ -158,7 +157,7 @@ async function startServer() {
   // Feature & Subscription Routers
   const featureGate = createFeatureGate(() => supabaseAdmin);
   registerFeatureControllerRoutes(app, () => supabaseAdmin, authenticateUser, createRequireSuperAdmin(() => supabaseAdmin), featureGate);
-  registerSubscriptionAndParentRoutes(app, () => supabaseAdmin, authenticateUser);
+  registerSubscriptionAndParentRoutes(app, () => supabaseAdmin, authenticateUser, { onFeatureRedeemed: () => featureGate.invalidate() });
   registerStudyPartyRoutes(app, { featureMiddleware: featureGate.require('study-party') });
   registerSocialHubRoutes(app, { featureMiddleware: featureGate.require('social-hub') });
   registerSchoolAdminRoutes(app, () => supabaseAdmin, authenticateUser);
@@ -166,7 +165,6 @@ async function startServer() {
   registerMoeSupervisionRoutes(app, () => supabaseAdmin, authenticateUser);
   registerContentProtectionRoutes(app, () => supabaseAdmin, authenticateUser);
   registerDeepTutorRoutes(app, () => supabaseAdmin, authenticateUser, { featureMiddleware: featureGate.require('deeptutor') });
-  registerQuestionBankRoutes(app, () => supabaseAdmin, authenticateUser);
 
   // --- LMS Partner Integration Endpoints ---
   app.get('/api/lms/lessons', async (req, res) => {

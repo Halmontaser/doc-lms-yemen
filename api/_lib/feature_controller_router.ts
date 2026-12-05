@@ -20,25 +20,38 @@ import type {
 
 const VALID_STATES = new Set<FeatureAccessState>(['enabled', 'locked', 'hidden']);
 
-function readExplicitLocalOrEnvOverride(featureId: FeatureId): FeatureAccessState | null {
-  if (typeof window !== 'undefined' && (window as any).localStorage) {
-    try {
-      const stored = (window as any).localStorage.getItem(`lms_feature_${featureId}`);
-      if (stored === 'true') return 'enabled';
-      if (stored === 'false') return 'hidden';
-      if (isValidFeatureState(stored)) return stored;
-    } catch {
-      // ignore
-    }
-  }
+function readExplicitDevEnvOverride(featureId: FeatureId): FeatureAccessState | null {
+  const isAllowed =
+    typeof process !== 'undefined' &&
+    Boolean(process.env) &&
+    (process.env.NODE_ENV === 'test' ||
+      (process.env.NODE_ENV !== 'production' && process.env.ALLOW_FEATURE_ENV_OVERRIDE === 'true'));
+  if (!isAllowed) return null;
 
   const cfg = FEATURES_CONFIG[featureId];
-  if (cfg?.envVar && typeof process !== 'undefined' && process.env) {
+  if (cfg?.envVar && process.env) {
     const envVal = process.env[cfg.envVar];
     if (envVal === 'true' || envVal === '1') return 'enabled';
     if (envVal === 'false' || envVal === '0') return 'hidden';
   }
   return null;
+}
+
+function sanitizeSearchTerm(raw: string): string {
+  return String(raw || '')
+    .trim()
+    .replace(/[,().%_*\\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 64);
+}
+
+function rejectConflictingTargets(
+  normUserId: string | null,
+  normTenantId: string | null,
+  normRole: string | null
+): number {
+  return [normUserId, normTenantId, normRole].filter(Boolean).length;
 }
 
 function mapPointUnlockRows(rows: Array<{ feature_type?: string; target_id?: string }>): string[] {
@@ -178,12 +191,14 @@ export function createFeatureGate(
         })(),
         (async () => {
           try {
-            return await admin
+            let q = admin
               .from('subscriptions')
               .select('plan_id, status, end_date')
               .eq('user_id', userId)
-              .eq('status', 'active')
-              .maybeSingle();
+              .eq('status', 'active');
+            if (typeof q.order === 'function') q = q.order('created_at', { ascending: false });
+            if (typeof q.limit === 'function') q = q.limit(1);
+            return await q.maybeSingle();
           } catch {
             return { data: null };
           }
@@ -216,7 +231,7 @@ export function createFeatureGate(
           userRole = 'super_admin';
         }
         const matched = requestedTenantId
-          ? mems.find((m: any) => m.tenant_id === requestedTenantId)
+          ? mems.find((m: any) => m.tenant_id === requestedTenantId) || mems[0]
           : mems[0];
         if (matched) {
           tenantId = matched.tenant_id || null;
@@ -239,12 +254,14 @@ export function createFeatureGate(
 
         if (!isSubscribed && tenantId) {
           try {
-            const { data: tenantSub } = await admin
+            let tq = admin
               .from('tenant_subscriptions')
               .select('plan_id, status, end_date')
               .eq('tenant_id', tenantId)
-              .eq('status', 'active')
-              .maybeSingle();
+              .eq('status', 'active');
+            if (typeof tq.order === 'function') tq = tq.order('created_at', { ascending: false });
+            if (typeof tq.limit === 'function') tq = tq.limit(1);
+            const { data: tenantSub } = await tq.maybeSingle();
             if (tenantSub && (!tenantSub.end_date || new Date(tenantSub.end_date).getTime() > now())) {
               isSubscribed = true;
               planId = String(tenantSub.plan_id || 'school_standard');
@@ -291,14 +308,12 @@ export function createFeatureGate(
   };
 
   const canAccess = async (req: any, featureId: FeatureId): Promise<FeatureDecision> => {
-    const devOverride = readExplicitLocalOrEnvOverride(featureId);
-    if (devOverride) {
-      const fallbackMap = normalizeResolvedFeatures(null);
-      return engine.evaluate(featureId, fallbackMap, {}, devOverride);
-    }
-
     const { features, context } = await resolveForRequest(req);
-    return engine.evaluate(featureId, features, context, null);
+    const devOverride =
+      String(context.userRole || '').toLowerCase() === 'super_admin'
+        ? null
+        : readExplicitDevEnvOverride(featureId);
+    return engine.evaluate(featureId, features, context, devOverride);
   };
 
   const attachResolved = () => async (req: any, _res: any, next: any) => {
@@ -313,7 +328,7 @@ export function createFeatureGate(
 
   const require = (featureId: FeatureId) => async (req: any, res: any, next: any) => {
     try {
-      const decision = await canAccess(req, featureId);
+      const decision = await gateObj.canAccess(req, featureId);
       req.featureDecision = decision;
 
       if (decision.isHidden) {
@@ -337,8 +352,13 @@ export function createFeatureGate(
       }
 
       next();
-    } catch {
-      next();
+    } catch (err: any) {
+      return res.status(503).json({
+        error: 'تعذر التحقق من صلاحية الميزة حالياً.',
+        code: 'FEATURE_CHECK_FAILED',
+        featureId,
+        details: process.env.NODE_ENV === 'production' ? undefined : err?.message,
+      });
     }
   };
 
@@ -346,7 +366,7 @@ export function createFeatureGate(
     engine.invalidate(scopeKey);
   };
 
-  return {
+  const gateObj: FeatureGate = {
     engine,
     resolveForRequest,
     canAccess,
@@ -354,6 +374,8 @@ export function createFeatureGate(
     require,
     invalidate,
   };
+
+  return gateObj;
 }
 
 export function registerFeatureControllerRoutes(
@@ -394,6 +416,8 @@ export function registerFeatureControllerRoutes(
 
   // ── 1. Client/Guest Resolved Features Endpoint ──
   app.get('/api/features/resolved', async (req: any, res: any) => {
+    res.setHeader?.('Cache-Control', 'private, no-store');
+    res.setHeader?.('Vary', 'Authorization');
     try {
       const { features, context, requestContext } = await gate.resolveForRequest(req);
       return res.json({
@@ -445,6 +469,25 @@ export function registerFeatureControllerRoutes(
     }
   });
 
+  // ── 3b. SuperAdmin: Search Users Safely Server-Side ──
+  app.get('/api/admin/feature-users', authenticateUser, requireSuperAdmin, async (req: any, res: any) => {
+    try {
+      const clean = sanitizeSearchTerm(String(req.query?.q || ''));
+      if (clean.length < 2) {
+        return res.json({ success: true, users: [] });
+      }
+      const { data, error } = await admin()
+        .from('profiles')
+        .select('id, full_name, username, role')
+        .or(`full_name.ilike.%${clean}%,username.ilike.%${clean}%,custom_id.ilike.%${clean}%`)
+        .limit(12);
+      if (error) return res.status(500).json({ error: error.message });
+      return res.json({ success: true, users: data || [] });
+    } catch (err: any) {
+      return res.status(500).json({ error: err?.message || 'Failed to search users' });
+    }
+  });
+
   // ── 4. SuperAdmin: Update Global State / Points Cost / Plan Map ──
   app.patch('/api/admin/features/:id', authenticateUser, requireSuperAdmin, async (req: any, res: any) => {
     try {
@@ -467,6 +510,18 @@ export function registerFeatureControllerRoutes(
       if (existing.is_core && body.global_state === 'hidden') {
         return res.status(400).json({ error: 'لا يمكن إخفاء ميزة أساسية في المنصة' });
       }
+      if (
+        existing.is_core &&
+        body.plan_access_map &&
+        Object.values(body.plan_access_map).some((v) => v === 'hidden')
+      ) {
+        return res.status(400).json({ error: 'لا يمكن إخفاء ميزة أساسية ضمن خطط الاشتراك' });
+      }
+
+      const prevGlobalState = existing.global_state;
+      const prevPlanAccessMap = existing.plan_access_map ? { ...existing.plan_access_map } : {};
+      const prevUnlockCost = existing.unlock_cost_gems;
+      const prevRequiresSubscription = existing.requires_subscription;
 
       const updates: Record<string, any> = { updated_at: new Date().toISOString() };
       if (body.global_state !== undefined) updates.global_state = body.global_state;
@@ -485,11 +540,31 @@ export function registerFeatureControllerRoutes(
       if (updateErr) return res.status(500).json({ error: updateErr.message });
 
       const isPlanUpdate = body.plan_access_map !== undefined && body.global_state === undefined;
+      const isGlobalStateUpdate = body.global_state !== undefined && body.global_state !== prevGlobalState;
+      const auditAction = isPlanUpdate
+        ? 'update_plan_map'
+        : isGlobalStateUpdate
+          ? 'update_global'
+          : 'update_config';
       await writeAudit({
         feature_id: featureId,
-        action: isPlanUpdate ? 'update_plan_map' : 'update_global',
-        old_state: isPlanUpdate ? JSON.stringify(existing.plan_access_map || {}) : existing.global_state,
-        new_state: isPlanUpdate ? JSON.stringify(updated.plan_access_map || {}) : updated.global_state,
+        action: auditAction,
+        old_state: isPlanUpdate
+          ? JSON.stringify(prevPlanAccessMap)
+          : auditAction === 'update_config'
+            ? JSON.stringify({
+                unlock_cost_gems: prevUnlockCost,
+                requires_subscription: prevRequiresSubscription,
+              })
+            : prevGlobalState,
+        new_state: isPlanUpdate
+          ? JSON.stringify(updated.plan_access_map || {})
+          : auditAction === 'update_config'
+            ? JSON.stringify({
+                unlock_cost_gems: updated.unlock_cost_gems,
+                requires_subscription: updated.requires_subscription,
+              })
+            : updated.global_state,
         target_type: isPlanUpdate ? 'plan' : 'global',
         target_id: featureId,
         performed_by: req.user?.id || null,
@@ -515,7 +590,34 @@ export function registerFeatureControllerRoutes(
 
       const { data, error } = await query;
       if (error) return res.status(500).json({ error: error.message });
-      return res.json({ success: true, overrides: data || [] });
+
+      const rows = data || [];
+      if (rows.length > 0 && typeof admin().from === 'function') {
+        try {
+          const userIds = Array.from(new Set(rows.map((r: any) => r.user_id).filter(Boolean)));
+          const tenantIds = Array.from(new Set(rows.map((r: any) => r.tenant_id).filter(Boolean)));
+          const [usersRes, tenantsRes] = await Promise.all([
+            userIds.length > 0
+              ? admin().from('profiles').select('id, full_name, username').in('id', userIds)
+              : Promise.resolve({ data: [] }),
+            tenantIds.length > 0
+              ? admin().from('tenants').select('id, name').in('id', tenantIds)
+              : Promise.resolve({ data: [] }),
+          ]);
+          const userMap = new Map(
+            (usersRes?.data || []).map((u: any) => [u.id, u.full_name || u.username || u.id])
+          );
+          const tenantMap = new Map((tenantsRes?.data || []).map((t: any) => [t.id, t.name || t.id]));
+          for (const row of rows) {
+            if (row.user_id) row.user_name = userMap.get(row.user_id) || row.user_id;
+            if (row.tenant_id) row.tenant_name = tenantMap.get(row.tenant_id) || row.tenant_id;
+          }
+        } catch {
+          // Best-effort server enrichment
+        }
+      }
+
+      return res.json({ success: true, overrides: rows });
     } catch (err: any) {
       return res.status(500).json({ error: err?.message || 'Failed to load overrides' });
     }
@@ -532,9 +634,13 @@ export function registerFeatureControllerRoutes(
       const normUserId = user_id ? String(user_id).trim() : null;
       const normTenantId = tenant_id ? String(tenant_id).trim() : null;
       const normRole = role_target ? String(role_target).trim().toLowerCase() : null;
+      const targetCount = rejectConflictingTargets(normUserId, normTenantId, normRole);
 
-      if (!normUserId && !normTenantId && !normRole) {
+      if (targetCount === 0) {
         return res.status(400).json({ error: 'يجب تحديد مستهدف (مستخدم أو مدرسة أو دور)' });
+      }
+      if (targetCount > 1) {
+        return res.status(400).json({ error: 'يجب اختيار مستهدف واحد فقط لكل استثناء (مستخدم أو مدرسة أو دور)' });
       }
       if (process.env.NODE_ENV !== 'test') {
         if (normUserId && !isUuid(normUserId)) {
@@ -543,6 +649,19 @@ export function registerFeatureControllerRoutes(
         if (normTenantId && !isUuid(normTenantId)) {
           return res.status(400).json({ error: 'معرّف المدرسة يجب أن يكون UUID صالحاً' });
         }
+      }
+
+      try {
+        const { data: featMeta } = await admin()
+          .from('platform_features')
+          .select('id, is_core')
+          .eq('id', feature_id)
+          .maybeSingle();
+        if (featMeta?.is_core && state === 'hidden') {
+          return res.status(400).json({ error: 'لا يمكن إخفاء ميزة أساسية عبر الاستثناءات المخصصة' });
+        }
+      } catch {
+        // Ignore if metadata lookup unavailable in minimal mock
       }
 
       const targetType: 'user' | 'tenant' | 'role' = normUserId ? 'user' : normTenantId ? 'tenant' : 'role';
@@ -657,7 +776,27 @@ export function registerFeatureControllerRoutes(
         .order('created_at', { ascending: false })
         .limit(limit);
       if (error) return res.status(500).json({ error: error.message });
-      return res.json({ success: true, logs: data || [] });
+      const rows = data || [];
+      if (rows.length > 0 && typeof admin().from === 'function') {
+        try {
+          const actorIds = Array.from(new Set(rows.map((r: any) => r.performed_by).filter(Boolean)));
+          if (actorIds.length > 0) {
+            const { data: actors } = await admin()
+              .from('profiles')
+              .select('id, full_name, username')
+              .in('id', actorIds);
+            const actorMap = new Map(
+              (actors || []).map((u: any) => [u.id, u.full_name || u.username || u.id])
+            );
+            for (const row of rows) {
+              if (row.performed_by) row.performer_name = actorMap.get(row.performed_by) || row.performed_by;
+            }
+          }
+        } catch {
+          // Best-effort actor enrichment
+        }
+      }
+      return res.json({ success: true, logs: rows });
     } catch (err: any) {
       return res.status(500).json({ error: err?.message || 'Failed to fetch audit logs' });
     }
