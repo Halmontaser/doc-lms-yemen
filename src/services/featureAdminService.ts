@@ -422,8 +422,8 @@ export class FeatureAdminService {
 
     const enriched = rows.map((r) => ({
       ...r,
-      user_name: r.user_id ? userMap.get(r.user_id) || r.user_id : null,
-      tenant_name: r.tenant_id ? tenantMap.get(r.tenant_id) || r.tenant_id : null,
+      user_name: r.user_name || (r.user_id ? userMap.get(r.user_id) || r.user_id : null),
+      tenant_name: r.tenant_name || (r.tenant_id ? tenantMap.get(r.tenant_id) || r.tenant_id : null),
     }));
 
     if (!featureId) writeCachedJson(ADMIN_OVERRIDES_CACHE_KEY, enriched);

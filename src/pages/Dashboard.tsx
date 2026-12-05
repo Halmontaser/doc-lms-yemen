@@ -618,7 +618,7 @@ export const Dashboard: React.FC = () => {
                   icon={MessageSquare} 
                   label="ملتقى الطلاب" 
                   active={activeTab === 'social'} 
-                  badgeText={isGuest ? 'مشاهدة 👁️' : undefined}
+                  badgeText={isGuest && !socialHubAccess.isLocked ? 'مشاهدة 👁️' : undefined}
                   lockBadge={socialHubAccess.isLocked ? '🔒' : undefined}
                   onClick={() => handleTabChange('social')}
                 />
@@ -1805,12 +1805,12 @@ const SidebarItem = ({
       <span className="text-sm truncate">{label}</span>
     </div>
     {lockBadge && (
-      <span className="text-[10px] text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full flex items-center gap-1 font-bold shrink-0">
+      <span className="text-[10px] text-amber-700 dark:text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full flex items-center gap-1 font-bold shrink-0">
         {lockBadge}
       </span>
     )}
     {badgeText && (
-      <span className="text-[10px] text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full flex items-center gap-1 font-bold shrink-0">
+      <span className="text-[10px] text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full flex items-center gap-1 font-bold shrink-0">
         {badgeText}
       </span>
     )}

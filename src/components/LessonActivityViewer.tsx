@@ -1084,7 +1084,7 @@ export function LessonActivityViewer({
                           {isFeatureLockedCard && (
                             <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-950/90 border border-amber-500/40 text-amber-300 flex items-center gap-1 shadow-xs">
                               <Lock size={9} className="text-amber-400" />
-                              <span>مقفل 🔒</span>
+                              <span>مقفل</span>
                             </span>
                           )}
                           {isActOfflineReady && (

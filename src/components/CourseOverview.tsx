@@ -2504,27 +2504,27 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
           }}
         >
           <div className="w-full max-w-5xl h-[88vh] rounded-3xl shadow-2xl border border-purple-500/40 bg-slate-900 overflow-hidden flex flex-col">
-            <div className="px-4 py-3 border-b border-slate-800 bg-slate-950/80 flex items-center justify-between gap-2 shrink-0">
+            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/80 flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
-                <Brain className="w-5 h-5 text-purple-400 shrink-0" />
-                <span className="text-xs sm:text-sm font-black text-white truncate">
+                <Brain className="w-5 h-5 text-purple-600 dark:text-purple-400 shrink-0" />
+                <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
                   المعلم الذكي DeepTutor • {deepTutorModal.lessonContext?.lesson_name || courseData.title}
                 </span>
                 {deepTutorModal.loadingLesson && (
-                  <Loader2 className="w-3.5 h-3.5 text-purple-300 animate-spin shrink-0" />
+                  <Loader2 className="w-3.5 h-3.5 text-purple-600 dark:text-purple-300 animate-spin shrink-0" />
                 )}
               </div>
               <button
                 type="button"
                 onClick={() => setDeepTutorModal(prev => ({ ...prev, isOpen: false }))}
-                className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 dark:hover:text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
                 aria-label="إغلاق المعلم الذكي"
               >
                 <XCircle className="w-4 h-4" />
                 <span>إغلاق</span>
               </button>
             </div>
-            <div className="flex-1 min-h-0 overflow-hidden">
+            <div className="flex-1 min-h-0 overflow-y-auto">
               <FeatureGuard feature="deeptutor" mode="inline">
                 <Suspense
                   fallback={

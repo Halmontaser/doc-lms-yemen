@@ -104,10 +104,10 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
           </div>
 
           <div className="space-y-2">
-            <h3 className="text-xl font-black text-white">الميزة غير مفعّلة حالياً</h3>
-            <p className="text-sm text-slate-400 leading-relaxed">
+            <h3 className="text-xl font-black text-slate-900 dark:text-white">الميزة غير مفعّلة حالياً</h3>
+            <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
               تم تعطيل ميزة{' '}
-              <strong className="text-amber-300 font-bold">"{featureName}"</strong> في هذا الإعداد أو عبر سياسات المنصة.
+              <strong className="text-amber-700 dark:text-amber-300 font-bold">"{featureName}"</strong> في هذا الإعداد أو عبر سياسات المنصة.
             </p>
           </div>
 
@@ -115,7 +115,7 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
             <div className="flex gap-3 justify-center pt-2">
               <button
                 onClick={() => navigate(-1)}
-                className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
               >
                 <ArrowRight className="w-4 h-4" />
                 <span>الرجوع للصفحة السابقة</span>
@@ -173,21 +173,21 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
       }
       dir="rtl"
     >
-      <div className="max-w-lg w-full bg-slate-900/95 border border-amber-500/30 rounded-3xl p-8 text-center shadow-2xl space-y-6 relative overflow-hidden">
-        <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto shadow-inner">
+      <div className="max-w-lg w-full bg-white dark:bg-slate-900/95 border border-amber-500/30 rounded-3xl p-8 text-center shadow-2xl space-y-6 relative overflow-hidden">
+        <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto shadow-inner">
           <Lock className="w-8 h-8" />
         </div>
 
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-bold">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs font-bold">
             <span>🔒 ميزة مميزة مقفلة</span>
           </div>
-          <h3 className="text-xl font-black text-white">{featureName}</h3>
-          <p className="text-sm text-slate-400 leading-relaxed">{featureDescription}</p>
+          <h3 className="text-xl font-black text-slate-900 dark:text-white">{featureName}</h3>
+          <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{featureDescription}</p>
         </div>
 
         {unlockError && (
-          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold">
+          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-bold">
             {unlockError}
           </div>
         )}
@@ -197,7 +197,7 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
             <button
               onClick={handlePointsUnlock}
               disabled={!canUnlockWithPoints || unlocking}
-              className="px-5 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-400 text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+              className="px-5 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:!text-slate-600 dark:disabled:!text-slate-400 text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
             >
               {unlocking ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -223,17 +223,17 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
           )}
 
           {!showPointsAction && !showUpgradeAction && (
-            <div className="w-full p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700/80 text-xs font-bold text-slate-300">
+            <div className="w-full p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 text-xs font-bold text-slate-700 dark:text-slate-300">
               هذه الميزة مقفلة حالياً من إدارة المنصة. تواصل مع إدارة مدرستك أو الدعم لتفعيلها.
             </div>
           )}
         </div>
 
         {mode !== 'inline' && (
-          <div className="flex gap-3 justify-center pt-2 border-t border-slate-800/80">
+          <div className="flex gap-3 justify-center pt-2 border-t border-slate-200 dark:border-slate-800/80">
             <button
               onClick={() => navigate(-1)}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <ArrowRight className="w-4 h-4" />
               <span>الرجوع</span>

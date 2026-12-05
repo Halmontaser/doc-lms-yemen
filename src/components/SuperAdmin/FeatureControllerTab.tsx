@@ -41,10 +41,16 @@ const STATE_OPTIONS: Array<{
   label: string;
   badgeClass: string;
 }> = [
-  { value: 'enabled', label: 'مفعّل ✅', badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
-  { value: 'locked', label: 'مقفل 🔒', badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
-  { value: 'hidden', label: 'مخفي 👁️‍🗨️', badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30' },
+  { value: 'enabled', label: 'مفعّل ✅', badgeClass: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' },
+  { value: 'locked', label: 'مقفل 🔒', badgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30' },
+  { value: 'hidden', label: 'مخفي 👁️‍🗨️', badgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30' },
 ];
+
+const STATE_SHORT_LABELS: Record<FeatureAccessState, string> = {
+  enabled: 'مفعّل',
+  locked: 'مقفل',
+  hidden: 'مخفي',
+};
 
 const ROLE_TARGETS = [
   { id: 'student', label: 'الطلاب (student)' },
@@ -232,6 +238,8 @@ export const FeatureControllerTab: React.FC = () => {
       setAuditLogs(nextLogs);
       setOverrideReason('');
       setOverrideExpiry('');
+      setSelectedUserId('');
+      setUserSearchQuery('');
       showToast('تم إضافة الاستثناء المخصص وتحديث الصلاحيات فوراً', 'success');
     } catch (err: any) {
       showToast(err?.message || 'تعذر إنشاء الاستثناء', 'error');
@@ -298,10 +306,10 @@ export const FeatureControllerTab: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300">
+          <span className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-300">
             {features.length} ميزة مسجلة
           </span>
-          <span className="px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs font-bold text-amber-300">
+          <span className="px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs font-bold text-amber-700 dark:text-amber-300">
             {overrides.length} استثناء نشط
           </span>
           <button
@@ -331,67 +339,75 @@ export const FeatureControllerTab: React.FC = () => {
               <motion.div
                 key={feat.id}
                 layout
-                className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-sm"
+                className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-sm h-full"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="text-sm font-black text-white">{feat.name_ar}</h4>
-                      {feat.is_core && (
-                        <span className="px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-[10px] font-bold text-indigo-300">
-                          أساسية
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-slate-400 mt-0.5 font-mono">{feat.id}</p>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-lg bg-slate-800 text-[10px] font-bold text-slate-300 border border-slate-700">
-                    {feat.category}
-                  </span>
-                </div>
-
-                {/* Tri-State Toggle */}
-                <div className="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
-                  {STATE_OPTIONS.map((opt) => {
-                    const active = feat.global_state === opt.value;
-                    const disabled = isSaving || (feat.is_core && opt.value === 'hidden');
-                    return (
-                      <button
-                        key={opt.value}
-                        disabled={disabled}
-                        title={
-                          feat.is_core && opt.value === 'hidden'
-                            ? 'الميزات الأساسية محمية من الإخفاء'
-                            : undefined
-                        }
-                        onClick={() => handleUpdateFeature(feat.id, { global_state: opt.value })}
-                        className={cn(
-                          'py-2 px-2 rounded-lg text-[11px] font-black transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed',
-                          active
-                            ? opt.badgeClass + ' border'
-                            : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+                <div className="space-y-4">
+                  <div className="flex items-start justify-between gap-3 min-h-[44px]">
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h4 className="text-sm font-black text-white">{feat.name_ar}</h4>
+                        {feat.is_core && (
+                          <span className="px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
+                            أساسية
+                          </span>
                         )}
-                      >
-                        {opt.value === 'enabled' && <CheckCircle2 className="w-3.5 h-3.5" />}
-                        {opt.value === 'locked' && <Lock className="w-3.5 h-3.5" />}
-                        {opt.value === 'hidden' && <EyeOff className="w-3.5 h-3.5" />}
-                        <span>{opt.label.split(' ')[0]}</span>
-                      </button>
-                    );
-                  })}
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5 font-mono">{feat.id}</p>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0">
+                      {feat.category}
+                    </span>
+                  </div>
+
+                  {/* Tri-State Toggle */}
+                  <div className="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                    {STATE_OPTIONS.map((opt) => {
+                      const active = feat.global_state === opt.value;
+                      const disabled = isSaving || (feat.is_core && opt.value === 'hidden');
+                      return (
+                        <button
+                          key={opt.value}
+                          disabled={disabled}
+                          title={
+                            feat.is_core && opt.value === 'hidden'
+                              ? 'الميزات الأساسية محمية من الإخفاء'
+                              : undefined
+                          }
+                          onClick={() => handleUpdateFeature(feat.id, { global_state: opt.value })}
+                          className={cn(
+                            'py-2 px-2 rounded-lg text-[11px] font-black transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed',
+                            active
+                              ? opt.badgeClass + ' border'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                          )}
+                        >
+                          {opt.value === 'enabled' && <CheckCircle2 className="w-3.5 h-3.5" />}
+                          {opt.value === 'locked' && <Lock className="w-3.5 h-3.5" />}
+                          {opt.value === 'hidden' && <EyeOff className="w-3.5 h-3.5" />}
+                          <span>{opt.label.split(' ')[0]}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Points Cost & Subscription Flag */}
-                <div className="grid grid-cols-2 gap-3 pt-1">
+                <div className="grid grid-cols-2 items-end gap-3 pt-1">
                   <label className="block space-y-1">
-                    <span className="text-[11px] font-bold text-slate-400">تكلفة الفتح (💎)</span>
+                    <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">تكلفة الفتح (💎)</span>
                     <input
                       type="number"
                       min={0}
+                      dir="ltr"
                       value={costDrafts[feat.id] ?? feat.unlock_cost_gems}
                       onChange={(e) => {
                         const val = Math.max(0, Number(e.target.value) || 0);
                         setCostDrafts((prev) => ({ ...prev, [feat.id]: val }));
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          (e.currentTarget as HTMLInputElement).blur();
+                        }
                       }}
                       onBlur={() => {
                         const val = Math.max(0, Number(costDrafts[feat.id] ?? feat.unlock_cost_gems) || 0);
@@ -399,13 +415,13 @@ export const FeatureControllerTab: React.FC = () => {
                           void handleUpdateFeature(feat.id, { unlock_cost_gems: val });
                         }
                       }}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                      className="w-full h-9 bg-slate-950 border border-slate-800 rounded-xl px-3 text-xs font-mono tabular-nums text-center text-white focus:outline-none focus:border-indigo-500"
                     />
                   </label>
 
-                  <label className="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 mt-4 cursor-pointer">
-                    <span className="text-[11px] font-bold text-slate-300 flex items-center gap-1">
-                      <Crown className="w-3.5 h-3.5 text-amber-400" />
+                  <label className="h-9 flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 cursor-pointer">
+                    <span className="text-[11px] font-bold text-slate-300 flex items-center gap-1 whitespace-nowrap">
+                      <Crown className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                       يتطلب باقة
                     </span>
                     <input
@@ -414,7 +430,7 @@ export const FeatureControllerTab: React.FC = () => {
                       onChange={(e) =>
                         handleUpdateFeature(feat.id, { requires_subscription: e.target.checked })
                       }
-                      className="accent-amber-500 w-4 h-4"
+                      className="accent-amber-500 w-4 h-4 shrink-0"
                     />
                   </label>
                 </div>
@@ -468,14 +484,14 @@ export const FeatureControllerTab: React.FC = () => {
                             }
                           }}
                           className={cn(
-                            'bg-slate-950 border rounded-lg px-2.5 py-1.5 text-xs font-bold focus:outline-none',
-                            currentVal === 'enabled' && 'border-emerald-500/40 text-emerald-300',
-                            currentVal === 'locked' && 'border-amber-500/40 text-amber-300',
-                            currentVal === 'hidden' && 'border-rose-500/40 text-rose-300',
-                            !currentVal && 'border-slate-800 text-slate-400'
+                            'bg-slate-950 border rounded-lg pl-7 pr-3 py-1.5 min-w-[125px] text-xs font-bold focus:outline-none',
+                            currentVal === 'enabled' && 'border-emerald-500/40 text-emerald-700 dark:text-emerald-300',
+                            currentVal === 'locked' && 'border-amber-500/40 text-amber-700 dark:text-amber-300',
+                            currentVal === 'hidden' && 'border-rose-500/40 text-rose-700 dark:text-rose-300',
+                            !currentVal && 'border-slate-300 dark:border-slate-800 text-slate-600 dark:text-slate-400'
                           )}
                         >
-                          <option value="">تلقائي ({feat.global_state})</option>
+                          <option value="">تلقائي ({STATE_SHORT_LABELS[feat.global_state]})</option>
                           <option value="enabled">مفعّل ✅</option>
                           <option value="locked">مقفل 🔒</option>
                           {!feat.is_core && <option value="hidden">مخفي 👁️</option>}
@@ -497,12 +513,12 @@ export const FeatureControllerTab: React.FC = () => {
             <ShieldAlert className="w-4 h-4 text-emerald-400" />
             <span>ثالثاً: مدير الاستثناءات المخصصة (User / School / Role Overrides)</span>
           </h3>
-          <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs font-bold">
+          <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
             {overrides.length} استثناء
           </span>
         </div>
 
-        <form onSubmit={handleCreateOverride} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 bg-slate-950/70 p-4 rounded-2xl border border-slate-800">
+        <form onSubmit={handleCreateOverride} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 bg-slate-50 dark:bg-slate-950/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
           <label className="space-y-1.5">
             <span className="text-xs font-bold text-slate-300">نوع المستهدف</span>
             <select
@@ -564,7 +580,7 @@ export const FeatureControllerTab: React.FC = () => {
               </div>
               {searchingUsers && <p className="text-[11px] text-slate-400">جارٍ البحث...</p>}
               {userSearchResults.length > 0 && !selectedUserId && (
-                <div className="bg-slate-900 border border-slate-700 rounded-xl divide-y divide-slate-800 max-h-40 overflow-y-auto">
+                <div className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl divide-y divide-slate-200 dark:divide-slate-800 max-h-40 overflow-y-auto shadow-lg">
                   {userSearchResults.map((u) => (
                     <button
                       type="button"
@@ -574,7 +590,7 @@ export const FeatureControllerTab: React.FC = () => {
                         setUserSearchQuery(`${u.full_name} (${u.role})`);
                         setUserSearchResults([]);
                       }}
-                      className="w-full px-3 py-2 text-right text-xs text-slate-200 hover:bg-slate-800 flex items-center justify-between cursor-pointer"
+                      className="w-full px-3 py-2 text-right text-xs text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between cursor-pointer"
                     >
                       <span>{u.full_name}</span>
                       <span className="text-[10px] text-slate-400">{u.role}</span>
@@ -658,20 +674,20 @@ export const FeatureControllerTab: React.FC = () => {
           {overrides.length === 0 ? (
             <p className="text-xs text-slate-400 text-center py-6">لا توجد استثناءات مخصصة حالياً.</p>
           ) : (
-            <div className="divide-y divide-slate-800/80 border border-slate-800 rounded-2xl overflow-hidden">
+            <div className="divide-y divide-slate-200 dark:divide-slate-800/80 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
               {overrides.map((ov) => (
                 <div
                   key={ov.id}
                   className="p-3.5 bg-slate-950/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                 >
                   <div className="flex items-center gap-3 flex-wrap">
-                    <span className="px-2.5 py-1 rounded-lg bg-slate-800 text-white font-bold">
+                    <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 font-bold">
                       {ov.feature_id}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-slate-300">
-                      {ov.user_id && <UserCheck className="w-3.5 h-3.5 text-cyan-400" />}
-                      {ov.tenant_id && <Building2 className="w-3.5 h-3.5 text-indigo-400" />}
-                      {ov.role_target && <Users className="w-3.5 h-3.5 text-amber-400" />}
+                    <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300">
+                      {ov.user_id && <UserCheck className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />}
+                      {ov.tenant_id && <Building2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />}
+                      {ov.role_target && <Users className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />}
                       <span>
                         {ov.user_name || ov.tenant_name || ov.role_target || 'مستهدف'}
                       </span>
@@ -679,9 +695,9 @@ export const FeatureControllerTab: React.FC = () => {
                     <span
                       className={cn(
                         'px-2 py-0.5 rounded-full border font-bold text-[11px]',
-                        ov.state === 'enabled' && 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300',
-                        ov.state === 'locked' && 'bg-amber-500/15 border-amber-500/30 text-amber-300',
-                        ov.state === 'hidden' && 'bg-rose-500/15 border-rose-500/30 text-rose-300'
+                        ov.state === 'enabled' && 'bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-300',
+                        ov.state === 'locked' && 'bg-amber-500/15 border-amber-500/30 text-amber-700 dark:text-amber-300',
+                        ov.state === 'hidden' && 'bg-rose-500/15 border-rose-500/30 text-rose-700 dark:text-rose-300'
                       )}
                     >
                       {STATE_OPTIONS.find((s) => s.value === ov.state)?.label || ov.state}
@@ -707,7 +723,7 @@ export const FeatureControllerTab: React.FC = () => {
 
                   <button
                     onClick={() => handleDeleteOverride(ov.id)}
-                    className="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30 font-bold inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>حذف</span>
@@ -732,9 +748,9 @@ export const FeatureControllerTab: React.FC = () => {
         {auditLogs.length === 0 ? (
           <p className="text-xs text-slate-400 text-center py-6">لا توجد تغييرات مسجلة بعد.</p>
         ) : (
-          <div className="max-h-80 overflow-y-auto overflow-x-auto border border-slate-800 rounded-2xl">
+          <div className="max-h-80 overflow-y-auto overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-2xl">
             <table className="w-full text-right text-xs border-collapse">
-              <thead className="bg-slate-950 sticky top-0 text-slate-400 border-b border-slate-800">
+              <thead className="bg-slate-100 dark:bg-slate-950 sticky top-0 text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                 <tr>
                   <th className="py-2.5 px-3 font-black">الوقت</th>
                   <th className="py-2.5 px-3 font-black">المسؤول</th>
@@ -744,21 +760,21 @@ export const FeatureControllerTab: React.FC = () => {
                   <th className="py-2.5 px-3 font-black">الهدف</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/70">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800/70">
                 {auditLogs.map((log) => (
-                  <tr key={log.id} className="hover:bg-slate-800/30">
-                    <td className="py-2 px-3 text-slate-400 whitespace-nowrap">
+                  <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/30">
+                    <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400 whitespace-nowrap leading-relaxed">
                       {new Date(log.created_at).toLocaleString('ar-YE')}
                     </td>
-                    <td className="py-2 px-3 text-slate-200 font-bold">
+                    <td className="py-2.5 px-3 text-slate-900 dark:text-slate-200 font-bold">
                       {log.performer_name || 'المشرف العام'}
                     </td>
-                    <td className="py-2 px-3 font-mono text-indigo-300">{log.feature_id}</td>
-                    <td className="py-2 px-3 text-slate-300">{log.action}</td>
-                    <td className="py-2 px-3 font-mono text-[11px] text-slate-300">
+                    <td className="py-2.5 px-3 font-mono text-indigo-700 dark:text-indigo-300">{log.feature_id}</td>
+                    <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">{log.action}</td>
+                    <td className="py-2.5 px-3 font-mono text-[11px] text-slate-700 dark:text-slate-300">
                       {log.old_state || '—'} → {log.new_state || '—'}
                     </td>
-                    <td className="py-2 px-3 text-slate-400">
+                    <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">
                       {log.target_type}: {log.target_id || '—'}
                     </td>
                   </tr>
