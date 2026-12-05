@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { useOptionalAuth } from '../context/AuthContext';
 import { 
   subscriptionService, 
   isSubscriptionEnforced, 
@@ -9,7 +9,10 @@ import {
 } from '../services/subscriptionService';
 
 export function useSubscription() {
-  const { user, activeTenant, isGuest } = useAuth();
+  const auth = useOptionalAuth();
+  const user = auth?.user ?? null;
+  const activeTenant = auth?.activeTenant ?? null;
+  const isGuest = auth?.isGuest ?? false;
   const [entitlements, setEntitlements] = useState<UserEntitlements | null>(null);
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [loading, setLoading] = useState(true);
@@ -41,8 +44,11 @@ export function useSubscription() {
         setEntitlements(prev => prev ? { ...prev, gemsBalance: newBal } : null);
       }
     };
-    window.addEventListener('lms_points_updated', handlePointsUpdated);
-    return () => window.removeEventListener('lms_points_updated', handlePointsUpdated);
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('lms_points_updated', handlePointsUpdated);
+      return () => window.removeEventListener('lms_points_updated', handlePointsUpdated);
+    }
+    return undefined;
   }, [fetchEntitlements]);
 
   const isSubscribed = !!entitlements?.isSubscribed;

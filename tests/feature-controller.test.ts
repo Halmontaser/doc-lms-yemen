@@ -646,3 +646,41 @@ test('Task 4: isFeatureEnabled and resolveFeatureState honor dev override over c
     clearFeatureCache();
   });
 });
+
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { useFeatureAccess, useFeaturesMap } from '../src/features/core/useFeatureAccess';
+
+test('Task 5: useFeatureAccess and useFeaturesMap render safely in SSR without AuthProvider', () => {
+  withMockBrowserStorage((store) => {
+    clearFeatureCache();
+    store['lms_subscription_enforced'] = 'true';
+    const defaults = getCachedFeatures();
+    store[CACHE_KEY] = JSON.stringify({
+      timestamp: Date.now(),
+      scopeKey: 'anon:student:none:free',
+      data: {
+        ...defaults,
+        deeptutor: { ...defaults.deeptutor, state: 'locked', unlockCost: 40, requiresSubscription: true },
+        'social-hub': { ...defaults['social-hub'], state: 'hidden' },
+      },
+    });
+
+    const Probe: React.FC = () => {
+      const { evaluate } = useFeaturesMap();
+      const dt = useFeatureAccess('deeptutor');
+      const sh = evaluate('social-hub');
+      return React.createElement(
+        'div',
+        null,
+        `dt:${dt.state}:${dt.unlockCost}|sh:${sh.state}:${sh.isHidden}`
+      );
+    };
+
+    const html = renderToStaticMarkup(React.createElement(Probe));
+    assert.ok(html.includes('dt:locked:40'), `Expected locked deeptutor in SSR, got: ${html}`);
+    assert.ok(html.includes('sh:hidden:true'), `Expected hidden social-hub in SSR, got: ${html}`);
+
+    clearFeatureCache();
+  });
+});

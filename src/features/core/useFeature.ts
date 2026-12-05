@@ -1,11 +1,6 @@
-import { useState, useEffect } from 'react';
 import { FeatureId, FeatureManifest } from './types';
-import { 
-  isFeatureEnabled, 
-  getFeatureManifest, 
-  setFeatureEnabled, 
-  subscribeToFeatureChanges 
-} from './featureManager';
+import { getFeatureManifest } from './featureManager';
+import { useFeatureAccess } from './useFeatureAccess';
 
 export interface UseFeatureReturn {
   isEnabled: boolean;
@@ -15,36 +10,17 @@ export interface UseFeatureReturn {
 }
 
 export const useFeature = (featureId: FeatureId): UseFeatureReturn => {
-  const [enabled, setEnabledState] = useState<boolean>(() => isFeatureEnabled(featureId));
+  const { isEnabled, setEnabled } = useFeatureAccess(featureId);
   const manifest = getFeatureManifest(featureId);
 
-  useEffect(() => {
-    // Sync initial
-    setEnabledState(isFeatureEnabled(featureId));
-
-    // Listen to changes
-    const unsubscribe = subscribeToFeatureChanges((changedId, newStatus) => {
-      if (changedId === featureId) {
-        setEnabledState(newStatus);
-      }
-    });
-
-    return unsubscribe;
-  }, [featureId]);
-
-  const setEnabled = (val: boolean) => {
-    setFeatureEnabled(featureId, val);
-    setEnabledState(val);
-  };
-
   const toggle = () => {
-    setEnabled(!enabled);
+    setEnabled(!isEnabled);
   };
 
   return {
-    isEnabled: enabled,
+    isEnabled,
     manifest,
     setEnabled,
-    toggle
+    toggle,
   };
 };
