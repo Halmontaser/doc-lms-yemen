@@ -51,8 +51,8 @@ export function readExpoAppMetadata(appJsonPath = 'lms-yemen-expo/app.json'): {
   versionCode: string;
   packageName: string;
 } {
-  let versionName = '1.0.7';
-  let versionCode = '13';
+  let versionName = '1.0.8';
+  let versionCode = '14';
   let packageName = DEFAULT_PACKAGE;
   const resolved = path.resolve(appJsonPath);
   if (fs.existsSync(resolved)) {
