@@ -278,6 +278,10 @@ export function useDownloadManager(): UseDownloadManagerReturn {
           } catch {}
         }
 
+        if (!finalManifest) {
+          throw new Error('تعذر تحميل بيانات الفصل التفاعلي');
+        }
+
         taskRecord.progress = 85;
         setActiveTask({ ...taskRecord });
 
@@ -292,7 +296,7 @@ export function useDownloadManager(): UseDownloadManagerReturn {
           title: taskRecord.title,
           scenesCount: Array.isArray(finalManifest?.scenes) ? finalManifest.scenes.length : 0,
           sizeBytes: totalBytes,
-          classroomData: finalManifest || { id: cId },
+          classroomData: finalManifest,
           downloadedAt: Date.now(),
           mediaFiles: mediaUrls,
           expectedAudioCount: verification.totalAudio,

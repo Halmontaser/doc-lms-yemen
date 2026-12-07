@@ -349,89 +349,104 @@ export function normalizeClassroomForOnlinePlayback(
   const r2Courses = R2_COURSES_BASE.replace(/\/$/, '');
   const r2Images = R2_IMAGES_BASE.replace(/\/$/, '');
 
-  if (Array.isArray(clone.scenes)) {
-    deduplicateSpeechActions(clone.scenes);
-    clone.scenes.forEach((sc: any, scIdx: number) => {
+  const resolveOnlineVisualUrl = (rawVal: any): string | undefined => {
+    const rawStr = String(rawVal || '').trim();
+    if (!rawStr || rawStr.startsWith('data:') || rawStr.startsWith('blob:')) return rawStr || undefined;
+    if (rawStr.includes('open.maic.chat')) {
+      const filename = rawStr.split(/[/\\]/).pop()?.split('?')[0];
+      return filename ? `${r2Courses}/classrooms/${s}/${u}/${l}/${cId}/media/${filename}` : rawStr;
+    }
+    if (/^https?:\/\//i.test(rawStr) || rawStr.startsWith('//')) {
+      return rawStr.replace(/^http:\/\//i, 'https://');
+    }
+    const filename = rawStr.split(/[/\\]/).pop()?.split('?')[0];
+    if (!filename) return rawStr;
+    return s && u && l && cId
+      ? `${r2Courses}/classrooms/${s}/${u}/${l}/${cId}/media/${filename}`
+      : `${r2Images}/${filename}`;
+  };
+
+  const normalizeActionOnline = (act: any) => {
+    if (!act || typeof act !== 'object') return;
+    if (act.visualUrl) {
+      act.visualUrl = resolveOnlineVisualUrl(act.visualUrl);
+    }
+
+    if (act.type === 'speech' || act.type === 'speak' || act.audio || act.audioUrl || act.url || act.audioRef || act.audioId) {
+      const rawAudio = act.audioUrl || act.url || act.audioRef || act.audio;
+
+      if (typeof rawAudio === 'string' && (rawAudio.startsWith('blob:') || rawAudio.startsWith('data:'))) {
+        // Keep local blob/data
+      } else if (typeof rawAudio === 'string' && /^https?:\/\/[^/]*\.r2\.dev\//i.test(rawAudio)) {
+        act.audioUrl = rawAudio.replace(/^http:\/\//i, 'https://');
+        act.url = act.audioUrl;
+      } else {
+        const audioFilename = getAudioFilename(rawAudio, act.audioId);
+        const externalUrl =
+          typeof rawAudio === 'string' && /^https?:\/\//i.test(rawAudio) && !rawAudio.includes('.r2.dev')
+            ? rawAudio.replace(/^http:\/\//i, 'https://')
+            : cId && audioFilename
+              ? `https://open.maic.chat/api/classroom-media/${encodeURIComponent(cId)}/audio/${encodeURIComponent(audioFilename)}`
+              : undefined;
+
+        if (audioFilename && s && u && l && cId) {
+          // Priority 1: Cloudflare audio/ folder ONLY; Priority 2: fallbackAudioUrl (external link)
+          act.audioUrl = `${r2Courses}/classrooms/${s}/${u}/${l}/${cId}/audio/${audioFilename}`;
+          act.url = act.audioUrl;
+          if (externalUrl && externalUrl !== act.audioUrl) {
+            act.fallbackAudioUrl = externalUrl;
+          }
+        } else if (externalUrl) {
+          act.audioUrl = externalUrl;
+          act.url = externalUrl;
+        }
+      }
+    }
+  };
+
+  const normalizeContainerOnline = (items: any[]) => {
+    items.forEach((sc: any) => {
+      if (!sc || typeof sc !== 'object') return;
       const canvasElements = sc?.content?.canvas?.elements;
       if (Array.isArray(canvasElements)) {
         canvasElements.forEach((el: any) => {
           if ((el.type === 'image' || el.type === 'video') && el.src) {
-            const rawSrc = String(el.src).trim();
-            if (rawSrc.startsWith('data:') || rawSrc.startsWith('blob:')) return;
-            if (rawSrc.includes('open.maic.chat')) {
-              const filename = rawSrc.split(/[/\\]/).pop()?.split('?')[0];
-              if (filename) el.src = `${r2Courses}/classrooms/${s}/${u}/${l}/${cId}/media/${filename}`;
-            } else if (/^https?:\/\//i.test(rawSrc) || rawSrc.startsWith('//')) {
-              el.src = rawSrc.replace(/^http:\/\//i, 'https://');
-            } else {
-              const filename = rawSrc.split(/[/\\]/).pop()?.split('?')[0];
-              if (filename) {
-                el.src = s && u && l && cId
-                  ? `${r2Courses}/classrooms/${s}/${u}/${l}/${cId}/media/${filename}`
-                  : `${r2Images}/${filename}`;
-              }
-            }
+            el.src = resolveOnlineVisualUrl(el.src) ?? el.src;
           }
         });
       }
 
       if (Array.isArray(sc.actions)) {
-        sc.actions.forEach((act: any) => {
-          if (act.visualUrl) {
-            const rawVis = String(act.visualUrl).trim();
-            if (!rawVis.startsWith('data:') && !rawVis.startsWith('blob:')) {
-              if (rawVis.includes('open.maic.chat')) {
-                const filename = rawVis.split(/[/\\]/).pop()?.split('?')[0];
-                if (filename) act.visualUrl = `${r2Courses}/classrooms/${s}/${u}/${l}/${cId}/media/${filename}`;
-              } else if (/^https?:\/\//i.test(rawVis) || rawVis.startsWith('//')) {
-                act.visualUrl = rawVis.replace(/^http:\/\//i, 'https://');
-              } else {
-                const filename = rawVis.split(/[/\\]/).pop()?.split('?')[0];
-                if (filename) {
-                  act.visualUrl = s && u && l && cId
-                    ? `${r2Courses}/classrooms/${s}/${u}/${l}/${cId}/media/${filename}`
-                    : `${r2Images}/${filename}`;
-                }
-              }
-            }
-          }
-
-          if (act.type === 'speech' || act.type === 'speak' || act.audio || act.audioUrl || act.url || act.audioRef || act.audioId) {
-            const rawAudio = act.audioUrl || act.url || act.audioRef || act.audio;
-
-            if (typeof rawAudio === 'string' && (rawAudio.startsWith('blob:') || rawAudio.startsWith('data:'))) {
-              // Keep local blob/data
-            } else if (typeof rawAudio === 'string' && /^https?:\/\/[^/]*\.r2\.dev\//i.test(rawAudio)) {
-              act.audioUrl = rawAudio.replace(/^http:\/\//i, 'https://');
-              act.url = act.audioUrl;
-            } else {
-              const audioFilename = getAudioFilename(rawAudio, act.audioId);
-              const externalUrl =
-                typeof rawAudio === 'string' && /^https?:\/\//i.test(rawAudio) && !rawAudio.includes('.r2.dev')
-                  ? rawAudio.replace(/^http:\/\//i, 'https://')
-                  : cId && audioFilename
-                    ? `https://open.maic.chat/api/classroom-media/${encodeURIComponent(cId)}/audio/${encodeURIComponent(audioFilename)}`
-                    : undefined;
-
-              if (audioFilename && s && u && l && cId) {
-                // Priority 1: Cloudflare audio/ folder ONLY; Priority 2: fallbackAudioUrl (external link)
-                act.audioUrl = `${r2Courses}/classrooms/${s}/${u}/${l}/${cId}/audio/${audioFilename}`;
-                act.url = act.audioUrl;
-                if (externalUrl && externalUrl !== act.audioUrl) {
-                  act.fallbackAudioUrl = externalUrl;
-                }
-              } else if (externalUrl) {
-                act.audioUrl = externalUrl;
-                act.url = externalUrl;
-              }
-            }
-          }
-        });
+        sc.actions.forEach(normalizeActionOnline);
       }
+
+      normalizeActionOnline(sc);
     });
+  };
+
+  if (Array.isArray(clone.scenes)) {
+    deduplicateSpeechActions(clone.scenes);
+    normalizeContainerOnline(clone.scenes);
+  }
+
+  if (Array.isArray((clone as any).steps)) {
+    normalizeContainerOnline((clone as any).steps);
+  }
+
+  if (Array.isArray((clone as any).dialogue)) {
+    (clone as any).dialogue.forEach(normalizeActionOnline);
   }
 
   return clone;
+}
+
+function hasClassroomContent(data: any): boolean {
+  return Boolean(
+    data &&
+      ((Array.isArray(data.scenes) && data.scenes.length > 0) ||
+        (Array.isArray(data.steps) && data.steps.length > 0) ||
+        (Array.isArray(data.dialogue) && data.dialogue.length > 0))
+  );
 }
 
 /**
@@ -453,7 +468,7 @@ export async function resolveClassroomData(params: {
 
   // 1. Offline-first local cache check
   const local = await checkLocalClassroom(s, u, l, cId);
-  if (local && Array.isArray(local.data?.scenes) && local.data.scenes.length > 0) {
+  if (local && hasClassroomContent(local.data)) {
     return local;
   }
 
@@ -470,7 +485,7 @@ export async function resolveClassroomData(params: {
     classroom_id: cId,
   });
 
-  if (!remote || !remote.classJson || !Array.isArray(remote.classJson.scenes) || remote.classJson.scenes.length === 0) {
+  if (!remote || !hasClassroomContent(remote.classJson)) {
     return null;
   }
 

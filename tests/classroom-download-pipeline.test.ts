@@ -24,7 +24,7 @@ import {
   storeCvMediaBlob,
   clearAllCvStorage,
 } from '../src/lib/courseviewerStorage';
-import { resolveClassroomData } from '../src/modules/local-players/localClassroomResolver';
+import { resolveClassroomData, normalizeClassroomForOnlinePlayback } from '../src/modules/local-players/localClassroomResolver';
 import { registerOfflineSyncRoutes } from '../api/_lib/offline_sync_router';
 import { cleanUnitCode, R2_COURSES_BASE } from '../src/lib/utils';
 
@@ -790,5 +790,78 @@ describe('Classroom Download Manager 5-Step Pipeline', () => {
     nextError = { code: '23503', message: 'violates foreign key constraint' };
     const fkEvt = await invoke('evt-fk-constraint-1');
     assert.equal(fkEvt.statusCode, 200, 'Non-transient Postgres FK error must remain idempotent 200');
+  });
+
+  it('normalizes steps and dialogue for online playback and resolves steps-only manifests offline', async () => {
+    const cId = 'steps_only_cls';
+    const prefix = `classrooms/chem10p1/u1/l1/${cId}`;
+    await storeCvMediaBlob(`${prefix}/audio/step1.mp3`, new Blob(['mp3'], { type: 'audio/mpeg' }), 'audio/mpeg');
+    await storeCvMediaBlob(`${prefix}/media/fig1.png`, new Blob(['png'], { type: 'image/png' }), 'image/png');
+
+    await saveCvLocalLesson({
+      lessonKey: buildCvLessonKey('chem10p1', 'u1', 'l1', cId),
+      subject: 'chem10p1',
+      unit: 'u1',
+      lesson: 'l1',
+      classroomId: cId,
+      basePrefix: prefix,
+      isComplete: true,
+      title: 'Steps Only Classroom',
+      scenesCount: 0,
+      sizeBytes: 256,
+      downloadedAt: Date.now(),
+      mediaFiles: [`${prefix}/audio/step1.mp3`, `${prefix}/media/fig1.png`],
+      classroomData: {
+        steps: [
+          {
+            content: { canvas: { elements: [{ type: 'image', src: 'media/fig1.png' }] } },
+            actions: [{ type: 'speech', audioUrl: 'audio/step1.mp3' }],
+          },
+        ],
+      },
+    });
+
+    const resolved = await resolveClassroomData({
+      subject: 'chem10p1',
+      unit: 'u1',
+      lesson: 'l1',
+      classroomId: cId,
+      isOnline: false,
+    });
+    assert.ok(resolved && resolved.isOffline, 'Steps-only manifest must resolve cleanly offline without scenes array');
+    assert.ok(resolved.data.steps[0].content.canvas.elements[0].src.startsWith('blob:'));
+    assert.ok(resolved.data.steps[0].actions[0].audioUrl?.startsWith('blob:'));
+
+    const onlineNorm: any = normalizeClassroomForOnlinePlayback(
+      {
+        steps: [
+          {
+            content: { canvas: { elements: [{ type: 'image', src: 'https://open.maic.chat/files/fig1.png' }] } },
+            actions: [{ type: 'speech', audioUrl: 'https://open.maic.chat/files/step1.mp3' }],
+          },
+        ],
+        dialogue: [{ type: 'speech', audioUrl: 'step1.mp3', visualUrl: 'fig1.png' }],
+      } as any,
+      'chem10p1',
+      'u1',
+      'l1',
+      cId
+    );
+    assert.equal(
+      onlineNorm.steps[0].content.canvas.elements[0].src,
+      `${R2_COURSES_BASE}/classrooms/chem10p1/u1/l1/${cId}/media/fig1.png`
+    );
+    assert.equal(
+      onlineNorm.steps[0].actions[0].audioUrl,
+      `${R2_COURSES_BASE}/classrooms/chem10p1/u1/l1/${cId}/audio/step1.mp3`
+    );
+    assert.equal(
+      onlineNorm.dialogue[0].audioUrl,
+      `${R2_COURSES_BASE}/classrooms/chem10p1/u1/l1/${cId}/audio/step1.mp3`
+    );
+    assert.equal(
+      onlineNorm.dialogue[0].visualUrl,
+      `${R2_COURSES_BASE}/classrooms/chem10p1/u1/l1/${cId}/media/fig1.png`
+    );
   });
 });

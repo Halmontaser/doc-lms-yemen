@@ -183,6 +183,7 @@ class NativeOfflineStorageService {
       let inventoryAudio: Array<{ filename: string; key: string; url: string }> = [];
       let inventoryMedia: Array<{ filename: string; key: string; url: string }> = [];
       let inventoryManifests: Array<{ filename: string; key: string; url: string }> = [];
+      let effectivePrefix = `classrooms/${s}/${u}/${l}/${cId}`;
       let fromInventory = false;
 
       try {
@@ -191,10 +192,16 @@ class NativeOfflineStorageService {
         if (invRes.ok) {
           const invJson = await invRes.json();
           if (invJson?.success) {
-            fromInventory = true;
             inventoryAudio = (invJson.audio || []).filter((f: any) => f?.key && !isTtsKey(f.key));
             inventoryMedia = (invJson.media || []).filter((f: any) => f?.key && !isTtsKey(f.key));
             inventoryManifests = (invJson.manifests || []).filter((f: any) => f?.key && !isTtsKey(f.key));
+            if (typeof invJson.prefix === 'string' && invJson.prefix.trim()) {
+              effectivePrefix = invJson.prefix.trim().replace(/^\/+|\/+$/g, '');
+            }
+            fromInventory =
+              inventoryAudio.length > 0 ||
+              inventoryMedia.length > 0 ||
+              inventoryManifests.length > 0;
           }
         }
       } catch {}
@@ -273,16 +280,17 @@ class NativeOfflineStorageService {
         inventoryManifests.length > 0
           ? inventoryManifests.map((m) => m.url)
           : [
-              `${r2CoursesBase}/classrooms/${s}/${u}/${l}/${cId}/classdata.json`,
-              `${r2CoursesBase}/classrooms/${s}/${u}/${l}/${cId}/${s}_${u}_${l}_${cId}_classdata.json`,
-              `${r2CoursesBase}/classrooms/${s}/${u}/${l}/${cId}/classroom.json`,
+              `${r2CoursesBase}/${effectivePrefix}/classdata.json`,
+              `${r2CoursesBase}/${effectivePrefix}/${s}_${u}_${l}_${cId}_classdata.json`,
+              `${r2CoursesBase}/${effectivePrefix}/classroom.json`,
             ];
 
       let classJson: any = null;
       for (const mUrl of manifestCandidates) {
         try {
           const res = await fetch(mUrl);
-          if (res.ok) {
+          const mCt = (res.headers.get('content-type') || '').toLowerCase();
+          if (res.ok && !mCt.includes('text/html')) {
             const body = await res.json();
             const parsed = body?.data || body;
             if (parsed && typeof parsed === 'object') {
@@ -368,9 +376,9 @@ class NativeOfflineStorageService {
 
         const candidates: string[] = [];
         if (!fromInventory) {
-          candidates.push(`${r2CoursesBase}/classrooms/${s}/${u}/${l}/${cId}/audio/${cleanName}`);
+          candidates.push(`${r2CoursesBase}/${effectivePrefix}/audio/${cleanName}`);
           if (/\.mp3$/i.test(cleanName)) {
-            candidates.push(`${r2CoursesBase}/classrooms/${s}/${u}/${l}/${cId}/audio/${cleanName.replace(/\.mp3$/i, '.wav')}`);
+            candidates.push(`${r2CoursesBase}/${effectivePrefix}/audio/${cleanName.replace(/\.mp3$/i, '.wav')}`);
           }
         }
         if (rawTrimmed && /^https?:\/\//i.test(rawTrimmed) && !rawTrimmed.includes('.r2.dev')) {
@@ -407,7 +415,7 @@ class NativeOfflineStorageService {
 
         const candidates: string[] = [];
         if (!fromInventory) {
-          candidates.push(`${r2CoursesBase}/classrooms/${s}/${u}/${l}/${cId}/media/${filename}`);
+          candidates.push(`${r2CoursesBase}/${effectivePrefix}/media/${filename}`);
         }
         if (/^https?:\/\//i.test(rawTrimmed) && !rawTrimmed.includes('.r2.dev')) {
           candidates.push(rawTrimmed.replace(/^http:\/\//i, 'https://'));
