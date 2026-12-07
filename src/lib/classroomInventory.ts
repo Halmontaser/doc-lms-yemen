@@ -318,8 +318,10 @@ export async function fetchClassroomFolderInventory(params: {
   };
 
   try {
+    const cleanPrefix = (params.r2Prefix || '').replace(/^\/+|\/+$/g, '');
+    const prefixQs = cleanPrefix ? `&prefix=${encodeURIComponent(cleanPrefix)}` : '';
     const url = toApiUrl(
-      `/api/r2/classroom-inventory?subject=${encodeURIComponent(s)}&unit=${encodeURIComponent(u)}&lesson=${encodeURIComponent(l)}&classroomId=${encodeURIComponent(cId)}`
+      `/api/r2/classroom-inventory?subject=${encodeURIComponent(s)}&unit=${encodeURIComponent(u)}&lesson=${encodeURIComponent(l)}&classroomId=${encodeURIComponent(cId)}${prefixQs}`
     );
     const res = await fetch(url, { credentials: 'omit' });
     if (!res.ok) return fallbackInventory;

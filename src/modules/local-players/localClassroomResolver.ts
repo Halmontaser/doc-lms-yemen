@@ -106,7 +106,8 @@ export async function hydrateClassroomDataFromLocalStore(
   subject: string,
   unit: string,
   lesson: string,
-  classroomId: string
+  classroomId: string,
+  basePrefixOverride?: string
 ): Promise<{ data: ClassroomData; activeObjectUrls: string[] }> {
   if (!classroomData || typeof classroomData !== 'object') {
     return { data: classroomData, activeObjectUrls: [] };
@@ -114,10 +115,11 @@ export async function hydrateClassroomDataFromLocalStore(
 
   const clone: ClassroomData = JSON.parse(JSON.stringify(classroomData));
   const activeObjectUrls: string[] = [];
-  const s = normalizeSubject(subject);
-  const u = cleanUnitCode(unit);
-  const l = cleanLessonCode(lesson);
+  const s = normalizeSubject(subject).toLowerCase();
+  const u = cleanUnitCode(unit).toLowerCase();
+  const l = cleanLessonCode(lesson).toLowerCase();
   const cId = (classroomId || clone.id || 'classroom').trim();
+  const basePrefix = (basePrefixOverride || `classrooms/${s}/${u}/${l}/${cId}`).replace(/\/+$/, '');
 
   const lookupCachedMedia = async (keys: string[]): Promise<string | null> => {
     for (const k of keys) {
@@ -131,6 +133,75 @@ export async function hydrateClassroomDataFromLocalStore(
     return null;
   };
 
+  const resolveVisualKeys = (rawSrc: string): string[] => {
+    const clean = rawSrc.split('?')[0].replace(/^\/+/, '');
+    const filename = clean.split(/[/\\]/).pop() || clean;
+    return [
+      `${basePrefix}/media/${filename}`,
+      `classrooms/${s}/${u}/${l}/${cId}/media/${filename}`,
+      `classroom-media/${cId}/media/${filename}`,
+      clean.startsWith('media/') ? `${basePrefix}/${clean}` : '',
+      rawSrc,
+      clean,
+      `media/${filename}`,
+      filename,
+    ].filter(Boolean);
+  };
+
+  const resolveAudioKeys = (rawAudio: any, audioId?: string): string[] => {
+    const audioFilename = getAudioFilename(rawAudio, audioId);
+    const cleanRaw = typeof rawAudio === 'string' ? rawAudio.split('?')[0].replace(/^\/+/, '') : '';
+    return [
+      audioFilename ? `${basePrefix}/audio/${audioFilename}` : '',
+      audioFilename ? `classrooms/${s}/${u}/${l}/${cId}/audio/${audioFilename}` : '',
+      audioFilename ? `classroom-media/${cId}/audio/${audioFilename}` : '',
+      audioFilename ? `classroom-media/${cId}/media/${audioFilename}` : '',
+      cleanRaw.startsWith('audio/') ? `${basePrefix}/${cleanRaw}` : '',
+      typeof rawAudio === 'string' ? rawAudio : '',
+      cleanRaw,
+      audioFilename,
+    ].filter(Boolean);
+  };
+
+  const isRelativeOrUnpackedRef = (rawRef: string): boolean =>
+    Boolean(rawRef) &&
+    !rawRef.startsWith('blob:') &&
+    !rawRef.startsWith('data:') &&
+    !/^https?:\/\//i.test(rawRef);
+
+  const hydrateActionItem = async (act: any) => {
+    if (!act || typeof act !== 'object') return;
+
+    if (act.visualUrl) {
+      const rawVis = String(act.visualUrl).trim();
+      if (!rawVis.startsWith('blob:') && !rawVis.startsWith('data:')) {
+        const localVis = await lookupCachedMedia(resolveVisualKeys(rawVis));
+        if (localVis) {
+          act.visualUrl = localVis;
+        } else if (isRelativeOrUnpackedRef(rawVis)) {
+          act.visualUrl = undefined;
+        }
+      }
+    }
+
+    if (act.type === 'speech' || act.type === 'speak' || act.audio || act.audioUrl || act.url || act.audioRef || act.audioId) {
+      const rawAudio = act.audioUrl || act.url || act.audioRef || act.audio;
+      if (typeof rawAudio === 'string' && (rawAudio.startsWith('blob:') || rawAudio.startsWith('data:'))) {
+        return;
+      }
+      const localAudio = await lookupCachedMedia(resolveAudioKeys(rawAudio, act.audioId));
+
+      if (localAudio) {
+        act.audioUrl = localAudio;
+        act.url = localAudio;
+      } else {
+        // When offline without cached audio blob, clear remote/relative URL so no failing network/file fetch runs
+        act.audioUrl = undefined;
+        act.url = undefined;
+      }
+    }
+  };
+
   if (Array.isArray(clone.scenes)) {
     deduplicateSpeechActions(clone.scenes);
     for (let scIdx = 0; scIdx < clone.scenes.length; scIdx++) {
@@ -142,67 +213,27 @@ export async function hydrateClassroomDataFromLocalStore(
           if ((el.type === 'image' || el.type === 'video') && el.src) {
             const rawSrc = String(el.src).trim();
             if (rawSrc.startsWith('blob:') || rawSrc.startsWith('data:')) continue;
-            const clean = rawSrc.split('?')[0].replace(/^\/+/, '');
-            const filename = clean.split(/[/\\]/).pop() || clean;
-            const localUrl = await lookupCachedMedia([
-              rawSrc,
-              clean,
-              `classroom-media/${cId}/media/${filename}`,
-              `media/${filename}`,
-              filename,
-            ]);
-            if (localUrl) el.src = localUrl;
+            const localUrl = await lookupCachedMedia(resolveVisualKeys(rawSrc));
+            if (localUrl) {
+              el.src = localUrl;
+            } else if (isRelativeOrUnpackedRef(rawSrc)) {
+              el.src = '';
+            }
           }
         }
       }
 
       if (Array.isArray(sc.actions)) {
-        let speechIdx = 0;
         for (const act of sc.actions) {
-          if (act.visualUrl) {
-            const rawVis = String(act.visualUrl).trim();
-            if (!rawVis.startsWith('blob:') && !rawVis.startsWith('data:')) {
-              const clean = rawVis.split('?')[0].replace(/^\/+/, '');
-              const filename = clean.split(/[/\\]/).pop() || clean;
-              const localVis = await lookupCachedMedia([
-                rawVis,
-                clean,
-                `classroom-media/${cId}/media/${filename}`,
-                `media/${filename}`,
-                filename,
-              ]);
-              if (localVis) act.visualUrl = localVis;
-            }
-          }
-
-          if (act.type === 'speech' || act.type === 'speak' || act.audio || act.audioUrl || act.url || act.audioRef || act.audioId) {
-            const rawAudio = act.audioUrl || act.url || act.audioRef || act.audio;
-            if (typeof rawAudio === 'string' && (rawAudio.startsWith('blob:') || rawAudio.startsWith('data:'))) {
-              continue;
-            }
-            const audioFilename = getAudioFilename(rawAudio, act.audioId);
-            const cleanRaw = typeof rawAudio === 'string' ? rawAudio.split('?')[0].replace(/^\/+/, '') : '';
-
-            const localAudio = await lookupCachedMedia([
-              typeof rawAudio === 'string' ? rawAudio : '',
-              cleanRaw,
-              audioFilename ? `classroom-media/${cId}/audio/${audioFilename}` : '',
-              audioFilename ? `classroom-media/${cId}/media/${audioFilename}` : '',
-              audioFilename ? `classrooms/${s}/${u}/${l}/${cId}/audio/${audioFilename}` : '',
-              audioFilename,
-            ]);
-
-            if (localAudio) {
-              act.audioUrl = localAudio;
-              act.url = localAudio;
-            } else {
-              // When offline without cached audio blob, clear remote URL so no failing network fetch runs
-              act.audioUrl = undefined;
-              act.url = undefined;
-            }
-          }
+          await hydrateActionItem(act);
         }
       }
+    }
+  }
+
+  if (Array.isArray((clone as any).dialogue)) {
+    for (const item of (clone as any).dialogue) {
+      await hydrateActionItem(item);
     }
   }
 
@@ -237,7 +268,8 @@ export async function checkLocalClassroom(
             subj,
             u,
             l,
-            cId
+            cId,
+            record.basePrefix
           );
           return { data, record, objectUrls: activeObjectUrls, isOffline: true };
         }
@@ -248,18 +280,40 @@ export async function checkLocalClassroom(
   if (cId) {
     try {
       const all = await listCvLocalLessons(s || undefined, u || undefined);
-      const matched = all.find((r) => r.classroomId === cId || r.lessonKey.endsWith(`/${cId}`));
+      const matched = all.find((r) => r.isComplete && (r.classroomId === cId || r.lessonKey.endsWith(`/${cId}`)));
       if (matched && matched.isComplete && matched.classroomData) {
         const { data, activeObjectUrls } = await hydrateClassroomDataFromLocalStore(
           matched.classroomData,
           matched.subject,
           matched.unit,
           matched.lesson,
-          cId
+          cId,
+          matched.basePrefix
         );
         return { data, record: matched, objectUrls: activeObjectUrls, isOffline: true };
       }
     } catch {}
+  } else if (subjectVariants.length > 0) {
+    // Only discover any complete cached version when no specific classroomId was requested
+    for (const subj of subjectVariants) {
+      try {
+        const unitLessons = await listCvLocalLessons(subj, u);
+        const matched = unitLessons.find(
+          (r) => cleanLessonCode(r.lesson) === l && r.isComplete && r.classroomData
+        );
+        if (matched) {
+          const { data, activeObjectUrls } = await hydrateClassroomDataFromLocalStore(
+            matched.classroomData,
+            matched.subject,
+            matched.unit,
+            matched.lesson,
+            matched.classroomId,
+            matched.basePrefix
+          );
+          return { data, record: matched, objectUrls: activeObjectUrls, isOffline: true };
+        }
+      } catch {}
+    }
   }
 
   return null;

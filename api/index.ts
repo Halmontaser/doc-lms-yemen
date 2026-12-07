@@ -4174,16 +4174,21 @@ app.get('/api/r2/classroom-inventory', contentReadLimiter, async (req: any, res:
     }
 
     // Mode 2: List all files inside a classroom folder, strictly ignoring tts/
+    const rawPrefix = String(req.query.prefix || '').trim().replace(/^\/+|\/+$/g, '');
     const prefixCandidates: string[] = [];
+    if (rawPrefix && /^classrooms\/[a-zA-Z0-9_\/-]+$/.test(rawPrefix) && !rawPrefix.includes('..')) {
+      prefixCandidates.push(`${rawPrefix}/`);
+    }
     for (const s of subjectCandidates) {
       prefixCandidates.push(`classrooms/${s}/${u}/${l}/${rawClassroomId}/`);
     }
     prefixCandidates.push(`classrooms/${rawClassroomId}/`);
+    const uniquePrefixCandidates = Array.from(new Set(prefixCandidates));
 
     let matchedPrefix = '';
     const objects: Array<{ key: string; size: number }> = [];
 
-    for (const candidatePrefix of prefixCandidates) {
+    for (const candidatePrefix of uniquePrefixCandidates) {
       let continuationToken: string | undefined;
       const temp: Array<{ key: string; size: number }> = [];
       do {
