@@ -174,6 +174,7 @@ export interface ClassroomAssetContext {
   unit: string;
   lesson: string;
   classroomId: string;
+  basePrefix?: string;
 }
 
 export interface ClassroomMediaAssetDescriptor {
@@ -623,8 +624,14 @@ export async function fetchBinaryWithPriority(
     if (res) {
       try {
         const contentType = (res.headers.get('content-type') || '').toLowerCase();
-        // Reject HTML error pages returned with 200 OK when binary audio/image is expected
-        if (expectedMime !== 'text/html' && contentType.includes('text/html')) {
+        // Reject HTML/text/JSON error pages returned with 200 OK when binary audio/image is expected
+        const expectsBinary = expectedMime !== 'text/html' && expectedMime !== 'application/json';
+        if (
+          expectsBinary &&
+          (contentType.includes('text/html') ||
+            contentType.includes('text/plain') ||
+            contentType.includes('application/json'))
+        ) {
           continue;
         }
         const blob = await res.blob();
@@ -974,7 +981,7 @@ export async function downloadAndCacheClassroomAssets(
   const u = cleanUnitCode(ctx.unit).toLowerCase();
   const l = cleanLessonCode(ctx.lesson).toLowerCase();
   const cId = ctx.classroomId.trim();
-  const basePrefix = `classrooms/${s}/${u}/${l}/${cId}`;
+  const basePrefix = ctx.basePrefix?.replace(/^\/+|\/+$/g, '') || `classrooms/${s}/${u}/${l}/${cId}`;
 
   const reconciled = reconcileAndRewriteManifest(
     classJson,

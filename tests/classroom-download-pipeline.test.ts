@@ -623,6 +623,19 @@ describe('Classroom Download Manager 5-Step Pipeline', () => {
         dialogue: [
           { type: 'speech', audioUrl: 'audio/intro.mp3', visualUrl: 'media/uncached_dlg.png' },
         ],
+        steps: [
+          {
+            content: {
+              canvas: {
+                elements: [
+                  { type: 'image', src: 'media/cached.png' },
+                  { type: 'image', src: 'media/missing_step.png' },
+                ],
+              },
+            },
+            actions: [{ type: 'speech', audioUrl: 'audio/intro.mp3', visualUrl: 'media/uncached_step.png' }],
+          },
+        ],
       },
     });
 
@@ -643,6 +656,10 @@ describe('Classroom Download Manager 5-Step Pipeline', () => {
     assert.ok(resolved.data.scenes[0].actions[1].visualUrl?.startsWith('blob:'));
     assert.ok(resolved.data.dialogue[0].audioUrl?.startsWith('blob:'), 'Top-level dialogue audio must hydrate to blob:');
     assert.equal(resolved.data.dialogue[0].visualUrl, undefined, 'Uncached dialogue relative visualUrl must be cleared');
+    assert.ok(resolved.data.steps[0].content.canvas.elements[0].src.startsWith('blob:'), 'Top-level step image must hydrate to blob:');
+    assert.equal(resolved.data.steps[0].content.canvas.elements[1].src, '', 'Uncached step image must be cleared');
+    assert.ok(resolved.data.steps[0].actions[0].audioUrl?.startsWith('blob:'), 'Top-level step audio must hydrate to blob:');
+    assert.equal(resolved.data.steps[0].actions[0].visualUrl, undefined, 'Uncached step relative visualUrl must be cleared');
   });
 
   it('forwards custom r2Prefix query parameter to /api/r2/classroom-inventory', async () => {
@@ -675,7 +692,7 @@ describe('Classroom Download Manager 5-Step Pipeline', () => {
     assert.equal(inv.prefix, 'classrooms/custom/folder/v1');
   });
 
-  it('rejects 200 OK text/html error responses when fetching binary classroom assets', async () => {
+  it('rejects 200 OK text/html, text/plain, and application/json error responses when fetching binary classroom assets', async () => {
     globalThis.fetch = (async (input: any) => {
       const u = String(input);
       if (u.includes('html-fallback')) {
@@ -684,23 +701,38 @@ describe('Classroom Download Manager 5-Step Pipeline', () => {
           headers: { 'Content-Type': 'text/html; charset=utf-8' },
         });
       }
+      if (u.includes('json-error')) {
+        return new Response('{"error":"not found"}', {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (u.includes('text-error')) {
+        return new Response('Not Found', {
+          status: 200,
+          headers: { 'Content-Type': 'text/plain' },
+        });
+      }
       return new Response(new Uint8Array([0x49, 0x44, 0x33]), {
         status: 200,
         headers: { 'Content-Type': 'audio/mpeg' },
       });
     }) as any;
 
-    const rejected = await fetchBinaryWithPriority([`${R2_COURSES_BASE}/html-fallback.mp3`], 'audio/mpeg');
-    assert.equal(rejected, null, 'HTML 200 OK response must be rejected when expecting audio/mpeg');
+    const rejected = await fetchBinaryWithPriority(
+      [`${R2_COURSES_BASE}/html-fallback.mp3`, `${R2_COURSES_BASE}/json-error.mp3`, `${R2_COURSES_BASE}/text-error.mp3`],
+      'audio/mpeg'
+    );
+    assert.equal(rejected, null, 'Non-binary 200 OK responses must be rejected when expecting audio/mpeg');
 
     const accepted = await fetchBinaryWithPriority(
-      [`${R2_COURSES_BASE}/html-fallback.mp3`, `${R2_COURSES_BASE}/valid.mp3`],
+      [`${R2_COURSES_BASE}/html-fallback.mp3`, `${R2_COURSES_BASE}/json-error.mp3`, `${R2_COURSES_BASE}/valid.mp3`],
       'audio/mpeg'
     );
     assert.ok(accepted && accepted.resolvedUrl.endsWith('/valid.mp3'));
   });
 
-  it('returns 503 on transient offline sync errors so events retry cleanly without poisoning idempotency', async () => {
+  it('returns 503 on transient offline sync errors even in NODE_ENV=test while treating DB constraint errors idempotently', async () => {
     const routes: Record<string, any> = {};
     const mockApp = {
       post(path: string, ...handlers: any[]) {
@@ -711,11 +743,11 @@ describe('Classroom Download Manager 5-Step Pipeline', () => {
       },
     };
 
-    let shouldFail = true;
+    let nextError: any = { status: 503, message: 'Service Unavailable' };
     const mockSupabase = {
       from() {
         return {
-          upsert: async () => (shouldFail ? { error: { message: 'fetch failed: ECONNRESET', transient: true } } : { error: null }),
+          upsert: async () => ({ error: nextError }),
         };
       },
     };
@@ -739,14 +771,24 @@ describe('Classroom Download Manager 5-Step Pipeline', () => {
       return { statusCode, body };
     };
 
-    const first = await invoke('evt-retry-regression-1');
-    assert.equal(first.statusCode, 503, 'Transient failure must return 503 for retry');
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'test';
+    try {
+      const first = await invoke('evt-retry-regression-1');
+      assert.equal(first.statusCode, 503, 'HTTP 503 failure must return 503 even under NODE_ENV=test');
+    } finally {
+      process.env.NODE_ENV = prevNodeEnv;
+    }
 
-    shouldFail = false;
+    nextError = null;
     const retry = await invoke('evt-retry-regression-1');
     assert.equal(retry.statusCode, 200, 'Retry with same idempotency key after recovery must succeed');
 
     const dup = await invoke('evt-retry-regression-1');
     assert.equal(dup.statusCode, 409, 'Subsequent duplicate after 200 must return 409 idempotent');
+
+    nextError = { code: '23503', message: 'violates foreign key constraint' };
+    const fkEvt = await invoke('evt-fk-constraint-1');
+    assert.equal(fkEvt.statusCode, 200, 'Non-transient Postgres FK error must remain idempotent 200');
   });
 });

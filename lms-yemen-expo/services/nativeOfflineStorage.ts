@@ -212,6 +212,31 @@ class NativeOfflineStorageService {
         ...inventoryAudio.map((f) => ({ folder: 'audio' as const, file: f })),
         ...inventoryMedia.map((f) => ({ folder: 'media' as const, file: f })),
       ];
+      const isNonBinaryErrorMime = (rawCt: unknown): boolean => {
+        const lower = String(rawCt || '').toLowerCase();
+        return (
+          lower.includes('text/html') ||
+          lower.includes('text/plain') ||
+          lower.includes('application/json')
+        );
+      };
+      const downloadBinaryChecked = async (url: string, localPath: string): Promise<boolean> => {
+        try {
+          const downloadResumable = FileSystem.createDownloadResumable(url, localPath);
+          const result = await downloadResumable.downloadAsync();
+          const rawCt = result?.headers?.['content-type'] || result?.headers?.['Content-Type'] || '';
+          if (result && result.status >= 200 && result.status < 300 && !isNonBinaryErrorMime(rawCt)) {
+            const info = await FileSystem.getInfoAsync(localPath);
+            if (info.exists && (info.size ?? 0) > 0) {
+              return true;
+            }
+          }
+          await FileSystem.deleteAsync(localPath, { idempotent: true }).catch(() => {});
+        } catch {
+          await FileSystem.deleteAsync(localPath, { idempotent: true }).catch(() => {});
+        }
+        return false;
+      };
       const DOWNLOAD_CONCURRENCY = 3;
       let preCompleted = 0;
       for (let i = 0; i < preDownloads.length; i += DOWNLOAD_CONCURRENCY) {
@@ -221,32 +246,20 @@ class NativeOfflineStorageService {
             const targetDir = folder === 'audio' ? audioDir : mediaDir;
             const localPath = `${targetDir}${file.filename}`;
             try {
-              const dl = FileSystem.createDownloadResumable(file.url, localPath);
-              const res = await dl.downloadAsync();
-              const rawCt = res?.headers?.['content-type'] || res?.headers?.['Content-Type'] || '';
-              const isHtmlError = String(rawCt).toLowerCase().includes('text/html');
-              if (res && res.status >= 200 && res.status < 300 && !isHtmlError) {
-                const info = await FileSystem.getInfoAsync(localPath);
-                if (info.exists && (info.size ?? 0) > 0) {
-                  if (folder === 'audio') {
-                    downloadedAudio++;
-                    downloadedAudioMap.set(file.filename.toLowerCase(), file.filename);
-                    const stem = file.filename.replace(/\.[^.]+$/, '').toLowerCase();
-                    if (!downloadedAudioStems.has(stem) || file.filename.toLowerCase().endsWith('.mp3')) {
-                      downloadedAudioStems.set(stem, file.filename);
-                    }
-                  } else {
-                    downloadedMedia++;
-                    downloadedMediaMap.set(file.filename.toLowerCase(), file.filename);
+              const ok = await downloadBinaryChecked(file.url, localPath);
+              if (ok) {
+                if (folder === 'audio') {
+                  downloadedAudio++;
+                  downloadedAudioMap.set(file.filename.toLowerCase(), file.filename);
+                  const stem = file.filename.replace(/\.[^.]+$/, '').toLowerCase();
+                  if (!downloadedAudioStems.has(stem) || file.filename.toLowerCase().endsWith('.mp3')) {
+                    downloadedAudioStems.set(stem, file.filename);
                   }
                 } else {
-                  await FileSystem.deleteAsync(localPath, { idempotent: true }).catch(() => {});
+                  downloadedMedia++;
+                  downloadedMediaMap.set(file.filename.toLowerCase(), file.filename);
                 }
-              } else {
-                await FileSystem.deleteAsync(localPath, { idempotent: true }).catch(() => {});
               }
-            } catch {
-              await FileSystem.deleteAsync(localPath, { idempotent: true }).catch(() => {});
             } finally {
               preCompleted++;
               onProgress?.(10 + Math.round((preCompleted / Math.max(1, preDownloads.length)) * 30));
@@ -294,6 +307,7 @@ class NativeOfflineStorageService {
           urls: string[];
           targetDir: string;
           fallbackExt: string;
+          expectedRels: Set<string>;
           callbacks: Array<(localRelativePath: string, winningUrl: string) => void>;
         }
       >();
@@ -301,6 +315,7 @@ class NativeOfflineStorageService {
         urls: string[],
         targetDir: string,
         fallbackExt: string,
+        expectedRel: string,
         onResolved?: (localRelativePath: string, winningUrl: string) => void
       ) => {
         const uniqueUrls = Array.from(new Set(urls));
@@ -308,6 +323,7 @@ class NativeOfflineStorageService {
         const mapKey = `${targetDir}:${uniqueUrls[0]}`;
         const existing = assetGroupsMap.get(mapKey);
         if (existing) {
+          existing.expectedRels.add(expectedRel);
           for (const uUrl of uniqueUrls) {
             if (!existing.urls.includes(uUrl)) existing.urls.push(uUrl);
           }
@@ -317,12 +333,13 @@ class NativeOfflineStorageService {
             urls: uniqueUrls,
             targetDir,
             fallbackExt,
+            expectedRels: new Set([expectedRel]),
             callbacks: onResolved ? [onResolved] : [],
           });
         }
       };
 
-      const expectedRelativeFiles: string[] = [];
+      const expectedRelativeMap = new Map<string, string>();
 
       const enqueueAudio = (
         rawAudio: any,
@@ -341,13 +358,13 @@ class NativeOfflineStorageService {
         const existingLocal = downloadedAudioMap.get(cleanName.toLowerCase()) || downloadedAudioStems.get(stem);
         if (existingLocal) {
           const rel = `audio/${existingLocal}`;
-          expectedRelativeFiles.push(rel);
+          expectedRelativeMap.set(rel, rel);
           onResolved?.(rel, rel);
           return;
         }
 
         const relExpected = `audio/${cleanName}`;
-        expectedRelativeFiles.push(relExpected);
+        expectedRelativeMap.set(relExpected, relExpected);
 
         const candidates: string[] = [];
         if (!fromInventory) {
@@ -365,7 +382,7 @@ class NativeOfflineStorageService {
           candidates.push(`https://open.maic.chat/api/classroom-media/${encodeURIComponent(cId)}/audio/${encodeURIComponent(cleanName)}`);
           candidates.push(`${apiBase}/api/proxy?url=${encodeURIComponent(maicUrl)}`);
         }
-        registerAssetGroup(candidates, audioDir, 'mp3', onResolved);
+        registerAssetGroup(candidates, audioDir, 'mp3', relExpected, onResolved);
       };
 
       const enqueueVisual = (
@@ -380,13 +397,13 @@ class NativeOfflineStorageService {
         const existingLocal = downloadedMediaMap.get(filename.toLowerCase());
         if (existingLocal) {
           const rel = `media/${existingLocal}`;
-          expectedRelativeFiles.push(rel);
+          expectedRelativeMap.set(rel, rel);
           onResolved?.(rel, rel);
           return;
         }
 
         const relExpected = `media/${filename}`;
-        expectedRelativeFiles.push(relExpected);
+        expectedRelativeMap.set(relExpected, relExpected);
 
         const candidates: string[] = [];
         if (!fromInventory) {
@@ -401,7 +418,7 @@ class NativeOfflineStorageService {
           candidates.push(`https://open.maic.chat/api/classroom-media/${encodeURIComponent(cId)}/media/${encodeURIComponent(filename)}`);
           candidates.push(`${apiBase}/api/proxy?url=${encodeURIComponent(maicUrl)}`);
         }
-        registerAssetGroup(candidates, mediaDir, 'webp', onResolved);
+        registerAssetGroup(candidates, mediaDir, 'webp', relExpected, onResolved);
       };
 
       const extractAssets = (arr?: any[]) => {
@@ -455,47 +472,48 @@ class NativeOfflineStorageService {
       extractAssets(classJson.dialogue);
 
       const assetGroups = Array.from(assetGroupsMap.values());
-      for (let i = 0; i < assetGroups.length; i++) {
-        const group = assetGroups[i];
-
-        for (const candidateUrl of group.urls) {
-          const cleanCandidate = candidateUrl.includes('/api/proxy?url=')
-            ? decodeURIComponent(candidateUrl.split('/api/proxy?url=')[1] || '')
-            : candidateUrl;
-          const candName = cleanCandidate.split(/[?#]/)[0].split('/').pop() || `asset_${i}.${group.fallbackExt}`;
-          const localPath = `${group.targetDir}${candName}`;
-          try {
-            const downloadResumable = FileSystem.createDownloadResumable(candidateUrl, localPath);
-            const result = await downloadResumable.downloadAsync();
-            const rawCt = result?.headers?.['content-type'] || result?.headers?.['Content-Type'] || '';
-            const isHtmlError = String(rawCt).toLowerCase().includes('text/html');
-            if (result && result.status >= 200 && result.status < 300 && !isHtmlError) {
-              const info = await FileSystem.getInfoAsync(localPath);
-              if (info.exists && (info.size ?? 0) > 0) {
-                const relSubDir = group.targetDir === audioDir ? 'audio' : 'media';
-                for (const cb of group.callbacks) {
-                  cb(`${relSubDir}/${candName}`, candidateUrl);
+      let groupsCompleted = 0;
+      for (let i = 0; i < assetGroups.length; i += DOWNLOAD_CONCURRENCY) {
+        const batch = assetGroups.slice(i, i + DOWNLOAD_CONCURRENCY);
+        await Promise.allSettled(
+          batch.map(async (group, offset) => {
+            const idx = i + offset;
+            try {
+              for (const candidateUrl of group.urls) {
+                const cleanCandidate = candidateUrl.includes('/api/proxy?url=')
+                  ? decodeURIComponent(candidateUrl.split('/api/proxy?url=')[1] || '')
+                  : candidateUrl;
+                const candName = cleanCandidate.split(/[?#]/)[0].split('/').pop() || `asset_${idx}.${group.fallbackExt}`;
+                const localPath = `${group.targetDir}${candName}`;
+                const ok = await downloadBinaryChecked(candidateUrl, localPath);
+                if (ok) {
+                  const relSubDir = group.targetDir === audioDir ? 'audio' : 'media';
+                  const savedRel = `${relSubDir}/${candName}`;
+                  for (const expRel of group.expectedRels) {
+                    expectedRelativeMap.set(expRel, savedRel);
+                  }
+                  for (const cb of group.callbacks) {
+                    cb(savedRel, candidateUrl);
+                  }
+                  if (group.targetDir === audioDir) downloadedAudio++;
+                  else downloadedMedia++;
+                  break;
                 }
-                if (group.targetDir === audioDir) downloadedAudio++;
-                else downloadedMedia++;
-                break;
               }
+            } finally {
+              groupsCompleted++;
+              const percent = 45 + Math.round((groupsCompleted / Math.max(1, assetGroups.length)) * 45);
+              onProgress?.(percent);
             }
-            await FileSystem.deleteAsync(localPath, { idempotent: true }).catch(() => {});
-          } catch {
-            await FileSystem.deleteAsync(localPath, { idempotent: true }).catch(() => {});
-          }
-        }
-
-        const percent = 45 + Math.round(((i + 1) / Math.max(1, assetGroups.length)) * 45);
-        onProgress?.(percent);
+          })
+        );
       }
 
       await FileSystem.writeAsStringAsync(manifestPath, JSON.stringify(classJson));
 
       // 5. Strictly verify every expected audio & image file exists on disk with size > 0
       const missingAssets: string[] = [];
-      for (const relPath of Array.from(new Set(expectedRelativeFiles))) {
+      for (const relPath of Array.from(new Set(expectedRelativeMap.values()))) {
         const fullPath = `${classroomDir}${relPath}`;
         try {
           const info = await FileSystem.getInfoAsync(fullPath);

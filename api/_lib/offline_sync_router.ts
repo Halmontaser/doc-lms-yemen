@@ -7,7 +7,8 @@ const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 function isTransientSyncFailure(err: any): boolean {
   if (!err) return false;
   if (err?.transient === true) return true;
-  if (process.env.NODE_ENV === 'test') return false;
+  const code = String(err?.code || '');
+  if (code.startsWith('22') || code.startsWith('23') || code.startsWith('PGRST')) return false;
   const status = Number(err?.status ?? err?.statusCode ?? 0);
   if (status >= 500) return true;
   const msg = String(err?.message || '').toLowerCase();

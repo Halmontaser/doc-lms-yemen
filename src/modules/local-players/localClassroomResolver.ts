@@ -202,10 +202,10 @@ export async function hydrateClassroomDataFromLocalStore(
     }
   };
 
-  if (Array.isArray(clone.scenes)) {
-    deduplicateSpeechActions(clone.scenes);
-    for (let scIdx = 0; scIdx < clone.scenes.length; scIdx++) {
-      const sc: any = clone.scenes[scIdx];
+  const hydrateContainerList = async (items: any[]) => {
+    for (let idx = 0; idx < items.length; idx++) {
+      const sc: any = items[idx];
+      if (!sc || typeof sc !== 'object') continue;
 
       const elements = sc?.content?.canvas?.elements;
       if (Array.isArray(elements)) {
@@ -228,7 +228,18 @@ export async function hydrateClassroomDataFromLocalStore(
           await hydrateActionItem(act);
         }
       }
+
+      await hydrateActionItem(sc);
     }
+  };
+
+  if (Array.isArray(clone.scenes)) {
+    deduplicateSpeechActions(clone.scenes);
+    await hydrateContainerList(clone.scenes);
+  }
+
+  if (Array.isArray((clone as any).steps)) {
+    await hydrateContainerList((clone as any).steps);
   }
 
   if (Array.isArray((clone as any).dialogue)) {

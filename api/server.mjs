@@ -6962,7 +6962,8 @@ var CACHE_TTL_MS3 = 24 * 60 * 60 * 1e3;
 function isTransientSyncFailure(err) {
   if (!err) return false;
   if (err?.transient === true) return true;
-  if (process.env.NODE_ENV === "test") return false;
+  const code = String(err?.code || "");
+  if (code.startsWith("22") || code.startsWith("23") || code.startsWith("PGRST")) return false;
   const status = Number(err?.status ?? err?.statusCode ?? 0);
   if (status >= 500) return true;
   const msg = String(err?.message || "").toLowerCase();
@@ -10532,7 +10533,7 @@ app.get("/api/r2/classroom-inventory", contentReadLimiter, async (req, res) => {
     }
     const rawPrefix = String(req.query.prefix || "").trim().replace(/^\/+|\/+$/g, "");
     const prefixCandidates = [];
-    if (rawPrefix && /^classrooms\/[a-zA-Z0-9_\/-]+$/.test(rawPrefix) && !rawPrefix.includes("..")) {
+    if (rawPrefix && /^classrooms\/[a-zA-Z0-9_.\/-]+$/.test(rawPrefix) && !rawPrefix.includes("..") && !rawPrefix.includes("//")) {
       prefixCandidates.push(`${rawPrefix}/`);
     }
     for (const s of subjectCandidates) {

@@ -242,21 +242,28 @@ export function useDownloadManager(): UseDownloadManagerReturn {
         let missingAssets = pkg.verification.missingAssets;
         let verification = pkg.verification;
 
+        let effectiveBasePrefix = pkg.basePrefix;
+
         if (!finalManifest && target.jsonUrl) {
           try {
             const safeJsonUrl = /^https?:\/\//i.test(target.jsonUrl)
               ? target.jsonUrl
               : toApiUrl(target.jsonUrl);
             const res = await fetch(safeJsonUrl);
-            if (res.ok) {
+            const resCt = (res.headers.get('content-type') || '').toLowerCase();
+            if (res.ok && !resCt.includes('text/html')) {
               const raw = await res.json();
               const rawJson = raw?.data || raw;
               if (rawJson && typeof rawJson === 'object') {
+                const prefixMatch = safeJsonUrl.split(/[?#]/)[0].match(/(classrooms\/[^/]+(?:\/[^/]+)+)\/[^/]+\.json$/i);
+                const derivedPrefix = prefixMatch?.[1] || effectiveBasePrefix;
+                if (derivedPrefix) effectiveBasePrefix = derivedPrefix;
                 const cached = await downloadAndCacheClassroomAssets(rawJson, {
                   subject: s,
                   unit: u,
                   lesson: l,
                   classroomId: cId,
+                  basePrefix: derivedPrefix,
                 });
                 finalManifest = cached.rewrittenManifest || rawJson;
                 totalBytes = cached.totalBytes;
@@ -281,7 +288,7 @@ export function useDownloadManager(): UseDownloadManagerReturn {
           unit: u,
           lesson: l,
           classroomId: cId,
-          basePrefix: pkg.basePrefix,
+          basePrefix: effectiveBasePrefix,
           title: taskRecord.title,
           scenesCount: Array.isArray(finalManifest?.scenes) ? finalManifest.scenes.length : 0,
           sizeBytes: totalBytes,
