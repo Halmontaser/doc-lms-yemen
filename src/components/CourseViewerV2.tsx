@@ -17,6 +17,10 @@ import {
 } from '../services/courseApi';
 import { DeepTutorDock } from './DeepTutorDock';
 import { useFeature } from '../features';
+import {
+  studentTrackingAgent,
+  useStudentTrackingAgent,
+} from '../features/student-tracking';
 import { GifLoader } from './GifLoader';
 
 const OfficialQuizViewer = React.lazy(() => 
@@ -63,8 +67,9 @@ export const CourseViewerV2: React.FC = () => {
   const [isStudyPartyOpen, setIsStudyPartyOpen] = useState(false);
   const { isEnabled: isStudyPartyEnabled } = useFeature('study-party');
 
-  const { isGuest } = useAuth();
+  const { isGuest, activeTenant } = useAuth();
   const isMobileNative = isMobileApp();
+  const { startSession: startTrackedSession, endSession: endTrackedSession } = useStudentTrackingAgent();
   const [guestLockModal, setGuestLockModal] = useState<{ isOpen: boolean; title?: string; description?: string; lessonName?: string; unitName?: string } | null>(null);
 
   const isCurrentLessonLockedForGuest = useMemo(() => {
@@ -332,6 +337,44 @@ export const CourseViewerV2: React.FC = () => {
   const lessonMastery = currentLessonSummary?.lesson_code 
     ? getLessonMastery(currentLessonSummary.lesson_code) 
     : 0;
+
+  useEffect(() => {
+    if (isGuest || !currentLessonSummary?.lesson_code) return;
+    const isLessonRoute = urlPathParts.length >= 2;
+    if (!isLessonRoute) return;
+
+    const cSlug = currentSub?.slug || activeSubcourseSlug || courseData?.slug || courseSlug;
+    const uCode = cleanUnitCode(currentUnit?.unit_code);
+    const lCode = cleanLessonCode(currentLessonSummary.lesson_code);
+
+    void startTrackedSession({
+      courseSlug: cSlug,
+      unitCode: uCode,
+      lessonCode: lCode,
+      lessonId: currentLessonSummary.id,
+      lessonTitle: currentLessonSummary.lesson_name,
+      subjectName: currentSub?.title || courseData?.subject || courseData?.title,
+      activityType: showingUnitQuiz ? 'quiz' : 'lesson',
+      tenantId: activeTenant?.id ?? null,
+    });
+
+    return () => {
+      void endTrackedSession({ completed: false });
+    };
+  }, [
+    isGuest,
+    urlPathParts.length,
+    currentLessonSummary?.id,
+    currentLessonSummary?.lesson_code,
+    currentLessonSummary?.lesson_name,
+    currentUnit?.unit_code,
+    activeSubcourseSlug,
+    courseSlug,
+    showingUnitQuiz,
+    activeTenant?.id,
+    startTrackedSession,
+    endTrackedSession,
+  ]);
 
   // Stable memoized data object for LessonActivityViewer and DeepTutorDock (must be before any return to follow Rules of Hooks)
   const viewerLessonData = useMemo(() => {
@@ -635,7 +678,18 @@ export const CourseViewerV2: React.FC = () => {
                   <OfficialQuizViewer 
                     targetId={currentUnit?.id || currentUnit?.unit_code || ''} 
                     targetType="unit" 
-                    onExit={() => handleSelectLesson(selectedUnitIdx, 0)} 
+                    onExit={() => {
+                      void studentTrackingAgent.recordXApiActivity({
+                        verb: 'completed',
+                        activityId: `${currentSub?.slug || activeSubcourseSlug || courseSlug}/${cleanUnitCode(currentUnit?.unit_code)}/unit_quiz`,
+                        activityType: 'quiz',
+                        courseSlug: currentSub?.slug || activeSubcourseSlug || courseSlug,
+                        unitCode: cleanUnitCode(currentUnit?.unit_code),
+                        completion: true,
+                        metadata: { unit_name: currentUnit?.unit_name },
+                      });
+                      handleSelectLesson(selectedUnitIdx, 0);
+                    }} 
                   />
                 </React.Suspense>
               </div>

@@ -178,9 +178,30 @@ Marketing and broadcast guide available at: **[TEACHER_MARKETING_PLAYBOOK.md](./
 - **Features**:
   - Webhook configurations.
   - Sync triggers for external LMS.
-  - **xAPI / LRS Support**: Service at `src/services/xapiService.ts`.
+  - **xAPI / LRS Support**: `src/services/xapiService.ts` + core agent engine in `src/features/student-tracking/`.
 
 ### 8.2 Permissions Debugger
 - **Component**: `src/components/PermissionsDebugger.tsx`
 - **Features**:
   - Development tool to see exactly what role permissions are active for the current user in the current tenant.
+
+---
+
+## 9. Core Platform Systems (Feature Manager & xAPI Student Tracking)
+
+### 9.1 Feature Manager Controller (`src/features/core/` & SuperAdmin)
+- **Components**: `FeatureControllerTab.tsx`, `FeatureGuard.tsx`, `src/features/core/features.config.ts`, `api/_lib/feature_controller_router.ts`
+- **Features**:
+  - Mandatory tri-state control (`enabled`, `locked`, `hidden`) across global, plan, tenant, role, and user tiers for **all** current and future features.
+  - Core platform features (`isCore: true`, such as `student-tracking`) are protected against hiding (`chk_core_not_hidden`).
+
+### 9.2 CourseViewerV2 (`/courses-v2`), Offline Assets & Student Progress (`/progress`)
+- **Components**: `CourseViewerV2.tsx`, `LessonActivityViewer.tsx`, `src/lib/courseviewerStorage.ts`, `StudentTrackingSummaryCard.tsx`, `ProgressTracker.tsx`
+- **Features**:
+  - Tracks online, offline (`CourseViewerLocalDB`), and hybrid study sessions via xAPI (`xapi_statements`, `student_study_sessions`, `student_courseviewer_assets`).
+  - Automatic offline queuing (`lms-student-tracking-db` + `localStorage` crash-safe `pagehide` flush) and reconnect sync with idempotent XP reconciliation.
+
+### 9.3 Live Parent Analytics & Activity Stream (`/children`)
+- **Components**: `ParentDashboard.tsx`, `ParentChildAnalytics.tsx`, `ParentActivityStream.tsx`
+- **Features**:
+  - Real-time Supabase subscriptions (`مباشر Live`) showing daily/weekly online vs. offline study minutes, downloaded CourseViewer2 asset readiness, and Arabic parent notifications on completed offline/online sessions.

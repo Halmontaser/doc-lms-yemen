@@ -28,6 +28,24 @@ export interface FeatureConfigItem {
 }
 
 export const FEATURES_CONFIG: Record<string, FeatureConfigItem> = {
+  'student-tracking': {
+    id: 'student-tracking',
+    defaultEnabled: true,
+    defaultState: 'enabled',
+    envVar: 'VITE_FEATURE_STUDENT_TRACKING',
+    name: 'Student Activity & Session Tracking',
+    nameAr: 'تتبع نشاط وجلسات الطالب',
+    description: 'Core xAPI-powered student activity and online/offline session tracking synced with CourseViewer2 assets and Parent/Student dashboards',
+    descriptionAr: 'نظام تتبع الجلسات والأنشطة الدراسية (متصل وبدون إنترنت) عبر xAPI ومزامنته مع لوحة الطالب وولي الأمر وCourseViewer2',
+    icon: 'Activity',
+    category: 'analytics',
+    unlockCost: 0,
+    requiresSubscription: false,
+    isCore: true,
+    sortOrder: 0,
+    routes: ['/progress'],
+    apiPrefixes: ['/api/tracking', '/api/xapi'],
+  },
   'social-hub': {
     id: 'social-hub',
     defaultEnabled: true,
@@ -187,6 +205,7 @@ export const FEATURES_CONFIG: Record<string, FeatureConfigItem> = {
 };
 
 export const PLATFORM_FEATURE_IDS = [
+  'student-tracking',
   'social-hub',
   'chat',
   'study-party',
@@ -195,6 +214,7 @@ export const PLATFORM_FEATURE_IDS = [
   'almotahib',
   'book-solutions',
   'flashcards',
+  'contacts',
 ] as const;
 
 export const DEFAULT_RESOLVED_FEATURES: ResolvedFeaturesMap = PLATFORM_FEATURE_IDS.reduce(

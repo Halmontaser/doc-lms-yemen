@@ -17,9 +17,14 @@ Guidance for AI agents working in this repository.
 ## Commands
 
 ```bash
-npm run dev          # tsx server.ts → http://localhost:3000
-npm run build        # vite build
-npm run lint         # tsc --noEmit (has pre-existing errors in CourseListV2.tsx / Dashboard.tsx — ignore those)
+npm run dev            # tsx server.ts → http://localhost:3000
+npm run build          # vite build
+npm run build:api      # esbuild api/index.ts → api/server.mjs
+npm run test:tracking  # 9 xAPI student tracking, CourseViewer2, Vercel bundle & governance suites
+npm run test:vercel    # Verify Vercel bundle & live production deployment (https://lms-yemen.com)
+npm run test:features  # Feature Manager UI/plugin, SuperAdmin, Quiz Studio & School Admin suites
+npm run test           # runs test:features && test:tracking
+npm run lint           # tsc --noEmit (ignore pre-existing errors in CourseListV2.tsx / Dashboard.tsx if any)
 npx tsx run_migrations.js            # apply migrations (local machine only — see Gotchas)
 npx tsx scripts/seed-simulations.ts  # create simulations tables + seed 118 PhET sims
 npx tsx scripts/map-simulations.ts   # link sims → lessons + create activities rows
@@ -34,6 +39,24 @@ npx tsx scripts/map-simulations.ts   # link sims → lessons + create activities
 - `src/lib/r2.ts` — `resolveUrl` / `resolveR2DirectUrl` (path → R2 URL).
 - `server.ts` / `api/` — Express backend + Vercel serverless functions.
 - `scripts/` — one-off data/migration scripts (`.ts` run via `npx tsx`).
+
+## Core Architecture Pillars (Mandatory for All Features)
+
+### 1. Feature Manager (`src/features/core/`) — Controller for Every Feature
+
+**Feature Manager is the mandatory controller for EVERY existing and future feature.** Any new feature added from this point forward MUST be wired into Feature Manager (see [`AGENT.md`](./AGENT.md), [`AGENTS.md`](./AGENTS.md), and `.agents/rules/feature_manager_core_policy.md`):
+- Register in `src/features/core/types.ts` (`FeatureId`), `src/features/core/features.config.ts` (`FEATURES_CONFIG` + `PLATFORM_FEATURE_IDS`, including `'student-tracking'` and `'contacts'`), `src/features/<id>/manifest.ts`, `src/features/index.ts`, and `public.platform_features` (`supabase/migrations/`).
+- Foundational capabilities MUST set `isCore: true` (`is_core = true`), preventing hiding via `chk_core_not_hidden`.
+- Gate frontend UI with `<FeatureGuard feature="...">` / `useFeatureAccess(...)` and backend routes in **both** `server.ts` and `api/index.ts` with `featureGate.require(...)` (`api/_lib/feature_controller_router.ts`, including `/api/tracking/*` and `/api/xapi/*`).
+- Verify compliance with `npm run test:tracking` (includes `tests/feature-manager-governance.test.ts`).
+
+### 2. xAPI Student Tracking (`student-tracking`) & CourseViewer2 Integration — Core
+
+- **Feature ID**: `student-tracking` (`isCore: true`, `category: 'analytics'`).
+- **Global Boot & Agent**: `src/App.tsx` binds `CourseViewer2` telemetry globally and calls `studentTrackingAgent.hydrateUser(user?.id)`; `StudentTrackingAgent` (`src/features/student-tracking/agent/StudentTrackingAgent.ts`) and `useStudentTrackingAgent()` orchestrate study sessions, active heartbeats, crash-safe `flushActiveSessionOnPageHide()`, xAPI statements (`xapiBuilder.ts` + `src/services/xapiService.ts`), offline queuing (`trackingQueueStorage.ts`), and auto-flush on reconnect.
+- **CourseViewer2 Asset Provenance**: `CourseViewerV2.tsx`, `LessonActivityViewer.tsx`, `FlashcardDeck.tsx`, `LMSQuizEmbed.tsx`, `courseviewerStorage.ts` (`getCvInventorySummary()` + `COURSEVIEWER_ASSETS_CHANGED_EVENT` auto-sync), `LocalClassroomPlayer.tsx`, `LocalPrintedPagesPlayer.tsx`, `ClassroomViewer.tsx`, `HtmlViewer.tsx`, and `courseviewer2Bridge.ts` (`resolveVerbFromInteraction()`) track whether activities/sessions ran `online` vs `offline` and from `online_r2` vs `courseviewer2_localdb` / `cache_storage` / `cloudflare_iframe`.
+- **DB & Backend**: `supabase/migrations/20261207000000_xapi_student_tracking_core.sql` (listed in `run_migrations.js`), `api/_lib/student_tracking_router.ts` (`/api/tracking/*`, `/api/parent/child-tracking/:studentId`, `reconcileOfflineXpEvent()`, `weeklySeries` & `assetsBreakdown`), `api/_lib/offline_sync_router.ts`, and `api/_lib/subscriptions_and_parent_router.ts`.
+- **Dashboards & Parent Sync**: Real-time parent sync (`ParentDashboard.tsx`, `ParentChildAnalytics.tsx`, `ParentActivityStream.tsx` with self-contained Realtime stream) and student dashboards (`ProgressTracker.tsx`, `CourseListV2.tsx`, `CourseOverview.tsx`, `StudentTrackingSummaryCard.tsx`). See `.agents/skills/student-tracking-agent/SKILL.md`.
 
 ### Key DB tables
 
@@ -89,6 +112,7 @@ The LMS is a **partner app** of the external `engyup` project (interactive Engli
 
 ## Conventions
 
+- Always update [`PROGRESS_LOG.md`](./PROGRESS_LOG.md), [`HANDOFF.md`](./HANDOFF.md), and affected documentation after **any** change (mandatory workspace rule: `.agents/rules/mandatory_change_tracking_and_docs.md`).
 - All UI text is Arabic, RTL (`dir="rtl"`). Keep new UI text Arabic.
 - Activity renderers live in `ActivityRenderers.tsx` and are dispatched from `LessonActivityViewer.tsx`'s `renderActivityContent()` switch.
 - Storage URLs go through `resolveUrl`/`resolveR2DirectUrl`; external `http(s)` sims/iframes are loaded directly.
@@ -111,5 +135,6 @@ All printable sheets, lesson preparation documents, certificates, and supervisor
 ## Gotchas
 
 - **DB host only resolves on the dev's machine.** `db.okpruwomwojoshrbdewg.supabase.co` has no DNS record from sandboxed/CI environments; the HTTP REST endpoint (`https://okpruwomwojoshrbdewg.supabase.co/rest/v1`) works but PostgREST can't run DDL. Run migrations/seeds locally, not in a sandbox.
+- **Windows `vite build` temp lock**: If `npm run build` fails on `C:\Users\har\AppData\Local\Temp\esbuild-* Access is denied`, set `TEMP` and `TMP` to a same-drive directory (`E:\Books\lms_yemen\scratch\esbuild-tmp-web`) before running `vite build`.
 - `tsc --noEmit` will always report pre-existing errors in `src/pages/CourseListV2.tsx` and `src/pages/Dashboard.tsx` — not caused by new code.
 - `bucket_path` sims (`E:\simularors`-style local folders) need a static serve route before `resolveUrl` can reach them — they are not seeded.

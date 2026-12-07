@@ -19,6 +19,8 @@ import {
   isFeatureEnabled, 
   setFeatureEnabled, 
   FEATURES_CONFIG,
+  PLATFORM_FEATURE_IDS,
+  DEFAULT_RESOLVED_FEATURES,
   subscribeToFeatureChanges,
   registerFeatureManifest,
   getAllFeatures,
@@ -167,4 +169,25 @@ test('Backward Compatibility Proxies: components can be imported from legacy pat
   const legacySocialHub = await import('../src/components/SocialHub');
   const featureSocialHub = await import('../src/features/social-hub');
   assert.strictEqual(legacySocialHub.SocialHub, featureSocialHub.SocialHub);
+});
+
+test('Feature Core: student-tracking is registered as core analytics feature in Feature Manager', async () => {
+  const cfg = FEATURES_CONFIG['student-tracking'];
+  assert.ok(cfg, 'student-tracking must be registered in FEATURES_CONFIG');
+  assert.strictEqual(cfg.isCore, true);
+  assert.strictEqual(cfg.defaultEnabled, true);
+  assert.strictEqual(cfg.category, 'analytics');
+  assert.ok(
+    (PLATFORM_FEATURE_IDS as readonly string[]).includes('student-tracking'),
+    'student-tracking must be included in PLATFORM_FEATURE_IDS'
+  );
+  assert.strictEqual(DEFAULT_RESOLVED_FEATURES['student-tracking']?.isCore, true);
+  assert.strictEqual(DEFAULT_RESOLVED_FEATURES['student-tracking']?.state, 'enabled');
+
+  const mod = await import('../src/features/student-tracking/manifest');
+  assert.ok(mod.StudentTrackingManifest, 'StudentTrackingManifest must be exported');
+  assert.strictEqual(mod.StudentTrackingManifest.id, 'student-tracking');
+  assert.strictEqual(mod.StudentTrackingManifest.category, 'analytics');
+  registerFeatureManifest(mod.StudentTrackingManifest);
+  assert.strictEqual(getFeatureManifest('student-tracking')?.id, 'student-tracking');
 });

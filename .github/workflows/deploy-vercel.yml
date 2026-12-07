@@ -58,13 +58,19 @@ jobs:
         run: |
           sleep 5
           echo "=== Pinging Health Endpoint (lms-yemen.com) ==="
-          curl -sI https://lms-yemen.com/api/health || true
+          curl -sfI https://lms-yemen.com/api/health
+          echo "=== Pinging Feature Manager API (lms-yemen.com) ==="
+          curl -sf https://lms-yemen.com/api/features/resolved | grep -q "student-tracking"
+          echo "=== Verifying Student Tracking Auth Gate (expects HTTP 401) ==="
+          STATUS_TRK=$(curl -s -o /dev/null -w "%{http_code}" -X POST https://lms-yemen.com/api/tracking/events -H "Content-Type: application/json" -d "{}")
+          echo "POST /api/tracking/events -> HTTP $STATUS_TRK"
+          [ "$STATUS_TRK" = "401" ]
           echo "=== Pinging App Config API (lms-yemen.com) ==="
           curl -sI https://lms-yemen.com/api/v1/config/app_update_control || true
           echo "=== Pinging Play Testing Summary API (lms-yemen.com) ==="
           curl -sI https://lms-yemen.com/api/v1/play-testing/summary || true
           echo "=== Pinging Live Web Application Root (lms-yemen.com) ==="
-          curl -sI https://lms-yemen.com/ || true
+          curl -sfI https://lms-yemen.com/
           if [ -n "${LAST_DEPLOY_URL:-}" ]; then
             echo "=== Linking project & fetching Vercel runtime logs ($LAST_DEPLOY_URL) ==="
             vercel link --yes --project="${TARGET_PROJECT:-lms_yemen}" --token=${{ secrets.VERCEL_TOKEN }} || true

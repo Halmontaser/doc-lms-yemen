@@ -7,6 +7,7 @@ import { EmptyState, NoActivityAvailable } from './EmptyState';
 import { checkLocalClassroom, revokeLocalObjectUrls } from '../../modules/local-players/localClassroomResolver';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { isMobileApp } from '../../lib/mobileBridge';
+import { emitCourseViewerAssetEvent } from '../../features/student-tracking/courseviewer2Bridge';
 import { GifLoader } from '../GifLoader';
 
 const LocalClassroomPlayer = lazy(() =>
@@ -161,6 +162,26 @@ export function ClassroomViewer({ data, customBuckets: _customBuckets = {} }: { 
       isMounted = false;
     };
   }, [data?.lesson_id, data?.lesson_code, data?.lesson_name, data?.classroom_id, s, u, l, explicitId, isOnline]);
+
+  const reportedClassroomKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!resolvedId || !s || hasLocalFallback === null) return;
+    const reportKey = `${s}/${u}/${l}/${resolvedId}`;
+    if (reportedClassroomKeyRef.current === reportKey) return;
+    reportedClassroomKeyRef.current = reportKey;
+
+    emitCourseViewerAssetEvent({
+      activityType: 'classrooms',
+      action: 'classroom_opened',
+      subject: s,
+      unit: u,
+      lesson: l,
+      classroomId: resolvedId,
+      isOfflinePlaying: Boolean(hasLocalFallback && !isOnline),
+      metadata: { lesson_title: data?.lesson_name, has_local_fallback: Boolean(hasLocalFallback) },
+    });
+  }, [resolvedId, s, u, l, hasLocalFallback, isOnline, data?.lesson_name]);
 
   if (loading) {
     return (

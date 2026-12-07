@@ -31,6 +31,7 @@ import {
   resolveClassroomData,
   revokeLocalObjectUrls,
 } from './localClassroomResolver';
+import { emitCourseViewerAssetEvent } from '../../features/student-tracking/courseviewer2Bridge';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -247,7 +248,20 @@ export function LocalClassroomPlayer({
   const handleViewerProgress = useCallback((sceneIdx: number, actionIdx: number) => {
     setActiveSceneIndex(sceneIdx);
     setActiveActionIndex(actionIdx);
-  }, []);
+    if (actionIdx === 0) {
+      emitCourseViewerAssetEvent({
+        activityType: 'classrooms',
+        action: 'scene_played',
+        subject,
+        unit: cleanUnitCode(unit),
+        lesson: cleanLessonCode(lesson),
+        classroomId,
+        isOfflinePlaying,
+        sceneIndex: sceneIdx,
+        metadata: { lesson_title: title },
+      });
+    }
+  }, [subject, unit, lesson, classroomId, isOfflinePlaying, title]);
 
   const navigateTo = useCallback((sceneIdx: number, actionIdx = 0) => {
     setActiveSceneIndex(sceneIdx);

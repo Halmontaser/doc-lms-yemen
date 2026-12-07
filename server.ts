@@ -15,6 +15,8 @@ import { registerMoeSupervisionRoutes } from './api/_lib/moe_supervision_router'
 import { registerContentProtectionRoutes } from './api/_lib/content_protection_router';
 import { registerDeepTutorRoutes } from './api/_lib/deeptutor_router';
 import { createFeatureGate, registerFeatureControllerRoutes } from './api/_lib/feature_controller_router';
+import { registerStudentTrackingRoutes, resolveSessionUuid } from './api/_lib/student_tracking_router';
+import { registerOfflineSyncRoutes } from './api/_lib/offline_sync_router';
 import { createRateLimiter } from './src/services/contentProtection';
 import {
   resolveAcademicYear,
@@ -165,6 +167,9 @@ async function startServer() {
   registerMoeSupervisionRoutes(app, () => supabaseAdmin, authenticateUser);
   registerContentProtectionRoutes(app, () => supabaseAdmin, authenticateUser);
   registerDeepTutorRoutes(app, () => supabaseAdmin, authenticateUser, { featureMiddleware: featureGate.require('deeptutor') });
+  const requireTracking = featureGate.require('student-tracking');
+  registerStudentTrackingRoutes(app, () => supabaseAdmin, authenticateUser, featureGate);
+  registerOfflineSyncRoutes(app, () => supabaseAdmin, { featureGate });
 
   // --- LMS Partner Integration Endpoints ---
   app.get('/api/lms/lessons', async (req, res) => {
@@ -1960,7 +1965,10 @@ async function startServer() {
         p_activity_type: entityType,
         p_tenant_id: tenantId,
         p_metadata: metadata,
-        p_is_public: isPublic
+        p_is_public: isPublic,
+        p_user_id: userId,
+        p_connectivity_mode: metadata?.connectivity_mode || 'online',
+        p_asset_source: metadata?.asset_source || 'online_r2',
       };
 
       if (verb === 'score') {
@@ -2053,18 +2061,31 @@ async function startServer() {
     }
   });
 
-  // xAPI Lite Endpoints
-  app.post('/api/xapi/start', authenticateUser, async (req: any, res: any) => {
-    const { activityId, activityType, tenantId, metadata, isPublic } = req.body;
+  // xAPI Lite Endpoints (Controlled by Feature Manager: student-tracking)
+  app.post('/api/xapi/start', authenticateUser, requireTracking, async (req: any, res: any) => {
+    const {
+      activityId, activityType, tenantId, metadata, isPublic,
+      clientStatementId, sessionId, connectivityMode, assetSource, occurredAt, verbIri, objectIri, contextExtensions,
+    } = req.body;
     const userId = req.user.id;
 
     try {
+      const resolvedSessionId = await resolveSessionUuid(supabaseAdmin, sessionId);
       const { data, error } = await supabaseAdmin.rpc('xapi_start', {
         p_activity_id: activityId,
         p_activity_type: activityType,
         p_tenant_id: tenantId,
         p_metadata: metadata || {},
-        p_is_public: isPublic || false
+        p_is_public: isPublic || false,
+        p_user_id: userId,
+        p_client_statement_id: clientStatementId || null,
+        p_session_id: resolvedSessionId,
+        p_connectivity_mode: connectivityMode || 'online',
+        p_asset_source: assetSource || 'online_r2',
+        p_occurred_at: occurredAt || null,
+        p_verb_iri: verbIri || null,
+        p_object_iri: objectIri || null,
+        p_context_extensions: contextExtensions || {},
       });
 
       if (error) throw error;
@@ -2074,11 +2095,15 @@ async function startServer() {
     }
   });
 
-  app.post('/api/xapi/end', authenticateUser, async (req: any, res: any) => {
-    const { activityId, activityType, success, completion, duration, tenantId, metadata, isPublic } = req.body;
+  app.post('/api/xapi/end', authenticateUser, requireTracking, async (req: any, res: any) => {
+    const {
+      activityId, activityType, success, completion, duration, tenantId, metadata, isPublic,
+      clientStatementId, sessionId, connectivityMode, assetSource, occurredAt, verbIri, objectIri, contextExtensions,
+    } = req.body;
     const userId = req.user.id;
 
     try {
+      const resolvedSessionId = await resolveSessionUuid(supabaseAdmin, sessionId);
       const { data, error } = await supabaseAdmin.rpc('xapi_end', {
         p_activity_id: activityId,
         p_activity_type: activityType,
@@ -2087,7 +2112,16 @@ async function startServer() {
         p_duration: duration,
         p_tenant_id: tenantId,
         p_metadata: metadata || {},
-        p_is_public: isPublic || false
+        p_is_public: isPublic || false,
+        p_user_id: userId,
+        p_client_statement_id: clientStatementId || null,
+        p_session_id: resolvedSessionId,
+        p_connectivity_mode: connectivityMode || 'online',
+        p_asset_source: assetSource || 'online_r2',
+        p_occurred_at: occurredAt || null,
+        p_verb_iri: verbIri || null,
+        p_object_iri: objectIri || null,
+        p_context_extensions: contextExtensions || {},
       });
 
       if (error) throw error;
@@ -2097,11 +2131,15 @@ async function startServer() {
     }
   });
 
-  app.post('/api/xapi/score', authenticateUser, async (req: any, res: any) => {
-    const { activityId, score, maxScore, activityType, tenantId, metadata, isPublic } = req.body;
+  app.post('/api/xapi/score', authenticateUser, requireTracking, async (req: any, res: any) => {
+    const {
+      activityId, score, maxScore, activityType, tenantId, metadata, isPublic,
+      clientStatementId, sessionId, connectivityMode, assetSource, occurredAt, verbIri, objectIri, contextExtensions,
+    } = req.body;
     const userId = req.user.id;
 
     try {
+      const resolvedSessionId = await resolveSessionUuid(supabaseAdmin, sessionId);
       const { data, error } = await supabaseAdmin.rpc('xapi_score', {
         p_activity_id: activityId,
         p_score: score,
@@ -2109,7 +2147,16 @@ async function startServer() {
         p_activity_type: activityType,
         p_tenant_id: tenantId,
         p_metadata: metadata || {},
-        p_is_public: isPublic || false
+        p_is_public: isPublic || false,
+        p_user_id: userId,
+        p_client_statement_id: clientStatementId || null,
+        p_session_id: resolvedSessionId,
+        p_connectivity_mode: connectivityMode || 'online',
+        p_asset_source: assetSource || 'online_r2',
+        p_occurred_at: occurredAt || null,
+        p_verb_iri: verbIri || null,
+        p_object_iri: objectIri || null,
+        p_context_extensions: contextExtensions || {},
       });
 
       if (error) throw error;
@@ -2119,18 +2166,37 @@ async function startServer() {
     }
   });
 
-  app.post('/api/xapi/store', authenticateUser, async (req: any, res: any) => {
-    const { activityId, verb, activityType, tenantId, metadata, isPublic } = req.body;
+  app.post('/api/xapi/store', authenticateUser, requireTracking, async (req: any, res: any) => {
+    const {
+      activityId, verb, activityType, tenantId, metadata, isPublic,
+      clientStatementId, sessionId, connectivityMode, assetSource, occurredAt, verbIri, objectIri, contextExtensions,
+      score, maxScore, success, completion, duration,
+    } = req.body;
     const userId = req.user.id;
 
     try {
+      const resolvedSessionId = await resolveSessionUuid(supabaseAdmin, sessionId);
       const { data, error } = await supabaseAdmin.rpc('xapi_store', {
         p_activity_id: activityId,
         p_verb: verb,
         p_activity_type: activityType,
         p_tenant_id: tenantId,
         p_metadata: metadata || {},
-        p_is_public: isPublic || false
+        p_is_public: isPublic || false,
+        p_user_id: userId,
+        p_client_statement_id: clientStatementId || null,
+        p_session_id: resolvedSessionId,
+        p_connectivity_mode: connectivityMode || 'online',
+        p_asset_source: assetSource || 'online_r2',
+        p_occurred_at: occurredAt || null,
+        p_verb_iri: verbIri || null,
+        p_object_iri: objectIri || null,
+        p_context_extensions: contextExtensions || {},
+        p_score: score ?? null,
+        p_max_score: maxScore ?? null,
+        p_success: success ?? null,
+        p_completion: completion ?? null,
+        p_duration: duration ?? null,
       });
 
       if (error) throw error;

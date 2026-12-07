@@ -12,6 +12,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useAppContext } from '../context/AppContext';
 import { FeatureGuard, useFeaturesMap } from '../features';
+import { StudentTrackingSummaryCard } from '../features/student-tracking';
 import { GuestLockModal } from './Subscription/GuestLockModal';
 import { GuestBanner } from './GuestBanner';
 import { GifLoader } from './GifLoader';
@@ -1788,6 +1789,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
         {/* ─── 2. DASHBOARD TAB ─── */}
         {activeTab === 'dashboard' && (
           <div className="space-y-6">
+            <StudentTrackingSummaryCard variant="compact" />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="glass-surface p-5 rounded-2xl border border-white/5 bg-slate-900/50">
                 <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-3">

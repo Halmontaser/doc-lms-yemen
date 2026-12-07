@@ -32,6 +32,11 @@ import {
   type LessonOfflineStatus,
 } from '../services/unitOfflineManager';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
+import {
+  resolveActivityAssetSource,
+  resolveVerbFromInteraction,
+  studentTrackingAgent,
+} from '../features/student-tracking';
 
 const CreateAmendmentModal = React.lazy(() => 
   import('./MoeSupervision/modals/CreateAmendmentModal').then(m => ({ default: m.CreateAmendmentModal }))
@@ -121,14 +126,6 @@ export function LessonActivityViewer({
     toggleActivityBookmark, 
     toggleActivityCompleted 
   } = useLessonAllActivitiesState(data?.lesson_code);
-
-  const handleLearnerInteraction = useCallback((action: string, detail: Record<string, unknown>) => {
-    if (!data?.lesson_code) return;
-    markActivityVisited(data.lesson_code, action);
-    window.dispatchEvent(new CustomEvent('lms:lesson-interaction', {
-      detail: { lessonCode: data.lesson_code, subjectCode: data.subject_code, action, ...detail },
-    }));
-  }, [data?.lesson_code, data?.subject_code, markActivityVisited]);
   
   const { canAccessClassroom, canAccessAlmotahib, gemsBalance, redeemFeature } = useSubscription();
   const { evaluate: evaluateFeature, refresh: refreshFeatures } = useFeaturesMap();
@@ -292,6 +289,51 @@ export function LessonActivityViewer({
     ),
   }), [verifiedOffline, effectiveFlashcards, effectiveQuestions]);
 
+  const activityOpenedAtRef = useRef<number | null>(null);
+  const explicitCompletionRef = useRef(false);
+  const finalizedModalRef = useRef(false);
+
+  const handleLearnerInteraction = useCallback((action: string, detail: Record<string, unknown>) => {
+    if (!data?.lesson_code) return;
+    markActivityVisited(data.lesson_code, action);
+    window.dispatchEvent(new CustomEvent('lms:lesson-interaction', {
+      detail: { lessonCode: data.lesson_code, subjectCode: data.subject_code, action, ...detail },
+    }));
+
+    const assetSource = resolveActivityAssetSource({
+      isOnline,
+      isOfflinePlaying: Boolean(detail?.isOfflinePlaying),
+      hasLocalCache: Boolean(effectiveOfflineStatus?.isDownloaded),
+      isExternal: action === 'video_played' || action === 'simulation_opened',
+    });
+
+    const xapiResolved = resolveVerbFromInteraction(action, detail);
+    if (xapiResolved.completion) {
+      explicitCompletionRef.current = true;
+    }
+
+    void studentTrackingAgent.recordXApiActivity({
+      verb: xapiResolved.verb,
+      activityId: `${data.course_slug || data.subject_code || 'course'}/${data.unit_code || 'u1'}/${data.lesson_code}/${String(detail?.activityType || activeActivity || action)}`,
+      activityType: String(detail?.activityType || activeActivity || action),
+      courseSlug: data.course_slug || data.subject_code,
+      unitCode: data.unit_code,
+      lessonCode: data.lesson_code,
+      assetSource,
+      connectivityMode: isOnline ? 'online' : 'offline',
+      score: xapiResolved.score,
+      maxScore: xapiResolved.maxScore,
+      success: xapiResolved.success,
+      completion: xapiResolved.completion,
+      metadata: {
+        lesson_title: data.lesson_name,
+        subject_name: data.subject_name,
+        action,
+        ...detail,
+      },
+    });
+  }, [data?.lesson_code, data?.subject_code, data?.course_slug, data?.unit_code, data?.lesson_name, data?.subject_name, markActivityVisited, isOnline, activeActivity, effectiveOfflineStatus]);
+
   const openActivityWithGate = useCallback((actId: string) => {
     const gate = canOpenActivityNow({
       activityId: actId,
@@ -304,9 +346,40 @@ export function LessonActivityViewer({
     }
     setOfflineBlockedNotice(null);
     if (data.lesson_code) markActivityVisited(data.lesson_code, actId);
+    activityOpenedAtRef.current = Date.now();
+    explicitCompletionRef.current = false;
+    finalizedModalRef.current = false;
+    const hasLocalForType =
+      (actId === 'classrooms' && effectiveOfflineStatus.hasClassroom) ||
+      (actId === 'printed' && effectiveOfflineStatus.hasPages) ||
+      ((actId === 'html_file' || actId === 'html_view') && effectiveOfflineStatus.hasHtml) ||
+      (actId === 'flashcards' && effectiveOfflineStatus.hasFlashcardsData) ||
+      ((actId === 'questions' || actId === 'test') && effectiveOfflineStatus.hasQuizData);
+    const assetSource = resolveActivityAssetSource({
+      isOnline,
+      isOfflinePlaying: !isOnline && hasLocalForType,
+      hasLocalCache: hasLocalForType,
+      isExternal: actId === 'videos' || actId === 'simulations',
+    });
+
+    void studentTrackingAgent.recordXApiActivity({
+      verb: 'experienced',
+      activityId: `${data.course_slug || data.subject_code || 'course'}/${data.unit_code || 'u1'}/${data.lesson_code || 'l1'}/${actId}`,
+      activityType: actId,
+      courseSlug: data.course_slug || data.subject_code,
+      unitCode: data.unit_code,
+      lessonCode: data.lesson_code,
+      assetSource,
+      connectivityMode: isOnline ? 'online' : 'offline',
+      metadata: {
+        lesson_title: data.lesson_name,
+        subject_name: data.subject_name,
+        has_local_cache: hasLocalForType,
+      },
+    });
     setActiveActivity(actId as ActivityType);
     setIsActivityModalOpen(true);
-  }, [isOnline, effectiveOfflineStatus, data?.lesson_code, markActivityVisited]);
+  }, [isOnline, effectiveOfflineStatus, data?.lesson_code, data?.course_slug, data?.subject_code, data?.unit_code, data?.lesson_name, data?.subject_name, markActivityVisited]);
 
   const handleTriggerAmendment = useCallback((prefill: any) => {
     setSupervisorAmendmentPrefill(prefill);
@@ -331,10 +404,45 @@ export function LessonActivityViewer({
     setIsLoaded(true);
   }, []);
 
+  const finalizeActiveActivity = useCallback(() => {
+    if (finalizedModalRef.current || !activeActivity || !data?.lesson_code) return;
+    finalizedModalRef.current = true;
+
+    const elapsedSec = activityOpenedAtRef.current
+      ? Math.max(1, Math.round((Date.now() - activityOpenedAtRef.current) / 1000))
+      : undefined;
+    activityOpenedAtRef.current = null;
+    const isQualifiedCompletion = Boolean(
+      explicitCompletionRef.current || (elapsedSec !== undefined && elapsedSec >= 15)
+    );
+    explicitCompletionRef.current = false;
+
+    void studentTrackingAgent.recordXApiActivity({
+      verb: isQualifiedCompletion ? 'completed' : 'suspended',
+      activityId: `${data.course_slug || data.subject_code || 'course'}/${data.unit_code || 'u1'}/${data.lesson_code}/${activeActivity}`,
+      activityType: activeActivity,
+      courseSlug: data.course_slug || data.subject_code,
+      unitCode: data.unit_code,
+      lessonCode: data.lesson_code,
+      assetSource: resolveActivityAssetSource({
+        isOnline,
+        hasLocalCache: Boolean(effectiveOfflineStatus?.isDownloaded),
+      }),
+      connectivityMode: isOnline ? 'online' : 'offline',
+      durationSeconds: elapsedSec,
+      completion: isQualifiedCompletion,
+      metadata: {
+        lesson_title: data.lesson_name,
+        subject_name: data.subject_name,
+      },
+    });
+  }, [activeActivity, data?.lesson_code, data?.course_slug, data?.subject_code, data?.unit_code, data?.lesson_name, data?.subject_name, isOnline, effectiveOfflineStatus?.isDownloaded]);
+
   // Handle browser back button to close the modal instead of leaving the page
   useEffect(() => {
     const handlePopState = () => {
       if (isActivityModalOpen) {
+        finalizeActiveActivity();
         setIsActivityModalOpen(false);
         setActiveActivity(null);
       }
@@ -348,9 +456,10 @@ export function LessonActivityViewer({
     return () => {
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [isActivityModalOpen]);
+  }, [isActivityModalOpen, finalizeActiveActivity]);
 
   const closeActivityModal = () => {
+    finalizeActiveActivity();
     if (window.location.hash === '#activity') {
       window.history.back();
     } else {
@@ -467,7 +576,7 @@ export function LessonActivityViewer({
       case 'flashcards':
         return (
           <FeatureGuard feature="flashcards" mode="inline">
-            <FlashcardDeck flashcards={effectiveFlashcards} />
+            <FlashcardDeck flashcards={effectiveFlashcards} onInteraction={handleLearnerInteraction} />
           </FeatureGuard>
         );
       case 'edu_games': return <PlaceholderSection icon={Dices} title="الألعاب التعليمية" message="ألعاب تفاعلية لترسيخ المعلومات" color="text-purple-400" />;
@@ -593,6 +702,7 @@ export function LessonActivityViewer({
           displayName={profile?.full_name || 'طالب متميز'}
           courseTitle={data.subject_name ? `${data.subject_name} - ${data.lesson_name}` : data.lesson_name}
           grade={profile?.grade ? String(profile.grade) : undefined}
+          onInteraction={handleLearnerInteraction}
         />;
       }
       default: return <EmptyState icon={BookOpen} message="اختر نشاطاً لبدء العرض" color="text-slate-400" />;

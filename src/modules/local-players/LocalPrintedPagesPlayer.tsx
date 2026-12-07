@@ -27,6 +27,7 @@ import {
 } from '../../lib/courseviewerStorage';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { NoActivityAvailable } from '../../components/renderers/EmptyState';
+import { emitCourseViewerAssetEvent } from '../../features/student-tracking/courseviewer2Bridge';
 
 export interface LocalPrintedPagesPlayerProps {
   subject: string;
@@ -79,6 +80,9 @@ export function LocalPrintedPagesPlayer({
   const pageRefs = useRef<Map<number, HTMLElement>>(new Map());
   const activeObjectUrlsRef = useRef<string[]>([]);
   const loadGenRef = useRef(0);
+  const localPageUrlsRef = useRef(localPageUrls);
+  localPageUrlsRef.current = localPageUrls;
+  const lastReportedPageKeyRef = useRef<string | null>(null);
 
   const resetToolbarAutoHide = useCallback(() => {
     if (toolbarTimerRef.current) {
@@ -222,6 +226,23 @@ export function LocalPrintedPagesPlayer({
     });
     return () => observer.disconnect();
   }, [layoutMode, totalPages, startPage]);
+
+  useEffect(() => {
+    if (!s || checkingCache) return;
+    const reportKey = `${s}/${u}/${l}:${currentPage}`;
+    if (lastReportedPageKeyRef.current === reportKey) return;
+    lastReportedPageKeyRef.current = reportKey;
+
+    emitCourseViewerAssetEvent({
+      activityType: 'printed',
+      action: 'page_viewed',
+      subject: s,
+      unit: u,
+      lesson: l,
+      isOfflinePlaying: isOfflinePlaying || localPageUrlsRef.current.has(currentPage),
+      pageNumber: currentPage,
+    });
+  }, [s, u, l, currentPage, checkingCache, isOfflinePlaying]);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {

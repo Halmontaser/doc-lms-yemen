@@ -13,6 +13,7 @@ interface LMSQuizEmbedProps {
   quizId?: string;
   courseTitle?: string;
   grade?: string;
+  onInteraction?: (action: string, detail: Record<string, unknown>) => void;
 }
 
 export const LMSQuizEmbed: React.FC<LMSQuizEmbedProps> = ({ 
@@ -23,7 +24,8 @@ export const LMSQuizEmbed: React.FC<LMSQuizEmbedProps> = ({
   lessonId,
   quizId,
   courseTitle,
-  grade
+  grade,
+  onInteraction,
 }) => {
   const { awardPoints, gemsBalance } = useSubscription();
   const [embedUrl, setEmbedUrl] = useState<string | null>(null);
@@ -36,6 +38,7 @@ export const LMSQuizEmbed: React.FC<LMSQuizEmbedProps> = ({
   const [examScore, setExamScore] = useState<number | null>(null);
   const [awardedPoints, setAwardedPoints] = useState<number | null>(null);
   const pointsAwardedRef = useRef(false);
+  const completedEmittedRef = useRef(false);
 
   const cleanGrade = grade ? (grade.includes('الصف') ? grade : `الصف ${grade}`) : 'المرحلة الثانوية';
   const cleanSubject = courseTitle || 'الاختبار الوزاري المؤتمت';
@@ -81,6 +84,15 @@ export const LMSQuizEmbed: React.FC<LMSQuizEmbedProps> = ({
   // Handle Exam Completion & Points Awarding
   const handleExamCompleted = async (score: number) => {
     setExamScore(score);
+    if (!completedEmittedRef.current) {
+      completedEmittedRef.current = true;
+      onInteraction?.('exam_completed', {
+        activityType: 'almotahib',
+        score,
+        maxScore: 100,
+        passed: score >= 50,
+      });
+    }
 
     // Calculate Points (+100 for >=90, +50 for >=80, +30 for >=60)
     let pts = 0;
@@ -115,10 +127,20 @@ export const LMSQuizEmbed: React.FC<LMSQuizEmbedProps> = ({
     setCertModalOpen(true);
   };
 
-  // Listen to postMessage from iframe player
+  // Listen to postMessage from verified embed origin only
   useEffect(() => {
+    let expectedOrigin: string | null = null;
+    if (embedUrl) {
+      try {
+        expectedOrigin = new URL(embedUrl, window.location.origin).origin;
+      } catch {
+        expectedOrigin = null;
+      }
+    }
+
     const handleMessage = (event: MessageEvent) => {
-      if (!event.data) return;
+      if (!event.data || typeof event.data !== 'object') return;
+      if (!expectedOrigin || event.origin !== expectedOrigin) return;
 
       if (event.data.type === 'QUIZ_COMPLETED' || event.data.type === 'ALMOTAHIB_COMPLETED') {
         const receivedScore = typeof event.data.score === 'number' 
@@ -130,7 +152,7 @@ export const LMSQuizEmbed: React.FC<LMSQuizEmbedProps> = ({
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [displayName, cleanSubject, cleanGrade, lessonId, courseId]);
+  }, [embedUrl, displayName, cleanSubject, cleanGrade, lessonId, courseId]);
 
   if (loading) {
     return (

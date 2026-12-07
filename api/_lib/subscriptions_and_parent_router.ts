@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { buildStudySummaryFromRows } from './student_tracking_router';
 
 // Helper encryption for public shareable links
 const ENCRYPTION_SECRET = process.env.SHARE_ENCRYPTION_SECRET || (() => {
@@ -989,12 +990,26 @@ export function registerSubscriptionAndParentRoutes(
         const studentId = link.student_id;
         const student = link.student || {};
 
-        const [statsRes, subRes, activitiesRes, progressRes, enrollmentsRes] = await Promise.all([
+        const [statsRes, subRes, activitiesRes, progressRes, enrollmentsRes, sessionsRes, cvAssetsRes] = await Promise.all([
           admin().from('user_stats').select('gems, total_xp, current_streak').eq('user_id', studentId).maybeSingle(),
           admin().from('subscriptions').select('plan_name, end_date, status').eq('user_id', studentId).eq('status', 'active').maybeSingle(),
           admin().from('activity_progress').select('lesson_id, score, completed_at, updated_at, status').eq('user_id', studentId).order('completed_at', { ascending: false }).limit(200),
           admin().from('user_progress').select('lesson_id, status, updated_at, created_at').eq('user_id', studentId),
           admin().from('enrollments').select('course_id, courses(id, title, subject_code, slug, status)').eq('user_id', studentId),
+          Promise.resolve(
+            admin()
+              .from('student_study_sessions')
+              .select('*')
+              .eq('user_id', studentId)
+              .order('started_at', { ascending: false })
+              .limit(50)
+          ).catch(() => ({ data: [] })),
+          Promise.resolve(
+            admin()
+              .from('student_courseviewer_assets')
+              .select('id, course_slug, unit_code, lesson_code, is_complete')
+              .eq('user_id', studentId)
+          ).catch(() => ({ data: [] })),
         ]);
 
         const progressRows = progressRes.data || [];
@@ -1095,9 +1110,14 @@ export function registerSubscriptionAndParentRoutes(
           });
         }
 
+        const trackingSummary = buildStudySummaryFromRows(
+          sessionsRes?.data || [],
+          cvAssetsRes?.data || []
+        );
         const timestamps = [
           ...progressRows.map((p: any) => p.updated_at || p.created_at),
           ...activityRows.map((a: any) => a.completed_at || a.updated_at),
+          ...(trackingSummary.lastActiveAt ? [trackingSummary.lastActiveAt] : []),
         ].filter(Boolean).sort();
         const lastActiveAt = timestamps.length > 0 ? timestamps[timestamps.length - 1] : null;
         const accountCode = student.student_code || student.username || student.custom_id || '';
@@ -1128,6 +1148,19 @@ export function registerSubscriptionAndParentRoutes(
           planExpires: subRes.data?.end_date || null,
           isSubscribed: Boolean(subRes.data),
           subjectMastery,
+          todayStudyMinutes: trackingSummary.todayMinutes,
+          weeklyStudyMinutes: trackingSummary.weeklyMinutes,
+          onlineSessionsCount: trackingSummary.onlineSessionsCount,
+          offlineSessionsCount: trackingSummary.offlineSessionsCount,
+          onlineMinutes: trackingSummary.onlineMinutes,
+          offlineMinutes: trackingSummary.offlineMinutes,
+          activeSession: trackingSummary.activeSession,
+          lastConnectivityMode: trackingSummary.lastConnectivityMode,
+          courseviewerAssetsCount: trackingSummary.courseviewerAssetsCount,
+          weeklySeries: trackingSummary.weeklySeries,
+          assetsBreakdown: trackingSummary.assetsBreakdown,
+          courseviewerAssets: (cvAssetsRes?.data || []).slice(0, 12),
+          recentSessions: trackingSummary.recentSessions,
         };
       }));
 

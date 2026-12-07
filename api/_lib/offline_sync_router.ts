@@ -1,4 +1,9 @@
 import type { Request, Response } from 'express';
+import type { FeatureGate } from './feature_controller_router';
+import {
+  ingestXApiStatementRow,
+  upsertStudySessionRow,
+} from './student_tracking_router';
 
 // In-memory idempotency cache (LRU with 24-hour expiration)
 const processedEventsCache = new Map<string, number>();
@@ -35,12 +40,20 @@ function cleanExpiredCache() {
 // Periodically clean cache every hour
 setInterval(cleanExpiredCache, 60 * 60 * 1000).unref();
 
-export function registerOfflineSyncRoutes(app: any, getSupabaseAdmin: () => any) {
+export function registerOfflineSyncRoutes(
+  app: any,
+  getSupabaseAdmin: () => any,
+  options: { featureMiddleware?: any; featureGate?: FeatureGate } = {}
+) {
+  const gateMw = options.featureMiddleware
+    ? [options.featureMiddleware]
+    : [];
+
   /**
    * POST /api/v1/sync/offline_event
    * Idempotent receiver for actions queued by native Android/iOS offline storage engine.
    */
-  app.post('/api/v1/sync/offline_event', async (req: Request, res: Response) => {
+  app.post('/api/v1/sync/offline_event', ...gateMw, async (req: Request, res: Response) => {
     try {
       const idempotencyKey =
         (req.headers['x-idempotency-key'] as string) ||
@@ -67,6 +80,52 @@ export function registerOfflineSyncRoutes(app: any, getSupabaseAdmin: () => any)
       }
 
       const admin = getSupabaseAdmin();
+
+      // Resolve authenticated user context when Bearer token (or test header) is present
+      let reqUser: any = (req as any).user || null;
+      if (!reqUser && process.env.NODE_ENV === 'test' && req.headers['x-user-id']) {
+        reqUser = {
+          id: String(req.headers['x-user-id']),
+          role: String(req.headers['x-user-role'] || 'student'),
+        };
+      }
+      if (!reqUser && req.headers.authorization && admin?.auth?.getUser) {
+        try {
+          const token = String(req.headers.authorization).split(' ')[1];
+          if (token) {
+            const { data } = await admin.auth.getUser(token);
+            if (data?.user) reqUser = data.user;
+          }
+        } catch {
+          // Ignore invalid optional token until gated below
+        }
+      }
+      if (reqUser) {
+        (req as any).user = reqUser;
+      }
+
+      const isTrackingAction = actionType === 'XAPI_STATEMENT' || actionType === 'STUDY_SESSION';
+      const requestedStudentId = payload?.studentId || payload?.userId || null;
+
+      if (isTrackingAction && !reqUser?.id) {
+        return res.status(401).json({ error: 'Authentication required for xAPI and study session sync' });
+      }
+      if (reqUser?.id && requestedStudentId && String(requestedStudentId) !== String(reqUser.id)) {
+        return res.status(403).json({ error: 'غير مصرح بمزامنة نشاط مستخدم آخر' });
+      }
+
+      if (isTrackingAction && options.featureGate) {
+        const decision = await options.featureGate.canAccess(req, 'student-tracking');
+        if (!decision.allowed) {
+          return res.status(403).json({
+            error: decision.reasonAr || 'هذه الميزة غير متاحة حالياً',
+            code: decision.state === 'hidden' ? 'FEATURE_HIDDEN' : 'FEATURE_LOCKED',
+            featureId: 'student-tracking',
+          });
+        }
+      }
+
+      const authenticatedStudentId = reqUser?.id ? String(reqUser.id) : requestedStudentId;
       let transientError: any = null;
 
       switch (actionType) {
@@ -169,6 +228,43 @@ export function registerOfflineSyncRoutes(app: any, getSupabaseAdmin: () => any)
               if (isTransientSyncFailure(dbErr)) transientError = dbErr;
             } catch (err: any) {
               console.warn('[OfflineSync] unit_completion fallback:', err?.message);
+              if (isTransientSyncFailure(err)) transientError = err;
+            }
+          }
+          break;
+        }
+
+        case 'XAPI_STATEMENT': {
+          const studentId = authenticatedStudentId;
+          if (admin && studentId) {
+            try {
+              await ingestXApiStatementRow(admin, studentId, {
+                ...payload,
+                clientStatementId: payload?.clientStatementId || idempotencyKey,
+                connectivityMode: 'offline',
+                queuedOffline: true,
+                occurredAt: payload?.occurredAt || (clientTimestamp ? new Date(clientTimestamp).toISOString() : undefined),
+              });
+            } catch (err: any) {
+              console.warn('[OfflineSync] xapi_statements fallback:', err?.message);
+              if (isTransientSyncFailure(err)) transientError = err;
+            }
+          }
+          break;
+        }
+
+        case 'STUDY_SESSION': {
+          const studentId = authenticatedStudentId;
+          if (admin && studentId) {
+            try {
+              await upsertStudySessionRow(admin, studentId, {
+                ...payload,
+                clientSessionId: payload?.clientSessionId || idempotencyKey,
+                connectivityMode: payload?.connectivityMode || 'offline',
+                queuedOffline: true,
+              });
+            } catch (err: any) {
+              console.warn('[OfflineSync] student_study_sessions fallback:', err?.message);
               if (isTransientSyncFailure(err)) transientError = err;
             }
           }

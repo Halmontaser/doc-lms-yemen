@@ -154,6 +154,26 @@ export function openCourseViewerDB(): Promise<IDBDatabase | null> {
   return cvDbPromise;
 }
 
+export const COURSEVIEWER_ASSETS_CHANGED_EVENT = 'lms:courseviewer-assets-changed';
+
+function emitCvAssetsChanged(detail: {
+  action: 'saved' | 'deleted' | 'cleared';
+  subject?: string;
+  unit?: string;
+  lesson?: string;
+}): void {
+  if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
+  try {
+    const evt =
+      typeof CustomEvent !== 'undefined'
+        ? new CustomEvent(COURSEVIEWER_ASSETS_CHANGED_EVENT, { detail })
+        : ({ type: COURSEVIEWER_ASSETS_CHANGED_EVENT, detail } as any);
+    window.dispatchEvent(evt);
+  } catch {
+    // Ignore in headless/non-DOM environments
+  }
+}
+
 export async function saveCvLocalLesson(record: LocalLessonRecord): Promise<void> {
   const db = await openCourseViewerDB();
   if (!db) return;
@@ -184,7 +204,10 @@ export async function saveCvLocalLesson(record: LocalLessonRecord): Promise<void
         unitStore.put(unitRecord);
       };
 
-      tx.oncomplete = () => resolve();
+      tx.oncomplete = () => {
+        emitCvAssetsChanged({ action: 'saved', subject: record.subject, unit: record.unit, lesson: record.lesson });
+        resolve();
+      };
       tx.onerror = () => resolve();
     } catch {
       resolve();
@@ -257,7 +280,10 @@ export async function deleteCvLocalLesson(
     try {
       const tx = db.transaction(STORE_CV_LESSONS, 'readwrite');
       tx.objectStore(STORE_CV_LESSONS).delete(key);
-      tx.oncomplete = () => resolve();
+      tx.oncomplete = () => {
+        emitCvAssetsChanged({ action: 'deleted', subject, unit, lesson });
+        resolve();
+      };
       tx.onerror = () => resolve();
     } catch {
       resolve();
@@ -281,7 +307,10 @@ export async function deleteCvLocalUnit(subject: string, unit: string): Promise<
       }
       unitStore.delete(buildCvUnitKey(subject, unit));
 
-      tx.oncomplete = () => resolve();
+      tx.oncomplete = () => {
+        emitCvAssetsChanged({ action: 'deleted', subject, unit });
+        resolve();
+      };
       tx.onerror = () => resolve();
     } catch {
       resolve();
@@ -306,7 +335,10 @@ export async function clearAllCvStorage(): Promise<void> {
       if (db.objectStoreNames.contains(STORE_CV_MEDIA_BLOBS)) {
         tx.objectStore(STORE_CV_MEDIA_BLOBS).clear();
       }
-      tx.oncomplete = () => resolve();
+      tx.oncomplete = () => {
+        emitCvAssetsChanged({ action: 'cleared' });
+        resolve();
+      };
       tx.onerror = () => resolve();
     } catch {
       resolve();

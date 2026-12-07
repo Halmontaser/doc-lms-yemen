@@ -1,7 +1,7 @@
 # Agent Session Handoff (`lms_yemen`)
 
-> **Last Updated:** 2026-12-07 (Track A Verified @ `5e73ad1`; Track B Isolated in Working Tree)  
-> **Active Branch:** `main` (`origin/main` updated with `5e73ad1`; pushing final docs commit)    
+> **Last Updated:** 2026-12-07 (Track A @ `43a9392` + Track B Merged & Verified Together -> Pushing to Vercel)  
+> **Active Branch:** `main` (Unified Track A + Track B verified in clean worktree)  
 > **Production Web & API:** `https://lms-yemen.com` (Vercel single-project **`lms_yemen`**)  
 > **Android Release Live:** `v1.0.7` (`versionCode: 13`) on Google Play **`alpha`** & **`internal`** (EAS/Google Play paused while Web + Offline fixes run)  
 > **Full Chronological History:** See [`PROGRESS_LOG.md`](file:///E:/Books/lms_yemen/PROGRESS_LOG.md)
@@ -25,12 +25,13 @@ Two separate workstreams are currently active in `E:\Books\lms_yemen`. **Keep ed
   5. `dcd96eb` — `test(offline): add regression suite and rebuild Expo web bundle` ([`tests/classroom-download-pipeline.test.ts`](file:///E:/Books/lms_yemen/tests/classroom-download-pipeline.test.ts), clean-worktree `npm run bundle:expo:local` `9.15 MB`)
   6. `5156df8` — `fix(offline,mobile,sync): harden MIME checks, fallback verification, step hydration, and sync errors` (shared `downloadBinaryChecked`, `expectedRelativeMap`, `assetGroups` batching, `steps` hydration, non-binary MIME guards, `basePrefix` fallback, `prefix` dot/double-slash validation, Postgres constraint vs `503` sync check)
   7. `5c6450d` — `docs(handoff): record verified offline download and sync commits and Track A/B status` (deployed to Vercel `lms_yemen` via run `47860769546`)
-  8. `5e73ad1` — `fix(offline,mobile): fix empty-inventory fallback, prefix reuse, online steps/dialogue, and stub writes` (`fromInventory` non-empty gate, `invJson.prefix` reuse + HTML guard on `manifestCandidates`, `normalizeClassroomForOnlinePlayback` covering `steps`/`dialogue` + `hasClassroomContent`, preventing stub `saveCvLocalLesson` writes; clean worktree CI: root & Expo `tsc --noEmit` 0 errors, `npm run bundle:expo:local` `9.15 MB`, `npm run build:vercel` `506.5kb` API + `3950` modules, `57 / 57` offline/sync tests)
-- **Shipping Next:** Commit updated handoff docs -> push `main` -> verify live Vercel deployment on `https://lms-yemen.com`.
+  8. `5e73ad1` — `fix(offline,mobile): fix empty-inventory fallback, prefix reuse, online steps/dialogue, and stub writes` (`fromInventory` non-empty gate, `invJson.prefix` reuse + HTML guard on `manifestCandidates`, `normalizeClassroomForOnlinePlayback` covering `steps`/`dialogue` + `hasClassroomContent`, preventing stub `saveCvLocalLesson` writes; `57 / 57` offline/sync tests)
+  9. `3cdc2c7` — `docs(handoff): record Round 2 offline review fixes (5e73ad1)` (deployed to Vercel `lms_yemen` via run `47864870429`)
+  10. `43a9392` — `feat(offline,ui): per-lesson daily offline downloads, declutter list, and unify phone indicator` (removed AI & StudyParty icons from lesson list and unit download buttons in `CourseOverview.tsx`; added single-lesson offline download/remove with **1 lesson per course per day / 24h TTL**; unified phone offline indicator in `lms-yemen-expo/App.tsx`, `NativeHeader.tsx`, and `OfflineIndicator.tsx`; **85 / 85** tests passed)
 
-### Track B — Completed (`student-tracking` + `feature-manager` + Agent Docs & Sync Rule)
-> **LOCK NOTICE:** Track A does **NOT** modify, revert, or stage Track B's files below. Track B uses surgical git staging when committing alongside Track A's `099bc07` work.
-- **Status:** Core implementation, 19 code-review & security fixes, global post-change rule (`.agents/rules/mandatory_change_tracking_and_docs.md`), agent docs (`AGENT.md`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `.agents/skills/student-tracking-agent/SKILL.md`), builds (`build:api`, `vite build`, `tsc --noEmit`), and all verification suites (**32/32** `test:tracking`, **86/86** `test:features`, **31/31** Android/offline/parent tests) **completed & verified** (awaiting local `npx tsx run_migrations.js --only=20261207000000` + staged commit).
+### Track B — Merged Into `main` (`student-tracking` + `feature-manager` + Agent Docs & Sync Rule)
+- **Live DB Migration Verified via `lms_query_db`:** `public.student_study_sessions`, `public.student_courseviewer_assets`, and `public.platform_features` (`student-tracking` core) are live in Supabase.
+- **Merged Scope (`HEAD` + Track B):** Core implementation, 19 code-review & security fixes, global post-change rule (`.agents/rules/mandatory_change_tracking_and_docs.md`), agent docs (`AGENT.md`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `.agents/skills/student-tracking-agent/SKILL.md`), CI checks in `.github/workflows/deploy-vercel.yml`, `npm run test:tracking` + `npm run test:features`, rebuilt `api/server.mjs`, and rebuilt `lms-yemen-expo/android/app/src/main/assets/web/`.
 - **New Untracked Track B Files (`??`):**
   - `AGENT.md`, `AGENTS.md`, `.agents/rules/feature_manager_core_policy.md`, `.agents/rules/mandatory_change_tracking_and_docs.md`, `.agents/skills/student-tracking-agent/SKILL.md`
   - `src/features/student-tracking/**` (`StudentTrackingAgent.ts`, `useStudentTrackingAgent.ts`, `xapiBuilder.ts`, `trackingQueueStorage.ts`, `courseviewer2Bridge.ts`, `StudentTrackingSummaryCard.tsx`, `manifest.ts`, `types.ts`, `index.ts`)
@@ -61,11 +62,6 @@ Two separate workstreams are currently active in `E:\Books\lms_yemen`. **Keep ed
 
 ## 3. Immediate Next Steps
 
-### For Track A (Antigravity — Verified & Shipped to `main` -> Vercel)
-1. Push `5e73ad1` + docs update to `origin main` -> monitor GitHub Actions `deploy-vercel.yml` (`lms_yemen`) -> verify live `https://lms-yemen.com`.
-2. Track B (`student-tracking` + `feature-manager`) working-tree edits remain completely untouched and isolated.
-
-### For Track B (`student-tracking` + `feature-manager` + Docs)
-1. Run `npx tsx run_migrations.js --only=20261207000000` on a local machine with Postgres DNS access to apply `20261207000000_xapi_student_tracking_core.sql`.
-2. Before staging/pushing alongside Track A, run `npm run test:tracking`, `npm run test:features`, `npx tsc --noEmit`, `npm run build:api`, and `npm run build` (using same-drive `TEMP`/`TMP`).
-3. Verify offline/online CourseViewerV2 tracking & realtime Parent Dashboard updates in the browser against the migrated Supabase DB.
+### Immediate Next Steps (Post-Merge)
+1. Push merged `main` (`Track A + Track B`) to `origin main`, monitor `Deploy to Vercel`, and verify live endpoints (`/api/health`, `/api/features/resolved`, `POST /api/tracking/events` 401 guard, `/api/v1/sync/status`).
+2. Enhance **`lms-yemen-expo/`** mobile app parity for Track A + Track B (1-lesson/day offline UX + native/WebView xAPI tracking bridge & auth token provisioning).

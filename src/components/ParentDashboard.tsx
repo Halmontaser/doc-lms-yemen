@@ -65,6 +65,18 @@ interface EnrichedChild {
   activePlan: string;
   isSubscribed: boolean;
   subjectMastery: Array<{ subject: string; percent: number; color?: string }>;
+  todayStudyMinutes?: number;
+  weeklyStudyMinutes?: number;
+  onlineSessionsCount?: number;
+  offlineSessionsCount?: number;
+  onlineMinutes?: number;
+  offlineMinutes?: number;
+  courseviewerAssetsCount?: number;
+  lastConnectivityMode?: 'online' | 'offline' | 'hybrid';
+  activeSession?: any;
+  weeklySeries?: Array<{ date: string; onlineMinutes: number; offlineMinutes: number }>;
+  assetsBreakdown?: { totalLessons: number; completeLessons: number; classroomCount: number; pagesCount: number; totalBytes: number };
+  courseviewerAssets?: any[];
 }
 
 export const ParentDashboard: React.FC = () => {
@@ -77,6 +89,7 @@ export const ParentDashboard: React.FC = () => {
   const [childrenBookings, setChildrenBookings] = useState<TeacherBookingOrder[]>([]);
   const [loadingBookings, setLoadingBookings] = useState(false);
   const isFetchingRef = useRef(false);
+  const pendingRefreshRef = useRef(false);
 
   // Modals state
   const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
@@ -149,6 +162,39 @@ export const ParentDashboard: React.FC = () => {
     }
   }, [user, activeTenant]);
 
+  // Real-time Parent Sync: auto-refresh when linked child starts/completes study sessions or xAPI statements
+  useEffect(() => {
+    if (!user || children.length === 0) return;
+    const childIdSet = new Set(children.map((c) => c.student.id));
+    const channel = supabase
+      .channel(`parent_tracking_${user.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'student_study_sessions' },
+        (payload: any) => {
+          const uid = payload?.new?.user_id || payload?.old?.user_id;
+          if (uid && childIdSet.has(uid)) {
+            void loadAllDashboardData(true);
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'xapi_statements' },
+        (payload: any) => {
+          const uid = payload?.new?.user_id;
+          if (uid && childIdSet.has(uid)) {
+            void loadAllDashboardData(true);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [user?.id, children.length]);
+
   useEffect(() => {
     if (profile) {
       setEditProfile({
@@ -160,10 +206,16 @@ export const ParentDashboard: React.FC = () => {
     }
   }, [profile]);
 
-  const loadAllDashboardData = async () => {
-    if (!user || isFetchingRef.current) return;
+  const loadAllDashboardData = async (silent = false) => {
+    if (!user) return;
+    if (isFetchingRef.current) {
+      pendingRefreshRef.current = true;
+      return;
+    }
     isFetchingRef.current = true;
-    setLoading(true);
+    if (!silent) {
+      setLoading(true);
+    }
 
     try {
       // 1. Fetch parent's own points/gems
@@ -354,7 +406,19 @@ export const ParentDashboard: React.FC = () => {
           totalCompleted: Number(apiMatch.totalCompleted ?? totalCompletedLessons ?? 0),
           activePlan: apiMatch.activePlan || 'الخطة الأساسية',
           isSubscribed: Boolean(apiMatch.isSubscribed),
-          subjectMastery: resolvedSubjectMastery
+          subjectMastery: resolvedSubjectMastery,
+          todayStudyMinutes: Number(apiMatch.todayStudyMinutes ?? 0),
+          weeklyStudyMinutes: Number(apiMatch.weeklyStudyMinutes ?? 0),
+          onlineSessionsCount: Number(apiMatch.onlineSessionsCount ?? 0),
+          offlineSessionsCount: Number(apiMatch.offlineSessionsCount ?? 0),
+          onlineMinutes: Number(apiMatch.onlineMinutes ?? 0),
+          offlineMinutes: Number(apiMatch.offlineMinutes ?? 0),
+          courseviewerAssetsCount: Number(apiMatch.courseviewerAssetsCount ?? 0),
+          lastConnectivityMode: apiMatch.lastConnectivityMode || 'online',
+          activeSession: apiMatch.activeSession || null,
+          weeklySeries: Array.isArray(apiMatch.weeklySeries) ? apiMatch.weeklySeries : [],
+          assetsBreakdown: apiMatch.assetsBreakdown || undefined,
+          courseviewerAssets: Array.isArray(apiMatch.courseviewerAssets) ? apiMatch.courseviewerAssets : [],
         };
       }));
 
@@ -389,6 +453,10 @@ export const ParentDashboard: React.FC = () => {
     } finally {
       setLoading(false);
       isFetchingRef.current = false;
+      if (pendingRefreshRef.current) {
+        pendingRefreshRef.current = false;
+        void loadAllDashboardData(true);
+      }
     }
   };
 
@@ -561,6 +629,7 @@ export const ParentDashboard: React.FC = () => {
 🏆 معدل التمكن الأكاديمي العام: *${childData.avgScore}%*
 🔥 أيام الالتزام والمذاكرة المتواصلة: *${childData.streak} أيام*
 ✅ إجمالي الدروس والأنشطة المكتملة: *${childData.totalCompleted} درساً ومعملاً*
+⏱️ وقت المذاكرة اليوم: *${childData.todayStudyMinutes ?? 0} دقيقة* (متصل: ${childData.onlineMinutes ?? 0}د • أوفلاين: ${childData.offlineMinutes ?? 0}د)
 🎯 إنجاز هدف اليوم: *${childData.todayLessonsCompleted} من ${childData.dailyGoalLessons} دروس مكتملة*
 💎 رصيد نقاط التحفيز: *${childData.gemsBalance} نقطة إنجاز*
 -----------------------------------------
@@ -916,6 +985,15 @@ https://lms-yemen.com/dashboard
                       <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
                         {activeChild.activePlan}
                       </span>
+                      {activeChild.activeSession ? (
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-500/30 animate-pulse">
+                          🟢 يذاكر الآن ({activeChild.activeSession.connectivityMode === 'offline' ? 'أوفلاين' : 'متصل'})
+                        </span>
+                      ) : activeChild.lastConnectivityMode === 'offline' ? (
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">
+                          🟡 آخر مذاكرة أوفلاين (CourseViewer2)
+                        </span>
+                      ) : null}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-slate-500 dark:text-slate-400 font-medium">
@@ -1001,6 +1079,17 @@ https://lms-yemen.com/dashboard
                 totalCompleted={activeChild.totalCompleted}
                 todayLessonsCompleted={activeChild.todayLessonsCompleted}
                 dailyGoalLessons={activeChild.dailyGoalLessons}
+                todayStudyMinutes={activeChild.todayStudyMinutes}
+                dailyGoalMinutes={activeChild.dailyGoalMinutes}
+                onlineSessionsCount={activeChild.onlineSessionsCount}
+                offlineSessionsCount={activeChild.offlineSessionsCount}
+                onlineMinutes={activeChild.onlineMinutes}
+                offlineMinutes={activeChild.offlineMinutes}
+                courseviewerAssetsCount={activeChild.courseviewerAssetsCount}
+                lastConnectivityMode={activeChild.lastConnectivityMode}
+                weeklySeries={activeChild.weeklySeries}
+                assetsBreakdown={activeChild.assetsBreakdown}
+                courseviewerAssets={activeChild.courseviewerAssets}
                 subjectMastery={activeChild.subjectMastery}
               />
 

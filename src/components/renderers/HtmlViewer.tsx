@@ -18,6 +18,7 @@ import { HtmlLessonViewer } from './HtmlLessonViewer';
 import { isMobileApp } from '../../lib/mobileBridge';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { getCvMediaBlob } from '../../lib/courseviewerStorage';
+import { emitCourseViewerAssetEvent } from '../../features/student-tracking/courseviewer2Bridge';
 import { NoActivityAvailable } from './EmptyState';
 import { GifLoader } from '../GifLoader';
 
@@ -60,16 +61,27 @@ export function HtmlViewer({
   const reportedRef = useRef<string | null>(null);
 
   useEffect(() => {
+    if (!cacheChecked) return;
     const reportKey = `${data?.lesson_code}_${mode}`;
     if (data?.lesson_code && reportedRef.current !== reportKey) {
       reportedRef.current = reportKey;
+      emitCourseViewerAssetEvent({
+        activityType: 'html_file',
+        action: 'html_lesson_opened',
+        subject: s,
+        unit: u,
+        lesson: l,
+        isOfflinePlaying: Boolean(offlineHtmlDoc),
+        metadata: { mode, lesson_title: data.lesson_name },
+      });
       onInteractionRef.current?.('html_lesson_opened', {
         lesson_code: data.lesson_code,
         subject_code: data.subject_code,
         mode,
+        isOfflinePlaying: Boolean(offlineHtmlDoc),
       });
     }
-  }, [data?.lesson_code, data?.subject_code, mode]);
+  }, [cacheChecked, data?.lesson_code, data?.subject_code, mode, offlineHtmlDoc, s, u, l, data?.lesson_name]);
 
   const isLocalDev =
     typeof window !== 'undefined' &&

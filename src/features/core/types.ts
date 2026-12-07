@@ -1,4 +1,5 @@
 export type FeatureId =
+  | 'student-tracking'
   | 'study-party'
   | 'social-hub'
   | 'chat'
@@ -12,7 +13,7 @@ export type FeatureId =
 
 export type FeatureAccessState = 'enabled' | 'locked' | 'hidden';
 
-export type FeatureCategory = 'collaboration' | 'social' | 'gamification' | 'content' | 'ai';
+export type FeatureCategory = 'collaboration' | 'social' | 'gamification' | 'content' | 'ai' | 'analytics';
 
 export type RedeemFeatureType =
   | 'lesson'

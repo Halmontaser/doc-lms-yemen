@@ -8,6 +8,7 @@ import { GamificationOverlay } from './components/GamificationOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { GifLoader } from './components/GifLoader';
+import { bindCourseViewer2TrackingBridge, studentTrackingAgent } from './features/student-tracking';
 import { isMobileClientEdition, isExcludedAdminRoute, sanitizeRoleForEdition } from './lib/appEdition';
 import { isMobileApp, notifyRouteChanged, syncUserProfileToNative } from './lib/mobileBridge';
 
@@ -178,9 +179,19 @@ function ScrollToTop() {
 }
 
 function AppContent() {
-  const { loading, profile } = useAuth();
+  const { loading, profile, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Global xAPI Student Tracking lifecycle: bind CourseViewer2 bridge & hydrate user globally
+  useEffect(() => {
+    const unbind = bindCourseViewer2TrackingBridge(studentTrackingAgent);
+    return unbind;
+  }, []);
+
+  useEffect(() => {
+    studentTrackingAgent.hydrateUser(user?.id || null);
+  }, [user?.id]);
 
   // Expose navigation bridge for native bottom tabs
   useEffect(() => {

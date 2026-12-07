@@ -39,10 +39,17 @@ async function runMigrations() {
       '20260429000001_add_simulator_activities.sql',
       '20260912060000_fix_english_subject_code.sql',
       '20261010000000_public_quiz_results_and_analytics.sql',
-      '20261205000000_platform_features_controller.sql'
+      '20261205000000_platform_features_controller.sql',
+      '20261207000000_xapi_student_tracking_core.sql'
     ];
 
-    for (const file of filesToRun) {
+    const onlyArg = process.argv.find((a) => a.startsWith('--only='));
+    const onlyFilter = onlyArg ? onlyArg.slice('--only='.length).trim() : null;
+    const selectedFiles = onlyFilter
+      ? filesToRun.filter((f) => f === onlyFilter || f.includes(onlyFilter))
+      : filesToRun;
+
+    for (const file of selectedFiles) {
       console.log(`Running migration: ${file}`);
       const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
       try {

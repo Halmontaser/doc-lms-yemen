@@ -4,13 +4,17 @@ import { useAuth } from '../context/AuthContext';
 import { BookOpen, CheckCircle, Clock, Trophy, Loader2, ArrowLeft } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
+import { formatRelativeTime } from '../lib/utils';
+import { StudentTrackingSummaryCard } from '../features/student-tracking';
 
 interface CourseProgress {
   course_id: string;
+  course_slug?: string | null;
   course_title: string;
   total_lessons: number;
   completed_lessons: number;
   average_score: number | null;
+  last_activity_at?: string | null;
 }
 
 export const ProgressTracker: React.FC = () => {
@@ -20,7 +24,7 @@ export const ProgressTracker: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (user && activeTenant) {
+    if (user) {
       fetchProgress();
 
       // Subscribe to progress changes
@@ -37,18 +41,16 @@ export const ProgressTracker: React.FC = () => {
         supabase.removeChannel(channel);
       };
     }
-  }, [user, activeTenant]);
+  }, [user, activeTenant?.id]);
 
   const fetchProgress = async () => {
     setLoading(true);
     try {
-      // 1. Get all enrollments for the student in this tenant
+      // 1. Get all enrollments for the student (do not exclude general/cross-tenant courses)
       const { data: enrollments, error: enrollError } = await supabase
         .from('enrollments')
-        .select('course_id, courses(title)')
-        .eq('user_id', user?.id)
-        .eq('tenant_id', activeTenant?.id)
-        .eq('role', 'student');
+        .select('course_id, courses(title, slug)')
+        .eq('user_id', user?.id);
 
       if (enrollError) throw enrollError;
 
@@ -56,9 +58,11 @@ export const ProgressTracker: React.FC = () => {
 
       for (const enrollment of enrollments || []) {
         const courseId = enrollment.course_id;
-        const courseTitle = Array.isArray(enrollment.courses) 
-          ? enrollment.courses[0]?.title 
-          : (enrollment.courses as any)?.title || 'Unknown Course';
+        const courseMeta = Array.isArray(enrollment.courses)
+          ? enrollment.courses[0]
+          : (enrollment.courses as any);
+        const courseTitle = courseMeta?.title || 'Unknown Course';
+        const courseSlug = courseMeta?.slug || null;
 
         // 2. Get total lessons for this course
         const { data: lessons, error: lessonsError } = await supabase
@@ -75,7 +79,7 @@ export const ProgressTracker: React.FC = () => {
         if (lessonIds.length > 0) {
           const { data: progress, error: progressError } = await supabase
             .from('user_progress')
-            .select('status, score')
+            .select('status, score, updated_at, completion_date')
             .eq('user_id', user?.id)
             .in('lesson_id', lessonIds)
             .eq('status', 'completed');
@@ -85,17 +89,25 @@ export const ProgressTracker: React.FC = () => {
           const completedLessons = progress?.length || 0;
           const scores = progress?.filter(p => p.score !== null).map(p => p.score as number) || [];
           const averageScore = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
+          const latestTs = (progress || [])
+            .map((p: any) => p.updated_at || p.completion_date)
+            .filter(Boolean)
+            .sort()
+            .pop() || null;
 
           courseProgress.push({
             course_id: courseId,
+            course_slug: courseSlug,
             course_title: courseTitle,
             total_lessons: totalLessons,
             completed_lessons: completedLessons,
-            average_score: averageScore
+            average_score: averageScore,
+            last_activity_at: latestTs,
           });
         } else {
           courseProgress.push({
             course_id: courseId,
+            course_slug: courseSlug,
             course_title: courseTitle,
             total_lessons: 0,
             completed_lessons: 0,
@@ -123,8 +135,10 @@ export const ProgressTracker: React.FC = () => {
   return (
     <div className="space-y-6" dir="rtl">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-slate-900">مستوى تقدمي</h2>
+        <h2 className="text-2xl font-bold text-slate-900 dark:text-white">مستوى تقدمي</h2>
       </div>
+
+      <StudentTrackingSummaryCard variant="detailed" />
 
       {progressData.length === 0 ? (
         <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center shadow-sm">
@@ -194,10 +208,14 @@ export const ProgressTracker: React.FC = () => {
                 <div className="mt-6 flex items-center justify-between pt-4 border-t border-slate-100">
                   <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
                     <Clock className="w-4 h-4" />
-                    <span>آخر نشاط: قريباً</span>
+                    <span>
+                      {course.last_activity_at
+                        ? `آخر نشاط: ${formatRelativeTime(course.last_activity_at)}`
+                        : 'جاهز لبدء المذاكرة'}
+                    </span>
                   </div>
                   <button 
-                    onClick={() => navigate(`/courses/${course.course_id}`)}
+                    onClick={() => navigate(`/courses-v2/${course.course_slug || course.course_id}`)}
                     className="flex items-center gap-2 text-sky-600 font-bold text-sm hover:text-sky-700 hover:bg-sky-50 px-4 py-2 rounded-lg transition-all"
                   >
                     مواصلة التعلم

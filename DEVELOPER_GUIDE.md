@@ -2,6 +2,9 @@
 
 This guide explains how to integrate your existing lesson player components and data with this Adaptive Learning Platform, or how to use this platform as a template for your existing repository.
 
+> [!NOTE]
+> **Updated Core Platform Standards**: For current Feature Manager requirements (`src/features/core/`), `CourseViewerV2` / `LessonActivityViewer` architecture, and xAPI `StudentTrackingAgent` telemetry (`online`/`offline`/`CourseViewer2`), always follow [`AGENT.md`](./AGENT.md), [`AGENTS.md`](./AGENTS.md), and [`.agents/rules/feature_manager_core_policy.md`](./.agents/rules/feature_manager_core_policy.md) alongside [`CLAUDE.md`](./CLAUDE.md).
+
 ## Architecture Overview
 
 This platform is built with:

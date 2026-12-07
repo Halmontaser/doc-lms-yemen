@@ -28,6 +28,7 @@ const VALID_CATEGORIES = new Set<FeatureCategory>([
   'content',
   'collaboration',
   'gamification',
+  'analytics',
 ]);
 const VALID_STATE_SOURCES = new Set<FeatureStateSource>([
   'super_admin',

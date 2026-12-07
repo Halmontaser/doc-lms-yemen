@@ -19,6 +19,7 @@ import { GuestBanner } from '../components/GuestBanner';
 import { AnimatedMotivationCards } from '../components/AnimatedMotivationCards';
 import { useSubscription } from '../hooks/useSubscription';
 import { isMobileApp } from '../lib/mobileBridge';
+import { StudentTrackingSummaryCard } from '../features/student-tracking';
 import { GifLoader } from '../components/GifLoader';
 
 let cachedCourses: CourseData[] | null = null;
@@ -652,6 +653,11 @@ export const CourseListV2: React.FC = () => {
                   العودة للسنة النشطة
                 </button>
               </div>
+            )}
+
+            {/* Student Tracking & Offline Sync Summary Strip */}
+            {user && !isGuest && (
+              <StudentTrackingSummaryCard variant="compact" />
             )}
 
             {/* Course Grid */}

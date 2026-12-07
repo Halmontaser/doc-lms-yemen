@@ -52,6 +52,15 @@ const STATE_SHORT_LABELS: Record<FeatureAccessState, string> = {
   hidden: 'مخفي',
 };
 
+const CATEGORY_LABELS: Record<string, string> = {
+  analytics: 'التحليلات والتتبع',
+  social: 'التواصل والمجتمع',
+  collaboration: 'المذاكرة الجماعية',
+  ai: 'الذكاء الاصطناعي',
+  content: 'المحتوى والمناهج',
+  gamification: 'التحفيز والمراجعة',
+};
+
 const ROLE_TARGETS = [
   { id: 'student', label: 'الطلاب (student)' },
   { id: 'teacher', label: 'المعلمون (teacher)' },
@@ -325,11 +334,14 @@ export const FeatureControllerTab: React.FC = () => {
 
       {/* Section A: Global Feature Matrix */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-black text-white flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-amber-400" />
             <span>أولاً: التحكم العام بالميزات (Global Matrix)</span>
           </h3>
+          <span className="text-[11px] font-bold text-indigo-300 bg-indigo-500/10 border border-indigo-500/25 px-3 py-1 rounded-xl">
+            المتحكم بالميزات هو المرجع الإلزامي لجميع الميزات الحالية والمستقبلية (الميزات الأساسية محمية من الإخفاء)
+          </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -355,7 +367,7 @@ export const FeatureControllerTab: React.FC = () => {
                       <p className="text-[11px] text-slate-400 mt-0.5 font-mono">{feat.id}</p>
                     </div>
                     <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0">
-                      {feat.category}
+                      {CATEGORY_LABELS[feat.category] || feat.category}
                     </span>
                   </div>
 

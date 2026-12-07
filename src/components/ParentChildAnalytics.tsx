@@ -1,6 +1,7 @@
 import React from 'react';
-import { Target, TrendingUp, Award, Zap, BookOpen, CheckCircle2, Sparkles, AlertCircle } from 'lucide-react';
+import { Target, TrendingUp, Award, Zap, BookOpen, CheckCircle2, Sparkles, AlertCircle, Clock, Wifi, WifiOff, HardDrive } from 'lucide-react';
 import { motion } from 'motion/react';
+import { FeatureGuard } from '../features/core';
 
 export interface SubjectMasteryItem {
   subject: string;
@@ -16,6 +17,37 @@ export interface ParentChildAnalyticsProps {
   totalCompleted?: number;
   todayLessonsCompleted?: number;
   dailyGoalLessons?: number;
+  todayStudyMinutes?: number;
+  dailyGoalMinutes?: number;
+  onlineSessionsCount?: number;
+  offlineSessionsCount?: number;
+  onlineMinutes?: number;
+  offlineMinutes?: number;
+  courseviewerAssetsCount?: number;
+  lastConnectivityMode?: 'online' | 'offline' | 'hybrid';
+  weeklySeries?: Array<{ date: string; onlineMinutes: number; offlineMinutes: number }>;
+  assetsBreakdown?: {
+    totalLessons: number;
+    completeLessons: number;
+    classroomCount: number;
+    pagesCount: number;
+    totalBytes: number;
+  };
+  courseviewerAssets?: Array<{
+    course_slug?: string;
+    courseSlug?: string;
+    unit_code?: string;
+    unitCode?: string;
+    lesson_code?: string;
+    lessonCode?: string;
+    title?: string;
+    has_classroom?: boolean;
+    hasClassroom?: boolean;
+    has_pages?: boolean;
+    hasPages?: boolean;
+    is_complete?: boolean;
+    isComplete?: boolean;
+  }>;
   subjectMastery?: SubjectMasteryItem[];
 }
 
@@ -27,6 +59,17 @@ export const ParentChildAnalytics: React.FC<ParentChildAnalyticsProps> = ({
   totalCompleted = 0,
   todayLessonsCompleted = 0,
   dailyGoalLessons = 2,
+  todayStudyMinutes = 0,
+  dailyGoalMinutes = 60,
+  onlineSessionsCount = 0,
+  offlineSessionsCount = 0,
+  onlineMinutes = 0,
+  offlineMinutes = 0,
+  courseviewerAssetsCount = 0,
+  lastConnectivityMode = 'online',
+  weeklySeries = [],
+  assetsBreakdown,
+  courseviewerAssets = [],
   subjectMastery = []
 }) => {
   const goalProgressPercent = dailyGoalLessons > 0 
@@ -119,6 +162,124 @@ export const ParentChildAnalytics: React.FC<ParentChildAnalyticsProps> = ({
       </div>
 
       {/* Subject Mastery & Smart Guidance */}
+      <FeatureGuard feature="student-tracking" mode="inline" showDisabledNotice={false}>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">وقت المذاكرة اليوم</span>
+              <Clock className="w-4 h-4 text-sky-500" />
+            </div>
+            <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+              {todayStudyMinutes} <span className="text-xs font-bold text-slate-400">من {dailyGoalMinutes} دقيقة</span>
+            </div>
+            <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-sky-500 rounded-full transition-all"
+                style={{ width: `${Math.min(100, dailyGoalMinutes > 0 ? Math.round((todayStudyMinutes / dailyGoalMinutes) * 100) : 100)}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">توزيع الجلسات (xAPI)</span>
+              {lastConnectivityMode === 'offline' ? (
+                <WifiOff className="w-4 h-4 text-amber-500" />
+              ) : (
+                <Wifi className="w-4 h-4 text-emerald-500" />
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/20">
+                <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">متصل بالإنترنت</div>
+                <div className="font-black text-slate-900 dark:text-white mt-0.5">{onlineSessionsCount} جلسات · {onlineMinutes} د</div>
+              </div>
+              <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200/70 dark:border-amber-500/20">
+                <div className="text-[10px] font-bold text-amber-700 dark:text-amber-300">بدون إنترنت</div>
+                <div className="font-black text-slate-900 dark:text-white mt-0.5">{offlineSessionsCount} جلسات · {offlineMinutes} د</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">محتوى CourseViewer2 المحفوظ</span>
+              <HardDrive className="w-4 h-4 text-cyan-500" />
+            </div>
+            <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+              {courseviewerAssetsCount} <span className="text-xs font-bold text-slate-400">درساً جاهزاً أوفلاين</span>
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              {assetsBreakdown
+                ? `حصة تفاعلية: ${assetsBreakdown.classroomCount} · صفحات مطبوعة: ${assetsBreakdown.pagesCount}`
+                : 'تتم مزامنة جلسات الأوفلاين تلقائياً فور عودة الاتصال بالإنترنت.'}
+            </p>
+          </div>
+        </div>
+
+        {(weeklySeries.length > 0 || courseviewerAssets.length > 0) && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {weeklySeries.length > 0 && (
+              <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-slate-700 dark:text-slate-200">النشاط الأسبوعي (متصل مقابل أوفلاين)</span>
+                  <div className="flex items-center gap-3 text-[10px] font-bold">
+                    <span className="text-emerald-500">● متصل</span>
+                    <span className="text-amber-500">● أوفلاين</span>
+                  </div>
+                </div>
+                <div className="grid grid-cols-7 gap-2 items-end h-20 pt-2">
+                  {(() => {
+                    const maxDay = Math.max(10, ...weeklySeries.map((d) => d.onlineMinutes + d.offlineMinutes));
+                    return weeklySeries.map((day) => {
+                      const totalDay = day.onlineMinutes + day.offlineMinutes;
+                      const totalPct = Math.min(100, Math.round((totalDay / maxDay) * 100));
+                      const offPct = totalDay > 0 ? Math.round((day.offlineMinutes / totalDay) * totalPct) : 0;
+                      const onPct = Math.max(0, totalPct - offPct);
+                      return (
+                        <div key={day.date} className="flex flex-col items-center gap-1 h-full justify-end" title={`${day.date}: ${day.onlineMinutes} د متصل / ${day.offlineMinutes} د أوفلاين`}>
+                          <div className="w-full max-w-[20px] flex flex-col justify-end h-14 bg-slate-100 dark:bg-slate-800 rounded-md overflow-hidden">
+                            {day.offlineMinutes > 0 && (
+                              <div className="w-full bg-amber-500" style={{ height: `${Math.max(4, offPct)}%` }} />
+                            )}
+                            {day.onlineMinutes > 0 && (
+                              <div className="w-full bg-emerald-500" style={{ height: `${Math.max(4, onPct)}%` }} />
+                            )}
+                          </div>
+                          <span className="text-[9px] font-mono text-slate-400">{day.date.slice(5)}</span>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              </div>
+            )}
+
+            {courseviewerAssets.length > 0 && (
+              <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-slate-700 dark:text-slate-200">الدروس والأصول المحفوظة أوفلاين (CourseViewer2)</span>
+                  <span className="text-[10px] font-bold text-cyan-500">{courseviewerAssets.length} عناصر</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {courseviewerAssets.slice(0, 8).map((a, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                    >
+                      <HardDrive className="w-3 h-3 text-cyan-500" />
+                      <span>{a.title || `${a.course_slug || a.courseSlug || ''} ${a.lesson_code || a.lessonCode || ''}`}</span>
+                      {(a.has_classroom ?? a.hasClassroom) && <span className="text-emerald-500">• حصة</span>}
+                      {(a.has_pages ?? a.hasPages) && <span className="text-sky-500">• كتاب</span>}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </FeatureGuard>
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Subject Mastery Breakdown (2 cols) */}
         <div className="lg:col-span-2 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">

@@ -61,23 +61,28 @@ The system relies on a multi-tenant (Schools) architecture using Row Level Secur
 
 ## 2. Modifying the Application
 
+> [!IMPORTANT]
+> **Mandatory Core Rule (Feature Manager & xAPI Student Tracking):**
+> Every new feature, route, widget, or API endpoint MUST be registered in **Feature Manager (`src/features/core/`)** and guarded on both frontend (`<FeatureGuard>`) and backend (`featureGate.require(...)` in **both** `server.ts` and `api/index.ts`). All learning activity & CourseViewer2 telemetry MUST flow through `StudentTrackingAgent`. See [`AGENT.md`](./AGENT.md), [`AGENTS.md`](./AGENTS.md), and [`.agents/rules/feature_manager_core_policy.md`](./.agents/rules/feature_manager_core_policy.md).
+
 ### 2.1 Generating a New Frontend Feature
 To build a new feature (e.g., an "Assignments" tab):
-1. **Create the Component**: Create `src/components/Assignments.tsx` covering the UI logic.
-2. **Add to Router**: In `src/pages/Dashboard.tsx`, import your new component. Locate the sidebar mapping and add your new navigation tab. Set the `<Route />` definition for your new path.
-3. **Tailwind & Styling**: Use `clsx` and `tailwind-merge` (`cn` utility in `src/lib/utils.ts`) alongside Tailwind classes. Avoid writing raw CSS unless overriding native elements.
+1. **Register in Feature Manager**: Add the ID to `FeatureId` in `src/features/core/types.ts`, configure metadata in `FEATURES_CONFIG` & `PLATFORM_FEATURE_IDS` in `src/features/core/features.config.ts`, add `src/features/<id>/manifest.ts` + register in `src/features/index.ts`, and seed `public.platform_features` in a SQL migration.
+2. **Create the Component**: Create `src/features/<id>/<Component>.tsx` (or `src/components/`) covering the Arabic RTL (`dir="rtl"`) UI logic.
+3. **Add to Router with `<FeatureGuard>`**: In `src/pages/Dashboard.tsx`, wrap the new `<Route />` with `<FeatureGuard feature="<id>">...</FeatureGuard>`.
+4. **Track Learning Activity (if educational)**: Emit events through `useStudentTrackingAgent()` / `emitCourseViewerAssetEvent()` so online/offline xAPI stats stay accurate.
+5. **Tailwind & Styling**: Use `clsx` and `tailwind-merge` (`cn` utility in `src/lib/utils.ts`) alongside Tailwind classes. Avoid writing raw CSS unless overriding native elements.
 
 ### 2.2 Adding an API Endpoint
-Since the backend uses an Express server (`server.ts`):
-1. Locate `server.ts`.
-2. Define a new endpoint using the `authenticateUser` middleware where necessary:
+Backend routes are served by Express in **both** `server.ts` (local dev) and `api/index.ts` (Vercel serverless):
+1. Place shared route handlers in `api/_lib/<domain>_router.ts` and register them in **BOTH** `server.ts` and `api/index.ts`.
+2. Protect every authenticated feature endpoint with `authenticateUser` AND `featureGate.require('<feature-id>')`:
    ```typescript
-   app.get('/api/assignments', authenticateUser, async (req, res) => {
-     // Your custom server logic here
-     // Access the verified user from req.user
+   app.get('/api/assignments', authenticateUser, featureGate.require('assignments'), async (req, res) => {
+     // Access verified user via req.user
    });
    ```
-3. Restart the dev server to reload the backend paths.
+3. Run `npm run test:tracking` (`tests/feature-manager-governance.test.ts`), `npm run test:features`, and `npm run build:api` to verify parity.
 
 ### 2.3 Creating Database Modifications (Migrations)
 If you need to store new data (e.g., an `assignments` table), follow the migration strategy:
@@ -102,11 +107,11 @@ If you need to store new data (e.g., an `assignments` table), follow the migrati
 ## 3. Component Architecture
 
 The `src/` directory contains standard Vite+React files. Note the following patterns:
-- **`Dashboard.tsx`**: The main hub controlling Sidebars and Routing wrappers.
-- **`CourseViewer.tsx`**: Controls the multi-step lesson structure.
-- **`LearningContent.tsx`**: Renders dynamic activities (from simple HTML to Videos and Quizzes). Look here if you plan to introduce new activity types like an 'interactive diagram' or 'file upload'.
-- **`services/`**: Houses independent logic models such as:
-  - `adaptiveEngine.ts` (Learning algorithm logic).
+- **`Dashboard.tsx`**: The main hub controlling Sidebars and Feature-Manager-guarded routing wrappers (`<FeatureGuard>`).
+- **`CourseViewerV2.tsx` & `LessonActivityViewer.tsx`**: The primary curriculum & 3-phase activity viewer (with local `CourseViewerLocalDB` offline playback, R2 players, PhET simulations, quizzes, flashcards, and xAPI `StudentTrackingAgent` integration).
+- **`src/features/core/`**: Mandatory Feature Manager registry (`features.config.ts`), runtime engine, `<FeatureGuard>`, and `useFeatureAccess`.
+- **`src/features/student-tracking/`**: Core xAPI tracking & offline queue engine (`StudentTrackingAgent`, `xapiBuilder.ts`, `trackingQueueStorage.ts`, `courseviewer2Bridge.ts`).
+- **`services/`**: Houses independent logic models such as `adaptiveEngine.ts`, `xapiService.ts`, and `unitOfflineManager.ts`.
 
 ## 4. Database & Backend Details
 

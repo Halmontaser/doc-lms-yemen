@@ -21,6 +21,7 @@ class NativeSyncQueueService {
   private isSyncing = false;
   private isOnline = true;
   private apiBaseUrl = 'https://lms-yemen.com';
+  private getAuthToken?: () => Promise<string | null>;
 
   constructor() {
     this.initNetworkListener();
@@ -28,6 +29,10 @@ class NativeSyncQueueService {
 
   public setApiBaseUrl(url: string) {
     this.apiBaseUrl = url;
+  }
+
+  public setAuthTokenProvider(provider: () => Promise<string | null>) {
+    this.getAuthToken = provider;
   }
 
   private initNetworkListener() {
@@ -110,13 +115,19 @@ class NativeSyncQueueService {
         item.status = 'syncing';
         item.attempts += 1;
 
+        const authToken = this.getAuthToken ? await this.getAuthToken().catch(() => null) : null;
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+          'X-Idempotency-Key': item.id,
+        };
+        if (authToken) {
+          headers.Authorization = `Bearer ${authToken}`;
+        }
+
         // Post to unified sync endpoint with idempotency key
         const response = await fetch(`${this.apiBaseUrl}/api/v1/sync/offline_event`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Idempotency-Key': item.id,
-          },
+          headers,
           body: JSON.stringify({
             id: item.id,
             actionType: item.actionType,
