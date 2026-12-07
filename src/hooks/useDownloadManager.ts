@@ -14,11 +14,12 @@ import {
   generatePageImageCandidates,
   cleanUnitCode,
   cleanLessonCode,
+  toApiUrl,
 } from '../lib/utils';
 import {
   downloadAndCacheClassroomAssets,
+  downloadClassroomPackage,
   fetchBinaryWithPriority,
-  fetchClassroomManifestDirect,
   purgeUnitMediaForLessons,
 } from '../services/unitOfflineManager';
 
@@ -217,30 +218,61 @@ export function useDownloadManager(): UseDownloadManagerReturn {
         const l = cleanLessonCode(target.lesson);
         const cId = target.classroomId.trim();
 
-        const resolvedManifest = await fetchClassroomManifestDirect(cId, {
-          subject_code: s,
-          unit_code: u,
-          lesson_code: l,
-          classroom_id: cId,
-        });
-        const classJson = resolvedManifest?.classJson || null;
-
-        taskRecord.progress = 50;
+        taskRecord.progress = 25;
         setActiveTask({ ...taskRecord });
 
-        let mediaUrls: string[] = [];
-        let totalBytes = 0;
+        const pkg = await downloadClassroomPackage({
+          subject: s,
+          unit: u,
+          lesson: l,
+          classroomId: cId,
+          lessonData: {
+            subject_code: s,
+            unit_code: u,
+            lesson_code: l,
+            classroom_id: cId,
+          },
+        });
 
-        if (classJson) {
-          const cached = await downloadAndCacheClassroomAssets(classJson, {
-            subject: s,
-            unit: u,
-            lesson: l,
-            classroomId: cId,
-          });
-          totalBytes = cached.totalBytes;
-          mediaUrls = cached.mediaUrls;
+        // Fallback when jsonUrl points to a non-standard manifest path not discovered in R2 inventory
+        let finalManifest = pkg.rewrittenManifest;
+        let totalBytes = pkg.totalBytes;
+        let mediaUrls = pkg.mediaUrls;
+        let isComplete = pkg.isComplete;
+        let missingAssets = pkg.verification.missingAssets;
+        let verification = pkg.verification;
+
+        if (!finalManifest && target.jsonUrl) {
+          try {
+            const safeJsonUrl = /^https?:\/\//i.test(target.jsonUrl)
+              ? target.jsonUrl
+              : toApiUrl(target.jsonUrl);
+            const res = await fetch(safeJsonUrl);
+            if (res.ok) {
+              const raw = await res.json();
+              const rawJson = raw?.data || raw;
+              if (rawJson && typeof rawJson === 'object') {
+                const cached = await downloadAndCacheClassroomAssets(rawJson, {
+                  subject: s,
+                  unit: u,
+                  lesson: l,
+                  classroomId: cId,
+                });
+                finalManifest = cached.rewrittenManifest || rawJson;
+                totalBytes = cached.totalBytes;
+                mediaUrls = cached.mediaUrls;
+                if (cached.verification) {
+                  verification = cached.verification;
+                  isComplete = Boolean(cached.verification.isComplete);
+                  missingAssets = cached.verification.missingAssets || [];
+                }
+              }
+            }
+          } catch {}
         }
+
+        taskRecord.progress = 85;
+        setActiveTask({ ...taskRecord });
 
         const { saveCvLocalLesson } = await import('../lib/courseviewerStorage');
         await saveCvLocalLesson({
@@ -249,17 +281,30 @@ export function useDownloadManager(): UseDownloadManagerReturn {
           unit: u,
           lesson: l,
           classroomId: cId,
+          basePrefix: pkg.basePrefix,
           title: taskRecord.title,
-          scenesCount: Array.isArray(classJson?.scenes) ? classJson.scenes.length : 0,
+          scenesCount: Array.isArray(finalManifest?.scenes) ? finalManifest.scenes.length : 0,
           sizeBytes: totalBytes,
-          classroomData: classJson || { id: cId },
+          classroomData: finalManifest || { id: cId },
           downloadedAt: Date.now(),
           mediaFiles: mediaUrls,
-          isComplete: Boolean(classJson),
+          expectedAudioCount: verification.totalAudio,
+          verifiedAudioCount: verification.verifiedAudio,
+          expectedMediaCount: verification.totalMedia,
+          verifiedMediaCount: verification.verifiedMedia,
+          missingAssets,
+          isComplete,
         });
 
-        taskRecord.progress = 100;
-        taskRecord.status = classJson ? 'completed' : 'error';
+        taskRecord.totalBytes = totalBytes;
+        taskRecord.downloadedBytes = totalBytes;
+        taskRecord.progress = isComplete ? 100 : 90;
+        taskRecord.status = isComplete ? 'completed' : 'error';
+        if (!isComplete) {
+          taskRecord.errorMessage = missingAssets.length > 0
+            ? `ملفات مفقودة (${missingAssets.length}): ${missingAssets.slice(0, 3).join(', ')}`
+            : 'تعذر إكمال تحميل كافة الصوتيات والصور';
+        }
         taskRecord.completedAt = Date.now();
         setActiveTask(null);
         setTasks((prev) => [taskRecord, ...prev.filter((t) => t.taskId !== taskId)]);

@@ -1374,6 +1374,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                 const isDownloaded = downloadedUnits.has(uCode.toLowerCase());
                 const prog = downloadProgress[uCode];
                 const isDownloading = prog?.status === 'downloading';
+                const isDownloadError = prog?.status === 'error';
                 const theme = UNIT_THEMES[uIdx % UNIT_THEMES.length];
 
                 const unitLessons = unit.lessons || [];
@@ -1479,6 +1480,18 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                               <Trash2 className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                             </button>
                           </div>
+                        ) : isDownloadError ? (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectiveModalUnit(unit);
+                            }}
+                            className="p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 transition-all flex items-center justify-center gap-1.5 active:scale-95 shadow-sm"
+                            title={prog?.error || 'تعذر إكمال تحميل بعض ملفات الوحدة — اضغط لإعادة المحاولة'}
+                          >
+                            <RefreshCw className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-rose-400 shrink-0" />
+                            {!isMobileNative && <span className="hidden sm:inline text-[11px] sm:text-xs">إعادة المحاولة</span>}
+                          </button>
                         ) : (
                           <button
                             onClick={(e) => {
