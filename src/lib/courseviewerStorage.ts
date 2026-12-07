@@ -31,6 +31,8 @@ export interface LocalLessonRecord {
   unit: string;
   lesson: string;
   classroomId: string;
+  version?: number;
+  basePrefix?: string;
   title: string;
   description?: string;
   scenesCount: number;
@@ -40,6 +42,11 @@ export interface LocalLessonRecord {
   mediaFiles: string[];
   hasPrintedPages?: boolean;
   printedPagesRange?: { start: number; end: number };
+  expectedAudioCount?: number;
+  verifiedAudioCount?: number;
+  expectedMediaCount?: number;
+  verifiedMediaCount?: number;
+  missingAssets?: string[];
   isComplete: boolean;
 }
 
@@ -554,6 +561,33 @@ export async function getCvMediaBlob(urlOrKey: string): Promise<Blob | null> {
   return null;
 }
 
+/**
+ * Exact scoped existence check (NEVER falls back to bare filename) so version 1 / version 2
+ * or sibling classrooms cannot falsely satisfy each other's verification gate.
+ */
+export async function hasCvMediaBlobExact(urlOrKey: string): Promise<boolean> {
+  const cleanKey = normalizeCvMediaKey(urlOrKey);
+  if (!cleanKey) return false;
+
+  const idbBlob = await getIdbMediaBlob(cleanKey);
+  if (idbBlob && idbBlob.size > 0) return true;
+
+  const cache = await openCvMediaCache();
+  if (!cache) return false;
+
+  const cacheUrl = `https://local-media.courseviewer.internal/${cleanKey}`;
+  const response = await cache.match(cacheUrl);
+  if (response && response.ok) {
+    try {
+      const blob = await response.blob();
+      return blob.size > 0;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 export async function getCvMediaObjectUrl(urlOrKey: string): Promise<string | null> {
   const blob = await getCvMediaBlob(urlOrKey);
   if (!blob || blob.size === 0) return null;
@@ -682,4 +716,39 @@ export async function checkCvPagesRangeCached(
     totalPages,
     isFullyCached: cachedPages.length === totalPages && totalPages > 0,
   };
+}
+
+export async function getCvInventorySummary(): Promise<
+  Array<{
+    courseSlug: string;
+    unitCode: string;
+    lessonCode: string;
+    classroomId: string;
+    title: string;
+    hasClassroom: boolean;
+    hasPages: boolean;
+    hasHtml: boolean;
+    pagesCount: number;
+    sizeBytes: number;
+    isComplete: boolean;
+    lastVerifiedAt: string;
+  }>
+> {
+  const lessons = await listCvLocalLessons();
+  return (lessons || []).map((rec) => ({
+    courseSlug: rec.subject,
+    unitCode: rec.unit,
+    lessonCode: rec.lesson,
+    classroomId: rec.classroomId || '',
+    title: rec.title || rec.lesson,
+    hasClassroom: Boolean(rec.classroomData && (rec.scenesCount > 0 || rec.classroomId)),
+    hasPages: Boolean(rec.hasPrintedPages),
+    hasHtml: false,
+    pagesCount: rec.printedPagesRange
+      ? Math.max(0, rec.printedPagesRange.end - rec.printedPagesRange.start + 1)
+      : 0,
+    sizeBytes: Number(rec.sizeBytes || 0),
+    isComplete: Boolean(rec.isComplete),
+    lastVerifiedAt: new Date(rec.downloadedAt || Date.now()).toISOString(),
+  }));
 }

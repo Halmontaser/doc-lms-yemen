@@ -33,6 +33,7 @@ import {
   clearAllCvStorage,
   storeCvMediaBlob,
   getCvMediaBlob,
+  hasCvMediaBlobExact,
   storeCvPageImageBlob,
   deleteCvPagesRange,
   deleteCvMediaExactKeys,
@@ -43,6 +44,15 @@ import {
   openCvMediaCache,
   type LocalLessonRecord,
 } from '../lib/courseviewerStorage';
+import {
+  discoverLessonClassrooms,
+  fetchLessonClassroomIdsFromR2,
+  fetchClassroomFolderInventory,
+  reconcileAndRewriteManifest,
+  verifyClassroomAssetsComplete,
+  isTtsStoragePath,
+  type ClassroomVerificationReport,
+} from '../lib/classroomInventory';
 
 export const OFFLINE_MEDIA_CACHE_NAME = 'lms-unit-media-cache-v1';
 export { COURSEVIEWER_DB_NAME, COURSEVIEWER_MEDIA_CACHE_NAME };
@@ -64,6 +74,8 @@ export interface UnitDownloadProgress {
   percent: number;
   status: 'idle' | 'downloading' | 'completed' | 'error';
   error?: string;
+  incompleteClassroomsCount?: number;
+  missingAssetsCount?: number;
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -535,6 +547,14 @@ function getAllLocalStorageKeys(): string[] {
   return Array.from(out);
 }
 
+export interface ClassroomVersionOfflineStatus {
+  classroomId: string;
+  version: number;
+  isComplete: boolean;
+  missingCount: number;
+  missingAssets?: string[];
+}
+
 export interface PerLessonOfflineMeta {
   hasClassroom: boolean;
   hasPages: boolean;
@@ -542,6 +562,7 @@ export interface PerLessonOfflineMeta {
   hasQuiz: boolean;
   hasFlashcards: boolean;
   classroomId?: string;
+  classroomVersions?: ClassroomVersionOfflineStatus[];
   pagesCount?: number;
   mediaCount?: number;
   sizeBytes?: number;
@@ -570,12 +591,19 @@ function getPerLessonOfflineMeta(courseSlug: string, unitCode: string, lessonCod
 // ══════════════════════════════════════════════════════════════
 
 async function fetchWithProxyFallback(url: string): Promise<Response | null> {
-  if (!url || isForeignResource(url)) return null;
-  try {
-    const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
-    if (res.ok) return res;
-  } catch {}
-  if (/^https?:\/\/[^/]*(\.r2\.dev|cloudflarestorage\.com)/i.test(url)) {
+  if (!url || isForeignResource(url) || isTtsStoragePath(url)) return null;
+  const isHttp = /^http:\/\//i.test(url);
+  const isHttpsPage = typeof window !== 'undefined' && window.location?.protocol === 'https:';
+
+  // Skip direct http:// fetch on HTTPS pages to avoid Mixed Content blocks; use /api/proxy directly
+  if (!(isHttp && isHttpsPage)) {
+    try {
+      const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
+      if (res.ok) return res;
+    } catch {}
+  }
+
+  if (/^https?:\/\/[^/]*(\.r2\.dev|cloudflarestorage\.com|open\.maic\.chat|chat\.open\.maic)/i.test(url)) {
     try {
       const proxyUrl = toApiUrl(`/api/proxy?url=${encodeURIComponent(url)}`);
       const proxyRes = await fetch(proxyUrl);
@@ -590,10 +618,15 @@ export async function fetchBinaryWithPriority(
   expectedMime?: string
 ): Promise<{ blob: Blob; resolvedUrl: string } | null> {
   for (const url of candidateUrls) {
-    if (!url || isForeignResource(url)) continue;
+    if (!url || isForeignResource(url) || isTtsStoragePath(url)) continue;
     const res = await fetchWithProxyFallback(url);
     if (res) {
       try {
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+        // Reject HTML error pages returned with 200 OK when binary audio/image is expected
+        if (expectedMime !== 'text/html' && contentType.includes('text/html')) {
+          continue;
+        }
         const blob = await res.blob();
         if (blob && blob.size > 0) {
           const typedBlob = expectedMime && !blob.type
@@ -681,6 +714,248 @@ async function cacheAssetUrl(cache: Cache | null, url: string): Promise<boolean>
   }
 }
 
+export interface ClassroomPackageResult {
+  classroomId: string;
+  version: number;
+  basePrefix: string;
+  resolvedUrl: string;
+  rewrittenManifest: any | null;
+  mediaUrls: string[];
+  totalBytes: number;
+  mediaCount: number;
+  verification: ClassroomVerificationReport;
+  isComplete: boolean;
+}
+
+async function persistClassroomAssetBlob(
+  storageKeys: string[],
+  blob: Blob,
+  mimeHint?: string,
+  contentKey?: CryptoKey,
+  resolvedUrl?: string
+): Promise<void> {
+  if (contentKey && resolvedUrl) {
+    try {
+      const buf = await blob.arrayBuffer();
+      const enc = await encryptAsset(contentKey, buf);
+      await saveEncryptedAsset(
+        resolvedUrl,
+        blob.type || mimeHint || 'application/octet-stream',
+        enc
+      );
+    } catch {}
+  }
+  for (const key of storageKeys) {
+    if (key) {
+      await storeCvMediaBlob(key, blob, mimeHint);
+    }
+  }
+}
+
+/**
+ * 5-Step Classroom Package Downloader:
+ * 1. Fetch R2 classroom folder inventory (ignoring tts/).
+ * 2. Download all CF R2 audio/ and media/ subfolder files first into classrooms/{s}/{u}/{l}/{cId}/.
+ * 3. Download classdata.json manifest.
+ * 4. Reconcile manifest URLs against downloaded folders (never contact open.maic.chat for files
+ *    already in audio/ or media/; fetch missing files from external links into the same folder layout)
+ *    and rewrite manifest references to canonical audio/<file> and media/<file>.
+ * 5. Strictly verify 100% of audio and images exist (size > 0) before marking isComplete = true.
+ */
+export async function downloadClassroomPackage(params: {
+  subject: string;
+  unit: string;
+  lesson: string;
+  classroomId: string;
+  version?: number;
+  r2Prefix?: string;
+  lessonData?: any;
+  contentKey?: CryptoKey;
+  concurrency?: number;
+}): Promise<ClassroomPackageResult> {
+  const s = normalizeSubjectForR2(params.subject).toLowerCase();
+  const u = cleanUnitCode(params.unit).toLowerCase();
+  const l = cleanLessonCode(params.lesson).toLowerCase();
+  const cId = params.classroomId.trim();
+  const version = params.version ?? 1;
+  const CONCURRENCY = Math.max(1, params.concurrency ?? 3);
+
+  // Step 1-2: List R2 folder contents (strictly ignores tts/)
+  const inventory = await fetchClassroomFolderInventory({
+    subject: s,
+    unit: u,
+    lesson: l,
+    classroomId: cId,
+    r2Prefix: params.r2Prefix,
+  });
+  const basePrefix = (inventory.prefix || `classrooms/${s}/${u}/${l}/${cId}`).replace(/\/+$/, '');
+
+  const downloadedAudioFilenames = new Set<string>();
+  const downloadedMediaFilenames = new Set<string>();
+  const mediaUrls: string[] = [];
+  let totalBytes = 0;
+  let mediaCount = 0;
+
+  // Step 3: Download CF R2 audio/ and media/ subfolder contents FIRST
+  const preDownloadTasks = [
+    ...inventory.audio.map((f) => ({ folder: 'audio' as const, file: f })),
+    ...inventory.media.map((f) => ({ folder: 'media' as const, file: f })),
+  ];
+
+  for (let i = 0; i < preDownloadTasks.length; i += CONCURRENCY) {
+    const batch = preDownloadTasks.slice(i, i + CONCURRENCY);
+    await Promise.allSettled(
+      batch.map(async ({ folder, file }) => {
+        if (!file.url || isTtsStoragePath(file.key) || isTtsStoragePath(file.url)) return;
+        const mimeHint = folder === 'audio' ? 'audio/mpeg' : undefined;
+        const fetched = await fetchBinaryWithPriority([file.url], mimeHint);
+        if (!fetched) return;
+
+        const scopedKey = `${basePrefix}/${folder}/${file.filename}`;
+        const legacyScopedKey = `classroom-media/${cId}/${folder}/${file.filename}`;
+        await persistClassroomAssetBlob(
+          [scopedKey, legacyScopedKey, file.key],
+          fetched.blob,
+          mimeHint,
+          params.contentKey,
+          fetched.resolvedUrl
+        );
+
+        totalBytes += fetched.blob.size;
+        mediaCount++;
+        mediaUrls.push(scopedKey);
+        if (folder === 'audio') {
+          downloadedAudioFilenames.add(file.filename);
+        } else {
+          downloadedMediaFilenames.add(file.filename);
+        }
+      })
+    );
+  }
+
+  // Step 4a: Download classdata.json manifest
+  let rawClassJson: any = null;
+  let resolvedUrl = '';
+  for (const mf of inventory.manifests) {
+    const res = await fetchWithProxyFallback(mf.url);
+    if (res) {
+      try {
+        const parsed = await res.json();
+        const candidate = parsed?.data || parsed;
+        if (candidate && typeof candidate === 'object') {
+          rawClassJson = candidate;
+          resolvedUrl = mf.url;
+          break;
+        }
+      } catch {}
+    }
+  }
+  if (!rawClassJson) {
+    const fallbackManifest = await fetchClassroomManifestDirect(cId, {
+      ...(params.lessonData || {}),
+      subject_code: s,
+      unit_code: u,
+      lesson_code: l,
+    });
+    if (fallbackManifest?.classJson) {
+      rawClassJson = fallbackManifest.classJson;
+      resolvedUrl = fallbackManifest.resolvedUrl;
+    }
+  }
+
+  if (!rawClassJson) {
+    return {
+      classroomId: cId,
+      version,
+      basePrefix,
+      resolvedUrl: '',
+      rewrittenManifest: null,
+      mediaUrls,
+      totalBytes,
+      mediaCount,
+      verification: {
+        isComplete: false,
+        totalAudio: 0,
+        verifiedAudio: 0,
+        missingAudio: ['classdata.json'],
+        totalMedia: 0,
+        verifiedMedia: 0,
+        missingMedia: [],
+        missingAssets: ['classdata.json'],
+      },
+      isComplete: false,
+    };
+  }
+
+  // Step 4b: Reconcile manifest against downloaded audio/ & media/ folders
+  const reconciled = reconcileAndRewriteManifest(
+    rawClassJson,
+    {
+      basePrefix,
+      classroomId: cId,
+      allowR2Fallback: !inventory.fromServerInventory,
+    },
+    downloadedAudioFilenames,
+    downloadedMediaFilenames
+  );
+
+  // Step 4c: Download ONLY missing assets (absent from R2 folders) from external links
+  // and place them into the identical classrooms/{s}/{u}/{l}/{cId}/{audio|media}/ structure
+  for (let i = 0; i < reconciled.missingExternalAssets.length; i += CONCURRENCY) {
+    const batch = reconciled.missingExternalAssets.slice(i, i + CONCURRENCY);
+    await Promise.allSettled(
+      batch.map(async (missing) => {
+        const mimeHint = missing.kind === 'audio' ? 'audio/mpeg' : undefined;
+        const fetched = await fetchBinaryWithPriority(missing.candidateUrls, mimeHint);
+        if (!fetched) return;
+
+        const scopedKey = missing.storageKey; // ${basePrefix}/${missing.relativeRef}
+        const legacyScopedKey = `classroom-media/${cId}/${missing.relativeRef}`;
+        await persistClassroomAssetBlob(
+          [scopedKey, legacyScopedKey],
+          fetched.blob,
+          mimeHint,
+          params.contentKey,
+          fetched.resolvedUrl
+        );
+
+        totalBytes += fetched.blob.size;
+        mediaCount++;
+        mediaUrls.push(scopedKey);
+      })
+    );
+  }
+
+  // Store rewritten manifest in the classroom folder as well
+  try {
+    const rewrittenJson = JSON.stringify(reconciled.rewrittenManifest);
+    const manifestBlob = new Blob([rewrittenJson], { type: 'application/json' });
+    totalBytes += manifestBlob.size;
+    await storeCvMediaBlob(`${basePrefix}/classdata.json`, manifestBlob, 'application/json');
+  } catch {}
+
+  // Step 5: Honest 100% asset verification gate
+  const verification = await verifyClassroomAssetsComplete(
+    reconciled.rewrittenManifest,
+    reconciled.expectedAudioRefs,
+    reconciled.expectedMediaRefs,
+    (relativeRef) => hasCvMediaBlobExact(`${basePrefix}/${relativeRef}`)
+  );
+
+  return {
+    classroomId: cId,
+    version,
+    basePrefix,
+    resolvedUrl,
+    rewrittenManifest: reconciled.rewrittenManifest,
+    mediaUrls: Array.from(new Set(mediaUrls)),
+    totalBytes,
+    mediaCount,
+    verification,
+    isComplete: verification.isComplete,
+  };
+}
+
 export async function downloadAndCacheClassroomAssets(
   classJson: any,
   ctx: ClassroomAssetContext,
@@ -688,50 +963,216 @@ export async function downloadAndCacheClassroomAssets(
     contentKey?: CryptoKey;
     concurrency?: number;
   }
-): Promise<{ mediaUrls: string[]; totalBytes: number; mediaCount: number }> {
+): Promise<{
+  mediaUrls: string[];
+  totalBytes: number;
+  mediaCount: number;
+  rewrittenManifest?: any;
+  verification?: ClassroomVerificationReport;
+}> {
+  const s = normalizeSubjectForR2(ctx.subject).toLowerCase();
+  const u = cleanUnitCode(ctx.unit).toLowerCase();
+  const l = cleanLessonCode(ctx.lesson).toLowerCase();
+  const cId = ctx.classroomId.trim();
+  const basePrefix = `classrooms/${s}/${u}/${l}/${cId}`;
+
+  const reconciled = reconcileAndRewriteManifest(
+    classJson,
+    { basePrefix, classroomId: cId, allowR2Fallback: true },
+    [],
+    []
+  );
+
   const descriptors = extractClassroomMediaAssets(classJson, ctx);
   const mediaUrls: string[] = [];
   let totalBytes = 0;
   let mediaCount = 0;
+  const CONCURRENCY = Math.max(1, opts?.concurrency ?? 3);
 
-  const CONCURRENCY = Math.max(1, opts?.concurrency ?? 4);
-  for (let i = 0; i < descriptors.length; i += CONCURRENCY) {
-    const batch = descriptors.slice(i, i + CONCURRENCY);
+  // Prefer canonical external+R2 resolution for every missing item
+  for (let i = 0; i < reconciled.missingExternalAssets.length; i += CONCURRENCY) {
+    const batch = reconciled.missingExternalAssets.slice(i, i + CONCURRENCY);
     await Promise.allSettled(
-      batch.map(async (desc) => {
-        const fetched = await fetchBinaryWithPriority(
-          desc.candidateUrls,
-          desc.kind === 'audio' ? 'audio/mpeg' : undefined
+      batch.map(async (item) => {
+        const mimeHint = item.kind === 'audio' ? 'audio/mpeg' : undefined;
+        const matchedDesc = descriptors.find(
+          (d) => d.originalRef && d.originalRef === item.originalRef
         );
+        const candidates = matchedDesc
+          ? Array.from(new Set([...matchedDesc.candidateUrls, ...item.candidateUrls]))
+          : item.candidateUrls;
+
+        const fetched = await fetchBinaryWithPriority(candidates, mimeHint);
         if (!fetched) return;
 
-        if (opts?.contentKey) {
-          try {
-            const buf = await fetched.blob.arrayBuffer();
-            const enc = await encryptAsset(opts.contentKey, buf);
-            await saveEncryptedAsset(
-              fetched.resolvedUrl,
-              fetched.blob.type || (desc.kind === 'audio' ? 'audio/mpeg' : 'application/octet-stream'),
-              enc
-            );
-          } catch {}
-        }
+        const legacyScopedKey = `classroom-media/${cId}/${item.relativeRef}`;
+        await persistClassroomAssetBlob(
+          [item.storageKey, legacyScopedKey],
+          fetched.blob,
+          mimeHint,
+          opts?.contentKey,
+          fetched.resolvedUrl
+        );
 
         totalBytes += fetched.blob.size;
         mediaCount++;
-        mediaUrls.push(fetched.resolvedUrl);
-        for (const key of desc.storageKeys) {
-          await storeCvMediaBlob(key, fetched.blob);
-        }
-        await storeCvMediaBlob(fetched.resolvedUrl, fetched.blob);
-        if (desc.originalRef) {
-          await storeCvMediaBlob(desc.originalRef, fetched.blob);
-        }
+        mediaUrls.push(item.storageKey);
       })
     );
   }
 
-  return { mediaUrls, totalBytes, mediaCount };
+  const verification = await verifyClassroomAssetsComplete(
+    reconciled.rewrittenManifest,
+    reconciled.expectedAudioRefs,
+    reconciled.expectedMediaRefs,
+    (relativeRef) => hasCvMediaBlobExact(`${basePrefix}/${relativeRef}`)
+  );
+
+  return {
+    mediaUrls,
+    totalBytes,
+    mediaCount,
+    rewrittenManifest: reconciled.rewrittenManifest,
+    verification,
+  };
+}
+
+async function processLessonClassroomsOffline(params: {
+  lesson: any;
+  lessonData: any;
+  subjectCode: string;
+  unitCode: string;
+  lessonCode: string;
+  includePages: boolean;
+  startPage: number;
+  endPage: number;
+  contentKey?: CryptoKey;
+}): Promise<{
+  lessonHasClassroom: boolean;
+  allVersionsComplete: boolean;
+  primaryClassroomId: string;
+  classroomVersions: ClassroomVersionOfflineStatus[];
+  lessonBytes: number;
+  lessonMediaCount: number;
+  completedClassroomCount: number;
+  missingAssetsCount: number;
+}> {
+  const { lesson, lessonData, subjectCode: sCode, unitCode: uCode, lessonCode: lCode, includePages, startPage, endPage, contentKey } = params;
+
+  const extraR2Ids = await fetchLessonClassroomIdsFromR2(sCode, uCode, lCode);
+  const discovered = discoverLessonClassrooms(
+    {
+      ...lesson,
+      ...lessonData,
+      subject_code: sCode,
+      unit_code: uCode,
+      lesson_code: lCode,
+    },
+    { subject: sCode, unit: uCode, lesson: lCode },
+    extraR2Ids
+  );
+
+  let primaryClassroomId = '';
+  let lessonBytes = 0;
+  let lessonMediaCount = 0;
+  let completedClassroomCount = 0;
+  let missingAssetsCount = 0;
+  const classroomVersions: ClassroomVersionOfflineStatus[] = [];
+
+  for (const cls of discovered) {
+    if (!primaryClassroomId) primaryClassroomId = cls.classroomId;
+    try {
+      const pkg = await downloadClassroomPackage({
+        subject: sCode,
+        unit: uCode,
+        lesson: lCode,
+        classroomId: cls.classroomId,
+        version: cls.version,
+        r2Prefix: cls.r2Prefix,
+        lessonData,
+        contentKey,
+      });
+
+      lessonBytes += pkg.totalBytes;
+      lessonMediaCount += pkg.mediaCount;
+      missingAssetsCount += pkg.verification.missingAssets.length;
+
+      classroomVersions.push({
+        classroomId: cls.classroomId,
+        version: cls.version,
+        isComplete: pkg.isComplete,
+        missingCount: pkg.verification.missingAssets.length,
+        missingAssets: pkg.verification.missingAssets,
+      });
+
+      if (pkg.rewrittenManifest) {
+        await saveOfflineRecord(STORE_CLASSROOMS, {
+          id: `classroom_${lesson.lesson_code}_${cls.classroomId}`,
+          lessonCode: lesson.lesson_code,
+          classroomId: cls.classroomId,
+          version: cls.version,
+          resolvedUrl: pkg.resolvedUrl,
+          isComplete: pkg.isComplete,
+          missingAssets: pkg.verification.missingAssets,
+          cachedAt: Date.now(),
+        });
+
+        if (sCode) {
+          await saveCvLocalLesson({
+            lessonKey: buildCvLessonKey(sCode, uCode, lCode, cls.classroomId),
+            subject: sCode,
+            unit: uCode,
+            lesson: lCode,
+            classroomId: cls.classroomId,
+            version: cls.version,
+            basePrefix: pkg.basePrefix,
+            title: (lessonData as any).lesson_name || lesson.lesson_name || `درس ${lCode}`,
+            scenesCount: Array.isArray(pkg.rewrittenManifest?.scenes) ? pkg.rewrittenManifest.scenes.length : 0,
+            sizeBytes: pkg.totalBytes,
+            classroomData: pkg.rewrittenManifest,
+            downloadedAt: Date.now(),
+            mediaFiles: pkg.mediaUrls,
+            hasPrintedPages: includePages,
+            printedPagesRange: { start: startPage, end: endPage },
+            expectedAudioCount: pkg.verification.totalAudio,
+            verifiedAudioCount: pkg.verification.verifiedAudio,
+            expectedMediaCount: pkg.verification.totalMedia,
+            verifiedMediaCount: pkg.verification.verifiedMedia,
+            missingAssets: pkg.verification.missingAssets,
+            isComplete: pkg.isComplete,
+          });
+        }
+      }
+
+      if (pkg.isComplete) {
+        completedClassroomCount++;
+      }
+    } catch (cfErr) {
+      console.warn(`[unitOfflineManager] Failed to cache classroom ${cls.classroomId} (v${cls.version}) for lesson ${lesson.lesson_code}:`, cfErr);
+      classroomVersions.push({
+        classroomId: cls.classroomId,
+        version: cls.version,
+        isComplete: false,
+        missingCount: 1,
+        missingAssets: ['download_exception'],
+      });
+      missingAssetsCount += 1;
+    }
+  }
+
+  const allVersionsComplete =
+    discovered.length === 0 || (classroomVersions.length > 0 && classroomVersions.every((v) => v.isComplete));
+
+  return {
+    lessonHasClassroom: discovered.length > 0 && allVersionsComplete,
+    allVersionsComplete,
+    primaryClassroomId,
+    classroomVersions,
+    lessonBytes,
+    lessonMediaCount,
+    completedClassroomCount,
+    missingAssetsCount,
+  };
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -822,6 +1263,9 @@ export async function downloadUnit(
   let totalDownloadedBytes = 0;
   let totalClassroomCount = 0;
   let totalPagesCount = 0;
+  let unitIncompleteClassrooms = 0;
+  let unitMissingAssets = 0;
+  let unitHadLessonErrors = false;
 
   for (const lesson of lessons) {
     try {
@@ -839,6 +1283,7 @@ export async function downloadUnit(
         let lessonPagesCount = 0;
         let lessonBytes = 0;
         let primaryClassroomId = '';
+        let classroomVersions: ClassroomVersionOfflineStatus[] = [];
 
         // 2. Cache lesson icon / thumbnail in IndexedDB and CacheStorage
         const lessonIconUrl = lesson.icon || (lessonData as any).icon || (lessonData as any).thumbnail || (lessonData as any).cover_image;
@@ -852,88 +1297,29 @@ export async function downloadUnit(
           });
         }
 
-        // 3. Classrooms Pre-Caching (CF Audio First Priority + All Images)
+        // 3. Classrooms Pre-Caching (5-step R2 inventory + audio/media first + external fallback + manifest rewrite + 100% check)
         if (includeClassroom) {
-          const classrooms =
-            lessonData.classrooms ||
-            (lessonData as any).classroomsid ||
-            (lessonData as any).classroom_id ||
-            (lessonData as any).classroom ||
-            (lesson as any).classrooms ||
-            (lesson as any).classroomsid ||
-            (lesson as any).classroom_id ||
-            (lesson as any).classroom;
-          if (classrooms) {
-            const classroomItems = Array.isArray(classrooms) ? classrooms : [classrooms];
-            for (const item of classroomItems) {
-              try {
-                const resolvedManifest = await fetchClassroomManifestDirect(item, {
-                  ...lessonData,
-                  subject_code: sCode,
-                  unit_code: uCode,
-                  lesson_code: lCode,
-                });
-
-                const classroomId = resolvedManifest?.classroomId || resolveClassroomIdFromItem(item, lessonData) || 'classroom';
-                if (!primaryClassroomId) primaryClassroomId = classroomId;
-
-                const classJson = resolvedManifest?.classJson || null;
-                let mediaUrls: string[] = [];
-
-                if (classJson) {
-                  const cachedAssets = await downloadAndCacheClassroomAssets(classJson, {
-                    subject: sCode,
-                    unit: uCode,
-                    lesson: lCode,
-                    classroomId,
-                  });
-                  lessonBytes += cachedAssets.totalBytes;
-                  lessonMediaCount += cachedAssets.mediaCount;
-                  mediaUrls = cachedAssets.mediaUrls;
-
-                  const jsonBytes = new Blob([JSON.stringify(classJson)]).size;
-                  lessonBytes += jsonBytes;
-
-                  // Save in legacy LMS offline DB
-                  await saveOfflineRecord(STORE_CLASSROOMS, {
-                    id: `classroom_${lesson.lesson_code}_${classroomId}`,
-                    lessonCode: lesson.lesson_code,
-                    classroomId,
-                    resolvedUrl: resolvedManifest?.resolvedUrl,
-                    cachedAt: Date.now(),
-                  });
-
-                  // Save in CourseViewerLocalDB for 100% offline local player playback
-                  if (sCode) {
-                    const startPg = lessonData.start_page ?? lesson.start_page ?? 1;
-                    const endPg = lessonData.end_page ?? lesson.end_page ?? startPg;
-                    await saveCvLocalLesson({
-                      lessonKey: buildCvLessonKey(sCode, uCode, lCode, classroomId),
-                      subject: sCode,
-                      unit: uCode,
-                      lesson: lCode,
-                      classroomId,
-                      title: (lessonData as any).lesson_name || lesson.lesson_name || `درس ${lCode}`,
-                      scenesCount: Array.isArray(classJson?.scenes) ? classJson.scenes.length : 0,
-                      sizeBytes: lessonBytes,
-                      classroomData: classJson,
-                      downloadedAt: Date.now(),
-                      mediaFiles: mediaUrls,
-                      hasPrintedPages: includePages,
-                      printedPagesRange: {
-                        start: startPg,
-                        end: endPg,
-                      },
-                      isComplete: true,
-                    });
-                    lessonHasClassroom = true;
-                    totalClassroomCount++;
-                  }
-                }
-              } catch (cfErr) {
-                console.warn(`[unitOfflineManager] Failed to cache classroom for lesson ${lesson.lesson_code}:`, cfErr);
-              }
-            }
+          const startPg = lessonData.start_page ?? lesson.start_page ?? 1;
+          const endPg = lessonData.end_page ?? lesson.end_page ?? startPg;
+          const clsRes = await processLessonClassroomsOffline({
+            lesson,
+            lessonData,
+            subjectCode: sCode,
+            unitCode: uCode,
+            lessonCode: lCode,
+            includePages,
+            startPage: startPg,
+            endPage: endPg,
+          });
+          lessonHasClassroom = clsRes.lessonHasClassroom;
+          primaryClassroomId = clsRes.primaryClassroomId;
+          classroomVersions = clsRes.classroomVersions;
+          lessonBytes += clsRes.lessonBytes;
+          lessonMediaCount += clsRes.lessonMediaCount;
+          totalClassroomCount += clsRes.completedClassroomCount;
+          if (!clsRes.allVersionsComplete) {
+            unitIncompleteClassrooms += clsRes.classroomVersions.filter((v) => !v.isComplete).length;
+            unitMissingAssets += clsRes.missingAssetsCount;
           }
         }
 
@@ -1019,6 +1405,7 @@ export async function downloadUnit(
           hasQuiz: Array.isArray(questions) && questions.length > 0,
           hasFlashcards: Array.isArray(lessonData.flashcards) && lessonData.flashcards.length > 0,
           classroomId: primaryClassroomId || undefined,
+          classroomVersions: classroomVersions.length > 0 ? classroomVersions : undefined,
           pagesCount: lessonPagesCount,
           mediaCount: lessonMediaCount,
           sizeBytes: lessonBytes,
@@ -1050,13 +1437,16 @@ export async function downloadUnit(
         totalLessons: total,
         completedLessons: completed,
         percent,
-        status: completed === total ? 'completed' : 'downloading',
+        status: 'downloading',
+        incompleteClassroomsCount: unitIncompleteClassrooms,
+        missingAssetsCount: unitMissingAssets,
       });
       if (isMobileApp()) {
         reportDownloadProgressToNative(unit.unit_name || unit.unit_code, percent);
       }
     } catch (err: any) {
       console.warn(`[unitOfflineManager] Failed to offline lesson ${lesson.lesson_code}:`, err);
+      unitHadLessonErrors = true;
       completed++;
       const percent = Math.round((completed / total) * 100);
 
@@ -1079,7 +1469,9 @@ export async function downloadUnit(
         totalLessons: total,
         completedLessons: completed,
         percent,
-        status: completed === total ? 'completed' : 'downloading',
+        status: 'downloading',
+        incompleteClassroomsCount: unitIncompleteClassrooms,
+        missingAssetsCount: unitMissingAssets,
       });
       if (isMobileApp()) {
         reportDownloadProgressToNative(unit.unit_name || unit.unit_code, percent);
@@ -1087,8 +1479,14 @@ export async function downloadUnit(
     }
   }
 
+  const unitFullyVerified = unitIncompleteClassrooms === 0 && !unitHadLessonErrors;
+
   if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(getStorageKey(courseSlug, unit.unit_code), 'true');
+    if (unitFullyVerified) {
+      localStorage.setItem(getStorageKey(courseSlug, unit.unit_code), 'true');
+    } else {
+      localStorage.removeItem(getStorageKey(courseSlug, unit.unit_code));
+    }
     const includeClassroom = options?.includeClassroom ?? true;
     const includePages = options?.includePages ?? true;
     localStorage.setItem(
@@ -1102,10 +1500,15 @@ export async function downloadUnit(
     totalLessons: total,
     completedLessons: total,
     percent: 100,
-    status: 'completed',
+    status: unitFullyVerified ? 'completed' : 'error',
+    error: unitFullyVerified
+      ? undefined
+      : `تعذر تحميل بعض ملفات الصوت أو الصور (${unitMissingAssets} ملفات مفقودة). يرجى إعادة المحاولة.`,
+    incompleteClassroomsCount: unitIncompleteClassrooms,
+    missingAssetsCount: unitMissingAssets,
   });
 
-  if (isMobileApp()) {
+  if (isMobileApp() && unitFullyVerified) {
     reportDownloadCompleteToNative({
       courseSlug,
       unitCode: unit.unit_code,
@@ -1331,6 +1734,9 @@ async function downloadUnitProtected(
   let totalBytes = 0;
   let totalClassroomCount = 0;
   let totalPagesCount = 0;
+  let unitIncompleteClassrooms = 0;
+  let unitMissingAssets = 0;
+  let unitHadLessonErrors = false;
 
   for (const lesson of lessons) {
     try {
@@ -1346,6 +1752,7 @@ async function downloadUnitProtected(
       let lessonHasClassroom = false;
       let lessonHasHtml = false;
       let primaryClassroomId = '';
+      let classroomVersions: ClassroomVersionOfflineStatus[] = [];
       let lessonPagesCount = 0;
       let lessonMediaCount = 0;
       let lessonBytes = 0;
@@ -1368,63 +1775,28 @@ async function downloadUnitProtected(
         lessonHasPages = lessonPagesCount > 0;
       }
 
-      // 3b. Encrypt classroom manifest + CF audio (first priority) + classroom images
+      // 3b. Encrypt classroom manifest + CF audio/media first + external fallback + manifest rewrite + strict verification
       if (includeClassroom) {
-        const classrooms =
-          lessonData.classrooms ||
-          (lessonData as any).classroomsid ||
-          (lessonData as any).classroom_id ||
-          (lessonData as any).classroom ||
-          (lesson as any).classrooms ||
-          (lesson as any).classroomsid ||
-          (lesson as any).classroom_id ||
-          (lesson as any).classroom;
-        if (classrooms) {
-          const classroomItems = Array.isArray(classrooms) ? classrooms : [classrooms];
-          for (const item of classroomItems) {
-            const resolvedManifest = await fetchClassroomManifestDirect(item, {
-              ...lessonData,
-              subject_code: sCode,
-              unit_code: uCode,
-              lesson_code: lCode,
-            });
-            if (resolvedManifest?.classJson) {
-              const cId = resolvedManifest.classroomId;
-              if (!primaryClassroomId) primaryClassroomId = cId;
-              const cachedAssets = await downloadAndCacheClassroomAssets(
-                resolvedManifest.classJson,
-                {
-                  subject: sCode,
-                  unit: uCode,
-                  lesson: lCode,
-                  classroomId: cId,
-                },
-                { contentKey }
-              );
-              const mediaUrls = cachedAssets.mediaUrls;
-              lessonBytes += cachedAssets.totalBytes;
-              lessonMediaCount += cachedAssets.mediaCount;
-
-              await saveCvLocalLesson({
-                lessonKey: buildCvLessonKey(sCode, uCode, lCode, cId),
-                subject: sCode,
-                unit: uCode,
-                lesson: lCode,
-                classroomId: cId,
-                title: (lessonData as any).lesson_name || lesson.lesson_name || `درس ${lCode}`,
-                scenesCount: Array.isArray(resolvedManifest.classJson?.scenes) ? resolvedManifest.classJson.scenes.length : 0,
-                sizeBytes: lessonBytes,
-                classroomData: resolvedManifest.classJson,
-                downloadedAt: Date.now(),
-                mediaFiles: mediaUrls,
-                hasPrintedPages: includePages,
-                printedPagesRange: { start, end },
-                isComplete: true,
-              });
-              lessonHasClassroom = true;
-              totalClassroomCount++;
-            }
-          }
+        const clsRes = await processLessonClassroomsOffline({
+          lesson,
+          lessonData,
+          subjectCode: sCode,
+          unitCode: uCode,
+          lessonCode: lCode,
+          includePages,
+          startPage: start,
+          endPage: end,
+          contentKey,
+        });
+        lessonHasClassroom = clsRes.lessonHasClassroom;
+        primaryClassroomId = clsRes.primaryClassroomId;
+        classroomVersions = clsRes.classroomVersions;
+        lessonBytes += clsRes.lessonBytes;
+        lessonMediaCount += clsRes.lessonMediaCount;
+        totalClassroomCount += clsRes.completedClassroomCount;
+        if (!clsRes.allVersionsComplete) {
+          unitIncompleteClassrooms += clsRes.classroomVersions.filter((v) => !v.isComplete).length;
+          unitMissingAssets += clsRes.missingAssetsCount;
         }
       }
 
@@ -1461,6 +1833,7 @@ async function downloadUnitProtected(
         hasQuiz: Array.isArray(questions) && questions.length > 0,
         hasFlashcards: Array.isArray(lessonData.flashcards) && lessonData.flashcards.length > 0,
         classroomId: primaryClassroomId || undefined,
+        classroomVersions: classroomVersions.length > 0 ? classroomVersions : undefined,
         pagesCount: lessonPagesCount,
         mediaCount: lessonMediaCount,
         sizeBytes: lessonBytes,
@@ -1468,6 +1841,7 @@ async function downloadUnitProtected(
       });
     } catch (err: any) {
       console.warn(`[unitOfflineManager] Failed to offline-encrypt lesson ${lesson.lesson_code}:`, err);
+      unitHadLessonErrors = true;
     }
 
     completed++;
@@ -1477,15 +1851,23 @@ async function downloadUnitProtected(
       totalLessons: total,
       completedLessons: completed,
       percent,
-      status: completed === total ? 'completed' : 'downloading',
+      status: 'downloading',
+      incompleteClassroomsCount: unitIncompleteClassrooms,
+      missingAssetsCount: unitMissingAssets,
     });
     if (isMobileApp()) {
       reportDownloadProgressToNative(unit.unit_name || unit.unit_code, percent);
     }
   }
 
+  const unitFullyVerified = unitIncompleteClassrooms === 0 && !unitHadLessonErrors;
+
   if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(getStorageKey(courseSlug, unit.unit_code), 'true');
+    if (unitFullyVerified) {
+      localStorage.setItem(getStorageKey(courseSlug, unit.unit_code), 'true');
+    } else {
+      localStorage.removeItem(getStorageKey(courseSlug, unit.unit_code));
+    }
     const includeClassroom = options?.includeClassroom ?? true;
     const includePages = options?.includePages ?? true;
     localStorage.setItem(
@@ -1499,10 +1881,15 @@ async function downloadUnitProtected(
     totalLessons: total,
     completedLessons: total,
     percent: 100,
-    status: 'completed',
+    status: unitFullyVerified ? 'completed' : 'error',
+    error: unitFullyVerified
+      ? undefined
+      : `تعذر تحميل بعض ملفات الصوت أو الصور (${unitMissingAssets} ملفات مفقودة). يرجى إعادة المحاولة.`,
+    incompleteClassroomsCount: unitIncompleteClassrooms,
+    missingAssetsCount: unitMissingAssets,
   });
 
-  if (isMobileApp()) {
+  if (isMobileApp() && unitFullyVerified) {
     reportDownloadCompleteToNative({
       courseSlug,
       unitCode: unit.unit_code,
@@ -1834,7 +2221,7 @@ export async function checkIsClassroomDownloaded(
 ): Promise<boolean> {
   if (classroomId) {
     const rec = await getCvLocalLesson(subject, unit, lesson, classroomId);
-    if (rec && rec.isComplete) return true;
+    return Boolean(rec && rec.isComplete);
   }
   const meta = getPerLessonOfflineMeta(subject, unit, lesson);
   if (meta) return meta.hasClassroom;

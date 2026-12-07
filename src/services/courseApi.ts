@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import type { LessonActivityData } from '../components/LessonActivityViewer';
-import { isHtmlDisabled, isHtmlEnabled } from '../lib/utils';
+import { isHtmlDisabled, isHtmlEnabled, toApiUrl } from '../lib/utils';
+import { mergeLessonClassrooms } from '../lib/classroomInventory';
 export type { LessonActivityData };
 
 export interface LessonStructureSummary {
@@ -83,7 +84,7 @@ export async function fetchCourseStructure(
   try {
     if (typeof window !== 'undefined') {
       const qs = academicYear !== undefined && academicYear !== null ? `?year=${academicYear}` : '';
-      const res = await fetch(`/api/course-v2/${encodeURIComponent(courseSlug)}/structure${qs}`);
+      const res = await fetch(toApiUrl(`/api/course-v2/${encodeURIComponent(courseSlug)}/structure${qs}`));
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.course) {
@@ -343,7 +344,7 @@ export async function fetchLessonData(
   try {
     if (typeof window !== 'undefined') {
       const qs = academicYear !== undefined && academicYear !== null ? `?year=${academicYear}` : '';
-      const res = await fetch(`/api/course-v2/lessons/${encodeURIComponent(lessonId)}${qs}`);
+      const res = await fetch(toApiUrl(`/api/course-v2/lessons/${encodeURIComponent(lessonId)}${qs}`));
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.lesson) {
@@ -401,7 +402,10 @@ export async function fetchLessonData(
     : Boolean(rawLessonHtml);
   const lessonHtml = isHtmlEnabledFlag ? rawLessonHtml : '';
 
+  const mergedClassrooms = mergeLessonClassrooms(ad, meta, lesson);
+
   const fullLessonData: LessonActivityData = {
+    ...meta,
     lesson_code: rawLessonCode || ad.lesson_code || meta.lesson_code || '',
     lesson_name: lesson.title || ad.lesson_name || meta.lesson_name || 'الدرس',
     subject_code: context?.subject_code || ad.subject_code || meta.subject_code || '',
@@ -415,8 +419,8 @@ export async function fetchLessonData(
     html_view_enabled: isHtmlEnabledFlag,
     lesson_html: lessonHtml,
     htmlfolder: context?.htmlfolder || meta.htmlfolder || ad.htmlfolder || '',
-    classrooms: ad.classrooms || meta.classrooms || lesson.classrooms || [],
-    classroomsid: ad.classroomsid || meta.classroomsid || lesson.classroomsid || [],
+    classrooms: mergedClassrooms.classrooms,
+    classroomsid: mergedClassrooms.classroomsid,
     classroom: ad.classroom || meta.classroom || null,
     classroom_id: ad.classroom_id || meta.classroom_id || null,
     content_pages: ad.content_pages || meta.content_pages || [],
@@ -430,7 +434,6 @@ export async function fetchLessonData(
     generated_video: ad.generated_video || meta.generated_video || null,
     slides: ad.slides || meta.slides || [],
     challenges: ad.challenges || meta.challenges || [],
-    ...meta
   };
 
   // Fetch simulations linked to this lesson (simulations catalog & activities)
@@ -602,7 +605,7 @@ export async function fetchCourseFlashcardsAndQuestions(
 
   try {
     if (typeof window !== 'undefined') {
-      const res = await fetch(`/api/course-v2/${encodeURIComponent(courseSlugOrId)}/flashcards-questions${queryStr}`);
+      const res = await fetch(toApiUrl(`/api/course-v2/${encodeURIComponent(courseSlugOrId)}/flashcards-questions${queryStr}`));
       if (res.ok) {
         return await res.json();
       }
