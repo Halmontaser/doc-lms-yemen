@@ -1,104 +1,69 @@
 # Agent Session Handoff (`lms_yemen`)
 
-> **Last Updated:** 2026-12-07  
-> **Active Branch:** `main` (HEAD at [`a2fbedc`](https://github.com/harbypeace/lms_yemen/commit/a2fbedc) + uncommitted local session changes ready to review/commit)  
+> **Last Updated:** 2026-12-07 (Track A Verified @ `5156df8`; Ready to Push -> Vercel While Track B Stays Isolated)  
+> **Active Branch:** `main` (`origin/main` live @ [`c969b3b`](https://github.com/harbypeace/lms_yemen/commit/c969b3b); local `main` currently at [`5156df8`](https://github.com/harbypeace/lms_yemen/commit/5156df8), **6 commits ahead**)  
 > **Production Web & API:** `https://lms-yemen.com` (Vercel single-project **`lms_yemen`**)  
-> **Android Release Live:** `v1.0.7` (`versionCode: 13`) on Google Play **`alpha`** & **`internal`** (real-device Google Sign-In + account session save verified by user)  
+> **Android Release Live:** `v1.0.7` (`versionCode: 13`) on Google Play **`alpha`** & **`internal`** (EAS/Google Play paused while Web + Offline fixes run)  
 > **Full Chronological History:** See [`PROGRESS_LOG.md`](file:///E:/Books/lms_yemen/PROGRESS_LOG.md)
 
 ---
 
-## 1. Current Baseline — What Has Already Been Completed
+## 1. Multi-Agent Workspace Ownership & Status *(CRITICAL — Read Before Touching Files)*
 
-### A. Shipped & Verified Live (Through Commit `a2fbedc`)
-- **Mobile Auth Persistence, Logo & Native Google Sign-In (`8c0b060`):**
-  - Android Keystore `SecureStore` token persistence (`lms-yemen-expo/services/nativeAuthStorage.ts`) + remembered account selector (`AuthPage.tsx`) + offline-safe `toSafeAssetUrl()` logos.
-  - Native `@react-native-google-signin/google-signin` + Chrome Custom Tabs PKCE fallback (`com.lmsyemen.expo://auth-callback`) on Android; iOS hidden per Apple Guideline 4.8.
-  - Android System WebView compatibility module (`WebViewCheckerModule.kt`), transparent animated splash (`splash-anim.gif`, 16-frame transparent GIF), Edge-to-Edge safe-area tabs, and Pixel 7 responsive UI polish.
-- **Production Vercel ESM API & Single-Project CI (`4e03a23`):**
-  - Bundled `api/index.ts` -> `api/server.mjs` via `npm run build:api` (`esbuild`), eliminating live `500 FUNCTION_INVOCATION_FAILED` errors.
-  - Simplified `.github/workflows/deploy-vercel.yml` so pushes to `main` deploy strictly to **`lms_yemen`** (`https://lms-yemen.com`).
-  - Synced live Supabase `system_app_config.app_update_control.latest_version` = `"1.0.7"`.
-- **PostgREST & UUID Query Hardening (`a2fbedc`):**
-  - Shared `UUID_RE`, `SAFE_IDENTIFIER_RE`, and `sanitizePostgrestSearch()` helpers protecting `/api/link-student`, `/api/link-parent`, `/api/search/users`, `/api/engyup/embed-token`, and `/api/courses-full/:slug`.
-- **MAIC External Media Migration (`migrate-maic-media-to-r2.ts`):**
-  - **COMPLETE FOR ALL EXISTING CLASSROOMS — SKIP bulk runs.** All existing `open.maic.chat` assets have already been migrated to Cloudflare R2.
+Two separate workstreams are currently active in `E:\Books\lms_yemen`. **Keep edits and `git` staging strictly separated** so neither agent clobbers the other's work or commits half-wired cross-dependencies:
 
-### B. Completed Locally in Current Session (Uncommitted — Verified by Tests & Builds)
-1. **Platform-Wide Animated GIF Loader (`<GifLoader />`):**
-   - Created [`src/components/GifLoader.tsx`](file:///E:/Books/lms_yemen/src/components/GifLoader.tsx) wrapping `toSafeAssetUrl('/splash-anim.gif')` with CDN and `/logo.png` fallback.
-   - Replaced route, course, lesson, classroom, quiz, and dashboard loading placeholders/spinners across:
-     - [`src/App.tsx`](file:///E:/Books/lms_yemen/src/App.tsx) (`RouteFallback`), [`src/pages/Dashboard.tsx`](file:///E:/Books/lms_yemen/src/pages/Dashboard.tsx), [`src/pages/CourseListV2.tsx`](file:///E:/Books/lms_yemen/src/pages/CourseListV2.tsx), [`src/pages/PublicQuizPage.tsx`](file:///E:/Books/lms_yemen/src/pages/PublicQuizPage.tsx), [`src/pages/PublicSharedLesson.tsx`](file:///E:/Books/lms_yemen/src/pages/PublicSharedLesson.tsx), [`src/pages/PublicSchoolPage.tsx`](file:///E:/Books/lms_yemen/src/pages/PublicSchoolPage.tsx), [`src/pages/QuestionBankPage.tsx`](file:///E:/Books/lms_yemen/src/pages/QuestionBankPage.tsx)
-     - [`src/components/CourseViewer.tsx`](file:///E:/Books/lms_yemen/src/components/CourseViewer.tsx), [`src/components/CourseViewerV2.tsx`](file:///E:/Books/lms_yemen/src/components/CourseViewerV2.tsx), [`src/components/CourseOverview.tsx`](file:///E:/Books/lms_yemen/src/components/CourseOverview.tsx), [`src/components/CourseSettingsModal.tsx`](file:///E:/Books/lms_yemen/src/components/CourseSettingsModal.tsx), [`src/components/ModuleViewer.tsx`](file:///E:/Books/lms_yemen/src/components/ModuleViewer.tsx), [`src/components/LessonActivityViewer.tsx`](file:///E:/Books/lms_yemen/src/components/LessonActivityViewer.tsx), [`src/components/QuizViewer.tsx`](file:///E:/Books/lms_yemen/src/components/QuizViewer.tsx), [`src/components/LMSQuizEmbed.tsx`](file:///E:/Books/lms_yemen/src/components/LMSQuizEmbed.tsx), [`src/components/GlobalLeaderboard.tsx`](file:///E:/Books/lms_yemen/src/components/GlobalLeaderboard.tsx)
-     - [`src/components/renderers/ClassroomViewer.tsx`](file:///E:/Books/lms_yemen/src/components/renderers/ClassroomViewer.tsx), [`src/components/renderers/HtmlViewer.tsx`](file:///E:/Books/lms_yemen/src/components/renderers/HtmlViewer.tsx), [`src/components/renderers/SimulationViewer.tsx`](file:///E:/Books/lms_yemen/src/components/renderers/SimulationViewer.tsx), [`src/components/renderers/EngyupViewer.tsx`](file:///E:/Books/lms_yemen/src/components/renderers/EngyupViewer.tsx)
-     - [`src/modules/local-players/LocalClassroomPlayer.tsx`](file:///E:/Books/lms_yemen/src/modules/local-players/LocalClassroomPlayer.tsx), [`src/modules/local-players/LocalPrintedPagesPlayer.tsx`](file:///E:/Books/lms_yemen/src/modules/local-players/LocalPrintedPagesPlayer.tsx), [`src/modules/local-players/openmaic/viewer/ClassroomViewer.tsx`](file:///E:/Books/lms_yemen/src/modules/local-players/openmaic/viewer/ClassroomViewer.tsx), [`src/modules/local-players/openmaic/viewer/InteractiveScene.tsx`](file:///E:/Books/lms_yemen/src/modules/local-players/openmaic/viewer/InteractiveScene.tsx)
-     - [`src/components/ClassSession/ClassSessionRoom.tsx`](file:///E:/Books/lms_yemen/src/components/ClassSession/ClassSessionRoom.tsx), [`src/features/study-party/components/LessonResourcesWorkspace.tsx`](file:///E:/Books/lms_yemen/src/features/study-party/components/LessonResourcesWorkspace.tsx)
-     - [`src/components/ParentDashboard.tsx`](file:///E:/Books/lms_yemen/src/components/ParentDashboard.tsx), [`AssignedCoursesTab.tsx`](file:///E:/Books/lms_yemen/src/components/TeacherDashboard/AssignedCoursesTab.tsx), [`ClassCoursesTab.tsx`](file:///E:/Books/lms_yemen/src/components/TeacherDashboard/ClassCoursesTab.tsx), [`CourseRangeSelector.tsx`](file:///E:/Books/lms_yemen/src/components/TeacherDashboard/CourseRangeSelector.tsx), [`PublicTeacherProfile.tsx`](file:///E:/Books/lms_yemen/src/components/TeacherDashboard/PublicTeacherProfile.tsx), [`SchoolAdminDashboard.tsx`](file:///E:/Books/lms_yemen/src/components/SchoolAdmin/SchoolAdminDashboard.tsx), [`SuperAdminDashboard.tsx`](file:///E:/Books/lms_yemen/src/components/SuperAdmin/SuperAdminDashboard.tsx), [`MoeSupervisionDashboard.tsx`](file:///E:/Books/lms_yemen/src/components/MoeSupervision/MoeSupervisionDashboard.tsx)
-   - *(Note: `.agents/plugins/data-migration/ui/OfficialQuizViewer.tsx` remains unmodified due to workspace permission boundaries.)*
+### Track A — Antigravity Agent (`Offline Classroom Download & Sync` + Deployed Web/API)
+- **Live on `origin/main` (`c969b3b`, GitHub Actions run `47840240334`):**
+  - Platform-wide [`GifLoader.tsx`](file:///E:/Books/lms_yemen/src/components/GifLoader.tsx) across routes, courses, lessons, classrooms, quizzes, and dashboards.
+  - Parent 6-digit student accounts (`^\d{6}$`), `POST /api/parent/reset-child-password` + modal UI, genuine `user_progress`/`enrollments` analytics (zero fake fallbacks), and `toApiUrl('/api/...')` mobile WebView fixes.
+  - [`.agents/skills/classroom-processor-tester/SKILL.md`](file:///E:/Books/lms_yemen/.agents/skills/classroom-processor-tester/SKILL.md) (bulk `migrate-maic-media-to-r2.ts` already **DONE / SKIP**).
+- **Committed Locally on `main` (`6` Verified Commits Ahead of `origin/main`):**
+  1. `6083f62` — `fix(offline): implement 5-step classroom package pipeline and exact storage verification` (`src/services/courseApi.ts`, `src/lib/courseviewerStorage.ts`, `src/services/unitOfflineManager.ts`)
+  2. `c7490d1` — `fix(offline,ui): fix fallback verification counts and expose download retry state` (`src/hooks/useDownloadManager.ts`, `src/components/CourseOverview.tsx` retry pill only)
+  3. `099bc07` — `fix(offline,api): hydrate dialogue, clear missing visuals, and support custom R2 prefix` (`src/modules/local-players/localClassroomResolver.ts`, `src/lib/classroomInventory.ts`, `api/index.ts` `prefix` whitelist, rebuilt `api/server.mjs`)
+  4. `e07b5bd` — `fix(mobile,sync): guard native HTML error downloads and retry transient offline sync errors` ([`nativeOfflineStorage.ts`](file:///E:/Books/lms_yemen/lms-yemen-expo/services/nativeOfflineStorage.ts), clean [`offline_sync_router.ts`](file:///E:/Books/lms_yemen/api/_lib/offline_sync_router.ts) returning `503` on transient failures, rebuilt `api/server.mjs`)
+  5. `dcd96eb` — `test(offline): add regression suite and rebuild Expo web bundle` ([`tests/classroom-download-pipeline.test.ts`](file:///E:/Books/lms_yemen/tests/classroom-download-pipeline.test.ts), clean-worktree `npm run bundle:expo:local` `9.15 MB`)
+  6. `5156df8` — `fix(offline,mobile,sync): harden MIME checks, fallback verification, step hydration, and sync errors` (shared `downloadBinaryChecked`, `expectedRelativeMap` actual-path check, `assetGroups` batching, `steps` hydration, non-binary `text/plain`+`application/json` guards, `basePrefix` fallback, `prefix` dot/double-slash validation, Postgres constraint vs `503` sync check; clean worktree CI passed: root & Expo `tsc --noEmit` 0 errors, `npm run build:vercel` `506.5kb` API + `3950` modules, `npm run bundle:expo:local` `9.15 MB`, `56 / 56` offline/sync tests)
+- **Finalizing (Track A Only):** Commit updated handoff docs -> push `main` to Vercel (`lms_yemen`) -> verify live `https://lms-yemen.com`.
 
-2. **Parent Controls (6-Digit Student Accounts, Password Control & Real Progress):**
-   - [`api/index.ts`](file:///E:/Books/lms_yemen/api/index.ts):
-     - Added `isAuthorizedParent()` (accepts `profiles.role === 'parent'`, `user_metadata.role === 'parent'`, or `memberships.role === 'parent'`).
-     - Hardened `POST /api/students` to enforce strict **6-digit numeric login IDs (`^\d{6}$`)** (auto-generating collision-checked 6 digits if omitted), `profiles.upsert(...)`, and `'general'` tenant fallback when `tenantId` is null (fixing Google-authenticated/public parents).
-     - Added **`POST /api/parent/reset-child-password`** with strict parent–child ownership verification (`parent_student` or `profiles.parent_id`) + `role === 'student'` IDOR check.
-     - Fixed `POST /api/link-student` to resolve parent membership / `'general'` tenant when `tenantId` is missing or `00000000-...`.
-   - [`api/_lib/subscriptions_and_parent_router.ts`](file:///E:/Books/lms_yemen/api/_lib/subscriptions_and_parent_router.ts):
-     - Replaced synthetic fallback progress (`85%`, modulo `subjectMastery`) in `GET /api/parent/children-detailed-analytics` with live queries across `user_progress`, `activity_progress`, `enrollments`, `courses`, `modules`, `lessons`, and `user_stats`.
-     - Fixed `POST /api/parent/generate-whatsapp-report` to preserve real `0` metrics instead of fake `90%`/`200` defaults.
-   - [`src/components/ParentDashboard.tsx`](file:///E:/Books/lms_yemen/src/components/ParentDashboard.tsx), [`src/components/ParentChildAnalytics.tsx`](file:///E:/Books/lms_yemen/src/components/ParentChildAnalytics.tsx), [`src/components/Parent/LinkChildModal.tsx`](file:///E:/Books/lms_yemen/src/components/Parent/LinkChildModal.tsx), [`src/components/Parent/SetChildGoalsModal.tsx`](file:///E:/Books/lms_yemen/src/components/Parent/SetChildGoalsModal.tsx), [`src/services/subscriptionService.ts`](file:///E:/Books/lms_yemen/src/services/subscriptionService.ts):
-     - Removed `!activeTenant` blocker from `handleAddChild`.
-     - Replaced free-text username input with numeric **6-digit input (`\d{6}`)** + "توليد" generator + copyable credentials banner.
-     - Added **"تغيير كلمة المرور"** button & modal per student card.
-     - Removed fake `150` / `450` / `88` / dummy course progress fallbacks.
-     - Wrapped `/api/...` calls in `toApiUrl()` for Android `file://` WebView compatibility.
+### Track B — Completed (`student-tracking` + `feature-manager` + Agent Docs & Sync Rule)
+> **LOCK NOTICE:** Track A does **NOT** modify, revert, or stage Track B's files below. Track B uses surgical git staging when committing alongside Track A's `099bc07` work.
+- **Status:** Core implementation, 19 code-review & security fixes, global post-change rule (`.agents/rules/mandatory_change_tracking_and_docs.md`), agent docs (`AGENT.md`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `.agents/skills/student-tracking-agent/SKILL.md`), builds (`build:api`, `vite build`, `tsc --noEmit`), and all verification suites (**32/32** `test:tracking`, **86/86** `test:features`, **31/31** Android/offline/parent tests) **completed & verified** (awaiting local `npx tsx run_migrations.js --only=20261207000000` + staged commit).
+- **New Untracked Track B Files (`??`):**
+  - `AGENT.md`, `AGENTS.md`, `.agents/rules/feature_manager_core_policy.md`, `.agents/rules/mandatory_change_tracking_and_docs.md`, `.agents/skills/student-tracking-agent/SKILL.md`
+  - `src/features/student-tracking/**` (`StudentTrackingAgent.ts`, `useStudentTrackingAgent.ts`, `xapiBuilder.ts`, `trackingQueueStorage.ts`, `courseviewer2Bridge.ts`, `StudentTrackingSummaryCard.tsx`, `manifest.ts`, `types.ts`, `index.ts`)
+  - `api/_lib/student_tracking_router.ts`, `supabase/migrations/20261207000000_xapi_student_tracking_core.sql`
+  - Test suites (`npm run test:tracking`): `tests/courseviewer2-tracking-integration.test.ts`, `tests/feature-manager-governance.test.ts`, `tests/parent-tracking-ui.test.ts`, `tests/student-dashboard-tracking-ui.test.ts`, `tests/student-tracking-agent.test.ts`, `tests/student-tracking-api.test.ts`, `tests/student-tracking-migration.test.ts`, `tests/xapi-tracking-queue.test.ts`
+- **Modified Shared Files Carrying Track B Changes (`M` in Working Tree):**
+  - Backend & Scripts: `api/index.ts`, `api/_lib/offline_sync_router.ts`, `api/_lib/subscriptions_and_parent_router.ts`, `server.ts`, `run_migrations.js`, `package.json`, `api/server.mjs` (rebuilt), `lms-yemen-expo/services/nativeSyncQueue.ts`
+  - Core Features & Services: `src/features/core/{features.config.ts, resolver.ts, types.ts}`, `src/features/index.ts`, `src/lib/courseviewerStorage.ts`, `src/services/xapiService.ts`, `tests/features-plugin.test.ts`
+  - Docs & Guides: `CLAUDE.md`, `README.md`, `PROGRESS_LOG.md`, `HANDOFF.md`, `PAGES_AND_FEATURES_DOC.md`, `DEVELOPER_GUIDE.md`, `TESTING_AND_MODIFICATION_GUIDE.md`
+  - UI Integration: `src/App.tsx`, `src/components/CourseOverview.tsx`, `src/components/LessonActivityViewer.tsx`, `src/components/CourseViewerV2.tsx`, `src/components/LMSQuizEmbed.tsx`, `src/components/renderers/{FlashcardDeck.tsx, ClassroomViewer.tsx, HtmlViewer.tsx}`, `src/modules/local-players/{LocalClassroomPlayer.tsx, LocalPrintedPagesPlayer.tsx}`, `src/components/ParentDashboard.tsx`, `src/components/ParentActivityStream.tsx`, `src/components/ParentChildAnalytics.tsx`, `src/components/ProgressTracker.tsx`, `src/components/SuperAdmin/FeatureControllerTab.tsx`, `src/pages/CourseListV2.tsx`
 
-3. **Workspace Classroom Agent Skill:**
-   - Created [`.agents/skills/classroom-processor-tester/SKILL.md`](file:///E:/Books/lms_yemen/.agents/skills/classroom-processor-tester/SKILL.md) (explicitly skipping already-completed bulk `migrate-maic-media-to-r2.ts` runs and focusing on `npx tsx --test` classroom/player/offline verification).
-
-4. **Test Coverage Added:**
-   - [`tests/parent-student-6digit-and-password.test.ts`](file:///E:/Books/lms_yemen/tests/parent-student-6digit-and-password.test.ts) (**5/5** passing).
+### Pre-Existing Audited WIP Tracks (Hold / Separate)
+- **DeepTutor (`12 / 12` tests pass):** `src/pages/DeepTutorPage.tsx`, `src/components/DeepTutor/*`, `tests/deeptutor-ui-logic.test.ts` — ready for selective cleanup/commit when requested.
+- **QuestionBank (`3 / 3` mock router unit tests pass — HOLD):** `src/pages/QuestionBankPage.tsx`, `src/services/questionBankService.ts`, `api/_lib/question_bank_router.ts`, `supabase/migrations/question_bank_migration.sql` — unrouted in UI and unmounted in `api/index.ts`.
+- **Do Not Commit / Local Artifacts:** `marketing/`, `tutorial/`, `mobile-ui-evidence/`, `*.aab`, `*.apk`, `.env*`, root helper `*.js`/`*.cjs`/`*.json` dumps, `supabase/.temp/`.
 
 ---
 
-## 2. Git Staging Rules & Environment Notes
+## 2. Shared Rules & Build Gotchas
 
-### IMPORTANT — DO NOT run `git add -A`
-The working tree contains pre-existing unrelated work and local artifacts that must remain unstaged unless explicitly requested:
-- **DO INCLUDE (current session changes):**
-  - `api/index.ts`, `api/_lib/subscriptions_and_parent_router.ts`, `api/server.mjs`
-  - `src/components/GifLoader.tsx` and the updated `<GifLoader />` / Parent UI / `subscriptionService.ts` files
-  - `lms-yemen-expo/android/app/src/main/assets/web/` (rebuilt by `npm run bundle:expo:local`)
-  - `.agents/skills/classroom-processor-tester/SKILL.md`
-  - `tests/parent-student-6digit-and-password.test.ts`
-  - `HANDOFF.md`, `PROGRESS_LOG.md`
-- **SKIP / LEAVE UNSTAGED:**
-  - Unrelated pre-existing feature files: `src/pages/QuestionBankPage.tsx` (note: check `git status` — only stage approved parts or leave separate feature files out), `src/services/questionBankService.ts`, `src/components/DeepTutor/*`, `src/lib/maicMediaMigration.ts`, `scripts/migrate-maic-media-to-r2.ts`, `supabase/migrations/question_bank_migration.sql`, `tests/question-bank.test.ts`, `tests/deeptutor-ui-logic.test.ts`, `tests/maic-media-migration.test.ts`, `tests/classroom-download-pipeline.test.ts`
-  - `marketing/`, `tutorial/`, `mobile-ui-evidence/`, `*.aab`, `*.apk`, `.env*`, root helper `*.js`/`*.cjs`/`*.json` dumps, `supabase/.temp/`
-
-### Windows Vite Build Tip
-On Windows, if `vite build` fails with `remove ...\esbuild-*: Access is denied` under `C:\Users\har\AppData\Local\Temp`, point `TEMP` and `TMP` to a temporary directory on the **`E:\` project drive** before running `npm run build` (just like `scripts/bundle-expo-local.ts` does):
-```powershell
-$wTmp = "E:\Books\lms_yemen\scratch\esbuild-tmp-web"
-New-Item -ItemType Directory -Force -Path $wTmp | Out-Null
-$env:TEMP = $wTmp; $env:TMP = $wTmp
-npm run build
-Remove-Item -Recurse -Force $wTmp -ErrorAction SilentlyContinue
-```
+1. **NEVER run `git add -A` or `git checkout -- .`** — Track A and Track B share files in the working tree.
+2. **Never commit partial imports of untracked Track B files (`student_tracking_router`, `src/features/student-tracking`)** into `main` until Track B is ready to ship together — always verify `HEAD` in an isolated clean `git worktree` before `git push origin main`.
+3. **Bulk MAIC Media Migration (`scripts/migrate-maic-media-to-r2.ts`):** Already completed for all existing classrooms — **SKIP**.
+4. **Windows `vite build` Temp Directory Workaround:** Default `C:\Users\har\AppData\Local\Temp` hits `esbuild Access is denied`. Set `TEMP`/`TMP` to `E:\Books\lms_yemen\scratch\esbuild-tmp-web` (same drive) during `npm run build`.
+5. **Mandatory Post-Change Sync Rule (`.agents/rules/mandatory_change_tracking_and_docs.md`):** After any code, schema, API, or build change, always update `PROGRESS_LOG.md`, `HANDOFF.md`, and affected docs (`README.md`, `CLAUDE.md`, `AGENT.md`, `AGENTS.md`, guides/skills) with exact verified outputs.
 
 ---
 
-## 3. What's Next (Action Checklist)
+## 3. Immediate Next Steps
 
-1. **Review & Commit Current Session Changes to `main`:**
-   - Stage only the approved GIF loader, Parent 6-digit + password + analytics, `toApiUrl`, rebuilt Expo `assets/web`, `classroom-processor-tester` skill, tests, `HANDOFF.md`, and `PROGRESS_LOG.md`.
-   - Push to `origin main` -> verify `.github/workflows/deploy-vercel.yml` deploys `lms_yemen` cleanly to `https://lms-yemen.com`.
-2. **Real-Device & Live Web Verification:**
-   - Confirm `<GifLoader />` displays smoothly while loading routes, courses, lessons, and classrooms.
-   - Sign in as a Parent (including Google Sign-In) -> create a **6-digit student account** -> sign in as that student using the 6 digits -> complete 1 lesson -> verify Parent dashboard reflects real progress (`1` lesson, real XP/mastery, no fake numbers) -> change student password via **"تغيير كلمة المرور"** and verify login with new password.
-3. **Android Release Bump (`v1.0.8` / `versionCode: 14`) When Ready:**
-   - Increment `version` (`"1.0.8"`) and `android.versionCode` (`14`) in `lms-yemen-expo/app.json`, `lms-yemen-expo/package.json`, and `lms-yemen-expo/android/app/build.gradle`.
-   - Run `cd lms-yemen-expo && npx eas-cli build -p android --profile production` and submit to Google Play Closed Testing (`alpha`) -> promote to `internal` + update `system_app_config.app_update_control.latest_version`.
-4. **Future Scope (Deferred per User):**
-   - Second workspace agent (deferred when user skipped it on 2026-12-07).
-   - iOS release (`ios.buildNumber` currently `"11"`) left for later.
-   - Closed testing 14-day opt-in cohort tracking toward Google Play Production access.
+### For Track A (Antigravity — Pushing Verified `main` -> Vercel)
+1. Push verified `main` commits (`6083f62`..`5156df8` + docs) to `origin main` -> monitor GitHub Actions `deploy-vercel.yml` (`lms_yemen`) -> verify live HTTP checks on `https://lms-yemen.com`.
+2. Track B (`student-tracking` + `feature-manager`) working-tree edits remain completely untouched and isolated.
+
+### For Track B (`student-tracking` + `feature-manager` + Docs)
+1. Run `npx tsx run_migrations.js --only=20261207000000` on a local machine with Postgres DNS access to apply `20261207000000_xapi_student_tracking_core.sql`.
+2. Before staging/pushing alongside Track A, run `npm run test:tracking`, `npm run test:features`, `npx tsc --noEmit`, `npm run build:api`, and `npm run build` (using same-drive `TEMP`/`TMP`).
+3. Verify offline/online CourseViewerV2 tracking & realtime Parent Dashboard updates in the browser against the migrated Supabase DB.
