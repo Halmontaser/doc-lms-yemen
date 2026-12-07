@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Target, Clock, BookOpen, Phone, CheckCircle2, AlertCircle, X, Save } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { supabase } from '../../lib/supabase';
+import { toApiUrl } from '../../lib/apiConfig';
 
 interface SetChildGoalsModalProps {
   isOpen: boolean;
@@ -39,7 +40,7 @@ export const SetChildGoalsModal: React.FC<SetChildGoalsModalProps> = ({
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch('/api/parent/set-goals', {
+      const res = await fetch(toApiUrl('/api/parent/set-goals'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

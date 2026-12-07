@@ -43,6 +43,7 @@ import { useAuth, GUEST_USER_ID } from '../../context/AuthContext';
 import { StageTier, getGradesForStage, STAGE_TIERS } from '../../utils/curriculumTaxonomy';
 import { CourseFilterModal } from './CourseFilterModal';
 import { supabase } from '../../lib/supabase';
+import { GifLoader } from '../GifLoader';
 import { isMobileApp } from '../../lib/mobileBridge';
 import { Button, Card, Badge, Modal } from '../ui';
 import { VerifiedTeacherBadge } from '../TeachersDirectory/VerifiedTeacherBadge';
@@ -469,10 +470,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
 
   if (loading && !profile) {
     return (
-      <div className="min-h-[400px] flex items-center justify-center text-slate-400 text-xs">
-        <div className="w-8 h-8 border-2 border-sky-500 border-t-transparent rounded-full animate-spin ml-2" />
-        جاري تحميل ملف المعلم...
-      </div>
+      <GifLoader size="lg" dark label="جاري تحميل ملف المعلم..." className="min-h-[400px]" />
     );
   }
 

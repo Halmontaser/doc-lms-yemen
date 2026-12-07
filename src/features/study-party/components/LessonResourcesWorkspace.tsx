@@ -13,6 +13,7 @@ import {
   Check
 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
+import { GifLoader } from '../../../components/GifLoader';
 import type { CourseData } from '../../../components/CourseCard';
 import type {
   CourseStructureData,
@@ -63,10 +64,7 @@ const RESOURCE_TABS: ResourceTabMeta[] = [
 ];
 
 const ViewerLoading = () => (
-  <div className="flex flex-col items-center justify-center h-64 gap-2 text-slate-400">
-    <Loader2 className="w-7 h-7 text-indigo-400 animate-spin" />
-    <span className="text-xs font-bold">جاري تحميل النشاط...</span>
-  </div>
+  <GifLoader size="md" dark label="جاري تحميل النشاط..." className="h-64" />
 );
 
 interface LessonResourcesWorkspaceProps {

@@ -19,6 +19,7 @@ import { GuestBanner } from '../components/GuestBanner';
 import { AnimatedMotivationCards } from '../components/AnimatedMotivationCards';
 import { useSubscription } from '../hooks/useSubscription';
 import { isMobileApp } from '../lib/mobileBridge';
+import { GifLoader } from '../components/GifLoader';
 
 let cachedCourses: CourseData[] | null = null;
 let cachedTenantId: string | null = null;
@@ -655,10 +656,7 @@ export const CourseListV2: React.FC = () => {
 
             {/* Course Grid */}
             {loading ? (
-              <div className="flex flex-col items-center justify-center py-24">
-                <Loader2 className="w-10 h-10 text-emerald-400 animate-spin mb-3" />
-                <p className="text-emerald-300 animate-pulse text-sm font-bold">جاري تحميل المناهج...</p>
-              </div>
+              <GifLoader size="lg" dark label="جاري تحميل المناهج..." className="py-20" />
             ) : (
               <motion.div initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.04 } } }}
                 className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
@@ -738,10 +736,7 @@ export const CourseListV2: React.FC = () => {
         path="/:courseSlug/*" 
         element={
           <React.Suspense fallback={
-            <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4">
-              <Loader2 className="w-10 h-10 text-emerald-400 animate-spin mb-3" />
-              <p className="text-emerald-300 font-bold text-sm animate-pulse">جاري تجهيز بيئة التعلم...</p>
-            </div>
+            <GifLoader variant="fullscreen" size="lg" dark label="جاري تجهيز بيئة التعلم..." className="bg-slate-950" />
           }>
             <CourseViewerV2 />
           </React.Suspense>

@@ -11,6 +11,7 @@ import {
 import { useAppContext } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { useSubscription } from '../hooks/useSubscription';
+import { GifLoader } from './GifLoader';
 import { FeatureGuard, useFeaturesMap } from '../features/core';
 import { PrintedPagesViewer } from './ActivityRenderers';
 import {
@@ -773,10 +774,7 @@ export function LessonActivityViewer({
         {/* TEACHER STUDIO MODE: Dedicated, attractive, handy workspace for verified teachers */}
         {isTeacher && teacherPerspective === 'studio' && plan ? (
           <React.Suspense fallback={
-            <div className="flex flex-col items-center justify-center p-12 text-slate-400">
-              <Loader2 className="w-8 h-8 text-emerald-400 animate-spin mb-2" />
-              <p className="text-xs font-bold">جاري تحميل استوديو تحضير المعلم...</p>
-            </div>
+            <GifLoader size="md" dark label="جاري تحميل استوديو تحضير المعلم..." className="p-12" />
           }>
             <TeacherLessonStudio
               data={data}

@@ -43,6 +43,7 @@ import { PrintableStudentCards } from './PrintableStudentCards';
 import { PrintableClassRoster } from './PrintableClassRoster';
 import { EditClassModal } from './ClassCourses/EditClassModal';
 import { MoveCopyStudentModal } from './ClassCourses/MoveCopyStudentModal';
+import { GifLoader } from '../GifLoader';
 import { CsvImportModal } from './ClassCourses/CsvImportModal';
 import { FollowersEnrollModal } from './ClassCourses/FollowersEnrollModal';
 import { motion, AnimatePresence } from 'motion/react';
@@ -1073,10 +1074,7 @@ ${link}
 
       {/* ClassCourses Grid */}
       {loading ? (
-        <div className="text-center py-20 text-slate-600 dark:text-slate-300 text-xs flex flex-col items-center gap-2">
-          <div className="w-7 h-7 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-          <span className="font-bold">جاري تحميل فصول المقررات والشُعب...</span>
-        </div>
+        <GifLoader size="md" label="جاري تحميل فصول المقررات والشُعب..." className="py-16" />
       ) : displayedClasses.length === 0 ? (
         <div className="text-center py-16 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 space-y-3 shadow-sm">
           <BookOpen className="w-12 h-12 text-slate-400 dark:text-slate-500 mx-auto" />

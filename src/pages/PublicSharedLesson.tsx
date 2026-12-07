@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Clock, Sparkles, BookOpen, AlertCircle, ArrowRight, CheckCircle2, ShieldAlert } from 'lucide-react';
 import { motion } from 'motion/react';
 import { LessonActivityViewer } from '../components/LessonActivityViewer';
+import { GifLoader } from '../components/GifLoader';
 
 export const PublicSharedLesson: React.FC = () => {
   const { token } = useParams<{ token: string }>();
@@ -64,10 +65,13 @@ export const PublicSharedLesson: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center p-6 text-center" dir="rtl">
-        <div className="w-12 h-12 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin mb-4" />
-        <h3 className="text-base font-bold text-slate-300">جارٍ التحقق من الرابط المشفر وفك التشفير...</h3>
-      </div>
+      <GifLoader
+        variant="fullscreen"
+        size="lg"
+        dark
+        label="جارٍ التحقق من الرابط المشفر وفك التشفير..."
+        className="bg-slate-950"
+      />
     );
   }
 

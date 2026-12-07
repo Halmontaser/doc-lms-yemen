@@ -21,6 +21,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../context/AuthContext';
 import { useAppContext } from '../../context/AppContext';
+import { GifLoader } from '../GifLoader';
 import { ClassCourse, ClassSession, teacherService } from '../../services/teacherService';
 import {
   fetchCourseStructure,
@@ -922,10 +923,13 @@ export const ClassSessionRoom: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center gap-3" dir="rtl">
-        <div className="w-10 h-10 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-        <span className="text-xs font-bold text-slate-400">جاري الاتصال بغرفة الحصة التفاعلية...</span>
-      </div>
+      <GifLoader
+        variant="fullscreen"
+        size="lg"
+        dark
+        label="جاري الاتصال بغرفة الحصة التفاعلية..."
+        className="bg-slate-950"
+      />
     );
   }
 

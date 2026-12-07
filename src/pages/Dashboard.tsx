@@ -1,5 +1,6 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { GifLoader } from '../components/GifLoader';
 import { supabase } from '../lib/supabase';
 import { 
   LayoutDashboard, 
@@ -1387,15 +1388,13 @@ export const Dashboard: React.FC = () => {
           )}
 
           <Suspense fallback={
-            <div className="flex flex-col items-center justify-center min-h-[50vh] p-8 text-center space-y-4" dir="rtl">
-              <div className="w-12 h-12 rounded-2xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400 animate-pulse">
-                <Loader2 className="w-6 h-6 animate-spin" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-sm font-bold text-white">جاري تحميل المحتوى...</p>
-                <p className="text-xs text-slate-400">تقنية التوفير الفائق لبيانات الإنترنت</p>
-              </div>
-            </div>
+            <GifLoader
+              size="lg"
+              dark
+              label="جاري تحميل المحتوى..."
+              sublabel="تقنية التوفير الفائق لبيانات الإنترنت"
+              className="min-h-[50vh]"
+            />
           }>
             <Routes>
               <Route path="/" element={<Navigate to={activeRole === 'school_admin' ? "/school-admin" : isParentOrAdmin ? "/dashboard" : "/courses-v2"} replace />} />

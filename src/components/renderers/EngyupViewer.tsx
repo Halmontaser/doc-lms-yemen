@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { EmptyState, NoActivityAvailable } from './EmptyState';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
+import { GifLoader } from '../GifLoader';
 
 export function EngyupLesson({
   lessonId,
@@ -123,9 +124,12 @@ export function EngyupLesson({
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-[600px] bg-slate-900 rounded-xl border border-white/10">
-        <div className="animate-spin w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full" />
-      </div>
+      <GifLoader
+        size="lg"
+        dark
+        label="جاري تحميل النشاط..."
+        className="h-[600px] bg-slate-900 rounded-xl border border-white/10"
+      />
     );
   }
 

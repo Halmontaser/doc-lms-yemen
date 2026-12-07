@@ -20,6 +20,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../context/AuthContext';
+import { GifLoader } from '../GifLoader';
 import { superAdminService, NationalStats, NationalSchoolItem } from '../../services/superAdminService';
 
 // Sub Tabs
@@ -84,10 +85,7 @@ export const SuperAdminDashboard: React.FC = () => {
 
   if (loading || !stats) {
     return (
-      <div className="min-h-[500px] flex flex-col items-center justify-center text-slate-400 gap-3" dir="rtl">
-        <Loader2 className="w-10 h-10 text-amber-500 animate-spin" />
-        <span className="text-sm font-black text-white">جارٍ تهيئة مركز القيادة والتحكم الوطني الشامل...</span>
-      </div>
+      <GifLoader size="lg" dark label="جارٍ تهيئة مركز القيادة والتحكم الوطني الشامل..." className="min-h-[500px]" />
     );
   }
 
@@ -204,10 +202,7 @@ export const SuperAdminDashboard: React.FC = () => {
       {/* ── Tab Panels Content ─────────────────────────────────────────────── */}
       <div className="pt-2">
         <React.Suspense fallback={
-          <div className="flex flex-col items-center justify-center p-12 text-slate-400">
-            <Loader2 className="w-8 h-8 text-amber-400 animate-spin mb-2" />
-            <p className="text-xs font-bold">جاري تحميل قطاع الحوكمة...</p>
-          </div>
+          <GifLoader size="md" dark label="جاري تحميل قطاع الحوكمة..." className="p-12" />
         }>
           {activeTab === 'overview' && (
             <NationalOverviewTab 

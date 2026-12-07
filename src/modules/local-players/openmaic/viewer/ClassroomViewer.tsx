@@ -10,6 +10,7 @@ import { StyleInjector } from './StyleInjector';
 import { isRtl } from './utils';
 import { getTheme } from './theme';
 import { getIsOnlineNow } from '../../../../hooks/useNetworkStatus';
+import { GifLoader } from '../../../../components/GifLoader';
 
 function speechDuration(text: string) {
   const charsPerSecond = 12; // average reading speed
@@ -485,20 +486,12 @@ export function ClassroomViewer({
   if (loading) return (
     <>
       <StyleInjector />
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        flexDirection: 'column', gap: 12,
-        height: 200, fontFamily: t.fonts.sans,
-      }}>
-        <div style={{
-          width: 36, height: 36,
-          border: `3px solid ${t.colors.border}`,
-          borderTopColor: t.colors.primary,
-          borderRadius: '50%',
-          animation: 'cv-spin 0.8s linear infinite',
-        }} />
-        <span style={{ color: t.colors.textMuted, fontSize: 14 }}>جاري تحضير الحصة...</span>
-      </div>
+      <GifLoader
+        size="md"
+        dark={darkMode}
+        label="جاري تحضير الحصة..."
+        className="h-[220px]"
+      />
     </>
   );
 

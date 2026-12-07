@@ -19,6 +19,7 @@ import { isMobileApp } from '../../lib/mobileBridge';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { getCvMediaBlob } from '../../lib/courseviewerStorage';
 import { NoActivityAvailable } from './EmptyState';
+import { GifLoader } from '../GifLoader';
 
 export { HtmlLessonIframeViewer, HtmlLessonViewer };
 
@@ -217,12 +218,13 @@ export function HtmlViewer({
       {/* ── Main Iframe Container ── */}
       <div className="flex-1 w-full h-full relative bg-white">
         {loading && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-slate-950 text-center p-6">
-            <Loader2 className="w-10 h-10 text-cyan-400 animate-spin" />
-            <div className="text-sm font-bold text-slate-200">
-              جاري تحميل الدرس التفاعلي...
-            </div>
-          </div>
+          <GifLoader
+            overlay
+            size="lg"
+            dark
+            label="جاري تحميل الدرس التفاعلي..."
+            className="z-10 bg-slate-950"
+          />
         )}
 
         {offlineHtmlDoc ? (

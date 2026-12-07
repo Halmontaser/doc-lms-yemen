@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { GifLoader } from './GifLoader';
 import { 
   Book, 
   ChevronLeft, 
@@ -521,9 +522,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({ onBack }) => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-10 h-10 text-indigo-600 animate-spin" />
-      </div>
+      <GifLoader size="lg" label="جاري تحميل المنهج..." className="py-20" />
     );
   }
 

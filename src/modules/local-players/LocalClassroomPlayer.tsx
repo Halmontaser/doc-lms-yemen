@@ -25,6 +25,7 @@ import type { ClassroomData } from './openmaic/viewer/types';
 import { cleanUnitCode, cleanLessonCode } from '../../lib/utils';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { NoActivityAvailable } from '../../components/renderers/EmptyState';
+import { GifLoader } from '../../components/GifLoader';
 import { copyTextToClipboard } from '../../lib/clipboard';
 import {
   resolveClassroomData,
@@ -306,10 +307,12 @@ export function LocalClassroomPlayer({
 
   if (loading) {
     return (
-      <div className="w-full h-full min-h-[450px] flex flex-col items-center justify-center bg-slate-950 text-slate-300 gap-3" dir="rtl">
-        <Loader2 className="w-9 h-9 text-emerald-400 animate-spin" />
-        <p className="text-xs font-bold text-slate-400">جاري تحضير الحصة التفاعلية...</p>
-      </div>
+      <GifLoader
+        size="lg"
+        dark
+        label="جاري تحضير الحصة التفاعلية..."
+        className="w-full h-full min-h-[450px] bg-slate-950"
+      />
     );
   }
 

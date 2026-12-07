@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { UserPlus, Search, CheckCircle2, AlertCircle, X, Link as LinkIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { supabase } from '../../lib/supabase';
+import { toApiUrl } from '../../lib/apiConfig';
 
 interface LinkChildModalProps {
   isOpen: boolean;
@@ -32,7 +33,7 @@ export const LinkChildModal: React.FC<LinkChildModalProps> = ({
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const cleanIdentifier = studentUsername.trim();
-      const res = await fetch('/api/link-student', {
+      const res = await fetch(toApiUrl('/api/link-student'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -42,7 +43,7 @@ export const LinkChildModal: React.FC<LinkChildModalProps> = ({
           studentUsername: cleanIdentifier,
           studentCode: cleanIdentifier,
           studentIdentifier: cleanIdentifier,
-          tenantId: tenantId || '00000000-0000-0000-0000-000000000000'
+          ...(tenantId ? { tenantId } : {})
         })
       });
 

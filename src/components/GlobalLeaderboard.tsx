@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Trophy, Medal, Award, Loader2, Users } from 'lucide-react';
 import { motion } from 'motion/react';
+import { toApiUrl } from '../lib/apiConfig';
+import { GifLoader } from './GifLoader';
 
 interface LeaderboardEntry {
   user_id: string;
@@ -23,7 +25,7 @@ export const GlobalLeaderboard: React.FC = () => {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session) return;
 
-        const response = await fetch('/api/leaderboard', {
+        const response = await fetch(toApiUrl('/api/leaderboard'), {
           headers: {
             'Authorization': `Bearer ${session.access_token}`
           }
@@ -62,8 +64,7 @@ export const GlobalLeaderboard: React.FC = () => {
   if (loading) {
     return (
       <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm text-center">
-        <Loader2 className="w-8 h-8 text-indigo-600 animate-spin mx-auto mb-4" />
-        <p className="text-slate-500 font-medium">Loading top learners...</p>
+        <GifLoader size="md" label="جاري تحميل قائمة المتصدرين..." />
       </div>
     );
   }

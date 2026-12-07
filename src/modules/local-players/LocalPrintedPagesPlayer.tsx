@@ -20,6 +20,7 @@ import {
   cleanLessonCode,
   generatePageImageCandidates,
 } from '../../lib/utils';
+import { GifLoader } from '../../components/GifLoader';
 import {
   checkCvPagesRangeCached,
   getCvPageImageObjectUrl,
@@ -306,10 +307,12 @@ export function LocalPrintedPagesPlayer({
 
   if (checkingCache) {
     return (
-      <div className="w-full h-full min-h-[450px] flex flex-col items-center justify-center bg-slate-950 gap-3" dir="rtl">
-        <Loader2 className="w-8 h-8 text-emerald-400 animate-spin" />
-        <p className="text-xs font-bold text-slate-400">جاري تجهيز صفحات الكتاب...</p>
-      </div>
+      <GifLoader
+        size="lg"
+        dark
+        label="جاري تجهيز صفحات الكتاب..."
+        className="w-full h-full min-h-[450px] bg-slate-950"
+      />
     );
   }
 

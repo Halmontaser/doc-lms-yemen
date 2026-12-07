@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { GifLoader } from '../GifLoader';
 import { 
   Building2, 
   Users, 
@@ -161,10 +162,7 @@ export const SchoolAdminDashboard: React.FC = () => {
 
   if (loading || !profile) {
     return (
-      <div className="min-h-[450px] flex flex-col items-center justify-center text-slate-400 gap-3" dir="rtl">
-        <Loader2 className="w-8 h-8 text-sky-500 animate-spin" />
-        <span className="text-xs font-bold">جارٍ تجهيز بيئة إدارة الفرع المدرسي الذكية...</span>
-      </div>
+      <GifLoader size="lg" dark label="جارٍ تجهيز بيئة إدارة الفرع المدرسي الذكية..." className="min-h-[450px]" />
     );
   }
 
@@ -504,10 +502,7 @@ export const SchoolAdminDashboard: React.FC = () => {
         )}
 
         <React.Suspense fallback={
-          <div className="flex flex-col items-center justify-center p-12 text-slate-400">
-            <Loader2 className="w-8 h-8 text-sky-400 animate-spin mb-2" />
-            <p className="text-xs font-bold">جاري تحميل لوحة التحكم...</p>
-          </div>
+          <GifLoader size="md" dark label="جاري تحميل لوحة التحكم..." className="p-12" />
         }>
           {/* TAB: WIZARD */}
           {activeTab === 'wizard' && (

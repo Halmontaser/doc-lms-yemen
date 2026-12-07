@@ -17,6 +17,7 @@ import { resolveUrl, getStaticBaseUrl } from '../lib/r2';
 import { geminiService } from '../services/geminiService';
 import { GamificationWidget } from './GamificationWidget';
 import { FullscreenLessonDialog } from './FullscreenLessonDialog';
+import { GifLoader } from './GifLoader';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type Tab = 'content' | 'quiz' | 'media' | 'comments' | 'lessons';
@@ -1137,7 +1138,7 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
                 <div className="mv-frame-container" style={{ overflow: zoom !== 1 ? 'auto' : 'hidden' }}>
                   {contentLoading ? (
                     <div className="mv-frame-loading">
-                      <Loader2 className="mv-spinner" size={32} />
+                      <GifLoader size="md" label="جاري تحميل الدرس..." />
                     </div>
                   ) : staticUrl ? (
                     <iframe
@@ -1304,7 +1305,7 @@ export const ModuleViewer: React.FC<ModuleViewerProps> = ({
               <div className="mv-quiz-wrap">
               {quizLoading ? (
                 <div className="mv-loading-center">
-                  <Loader2 className="mv-spinner" size={28} />
+                  <GifLoader size="md" label="جاري تحميل الأسئلة..." />
                 </div>
               ) : quizQuestions.length === 0 ? (
                 <div className="mv-empty-state">

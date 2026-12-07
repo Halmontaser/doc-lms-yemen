@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { Scene } from '../dsl/index';
 import type { Action } from './action-types';
 import { getTheme } from './theme';
+import { GifLoader } from '../../../../components/GifLoader';
 
 interface InteractiveContent {
   type: 'interactive';
@@ -31,35 +32,14 @@ export function InteractiveScene({ scene, darkMode }: InteractiveSceneProps) {
       background: t.colors.bg,
       position: 'relative',
     }}>
-      {/* Loading spinner */}
+      {/* Loading overlay */}
       {!loaded && (content?.html || content?.url) && (
-        <div style={{
-          position: 'absolute',
-          inset: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexDirection: 'column',
-          gap: 12,
-          zIndex: 1,
-          background: t.colors.bg,
-        }}>
-          <div style={{
-            width: 36,
-            height: 36,
-            border: `3px solid ${t.colors.border}`,
-            borderTopColor: t.colors.primary,
-            borderRadius: '50%',
-            animation: 'cv-spin 0.8s linear infinite',
-          }} />
-          <span style={{
-            fontSize: 13,
-            color: t.colors.textMuted,
-            fontFamily: t.fonts.sans,
-          }}>
-            جاري تحميل النشاط...
-          </span>
-        </div>
+        <GifLoader
+          overlay
+          size="md"
+          dark={darkMode}
+          label="جاري تحميل النشاط..."
+        />
       )}
 
       {content?.html ? (

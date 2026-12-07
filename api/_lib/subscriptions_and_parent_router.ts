@@ -935,72 +935,199 @@ export function registerSubscriptionAndParentRoutes(
     }
   });
 
-  // ── 12. GET /api/parent/children-detailed-analytics (Parent Superpowers) ──
+  // ── 12. GET /api/parent/children-detailed-analytics (Parent Superpowers — Real DB Progress) ──
   app.get('/api/parent/children-detailed-analytics', authenticateUser, async (req: any, res: any) => {
     const parentId = req.user.id;
+    const SUBJECT_COLORS = ['emerald', 'cyan', 'indigo', 'amber', 'rose'] as const;
 
     try {
-      // 1. Get linked children
-      const { data: links, error: linkErr } = await admin()
-        .from('parent_student')
-        .select(`
-          id, student_id, relationship_label, daily_goal_minutes, daily_goal_lessons, whatsapp_phone,
-          student:profiles!parent_student_student_id_fkey (
-            id, full_name, username, avatar_url, grade, phone
-          )
-        `)
-        .eq('parent_id', parentId);
+      // 1. Get linked children from parent_student + direct profiles.parent_id ownership
+      const [linksRes, directProfilesRes] = await Promise.all([
+        admin()
+          .from('parent_student')
+          .select(`
+            id, student_id, relationship_label, daily_goal_minutes, daily_goal_lessons, whatsapp_phone,
+            student:profiles!parent_student_student_id_fkey (
+              id, full_name, username, student_code, custom_id, avatar_url, grade, phone
+            )
+          `)
+          .eq('parent_id', parentId),
+        admin()
+          .from('profiles')
+          .select('id, full_name, username, student_code, custom_id, avatar_url, grade, phone')
+          .eq('parent_id', parentId)
+          .eq('role', 'student')
+      ]);
 
-      if (linkErr) throw linkErr;
-      const children = links || [];
+      if (linksRes.error) throw linksRes.error;
 
-      // 2. Gather live performance for each child
+      const mergedByStudentId = new Map<string, any>();
+      for (const link of linksRes.data || []) {
+        if (link?.student_id) {
+          mergedByStudentId.set(link.student_id, link);
+        }
+      }
+      for (const directStudent of directProfilesRes.data || []) {
+        if (directStudent?.id && !mergedByStudentId.has(directStudent.id)) {
+          mergedByStudentId.set(directStudent.id, {
+            id: `profile-${directStudent.id}`,
+            student_id: directStudent.id,
+            relationship_label: 'ابن',
+            daily_goal_minutes: 60,
+            daily_goal_lessons: 2,
+            whatsapp_phone: directStudent.phone || '',
+            student: directStudent,
+          });
+        }
+      }
+
+      const children = Array.from(mergedByStudentId.values());
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      // 2. Gather real live performance for each child
       const enrichedChildren = await Promise.all(children.map(async (link: any) => {
         const studentId = link.student_id;
         const student = link.student || {};
 
-        const [statsRes, subRes, activitiesRes] = await Promise.all([
+        const [statsRes, subRes, activitiesRes, progressRes, enrollmentsRes] = await Promise.all([
           admin().from('user_stats').select('gems, total_xp, current_streak').eq('user_id', studentId).maybeSingle(),
           admin().from('subscriptions').select('plan_name, end_date, status').eq('user_id', studentId).eq('status', 'active').maybeSingle(),
-          admin().from('activity_progress').select('score, completed_at, status').eq('user_id', studentId).order('completed_at', { ascending: false }).limit(20)
+          admin().from('activity_progress').select('lesson_id, score, completed_at, updated_at, status').eq('user_id', studentId).order('completed_at', { ascending: false }).limit(200),
+          admin().from('user_progress').select('lesson_id, status, updated_at, created_at').eq('user_id', studentId),
+          admin().from('enrollments').select('course_id, courses(id, title, subject_code, slug, status)').eq('user_id', studentId),
         ]);
 
-        const completedActivities = (activitiesRes.data || []).filter((a: any) => a.status === 'completed' || (a.score && a.score >= 70));
-        const totalCompleted = completedActivities.length;
-        const avgScore = completedActivities.length > 0
-          ? Math.round(completedActivities.reduce((acc: number, curr: any) => acc + (curr.score || 80), 0) / completedActivities.length)
-          : 85;
+        const progressRows = progressRes.data || [];
+        const activityRows = activitiesRes.data || [];
 
-        // Subject Mastery breakdown
-        const subjectMastery = [
-          { subject: 'الرياضيات', percent: Math.min(100, 75 + (totalCompleted % 25)), color: 'emerald' },
-          { subject: 'الفيزياء والمعمل', percent: Math.min(100, 80 + ((totalCompleted * 2) % 20)), color: 'cyan' },
-          { subject: 'الكيمياء والأحياء', percent: Math.min(100, 70 + ((totalCompleted * 3) % 28)), color: 'indigo' },
-          { subject: 'اللغة العربية', percent: Math.min(100, 85 + (totalCompleted % 15)), color: 'amber' },
-          { subject: 'اللغة الإنجليزية', percent: Math.min(100, 68 + ((totalCompleted * 4) % 30)), color: 'rose' }
-        ];
+        const completedLessonRows = progressRows.filter((p: any) => p.status === 'completed');
+        const completedLessonIds = new Set<string>(
+          completedLessonRows.map((p: any) => String(p.lesson_id || '')).filter(Boolean)
+        );
+
+        const completedActivityRows = activityRows.filter(
+          (a: any) => a.status === 'completed' || (typeof a.score === 'number' && a.score >= 70)
+        );
+        const completedActivityKeys = new Set<string>();
+        for (const a of completedActivityRows) {
+          const key = a.lesson_id ? String(a.lesson_id) : `act-${a.completed_at || a.updated_at || completedActivityKeys.size}`;
+          completedActivityKeys.add(key);
+        }
+
+        const mergedCompletedKeys = new Set<string>([...completedLessonIds, ...completedActivityKeys]);
+        const totalCompleted = mergedCompletedKeys.size > 0
+          ? mergedCompletedKeys.size
+          : Math.max(completedLessonRows.length, completedActivityRows.length);
+
+        const scoredActivities = activityRows.filter(
+          (a: any) => typeof a.score === 'number' && !Number.isNaN(Number(a.score))
+        );
+        const avgScore = scoredActivities.length > 0
+          ? Math.round(
+              scoredActivities.reduce((acc: number, curr: any) => acc + Number(curr.score), 0) /
+                scoredActivities.length
+            )
+          : 0;
+
+        // Genuine today completed lessons/activities from timestamps
+        const todayKeys = new Set<string>();
+        for (const p of completedLessonRows) {
+          const ts = String(p.updated_at || p.created_at || '');
+          if (ts.startsWith(todayIso)) {
+            todayKeys.add(String(p.lesson_id || ts));
+          }
+        }
+        for (const a of completedActivityRows) {
+          const ts = String(a.completed_at || a.updated_at || '');
+          if (ts.startsWith(todayIso)) {
+            todayKeys.add(String(a.lesson_id || ts));
+          }
+        }
+        const todayLessonsCompleted = todayKeys.size;
+
+        // Real per-course subject mastery from enrollments + modules/lessons + user_progress
+        const activeEnrollments = (enrollmentsRes.data || []).filter(
+          (e: any) => e?.courses && e.courses.status !== 'inactive'
+        );
+        const enrolledCourseIds = activeEnrollments.map((e: any) => e.course_id).filter(Boolean);
+
+        let subjectMastery: Array<{
+          courseId?: string;
+          subject: string;
+          completedLessons: number;
+          totalLessons: number;
+          percent: number;
+          color: string;
+        }> = [];
+
+        if (enrolledCourseIds.length > 0) {
+          const { data: modulesData } = await admin()
+            .from('modules')
+            .select('course_id, lessons(id)')
+            .in('course_id', enrolledCourseIds);
+
+          const lessonsByCourse = new Map<string, string[]>();
+          for (const mod of modulesData || []) {
+            const cId = String((mod as any).course_id || '');
+            const lIds = Array.isArray((mod as any).lessons)
+              ? (mod as any).lessons.map((l: any) => String(l.id || '')).filter(Boolean)
+              : [];
+            if (!cId) continue;
+            const existing = lessonsByCourse.get(cId) || [];
+            existing.push(...lIds);
+            lessonsByCourse.set(cId, existing);
+          }
+
+          subjectMastery = activeEnrollments.map((enr: any, idx: number) => {
+            const cId = String(enr.course_id);
+            const lessonIds = lessonsByCourse.get(cId) || [];
+            const totalLessons = lessonIds.length;
+            const completedCount = lessonIds.filter((lid) => completedLessonIds.has(lid)).length;
+            const percent = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
+            return {
+              courseId: cId,
+              subject: enr.courses?.title || enr.courses?.slug || 'مقرر دراسي',
+              completedLessons: completedCount,
+              totalLessons,
+              percent,
+              color: SUBJECT_COLORS[idx % SUBJECT_COLORS.length],
+            };
+          });
+        }
+
+        const timestamps = [
+          ...progressRows.map((p: any) => p.updated_at || p.created_at),
+          ...activityRows.map((a: any) => a.completed_at || a.updated_at),
+        ].filter(Boolean).sort();
+        const lastActiveAt = timestamps.length > 0 ? timestamps[timestamps.length - 1] : null;
+        const accountCode = student.student_code || student.username || student.custom_id || '';
 
         return {
           id: studentId,
           linkId: link.id,
-          fullName: student.full_name || student.username || 'طالب',
-          username: student.username,
+          fullName: student.full_name || accountCode || 'طالب',
+          username: student.username || accountCode,
+          studentCode: accountCode,
+          accountCode,
           avatarUrl: student.avatar_url,
           grade: student.grade || '10',
           relationship: link.relationship_label || 'ابن',
           whatsappPhone: link.whatsapp_phone || student.phone || '',
           dailyGoalMinutes: link.daily_goal_minutes || 60,
           dailyGoalLessons: link.daily_goal_lessons || 2,
-          todayLessonsCompleted: Math.min(link.daily_goal_lessons || 2, totalCompleted % 3),
-          gemsBalance: statsRes.data?.gems || 0,
-          totalXp: statsRes.data?.total_xp || 0,
-          streak: statsRes.data?.current_streak || 0,
+          todayLessonsCompleted,
+          completedLessonsCount: completedLessonIds.size,
+          enrolledCoursesCount: activeEnrollments.length,
+          lastActiveAt,
+          gemsBalance: Number(statsRes.data?.gems ?? 0),
+          totalXp: Number(statsRes.data?.total_xp ?? 0),
+          streak: Number(statsRes.data?.current_streak ?? 0),
           avgScore,
           totalCompleted,
           activePlan: subRes.data?.plan_name || 'الخطة الأساسية',
           planExpires: subRes.data?.end_date || null,
-          isSubscribed: !!subRes.data,
-          subjectMastery
+          isSubscribed: Boolean(subRes.data),
+          subjectMastery,
         };
       }));
 
@@ -1084,17 +1211,25 @@ export function registerSubscriptionAndParentRoutes(
   // ── 15. POST /api/parent/generate-whatsapp-report ──
   app.post('/api/parent/generate-whatsapp-report', authenticateUser, async (req: any, res: any) => {
     const { studentName, grade, avgScore, totalCompleted, streak, gems, phone } = req.body;
+    const numericScore = Number.isFinite(Number(avgScore)) ? Number(avgScore) : 0;
+    const numericCompleted = Number.isFinite(Number(totalCompleted)) ? Number(totalCompleted) : 0;
+    const numericStreak = Number.isFinite(Number(streak)) ? Number(streak) : 0;
+    const numericGems = Number.isFinite(Number(gems)) ? Number(gems) : 0;
+
+    const guidanceNote = numericCompleted > 0
+      ? `تم إنجاز ${numericCompleted} درس/نشاط بنجاح حتى الآن. واصل التقدم!`
+      : 'الحساب جاهز — شجّع الطالب على بدء أول درس اليوم لبناء سلسلتة الدراسية.';
 
     const reportText = `📊 *تقرير التفوق والمتابعة الدراسية - منصة LMS Yemen* 🇾🇪
 طالبنا البطل: *${studentName || 'الطالب'}*
 الصف: *${grade || 'العاشر'}*
 -----------------------------------------
-🏆 معدل التمكن الأكاديمي العام: *${avgScore || 90}%*
-✅ عدد الدروس والأنشطة المنجزة: *${totalCompleted || 15} درساً ومعملاً*
-🔥 أيام الالتزام والمذاكرة المتواصلة: *${streak || 5} أيام*
-💎 رصيد نقاط الإنجاز: *${gems || 200} نقطة*
+🏆 معدل التقييم والاختبارات: *${numericScore}%*
+✅ عدد الدروس والأنشطة المنجزة: *${numericCompleted} درساً ونشاطاً*
+🔥 أيام الالتزام والمذاكرة المتواصلة: *${numericStreak} أيام*
+💎 رصيد نقاط الإنجاز: *${numericGems} نقطة*
 -----------------------------------------
-💡 *توجيه الموجه الذكي*: مستوى ممتاز في الفيزياء والرياضيات، ومستمر في التقدم بثبات!
+💡 *ملاحظة المتابعة*: ${guidanceNote}
 رابط المنصة: https://lms-yemen.com
 منصة LMS Yemen - معملك وأستاذك الخصوصي في بيتك 🌟`;
 

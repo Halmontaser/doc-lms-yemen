@@ -14,6 +14,7 @@ import { subscriptionService } from '../../services/subscriptionService';
 import { EmptyState, NoActivityAvailable } from './EmptyState';
 import { isMobileApp } from '../../lib/mobileBridge';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
+import { GifLoader } from '../GifLoader';
 
 export function SimulationViewer({ simulations = [] }: { simulations?: any[] }) {
   const { isOnline } = useNetworkStatus();
@@ -218,10 +219,13 @@ export function SimulationViewer({ simulations = [] }: { simulations?: any[] }) 
       {/* ── Simulation Iframe ── */}
       <div className="flex-1 w-full h-full relative overflow-hidden bg-slate-950">
         {loading && !loadFailed && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/90 backdrop-blur-sm space-y-3">
-            <Loader2 className="w-9 h-9 text-cyan-400 animate-spin" />
-            <p className="text-xs font-bold text-slate-300">جاري تحميل المحاكاة...</p>
-          </div>
+          <GifLoader
+            overlay
+            size="lg"
+            dark
+            label="جاري تحميل المحاكاة..."
+            className="z-20 bg-slate-950/90"
+          />
         )}
         {loading && loadFailed && (
           <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/95 space-y-3 px-6 text-center">

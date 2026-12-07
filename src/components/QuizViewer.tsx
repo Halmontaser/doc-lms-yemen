@@ -5,6 +5,7 @@ import { CheckCircle, XCircle, ChevronRight, RefreshCw, Trophy, AlertCircle, Hel
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { useLMSEvents } from '../hooks/useLMSEvents';
+import { GifLoader } from './GifLoader';
 
 interface Question {
   question_id: string;
@@ -272,7 +273,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({ targetId, targetType, on
     }
   };
 
-  if (loading) return <div className="p-8 text-center"><RefreshCw className="w-8 h-8 animate-spin mx-auto text-indigo-600" /></div>;
+  if (loading) return <GifLoader size="md" label="جاري تحميل الاختبار..." className="p-8" />;
   
   if (!quiz) {
     return (

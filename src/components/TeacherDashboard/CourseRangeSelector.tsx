@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CourseData } from '../CourseCard';
+import { GifLoader } from '../GifLoader';
 import { 
   fetchCourseStructure, 
   CourseStructureData, 
@@ -570,10 +571,7 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
       {/* Tree View Body (Scrollable) */}
       <div className="flex-1 overflow-y-auto space-y-3 pr-1 py-1 min-h-[240px] max-h-[50vh] sm:max-h-[55vh]">
         {loadingStructure ? (
-          <div className="py-16 text-center space-y-3">
-            <Sparkles className="w-8 h-8 text-purple-600 dark:text-purple-400 animate-spin mx-auto" />
-            <p className="text-xs text-slate-600 dark:text-slate-400 font-bold">جاري تحميل هيكل المنهاج والوحدات والدروس...</p>
-          </div>
+          <GifLoader size="md" label="جاري تحميل هيكل المنهاج والوحدات والدروس..." className="py-12" />
         ) : filteredUnits.length === 0 ? (
           <div className="py-12 text-center space-y-2 bg-slate-50 dark:bg-slate-950/40 rounded-2xl border border-slate-200 dark:border-slate-800">
             <BookOpen className="w-10 h-10 text-slate-400 dark:text-slate-600 mx-auto" />

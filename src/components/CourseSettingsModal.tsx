@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { getIconComponent, resolveUnitIcon, resolveLessonIcon } from '../lib/subjectIcons';
 import { supabase } from '../lib/supabase';
+import { GifLoader } from './GifLoader';
 
 interface CourseSettingsModalProps {
   course: any;
@@ -166,10 +167,12 @@ export function CourseSettingsModal({ course, isOpen, onClose }: CourseSettingsM
         {/* Body */}
         <div className="p-4 sm:p-6 overflow-y-auto flex-1 custom-scrollbar">
           {loadingDetails ? (
-            <div className="flex flex-col items-center justify-center py-20 text-[var(--color-ksa-green-light)]">
-              <div className="w-10 h-10 border-2 border-current border-t-transparent rounded-full animate-spin mb-4" />
-              <p className="text-sm font-bold animate-pulse">جاري تحميل التفاصيل...</p>
-            </div>
+            <GifLoader
+              size="lg"
+              dark
+              label="جاري تحميل التفاصيل..."
+              className="py-16"
+            />
           ) : (
             <>
               {/* Modules Tab */}

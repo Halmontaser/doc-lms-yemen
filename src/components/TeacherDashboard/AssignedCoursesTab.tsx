@@ -14,6 +14,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { CourseCard, CourseData } from '../CourseCard';
+import { GifLoader } from '../GifLoader';
 import { loadCsvCache, getCsvCacheSync } from '../../data/courses-cache';
 import { getSubjectMeta } from '../../lib/subjectIcons';
 import { useNavigate } from 'react-router-dom';
@@ -211,10 +212,7 @@ export const AssignedCoursesTab: React.FC<AssignedCoursesTabProps> = ({
       ) : (
         /* Cards Grid View */
         loading ? (
-          <div className="text-center py-20 text-slate-600 dark:text-slate-400 text-xs flex flex-col items-center gap-3">
-            <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-            <span className="font-bold">جاري تحميل المقررات...</span>
-          </div>
+          <GifLoader size="md" label="جاري تحميل المقررات..." className="py-16" />
         ) : displayedCourses.length === 0 ? (
           <div className="text-center py-16 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl text-slate-600 dark:text-slate-400 text-xs space-y-3">
             <GraduationCap className="w-10 h-10 text-slate-400 dark:text-slate-600 mx-auto" />

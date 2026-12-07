@@ -14,6 +14,7 @@ import { useAppContext } from '../context/AppContext';
 import { FeatureGuard, useFeaturesMap } from '../features';
 import { GuestLockModal } from './Subscription/GuestLockModal';
 import { GuestBanner } from './GuestBanner';
+import { GifLoader } from './GifLoader';
 import { 
   fetchCourseFlashcardsAndQuestions,
   fetchLessonData,
@@ -754,6 +755,8 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
         setDownloadProgress(prev => ({ ...prev, [uCode]: prog }));
         if (prog.status === 'completed') {
           setDownloadedUnits(prev => new Set(prev).add(uCode.toLowerCase()));
+        } else if (prog.status === 'error' && prog.error) {
+          setDownloadError(prog.error);
         }
       });
     } catch (err) {
@@ -783,6 +786,8 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
           setDownloadProgress(prev => ({ ...prev, [uCode]: prog }));
           if (prog.status === 'completed') {
             setDownloadedUnits(prev => new Set(prev).add(uCode.toLowerCase()));
+          } else if (prog.status === 'error' && prog.error) {
+            setDownloadError(prog.error);
           }
         },
         {
@@ -824,6 +829,8 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
               setDownloadProgress(prev => ({ ...prev, [uCode]: prog }));
               if (prog.status === 'completed') {
                 setDownloadedUnits(prev => new Set(prev).add(uCode.toLowerCase()));
+              } else if (prog.status === 'error' && prog.error) {
+                setDownloadError(prog.error);
               }
             });
           } catch (unitErr) {
@@ -1999,10 +2006,13 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
 
             {/* Quiz Engine Area */}
             {isLoadingQuestions ? (
-              <div className="glass-surface p-12 rounded-2xl border border-white/5 text-center bg-slate-900/40">
-                <Loader2 className="w-8 h-8 text-emerald-400 animate-spin mx-auto mb-3" />
-                <p className="text-sm font-bold text-slate-300">جاري سحب وتجهيز بنك الأسئلة عشوائياً...</p>
-              </div>
+              <GifLoader
+                variant="card"
+                size="lg"
+                dark
+                label="جاري سحب وتجهيز بنك الأسئلة عشوائياً..."
+                className="bg-slate-900/40 border border-white/5"
+              />
             ) : questionsList.length === 0 ? (
               <div className="glass-surface p-8 sm:p-12 rounded-2xl border border-white/5 text-center bg-slate-900/40">
                 <HelpCircle className="w-12 h-12 text-slate-500 mx-auto mb-3" />
@@ -2227,10 +2237,13 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
 
             {/* Flashcard Viewer */}
             {isLoadingFlashcards ? (
-              <div className="glass-surface p-12 rounded-2xl border border-white/5 text-center bg-slate-900/40">
-                <Loader2 className="w-8 h-8 text-amber-400 animate-spin mx-auto mb-3" />
-                <p className="text-sm font-bold text-slate-300">جاري تحميل وترتيب بطاقات المراجعة...</p>
-              </div>
+              <GifLoader
+                variant="card"
+                size="lg"
+                dark
+                label="جاري تحميل وترتيب بطاقات المراجعة..."
+                className="bg-slate-900/40 border border-white/5"
+              />
             ) : flashcardsList.length === 0 ? (
               <div className="glass-surface p-8 sm:p-12 rounded-2xl border border-white/5 text-center bg-slate-900/40">
                 <Sparkles className="w-12 h-12 text-amber-400/60 mx-auto mb-3" />
@@ -2471,10 +2484,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
             <FeatureGuard feature="study-party" mode="inline">
               <Suspense
                 fallback={
-                  <div className="p-12 text-center text-slate-400">
-                    <Loader2 className="w-8 h-8 text-indigo-400 animate-spin mx-auto mb-2" />
-                    <p className="text-xs font-bold">جاري فتح غرفة المذاكرة وأنشطة الدرس...</p>
-                  </div>
+                  <GifLoader size="lg" dark label="جاري فتح غرفة المذاكرة وأنشطة الدرس..." className="p-12" />
                 }
               >
                 <StudyParty
@@ -2528,10 +2538,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
               <FeatureGuard feature="deeptutor" mode="inline">
                 <Suspense
                   fallback={
-                    <div className="h-full flex flex-col items-center justify-center text-slate-400 gap-2">
-                      <Loader2 className="w-8 h-8 text-purple-400 animate-spin" />
-                      <span className="text-xs font-bold">جاري تشغيل المعلم الذكي DeepTutor...</span>
-                    </div>
+                    <GifLoader size="lg" dark label="جاري تشغيل المعلم الذكي DeepTutor..." className="h-full" />
                   }
                 >
                   <DeepTutorPlugin

@@ -21,6 +21,7 @@ import {
   Lock
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { GifLoader } from '../GifLoader';
 import { SpecializationCode, AmendmentType, MoeDashboardKPIs, EducationalStage } from '../../types/moeSupervision';
 import { StageTier, STAGE_TIERS } from '../../utils/curriculumTaxonomy';
 import { moeSupervisionService } from '../../services/moeSupervisionService';
@@ -194,13 +195,12 @@ export const MoeSupervisionDashboard: React.FC<MoeSupervisionDashboardProps> = (
 
   if (authLoading) {
     return (
-      <div className="max-w-xl mx-auto my-24 p-8 text-center space-y-3 font-sans" dir="rtl">
-        <Loader2 className="w-8 h-8 animate-spin text-emerald-500 mx-auto" />
-        <h3 className="text-sm font-black text-slate-800 dark:text-slate-200">
-          جارٍ التحقق من الهوية وصلاحيات الاعتماد الوزاري...
-        </h3>
-        <p className="text-xs text-slate-400">يرجى الانتظار لحظات</p>
-      </div>
+      <GifLoader
+        size="lg"
+        label="جارٍ التحقق من الهوية وصلاحيات الاعتماد الوزاري..."
+        sublabel="يرجى الانتظار لحظات"
+        className="max-w-xl mx-auto my-24 p-8"
+      />
     );
   }
 

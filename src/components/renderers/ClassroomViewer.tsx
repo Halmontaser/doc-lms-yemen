@@ -7,6 +7,7 @@ import { EmptyState, NoActivityAvailable } from './EmptyState';
 import { checkLocalClassroom, revokeLocalObjectUrls } from '../../modules/local-players/localClassroomResolver';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { isMobileApp } from '../../lib/mobileBridge';
+import { GifLoader } from '../GifLoader';
 
 const LocalClassroomPlayer = lazy(() =>
   import('../../modules/local-players/LocalClassroomPlayer').then((m) => ({
@@ -19,6 +20,7 @@ export function ClassroomViewer({ data, customBuckets: _customBuckets = {} }: { 
   const [selectedVersionIdx, setSelectedVersionIdx] = useState(0);
   const [mid, setMid] = useState<string | null>(null);
   const [hasLocalFallback, setHasLocalFallback] = useState<boolean | null>(null);
+  const [versionOfflineMap, setVersionOfflineMap] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -39,6 +41,33 @@ export function ClassroomViewer({ data, customBuckets: _customBuckets = {} }: { 
   useEffect(() => {
     setSelectedVersionIdx(0);
   }, [s, u, l]);
+
+  useEffect(() => {
+    let active = true;
+    if (!s || !u || !l || list.length === 0) {
+      setVersionOfflineMap({});
+      return;
+    }
+    Promise.all(
+      list.map(async (item: any) => {
+        const id = typeof item === 'string' ? item : item?.classroom_id || item?.id || '';
+        if (!id) return [id, false] as const;
+        const res = await checkLocalClassroom(s, u, l, id).catch(() => null);
+        if (res?.objectUrls) revokeLocalObjectUrls(res.objectUrls);
+        return [id, Boolean(res && res.isOffline)] as const;
+      })
+    ).then((entries) => {
+      if (!active) return;
+      const next: Record<string, boolean> = {};
+      for (const [id, ok] of entries) {
+        if (id) next[id] = ok;
+      }
+      setVersionOfflineMap(next);
+    });
+    return () => {
+      active = false;
+    };
+  }, [s, u, l, list.length]);
 
   useEffect(() => {
     let isMounted = true;
@@ -135,9 +164,7 @@ export function ClassroomViewer({ data, customBuckets: _customBuckets = {} }: { 
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
-      </div>
+      <GifLoader size="lg" dark label="جاري تحضير الفصل التفاعلي..." className="py-20" />
     );
   }
 
@@ -185,17 +212,23 @@ export function ClassroomViewer({ data, customBuckets: _customBuckets = {} }: { 
               <span className="text-[11px] text-slate-400 font-normal">النموذج:</span>
               {list.map((_item: any, idx: number) => {
                 const isSelected = selectedVersionIdx === idx;
+                const itemId = typeof _item === 'string' ? _item : _item?.classroom_id || _item?.id || '';
+                const isCachedVersion = itemId ? Boolean(versionOfflineMap[itemId]) : false;
                 return (
                   <button
                     key={idx}
                     onClick={() => setSelectedVersionIdx(idx)}
-                    className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all border ${
+                    title={isCachedVersion ? 'متاح بدون إنترنت' : (!isOnline ? 'غير محفوظ بدون إنترنت' : undefined)}
+                    className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all border inline-flex items-center gap-1 ${
                       isSelected
                         ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-black'
                         : 'bg-slate-800/80 border-white/5 text-slate-400 hover:text-white'
                     }`}
                   >
-                    {idx + 1}
+                    <span>{idx + 1}</span>
+                    {isCachedVersion && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
+                    )}
                   </button>
                 );
               })}
@@ -218,10 +251,12 @@ export function ClassroomViewer({ data, customBuckets: _customBuckets = {} }: { 
       <div className="flex-1 w-full h-full min-h-[600px]">
         <Suspense
           fallback={
-            <div className="w-full h-full min-h-[500px] flex flex-col items-center justify-center gap-3 bg-slate-950 text-slate-300">
-              <Loader2 className="w-8 h-8 text-emerald-400 animate-spin" />
-              <span className="text-xs font-bold">جاري تجهيز الدرس التفاعلي...</span>
-            </div>
+            <GifLoader
+              size="lg"
+              dark
+              label="جاري تجهيز الدرس التفاعلي..."
+              className="w-full h-full min-h-[500px] bg-slate-950"
+            />
           }
         >
           <LocalClassroomPlayer

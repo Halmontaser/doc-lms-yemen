@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { toApiUrl } from '../lib/apiConfig';
 import {
   PLATFORM_LAUNCH_DATE,
   PROMOTIONAL_GRACE_MONTHS,
@@ -87,7 +88,7 @@ export const subscriptionService = {
    */
   async getPlans(): Promise<SubscriptionPlan[]> {
     try {
-      const response = await fetch('/api/subscription-plans');
+      const response = await fetch(toApiUrl('/api/subscription-plans'));
       if (response.ok && (response.headers.get('content-type') || '').includes('application/json')) {
         const json = await response.json();
         if (Array.isArray(json.plans) && json.plans.length > 0) return json.plans;
@@ -237,7 +238,7 @@ export const subscriptionService = {
       const token = session?.access_token;
 
       if (token) {
-        const res = await fetch(`/api/subscriptions/entitlements${tenantId ? `?tenantId=${tenantId}` : ''}`, {
+        const res = await fetch(toApiUrl(`/api/subscriptions/entitlements${tenantId ? `?tenantId=${tenantId}` : ''}`), {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         if (res.ok) {
@@ -351,7 +352,7 @@ export const subscriptionService = {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return { success: false, error: 'يجب تسجيل الدخول أولاً' };
 
-      const res = await fetch('/api/gamification/redeem-feature', {
+      const res = await fetch(toApiUrl('/api/gamification/redeem-feature'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -387,7 +388,7 @@ export const subscriptionService = {
         return { success: true, awardedPoints: points, newBalance: newLocal };
       }
 
-      const res = await fetch('/api/points/award', {
+      const res = await fetch(toApiUrl('/api/points/award'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -424,7 +425,7 @@ export const subscriptionService = {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return { success: false, error: 'يجب تسجيل الدخول أولاً' };
 
-      const res = await fetch('/api/points/gift', {
+      const res = await fetch(toApiUrl('/api/points/gift'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -449,7 +450,7 @@ export const subscriptionService = {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return { success: false, error: 'يجب تسجيل الدخول أولاً' };
 
-      const res = await fetch('/api/points/export-voucher', {
+      const res = await fetch(toApiUrl('/api/points/export-voucher'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -474,7 +475,7 @@ export const subscriptionService = {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return { success: false, error: 'يجب تسجيل الدخول أولاً' };
 
-      const res = await fetch('/api/points/redeem-voucher', {
+      const res = await fetch(toApiUrl('/api/points/redeem-voucher'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -500,7 +501,7 @@ export const subscriptionService = {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return { success: false, error: 'يجب تسجيل الدخول أولاً' };
 
-      const res = await fetch('/api/subscriptions/redeem-voucher', {
+      const res = await fetch(toApiUrl('/api/subscriptions/redeem-voucher'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -528,7 +529,7 @@ export const subscriptionService = {
       const { data: { session } } = await supabase.auth.getSession();
       const token = session?.access_token;
 
-      const res = await fetch('/api/public/share/create', {
+      const res = await fetch(toApiUrl('/api/public/share/create'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -548,7 +549,7 @@ export const subscriptionService = {
    */
   async resolvePublicShareToken(token: string): Promise<any> {
     try {
-      const res = await fetch(`/api/public/share/resolve/${token}`);
+      const res = await fetch(toApiUrl(`/api/public/share/resolve/${token}`));
       return await res.json();
     } catch (e: any) {
       return { valid: false, error: e.message };
@@ -567,7 +568,7 @@ export const subscriptionService = {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return { success: false, error: 'يجب تسجيل الدخول أولاً' };
 
-      const res = await fetch('/api/parent/reward-child', {
+      const res = await fetch(toApiUrl('/api/parent/reward-child'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

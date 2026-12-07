@@ -17,6 +17,7 @@ import {
 } from '../services/courseApi';
 import { DeepTutorDock } from './DeepTutorDock';
 import { useFeature } from '../features';
+import { GifLoader } from './GifLoader';
 
 const OfficialQuizViewer = React.lazy(() => 
   import('../../.agents/plugins/data-migration/ui').then(m => ({ default: m.OfficialQuizViewer }))
@@ -361,12 +362,13 @@ export const CourseViewerV2: React.FC = () => {
 
   if (loadingStructure) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#030712] text-slate-100">
-        <div className="text-center">
-          <Loader2 className="w-10 h-10 text-emerald-400 animate-spin mx-auto mb-4" />
-          <p className="text-sm text-slate-400 font-bold animate-pulse">جاري تحميل هيكل المنهج...</p>
-        </div>
-      </div>
+      <GifLoader
+        variant="fullscreen"
+        size="lg"
+        dark
+        label="جاري تحميل هيكل المنهج..."
+        className="bg-[#030712]"
+      />
     );
   }
 
@@ -615,20 +617,20 @@ export const CourseViewerV2: React.FC = () => {
                 </div>
               </div>
             ) : loadingLesson && !showingUnitQuiz ? (
-              <div className="flex-1 flex items-center justify-center h-full min-h-[400px] text-slate-400">
-                <div className="text-center p-8 bg-slate-900/40 rounded-3xl border border-white/5 backdrop-blur-md max-w-sm mx-auto">
-                  <Loader2 className="w-10 h-10 text-emerald-400 animate-spin mx-auto mb-4" />
-                  <p className="text-sm font-bold text-slate-200 mb-1">جاري تحميل محتوى وأنشطة الدرس...</p>
-                  <p className="text-xs text-slate-400 truncate">{currentLessonSummary?.lesson_name}</p>
-                </div>
+              <div className="flex-1 flex items-center justify-center h-full min-h-[400px]">
+                <GifLoader
+                  variant="card"
+                  size="lg"
+                  dark
+                  label="جاري تحميل محتوى وأنشطة الدرس..."
+                  sublabel={currentLessonSummary?.lesson_name}
+                  className="bg-slate-900/40 border border-white/5 backdrop-blur-md max-w-sm mx-auto"
+                />
               </div>
             ) : showingUnitQuiz ? (
               <div className="p-4 sm:p-8 max-w-4xl mx-auto w-full">
                 <React.Suspense fallback={
-                  <div className="p-8 text-center text-slate-400">
-                    <Loader2 className="w-8 h-8 text-amber-400 animate-spin mx-auto mb-2" />
-                    <p className="text-xs font-bold">جاري تحميل الاختبار الرسمي...</p>
-                  </div>
+                  <GifLoader size="md" dark label="جاري تحميل الاختبار الرسمي..." className="p-8" />
                 }>
                   <OfficialQuizViewer 
                     targetId={currentUnit?.id || currentUnit?.unit_code || ''} 
@@ -685,10 +687,7 @@ export const CourseViewerV2: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
           <div className="w-full max-w-7xl max-h-[96vh] overflow-y-auto rounded-[2.5rem] shadow-2xl border border-slate-800 bg-slate-900">
             <React.Suspense fallback={
-              <div className="p-12 text-center text-slate-400">
-                <Loader2 className="w-8 h-8 text-sky-400 animate-spin mx-auto mb-2" />
-                <p className="text-xs font-bold">جاري فتح ساحة المذاكرة الجماعية...</p>
-              </div>
+              <GifLoader size="lg" dark label="جاري فتح ساحة المذاكرة الجماعية..." className="p-12" />
             }>
               <StudyParty
                 initialSubject={studyPartySubject}

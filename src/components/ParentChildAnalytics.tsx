@@ -22,24 +22,19 @@ export interface ParentChildAnalyticsProps {
 export const ParentChildAnalytics: React.FC<ParentChildAnalyticsProps> = ({
   studentId,
   studentName,
-  avgScore = 88,
-  streak = 5,
-  totalCompleted = 24,
-  todayLessonsCompleted = 2,
+  avgScore = 0,
+  streak = 0,
+  totalCompleted = 0,
+  todayLessonsCompleted = 0,
   dailyGoalLessons = 2,
-  subjectMastery = [
-    { subject: 'الرياضيات', percent: 92, color: 'emerald' },
-    { subject: 'الفيزياء والمعمل', percent: 85, color: 'cyan' },
-    { subject: 'الكيمياء والأحياء', percent: 78, color: 'indigo' },
-    { subject: 'اللغة العربية', percent: 88, color: 'amber' },
-    { subject: 'اللغة الإنجليزية', percent: 72, color: 'rose' },
-  ]
+  subjectMastery = []
 }) => {
   const goalProgressPercent = dailyGoalLessons > 0 
     ? Math.min(100, Math.round((todayLessonsCompleted / dailyGoalLessons) * 100))
     : 100;
 
   const getScoreBadge = (score: number) => {
+    if (score === 0 && totalCompleted === 0) return { label: 'لم يبدأ بعد ⏳', color: 'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700' };
     if (score >= 90) return { label: 'ممتاز 🌟', color: 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20' };
     if (score >= 75) return { label: 'جيد جداً 👍', color: 'text-sky-700 dark:text-sky-400 bg-sky-50 dark:bg-sky-500/10 border-sky-200 dark:border-sky-500/20' };
     if (score >= 60) return { label: 'مستوى جيد 📚', color: 'text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/20' };
@@ -138,36 +133,48 @@ export const ParentChildAnalytics: React.FC<ParentChildAnalyticsProps> = ({
           </div>
 
           <div className="space-y-4 pt-1">
-            {subjectMastery.map((item, i) => {
-              const badge = getScoreBadge(item.percent);
-              return (
-                <div key={i} className="space-y-1.5 group">
-                  <div className="flex items-center justify-between text-xs sm:text-sm font-bold">
-                    <span className="text-slate-800 dark:text-slate-200">{item.subject}</span>
-                    <div className="flex items-center gap-2">
-                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border ${badge.color}`}>
-                        {badge.label}
-                      </span>
-                      <span className="font-mono text-slate-900 dark:text-white">{item.percent}%</span>
+            {subjectMastery.length === 0 ? (
+              <div className="py-8 text-center space-y-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700 p-4">
+                <AlertCircle className="w-7 h-7 text-slate-400 mx-auto" />
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                  لا توجد مقررات مسجلة أو دروس مكتملة بعد
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  ستظهر نسب الإنجاز الحقيقية لكل مادة فور بدء الطالب في فتح الدروس وحل الاختبارات.
+                </p>
+              </div>
+            ) : (
+              subjectMastery.map((item, i) => {
+                const badge = getScoreBadge(item.percent);
+                return (
+                  <div key={i} className="space-y-1.5 group">
+                    <div className="flex items-center justify-between text-xs sm:text-sm font-bold">
+                      <span className="text-slate-800 dark:text-slate-200">{item.subject}</span>
+                      <div className="flex items-center gap-2">
+                        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border ${badge.color}`}>
+                          {badge.label}
+                        </span>
+                        <span className="font-mono text-slate-900 dark:text-white">{item.percent}%</span>
+                      </div>
+                    </div>
+                    <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${item.percent}%` }}
+                        transition={{ duration: 0.8, ease: 'easeOut' }}
+                        className={`h-full rounded-full ${
+                          item.percent >= 85 
+                            ? 'bg-emerald-500' 
+                            : item.percent >= 70 
+                              ? 'bg-sky-500'
+                              : 'bg-amber-500'
+                        }`}
+                      />
                     </div>
                   </div>
-                  <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${item.percent}%` }}
-                      transition={{ duration: 0.8, ease: 'easeOut' }}
-                      className={`h-full rounded-full ${
-                        item.percent >= 85 
-                          ? 'bg-emerald-500' 
-                          : item.percent >= 70 
-                            ? 'bg-sky-500'
-                            : 'bg-amber-500'
-                      }`}
-                    />
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
 
@@ -180,17 +187,21 @@ export const ParentChildAnalytics: React.FC<ParentChildAnalyticsProps> = ({
             </div>
             
             <h5 className="text-base font-black text-slate-900 dark:text-white leading-snug">
-              {avgScore >= 85 
-                ? `مستوى متميز وإتقان واعد لابنكم ${studentName ? `(${studentName})` : ''}!`
-                : `فرصة رائعة لتعزيز استيعاب الابن ${studentName ? `(${studentName})` : ''}`}
+              {totalCompleted === 0
+                ? `حساب ${studentName ? `(${studentName})` : 'الطالب'} جاهز للانطلاق!`
+                : avgScore >= 85 
+                  ? `مستوى متميز وإتقان واعد لابنكم ${studentName ? `(${studentName})` : ''}!`
+                  : `فرصة رائعة لتعزيز استيعاب الابن ${studentName ? `(${studentName})` : ''}`}
             </h5>
 
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              {avgScore >= 85
-                ? 'يظهر الطالب استيعاباً عالياً لمفاهيم المناهج واختبارات الأتمتة الوزارية. ننصح بمكافأته بنقاط التحفيز وإرسال تقرير إنجاز مشجع عبر الواتساب.'
-                : streak >= 3
-                  ? 'الالتزام اليومي ممتاز وثابت! ركزوا معه على مراجعة الأسئلة التي تحتاج تعزيزاً قبل خوض الاختبارات القادمة.'
-                  : 'ننصح بتشجيع الابن على إكمال الهدف اليومي (درسين يومياً) لبناء عادة المذاكرة المنتظمة والتفوق في الامتحانات.'}
+              {totalCompleted === 0
+                ? 'لم يسجل الطالب نشاطاً مكتملًا حتى الآن. يمكنه تسجيل الدخول برقمه المكون من 6 أرقام وبدء أول درس لبناء سلسلة الالتزام اليومية.'
+                : avgScore >= 85
+                  ? 'يظهر الطالب استيعاباً عالياً لمفاهيم المناهج واختبارات الأتمتة الوزارية. ننصح بمكافأته بنقاط التحفيز وإرسال تقرير إنجاز مشجع عبر الواتساب.'
+                  : streak >= 3
+                    ? 'الالتزام اليومي ممتاز وثابت! ركزوا معه على مراجعة الأسئلة التي تحتاج تعزيزاً قبل خوض الاختبارات القادمة.'
+                    : 'ننصح بتشجيع الابن على إكمال الهدف اليومي (درسين يومياً) لبناء عادة المذاكرة المنتظمة والتفوق في الامتحانات.'}
             </p>
           </div>
 

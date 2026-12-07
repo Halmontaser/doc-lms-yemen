@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { GifLoader } from '../components/GifLoader';
 import { 
   Building2, 
   ShieldCheck, 
@@ -102,10 +103,13 @@ export const PublicSchoolPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-slate-400 gap-3" dir="rtl">
-        <Loader2 className="w-8 h-8 text-sky-400 animate-spin" />
-        <span className="text-xs font-bold">جارٍ تحميل الواجهة الرسمية للمدرسة...</span>
-      </div>
+      <GifLoader
+        variant="fullscreen"
+        size="lg"
+        dark
+        label="جارٍ تحميل الواجهة الرسمية للمدرسة..."
+        className="bg-slate-950"
+      />
     );
   }
 

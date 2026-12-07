@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Award, Gem, ExternalLink, RefreshCw, CheckCircle, ShieldCheck } from 'lucide-react';
 import { useSubscription } from '../hooks/useSubscription';
+import { GifLoader } from './GifLoader';
 import { MinisterialCertificateModal, MinisterialCertificateData } from './Almotahib/MinisterialCertificateModal';
 
 interface LMSQuizEmbedProps {
@@ -133,10 +134,13 @@ export const LMSQuizEmbed: React.FC<LMSQuizEmbedProps> = ({
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center p-12 bg-slate-900/50 rounded-3xl shadow-sm border border-slate-800 text-center space-y-3">
-        <div className="w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-slate-400 text-sm font-bold">جاري تحميل منصة المتأهب للامتحانات الوزارية...</p>
-      </div>
+      <GifLoader
+        variant="card"
+        size="lg"
+        dark
+        label="جاري تحميل منصة المتأهب للامتحانات الوزارية..."
+        className="bg-slate-900/50 border border-slate-800 p-10"
+      />
     );
   }
 

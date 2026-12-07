@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
+import { GifLoader } from '../components/GifLoader';
 import {
   fetchPublicQuiz,
   submitQuizAttempt,
@@ -137,10 +138,7 @@ export const PublicQuizPage: React.FC = () => {
   if (stage === 'loading') {
     return (
       <Shell>
-        <div className="flex flex-col items-center justify-center gap-3 py-24 text-slate-400">
-          <Loader2 className="w-8 h-8 text-cyan-400 animate-spin" />
-          <span className="text-xs font-bold">جاري تحميل الاختبار...</span>
-        </div>
+        <GifLoader size="lg" dark label="جاري تحميل الاختبار..." className="py-20" />
       </Shell>
     );
   }
@@ -238,10 +236,7 @@ export const PublicQuizPage: React.FC = () => {
   if (stage === 'submitting') {
     return (
       <Shell>
-        <div className="flex flex-col items-center justify-center gap-3 py-24 text-slate-400">
-          <Loader2 className="w-8 h-8 text-emerald-400 animate-spin" />
-          <span className="text-xs font-bold">جاري تصحيح إجاباتك وحفظ النتيجة...</span>
-        </div>
+        <GifLoader size="lg" dark label="جاري تصحيح إجاباتك وحفظ النتيجة..." className="py-20" />
       </Shell>
     );
   }
