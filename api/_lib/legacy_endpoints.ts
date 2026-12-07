@@ -2,9 +2,9 @@ import fs from 'fs';
 import path from 'path';
 
 export const addLegacyEndpoints = (app: any) => {
-  const finalJsonDir = "E:\\Books\\schoolpook\\OCR-Deployment\\input\\1th\\workflow\\output";
-  const classroomsDir = "D:\\projects\\openMAIC\\data\\classrooms";
-  const exportsDir = "E:\\Books\\schoolpook\\OCR-Deployment\\input\\1th\\workflow\\output\\exports";
+  const finalJsonDir = process.env.LOCAL_COURSE_JSON_DIR || '';
+  const classroomsDir = process.env.LOCAL_CLASSROOMS_DIR || '';
+  const exportsDir = process.env.LOCAL_EXPORTS_DIR || '';
 
   let cachedCoursesData: any = null;
 
@@ -20,6 +20,9 @@ export const addLegacyEndpoints = (app: any) => {
     }
 
     try {
+      if (!finalJsonDir) {
+        return res.status(404).json({ error: "Course JSON not found" });
+      }
       const courseDataPath = path.join(finalJsonDir, `${subject}.json`);
       if (!fs.existsSync(courseDataPath)) {
         return res.status(404).json({ error: "Course JSON not found" });
@@ -123,7 +126,7 @@ export const addLegacyEndpoints = (app: any) => {
     const urlPath = req.url;
     if (urlPath === '/' || urlPath === '') {
       try {
-        if (!fs.existsSync(classroomsDir)) return res.json([]);
+        if (!classroomsDir || !fs.existsSync(classroomsDir)) return res.json([]);
         const jsonFiles = fs.readdirSync(classroomsDir).filter((f: string) => f.endsWith('.json'));
         const list = jsonFiles.map((filename: string) => {
           const filepath = path.join(classroomsDir, filename);
@@ -154,6 +157,7 @@ export const addLegacyEndpoints = (app: any) => {
     const remainingPath = match[2];
 
     if (remainingPath === '/classroom.zip') {
+      if (!exportsDir) return res.status(404).json({ error: "Classroom ZIP not found" });
       const filepath = path.join(exportsDir, `${classroomId}.maic.zip`);
       try {
         if (fs.existsSync(filepath)) {
@@ -166,6 +170,7 @@ export const addLegacyEndpoints = (app: any) => {
         return res.status(500).json({ error: e.message });
       }
     } else if (remainingPath === '/classroom.json') {
+      if (!classroomsDir) return res.status(404).json({ error: "Classroom not found" });
       const filepath = path.join(classroomsDir, `${classroomId}.json`);
       const assetsDir = path.join(classroomsDir, classroomId);
       let hasAssets = false;
@@ -185,6 +190,7 @@ export const addLegacyEndpoints = (app: any) => {
         return res.status(500).json({ error: e.message });
       }
     } else {
+      if (!classroomsDir) return res.status(404).json({ error: "Asset not found" });
       const filepath = path.join(classroomsDir, classroomId, remainingPath);
       try {
         if (fs.existsSync(filepath) && fs.statSync(filepath).isFile()) {

@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       project_name:
-        description: 'Vercel Project Name (use all, lms_yemen, or lms-yemen)'
+        description: 'Vercel Project Name (defaults to lms_yemen)'
         required: false
-        default: 'all'
+        default: 'lms_yemen'
 
 jobs:
   deploy:
@@ -43,17 +43,13 @@ jobs:
         run: |
           TARGET_PROJECT="${{ github.event.inputs.project_name }}"
           if [ -z "$TARGET_PROJECT" ] || [ "$TARGET_PROJECT" = "all" ]; then
-            PROJECTS=("lms_yemen" "lms-yemen")
-          else
-            PROJECTS=("$TARGET_PROJECT")
+            TARGET_PROJECT="lms_yemen"
           fi
 
-          LAST_DEPLOY_URL=""
-          for P in "${PROJECTS[@]}"; do
-            echo "Deploying to project: $P"
-            LAST_DEPLOY_URL=$(vercel deploy --prod --yes --create-if-missing --project="$P" --token=${{ secrets.VERCEL_TOKEN }} -b APP_URL=https://lms-yemen.com -e APP_URL=https://lms-yemen.com | tail -n 1 | tr -d '[:space:]')
-            echo "Deployed URL ($P): $LAST_DEPLOY_URL"
-          done
+          echo "Deploying to project: $TARGET_PROJECT"
+          LAST_DEPLOY_URL=$(vercel deploy --prod --yes --create-if-missing --project="$TARGET_PROJECT" --token=${{ secrets.VERCEL_TOKEN }} -b APP_URL=https://lms-yemen.com -e APP_URL=https://lms-yemen.com | tail -n 1 | tr -d '[:space:]')
+          echo "Deployed URL ($TARGET_PROJECT): $LAST_DEPLOY_URL"
+          echo "TARGET_PROJECT=$TARGET_PROJECT" >> "$GITHUB_ENV"
           echo "LAST_DEPLOY_URL=$LAST_DEPLOY_URL" >> "$GITHUB_ENV"
 
       - name: Verify Live Deployment & Runtime Logs
@@ -65,13 +61,12 @@ jobs:
           curl -sI https://lms-yemen.com/api/health || true
           echo "=== Pinging App Config API (lms-yemen.com) ==="
           curl -sI https://lms-yemen.com/api/v1/config/app_update_control || true
-          echo "=== Pinging Health Endpoint (lms-yemen.vercel.app) ==="
-          curl -sI https://lms-yemen.vercel.app/api/health || true
-          echo "=== Pinging App Config API (lms-yemen.vercel.app) ==="
-          curl -sI https://lms-yemen.vercel.app/api/v1/config/app_update_control || true
+          echo "=== Pinging Play Testing Summary API (lms-yemen.com) ==="
+          curl -sI https://lms-yemen.com/api/v1/play-testing/summary || true
           echo "=== Pinging Live Web Application Root (lms-yemen.com) ==="
           curl -sI https://lms-yemen.com/ || true
           if [ -n "${LAST_DEPLOY_URL:-}" ]; then
-            echo "=== Fetching Vercel Runtime Logs ($LAST_DEPLOY_URL) ==="
-            vercel inspect "$LAST_DEPLOY_URL" --logs --token=${{ secrets.VERCEL_TOKEN }} || true
+            echo "=== Linking project & fetching Vercel runtime logs ($LAST_DEPLOY_URL) ==="
+            vercel link --yes --project="${TARGET_PROJECT:-lms_yemen}" --token=${{ secrets.VERCEL_TOKEN }} || true
+            timeout 8 vercel logs "$LAST_DEPLOY_URL" --token=${{ secrets.VERCEL_TOKEN }} || true
           fi

@@ -1,9 +1,12 @@
 {
   "framework": "vite",
-  "buildCommand": "npm run build",
+  "buildCommand": "npm run build:vercel",
   "outputDirectory": "dist",
   "installCommand": "npm install --ignore-scripts",
   "functions": {
+    "api/server.mjs": {
+      "maxDuration": 30
+    },
     "api/index.ts": {
       "maxDuration": 30
     },
@@ -55,7 +58,7 @@
   ],
   "rewrites": [
     { "source": "/api/health", "destination": "/api/health" },
-    { "source": "/api/(.*)", "destination": "/api/index" },
+    { "source": "/api/(.*)", "destination": "/api/server" },
     { "source": "/courses/(.*)", "destination": "https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev/$1" },
     { "source": "/course/(.*)", "destination": "https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev/$1" },
     { "source": "/privacy-policy", "destination": "/privacy-policy.html" },
