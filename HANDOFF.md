@@ -1,9 +1,9 @@
 # Agent Session Handoff (`lms_yemen`)
 
-> **Last Updated:** 2026-12-07 (Track A + Track B Merged @ `fac35be` + Mobile App Parity Enhanced)  
+> **Last Updated:** 2026-12-07 (Android `v1.0.8` / `versionCode: 14` Live on Google Play Closed Testing `alpha` Track @ `b9b819d`)  
 > **Active Branch:** `main` (Unified Web, API, DB & Mobile Shell)  
 > **Production Web & API:** `https://lms-yemen.com` (Vercel single-project **`lms_yemen`**)  
-> **Android Release Live:** `v1.0.7` (`versionCode: 13`) on Google Play **`alpha`** & **`internal`** (EAS/Google Play paused while Web + Offline fixes run)  
+> **Android Release Live:** `v1.0.8` (`versionCode: 14`, release `"14 (1.0.8)"`, `status: "completed"`) on Google Play **`alpha`** (Closed Testing); **`internal`** remains on `v1.0.7` (`13`)  
 > **Full Chronological History:** See [`PROGRESS_LOG.md`](file:///E:/Books/lms_yemen/PROGRESS_LOG.md)
 
 ---
@@ -32,9 +32,10 @@ Two separate workstreams are currently active in `E:\Books\lms_yemen`. **Keep ed
 - **Merged Commits Shipped Live (`bd0afb8`, `fac35be` -> `https://lms-yemen.com`):**
   - `bd0afb8` — Merged Track B (`student-tracking` + `feature-manager` + `20261207000000_xapi_student_tracking_core.sql` verified live via `lms_query_db`, agent docs, governance/tracking test suites, rebuilt `api/server.mjs` + Expo bundle); clean worktree CI passed (`86 / 86` `test:features`, `35 / 35` `test:tracking`, `85 / 85` offline/mobile).
   - `fac35be` — Production hotfix removing non-existent `parent_student.relationship_label` queries (`subscriptions_and_parent_router.ts` & `ParentDashboard.tsx`) and fixing `FeatureDecision` (`isHidden` / `isLocked` / `isEnabled`) checks in `offline_sync_router.ts`; Vercel run `47883529037` succeeded (`200 OK` on `/`, `/api/health`, `/api/features/resolved`, `/api/v1/sync/status`).
-- **Mobile App Parity Enhancements (`lms-yemen-expo/` + Web-Mobile Bridge):**
+- **Mobile App Parity Enhancements & Closed Testing Release (`5f74af9`, `b9b819d` -> EAS `.aab` + Google Play `alpha`):**
   - Wired `nativeSyncQueue.setAuthTokenProvider(...)` + post-login `flushQueue()` in [`lms-yemen-expo/App.tsx`](file:///E:/Books/lms_yemen/lms-yemen-expo/App.tsx) so offline `XAPI_STATEMENT` and `STUDY_SESSION` queue syncs send valid Supabase Bearer tokens.
   - Updated [`nativeOfflineStorage.ts`](file:///E:/Books/lms_yemen/lms-yemen-expo/services/nativeOfflineStorage.ts), [`NativeOfflineSheet.tsx`](file:///E:/Books/lms_yemen/lms-yemen-expo/components/NativeOfflineSheet.tsx), [`mobileBridge.ts`](file:///E:/Books/lms_yemen/src/lib/mobileBridge.ts), and [`unitOfflineManager.ts`](file:///E:/Books/lms_yemen/src/services/unitOfflineManager.ts) to register single-lesson 24h offline downloads (`singleLesson: true`, `lessonCode`, `lessonName`, `expiresAt`), auto-prune expired entries, sync per-lesson deletions across WebView and native storage (`DELETE_LESSON_OFFLINE`), and clear `offline_lesson_*` keys cleanly.
+  - Bumped release to **`v1.0.8` (`versionCode: 14`)** in [`lms-yemen-expo/app.json`](file:///E:/Books/lms_yemen/lms-yemen-expo/app.json), [`lms-yemen-expo/android/app/build.gradle`](file:///E:/Books/lms_yemen/lms-yemen-expo/android/app/build.gradle), and [`scripts/lib/googlePlayClient.ts`](file:///E:/Books/lms_yemen/scripts/lib/googlePlayClient.ts) (`b9b819d`, embedded web shell `9.23 MB`), built signed EAS production `.aab` [`22afaea1-0f2b-47d5-abc7-99f641760735`](https://expo.dev/accounts/lms-yemens-team/projects/lms-yemen/builds/22afaea1-0f2b-47d5-abc7-99f641760735), and verified **`versionCode 14` (`"14 (1.0.8)"`)** live (`status: "completed"`) on Google Play **`alpha`** track via `npm run play:status`.
 
 ### Pre-Existing Audited WIP Tracks (Hold / Separate)
 - **DeepTutor (`12 / 12` tests pass):** `src/pages/DeepTutorPage.tsx`, `src/components/DeepTutor/*`, `tests/deeptutor-ui-logic.test.ts` — ready for selective cleanup/commit when requested.
@@ -55,6 +56,6 @@ Two separate workstreams are currently active in `E:\Books\lms_yemen`. **Keep ed
 
 ## 3. Immediate Next Steps
 
-### Immediate Next Steps (Post-Merge)
-1. Push merged `main` (`Track A + Track B`) to `origin main`, monitor `Deploy to Vercel`, and verify live endpoints (`/api/health`, `/api/features/resolved`, `POST /api/tracking/events` 401 guard, `/api/v1/sync/status`).
-2. Enhance **`lms-yemen-expo/`** mobile app parity for Track A + Track B (1-lesson/day offline UX + native/WebView xAPI tracking bridge & auth token provisioning).
+### Immediate Next Steps
+1. Monitor tester uptake and 14-day closed testing readiness for **`v1.0.8` (`versionCode: 14`)** on Google Play **`alpha`** track (`npm run play:status` / `npm run play:production:check`).
+2. Keep root unrelated WIP (`DeepTutor`, `QuestionBank`, local artifacts) separate from `main` commits.

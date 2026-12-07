@@ -5,6 +5,18 @@
 
 ---
 
+## 2026-12-07 — Session 7: Android v1.0.8 (`versionCode 14`) EAS Build & Google Play Closed Testing (`alpha`) Release (`b9b819d`)
+
+- **Version Bump & Pre-Flight Verification (`b9b819d`):**
+  - Bumped Android version to **`1.0.8` (`versionCode: 14`)** in `lms-yemen-expo/app.json`, `lms-yemen-expo/android/app/build.gradle`, and `scripts/lib/googlePlayClient.ts`, and rebuilt `lms-yemen-expo/android/app/src/main/assets/web/` via `npm run bundle:expo:local` (`9.23 MB` verified clean structural invariant).
+  - Pre-flight gates passed: `npm run test:google-play:e2e` (**7 / 7**), `npm run test:google-play` (**8 / 8**), `npm run test:mobile-edition` (**5 / 5**), `tsc --noEmit` in both root and `lms-yemen-expo` (`0` errors), and `npm run test:google-play:connection` (Edit session `04251291449875843722`).
+  - GitHub Actions on `b9b819d`: `Deploy to Vercel` (`47903728798`, `2m 19s`) and `Build Expo Android APK` (`47903728786`, `13m 44s`) both completed **`success`**.
+- **EAS Production `.aab` Build & Google Play `alpha` Track Verification:**
+  - Completed EAS Cloud `.aab` build [`22afaea1-0f2b-47d5-abc7-99f641760735`](https://expo.dev/accounts/lms-yemens-team/projects/lms-yemen/builds/22afaea1-0f2b-47d5-abc7-99f641760735) (`appVersion: 1.0.8`, `appBuildVersion: 14`, artifact `https://expo.dev/artifacts/eas/tHjj-dUwjWYiN4KqIvJwGYkydOMeEX9CG_yiWM8m6ew.aab`, `29,092,377` bytes).
+  - Verified live on Google Play Console via `npm run play:status` (Edit `17113137932668351564`): **`track: "alpha"`** now holds release **`"14 (1.0.8)"`** (`versionCodes: ["14"]`, `status: "completed"`), with bundle `versionCode: 14` (`sha1: 3925b92629e16d605d193d53ddbcab2b85e93323`) active.
+
+---
+
 ## 2026-12-07 — Session 6: Core xAPI Student Tracking, CourseViewer2 Assets, Feature Manager Core & Agent Docs Sync Rule
 
 - **Database Migration & Schema Contract (`supabase/migrations/20261207000000_xapi_student_tracking_core.sql` + `run_migrations.js`):**
