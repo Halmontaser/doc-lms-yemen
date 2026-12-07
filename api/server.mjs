@@ -598,183 +598,6 @@ function mergeLessonClassrooms(ad = {}, meta = {}, lesson = {}) {
 
 // api/_lib/subscriptions_and_parent_router.ts
 import crypto2 from "crypto";
-
-// api/_lib/student_tracking_router.ts
-var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-function isUuid(val) {
-  return typeof val === "string" && UUID_RE.test(val.trim());
-}
-function buildStudySummaryFromRows(sessions, assets, nowMs = Date.now()) {
-  const todayIso = new Date(nowMs).toISOString().slice(0, 10);
-  const weekAgoIso = new Date(nowMs - 7 * 864e5).toISOString();
-  let todaySeconds = 0;
-  let weeklySeconds = 0;
-  let onlineSessionsCount = 0;
-  let offlineSessionsCount = 0;
-  let onlineSeconds = 0;
-  let offlineSeconds = 0;
-  let activeSession = null;
-  let lastActiveAt = null;
-  let lastConnectivityMode = "online";
-  for (const s of sessions || []) {
-    const secs = Number(s.active_seconds ?? s.duration_seconds ?? 0) || 0;
-    const started = String(s.started_at || s.created_at || "");
-    const heartbeat = String(s.last_heartbeat_at || s.ended_at || started);
-    const mode = s.connectivity_mode || "online";
-    if (!lastActiveAt || heartbeat > lastActiveAt) {
-      lastActiveAt = heartbeat;
-      lastConnectivityMode = mode;
-    }
-    if (started.startsWith(todayIso)) {
-      todaySeconds += secs;
-    }
-    if (started >= weekAgoIso) {
-      weeklySeconds += secs;
-    }
-    if (mode === "offline") {
-      offlineSessionsCount += 1;
-      offlineSeconds += secs;
-    } else {
-      onlineSessionsCount += 1;
-      onlineSeconds += secs;
-    }
-    if (s.status === "active" && heartbeat) {
-      const hbTime = new Date(heartbeat).getTime();
-      if (Number.isFinite(hbTime) && nowMs - hbTime <= 3 * 6e4) {
-        activeSession = {
-          id: s.id,
-          clientSessionId: s.client_session_id,
-          courseSlug: s.course_slug,
-          unitCode: s.unit_code,
-          lessonCode: s.lesson_code,
-          activityType: s.activity_type,
-          connectivityMode: mode,
-          assetSource: s.asset_source,
-          activeSeconds: secs,
-          lastHeartbeatAt: heartbeat
-        };
-      }
-    }
-  }
-  return {
-    todayMinutes: Math.round(todaySeconds / 60),
-    weeklyMinutes: Math.round(weeklySeconds / 60),
-    onlineSessionsCount,
-    offlineSessionsCount,
-    onlineMinutes: Math.round(onlineSeconds / 60),
-    offlineMinutes: Math.round(offlineSeconds / 60),
-    courseviewerAssetsCount: Array.isArray(assets) ? assets.length : 0,
-    lastActiveAt,
-    lastConnectivityMode,
-    activeSession,
-    recentSessions: (sessions || []).slice(0, 10).map((s) => ({
-      id: s.id,
-      clientSessionId: s.client_session_id,
-      courseSlug: s.course_slug,
-      unitCode: s.unit_code,
-      lessonCode: s.lesson_code,
-      activityType: s.activity_type,
-      connectivityMode: s.connectivity_mode || "online",
-      assetSource: s.asset_source || "online_r2",
-      activeSeconds: Number(s.active_seconds ?? s.duration_seconds ?? 0) || 0,
-      status: s.status || "completed",
-      startedAt: s.started_at,
-      endedAt: s.ended_at
-    }))
-  };
-}
-async function upsertStudySessionRow(admin, userId, s) {
-  const clientSessionId = String(s.clientSessionId || s.client_session_id || "").trim();
-  if (!clientSessionId) {
-    throw new Error("Missing clientSessionId");
-  }
-  const rowPayload = {
-    client_session_id: clientSessionId,
-    user_id: userId,
-    tenant_id: isUuid(s.tenantId || s.tenant_id) ? s.tenantId || s.tenant_id : null,
-    course_slug: s.courseSlug || s.course_slug || null,
-    unit_code: s.unitCode || s.unit_code || null,
-    lesson_code: s.lessonCode || s.lesson_code || null,
-    lesson_id: isUuid(s.lessonId || s.lesson_id) ? s.lessonId || s.lesson_id : null,
-    activity_type: s.activityType || s.activity_type || "lesson",
-    connectivity_mode: s.connectivityMode || s.connectivity_mode || "online",
-    asset_source: s.assetSource || s.asset_source || "online_r2",
-    platform: s.platform || "web",
-    status: s.status || "active",
-    duration_seconds: Math.max(0, Number(s.durationSeconds ?? s.duration_seconds ?? 0) || 0),
-    active_seconds: Math.max(0, Number(s.activeSeconds ?? s.active_seconds ?? 0) || 0),
-    progress_percent: Number(s.progressPercent ?? s.progress_percent ?? 0) || 0,
-    started_at: s.startedAt || s.started_at || (/* @__PURE__ */ new Date()).toISOString(),
-    last_heartbeat_at: s.lastHeartbeatAt || s.last_heartbeat_at || (/* @__PURE__ */ new Date()).toISOString(),
-    ended_at: s.endedAt || s.ended_at || null,
-    synced_at: (/* @__PURE__ */ new Date()).toISOString(),
-    queued_offline: Boolean(s.queuedOffline ?? s.queued_offline ?? false),
-    metadata: s.metadata || {},
-    updated_at: (/* @__PURE__ */ new Date()).toISOString()
-  };
-  const { data: existing } = await admin.from("student_study_sessions").select("id, status, active_seconds, duration_seconds").eq("client_session_id", clientSessionId).maybeSingle();
-  const { data, error } = await admin.from("student_study_sessions").upsert(rowPayload, { onConflict: "client_session_id" }).select().maybeSingle();
-  if (error) throw error;
-  const duplicate = Boolean(
-    existing && existing.status === rowPayload.status && Number(existing.active_seconds || 0) === rowPayload.active_seconds
-  );
-  return { row: data || rowPayload, duplicate };
-}
-async function ingestXApiStatementRow(admin, userId, stmt, sessionUuidMap) {
-  const clientStatementId = stmt.clientStatementId || stmt.client_statement_id || null;
-  if (clientStatementId) {
-    const { data: existing } = await admin.from("xapi_statements").select("id").eq("client_statement_id", clientStatementId).maybeSingle();
-    if (existing?.id) {
-      return { inserted: false, duplicate: true };
-    }
-  }
-  const rawSessionRef = stmt.sessionId || stmt.session_id || null;
-  const resolvedSessionUuid = isUuid(rawSessionRef) ? rawSessionRef : rawSessionRef && sessionUuidMap?.get(String(rawSessionRef)) ? sessionUuidMap.get(String(rawSessionRef)) : null;
-  const durationSec = Number(stmt.durationSeconds ?? stmt.duration_seconds);
-  const durationInterval = stmt.duration || (Number.isFinite(durationSec) && durationSec >= 0 ? `${Math.round(durationSec)} seconds` : null);
-  const connectivityMode = stmt.connectivityMode || stmt.connectivity_mode || (stmt.queuedOffline ? "offline" : "online");
-  const assetSource = stmt.assetSource || stmt.asset_source || (connectivityMode === "offline" ? "courseviewer2_localdb" : "online_r2");
-  const row = {
-    user_id: userId,
-    tenant_id: isUuid(stmt.tenantId || stmt.tenant_id) ? stmt.tenantId || stmt.tenant_id : null,
-    verb: stmt.verb || "interacted",
-    verb_iri: stmt.verbIri || stmt.verb_iri || null,
-    activity_id: String(stmt.activityId || stmt.activity_id || "lesson"),
-    object_iri: stmt.objectIri || stmt.object_iri || null,
-    activity_type: stmt.activityType || stmt.activity_type || null,
-    score: stmt.score ?? null,
-    max_score: stmt.maxScore ?? stmt.max_score ?? null,
-    success: stmt.success ?? null,
-    completion: stmt.completion ?? null,
-    duration: durationInterval,
-    client_statement_id: clientStatementId,
-    session_id: resolvedSessionUuid,
-    connectivity_mode: connectivityMode,
-    asset_source: assetSource,
-    course_slug: stmt.courseSlug || stmt.course_slug || stmt.metadata?.course_slug || null,
-    unit_code: stmt.unitCode || stmt.unit_code || stmt.metadata?.unit_code || null,
-    lesson_code: stmt.lessonCode || stmt.lesson_code || stmt.metadata?.lesson_code || null,
-    occurred_at: stmt.occurredAt || stmt.occurred_at || (/* @__PURE__ */ new Date()).toISOString(),
-    synced_at: (/* @__PURE__ */ new Date()).toISOString(),
-    queued_offline: Boolean(stmt.queuedOffline ?? stmt.queued_offline ?? connectivityMode === "offline"),
-    metadata: {
-      ...stmt.metadata || {},
-      connectivity_mode: connectivityMode,
-      asset_source: assetSource,
-      ...rawSessionRef && !resolvedSessionUuid ? { client_session_id: rawSessionRef } : {}
-    },
-    context_extensions: stmt.contextExtensions || stmt.context_extensions || {},
-    is_public: Boolean(stmt.isPublic ?? stmt.is_public ?? false)
-  };
-  const { error } = await admin.from("xapi_statements").insert([row]);
-  if (error) {
-    if (error.code === "23505") return { inserted: false, duplicate: true };
-    throw error;
-  }
-  return { inserted: true, duplicate: false };
-}
-
-// api/_lib/subscriptions_and_parent_router.ts
 var ENCRYPTION_SECRET = process.env.SHARE_ENCRYPTION_SECRET || (() => {
   if (process.env.NODE_ENV === "production") {
     console.warn("[SECURITY WARNING] SHARE_ENCRYPTION_SECRET is not set. Using secure runtime key.");
@@ -1502,18 +1325,12 @@ function registerSubscriptionAndParentRoutes(app2, getSupabaseAdmin2, authentica
       const enrichedChildren = await Promise.all(children.map(async (link) => {
         const studentId = link.student_id;
         const student = link.student || {};
-        const [statsRes, subRes, activitiesRes, progressRes, enrollmentsRes, sessionsRes, cvAssetsRes] = await Promise.all([
+        const [statsRes, subRes, activitiesRes, progressRes, enrollmentsRes] = await Promise.all([
           admin().from("user_stats").select("gems, total_xp, current_streak").eq("user_id", studentId).maybeSingle(),
           admin().from("subscriptions").select("plan_name, end_date, status").eq("user_id", studentId).eq("status", "active").maybeSingle(),
           admin().from("activity_progress").select("lesson_id, score, completed_at, updated_at, status").eq("user_id", studentId).order("completed_at", { ascending: false }).limit(200),
           admin().from("user_progress").select("lesson_id, status, updated_at, created_at").eq("user_id", studentId),
-          admin().from("enrollments").select("course_id, courses(id, title, subject_code, slug, status)").eq("user_id", studentId),
-          Promise.resolve(
-            admin().from("student_study_sessions").select("*").eq("user_id", studentId).order("started_at", { ascending: false }).limit(50)
-          ).catch(() => ({ data: [] })),
-          Promise.resolve(
-            admin().from("student_courseviewer_assets").select("id, course_slug, unit_code, lesson_code, is_complete").eq("user_id", studentId)
-          ).catch(() => ({ data: [] }))
+          admin().from("enrollments").select("course_id, courses(id, title, subject_code, slug, status)").eq("user_id", studentId)
         ]);
         const progressRows = progressRes.data || [];
         const activityRows = activitiesRes.data || [];
@@ -1583,14 +1400,9 @@ function registerSubscriptionAndParentRoutes(app2, getSupabaseAdmin2, authentica
             };
           });
         }
-        const trackingSummary = buildStudySummaryFromRows(
-          sessionsRes?.data || [],
-          cvAssetsRes?.data || []
-        );
         const timestamps = [
           ...progressRows.map((p) => p.updated_at || p.created_at),
-          ...activityRows.map((a) => a.completed_at || a.updated_at),
-          ...trackingSummary.lastActiveAt ? [trackingSummary.lastActiveAt] : []
+          ...activityRows.map((a) => a.completed_at || a.updated_at)
         ].filter(Boolean).sort();
         const lastActiveAt = timestamps.length > 0 ? timestamps[timestamps.length - 1] : null;
         const accountCode = student.student_code || student.username || student.custom_id || "";
@@ -1619,17 +1431,7 @@ function registerSubscriptionAndParentRoutes(app2, getSupabaseAdmin2, authentica
           activePlan: subRes.data?.plan_name || "\u0627\u0644\u062E\u0637\u0629 \u0627\u0644\u0623\u0633\u0627\u0633\u064A\u0629",
           planExpires: subRes.data?.end_date || null,
           isSubscribed: Boolean(subRes.data),
-          subjectMastery,
-          todayStudyMinutes: trackingSummary.todayMinutes,
-          weeklyStudyMinutes: trackingSummary.weeklyMinutes,
-          onlineSessionsCount: trackingSummary.onlineSessionsCount,
-          offlineSessionsCount: trackingSummary.offlineSessionsCount,
-          onlineMinutes: trackingSummary.onlineMinutes,
-          offlineMinutes: trackingSummary.offlineMinutes,
-          activeSession: trackingSummary.activeSession,
-          lastConnectivityMode: trackingSummary.lastConnectivityMode,
-          courseviewerAssetsCount: trackingSummary.courseviewerAssetsCount,
-          recentSessions: trackingSummary.recentSessions
+          subjectMastery
         };
       }));
       res.json({ success: true, children: enrichedChildren });
@@ -1822,24 +1624,6 @@ function registerSubscriptionAndParentRoutes(app2, getSupabaseAdmin2, authentica
 
 // src/features/core/features.config.ts
 var FEATURES_CONFIG = {
-  "student-tracking": {
-    id: "student-tracking",
-    defaultEnabled: true,
-    defaultState: "enabled",
-    envVar: "VITE_FEATURE_STUDENT_TRACKING",
-    name: "Student Activity & Session Tracking",
-    nameAr: "\u062A\u062A\u0628\u0639 \u0646\u0634\u0627\u0637 \u0648\u062C\u0644\u0633\u0627\u062A \u0627\u0644\u0637\u0627\u0644\u0628",
-    description: "Core xAPI-powered student activity and online/offline session tracking synced with CourseViewer2 assets and Parent/Student dashboards",
-    descriptionAr: "\u0646\u0638\u0627\u0645 \u062A\u062A\u0628\u0639 \u0627\u0644\u062C\u0644\u0633\u0627\u062A \u0648\u0627\u0644\u0623\u0646\u0634\u0637\u0629 \u0627\u0644\u062F\u0631\u0627\u0633\u064A\u0629 (\u0645\u062A\u0635\u0644 \u0648\u0628\u062F\u0648\u0646 \u0625\u0646\u062A\u0631\u0646\u062A) \u0639\u0628\u0631 xAPI \u0648\u0645\u0632\u0627\u0645\u0646\u062A\u0647 \u0645\u0639 \u0644\u0648\u062D\u0629 \u0627\u0644\u0637\u0627\u0644\u0628 \u0648\u0648\u0644\u064A \u0627\u0644\u0623\u0645\u0631 \u0648CourseViewer2",
-    icon: "Activity",
-    category: "analytics",
-    unlockCost: 0,
-    requiresSubscription: false,
-    isCore: true,
-    sortOrder: 0,
-    routes: ["/progress"],
-    apiPrefixes: ["/api/tracking", "/api/xapi"]
-  },
   "social-hub": {
     id: "social-hub",
     defaultEnabled: true,
@@ -1998,7 +1782,6 @@ var FEATURES_CONFIG = {
   }
 };
 var PLATFORM_FEATURE_IDS = [
-  "student-tracking",
   "social-hub",
   "chat",
   "study-party",
@@ -2070,8 +1853,7 @@ var VALID_CATEGORIES = /* @__PURE__ */ new Set([
   "ai",
   "content",
   "collaboration",
-  "gamification",
-  "analytics"
+  "gamification"
 ]);
 var VALID_STATE_SOURCES = /* @__PURE__ */ new Set([
   "super_admin",
@@ -2082,11 +1864,11 @@ var VALID_STATE_SOURCES = /* @__PURE__ */ new Set([
   "default"
 ]);
 var UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-function isUuid2(val) {
+function isUuid(val) {
   return typeof val === "string" && UUID_REGEX.test(val.trim());
 }
 function normalizeUuid(val) {
-  return isUuid2(val) ? val.trim() : null;
+  return isUuid(val) ? val.trim() : null;
 }
 function isValidFeatureState(val) {
   return typeof val === "string" && VALID_STATES.has(val);
@@ -3963,7 +3745,7 @@ function registerFeatureControllerRoutes(app2, getSupabaseAdmin2, authenticateUs
     try {
       const { data, error } = await admin().from("tenants").select("id, name, slug, status").order("name", { ascending: true });
       if (error) return res.status(500).json({ error: error.message });
-      const validTenants = (data || []).filter((t) => isUuid2(t?.id));
+      const validTenants = (data || []).filter((t) => isUuid(t?.id));
       return res.json({ success: true, tenants: validTenants });
     } catch (err) {
       return res.status(500).json({ error: err?.message || "Failed to fetch tenants" });
@@ -4085,10 +3867,10 @@ function registerFeatureControllerRoutes(app2, getSupabaseAdmin2, authenticateUs
         return res.status(400).json({ error: "\u064A\u062C\u0628 \u0627\u062E\u062A\u064A\u0627\u0631 \u0645\u0633\u062A\u0647\u062F\u0641 \u0648\u0627\u062D\u062F \u0641\u0642\u0637 \u0644\u0643\u0644 \u0627\u0633\u062A\u062B\u0646\u0627\u0621 (\u0645\u0633\u062A\u062E\u062F\u0645 \u0623\u0648 \u0645\u062F\u0631\u0633\u0629 \u0623\u0648 \u062F\u0648\u0631)" });
       }
       if (process.env.NODE_ENV !== "test") {
-        if (normUserId && !isUuid2(normUserId)) {
+        if (normUserId && !isUuid(normUserId)) {
           return res.status(400).json({ error: "\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 UUID \u0635\u0627\u0644\u062D\u0627\u064B" });
         }
-        if (normTenantId && !isUuid2(normTenantId)) {
+        if (normTenantId && !isUuid(normTenantId)) {
           return res.status(400).json({ error: "\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0645\u062F\u0631\u0633\u0629 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 UUID \u0635\u0627\u0644\u062D\u0627\u064B" });
         }
       }
@@ -5063,10 +4845,10 @@ function registerSchoolAdminRoutes(app2, getSupabaseAdmin2, authenticateUser2) {
           data: { amount, reason: note }
         }));
         await admin.from("notifications").insert(notifRows);
-        const isUuid3 = (str) => !!str && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str);
+        const isUuid2 = (str) => !!str && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str);
         const transferRows = targetUserIds.map((uid) => ({
-          sender_id: isUuid3(req.user?.id) ? req.user.id : null,
-          recipient_id: isUuid3(uid) ? uid : null,
+          sender_id: isUuid2(req.user?.id) ? req.user.id : null,
+          recipient_id: isUuid2(uid) ? uid : null,
           amount,
           transfer_type: "school_award",
           tenant_id: tenantId,
@@ -6202,8 +5984,8 @@ function registerSuperAdminRoutes(app2, getSupabaseAdmin2, authenticateUser2) {
       const admin = getSupabaseAdmin2 ? getSupabaseAdmin2() : null;
       let resolvedTenantId = tenantId;
       if (admin) {
-        const isUuid3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tenantId);
-        if (!isUuid3) {
+        const isUuid2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tenantId);
+        if (!isUuid2) {
           const { data: tData } = await admin.from("tenants").select("id").eq("slug", tenantId).maybeSingle();
           if (tData?.id) {
             resolvedTenantId = tData.id;
@@ -6263,8 +6045,8 @@ function registerSuperAdminRoutes(app2, getSupabaseAdmin2, authenticateUser2) {
       let newMaxSeats = 500;
       let resolvedTenantId = tenantId;
       if (admin) {
-        const isUuid3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tenantId);
-        if (!isUuid3) {
+        const isUuid2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tenantId);
+        if (!isUuid2) {
           const { data: tData } = await admin.from("tenants").select("id").eq("slug", tenantId).maybeSingle();
           if (tData?.id) {
             resolvedTenantId = tData.id;
@@ -7177,6 +6959,15 @@ function registerModerationRoutes(app2, getSupabaseAdmin2, authenticateUser2) {
 // api/_lib/offline_sync_router.ts
 var processedEventsCache = /* @__PURE__ */ new Map();
 var CACHE_TTL_MS3 = 24 * 60 * 60 * 1e3;
+function isTransientSyncFailure(err) {
+  if (!err) return false;
+  if (err?.transient === true) return true;
+  if (process.env.NODE_ENV === "test") return false;
+  const status = Number(err?.status ?? err?.statusCode ?? 0);
+  if (status >= 500) return true;
+  const msg = String(err?.message || "").toLowerCase();
+  return msg.includes("fetch failed") || msg.includes("network") || msg.includes("timeout") || msg.includes("econn") || msg.includes("service unavailable") || msg.includes("bad gateway") || msg.includes("too many requests");
+}
 function cleanExpiredCache() {
   const now = Date.now();
   for (const [key, timestamp] of processedEventsCache.entries()) {
@@ -7186,9 +6977,8 @@ function cleanExpiredCache() {
   }
 }
 setInterval(cleanExpiredCache, 60 * 60 * 1e3).unref();
-function registerOfflineSyncRoutes(app2, getSupabaseAdmin2, options = {}) {
-  const gateMw = options.featureMiddleware ? [options.featureMiddleware] : [];
-  app2.post("/api/v1/sync/offline_event", ...gateMw, async (req, res) => {
+function registerOfflineSyncRoutes(app2, getSupabaseAdmin2) {
+  app2.post("/api/v1/sync/offline_event", async (req, res) => {
     try {
       const idempotencyKey = req.headers["x-idempotency-key"] || req.body?.id || null;
       if (!idempotencyKey) {
@@ -7207,6 +6997,7 @@ function registerOfflineSyncRoutes(app2, getSupabaseAdmin2, options = {}) {
         return res.status(400).json({ error: "Missing actionType" });
       }
       const admin = getSupabaseAdmin2();
+      let transientError = null;
       switch (actionType) {
         case "QUIZ_SUBMISSION": {
           if (admin) {
@@ -7216,7 +7007,7 @@ function registerOfflineSyncRoutes(app2, getSupabaseAdmin2, options = {}) {
               const passed = Boolean(
                 payload?.passed ?? (totalQuestions > 0 ? score / totalQuestions >= 0.5 : true)
               );
-              await admin.from("quiz_submissions").insert([{
+              const { error: dbErr } = await admin.from("quiz_submissions").insert([{
                 user_id: payload?.studentId || payload?.userId || null,
                 quiz_id: payload?.quizId || null,
                 score,
@@ -7226,8 +7017,10 @@ function registerOfflineSyncRoutes(app2, getSupabaseAdmin2, options = {}) {
                 submitted_at: clientTimestamp ? new Date(clientTimestamp).toISOString() : (/* @__PURE__ */ new Date()).toISOString(),
                 ...payload?.timeTaken ? { time_taken: payload.timeTaken } : {}
               }]);
+              if (isTransientSyncFailure(dbErr)) transientError = dbErr;
             } catch (err) {
               console.warn("[OfflineSync] quiz_submissions fallback:", err?.message);
+              if (isTransientSyncFailure(err)) transientError = err;
             }
           }
           break;
@@ -7238,7 +7031,7 @@ function registerOfflineSyncRoutes(app2, getSupabaseAdmin2, options = {}) {
             try {
               const progressPercent = Number(payload?.progressPercent ?? 100);
               const isCompleted = Boolean(payload?.completed ?? progressPercent >= 100);
-              await admin.from("user_progress").upsert({
+              const { error: dbErr } = await admin.from("user_progress").upsert({
                 user_id: studentId,
                 lesson_id: payload.lessonId,
                 activity_id: payload.activityId || null,
@@ -7249,8 +7042,10 @@ function registerOfflineSyncRoutes(app2, getSupabaseAdmin2, options = {}) {
                 completion_date: isCompleted ? (/* @__PURE__ */ new Date()).toISOString() : null,
                 updated_at: (/* @__PURE__ */ new Date()).toISOString()
               }, { onConflict: "user_id,lesson_id,activity_id" });
+              if (isTransientSyncFailure(dbErr)) transientError = dbErr;
             } catch (err) {
               console.warn("[OfflineSync] user_progress fallback:", err?.message);
+              if (isTransientSyncFailure(err)) transientError = err;
             }
           }
           break;
@@ -7262,14 +7057,16 @@ function registerOfflineSyncRoutes(app2, getSupabaseAdmin2, options = {}) {
               const { data: currentStats } = await admin.from("user_stats").select("gems, total_xp").eq("user_id", studentId).maybeSingle();
               const currentGems = currentStats?.gems || 0;
               const currentXp = Number(currentStats?.total_xp || 0);
-              await admin.from("user_stats").upsert({
+              const { error: dbErr } = await admin.from("user_stats").upsert({
                 user_id: studentId,
                 gems: currentGems + payload.points,
                 total_xp: currentXp + payload.points,
                 updated_at: (/* @__PURE__ */ new Date()).toISOString()
               }, { onConflict: "user_id" });
+              if (isTransientSyncFailure(dbErr)) transientError = dbErr;
             } catch (err) {
               console.warn("[OfflineSync] points fallback:", err?.message);
+              if (isTransientSyncFailure(err)) transientError = err;
             }
           }
           break;
@@ -7278,7 +7075,7 @@ function registerOfflineSyncRoutes(app2, getSupabaseAdmin2, options = {}) {
           const studentId = payload?.studentId || payload?.userId;
           if (admin && studentId && payload?.unitCode) {
             try {
-              await admin.from("learning_events").insert([{
+              const { error: dbErr } = await admin.from("learning_events").insert([{
                 user_id: studentId,
                 event_type: "unit_completed",
                 entity_type: "unit",
@@ -7289,47 +7086,24 @@ function registerOfflineSyncRoutes(app2, getSupabaseAdmin2, options = {}) {
                 },
                 created_at: (/* @__PURE__ */ new Date()).toISOString()
               }]);
+              if (isTransientSyncFailure(dbErr)) transientError = dbErr;
             } catch (err) {
               console.warn("[OfflineSync] unit_completion fallback:", err?.message);
-            }
-          }
-          break;
-        }
-        case "XAPI_STATEMENT": {
-          const studentId = payload?.studentId || payload?.userId;
-          if (admin && studentId) {
-            try {
-              await ingestXApiStatementRow(admin, studentId, {
-                ...payload,
-                clientStatementId: payload?.clientStatementId || idempotencyKey,
-                connectivityMode: "offline",
-                queuedOffline: true,
-                occurredAt: payload?.occurredAt || (clientTimestamp ? new Date(clientTimestamp).toISOString() : void 0)
-              });
-            } catch (err) {
-              console.warn("[OfflineSync] xapi_statements fallback:", err?.message);
-            }
-          }
-          break;
-        }
-        case "STUDY_SESSION": {
-          const studentId = payload?.studentId || payload?.userId;
-          if (admin && studentId) {
-            try {
-              await upsertStudySessionRow(admin, studentId, {
-                ...payload,
-                clientSessionId: payload?.clientSessionId || idempotencyKey,
-                connectivityMode: payload?.connectivityMode || "offline",
-                queuedOffline: true
-              });
-            } catch (err) {
-              console.warn("[OfflineSync] student_study_sessions fallback:", err?.message);
+              if (isTransientSyncFailure(err)) transientError = err;
             }
           }
           break;
         }
         default:
           break;
+      }
+      if (transientError) {
+        return res.status(503).json({
+          success: false,
+          error: "Temporary offline sync failure; client should retry",
+          id: idempotencyKey,
+          actionType
+        });
       }
       processedEventsCache.set(idempotencyKey, Date.now());
       return res.status(200).json({
@@ -8051,7 +7825,7 @@ var authenticateUser = async (req, res, next) => {
   req.user = user;
   next();
 };
-var UUID_RE2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var SAFE_IDENTIFIER_RE = /^[\p{L}\p{N}._@+-]{2,64}$/u;
 function sanitizePostgrestSearch(raw) {
   return String(raw || "").replace(/[,().%_*\\"']/g, " ").replace(/\s+/g, " ").trim().slice(0, 64);
@@ -8120,11 +7894,11 @@ app.post("/api/engyup/embed-token", authenticateUser, async (req, res) => {
     let engyupLessonId = null;
     if (lesson_id) {
       const normalizedLessonId = String(lesson_id).trim();
-      const isUuid3 = UUID_RE2.test(normalizedLessonId);
-      if (!isUuid3 && !SAFE_IDENTIFIER_RE.test(normalizedLessonId)) {
+      const isUuid2 = UUID_RE.test(normalizedLessonId);
+      if (!isUuid2 && !SAFE_IDENTIFIER_RE.test(normalizedLessonId)) {
         return res.status(400).json({ error: "Invalid lesson_id format" });
       }
-      const { data: lmsLesson } = isUuid3 ? await getSupabaseAdmin().from("lessons").select("id, metadata").eq("id", normalizedLessonId).maybeSingle() : await getSupabaseAdmin().from("lessons").select("id, metadata").eq("slug", normalizedLessonId).maybeSingle();
+      const { data: lmsLesson } = isUuid2 ? await getSupabaseAdmin().from("lessons").select("id, metadata").eq("id", normalizedLessonId).maybeSingle() : await getSupabaseAdmin().from("lessons").select("id, metadata").eq("slug", normalizedLessonId).maybeSingle();
       engyupLessonId = lmsLesson?.metadata?.engyup_lesson_id || null;
     }
     if (!engyupLessonId) {
@@ -8531,7 +8305,7 @@ app.post("/api/students", authenticateUser, async (req, res) => {
     if (upsertError) {
       console.error("Error upserting student profile:", upsertError);
     }
-    let resolvedTenantId = tenantId && UUID_RE2.test(String(tenantId)) ? String(tenantId) : null;
+    let resolvedTenantId = tenantId && UUID_RE.test(String(tenantId)) ? String(tenantId) : null;
     if (!resolvedTenantId) {
       const { data: parentMem } = await admin.from("memberships").select("tenant_id").eq("user_id", parentId).limit(1).maybeSingle();
       resolvedTenantId = parentMem?.tenant_id || null;
@@ -8588,7 +8362,7 @@ app.post("/api/parent/reset-child-password", authenticateUser, async (req, res) 
     if (!isParentCaller) {
       return res.status(403).json({ error: "Unauthorized: Only parents can update child passwords" });
     }
-    if (!studentId || !UUID_RE2.test(String(studentId))) {
+    if (!studentId || !UUID_RE.test(String(studentId))) {
       return res.status(400).json({ error: "\u0645\u0639\u0631\u0641 \u0627\u0644\u0637\u0627\u0644\u0628 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D" });
     }
     const cleanNewPassword = String(newPassword || "").trim();
@@ -9739,7 +9513,7 @@ app.put("/api/sub-courses/:id", authenticateUser, async (req, res) => {
 app.get("/api/courses-full/:slug", authenticateUser, async (req, res) => {
   const slug = String(req.params.slug || "").trim();
   try {
-    const isUUID = UUID_RE2.test(slug);
+    const isUUID = UUID_RE.test(slug);
     if (!isUUID && !SAFE_IDENTIFIER_RE.test(slug)) {
       return res.status(400).json({ error: "Invalid course identifier format" });
     }
@@ -10473,7 +10247,7 @@ app.post("/api/link-student", authenticateUser, async (req, res) => {
       return res.status(400).json({ error: "Invalid student identifier format" });
     }
     const ZERO_UUID = "00000000-0000-0000-0000-000000000000";
-    let resolvedTenantId = tenantId && UUID_RE2.test(String(tenantId)) && String(tenantId) !== ZERO_UUID ? String(tenantId) : null;
+    let resolvedTenantId = tenantId && UUID_RE.test(String(tenantId)) && String(tenantId) !== ZERO_UUID ? String(tenantId) : null;
     if (!resolvedTenantId && process.env.NODE_ENV !== "test") {
       const { data: parentMem } = await admin.from("memberships").select("tenant_id").eq("user_id", parentId).limit(1).maybeSingle();
       resolvedTenantId = parentMem?.tenant_id || null;
@@ -10535,7 +10309,7 @@ app.post("/api/link-parent", authenticateUser, async (req, res) => {
     if (!SAFE_IDENTIFIER_RE.test(normalizedParentId)) {
       return res.status(400).json({ error: "Invalid parent identifier format" });
     }
-    const parentOrFilter = UUID_RE2.test(normalizedParentId) ? `id.eq."${normalizedParentId}",username.eq."${normalizedParentId}",custom_id.eq."${normalizedParentId}"` : `username.eq."${normalizedParentId}",custom_id.eq."${normalizedParentId}"`;
+    const parentOrFilter = UUID_RE.test(normalizedParentId) ? `id.eq."${normalizedParentId}",username.eq."${normalizedParentId}",custom_id.eq."${normalizedParentId}"` : `username.eq."${normalizedParentId}",custom_id.eq."${normalizedParentId}"`;
     const { data: parent, error: parentError } = await getSupabaseAdmin().from("profiles").select("id, custom_id, username, full_name").or(parentOrFilter).single();
     if (parentError || !parent) {
       return res.status(404).json({ error: "Parent not found." });

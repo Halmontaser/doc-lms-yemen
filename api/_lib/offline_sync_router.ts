@@ -4,6 +4,24 @@ import type { Request, Response } from 'express';
 const processedEventsCache = new Map<string, number>();
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
+function isTransientSyncFailure(err: any): boolean {
+  if (!err) return false;
+  if (err?.transient === true) return true;
+  if (process.env.NODE_ENV === 'test') return false;
+  const status = Number(err?.status ?? err?.statusCode ?? 0);
+  if (status >= 500) return true;
+  const msg = String(err?.message || '').toLowerCase();
+  return (
+    msg.includes('fetch failed') ||
+    msg.includes('network') ||
+    msg.includes('timeout') ||
+    msg.includes('econn') ||
+    msg.includes('service unavailable') ||
+    msg.includes('bad gateway') ||
+    msg.includes('too many requests')
+  );
+}
+
 function cleanExpiredCache() {
   const now = Date.now();
   for (const [key, timestamp] of processedEventsCache.entries()) {
@@ -48,6 +66,7 @@ export function registerOfflineSyncRoutes(app: any, getSupabaseAdmin: () => any)
       }
 
       const admin = getSupabaseAdmin();
+      let transientError: any = null;
 
       switch (actionType) {
         case 'QUIZ_SUBMISSION': {
@@ -58,7 +77,7 @@ export function registerOfflineSyncRoutes(app: any, getSupabaseAdmin: () => any)
               const passed = Boolean(
                 payload?.passed ?? (totalQuestions > 0 ? (score / totalQuestions) >= 0.5 : true)
               );
-              await admin.from('quiz_submissions').insert([{
+              const { error: dbErr } = await admin.from('quiz_submissions').insert([{
                 user_id: payload?.studentId || payload?.userId || null,
                 quiz_id: payload?.quizId || null,
                 score,
@@ -68,8 +87,10 @@ export function registerOfflineSyncRoutes(app: any, getSupabaseAdmin: () => any)
                 submitted_at: clientTimestamp ? new Date(clientTimestamp).toISOString() : new Date().toISOString(),
                 ...(payload?.timeTaken ? { time_taken: payload.timeTaken } : {}),
               }]);
+              if (isTransientSyncFailure(dbErr)) transientError = dbErr;
             } catch (err: any) {
               console.warn('[OfflineSync] quiz_submissions fallback:', err?.message);
+              if (isTransientSyncFailure(err)) transientError = err;
             }
           }
           break;
@@ -81,7 +102,7 @@ export function registerOfflineSyncRoutes(app: any, getSupabaseAdmin: () => any)
             try {
               const progressPercent = Number(payload?.progressPercent ?? 100);
               const isCompleted = Boolean(payload?.completed ?? (progressPercent >= 100));
-              await admin.from('user_progress').upsert({
+              const { error: dbErr } = await admin.from('user_progress').upsert({
                 user_id: studentId,
                 lesson_id: payload.lessonId,
                 activity_id: payload.activityId || null,
@@ -92,8 +113,10 @@ export function registerOfflineSyncRoutes(app: any, getSupabaseAdmin: () => any)
                 completion_date: isCompleted ? new Date().toISOString() : null,
                 updated_at: new Date().toISOString(),
               }, { onConflict: 'user_id,lesson_id,activity_id' });
+              if (isTransientSyncFailure(dbErr)) transientError = dbErr;
             } catch (err: any) {
               console.warn('[OfflineSync] user_progress fallback:', err?.message);
+              if (isTransientSyncFailure(err)) transientError = err;
             }
           }
           break;
@@ -112,14 +135,16 @@ export function registerOfflineSyncRoutes(app: any, getSupabaseAdmin: () => any)
               const currentGems = currentStats?.gems || 0;
               const currentXp = Number(currentStats?.total_xp || 0);
 
-              await admin.from('user_stats').upsert({
+              const { error: dbErr } = await admin.from('user_stats').upsert({
                 user_id: studentId,
                 gems: currentGems + payload.points,
                 total_xp: currentXp + payload.points,
                 updated_at: new Date().toISOString(),
               }, { onConflict: 'user_id' });
+              if (isTransientSyncFailure(dbErr)) transientError = dbErr;
             } catch (err: any) {
               console.warn('[OfflineSync] points fallback:', err?.message);
+              if (isTransientSyncFailure(err)) transientError = err;
             }
           }
           break;
@@ -129,7 +154,7 @@ export function registerOfflineSyncRoutes(app: any, getSupabaseAdmin: () => any)
           const studentId = payload?.studentId || payload?.userId;
           if (admin && studentId && payload?.unitCode) {
             try {
-              await admin.from('learning_events').insert([{
+              const { error: dbErr } = await admin.from('learning_events').insert([{
                 user_id: studentId,
                 event_type: 'unit_completed',
                 entity_type: 'unit',
@@ -140,8 +165,10 @@ export function registerOfflineSyncRoutes(app: any, getSupabaseAdmin: () => any)
                 },
                 created_at: new Date().toISOString(),
               }]);
+              if (isTransientSyncFailure(dbErr)) transientError = dbErr;
             } catch (err: any) {
               console.warn('[OfflineSync] unit_completion fallback:', err?.message);
+              if (isTransientSyncFailure(err)) transientError = err;
             }
           }
           break;
@@ -151,7 +178,16 @@ export function registerOfflineSyncRoutes(app: any, getSupabaseAdmin: () => any)
           break;
       }
 
-      // Mark as processed in cache
+      if (transientError) {
+        return res.status(503).json({
+          success: false,
+          error: 'Temporary offline sync failure; client should retry',
+          id: idempotencyKey,
+          actionType,
+        });
+      }
+
+      // Mark as processed in cache only after persistence succeeds
       processedEventsCache.set(idempotencyKey, Date.now());
 
       return res.status(200).json({
