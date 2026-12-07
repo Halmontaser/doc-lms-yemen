@@ -24,7 +24,7 @@ interface NativeOfflineSheetProps {
     unitName: string;
     percent: number;
   } | null;
-  onUnitDeleted?: (courseSlug: string, unitCode: string) => void;
+  onUnitDeleted?: (courseSlug: string, unitCode: string, lessonCode?: string) => void;
   onPagesDeleted?: (courseSlug: string, unitCode: string) => void;
   onClearAll?: () => void;
 }
@@ -64,17 +64,18 @@ export const NativeOfflineSheet: React.FC<NativeOfflineSheetProps> = ({
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     } catch {}
 
+    const displayName = unit.singleLesson ? (unit.lessonName || unit.unitName) : unit.unitName;
     Alert.alert(
-      'حذف الوحدة المحملة',
-      `هل تريد بالتأكيد حذف ملفات وحدة "${unit.unitName}" لتوفير المساحة؟`,
+      unit.singleLesson ? 'حذف الدرس المحفوظ' : 'حذف الوحدة المحملة',
+      `هل تريد بالتأكيد حذف ملفات "${displayName}" لتوفير المساحة؟`,
       [
         { text: 'إلغاء', style: 'cancel' },
         {
           text: 'حذف',
           style: 'destructive',
           onPress: async () => {
-            await nativeOfflineStorage.deleteUnit(unit.courseSlug, unit.unitCode);
-            onUnitDeleted?.(unit.courseSlug, unit.unitCode);
+            await nativeOfflineStorage.deleteUnit(unit.courseSlug, unit.unitCode, unit.lessonCode);
+            onUnitDeleted?.(unit.courseSlug, unit.unitCode, unit.lessonCode);
             loadData();
           },
         },
@@ -214,15 +215,20 @@ export const NativeOfflineSheet: React.FC<NativeOfflineSheetProps> = ({
             ) : units.length === 0 ? (
               <View style={styles.emptyContainer}>
                 <Text style={styles.emptyIcon}>📦</Text>
-                <Text style={styles.emptyTitle}>لا توجد وحدات محملة حالياً</Text>
+                <Text style={styles.emptyTitle}>لا توجد دروس محفوظة حالياً</Text>
                 <Text style={styles.emptySubtitle}>
-                  يمكنك النقر على زر "تحميل الوحدة" من صفحة أي مادة لاستذكار دروسها بدون إنترنت.
+                  يمكنك النقر على أيقونة التحميل بجانب أي درس لحفظه أوفلاين لمدة 24 ساعة (درس واحد يومياً لكل مادة).
                 </Text>
               </View>
             ) : (
-              units.map((unit) => (
+              units.map((unit) => {
+                const hoursRemaining =
+                  typeof unit.expiresAt === 'number'
+                    ? Math.max(1, Math.ceil((unit.expiresAt - Date.now()) / (60 * 60 * 1000)))
+                    : null;
+                return (
                 <View
-                  key={`${unit.courseSlug}_${unit.unitCode}`}
+                  key={`${unit.courseSlug}_${unit.unitCode}_${unit.lessonCode || 'unit'}`}
                   style={styles.unitCard}
                 >
                   <View style={styles.unitActionsCol}>
@@ -245,10 +251,14 @@ export const NativeOfflineSheet: React.FC<NativeOfflineSheetProps> = ({
                   </View>
 
                   <View style={styles.unitInfo}>
-                    <Text style={styles.unitTitle}>{unit.unitName}</Text>
-                    <Text style={styles.unitCourse}>{unit.courseTitle}</Text>
+                    <Text style={styles.unitTitle}>
+                      {unit.singleLesson ? (unit.lessonName || unit.unitName) : unit.unitName}
+                    </Text>
+                    <Text style={styles.unitCourse}>
+                      {unit.courseTitle}{unit.singleLesson ? ` • ${unit.unitName}` : ''}
+                    </Text>
                     <Text style={styles.unitMeta}>
-                      {unit.lessonCount} دروس • {(unit.totalSizeBytes / (1024 * 1024)).toFixed(1)} MB
+                      {unit.singleLesson ? 'درس محفوظ (24 ساعة)' : `${unit.lessonCount} دروس`} • {(unit.totalSizeBytes / (1024 * 1024)).toFixed(1)} MB
                     </Text>
                     <View style={styles.badgeRow}>
                       {unit.hasClassroomData !== false && (
@@ -261,10 +271,16 @@ export const NativeOfflineSheet: React.FC<NativeOfflineSheetProps> = ({
                           <Text style={[styles.contentBadgeText, styles.pagesBadgeText]}>📖 صفحات الكتاب</Text>
                         </View>
                       )}
+                      {hoursRemaining !== null && (
+                        <View style={[styles.contentBadgePill, { backgroundColor: 'rgba(16, 185, 129, 0.15)', borderColor: 'rgba(16, 185, 129, 0.35)' }]}>
+                          <Text style={[styles.contentBadgeText, { color: '#6ee7b7' }]}>⏳ متاح {hoursRemaining} ساعة</Text>
+                        </View>
+                      )}
                     </View>
                   </View>
                 </View>
-              ))
+                );
+              })
             )}
           </ScrollView>
 

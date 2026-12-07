@@ -399,8 +399,12 @@ function MainApp() {
     return () => sub.remove();
   }, [runWebViewHealthCheck]);
 
-  // Subscribe to native offline sync queue
+  // Subscribe to native offline sync queue & provide Supabase Bearer token for authenticated xAPI/session sync
   useEffect(() => {
+    nativeSyncQueue.setAuthTokenProvider(async () => {
+      const tokens = await nativeAuthStorage.getSessionTokens();
+      return tokens?.accessToken || null;
+    });
     const unsubscribe = nativeSyncQueue.subscribe((queue, syncing) => {
       const pending = queue.filter(q => q.status === 'pending' || q.status === 'failed').length;
       setPendingSyncCount(pending);
@@ -582,6 +586,16 @@ function MainApp() {
           }
           break;
 
+        case 'DELETE_LESSON_OFFLINE':
+          if (data.payload?.courseSlug && data.payload?.unitCode) {
+            nativeOfflineStorage.deleteUnit(
+              data.payload.courseSlug,
+              data.payload.unitCode,
+              data.payload.lessonCode
+            );
+          }
+          break;
+
         case 'SYNC_GRADE_COURSES':
           if (data.payload?.grade && Array.isArray(data.payload?.courses)) {
             nativeOfflineStorage.registerGradeCurriculum(data.payload.grade, data.payload.courses);
@@ -682,7 +696,11 @@ function MainApp() {
 
         case 'SYNC_AUTH_SESSION':
           if (isTrustedWebMessageOrigin(event?.nativeEvent?.url) && data.payload?.accessToken && data.payload?.refreshToken) {
-            nativeAuthStorage.saveSessionTokens(data.payload);
+            nativeAuthStorage.saveSessionTokens(data.payload).then(() => {
+              if (isConnected !== false) {
+                nativeSyncQueue.flushQueue();
+              }
+            });
           }
           break;
 
@@ -1132,16 +1150,24 @@ function MainApp() {
         visible={isOfflineSheetOpen}
         onClose={() => setIsOfflineSheetOpen(false)}
         activeDownload={activeDownload}
-        onUnitDeleted={(courseSlug, unitCode) => {
+        onUnitDeleted={(courseSlug, unitCode, lessonCode) => {
+          const normSlug = courseSlug.toLowerCase();
+          const normUnit = unitCode.toLowerCase();
+          const normLesson = lessonCode ? lessonCode.toLowerCase() : '';
           const script = `
             (function() {
-              if (typeof window.__LMS_DELETE_UNIT__ === 'function') {
-                window.__LMS_DELETE_UNIT__("${courseSlug}", "${unitCode}");
-              } else {
-                try {
-                  localStorage.removeItem("offline_unit_${courseSlug.toLowerCase()}_${unitCode.toLowerCase()}");
-                } catch(e) {}
-              }
+              try {
+                if ("${normLesson}") {
+                  localStorage.removeItem("offline_lesson_${normSlug}_${normUnit}_${normLesson}");
+                } else if (typeof window.__LMS_DELETE_UNIT__ === 'function') {
+                  window.__LMS_DELETE_UNIT__("${courseSlug}", "${unitCode}");
+                } else {
+                  localStorage.removeItem("offline_unit_${normSlug}_${normUnit}");
+                }
+                window.dispatchEvent(new CustomEvent('lms:offline-lesson-deleted', {
+                  detail: { courseSlug: "${normSlug}", unitCode: "${normUnit}", lessonCode: "${normLesson}" }
+                }));
+              } catch(e) {}
             })();
             true;
           `;
@@ -1166,8 +1192,11 @@ function MainApp() {
               } else {
                 try {
                   Object.keys(localStorage).forEach(function(k) {
-                    if (k.startsWith("offline_unit_")) localStorage.removeItem(k);
+                    if (k.startsWith("offline_unit_") || k.startsWith("offline_lesson_")) {
+                      localStorage.removeItem(k);
+                    }
                   });
+                  window.dispatchEvent(new CustomEvent('lms:offline-all-cleared'));
                 } catch(e) {}
               }
             })();

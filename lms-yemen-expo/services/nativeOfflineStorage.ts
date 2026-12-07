@@ -9,6 +9,10 @@ export interface OfflineUnitMetadata {
   lessonCount: number;
   totalSizeBytes: number;
   downloadedAt: number;
+  singleLesson?: boolean;
+  lessonCode?: string;
+  lessonName?: string;
+  expiresAt?: number;
   hasClassroomData?: boolean;
   classroomSessionsCount?: number;
   hasPrintedPages?: boolean;
@@ -633,7 +637,16 @@ class NativeOfflineStorageService {
     try {
       const raw = await AsyncStorage.getItem(METADATA_STORAGE_KEY);
       if (!raw) return [];
-      return JSON.parse(raw);
+      const parsed = JSON.parse(raw) as OfflineUnitMetadata[];
+      if (!Array.isArray(parsed)) return [];
+      const now = Date.now();
+      const active = parsed.filter(
+        u => !(typeof u?.expiresAt === 'number' && now >= u.expiresAt)
+      );
+      if (active.length !== parsed.length) {
+        await AsyncStorage.setItem(METADATA_STORAGE_KEY, JSON.stringify(active));
+      }
+      return active;
     } catch {
       return [];
     }
@@ -649,27 +662,41 @@ class NativeOfflineStorageService {
 
   public async registerUnit(metadata: OfflineUnitMetadata): Promise<void> {
     const units = await this.listDownloadedUnits();
+    const metaLesson = (metadata.lessonCode || '').toLowerCase();
     const filtered = units.filter(
-      u => !(u.courseSlug.toLowerCase() === metadata.courseSlug.toLowerCase() &&
-             u.unitCode.toLowerCase() === metadata.unitCode.toLowerCase())
+      u => !(
+        u.courseSlug.toLowerCase() === metadata.courseSlug.toLowerCase() &&
+        u.unitCode.toLowerCase() === metadata.unitCode.toLowerCase() &&
+        ((u.lessonCode || '').toLowerCase() === metaLesson)
+      )
     );
     const updated = [...filtered, metadata];
     await AsyncStorage.setItem(METADATA_STORAGE_KEY, JSON.stringify(updated));
   }
 
-  public async deleteUnit(courseSlug: string, unitCode: string): Promise<void> {
+  public async deleteUnit(courseSlug: string, unitCode: string, lessonCode?: string): Promise<void> {
     try {
-      const dir = this.getUnitDir(courseSlug, unitCode);
-      const info = await FileSystem.getInfoAsync(dir);
-      if (info.exists) {
-        await FileSystem.deleteAsync(dir, { idempotent: true });
-      }
-
+      const targetLesson = (lessonCode || '').toLowerCase();
       const units = await this.listDownloadedUnits();
       const updated = units.filter(
-        u => !(u.courseSlug.toLowerCase() === courseSlug.toLowerCase() &&
-               u.unitCode.toLowerCase() === unitCode.toLowerCase())
+        u => !(
+          u.courseSlug.toLowerCase() === courseSlug.toLowerCase() &&
+          u.unitCode.toLowerCase() === unitCode.toLowerCase() &&
+          (!targetLesson || (u.lessonCode || '').toLowerCase() === targetLesson)
+        )
       );
+      const hasRemainingInUnit = updated.some(
+        u =>
+          u.courseSlug.toLowerCase() === courseSlug.toLowerCase() &&
+          u.unitCode.toLowerCase() === unitCode.toLowerCase()
+      );
+      if (!hasRemainingInUnit) {
+        const dir = this.getUnitDir(courseSlug, unitCode);
+        const info = await FileSystem.getInfoAsync(dir);
+        if (info.exists) {
+          await FileSystem.deleteAsync(dir, { idempotent: true });
+        }
+      }
       await AsyncStorage.setItem(METADATA_STORAGE_KEY, JSON.stringify(updated));
     } catch (e) {
       console.warn(`[NativeOfflineStorage] Error deleting unit ${unitCode}:`, e);

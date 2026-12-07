@@ -97,7 +97,13 @@ export function triggerNativeHaptic(style: 'light' | 'medium' | 'heavy' | 'succe
  * Enqueues an offline action (quiz submission, lesson progress) to the native sync queue.
  */
 export function queueNativeOfflineAction(
-  actionType: 'QUIZ_SUBMISSION' | 'LESSON_PROGRESS' | 'UNIT_COMPLETION' | 'POINTS_AWARD',
+  actionType:
+    | 'QUIZ_SUBMISSION'
+    | 'LESSON_PROGRESS'
+    | 'UNIT_COMPLETION'
+    | 'POINTS_AWARD'
+    | 'XAPI_STATEMENT'
+    | 'STUDY_SESSION',
   data: any
 ): boolean {
   return postMessageToNative({
@@ -142,6 +148,20 @@ export function reportDownloadCompleteToNative(unitMetadata: any): boolean {
   return postMessageToNative({
     type: 'DOWNLOAD_UNIT_COMPLETE',
     payload: unitMetadata
+  });
+}
+
+/**
+ * Notifies the native container when a single lesson offline cache is deleted from WebView.
+ */
+export function reportLessonDeletedToNative(
+  courseSlug: string,
+  unitCode: string,
+  lessonCode: string
+): boolean {
+  return postMessageToNative({
+    type: 'DELETE_LESSON_OFFLINE',
+    payload: { courseSlug, unitCode, lessonCode }
   });
 }
 

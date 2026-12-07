@@ -1,7 +1,7 @@
 # Agent Session Handoff (`lms_yemen`)
 
-> **Last Updated:** 2026-12-07 (Track A @ `43a9392` + Track B Merged & Verified Together -> Pushing to Vercel)  
-> **Active Branch:** `main` (Unified Track A + Track B verified in clean worktree)  
+> **Last Updated:** 2026-12-07 (Track A + Track B Merged @ `fac35be` + Mobile App Parity Enhanced)  
+> **Active Branch:** `main` (Unified Web, API, DB & Mobile Shell)  
 > **Production Web & API:** `https://lms-yemen.com` (Vercel single-project **`lms_yemen`**)  
 > **Android Release Live:** `v1.0.7` (`versionCode: 13`) on Google Play **`alpha`** & **`internal`** (EAS/Google Play paused while Web + Offline fixes run)  
 > **Full Chronological History:** See [`PROGRESS_LOG.md`](file:///E:/Books/lms_yemen/PROGRESS_LOG.md)
@@ -29,19 +29,12 @@ Two separate workstreams are currently active in `E:\Books\lms_yemen`. **Keep ed
   9. `3cdc2c7` — `docs(handoff): record Round 2 offline review fixes (5e73ad1)` (deployed to Vercel `lms_yemen` via run `47864870429`)
   10. `43a9392` — `feat(offline,ui): per-lesson daily offline downloads, declutter list, and unify phone indicator` (removed AI & StudyParty icons from lesson list and unit download buttons in `CourseOverview.tsx`; added single-lesson offline download/remove with **1 lesson per course per day / 24h TTL**; unified phone offline indicator in `lms-yemen-expo/App.tsx`, `NativeHeader.tsx`, and `OfflineIndicator.tsx`; **85 / 85** tests passed)
 
-### Track B — Merged Into `main` (`student-tracking` + `feature-manager` + Agent Docs & Sync Rule)
-- **Live DB Migration Verified via `lms_query_db`:** `public.student_study_sessions`, `public.student_courseviewer_assets`, and `public.platform_features` (`student-tracking` core) are live in Supabase.
-- **Merged Scope (`HEAD` + Track B):** Core implementation, 19 code-review & security fixes, global post-change rule (`.agents/rules/mandatory_change_tracking_and_docs.md`), agent docs (`AGENT.md`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `.agents/skills/student-tracking-agent/SKILL.md`), CI checks in `.github/workflows/deploy-vercel.yml`, `npm run test:tracking` + `npm run test:features`, rebuilt `api/server.mjs`, and rebuilt `lms-yemen-expo/android/app/src/main/assets/web/`.
-- **New Untracked Track B Files (`??`):**
-  - `AGENT.md`, `AGENTS.md`, `.agents/rules/feature_manager_core_policy.md`, `.agents/rules/mandatory_change_tracking_and_docs.md`, `.agents/skills/student-tracking-agent/SKILL.md`
-  - `src/features/student-tracking/**` (`StudentTrackingAgent.ts`, `useStudentTrackingAgent.ts`, `xapiBuilder.ts`, `trackingQueueStorage.ts`, `courseviewer2Bridge.ts`, `StudentTrackingSummaryCard.tsx`, `manifest.ts`, `types.ts`, `index.ts`)
-  - `api/_lib/student_tracking_router.ts`, `supabase/migrations/20261207000000_xapi_student_tracking_core.sql`
-  - Test suites (`npm run test:tracking`): `tests/courseviewer2-tracking-integration.test.ts`, `tests/feature-manager-governance.test.ts`, `tests/parent-tracking-ui.test.ts`, `tests/student-dashboard-tracking-ui.test.ts`, `tests/student-tracking-agent.test.ts`, `tests/student-tracking-api.test.ts`, `tests/student-tracking-migration.test.ts`, `tests/xapi-tracking-queue.test.ts`
-- **Modified Shared Files Carrying Track B Changes (`M` in Working Tree):**
-  - Backend & Scripts: `api/index.ts`, `api/_lib/offline_sync_router.ts`, `api/_lib/subscriptions_and_parent_router.ts`, `server.ts`, `run_migrations.js`, `package.json`, `api/server.mjs` (rebuilt), `lms-yemen-expo/services/nativeSyncQueue.ts`
-  - Core Features & Services: `src/features/core/{features.config.ts, resolver.ts, types.ts}`, `src/features/index.ts`, `src/lib/courseviewerStorage.ts`, `src/services/xapiService.ts`, `tests/features-plugin.test.ts`
-  - Docs & Guides: `CLAUDE.md`, `README.md`, `PROGRESS_LOG.md`, `HANDOFF.md`, `PAGES_AND_FEATURES_DOC.md`, `DEVELOPER_GUIDE.md`, `TESTING_AND_MODIFICATION_GUIDE.md`
-  - UI Integration: `src/App.tsx`, `src/components/CourseOverview.tsx`, `src/components/LessonActivityViewer.tsx`, `src/components/CourseViewerV2.tsx`, `src/components/LMSQuizEmbed.tsx`, `src/components/renderers/{FlashcardDeck.tsx, ClassroomViewer.tsx, HtmlViewer.tsx}`, `src/modules/local-players/{LocalClassroomPlayer.tsx, LocalPrintedPagesPlayer.tsx}`, `src/components/ParentDashboard.tsx`, `src/components/ParentActivityStream.tsx`, `src/components/ParentChildAnalytics.tsx`, `src/components/ProgressTracker.tsx`, `src/components/SuperAdmin/FeatureControllerTab.tsx`, `src/pages/CourseListV2.tsx`
+- **Merged Commits Shipped Live (`bd0afb8`, `fac35be` -> `https://lms-yemen.com`):**
+  - `bd0afb8` — Merged Track B (`student-tracking` + `feature-manager` + `20261207000000_xapi_student_tracking_core.sql` verified live via `lms_query_db`, agent docs, governance/tracking test suites, rebuilt `api/server.mjs` + Expo bundle); clean worktree CI passed (`86 / 86` `test:features`, `35 / 35` `test:tracking`, `85 / 85` offline/mobile).
+  - `fac35be` — Production hotfix removing non-existent `parent_student.relationship_label` queries (`subscriptions_and_parent_router.ts` & `ParentDashboard.tsx`) and fixing `FeatureDecision` (`isHidden` / `isLocked` / `isEnabled`) checks in `offline_sync_router.ts`; Vercel run `47883529037` succeeded (`200 OK` on `/`, `/api/health`, `/api/features/resolved`, `/api/v1/sync/status`).
+- **Mobile App Parity Enhancements (`lms-yemen-expo/` + Web-Mobile Bridge):**
+  - Wired `nativeSyncQueue.setAuthTokenProvider(...)` + post-login `flushQueue()` in [`lms-yemen-expo/App.tsx`](file:///E:/Books/lms_yemen/lms-yemen-expo/App.tsx) so offline `XAPI_STATEMENT` and `STUDY_SESSION` queue syncs send valid Supabase Bearer tokens.
+  - Updated [`nativeOfflineStorage.ts`](file:///E:/Books/lms_yemen/lms-yemen-expo/services/nativeOfflineStorage.ts), [`NativeOfflineSheet.tsx`](file:///E:/Books/lms_yemen/lms-yemen-expo/components/NativeOfflineSheet.tsx), [`mobileBridge.ts`](file:///E:/Books/lms_yemen/src/lib/mobileBridge.ts), and [`unitOfflineManager.ts`](file:///E:/Books/lms_yemen/src/services/unitOfflineManager.ts) to register single-lesson 24h offline downloads (`singleLesson: true`, `lessonCode`, `lessonName`, `expiresAt`), auto-prune expired entries, sync per-lesson deletions across WebView and native storage (`DELETE_LESSON_OFFLINE`), and clear `offline_lesson_*` keys cleanly.
 
 ### Pre-Existing Audited WIP Tracks (Hold / Separate)
 - **DeepTutor (`12 / 12` tests pass):** `src/pages/DeepTutorPage.tsx`, `src/components/DeepTutor/*`, `tests/deeptutor-ui-logic.test.ts` — ready for selective cleanup/commit when requested.

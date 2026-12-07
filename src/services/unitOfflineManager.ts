@@ -21,7 +21,7 @@ import {
 } from '../lib/utils';
 import { contentProtectionEnabled, requestDownloadLicense, getSignedUrls } from './contentProtectionService';
 import { unwrapContentKey, encryptAsset, decryptAsset, type EncryptedBlob } from '../lib/contentCrypto';
-import { isMobileApp, reportDownloadProgressToNative, reportDownloadCompleteToNative } from '../lib/mobileBridge';
+import { isMobileApp, reportDownloadProgressToNative, reportDownloadCompleteToNative, reportLessonDeletedToNative } from '../lib/mobileBridge';
 import {
   COURSEVIEWER_DB_NAME,
   COURSEVIEWER_MEDIA_CACHE_NAME,
@@ -1588,6 +1588,26 @@ export async function downloadSingleLesson(
   const isComplete = res.incompleteClassrooms === 0 && !res.hadError;
   if (isComplete) {
     recordQuota();
+    if (isMobileApp()) {
+      reportDownloadCompleteToNative({
+        courseSlug,
+        unitCode: uCode,
+        unitName: unit.unit_name || uCode,
+        courseTitle: courseData.title || courseData.subject || courseSlug,
+        lessonCount: 1,
+        singleLesson: true,
+        lessonCode: lCode,
+        lessonName: lesson.lesson_name || lCode,
+        expiresAt,
+        totalSizeBytes: res.lessonBytes > 0 ? res.lessonBytes : 512 * 1024,
+        downloadedAt: now,
+        hasClassroomData: includeClassroom && res.completedClassrooms > 0,
+        classroomSessionsCount: res.completedClassrooms,
+        hasPrintedPages: includePages && res.pagesCount > 0,
+        printedPagesCount: res.pagesCount,
+        downloadOptions: { includeClassroom, includePages },
+      });
+    }
   }
   if (typeof window !== 'undefined') {
     try {
@@ -1672,6 +1692,9 @@ export async function removeLessonOffline(
         detail: { courseSlug: normSlug, unitCode: uCode, lessonCode: lCode },
       }));
     } catch {}
+    if (isMobileApp()) {
+      reportLessonDeletedToNative(normSlug, uCode, lCode);
+    }
   }
 }
 

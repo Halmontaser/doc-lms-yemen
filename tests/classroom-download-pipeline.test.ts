@@ -1000,7 +1000,14 @@ describe('Classroom Download Manager 5-Step Pipeline', () => {
 
     const expoApp = fs.readFileSync('lms-yemen-expo/App.tsx', 'utf8');
     assert.equal(expoApp.includes('styles.offlineBanner'), false, 'Duplicate red native offline strip must be removed');
+    assert.ok(expoApp.includes('nativeSyncQueue.setAuthTokenProvider'), 'Expo shell must wire auth token provider for offline sync queue');
+    assert.ok(expoApp.includes('DELETE_LESSON_OFFLINE') && expoApp.includes('offline_lesson_'), 'Expo shell must sync single-lesson offline deletions');
     const indicator = fs.readFileSync('src/components/OfflineIndicator.tsx', 'utf8');
     assert.ok(indicator.includes('isMobileApp') && indicator.includes('!isOnline && !isNativePhone'), 'WebView must suppress duplicate yellow offline pill on phone');
+
+    const nativeSheet = fs.readFileSync('lms-yemen-expo/components/NativeOfflineSheet.tsx', 'utf8');
+    assert.ok(nativeSheet.includes('24 ساعة') && nativeSheet.includes('unit.singleLesson'), 'NativeOfflineSheet must render 24h single-lesson status');
+    const nativeStorage = fs.readFileSync('lms-yemen-expo/services/nativeOfflineStorage.ts', 'utf8');
+    assert.ok(nativeStorage.includes('u?.expiresAt') && nativeStorage.includes('targetLesson'), 'nativeOfflineStorage must prune expired 24h lessons and support single-lesson deletes');
   });
 });
