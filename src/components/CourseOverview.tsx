@@ -31,12 +31,13 @@ import { generateImageUrl, cleanUnitCode, cleanLessonCode } from '../lib/utils';
 import { buildCourseDeepTutorContexts, findNextRecommendedLesson } from '../lib/courseStudyContext';
 import type { CourseLessonContext } from './DeepTutor/deeptutor-types';
 import { 
-  downloadUnit, 
-  isUnitDownloaded, 
-  removeUnitOffline, 
+  downloadSingleLesson,
+  removeLessonOffline,
+  removeUnitOffline,
+  getLessonOfflineStatus,
+  getCourseDailyDownloadStatus,
   getDownloadedUnits,
-  type UnitDownloadProgress,
-  type DownloadOptions 
+  type LessonDownloadProgress,
 } from '../services/unitOfflineManager';
 import { QuotaExceededError } from '../services/contentProtectionService';
 import { isMobileApp } from '../lib/mobileBridge';
@@ -265,14 +266,12 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
   const [expandedUnitIdxs, setExpandedUnitIdxs] = useState<Set<number>>(() => new Set([0]));
   const isMobileNative = isMobileApp();
   const { isHeaderVisible, handleScroll: handleOverviewScroll } = useAutoHideHeader(isMobileNative, true);
-  const [downloadProgress, setDownloadProgress] = useState<Record<string, UnitDownloadProgress>>({});
+  const [lessonDownloadProgress, setLessonDownloadProgress] = useState<Record<string, LessonDownloadProgress>>({});
+  const [lessonOfflineRevision, setLessonOfflineRevision] = useState<number>(0);
   const [downloadedUnits, setDownloadedUnits] = useState<Set<string>>(() => 
     getDownloadedUnits(activeSubcourseSlug || courseData.slug || courseData.id)
   );
   const [downloadError, setDownloadError] = useState<string | null>(null);
-  const [selectiveModalUnit, setSelectiveModalUnit] = useState<UnitStructureSummary | null>(null);
-  const [optClassroom, setOptClassroom] = useState<boolean>(true);
-  const [optPages, setOptPages] = useState<boolean>(true);
 
   // ═══ Flashcards State ═══
   const [flashcardFilter, setFlashcardFilter] = useState<'completed' | 'all'>('completed');
@@ -465,15 +464,16 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
     [isGuest, courseData, activeSubcourseSlug, activeAcademicYear]
   );
 
-  // Refresh downloaded units state
+  // Refresh downloaded units & per-lesson offline state
   useEffect(() => {
     setDownloadedUnits(getDownloadedUnits(activeSubcourseSlug || courseData.slug || courseData.id));
 
     const handleLessonDownloaded = (e: any) => {
       const uCode = e.detail?.unitCode;
-      if (uCode) {
+      if (uCode && !e.detail?.singleLesson) {
         setDownloadedUnits(prev => new Set(prev).add(uCode.toLowerCase()));
       }
+      setLessonOfflineRevision(r => r + 1);
     };
     const handleUnitDeleted = (e: any) => {
       const uCode = e.detail?.unitCode;
@@ -484,17 +484,32 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
           return next;
         });
       }
+      setLessonOfflineRevision(r => r + 1);
+    };
+    const handleLessonDeleted = (e: any) => {
+      const uCode = e.detail?.unitCode;
+      if (uCode) {
+        setDownloadedUnits(prev => {
+          const next = new Set(prev);
+          next.delete(uCode.toLowerCase());
+          return next;
+        });
+      }
+      setLessonOfflineRevision(r => r + 1);
     };
     const handleAllCleared = () => {
       setDownloadedUnits(new Set());
+      setLessonOfflineRevision(r => r + 1);
     };
 
     window.addEventListener('lms:offline-lesson-downloaded', handleLessonDownloaded);
+    window.addEventListener('lms:offline-lesson-deleted', handleLessonDeleted);
     window.addEventListener('lms:offline-unit-deleted', handleUnitDeleted);
     window.addEventListener('lms:offline-all-cleared', handleAllCleared);
 
     return () => {
       window.removeEventListener('lms:offline-lesson-downloaded', handleLessonDownloaded);
+      window.removeEventListener('lms:offline-lesson-deleted', handleLessonDeleted);
       window.removeEventListener('lms:offline-unit-deleted', handleUnitDeleted);
       window.removeEventListener('lms:offline-all-cleared', handleAllCleared);
     };
@@ -742,124 +757,69 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
     }
   }, [activeTab]);
 
-  // Unit download handler
-  const handleDownloadUnit = async (unit: UnitStructureSummary, e: React.MouseEvent) => {
+  // Per-lesson download handler (downloads ONLY the selected lesson, never whole units)
+  const getLessonProgKey = (uCode: string, lCode: string) =>
+    `${cleanUnitCode(uCode).toLowerCase()}/${cleanLessonCode(lCode).toLowerCase()}`;
+
+  const handleDownloadLesson = async (
+    unit: UnitStructureSummary,
+    lesson: LessonStructureSummary,
+    e: React.MouseEvent
+  ) => {
     e.stopPropagation();
-    const uCode = unit.unit_code;
-    
-    if (downloadProgress[uCode]?.status === 'downloading') return;
+    const uCode = cleanUnitCode(unit.unit_code);
+    const lCode = cleanLessonCode(lesson.lesson_code);
+    const key = getLessonProgKey(uCode, lCode);
 
-    setDownloadError(null);
-    try {
-      await downloadUnit(courseData, unit, (prog) => {
-        setDownloadProgress(prev => ({ ...prev, [uCode]: prog }));
-        if (prog.status === 'completed') {
-          setDownloadedUnits(prev => new Set(prev).add(uCode.toLowerCase()));
-        } else if (prog.status === 'error' && prog.error) {
-          setDownloadError(prog.error);
-        }
-      });
-    } catch (err) {
-      setDownloadProgress(prev => ({ ...prev, [uCode]: { unitCode: uCode, totalLessons: unit.lessons?.length || 0, completedLessons: 0, percent: 0, status: 'error', error: (err as Error).message } }));
-      if (err instanceof QuotaExceededError) {
-        setDownloadError(err.message || 'لا يمكنك تنزيل أكثر من وحدة واحدة في الأسبوع');
-      } else {
-        setDownloadError((err as Error)?.message || 'تعذر تنزيل الوحدة');
-      }
-    }
-  };
-
-  const startSelectiveDownload = async () => {
-    if (!selectiveModalUnit) return;
-    const unit = selectiveModalUnit;
-    const uCode = unit.unit_code;
-    setSelectiveModalUnit(null);
-
-    if (downloadProgress[uCode]?.status === 'downloading') return;
+    if (lessonDownloadProgress[key]?.status === 'downloading') return;
     setDownloadError(null);
 
     try {
-      await downloadUnit(
+      const result = await downloadSingleLesson(
         courseData,
         unit,
+        lesson,
         (prog) => {
-          setDownloadProgress(prev => ({ ...prev, [uCode]: prog }));
-          if (prog.status === 'completed') {
-            setDownloadedUnits(prev => new Set(prev).add(uCode.toLowerCase()));
-          } else if (prog.status === 'error' && prog.error) {
-            setDownloadError(prog.error);
-          }
+          setLessonDownloadProgress(prev => ({ ...prev, [key]: prog }));
         },
-        {
-          includeClassroom: optClassroom,
-          includePages: optPages,
-        }
+        { includeClassroom: true, includePages: true }
       );
+      if (result.status === 'error' && result.error) {
+        setDownloadError(result.error);
+      } else if (result.status === 'completed') {
+        setLessonOfflineRevision(r => r + 1);
+      }
     } catch (err) {
-      setDownloadProgress(prev => ({
+      const errMsg =
+        err instanceof QuotaExceededError
+          ? (err.message || 'تم الوصول للحد الأقصى للتحميل أوفلاين')
+          : ((err as Error)?.message || 'تعذر تنزيل الدرس');
+      setLessonDownloadProgress(prev => ({
         ...prev,
-        [uCode]: {
-          unitCode: uCode,
-          totalLessons: unit.lessons?.length || 0,
-          completedLessons: 0,
-          percent: 0,
-          status: 'error',
-          error: (err as Error).message,
-        },
+        [key]: { unitCode: uCode, lessonCode: lCode, percent: 0, status: 'error', error: errMsg },
       }));
-      if (err instanceof QuotaExceededError) {
-        setDownloadError(err.message || 'لا يمكنك تنزيل أكثر من وحدة واحدة في الأسبوع');
-      } else {
-        setDownloadError((err as Error)?.message || 'تعذر تنزيل الوحدة');
-      }
+      setDownloadError(errMsg);
     }
   };
 
-  // Download all units of the current course / term
-  const [isDownloadingAll, setIsDownloadingAll] = useState(false);
-  const handleDownloadAllUnits = async () => {
-    if (isDownloadingAll) return;
-    setIsDownloadingAll(true);
-    try {
-      for (const unit of units) {
-        const uCode = unit.unit_code;
-        if (!downloadedUnits.has(uCode.toLowerCase())) {
-          try {
-            await downloadUnit(courseData, unit, (prog) => {
-              setDownloadProgress(prev => ({ ...prev, [uCode]: prog }));
-              if (prog.status === 'completed') {
-                setDownloadedUnits(prev => new Set(prev).add(uCode.toLowerCase()));
-              } else if (prog.status === 'error' && prog.error) {
-                setDownloadError(prog.error);
-              }
-            });
-          } catch (unitErr) {
-            console.warn(`[handleDownloadAllUnits] Failed to download unit ${uCode}:`, unitErr);
-            if (unitErr instanceof QuotaExceededError) {
-              setDownloadError((unitErr as Error).message || 'لا يمكنك تنزيل أكثر من وحدة واحدة في الأسبوع');
-              break; // quota reached — stop trying further units
-            }
-          }
-        }
-      }
-    } finally {
-      setIsDownloadingAll(false);
-    }
-  };
-
-  const handleRemoveUnitDownload = async (uCode: string, e: React.MouseEvent) => {
+  const handleRemoveLessonDownload = async (
+    unit: UnitStructureSummary,
+    lesson: LessonStructureSummary,
+    e: React.MouseEvent
+  ) => {
     e.stopPropagation();
-    await removeUnitOffline(activeSubcourseSlug || courseData.slug || courseData.id, uCode);
-    setDownloadedUnits(prev => {
-      const next = new Set(prev);
-      next.delete(uCode.toLowerCase());
-      return next;
-    });
-    setDownloadProgress(prev => {
+    const courseSlug = activeSubcourseSlug || courseData.slug || courseData.id;
+    const uCode = cleanUnitCode(unit.unit_code);
+    const lCode = cleanLessonCode(lesson.lesson_code);
+    const key = getLessonProgKey(uCode, lCode);
+
+    await removeLessonOffline(courseSlug, uCode, lCode, lesson.start_page, lesson.end_page);
+    setLessonDownloadProgress(prev => {
       const next = { ...prev };
-      delete next[uCode];
+      delete next[key];
       return next;
     });
+    setLessonOfflineRevision(r => r + 1);
   };
 
   // Course Features definition
@@ -1372,9 +1332,6 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                 const isExpanded = expandedUnitIdxs.has(uIdx);
                 const uCode = unit.unit_code || `u${uIdx + 1}`;
                 const isDownloaded = downloadedUnits.has(uCode.toLowerCase());
-                const prog = downloadProgress[uCode];
-                const isDownloading = prog?.status === 'downloading';
-                const isDownloadError = prog?.status === 'error';
                 const theme = UNIT_THEMES[uIdx % UNIT_THEMES.length];
 
                 const unitLessons = unit.lessons || [];
@@ -1456,56 +1413,8 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                         </div>
                       </div>
 
-                      {/* Unit Actions: Offline Download & Expand Chevron */}
+                      {/* Unit Expand Chevron (Downloads moved to per-lesson rows) */}
                       <div className="flex items-center gap-2 shrink-0">
-                        {isDownloading ? (
-                          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold animate-pulse shadow-sm">
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            <span>{isMobileNative ? `${prog.percent}%` : `جاري التخزين ${prog.percent}%`}</span>
-                          </div>
-                        ) : isDownloaded ? (
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className="px-2 sm:px-2.5 py-1 rounded-xl bg-teal-500/20 border border-teal-500/40 text-teal-300 text-xs font-bold flex items-center gap-1.5 shadow-sm"
-                              title="متاح أوفلاين"
-                            >
-                              <Zap className="w-3.5 h-3.5 text-teal-400" />
-                              {!isMobileNative && <span className="hidden sm:inline">محمل أوفلاين</span>}
-                            </span>
-                            <button
-                              onClick={(e) => handleRemoveUnitDownload(uCode, e)}
-                              className="p-1.5 sm:px-2 sm:py-1 rounded-xl text-xs font-bold text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors flex items-center justify-center gap-1 border border-white/10 active:scale-95"
-                              title="حذف البيانات المحملة لهذه الوحدة لتوفير المساحة"
-                            >
-                              <Trash2 className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                            </button>
-                          </div>
-                        ) : isDownloadError ? (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectiveModalUnit(unit);
-                            }}
-                            className="p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 transition-all flex items-center justify-center gap-1.5 active:scale-95 shadow-sm"
-                            title={prog?.error || 'تعذر إكمال تحميل بعض ملفات الوحدة — اضغط لإعادة المحاولة'}
-                          >
-                            <RefreshCw className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-rose-400 shrink-0" />
-                            {!isMobileNative && <span className="hidden sm:inline text-[11px] sm:text-xs">إعادة المحاولة</span>}
-                          </button>
-                        ) : (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectiveModalUnit(unit);
-                            }}
-                            className="p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-emerald-500/20 text-slate-200 hover:text-emerald-300 transition-all border border-white/15 hover:border-emerald-500/40 flex items-center justify-center gap-1.5 active:scale-95 shadow-sm"
-                            title="خيارات تحميل دروس وصور هذه الوحدة للعمل بدون اتصال"
-                          >
-                            <Download className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-emerald-400 shrink-0" />
-                            {!isMobileNative && <span className="hidden sm:inline text-[11px] sm:text-xs">تحميل أوفلاين</span>}
-                          </button>
-                        )}
-
                         <div
                           className={`w-8 sm:w-9 h-8 sm:h-9 rounded-xl bg-black/30 border border-white/10 flex items-center justify-center text-slate-300 transition-all duration-200 ${
                             isExpanded ? 'rotate-180 text-white bg-white/20 shadow-md' : 'hover:bg-white/15'
@@ -1538,12 +1447,23 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                         {/* Lessons List */}
                         <div className="space-y-2.5">
                           {unitLessons.map((lesson, lIdx) => {
+                            void lessonOfflineRevision;
                             const isDone = isLessonCompleted(lesson);
                             const mastery = getLessonMastery(lesson.lesson_code || lesson.id);
                             const isGuestLessonLocked = isGuest && !(uIdx === 0 && lIdx === 0);
-                            const isUnitDown = downloadedUnits.has(uCode.toLowerCase());
-                            const isUnitDownloading = downloadProgress[uCode]?.status === 'downloading';
-                            const isThisLessonDownloading = isUnitDownloading && downloadProgress[uCode]?.completedLessons === lIdx;
+                            const lCode = cleanLessonCode(lesson.lesson_code);
+                            const lKey = getLessonProgKey(uCode, lCode);
+                            const lessonProg = lessonDownloadProgress[lKey];
+                            const isThisLessonDownloading = lessonProg?.status === 'downloading';
+                            const isThisLessonError = lessonProg?.status === 'error';
+                            const activeCourseKey = activeSubcourseSlug || courseData.slug || courseData.id;
+                            const isUnitDown = getLessonOfflineStatus(activeCourseKey, uCode, lCode).isDownloaded;
+                            const dailyCourseQuota = getCourseDailyDownloadStatus(activeCourseKey);
+                            const isDailyQuotaLocked =
+                              !isUnitDown &&
+                              dailyCourseQuota.downloadedToday &&
+                              Boolean(dailyCourseQuota.lessonKey) &&
+                              dailyCourseQuota.lessonKey !== lKey;
 
                             return (
                               <div
@@ -1711,60 +1631,58 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                                   )}
                                 </div>
 
-                                {/* Action Button & Per-Lesson Study Shortcuts */}
+                                {/* Action Button & Per-Lesson Offline Download Only (No AI / StudyParty icons in list) */}
                                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                                  {isDeepTutorVisible && (
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        if (isGuestLessonLocked) {
-                                          setGuestLockModal({
-                                            isOpen: true,
-                                            title: 'المعلم الذكي DeepTutor متاح للطلاب المسجلين',
-                                            description: 'لقد قمت بتجربة الدرس الأول مجاناً! أنشئ حسابك المجاني في ثوانٍ لاستخدام المعلم الذكي في جميع الدروس.',
-                                            lessonName: lesson.lesson_name,
-                                            unitName: unit.unit_name
-                                          });
-                                          return;
-                                        }
-                                        openLessonDeepTutor(uIdx, lIdx, lesson, unit);
-                                      }}
-                                      className="w-9 h-9 sm:w-auto sm:px-2.5 sm:py-1.5 min-h-[36px] rounded-xl bg-purple-500/15 hover:bg-purple-500/30 text-purple-300 border border-purple-500/30 flex items-center justify-center gap-1 text-[11px] font-bold transition-all active:scale-95 cursor-pointer"
-                                      title={`اسأل المعلم الذكي DeepTutor عن: ${lesson.lesson_name}`}
-                                      aria-label={`اسأل المعلم الذكي عن ${lesson.lesson_name}`}
-                                    >
-                                      <Brain className="w-3.5 h-3.5 text-purple-300 shrink-0" />
-                                      <span className="hidden md:inline">AI</span>
-                                      {deeptutorAccess.isLocked && <Lock className="w-3 h-3 text-amber-400 shrink-0" />}
-                                    </button>
-                                  )}
-
-                                  {isStudyPartyVisible && (
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        if (isGuestLessonLocked) {
-                                          setGuestLockModal({
-                                            isOpen: true,
-                                            title: 'غرف المذاكرة بالأنشطة متاحة للطلاب المسجلين',
-                                            description: 'لقد قمت بتجربة الدرس الأول مجاناً! أنشئ حسابك المجاني في ثوانٍ لمذاكرة جميع الدروس.',
-                                            lessonName: lesson.lesson_name,
-                                            unitName: unit.unit_name
-                                          });
-                                          return;
-                                        }
-                                        openCourseStudyParty(uIdx, lIdx, 'resources', lesson.lesson_name);
-                                      }}
-                                      className="w-9 h-9 sm:w-auto sm:px-2.5 sm:py-1.5 min-h-[36px] rounded-xl bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 flex items-center justify-center gap-1 text-[11px] font-bold transition-all active:scale-95 cursor-pointer"
-                                      title={`فتح غرفة مذاكرة وأنشطة لـ: ${lesson.lesson_name}`}
-                                      aria-label={`مذاكرة ${lesson.lesson_name} في غرفة تفاعلية`}
-                                    >
-                                      <Users className="w-3.5 h-3.5 text-indigo-300 shrink-0" />
-                                      <span className="hidden md:inline">غرفة</span>
-                                      {studyPartyAccess.isLocked && <Lock className="w-3 h-3 text-amber-400 shrink-0" />}
-                                    </button>
+                                  {!isGuestLessonLocked && (
+                                    isThisLessonDownloading ? (
+                                      <span
+                                        className="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-500/40 text-sky-300 flex items-center justify-center shrink-0"
+                                        title="جاري تحميل الدرس بدون إنترنت..."
+                                      >
+                                        <Loader2 className="w-4 h-4 animate-spin text-sky-400" />
+                                      </span>
+                                    ) : isUnitDown ? (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => handleRemoveLessonDownload(unit, lesson, e)}
+                                        className="w-9 h-9 rounded-xl bg-teal-500/15 hover:bg-rose-500/20 text-teal-300 hover:text-rose-300 border border-teal-500/35 hover:border-rose-500/40 flex items-center justify-center transition-all active:scale-95 cursor-pointer group/dl"
+                                        title="الدرس محفوظ أوفلاين — اضغط لحذف النسخة المحفوظة"
+                                        aria-label={`حذف تحميل ${lesson.lesson_name}`}
+                                      >
+                                        <Check className="w-4 h-4 group-hover/dl:hidden" />
+                                        <Trash2 className="w-3.5 h-3.5 hidden group-hover/dl:block" />
+                                      </button>
+                                    ) : isThisLessonError ? (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => handleDownloadLesson(unit, lesson, e)}
+                                        className="w-9 h-9 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+                                        title={lessonProg?.error || 'تعذر تحميل الدرس — اضغط لإعادة المحاولة'}
+                                        aria-label={`إعادة تحميل ${lesson.lesson_name}`}
+                                      >
+                                        <RefreshCw className="w-4 h-4 text-rose-400" />
+                                      </button>
+                                    ) : isDailyQuotaLocked ? (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => handleDownloadLesson(unit, lesson, e)}
+                                        className="w-9 h-9 rounded-xl bg-slate-800/70 text-slate-500 border border-white/10 flex items-center justify-center cursor-not-allowed opacity-75"
+                                        title="الحد اليومي: يمكن تحميل درس واحد فقط لكل مادة في اليوم الواحد"
+                                        aria-label={`الحد اليومي مكتمل للدرس ${lesson.lesson_name}`}
+                                      >
+                                        <Lock className="w-3.5 h-3.5 text-slate-400" />
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => handleDownloadLesson(unit, lesson, e)}
+                                        className="w-9 h-9 rounded-xl bg-white/10 hover:bg-emerald-500/20 text-slate-200 hover:text-emerald-300 border border-white/15 hover:border-emerald-500/40 flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+                                        title={`تحميل درس "${lesson.lesson_name}" للعمل بدون اتصال`}
+                                        aria-label={`تحميل ${lesson.lesson_name}`}
+                                      >
+                                        <Download className="w-4 h-4 text-emerald-400" />
+                                      </button>
+                                    )
                                   )}
 
                                   {isMobileNative ? (
@@ -2563,111 +2481,6 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                   />
                 </Suspense>
               </FeatureGuard>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Selective Download Modal for CourseViewer & Classroom */}
-      {selectiveModalUnit && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="w-full max-w-lg rounded-3xl bg-slate-900 border border-slate-700/60 shadow-2xl overflow-hidden p-6 text-right">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
-                  <Download className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-white">تخصيص التحميل بدون إنترنت</h3>
-                  <p className="text-xs text-slate-400">اختر المحتويات المراد حفظها في ذاكرة الجهاز</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setSelectiveModalUnit(null)}
-                className="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition-colors"
-                title="إغلاق"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="py-4 space-y-3">
-              <div className="px-3.5 py-2.5 rounded-2xl bg-slate-950/50 border border-slate-800">
-                <div className="text-xs font-bold text-cyan-400">{selectiveModalUnit.unit_name}</div>
-                <div className="text-[11px] text-slate-400 mt-0.5">
-                  تحتوي على {selectiveModalUnit.lessons?.length || 0} درساً تعليمياً
-                </div>
-              </div>
-
-              {/* Option 1: Classroom Audio & Visuals */}
-              <label className={`flex items-start gap-3 p-3.5 rounded-2xl border transition-all cursor-pointer ${
-                optClassroom 
-                  ? 'bg-cyan-950/20 border-cyan-500/40 text-white' 
-                  : 'bg-slate-950/30 border-slate-800/80 text-slate-400 hover:border-slate-700'
-              }`}>
-                <input
-                  type="checkbox"
-                  checked={optClassroom}
-                  onChange={(e) => setOptClassroom(e.target.checked)}
-                  className="mt-1 rounded accent-cyan-500 w-4 h-4 cursor-pointer"
-                />
-                <div className="flex-1">
-                  <div className="text-xs font-bold flex items-center gap-1.5 text-white">
-                    <span>🎓 قاعة المحاكاة التفاعلية والصوتيات</span>
-                  </div>
-                  <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                    سيناريو المعلم الرقمي التفاعلي، ملفات الصوت عالية النقاء، والأنشطة المبرمجة للمذاكرة بدون اتصال.
-                  </p>
-                </div>
-              </label>
-
-              {/* Option 2: Printed Pages */}
-              <label className={`flex items-start gap-3 p-3.5 rounded-2xl border transition-all cursor-pointer ${
-                optPages 
-                  ? 'bg-amber-950/20 border-amber-500/40 text-white' 
-                  : 'bg-slate-950/30 border-slate-800/80 text-slate-400 hover:border-slate-700'
-              }`}>
-                <input
-                  type="checkbox"
-                  checked={optPages}
-                  onChange={(e) => setOptPages(e.target.checked)}
-                  className="mt-1 rounded accent-amber-500 w-4 h-4 cursor-pointer"
-                />
-                <div className="flex-1">
-                  <div className="text-xs font-bold flex items-center gap-1.5 text-white">
-                    <span>📖 صفحات الكتاب المدرسي المصورة</span>
-                  </div>
-                  <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                    نسخ واضحة ومضغوطة من صفحات كتاب الوزارة المقابلة لدروس الوحدة للمطالعة البصرية المستمرة.
-                  </p>
-                </div>
-              </label>
-
-              <div className="p-2.5 rounded-xl bg-slate-950/40 border border-white/5 flex items-center gap-2 text-[10px] text-slate-400">
-                <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                <span>
-                  يتم حفظ المحتوى في ذاكرة الجهاز ليعمل العارض بسلاسة تامة بدون اتصال بالإنترنت.
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800">
-              <button
-                type="button"
-                onClick={() => setSelectiveModalUnit(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition-colors"
-              >
-                إلغاء
-              </button>
-              <button
-                type="button"
-                disabled={!optClassroom && !optPages}
-                onClick={startSelectiveDownload}
-                className="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-bold shadow-lg shadow-cyan-500/20 transition-all flex items-center gap-2"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>بدء التحميل الآن</span>
-              </button>
             </div>
           </div>
         </div>

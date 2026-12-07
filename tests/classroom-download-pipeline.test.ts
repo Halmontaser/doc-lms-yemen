@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -10,10 +11,15 @@ import {
 } from '../src/lib/classroomInventory';
 import {
   downloadClassroomPackage,
+  downloadSingleLesson,
   downloadUnit,
   fetchBinaryWithPriority,
+  getCourseDailyDownloadStatus,
+  getLessonOfflineStatus,
   isUnitDownloaded,
   checkIsClassroomDownloaded,
+  OFFLINE_LESSON_TTL_MS,
+  removeLessonOffline,
 } from '../src/services/unitOfflineManager';
 import {
   getCvLocalLesson,
@@ -863,5 +869,138 @@ describe('Classroom Download Manager 5-Step Pipeline', () => {
       onlineNorm.dialogue[0].visualUrl,
       `${R2_COURSES_BASE}/classrooms/chem10p1/u1/l1/${cId}/media/fig1.png`
     );
+  });
+
+  it('downloads and removes a single lesson without marking sibling lessons or whole unit downloaded', async () => {
+    const manifest = {
+      scenes: [
+        {
+          id: 's1',
+          content: { canvas: { elements: [{ type: 'image', src: 'media/fig.png' }] } },
+          actions: [{ type: 'speech', audioUrl: 'audio/v1.mp3' }],
+        },
+      ],
+    };
+
+    globalThis.fetch = (async (input: any) => {
+      const u = String(input);
+      if (u.includes('/api/course-v2/')) {
+        const subj = u.includes('phy10p1') ? 'phy10p1' : 'math10p1';
+        return new Response(
+          JSON.stringify({
+            success: true,
+            lesson: {
+              id: 'les-1',
+              lesson_code: 'l1',
+              lesson_name: 'Lesson 1',
+              subject_code: subj,
+              unit_code: 'u1',
+              classrooms: [{ classroom_id: 'single_cls' }],
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (u.includes('/api/r2/classroom-inventory')) {
+        const subj = u.includes('phy10p1') ? 'phy10p1' : 'math10p1';
+        return new Response(
+          JSON.stringify({
+            success: true,
+            prefix: `classrooms/${subj}/u1/l1/single_cls`,
+            manifests: [{ filename: 'classdata.json', key: `classrooms/${subj}/u1/l1/single_cls/classdata.json`, url: `${R2_COURSES_BASE}/classrooms/${subj}/u1/l1/single_cls/classdata.json`, size: 100 }],
+            audio: [{ filename: 'v1.mp3', key: `classrooms/${subj}/u1/l1/single_cls/audio/v1.mp3`, url: `${R2_COURSES_BASE}/classrooms/${subj}/u1/l1/single_cls/audio/v1.mp3`, size: 10 }],
+            media: [{ filename: 'fig.png', key: `classrooms/${subj}/u1/l1/single_cls/media/fig.png`, url: `${R2_COURSES_BASE}/classrooms/${subj}/u1/l1/single_cls/media/fig.png`, size: 10 }],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (u.endsWith('/classdata.json')) {
+        return new Response(JSON.stringify(manifest), { status: 200 });
+      }
+      if (u.endsWith('.mp3')) {
+        return new Response(new Uint8Array([0x49, 0x44, 0x33]), { status: 200, headers: { 'Content-Type': 'audio/mpeg' } });
+      }
+      if (u.endsWith('.png')) {
+        return new Response(new Uint8Array([0x89, 0x50, 0x4e]), { status: 200, headers: { 'Content-Type': 'image/png' } });
+      }
+      return new Response('', { status: 404 });
+    }) as any;
+
+    const unitObj: any = {
+      id: 'u1',
+      unit_code: 'u1',
+      unit_name: 'Unit 1',
+      lessons: [
+        { id: 'les-1', lesson_code: 'l1', lesson_name: 'L1', start_page: 1, end_page: 0 },
+        { id: 'les-2', lesson_code: 'l2', lesson_name: 'L2', start_page: 2, end_page: 2 },
+      ],
+    };
+
+    const res = await downloadSingleLesson(
+      { id: 'math10p1', slug: 'math10p1', subject_code: 'math10p1', title: 'Math 10' } as any,
+      unitObj,
+      unitObj.lessons[0],
+      undefined,
+      { includeClassroom: true, includePages: false }
+    );
+
+    assert.equal(res.status, 'completed');
+    assert.equal(isUnitDownloaded('math10p1', 'u1'), false, 'Single-lesson download must not mark whole unit downloaded');
+    assert.equal(getLessonOfflineStatus('math10p1', 'u1', 'l1').isDownloaded, true);
+    assert.equal(getLessonOfflineStatus('math10p1', 'u1', 'l2').isDownloaded, false);
+    assert.equal(getCourseDailyDownloadStatus('math10p1').downloadedToday, true);
+    assert.equal(
+      getCourseDailyDownloadStatus('math10p1', Date.now() + OFFLINE_LESSON_TTL_MS + 1000).downloadedToday,
+      false,
+      'Daily quota must expire after 1 day (24h)'
+    );
+
+    // Second different lesson in the same course on the same day must be blocked (1 lesson / course / day)
+    const blocked = await downloadSingleLesson(
+      { id: 'math10p1', slug: 'math10p1', subject_code: 'math10p1', title: 'Math 10' } as any,
+      unitObj,
+      unitObj.lessons[1],
+      undefined,
+      { includeClassroom: true, includePages: false }
+    );
+    assert.equal(blocked.status, 'error');
+    assert.equal(getLessonOfflineStatus('math10p1', 'u1', 'l2').isDownloaded, false);
+
+    // Deleting l1 frees storage, while daily quota for math10p1 stays consumed today
+    await removeLessonOffline('math10p1', 'u1', 'l1');
+    assert.equal(getLessonOfflineStatus('math10p1', 'u1', 'l1').isDownloaded, false);
+    assert.equal(await checkIsClassroomDownloaded('math10p1', 'u1', 'l1', 'single_cls'), false);
+
+    // A different course still gets its own 1-lesson-per-day quota
+    const otherCourse = await downloadSingleLesson(
+      { id: 'phy10p1', slug: 'phy10p1', subject_code: 'phy10p1', title: 'Physics 10' } as any,
+      unitObj,
+      unitObj.lessons[0],
+      undefined,
+      { includeClassroom: true, includePages: false }
+    );
+    assert.equal(otherCourse.status, 'completed');
+    assert.equal(getCourseDailyDownloadStatus('phy10p1').downloadedToday, true);
+
+    // Expired 1-day lesson metadata must report not downloaded
+    const rawMetaKey = 'offline_lesson_phy10p1_u1_l1';
+    const metaObj = JSON.parse(localStorage.getItem(rawMetaKey) || '{}');
+    metaObj.expiresAt = Date.now() - 1000;
+    localStorage.setItem(rawMetaKey, JSON.stringify(metaObj));
+    assert.equal(getLessonOfflineStatus('phy10p1', 'u1', 'l1').isDownloaded, false);
+  });
+
+  it('CourseOverview removes AI/StudyParty list icons and unit downloads while phone offline banner is unified', () => {
+    const overview = fs.readFileSync('src/components/CourseOverview.tsx', 'utf8');
+    assert.ok(overview.includes('handleDownloadLesson') && overview.includes('handleRemoveLessonDownload'));
+    assert.equal(overview.includes('setSelectiveModalUnit'), false, 'Unit download modal must be removed');
+    assert.equal(overview.includes('handleDownloadUnit'), false, 'Unit download handler must be removed');
+    assert.equal(overview.includes('اسأل المعلم الذكي DeepTutor عن:'), false, 'Per-lesson AI shortcut must be removed from list');
+    assert.equal(overview.includes('فتح غرفة مذاكرة وأنشطة لـ:'), false, 'Per-lesson StudyParty shortcut must be removed from list');
+
+    const expoApp = fs.readFileSync('lms-yemen-expo/App.tsx', 'utf8');
+    assert.equal(expoApp.includes('styles.offlineBanner'), false, 'Duplicate red native offline strip must be removed');
+    const indicator = fs.readFileSync('src/components/OfflineIndicator.tsx', 'utf8');
+    assert.ok(indicator.includes('isMobileApp') && indicator.includes('!isOnline && !isNativePhone'), 'WebView must suppress duplicate yellow offline pill on phone');
   });
 });

@@ -939,12 +939,7 @@ function MainApp() {
         />
       )}
 
-      {/* Offline Alert Strip */}
-      {isConnected === false && (
-        <View style={styles.offlineBanner}>
-          <Text style={styles.offlineText}>⚠️ لا يتوفر اتصال بالإنترنت (يعمل وضع التصفح غير المتصل)</Text>
-        </View>
-      )}
+      {/* Main WebView (Red duplicate offline strip removed — NativeHeader shows unified offline pill) */}
 
       {/* Top Loading Progress Bar */}
       {isLoading && loadProgress > 0 && loadProgress < 1 && (
@@ -1324,20 +1319,6 @@ const styles = StyleSheet.create({
   webview: {
     flex: 1,
     backgroundColor: '#020617',
-  },
-  offlineBanner: {
-    backgroundColor: '#991b1b',
-    paddingVertical: 7,
-    paddingHorizontal: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  offlineText: {
-    color: '#ffffff',
-    fontSize: 12,
-    fontWeight: '600',
-    fontFamily: Platform.OS === 'android' ? 'sans-serif-medium' : 'System',
-    textAlign: 'center',
   },
   loadingOverlay: {
     ...StyleSheet.absoluteFillObject,

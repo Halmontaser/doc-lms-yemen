@@ -89,10 +89,22 @@ export const NativeHeader: React.FC<NativeHeaderProps> = ({
         )}
       </View>
 
-      {/* Center: Live Connectivity & Sync Status Pill (3-Tap or Long Press for Diagnostics) */}
+      {/* Center: Live Connectivity & Sync Status Pill (Tap offline to open saved lessons; 3-Tap or Long Press for Diagnostics) */}
       <TouchableOpacity
-        style={styles.statusPill}
-        onPress={handleStatusPillPress}
+        style={[
+          styles.statusPill,
+          isConnected === false && {
+            backgroundColor: '#0f2942',
+            borderColor: '#38bdf8',
+          },
+        ]}
+        onPress={() => {
+          if (isConnected === false) {
+            handleOfflinePress();
+            return;
+          }
+          handleStatusPillPress();
+        }}
         onLongPress={() => {
           try {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
@@ -105,11 +117,16 @@ export const NativeHeader: React.FC<NativeHeaderProps> = ({
         <View
           style={[
             styles.statusDot,
-            { backgroundColor: isConnected ? '#10b981' : '#f59e0b' },
+            { backgroundColor: isConnected ? '#10b981' : '#38bdf8' },
           ]}
         />
-        <Text style={styles.statusLabel}>
-          {isConnected ? 'متصل' : 'تصفح غير متصل'}
+        <Text
+          style={[
+            styles.statusLabel,
+            isConnected === false && { color: '#bae6fd' },
+          ]}
+        >
+          {isConnected ? 'متصل' : 'وضع الأوفلاين'}
         </Text>
 
         {isSyncing ? (

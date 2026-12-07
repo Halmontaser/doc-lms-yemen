@@ -8,7 +8,7 @@
  * 2. Strictly EXCLUDES foreign streaming resources (YouTube videos, foreign simulators).
  */
 
-import { fetchLessonData, type CourseStructureData, type UnitStructureSummary } from './courseApi';
+import { fetchLessonData, type CourseStructureData, type UnitStructureSummary, type LessonStructureSummary } from './courseApi';
 import {
   generatePageImageUrl,
   generatePageImageCandidates,
@@ -556,6 +556,59 @@ export interface ClassroomVersionOfflineStatus {
   missingAssets?: string[];
 }
 
+export const OFFLINE_LESSON_TTL_MS = 24 * 60 * 60 * 1000;
+
+function getTodayDayKey(now = Date.now()): string {
+  const d = new Date(now);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function getDailyCourseQuotaKey(courseSlug: string): string {
+  const slug = String(courseSlug || '').trim().toLowerCase();
+  const norm = normalizeSubjectForR2(slug).toLowerCase() || slug;
+  return `offline_daily_lesson_quota_${norm}`;
+}
+
+export interface CourseDailyDownloadQuota {
+  downloadedToday: boolean;
+  lessonKey?: string;
+  downloadedAt?: number;
+  expiresAt?: number;
+  dayKey: string;
+}
+
+/**
+ * Returns whether the student already consumed their 1-lesson / 1-day offline quota for this course.
+ */
+export function getCourseDailyDownloadStatus(courseSlug: string, now = Date.now()): CourseDailyDownloadQuota {
+  const today = getTodayDayKey(now);
+  if (typeof localStorage === 'undefined' || !courseSlug) {
+    return { downloadedToday: false, dayKey: today };
+  }
+  try {
+    const raw = localStorage.getItem(getDailyCourseQuotaKey(courseSlug));
+    if (!raw) return { downloadedToday: false, dayKey: today };
+    const parsed = JSON.parse(raw) as { dayKey?: string; lessonKey?: string; downloadedAt?: number; expiresAt?: number };
+    const isSameDay = parsed.dayKey === today;
+    const withinTtl = typeof parsed.expiresAt === 'number' ? now < parsed.expiresAt : false;
+    if (isSameDay && withinTtl && parsed.lessonKey) {
+      return {
+        downloadedToday: true,
+        lessonKey: parsed.lessonKey,
+        downloadedAt: parsed.downloadedAt,
+        expiresAt: parsed.expiresAt,
+        dayKey: today,
+      };
+    }
+    return { downloadedToday: false, dayKey: today };
+  } catch {
+    return { downloadedToday: false, dayKey: today };
+  }
+}
+
 export interface PerLessonOfflineMeta {
   hasClassroom: boolean;
   hasPages: boolean;
@@ -568,6 +621,7 @@ export interface PerLessonOfflineMeta {
   mediaCount?: number;
   sizeBytes?: number;
   updatedAt: number;
+  expiresAt?: number;
 }
 
 function setPerLessonOfflineMeta(courseSlug: string, unitCode: string, lessonCode: string, meta: PerLessonOfflineMeta) {
@@ -580,8 +634,15 @@ function setPerLessonOfflineMeta(courseSlug: string, unitCode: string, lessonCod
 function getPerLessonOfflineMeta(courseSlug: string, unitCode: string, lessonCode: string): PerLessonOfflineMeta | null {
   if (typeof localStorage === 'undefined') return null;
   try {
-    const raw = localStorage.getItem(getLessonStorageKey(courseSlug, unitCode, lessonCode));
-    return raw ? (JSON.parse(raw) as PerLessonOfflineMeta) : null;
+    const key = getLessonStorageKey(courseSlug, unitCode, lessonCode);
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PerLessonOfflineMeta;
+    if (typeof parsed.expiresAt === 'number' && Date.now() >= parsed.expiresAt) {
+      localStorage.removeItem(key);
+      return null;
+    }
+    return parsed;
   } catch {
     return null;
   }
@@ -1186,6 +1247,434 @@ async function processLessonClassroomsOffline(params: {
 // Main Download Unit Routine
 // ══════════════════════════════════════════════════════════════
 
+export interface LessonDownloadProgress {
+  unitCode: string;
+  lessonCode: string;
+  percent: number;
+  status: 'idle' | 'downloading' | 'completed' | 'error';
+  error?: string;
+  missingAssetsCount?: number;
+}
+
+/**
+ * Shared single-lesson offline downloader used by both downloadUnit() and downloadSingleLesson().
+ */
+async function downloadSingleLessonOffline(params: {
+  courseData: CourseStructureData;
+  unit: UnitStructureSummary;
+  lesson: LessonStructureSummary;
+  courseSlug: string;
+  context: {
+    subject_code?: string;
+    subject_name?: string;
+    unit_code: string;
+    unit_name?: string;
+    course_slug: string;
+    htmlfolder: string;
+  };
+  includeClassroom: boolean;
+  includePages: boolean;
+  pageRange?: { start: number; end: number };
+  expiresAt?: number;
+  cache: Cache | null;
+}): Promise<{
+  lessonBytes: number;
+  completedClassrooms: number;
+  pagesCount: number;
+  incompleteClassrooms: number;
+  missingAssets: number;
+  hadError: boolean;
+}> {
+  const {
+    courseData,
+    unit,
+    lesson,
+    courseSlug,
+    context,
+    includeClassroom,
+    includePages,
+    pageRange,
+    expiresAt,
+    cache,
+  } = params;
+
+  try {
+    // 1. Fetch & persistently cache lesson activity data
+    const lessonData = await fetchLessonData(lesson.id, context);
+    if (!lessonData) {
+      return {
+        lessonBytes: 0,
+        completedClassrooms: 0,
+        pagesCount: 0,
+        incompleteClassrooms: 0,
+        missingAssets: 0,
+        hadError: false,
+      };
+    }
+
+    const sCode = courseData.subject_code || lessonData.subject_code || courseSlug;
+    const uCode = cleanUnitCode(unit.unit_code);
+    const lCode = cleanLessonCode(lesson.lesson_code);
+    let lessonHasClassroom = false;
+    let lessonHasPages = false;
+    let lessonHasHtml = false;
+    let lessonMediaCount = 0;
+    let lessonPagesCount = 0;
+    let lessonBytes = 0;
+    let primaryClassroomId = '';
+    let classroomVersions: ClassroomVersionOfflineStatus[] = [];
+    let completedClassrooms = 0;
+    let incompleteClassrooms = 0;
+    let missingAssets = 0;
+
+    // 2. Cache lesson icon / thumbnail in IndexedDB and CacheStorage
+    const lessonIconUrl = lesson.icon || (lessonData as any).icon || (lessonData as any).thumbnail || (lessonData as any).cover_image;
+    if (lessonIconUrl && typeof lessonIconUrl === 'string' && !isForeignResource(lessonIconUrl)) {
+      await cacheAssetUrl(cache, lessonIconUrl);
+      await saveOfflineRecord(STORE_ICONS, {
+        id: `lesson_${lesson.id || lesson.lesson_code}`,
+        type: 'lesson_icon',
+        url: lessonIconUrl,
+        cachedAt: Date.now(),
+      });
+    }
+
+    // 3. Classrooms Pre-Caching (5-step R2 inventory + audio/media first + external fallback + manifest rewrite + 100% check)
+    if (includeClassroom) {
+      const startPg = lessonData.start_page ?? lesson.start_page ?? 1;
+      const endPg = lessonData.end_page ?? lesson.end_page ?? startPg;
+      const clsRes = await processLessonClassroomsOffline({
+        lesson,
+        lessonData,
+        subjectCode: sCode,
+        unitCode: uCode,
+        lessonCode: lCode,
+        includePages,
+        startPage: startPg,
+        endPage: endPg,
+      });
+      lessonHasClassroom = clsRes.lessonHasClassroom;
+      primaryClassroomId = clsRes.primaryClassroomId;
+      classroomVersions = clsRes.classroomVersions;
+      lessonBytes += clsRes.lessonBytes;
+      lessonMediaCount += clsRes.lessonMediaCount;
+      completedClassrooms = clsRes.completedClassroomCount;
+      if (!clsRes.allVersionsComplete) {
+        incompleteClassrooms = clsRes.classroomVersions.filter((v) => !v.isComplete).length;
+        missingAssets = clsRes.missingAssetsCount;
+      }
+    }
+
+    // 4. Pre-cache page images for printed pages (w900 WebP, 0-indexed safe)
+    if (includePages) {
+      const start = pageRange?.start ?? lessonData.start_page ?? lesson.start_page ?? 1;
+      const end = pageRange?.end ?? lessonData.end_page ?? lesson.end_page ?? start;
+
+      if (sCode && unit.unit_code && lesson.lesson_code && end >= start) {
+        const pageNumbers: number[] = [];
+        for (let p = start; p <= end; p++) pageNumbers.push(p);
+
+        const PAGE_CONCURRENCY = 4;
+        for (let i = 0; i < pageNumbers.length; i += PAGE_CONCURRENCY) {
+          const batch = pageNumbers.slice(i, i + PAGE_CONCURRENCY);
+          await Promise.allSettled(
+            batch.map(async (p) => {
+              const candidates = generatePageImageCandidates(sCode, uCode, lCode, p, start, 900);
+              const fetched = await fetchBinaryWithPriority(candidates, 'image/webp');
+              if (fetched) {
+                lessonBytes += fetched.blob.size;
+                lessonPagesCount++;
+                await storeCvPageImageBlob(sCode, uCode, lCode, p, fetched.blob);
+                if (cache) {
+                  try {
+                    await cache.put(
+                      fetched.resolvedUrl,
+                      new Response(fetched.blob, {
+                        status: 200,
+                        headers: { 'Content-Type': fetched.blob.type || 'image/webp' },
+                      })
+                    );
+                  } catch {}
+                }
+              }
+            })
+          );
+        }
+        lessonHasPages = lessonPagesCount > 0;
+      }
+    }
+
+    // 5. Pre-cache quiz diagrams and question illustrations if present
+    const questions = lessonData.questions || (lessonData as any).quiz?.questions || [];
+    if (Array.isArray(questions)) {
+      for (const q of questions) {
+        const qImg = q.image_url || q.image || q.diagram_url || q.illustration;
+        if (qImg && typeof qImg === 'string' && !isForeignResource(qImg)) {
+          await cacheAssetUrl(cache, qImg);
+        }
+      }
+    }
+
+    // 6. Pre-cache interactive HTML lesson candidate if present (internal R2/courses only)
+    if (lessonData.lesson_html || lesson.html_url || lessonData.html_file_enabled) {
+      const candidates = generateHtmlCandidates({
+        ...lessonData,
+        ...context,
+        unit_code: unit.unit_code,
+        lesson_code: lesson.lesson_code,
+      });
+      if (candidates.length > 0) {
+        const firstUrl = candidates[0];
+        if (!isForeignResource(firstUrl)) {
+          const fetched = await fetchBinaryWithPriority([firstUrl], 'text/html');
+          if (fetched) {
+            lessonBytes += fetched.blob.size;
+            await storeCvMediaBlob(firstUrl, fetched.blob, 'text/html');
+            await storeCvMediaBlob(`html/${sCode}/${uCode}/${lCode}`, fetched.blob, 'text/html');
+            lessonHasHtml = true;
+          }
+        }
+      }
+    }
+
+    setPerLessonOfflineMeta(courseSlug, uCode, lCode, {
+      hasClassroom: lessonHasClassroom,
+      hasPages: lessonHasPages,
+      hasHtml: lessonHasHtml,
+      hasQuiz: Array.isArray(questions) && questions.length > 0,
+      hasFlashcards: Array.isArray(lessonData.flashcards) && lessonData.flashcards.length > 0,
+      classroomId: primaryClassroomId || undefined,
+      classroomVersions: classroomVersions.length > 0 ? classroomVersions : undefined,
+      pagesCount: lessonPagesCount,
+      mediaCount: lessonMediaCount,
+      sizeBytes: lessonBytes,
+      updatedAt: Date.now(),
+      ...(typeof expiresAt === 'number' ? { expiresAt } : {}),
+    });
+
+    return {
+      lessonBytes,
+      completedClassrooms,
+      pagesCount: lessonPagesCount,
+      incompleteClassrooms,
+      missingAssets,
+      hadError: false,
+    };
+  } catch (err: any) {
+    console.warn(`[unitOfflineManager] Failed to offline lesson ${lesson.lesson_code}:`, err);
+    return {
+      lessonBytes: 0,
+      completedClassrooms: 0,
+      pagesCount: 0,
+      incompleteClassrooms: 0,
+      missingAssets: 0,
+      hadError: true,
+    };
+  }
+}
+
+/**
+ * Downloads a single lesson for offline viewing (1 lesson per course per day, valid for 24h)
+ * without marking sibling lessons in the unit as downloaded.
+ */
+export async function downloadSingleLesson(
+  courseData: CourseStructureData,
+  unit: UnitStructureSummary,
+  lesson: LessonStructureSummary,
+  onProgress?: (progress: LessonDownloadProgress) => void,
+  options?: DownloadOptions
+): Promise<LessonDownloadProgress> {
+  const courseSlug = courseData.slug || courseData.id;
+  const uCode = cleanUnitCode(unit.unit_code);
+  const lCode = cleanLessonCode(lesson.lesson_code);
+  const targetLessonKey = `${uCode.toLowerCase()}/${lCode.toLowerCase()}`;
+  const includeClassroom = options?.includeClassroom !== false;
+  const includePages = options?.includePages !== false;
+
+  const dailyQuota = getCourseDailyDownloadStatus(courseSlug);
+  if (dailyQuota.downloadedToday && dailyQuota.lessonKey && dailyQuota.lessonKey !== targetLessonKey) {
+    const quotaErr: LessonDownloadProgress = {
+      unitCode: uCode,
+      lessonCode: lCode,
+      percent: 0,
+      status: 'error',
+      error: 'يمكنك تحميل درس واحد فقط لهذه المادة في اليوم الواحد (متاح لمدة 24 ساعة).',
+    };
+    onProgress?.(quotaErr);
+    return quotaErr;
+  }
+
+  const now = Date.now();
+  const expiresAt = now + OFFLINE_LESSON_TTL_MS;
+
+  const recordQuota = () => {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem(
+        getDailyCourseQuotaKey(courseSlug),
+        JSON.stringify({
+          dayKey: getTodayDayKey(now),
+          lessonKey: targetLessonKey,
+          downloadedAt: now,
+          expiresAt,
+        })
+      );
+    } catch {}
+  };
+
+  if (contentProtectionEnabled()) {
+    let protectedStatus: LessonDownloadProgress = {
+      unitCode: uCode,
+      lessonCode: lCode,
+      percent: 0,
+      status: 'downloading',
+    };
+    await downloadUnitProtected(
+      courseData,
+      { ...unit, lessons: [lesson] },
+      (prog) => {
+        protectedStatus = {
+          unitCode: uCode,
+          lessonCode: lCode,
+          percent: prog.percent,
+          status: prog.status,
+          error: prog.error,
+          missingAssetsCount: prog.missingAssetsCount,
+        };
+        onProgress?.(protectedStatus);
+      },
+      options
+    );
+    if (protectedStatus.status === 'completed') {
+      recordQuota();
+    }
+    return protectedStatus;
+  }
+
+  onProgress?.({
+    unitCode: uCode,
+    lessonCode: lCode,
+    percent: 10,
+    status: 'downloading',
+  });
+
+  const cache = typeof window !== 'undefined' && 'caches' in window
+    ? await caches.open(OFFLINE_MEDIA_CACHE_NAME)
+    : null;
+  await openCvMediaCache();
+
+  const context = {
+    subject_code: courseData.subject_code,
+    subject_name: courseData.subject || courseData.title,
+    unit_code: unit.unit_code,
+    unit_name: unit.unit_name,
+    course_slug: courseSlug,
+    htmlfolder: courseData.metadata?.htmlfolder || courseData.subject_code || '',
+  };
+
+  const res = await downloadSingleLessonOffline({
+    courseData,
+    unit,
+    lesson,
+    courseSlug,
+    context,
+    includeClassroom,
+    includePages,
+    pageRange: options?.pageRange,
+    expiresAt,
+    cache,
+  });
+
+  const isComplete = res.incompleteClassrooms === 0 && !res.hadError;
+  if (isComplete) {
+    recordQuota();
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      window.dispatchEvent(new CustomEvent('lms:offline-lesson-downloaded', {
+        detail: {
+          courseSlug: courseSlug.toLowerCase(),
+          unitCode: uCode.toLowerCase(),
+          lessonCode: lCode.toLowerCase(),
+          singleLesson: true,
+          isComplete,
+          completed: isComplete ? 1 : 0,
+          total: 1,
+        },
+      }));
+    } catch {}
+  }
+
+  const finalProgress: LessonDownloadProgress = {
+    unitCode: uCode,
+    lessonCode: lCode,
+    percent: 100,
+    status: isComplete ? 'completed' : 'error',
+    error: isComplete
+      ? undefined
+      : `تعذر تحميل بعض ملفات الدرس (${res.missingAssets} ملفات مفقودة). يرجى إعادة المحاولة.`,
+    missingAssetsCount: res.missingAssets,
+  };
+  onProgress?.(finalProgress);
+  return finalProgress;
+}
+
+/**
+ * Deletes offline data cached for a single lesson without wiping sibling lessons in the unit.
+ */
+export async function removeLessonOffline(
+  courseSlug: string,
+  unitCode: string,
+  lessonCode: string,
+  startPage?: number,
+  endPage?: number
+): Promise<void> {
+  const normSlug = String(courseSlug || '').trim().toLowerCase();
+  const uCode = cleanUnitCode(unitCode).toLowerCase();
+  const lCode = cleanLessonCode(lessonCode).toLowerCase();
+  const subjNorm = normalizeSubjectForR2(normSlug).toLowerCase();
+  const subjects = subjNorm && subjNorm !== normSlug ? [normSlug, subjNorm] : [normSlug];
+
+  if (typeof localStorage !== 'undefined') {
+    try {
+      for (const s of subjects) {
+        localStorage.removeItem(getLessonStorageKey(s, uCode, lCode));
+        localStorage.removeItem(getStorageKey(s, uCode));
+      }
+    } catch {}
+  }
+
+  for (const s of subjects) {
+    try {
+      const records = await listCvLocalLessons(s, uCode);
+      const matching = records.filter((r) => cleanLessonCode(r.lesson).toLowerCase() === lCode);
+      for (const rec of matching) {
+        const exactKeys = Array.isArray(rec.mediaFiles) ? [...rec.mediaFiles] : [];
+        exactKeys.push(`html/${s}/${uCode}/${lCode}`);
+        await deleteCvMediaExactKeys(exactKeys);
+        if (rec.classroomId) {
+          await deleteCvMediaByPrefix(['classroom-media', rec.classroomId.toLowerCase()]);
+        }
+        await deleteCvLocalLesson(s, uCode, lCode, rec.classroomId);
+      }
+    } catch {}
+  }
+
+  if (startPage !== undefined) {
+    try {
+      await deletePagesOnly(normSlug, uCode, lCode, startPage, endPage ?? startPage);
+    } catch {}
+  }
+
+  if (typeof window !== 'undefined') {
+    try {
+      window.dispatchEvent(new CustomEvent('lms:offline-lesson-deleted', {
+        detail: { courseSlug: normSlug, unitCode: uCode, lessonCode: lCode },
+      }));
+    } catch {}
+  }
+}
+
 export async function downloadUnit(
   courseData: CourseStructureData,
   unit: UnitStructureSummary,
@@ -1275,214 +1764,53 @@ export async function downloadUnit(
   let unitHadLessonErrors = false;
 
   for (const lesson of lessons) {
-    try {
-      // 1. Fetch & persistently cache lesson activity data
-      const lessonData = await fetchLessonData(lesson.id, context);
+    const res = await downloadSingleLessonOffline({
+      courseData,
+      unit,
+      lesson,
+      courseSlug,
+      context,
+      includeClassroom,
+      includePages,
+      pageRange: options?.pageRange,
+      cache,
+    });
 
-      if (lessonData) {
-        const sCode = courseData.subject_code || lessonData.subject_code || courseSlug;
-        const uCode = cleanUnitCode(unit.unit_code);
-        const lCode = cleanLessonCode(lesson.lesson_code);
-        let lessonHasClassroom = false;
-        let lessonHasPages = false;
-        let lessonHasHtml = false;
-        let lessonMediaCount = 0;
-        let lessonPagesCount = 0;
-        let lessonBytes = 0;
-        let primaryClassroomId = '';
-        let classroomVersions: ClassroomVersionOfflineStatus[] = [];
+    totalDownloadedBytes += res.lessonBytes;
+    totalClassroomCount += res.completedClassrooms;
+    totalPagesCount += res.pagesCount;
+    unitIncompleteClassrooms += res.incompleteClassrooms;
+    unitMissingAssets += res.missingAssets;
+    if (res.hadError) unitHadLessonErrors = true;
 
-        // 2. Cache lesson icon / thumbnail in IndexedDB and CacheStorage
-        const lessonIconUrl = lesson.icon || (lessonData as any).icon || (lessonData as any).thumbnail || (lessonData as any).cover_image;
-        if (lessonIconUrl && typeof lessonIconUrl === 'string' && !isForeignResource(lessonIconUrl)) {
-          await cacheAssetUrl(cache, lessonIconUrl);
-          await saveOfflineRecord(STORE_ICONS, {
-            id: `lesson_${lesson.id || lesson.lesson_code}`,
-            type: 'lesson_icon',
-            url: lessonIconUrl,
-            cachedAt: Date.now(),
-          });
-        }
+    completed++;
+    const percent = Math.round((completed / total) * 100);
 
-        // 3. Classrooms Pre-Caching (5-step R2 inventory + audio/media first + external fallback + manifest rewrite + 100% check)
-        if (includeClassroom) {
-          const startPg = lessonData.start_page ?? lesson.start_page ?? 1;
-          const endPg = lessonData.end_page ?? lesson.end_page ?? startPg;
-          const clsRes = await processLessonClassroomsOffline({
-            lesson,
-            lessonData,
-            subjectCode: sCode,
-            unitCode: uCode,
-            lessonCode: lCode,
-            includePages,
-            startPage: startPg,
-            endPage: endPg,
-          });
-          lessonHasClassroom = clsRes.lessonHasClassroom;
-          primaryClassroomId = clsRes.primaryClassroomId;
-          classroomVersions = clsRes.classroomVersions;
-          lessonBytes += clsRes.lessonBytes;
-          lessonMediaCount += clsRes.lessonMediaCount;
-          totalClassroomCount += clsRes.completedClassroomCount;
-          if (!clsRes.allVersionsComplete) {
-            unitIncompleteClassrooms += clsRes.classroomVersions.filter((v) => !v.isComplete).length;
-            unitMissingAssets += clsRes.missingAssetsCount;
+    if (typeof window !== 'undefined') {
+      try {
+        window.dispatchEvent(new CustomEvent('lms:offline-lesson-downloaded', {
+          detail: {
+            courseSlug: courseSlug.toLowerCase(),
+            unitCode: cleanUnitCode(unit.unit_code).toLowerCase(),
+            lessonCode: cleanLessonCode(lesson.lesson_code).toLowerCase(),
+            completed,
+            total,
           }
-        }
+        }));
+      } catch {}
+    }
 
-        // 4. Pre-cache page images for printed pages (w900 WebP, 0-indexed safe)
-        if (includePages) {
-          const start = options?.pageRange?.start ?? lessonData.start_page ?? lesson.start_page ?? 1;
-          const end = options?.pageRange?.end ?? lessonData.end_page ?? lesson.end_page ?? start;
-
-          if (sCode && unit.unit_code && lesson.lesson_code && end >= start) {
-            const pageNumbers: number[] = [];
-            for (let p = start; p <= end; p++) pageNumbers.push(p);
-
-            const PAGE_CONCURRENCY = 4;
-            for (let i = 0; i < pageNumbers.length; i += PAGE_CONCURRENCY) {
-              const batch = pageNumbers.slice(i, i + PAGE_CONCURRENCY);
-              await Promise.allSettled(
-                batch.map(async (p) => {
-                  const candidates = generatePageImageCandidates(sCode, uCode, lCode, p, start, 900);
-                  const fetched = await fetchBinaryWithPriority(candidates, 'image/webp');
-                  if (fetched) {
-                    lessonBytes += fetched.blob.size;
-                    lessonPagesCount++;
-                    totalPagesCount++;
-                    await storeCvPageImageBlob(sCode, uCode, lCode, p, fetched.blob);
-                    if (cache) {
-                      try {
-                        await cache.put(
-                          fetched.resolvedUrl,
-                          new Response(fetched.blob, {
-                            status: 200,
-                            headers: { 'Content-Type': fetched.blob.type || 'image/webp' },
-                          })
-                        );
-                      } catch {}
-                    }
-                  }
-                })
-              );
-            }
-            lessonHasPages = lessonPagesCount > 0;
-          }
-        }
-
-        // 5. Pre-cache quiz diagrams and question illustrations if present
-        const questions = lessonData.questions || (lessonData as any).quiz?.questions || [];
-        if (Array.isArray(questions)) {
-          for (const q of questions) {
-            const qImg = q.image_url || q.image || q.diagram_url || q.illustration;
-            if (qImg && typeof qImg === 'string' && !isForeignResource(qImg)) {
-              await cacheAssetUrl(cache, qImg);
-            }
-          }
-        }
-
-        // 6. Pre-cache interactive HTML lesson candidate if present (internal R2/courses only)
-        if (lessonData.lesson_html || lesson.html_url || lessonData.html_file_enabled) {
-          const candidates = generateHtmlCandidates({
-            ...lessonData,
-            ...context,
-            unit_code: unit.unit_code,
-            lesson_code: lesson.lesson_code,
-          });
-          if (candidates.length > 0) {
-            const firstUrl = candidates[0];
-            if (!isForeignResource(firstUrl)) {
-              const fetched = await fetchBinaryWithPriority([firstUrl], 'text/html');
-              if (fetched) {
-                lessonBytes += fetched.blob.size;
-                await storeCvMediaBlob(firstUrl, fetched.blob, 'text/html');
-                await storeCvMediaBlob(`html/${sCode}/${uCode}/${lCode}`, fetched.blob, 'text/html');
-                lessonHasHtml = true;
-              }
-            }
-          }
-        }
-
-        totalDownloadedBytes += lessonBytes;
-
-        setPerLessonOfflineMeta(courseSlug, uCode, lCode, {
-          hasClassroom: lessonHasClassroom,
-          hasPages: lessonHasPages,
-          hasHtml: lessonHasHtml,
-          hasQuiz: Array.isArray(questions) && questions.length > 0,
-          hasFlashcards: Array.isArray(lessonData.flashcards) && lessonData.flashcards.length > 0,
-          classroomId: primaryClassroomId || undefined,
-          classroomVersions: classroomVersions.length > 0 ? classroomVersions : undefined,
-          pagesCount: lessonPagesCount,
-          mediaCount: lessonMediaCount,
-          sizeBytes: lessonBytes,
-          updatedAt: Date.now(),
-        });
-
-        // Note: YouTube resources and foreign simulators are strictly excluded and stay streaming only.
-      }
-
-      completed++;
-      const percent = Math.round((completed / total) * 100);
-
-      if (typeof window !== 'undefined') {
-        try {
-          window.dispatchEvent(new CustomEvent('lms:offline-lesson-downloaded', {
-            detail: {
-              courseSlug: courseSlug.toLowerCase(),
-              unitCode: cleanUnitCode(unit.unit_code).toLowerCase(),
-              lessonCode: cleanLessonCode(lesson.lesson_code).toLowerCase(),
-              completed,
-              total,
-            }
-          }));
-        } catch {}
-      }
-
-      onProgress?.({
-        unitCode: unit.unit_code,
-        totalLessons: total,
-        completedLessons: completed,
-        percent,
-        status: 'downloading',
-        incompleteClassroomsCount: unitIncompleteClassrooms,
-        missingAssetsCount: unitMissingAssets,
-      });
-      if (isMobileApp()) {
-        reportDownloadProgressToNative(unit.unit_name || unit.unit_code, percent);
-      }
-    } catch (err: any) {
-      console.warn(`[unitOfflineManager] Failed to offline lesson ${lesson.lesson_code}:`, err);
-      unitHadLessonErrors = true;
-      completed++;
-      const percent = Math.round((completed / total) * 100);
-
-      if (typeof window !== 'undefined') {
-        try {
-          window.dispatchEvent(new CustomEvent('lms:offline-lesson-downloaded', {
-            detail: {
-              courseSlug: courseSlug.toLowerCase(),
-              unitCode: cleanUnitCode(unit.unit_code).toLowerCase(),
-              lessonCode: cleanLessonCode(lesson.lesson_code).toLowerCase(),
-              completed,
-              total,
-            }
-          }));
-        } catch {}
-      }
-
-      onProgress?.({
-        unitCode: unit.unit_code,
-        totalLessons: total,
-        completedLessons: completed,
-        percent,
-        status: 'downloading',
-        incompleteClassroomsCount: unitIncompleteClassrooms,
-        missingAssetsCount: unitMissingAssets,
-      });
-      if (isMobileApp()) {
-        reportDownloadProgressToNative(unit.unit_name || unit.unit_code, percent);
-      }
+    onProgress?.({
+      unitCode: unit.unit_code,
+      totalLessons: total,
+      completedLessons: completed,
+      percent,
+      status: 'downloading',
+      incompleteClassroomsCount: unitIncompleteClassrooms,
+      missingAssetsCount: unitMissingAssets,
+    });
+    if (isMobileApp()) {
+      reportDownloadProgressToNative(unit.unit_name || unit.unit_code, percent);
     }
   }
 
