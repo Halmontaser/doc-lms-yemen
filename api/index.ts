@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import express, { Router } from 'express';
 import path from 'path';
@@ -9,6 +9,14 @@ import fsPromises from 'fs/promises';
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 import { resolveAcademicYear, resolveYearContext, parseYearParam, resolveCourseForYear, listAvailableYears, listCourseVersions, invalidateActiveYearCache, DEFAULT_ACADEMIC_YEAR } from '../src/lib/academicYear';
+import {
+  mergeLessonClassrooms,
+  isTtsStoragePath,
+  normalizeSubjectForClassroomR2,
+  AUDIO_EXT_RE,
+  MEDIA_EXT_RE,
+} from '../src/lib/classroomInventory';
+import { cleanUnitCode, cleanLessonCode } from '../src/lib/utils';
 import { registerSubscriptionAndParentRoutes } from './_lib/subscriptions_and_parent_router';
 import { registerStudyPartyRoutes } from '../src/features/study-party/server/router';
 import { registerSocialHubRoutes } from '../src/features/social-hub/server/router';
@@ -64,24 +72,36 @@ app.get('/.well-known/strix-verify.txt', (_req: any, res: any) => {
   res.type('text/plain').send('strix-verify-1f458f192769ab4e92f159e5db5da0f6');
 });
 
-// ── Proxy endpoint for R2/external URLs (avoids CORS) ──
+// ── Proxy endpoint for R2/external URLs (avoids CORS & Mixed Content) ──
 app.get('/api/proxy', async (req: any, res: any) => {
   try {
     const targetUrl = req.query.url as string;
     if (!targetUrl) return res.status(400).json({ error: 'Missing url param' });
 
-    // Only allow R2 and trusted origins (including authoritative production domain lms-yemen.com)
-    const allowed = ['r2.dev', 'cloudflarestorage.com', 'supabase.co', 'lms-yemen.com'];
+    const allowedHttps = ['r2.dev', 'cloudflarestorage.com', 'supabase.co', 'lms-yemen.com'];
     const parsed = new URL(targetUrl);
-    if (parsed.protocol !== 'https:') {
-      return res.status(403).json({ error: 'Only HTTPS URLs are allowed' });
-    }
-    const isAllowedHost = allowed.some(h => parsed.hostname === h || parsed.hostname.endsWith('.' + h));
-    if (!isAllowedHost) {
-      return res.status(403).json({ error: 'Untrusted origin' });
+    const isMaicMediaHost =
+      (parsed.hostname === 'open.maic.chat' || parsed.hostname === 'chat.open.maic') &&
+      parsed.pathname.startsWith('/api/classroom-media/');
+
+    if (isMaicMediaHost) {
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return res.status(403).json({ error: 'Only HTTP/HTTPS URLs are allowed' });
+      }
+    } else {
+      if (parsed.protocol !== 'https:') {
+        return res.status(403).json({ error: 'Only HTTPS URLs are allowed' });
+      }
+      const isAllowedHost = allowedHttps.some(h => parsed.hostname === h || parsed.hostname.endsWith('.' + h));
+      if (!isAllowedHost) {
+        return res.status(403).json({ error: 'Untrusted origin' });
+      }
     }
 
     const response = await fetch(targetUrl);
+    if (!response.ok) {
+      return res.status(response.status).json({ error: `Upstream HTTP ${response.status}` });
+    }
     const contentType = response.headers.get('content-type') || 'application/octet-stream';
     if (contentType.includes('text/html') || contentType.includes('image/svg+xml')) {
       res.setHeader('Content-Security-Policy', "default-src 'none'");
@@ -89,7 +109,7 @@ app.get('/api/proxy', async (req: any, res: any) => {
     }
     res.setHeader('Content-Type', contentType);
     res.setHeader('Access-Control-Allow-Origin', '*');
-    
+
     const buffer = await response.arrayBuffer();
     res.send(Buffer.from(buffer));
   } catch (e: any) {
@@ -2952,9 +2972,12 @@ app.get(["/api/course-v2/lessons/:id", "/api/lessons/:id/data"], contentReadLimi
       : Boolean(rawLessonHtml);
     const lessonHtml = isHtmlEnabledFlag ? rawLessonHtml : '';
 
+    const mergedClassrooms = mergeLessonClassrooms(ad, meta, lesson);
+
     res.json({
       success: true,
       lesson: {
+        ...meta,
         id: lesson.id,
         lesson_code: rawLessonCode || ad.lesson_code || meta.lesson_code || '',
         lesson_name: lesson.title || ad.lesson_name || meta.lesson_name || 'الدرس',
@@ -2969,8 +2992,8 @@ app.get(["/api/course-v2/lessons/:id", "/api/lessons/:id/data"], contentReadLimi
         html_view_enabled: isHtmlEnabledFlag,
         lesson_html: lessonHtml,
         htmlfolder: meta.htmlfolder || ad.htmlfolder || '',
-        classrooms: ad.classrooms || meta.classrooms || lesson.classrooms || [],
-        classroomsid: ad.classroomsid || meta.classroomsid || lesson.classroomsid || [],
+        classrooms: mergedClassrooms.classrooms,
+        classroomsid: mergedClassrooms.classroomsid,
         classroom: ad.classroom || meta.classroom || null,
         classroom_id: ad.classroom_id || meta.classroom_id || null,
         content_pages: ad.content_pages || meta.content_pages || [],
@@ -2984,11 +3007,9 @@ app.get(["/api/course-v2/lessons/:id", "/api/lessons/:id/data"], contentReadLimi
         generated_video: ad.generated_video || meta.generated_video || null,
         slides: ad.slides || meta.slides || [],
         challenges: ad.challenges || meta.challenges || [],
-        // Academic-year versioning metadata (spread before `...meta` so an
-        // existing metadata.academic_year still wins).
-        academic_year: lessonAcademicYear,
+        // Academic-year versioning metadata preserved explicitly after ...meta spread.
+        academic_year: meta.academic_year ?? lessonAcademicYear,
         year_to_serve: yearToServe,
-        ...meta
       }
     });
   } catch (err: any) {
@@ -3845,6 +3866,169 @@ app.get('/api/r2/download-url', authenticateUser, async (req: any, res: any) => 
   }
 });
 
+// ── R2 Classroom Folder Inventory (lists audio/ & media/ subfolders; strictly ignores tts/) ──
+app.get('/api/r2/classroom-inventory', contentReadLimiter, async (req: any, res: any) => {
+  try {
+    const rawSubject = String(req.query.subject || '').trim();
+    const rawUnit = String(req.query.unit || '').trim();
+    const rawLesson = String(req.query.lesson || '').trim();
+    const rawClassroomId = String(req.query.classroomId || req.query.id || '').trim();
+
+    const safeSeg = /^[a-zA-Z0-9_-]+$/;
+    if (!rawSubject || !safeSeg.test(rawSubject)) {
+      return res.status(400).json({ error: 'Valid subject is required' });
+    }
+    if (rawUnit && !safeSeg.test(rawUnit)) {
+      return res.status(400).json({ error: 'Invalid unit parameter' });
+    }
+    if (rawLesson && !safeSeg.test(rawLesson)) {
+      return res.status(400).json({ error: 'Invalid lesson parameter' });
+    }
+    if (rawClassroomId && !safeSeg.test(rawClassroomId)) {
+      return res.status(400).json({ error: 'Invalid classroomId parameter' });
+    }
+
+    const sNorm = normalizeSubjectForClassroomR2(rawSubject);
+    const subjectCandidates = Array.from(new Set([rawSubject, sNorm].filter(Boolean)));
+    const u = cleanUnitCode(rawUnit || 'u1');
+    const l = cleanLessonCode(rawLesson || 'l1');
+
+    const s3 = getR2Client();
+    const bucketName = process.env.R2_BUCKET_NAME || 'courses';
+    const publicBase = (
+      process.env.R2_PUBLIC_URL ||
+      process.env.VITE_R2_PUBLIC_URL ||
+      'https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev'
+    ).replace(/\/$/, '');
+
+    // Mode 1: Discover classroom folder IDs under classrooms/{subject}/{unit}/{lesson}/
+    if (!rawClassroomId) {
+      const discovered = new Set<string>();
+      for (const s of subjectCandidates) {
+        const prefix = `classrooms/${s}/${u}/${l}/`;
+        let continuationToken: string | undefined;
+        do {
+          const resp = await s3.send(new ListObjectsV2Command({
+            Bucket: bucketName,
+            Prefix: prefix,
+            Delimiter: '/',
+            ContinuationToken: continuationToken,
+          }));
+          for (const cp of resp.CommonPrefixes || []) {
+            const folder = (cp.Prefix || '').slice(prefix.length).replace(/\/+$/, '');
+            if (folder && !isTtsStoragePath(folder)) {
+              discovered.add(folder);
+            }
+          }
+          continuationToken = resp.IsTruncated ? resp.NextContinuationToken : undefined;
+        } while (continuationToken);
+        if (discovered.size > 0) break;
+      }
+      return res.json({
+        success: true,
+        subject: sNorm,
+        unit: u,
+        lesson: l,
+        classrooms: Array.from(discovered),
+      });
+    }
+
+    // Mode 2: List all files inside a classroom folder, strictly ignoring tts/
+    const prefixCandidates: string[] = [];
+    for (const s of subjectCandidates) {
+      prefixCandidates.push(`classrooms/${s}/${u}/${l}/${rawClassroomId}/`);
+    }
+    prefixCandidates.push(`classrooms/${rawClassroomId}/`);
+
+    let matchedPrefix = '';
+    const objects: Array<{ key: string; size: number }> = [];
+
+    for (const candidatePrefix of prefixCandidates) {
+      let continuationToken: string | undefined;
+      const temp: Array<{ key: string; size: number }> = [];
+      do {
+        const resp = await s3.send(new ListObjectsV2Command({
+          Bucket: bucketName,
+          Prefix: candidatePrefix,
+          ContinuationToken: continuationToken,
+        }));
+        for (const item of resp.Contents || []) {
+          if (item.Key) {
+            temp.push({ key: item.Key, size: Number(item.Size || 0) });
+          }
+        }
+        continuationToken = resp.IsTruncated ? resp.NextContinuationToken : undefined;
+      } while (continuationToken);
+
+      if (temp.length > 0) {
+        matchedPrefix = candidatePrefix;
+        objects.push(...temp);
+        break;
+      }
+    }
+
+    const manifests: Array<{ filename: string; key: string; url: string; size: number }> = [];
+    const audio: Array<{ filename: string; key: string; url: string; size: number }> = [];
+    const media: Array<{ filename: string; key: string; url: string; size: number }> = [];
+    let ignoredTtsCount = 0;
+
+    for (const obj of objects) {
+      const rel = matchedPrefix ? obj.key.slice(matchedPrefix.length) : obj.key;
+      if (!rel || rel.endsWith('/')) continue;
+
+      // Explicitly ignore tts/ folder in CF
+      if (isTtsStoragePath(rel) || isTtsStoragePath(obj.key)) {
+        ignoredTtsCount++;
+        continue;
+      }
+
+      const lowerRel = rel.toLowerCase();
+      const filename = rel.split('/').pop() || rel;
+      const entry = {
+        filename,
+        key: obj.key,
+        url: `${publicBase}/${obj.key}`,
+        size: obj.size,
+      };
+
+      if (lowerRel.endsWith('.zip') || lowerRel === 'speechtext.json' || lowerRel === 'audio/manifest.json' || lowerRel === 'export.json' || lowerRel === 'classdata.orig.json') {
+        continue;
+      }
+
+      if (lowerRel.startsWith('audio/') || (!rel.includes('/') && AUDIO_EXT_RE.test(filename))) {
+        audio.push(entry);
+      } else if (lowerRel.startsWith('media/') || lowerRel.startsWith('images/') || (!rel.includes('/') && MEDIA_EXT_RE.test(filename))) {
+        media.push(entry);
+      } else if (lowerRel.endsWith('.json') && !rel.includes('/')) {
+        manifests.push(entry);
+      }
+    }
+
+    const manifestPriority = (name: string) => {
+      const n = name.toLowerCase();
+      if (n === 'classdata.json') return 0;
+      if (n.endsWith('_classdata.json')) return 1;
+      if (n === 'classroom.json') return 2;
+      if (n === 'manifest.json') return 3;
+      return 4;
+    };
+    manifests.sort((a, b) => manifestPriority(a.filename) - manifestPriority(b.filename));
+
+    return res.json({
+      success: true,
+      prefix: matchedPrefix.replace(/\/+$/, ''),
+      classroomId: rawClassroomId,
+      manifests,
+      audio,
+      media,
+      ignoredTtsCount,
+    });
+  } catch (err: any) {
+    console.error('R2 Classroom Inventory Error:', err);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
 // ── Printed Pages viewer (R2-backed) ──
 app.get('/api/printed-pages', async (req: any, res: any) => {
   try {
@@ -3984,8 +4168,12 @@ export const getFileUrl = async (key: string, expiresIn: number = 3600) => {
     return await getSignedUrl(s3, command, { expiresIn });
 };
 
-// Attach Sentry Express error handling middleware
-Sentry.setupExpressErrorHandler(app);
+// Attach Sentry Express error handling middleware (non-fatal on serverless cold start)
+try {
+  Sentry.setupExpressErrorHandler(app);
+} catch (err) {
+  console.warn('[Server Sentry] setupExpressErrorHandler skipped:', err instanceof Error ? err.message : err);
+}
 
 const handler = (req: any, res: any) => app(req, res);
 export default handler;

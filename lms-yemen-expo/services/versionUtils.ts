@@ -4,8 +4,8 @@
  */
 import appManifest from '../app.json';
 
-export const APP_VERSION_NAME: string = appManifest?.expo?.version || '1.0.5';
-export const APP_VERSION_CODE: number = appManifest?.expo?.android?.versionCode ?? 11;
+export const APP_VERSION_NAME: string = appManifest?.expo?.version || '1.0.7';
+export const APP_VERSION_CODE: number = appManifest?.expo?.android?.versionCode ?? 13;
 
 /**
  * Parse a "major.minor.patch" semver string (optional leading "v") cleanly.

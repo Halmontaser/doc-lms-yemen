@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
+import { StyleSheet, View, Text, TouchableOpacity, ActivityIndicator, Platform, Image } from 'react-native';
 import * as Haptics from 'expo-haptics';
 
 interface NativeHeaderProps {
@@ -128,11 +128,20 @@ export const NativeHeader: React.FC<NativeHeaderProps> = ({
         ) : null}
       </TouchableOpacity>
 
-      {/* Right: Gamification Points Chip */}
-      <View style={styles.pointsChip}>
-        <Text style={styles.pointsIcon}>⭐</Text>
-        <Text style={styles.pointsValue}>{points}</Text>
-        <Text style={styles.pointsLabel}>نقطة</Text>
+      {/* Right: LMS Brand Logo + Gamification Points Chip */}
+      <View style={styles.rightControls}>
+        <View style={styles.pointsChip}>
+          <Text style={styles.pointsIcon}>⭐</Text>
+          <Text style={styles.pointsValue}>{points}</Text>
+          <Text style={styles.pointsLabel}>نقطة</Text>
+        </View>
+        <View style={styles.brandBadge} accessibilityLabel="شعار المدرسة الرقمية الذكية">
+          <Image
+            source={require('../assets/icon.png')}
+            style={styles.brandLogo}
+            resizeMode="contain"
+          />
+        </View>
       </View>
     </View>
   );
@@ -235,5 +244,26 @@ const styles = StyleSheet.create({
   pointsLabel: {
     color: '#93c5fd',
     fontSize: 10,
+  },
+  rightControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  brandBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#0f172a',
+    borderWidth: 1,
+    borderColor: '#1e293b',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  brandLogo: {
+    width: 28,
+    height: 28,
+    borderRadius: 6,
   },
 });

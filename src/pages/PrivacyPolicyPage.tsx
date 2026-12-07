@@ -163,8 +163,9 @@ export const PrivacyPolicyPage: React.FC<{ defaultTab?: string }> = ({ defaultTa
                       ? 'Privacy Policy, Terms (EULA) & Store Data Safety'
                       : 'ميثاق الخصوصية وشروط الاستخدام وحماية البيانات'}
                   </h1>
-                  <span className="text-xs font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full print:bg-emerald-50 print:text-emerald-800 print:border-emerald-300">
-                    {isEn ? `Version ${COPYRIGHT_POLICY_VERSION}` : `إصدار ${COPYRIGHT_POLICY_VERSION}`}
+                  <span className="inline-flex items-center gap-1.5 flex-wrap text-xs font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full print:bg-emerald-50 print:text-emerald-800 print:border-emerald-300">
+                    <span>{isEn ? 'Version' : 'إصدار'}</span>
+                    <span dir="ltr">{COPYRIGHT_POLICY_VERSION}</span>
                   </span>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-400 print:text-slate-700 mt-1">
@@ -195,7 +196,7 @@ export const PrivacyPolicyPage: React.FC<{ defaultTab?: string }> = ({ defaultTa
         </div>
 
         {/* Section Tabs */}
-        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none print:hidden">
+        <div className="flex flex-wrap gap-2 pb-1 print:hidden">
           {POLICY_SECTIONS.map((sec) => (
             <button
               key={sec.id}
@@ -204,7 +205,7 @@ export const PrivacyPolicyPage: React.FC<{ defaultTab?: string }> = ({ defaultTa
                 setActiveTab(sec.id);
                 setSearchQuery('');
               }}
-              className={`py-2.5 px-3.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer border ${
+              className={`py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border ${
                 activeTab === sec.id
                   ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-lg shadow-emerald-500/10'
                   : 'bg-slate-900/60 text-slate-400 border-white/10 hover:text-white hover:bg-slate-900'
@@ -225,8 +226,8 @@ export const PrivacyPolicyPage: React.FC<{ defaultTab?: string }> = ({ defaultTa
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={
               isEn
-                ? `Search within ${currentSection.titleEn}...`
-                : `ابحث داخل بنود ${currentSection.title}...`
+                ? 'Search within policy clauses...'
+                : 'ابحث داخل بنود هذا القسم...'
             }
             className={`w-full bg-slate-900/60 border border-white/10 rounded-xl ${isEn ? 'pl-10 pr-4' : 'pr-10 pl-4'} py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50`}
           />

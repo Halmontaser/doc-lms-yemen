@@ -53,18 +53,34 @@ export function toApiUrl(path: string): string {
   return normalizedPath;
 }
 
+const BUNDLED_LOCAL_ASSETS = new Set([
+  '/logo.png',
+  '/logo.svg',
+  '/logo.webp',
+  '/moe-yemen-logo.png',
+  '/yemen-emblem.svg',
+  '/almotahib-logo.png',
+  '/engyup-logo.png',
+]);
+
 /**
- * Converts an asset path (e.g. '/courses_data.csv' or '/classrooms.json') into a safe URL.
+ * Converts an asset path (e.g. '/courses_data.csv' or '/logo.png') into a safe URL.
  * - On web: returns path untouched.
- * - On Android WebView under file://: returns remote authoritative asset URL.
+ * - On Android WebView under file://: bundled shell assets (logos/emblems) resolve
+ *   locally as './<asset>' for instant offline rendering; data assets resolve to HTTPS origin.
  */
 export function toSafeAssetUrl(path: string): string {
   if (!path) return '';
-  if (path.startsWith('http://') || path.startsWith('https://')) return path;
+  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('./') || path.startsWith('data:')) {
+    return path;
+  }
 
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
 
   if (isFileProtocol()) {
+    if (BUNDLED_LOCAL_ASSETS.has(normalizedPath)) {
+      return `.${normalizedPath}`;
+    }
     return `${PRODUCTION_ORIGIN}${normalizedPath}`;
   }
 

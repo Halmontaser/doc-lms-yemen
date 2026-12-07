@@ -48,10 +48,13 @@ jobs:
             PROJECTS=("$TARGET_PROJECT")
           fi
 
+          LAST_DEPLOY_URL=""
           for P in "${PROJECTS[@]}"; do
             echo "Deploying to project: $P"
-            vercel deploy --prod --yes --create-if-missing --project="$P" --token=${{ secrets.VERCEL_TOKEN }} -b APP_URL=https://lms-yemen.com -e APP_URL=https://lms-yemen.com
+            LAST_DEPLOY_URL=$(vercel deploy --prod --yes --create-if-missing --project="$P" --token=${{ secrets.VERCEL_TOKEN }} -b APP_URL=https://lms-yemen.com -e APP_URL=https://lms-yemen.com | tail -n 1 | tr -d '[:space:]')
+            echo "Deployed URL ($P): $LAST_DEPLOY_URL"
           done
+          echo "LAST_DEPLOY_URL=$LAST_DEPLOY_URL" >> "$GITHUB_ENV"
 
       - name: Verify Live Deployment & Runtime Logs
         env:
@@ -60,11 +63,15 @@ jobs:
           sleep 5
           echo "=== Pinging Health Endpoint (lms-yemen.com) ==="
           curl -sI https://lms-yemen.com/api/health || true
+          echo "=== Pinging App Config API (lms-yemen.com) ==="
+          curl -sI https://lms-yemen.com/api/v1/config/app_update_control || true
           echo "=== Pinging Health Endpoint (lms-yemen.vercel.app) ==="
           curl -sI https://lms-yemen.vercel.app/api/health || true
+          echo "=== Pinging App Config API (lms-yemen.vercel.app) ==="
+          curl -sI https://lms-yemen.vercel.app/api/v1/config/app_update_control || true
           echo "=== Pinging Live Web Application Root (lms-yemen.com) ==="
           curl -sI https://lms-yemen.com/ || true
-          echo "=== Pinging Live Web Application Root (lms-yemen.vercel.app) ==="
-          curl -sI https://lms-yemen.vercel.app/ || true
-          echo "=== Fetching Vercel Runtime Logs ==="
-          vercel logs https://lms-yemen.vercel.app --token=${{ secrets.VERCEL_TOKEN }} -n 30 || true
+          if [ -n "${LAST_DEPLOY_URL:-}" ]; then
+            echo "=== Fetching Vercel Runtime Logs ($LAST_DEPLOY_URL) ==="
+            vercel inspect "$LAST_DEPLOY_URL" --logs --token=${{ secrets.VERCEL_TOKEN }} || true
+          fi

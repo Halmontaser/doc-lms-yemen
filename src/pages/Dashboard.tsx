@@ -61,6 +61,7 @@ import { resolveUrl } from '../lib/r2';
 import { formatRelativeTime } from '../lib/utils';
 import { FeatureGuard, useFeaturesMap } from '../features';
 import { isMobileApp, notifyImmersiveMode } from '../lib/mobileBridge';
+import { toSafeAssetUrl } from '../lib/apiConfig';
 import { useAutoHideHeader } from '../hooks/useAutoHideHeader';
 
 // Lazy loaded route modules for high performance & ultra-fast initial bundle
@@ -442,7 +443,7 @@ export const Dashboard: React.FC = () => {
         )}>
         <div className="p-6 border-b border-slate-100 dark:border-slate-900 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src="/logo.svg" alt="Logo" className="w-9 h-9 object-contain filter drop-shadow-[0_0_12px_rgba(14,165,233,0.35)]" />
+            <img src={toSafeAssetUrl('/logo.svg')} alt="Logo" className="w-9 h-9 object-contain filter drop-shadow-[0_0_12px_rgba(14,165,233,0.35)]" />
             <span className="font-black text-[13px] text-slate-900 dark:text-white leading-tight">المدرسة الرقمية الذكية</span>
           </div>
           <button 
@@ -947,13 +948,18 @@ export const Dashboard: React.FC = () => {
               isInsideNativeApp && !isHeaderVisible && "-translate-y-full pointer-events-none"
             )}
           >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <button 
               className="md:hidden p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl transition-colors cursor-pointer"
               onClick={() => setIsMobileMenuOpen(true)}
             >
               <Menu className="w-6 h-6" />
             </button>
+            <img
+              src={toSafeAssetUrl('/logo.png')}
+              alt="شعار المدرسة الرقمية الذكية"
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-contain shrink-0 drop-shadow-[0_2px_8px_rgba(14,165,233,0.35)]"
+            />
             {/* Title — right side */}
             <h2 className="text-base sm:text-lg md:text-2xl font-black text-slate-900 dark:text-white truncate max-w-[220px] sm:max-w-xs md:max-w-none tracking-tight flex items-center gap-2">
               {activeTab === 'super-admin' ? 'مركز القيادة والتحكم الوطني' :

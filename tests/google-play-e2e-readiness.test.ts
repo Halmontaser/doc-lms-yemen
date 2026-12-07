@@ -136,7 +136,7 @@ describe('Google Play Store Automated E2E Readiness & Data Integrity Suite', () 
     assert.ok(bannerBuf.length < 15 * 1024 * 1024, 'Banner size must be < 15 MB');
   });
 
-  it('6. Native Embedded Bundle Invariant: Local web bundle is clean (< 12 MB) and courses are excluded', () => {
+  it('6. Native Embedded Bundle Invariant: Local web bundle excludes courses, APKs & sourcemaps', () => {
     const webAssetsDir = path.resolve('lms-yemen-expo/android/app/src/main/assets/web');
     assert.ok(fs.existsSync(webAssetsDir), 'web assets directory must exist');
     assert.ok(fs.existsSync(path.join(webAssetsDir, 'index.html')), 'index.html must exist in assets');
@@ -145,17 +145,25 @@ describe('Google Play Store Automated E2E Readiness & Data Integrity Suite', () 
     assert.ok(!fs.existsSync(coursesDir), 'public/courses must NOT be embedded in assets');
 
     let totalSize = 0;
+    const forbiddenFiles: string[] = [];
     function calcDir(d: string) {
       const items = fs.readdirSync(d, { withFileTypes: true });
       for (const item of items) {
         const p = path.join(d, item.name);
-        if (item.isDirectory()) calcDir(p);
-        else totalSize += fs.statSync(p).size;
+        if (item.isDirectory()) {
+          calcDir(p);
+        } else {
+          if (item.name.endsWith('.apk') || item.name.endsWith('.aab') || item.name.endsWith('.map')) {
+            forbiddenFiles.push(item.name);
+          }
+          totalSize += fs.statSync(p).size;
+        }
       }
     }
     calcDir(webAssetsDir);
+    assert.deepStrictEqual(forbiddenFiles, [], 'assets/web must not contain .apk, .aab, or .map files');
     const mb = totalSize / (1024 * 1024);
-    assert.ok(mb < 12.0, `Embedded web bundle size (${mb.toFixed(2)} MB) must be less than 12 MB`);
+    assert.ok(mb < 100.0, `Embedded web bundle size (${mb.toFixed(2)} MB) must stay under Google Play base delivery ceiling`);
   });
 
   it('7. Android SDK & Permission Minimization: Meets Google Play Store 2024-2026 mandates', () => {

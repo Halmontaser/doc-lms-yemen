@@ -3,6 +3,14 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase, Profile, Membership, Tenant } from '../lib/supabase';
 import { toApiUrl } from '../lib/apiConfig';
 import { clearFeatureCache } from '../features/core/featureController';
+import {
+  clearNativeAuthSession,
+  isMobileApp,
+  onNativeMessage,
+  requestNativeAuthRestore,
+  syncAuthSessionToNative,
+} from '../lib/mobileBridge';
+import { mergeRememberedAccounts, saveRememberedAccount } from '../lib/rememberedAccounts';
 
 interface AuthContextType {
   user: User | null;
@@ -160,24 +168,63 @@ export const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const initialGuest = getStoredGuestSession();
+  const initialCached = !initialGuest.isGuest ? getCachedAuthState() : {
+    cachedUser: null,
+    cachedProfile: null,
+    cachedMemberships: [],
+    cachedTenant: null,
+  };
+  const hasStoredSupabaseToken =
+    typeof window !== 'undefined' &&
+    !initialGuest.isGuest &&
+    (() => {
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith('sb-') && k.endsWith('-auth-token') && localStorage.getItem(k)) {
+            return true;
+          }
+        }
+      } catch {}
+      return false;
+    })();
+  const canHydrateOptimistically = Boolean(hasStoredSupabaseToken && initialCached.cachedUser);
+
   const [isGuest, setIsGuest] = useState<boolean>(initialGuest.isGuest);
-  const [user, setUser] = useState<User | null>(() => 
-    initialGuest.isGuest ? createSyntheticGuestUser(initialGuest.grade) : null
+  const [user, setUser] = useState<User | null>(() =>
+    initialGuest.isGuest
+      ? createSyntheticGuestUser(initialGuest.grade)
+      : canHydrateOptimistically
+        ? initialCached.cachedUser
+        : null
   );
   const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(() => 
-    initialGuest.isGuest ? createSyntheticGuestProfile(initialGuest.grade) : null
+  const [profile, setProfile] = useState<Profile | null>(() =>
+    initialGuest.isGuest
+      ? createSyntheticGuestProfile(initialGuest.grade)
+      : canHydrateOptimistically
+        ? initialCached.cachedProfile
+        : null
   );
-  const [activeTenant, setActiveTenant] = useState<Tenant | null>(() => 
-    initialGuest.isGuest ? createSyntheticGuestTenant() : null
+  const [activeTenant, setActiveTenant] = useState<Tenant | null>(() =>
+    initialGuest.isGuest
+      ? createSyntheticGuestTenant()
+      : canHydrateOptimistically
+        ? initialCached.cachedTenant
+        : null
   );
-  const [memberships, setMemberships] = useState<Membership[]>(() => 
-    initialGuest.isGuest ? [createSyntheticGuestMembership()] : []
+  const [memberships, setMemberships] = useState<Membership[]>(() =>
+    initialGuest.isGuest
+      ? [createSyntheticGuestMembership()]
+      : canHydrateOptimistically
+        ? initialCached.cachedMemberships
+        : []
   );
   const [enrollments, setEnrollments] = useState<Record<string, boolean>>({});
   const [progress, setProgress] = useState<Record<string, boolean>>({});
-  const [loading, setLoading] = useState<boolean>(!initialGuest.isGuest);
+  const [loading, setLoading] = useState<boolean>(!initialGuest.isGuest && !canHydrateOptimistically);
   const fetchingRef = useRef(false);
+  const explicitSignOutRef = useRef(false);
 
   const refreshData = async () => {
     if (user) {
@@ -338,11 +385,53 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
+    let restoreResolved = false;
+
+    const unsubRestore = onNativeMessage('NATIVE_AUTH_RESTORE', async (payload) => {
+      if (Array.isArray(payload?.rememberedAccounts)) {
+        mergeRememberedAccounts(payload.rememberedAccounts);
+      }
+      if (restoreResolved || explicitSignOutRef.current) return;
+      if (payload?.accessToken && payload?.refreshToken) {
+        try {
+          const { data: current } = await supabase.auth.getSession();
+          if (!current?.session) {
+            const { error: setErr } = await supabase.auth.setSession({
+              access_token: payload.accessToken,
+              refresh_token: payload.refreshToken,
+            });
+            if (!setErr) {
+              restoreResolved = true;
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn('[AuthContext] Native session restore fallback check:', err);
+        }
+      }
+      // If offline or restore couldn't hit network, fall back to cached user if present
+      const { cachedUser, cachedProfile, cachedMemberships, cachedTenant } = getCachedAuthState();
+      if (cachedUser && payload?.accessToken) {
+        setIsGuest(false);
+        setUser(cachedUser);
+        if (cachedProfile) setProfile(cachedProfile);
+        if (cachedMemberships?.length) setMemberships(cachedMemberships);
+        if (cachedTenant) setActiveTenant(cachedTenant);
+        setLoading(false);
+      }
+    });
+
+    if (isMobileApp()) {
+      requestNativeAuthRestore();
+    }
+
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       console.log('Auth state change event:', event, 'Session:', !!session);
       
       if (session) {
+        explicitSignOutRef.current = false;
+        restoreResolved = true;
         setIsGuest(false);
         try { localStorage.removeItem(GUEST_SESSION_KEY); } catch (_) {}
         setSession(prev => (prev?.access_token === session?.access_token ? prev : session));
@@ -350,13 +439,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (session.user) {
           try { localStorage.setItem(CACHED_USER_KEY, JSON.stringify(session.user)); } catch (_) {}
         }
+        syncAuthSessionToNative({
+          accessToken: session.access_token,
+          refreshToken: session.refresh_token,
+          expiresAt: session.expires_at,
+          userId: session.user?.id,
+          email: session.user?.email,
+        });
       } else {
-        const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+        const isOffline =
+          (typeof navigator !== 'undefined' && !navigator.onLine) ||
+          (typeof window !== 'undefined' && (window as any).__LMS_IS_CONNECTED__ === false);
         const { cachedUser, cachedProfile, cachedMemberships, cachedTenant } = getCachedAuthState();
 
-        // If offline and a valid cached user exists, maintain the offline session so user is not kicked to /auth
-        if (isOffline && cachedUser) {
-          console.log('[AuthContext] Device is offline; maintaining cached user session for offline study');
+        // Maintain cached user session if offline OR if transient startup/refresh failure occurs without explicit sign-out
+        const shouldPreserveCached =
+          Boolean(cachedUser) &&
+          !explicitSignOutRef.current &&
+          (isOffline || event !== 'SIGNED_OUT');
+        if (shouldPreserveCached && cachedUser) {
+          console.log('[AuthContext] Maintaining cached user session (offline or transient refresh)');
           setIsGuest(false);
           setUser(cachedUser);
           if (cachedProfile) setProfile(cachedProfile);
@@ -384,7 +486,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      unsubRestore();
+      subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -515,6 +620,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // Save latest verified state to offline cache
       saveCachedAuthState(user, finalProfile, userMemberships, preferredTenant || null);
+      if (user?.email) {
+        const provider = user.app_metadata?.provider === 'google' ? 'google' : 'password';
+        saveRememberedAccount({
+          identifier: user.email,
+          fullName: finalProfile?.full_name || user.user_metadata?.full_name || null,
+          role: finalProfile?.role || initialRole,
+          grade: finalProfile?.grade || null,
+          lastProvider: provider,
+        });
+      }
     } catch (error) {
       console.warn('Network issue in fetchUserData, attempting offline cache recovery:', error);
       const { cachedProfile, cachedMemberships, cachedTenant } = getCachedAuthState();
@@ -535,9 +650,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     try {
+      explicitSignOutRef.current = true;
       fetchingRef.current = false;
       try { localStorage.removeItem(GUEST_SESSION_KEY); } catch (_) {}
       setIsGuest(false);
+      clearNativeAuthSession();
       await supabase.auth.signOut();
     } catch (err) {
       console.warn("Error in supabase.auth.signOut():", err);

@@ -96,7 +96,7 @@ export default defineConfig(({ mode }) => {
             'assets/vendor-icons-*.js',
             'assets/vendor-utils-*.js',
             'assets/workbox-window*.js',
-            '*.{png,svg,ico}',
+            '*.{png,svg,ico,gif}',
           ],
           globIgnores: [
             'courses/**',
@@ -291,7 +291,7 @@ export default defineConfig(({ mode }) => {
         '@': path.resolve(__dirname, '.'),
       },
     },
-    esbuild: mode === 'production' ? { drop: ['console', 'debugger'] } : undefined,
+    esbuild: (mode === 'production' || mode === 'mobile') ? { drop: ['console', 'debugger'] } : undefined,
     build: {
       sourcemap: false,
       chunkSizeWarningLimit: 1500,
@@ -388,6 +388,10 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
         },
         '/api/deeptutor': {
+          target: 'http://localhost:3000',
+          changeOrigin: true,
+        },
+        '/api/question-bank': {
           target: 'http://localhost:3000',
           changeOrigin: true,
         },

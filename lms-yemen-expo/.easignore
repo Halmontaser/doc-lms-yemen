@@ -16,6 +16,10 @@ android/.gradle/
 android/build/
 android/app/.cxx/
 
+# Credentials and secrets
+secrets/
+google-play-api-key.json
+
 # Dev-only files not needed for cloud build
 *.md
 *.txt

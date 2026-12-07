@@ -8,7 +8,7 @@ import { GamificationOverlay } from './components/GamificationOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { isMobileClientEdition, isExcludedAdminRoute, sanitizeRoleForEdition } from './lib/appEdition';
-import { notifyRouteChanged, syncUserProfileToNative } from './lib/mobileBridge';
+import { isMobileApp, notifyRouteChanged, syncUserProfileToNative } from './lib/mobileBridge';
 
 /**
  * Route-level code splitting.
@@ -86,19 +86,27 @@ function RouteFallback() {
   );
 }
 
-/** Remove the inline HTML splash preloader once React has taken over */
+/** Remove the inline HTML splash preloader once React has taken over (idempotent) */
+const SPLASH_MOUNT_TIME = typeof performance !== 'undefined' ? performance.now() : Date.now();
+
 function dismissHtmlSplash() {
-  const el = document.getElementById('splash-preloader');
-  if (el) {
-    el.classList.add('fade-out');
-    setTimeout(() => el.remove(), 400);
+  if (typeof document === 'undefined') return;
+  if (typeof (window as any).__LMS_DISMISS_SPLASH__ === 'function') {
+    (window as any).__LMS_DISMISS_SPLASH__();
+    return;
   }
+  const el = document.getElementById('splash-preloader');
+  if (!el || el.dataset.dismissed === '1') return;
+  el.dataset.dismissed = '1';
+  el.classList.add('fade-out');
+  setTimeout(() => {
+    if (el.parentNode) el.parentNode.removeChild(el);
+  }, 400);
 }
 
-// Global safety fallback: force remove splash after 1.5s max even if auth is delayed
+// Global safety fallback: force remove splash after 2.4s max even if auth is delayed
 if (typeof window !== 'undefined') {
-  setTimeout(() => dismissHtmlSplash(), 1200);
-  window.addEventListener('load', () => setTimeout(dismissHtmlSplash, 500));
+  setTimeout(() => dismissHtmlSplash(), 2400);
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -212,16 +220,26 @@ function AppContent() {
     }
   }, [profile?.role, (profile as any)?.points]);
 
-  // Dismiss HTML splash only when auth loading is finished
+  // Dismiss HTML splash only when auth loading is finished (with gentle min showcase on web)
   useEffect(() => {
-    if (!loading) {
+    if (loading) return;
+    if (isMobileApp()) {
       dismissHtmlSplash();
+      return;
     }
+    const elapsed = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - SPLASH_MOUNT_TIME;
+    const remaining = Math.max(0, 900 - elapsed);
+    const t = setTimeout(() => dismissHtmlSplash(), remaining);
+    return () => clearTimeout(t);
   }, [loading]);
 
   if (loading) {
-    // Return null to allow the HTML splash to remain visible without rendering a double-spinner
-    return null;
+    // Keep splash visible while mounted; fall back to skeleton if splash already dismissed
+    const splashStillVisible =
+      typeof document !== 'undefined' &&
+      Boolean(document.getElementById('splash-preloader')) &&
+      document.getElementById('splash-preloader')?.dataset?.dismissed !== '1';
+    return splashStillVisible ? null : <RouteFallback />;
   }
 
   return (

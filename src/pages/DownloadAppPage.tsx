@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { 
   Smartphone, 
   Apple, 
@@ -35,6 +35,7 @@ import { WhatsAppIcon } from '../components/ui';
 import { useSupportContact } from '../lib/supportContact';
 import { TesterFeedbackModal } from '../components/PlayTesting/TesterFeedbackModal';
 import { copyTextToClipboard } from '../lib/clipboard';
+import { isMobileApp } from '../lib/mobileBridge';
 
 interface AppUpdateControlConfig {
   release_stage: 'closed_testing' | 'production' | string;
@@ -58,15 +59,30 @@ interface PlayTestingSummary {
   googleGroupEmail: string;
 }
 
+const DEFAULT_PLAY_VERSION = '1.0.7';
+
 export const DownloadAppPage: React.FC = () => {
   const { getWhatsappUrl } = useSupportContact();
   const [activePlatform, setActivePlatform] = useState<'both' | 'ios' | 'android'>('both');
   const [copiedLink, setCopiedLink] = useState(false);
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
 
+  const webViewCheck = useMemo(() => {
+    const MIN_WEBVIEW_MAJOR = 105;
+    if (typeof navigator === 'undefined') {
+      return { isAndroid: false, engineMajor: null as number | null, needsUpdate: false, minMajor: MIN_WEBVIEW_MAJOR };
+    }
+    const ua = navigator.userAgent || '';
+    const isAndroid = /Android/i.test(ua);
+    const chromeMatch = ua.match(/Chrome\/(\d+)/i);
+    const engineMajor = chromeMatch ? Number.parseInt(chromeMatch[1], 10) : null;
+    const needsUpdate = Boolean(isAndroid && engineMajor && Number.isFinite(engineMajor) && engineMajor < MIN_WEBVIEW_MAJOR);
+    return { isAndroid, engineMajor, needsUpdate, minMajor: MIN_WEBVIEW_MAJOR };
+  }, []);
+
   const [appControl, setAppControl] = useState<AppUpdateControlConfig>({
     release_stage: 'closed_testing',
-    latest_version: '1.0.5',
+    latest_version: DEFAULT_PLAY_VERSION,
     testing_opt_in_url: 'https://play.google.com/apps/testing/com.lmsyemen.expo',
     store_url: 'https://play.google.com/store/apps/details?id=com.lmsyemen.expo',
     google_group_email: 'lms-yemen-testers@googlegroups.com',
@@ -140,7 +156,7 @@ export const DownloadAppPage: React.FC = () => {
           displayName: optInName.trim() || undefined,
           governorate: optInGovernorate.trim() || undefined,
           deviceModel: optInDevice.trim() || undefined,
-          appVersion: appControl.latest_version || '1.0.5',
+          appVersion: appControl.latest_version || DEFAULT_PLAY_VERSION,
           source: 'download_page',
         }),
       });
@@ -167,7 +183,7 @@ export const DownloadAppPage: React.FC = () => {
     }
   };
 
-  const whatsAppInviteText = `انضم كـ مختبر رسمي لتطبيق المدرسة الرقمية اليمنية على Google Play (الإصدار التجريبي المغلق v${appControl.latest_version || '1.0.5'}):\n1️⃣ سجّل بريدك هنا: https://lms-yem.com/download\n2️⃣ اضغط قبول المشاركة (Become a Tester) وثبّت التطبيق من المتجر.`;
+  const whatsAppInviteText = `انضم كـ مختبر رسمي لتطبيق المدرسة الرقمية اليمنية على Google Play (الإصدار التجريبي المغلق v${appControl.latest_version || DEFAULT_PLAY_VERSION}):\n1️⃣ سجّل بريدك هنا: https://lms-yem.com/download\n2️⃣ اضغط قبول المشاركة (Become a Tester) وثبّت التطبيق من المتجر.`;
   const whatsAppInviteUrl = getWhatsappUrl(whatsAppInviteText);
 
   // Official Expo Store / Expo Go Links
@@ -247,7 +263,7 @@ export const DownloadAppPage: React.FC = () => {
             <Sparkles className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '4s' }} />
             <span>
               {isProductionStage
-                ? `متاح الآن رسمياً على متجر Google Play (الإصدار ${appControl.latest_version || '1.0.5'}) ومنصة Expo`
+                ? `متاح الآن رسمياً على متجر Google Play (الإصدار ${appControl.latest_version || DEFAULT_PLAY_VERSION}) ومنصة Expo`
                 : `حملة الاختبار المغلق على Google Play (${testingSummary ? `${testingSummary.activeTestersCount}/${testingSummary.targetTestersCount} مختبر` : 'المرحلة الأخيرة قبل الإطلاق'})`}
             </span>
           </div>
@@ -645,9 +661,53 @@ export const DownloadAppPage: React.FC = () => {
                   </span>
                 </div>
 
-                <p className="text-slate-300 text-xs sm:text-sm leading-relaxed mb-6">
+                <p className="text-slate-300 text-xs sm:text-sm leading-relaxed mb-4">
                   يمكنك تشغيل التطبيق فـوراً عبر <strong>Expo Store / Expo Go</strong>، أو تحميل وتثبيت ملف الـ APK الأصيل المباشر.
                 </p>
+
+                {/* Pre-Install Android System WebView Compatibility Check */}
+                <div
+                  className={`mb-5 p-3.5 rounded-2xl border text-right space-y-2 ${
+                    webViewCheck.needsUpdate
+                      ? 'bg-amber-500/10 border-amber-500/40 text-amber-100'
+                      : 'bg-slate-950/80 border-slate-800 text-slate-200'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-black">
+                      {webViewCheck.needsUpdate ? (
+                        <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                      )}
+                      <span>
+                        {webViewCheck.needsUpdate
+                          ? `تحديث مطلوب قبل التثبيت: Android System WebView (الإصدار الحالي v${webViewCheck.engineMajor})`
+                          : webViewCheck.isAndroid && webViewCheck.engineMajor
+                            ? `فحص قبل التثبيت: محرك العرض متوافق (v${webViewCheck.engineMajor})`
+                            : 'توافق النظام قبل التثبيت (Android System WebView)'}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-300 leading-relaxed">
+                    {webViewCheck.needsUpdate
+                      ? `يعتمد التطبيق على مكوّن النظام الرسمي Android System WebView (الإصدار ${webViewCheck.minMajor}+). يرجى تحديثه أولاً من Google Play قبل تثبيت التطبيق لضمان فتح الدروس والمحاكيات بدون أخطاء.`
+                      : `لأفضل أداء على أندرويد بدون شاشة بيضاء، تأكد من تحديث مكوّن Android System WebView (v${webViewCheck.minMajor}+) من متجر Google Play قبل التثبيت.`}
+                  </p>
+                  <a
+                    href="https://play.google.com/store/apps/details?id=com.google.android.webview"
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-black transition-all ${
+                      webViewCheck.needsUpdate
+                        ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                        : 'bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700'
+                    }`}
+                  >
+                    <span>فحص / تحديث Android System WebView على Google Play</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
 
                 {/* Android Options Box */}
                 <div className="space-y-4 mb-6">
@@ -663,7 +723,7 @@ export const DownloadAppPage: React.FC = () => {
                         </span>
                       </div>
                       <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-bold">
-                        معتمد v{appControl.latest_version || '1.0.5'}
+                        معتمد v{appControl.latest_version || DEFAULT_PLAY_VERSION}
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-300 leading-relaxed mb-3">
@@ -734,7 +794,8 @@ export const DownloadAppPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Minimized Direct Standalone APK Fallback */}
+                  {/* Minimized Direct Standalone APK Fallback (Hidden inside Google Play Mobile App for Policy Compliance) */}
+                  {!isMobileApp() && (
                   <details className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800/80 group">
                     <summary className="cursor-pointer list-none flex items-center justify-between text-xs font-bold text-slate-300 hover:text-white">
                       <span className="flex items-center gap-2">
@@ -761,6 +822,7 @@ export const DownloadAppPage: React.FC = () => {
                       </a>
                     </div>
                   </details>
+                  )}
                 </div>
               </div>
 
@@ -1097,7 +1159,7 @@ export const DownloadAppPage: React.FC = () => {
       <TesterFeedbackModal
         isOpen={feedbackModalOpen}
         onClose={() => setFeedbackModalOpen(false)}
-        appVersion={appControl.latest_version || '1.0.5'}
+        appVersion={appControl.latest_version || DEFAULT_PLAY_VERSION}
       />
     </div>
   );

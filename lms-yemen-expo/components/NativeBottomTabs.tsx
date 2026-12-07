@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { StyleSheet, View, Text, TouchableOpacity, Animated, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 
 export type UserRole = 'student' | 'teacher' | 'parent';
@@ -97,9 +98,11 @@ export const NativeBottomTabs: React.FC<NativeBottomTabsProps> = ({
   onTabPress,
 }) => {
   const tabs = ROLE_TABS[role] || ROLE_TABS.student;
+  const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(insets.bottom, Platform.OS === 'ios' ? 20 : 10);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingBottom: bottomPad }]}>
       <View style={styles.tabsWrapper}>
         {tabs.map((tab) => (
           <TabItem

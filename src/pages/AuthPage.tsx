@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { supabase } from '../lib/supabase';
-import { LogIn, UserPlus, Mail, Lock, Loader2, GraduationCap, User, Sparkles, Smartphone, BookOpen, MessageCircle, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { LogIn, UserPlus, Mail, Lock, Loader2, GraduationCap, User, Sparkles, Smartphone, BookOpen, MessageCircle, ShieldCheck, AlertTriangle, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { cn } from '../lib/utils';
@@ -11,7 +11,24 @@ import { useSupportContact } from '../lib/supportContact';
 import { CopyrightPolicyModal } from '../components/Legal/CopyrightPolicyModal';
 import { GranularConsentModal } from '../components/Privacy/GranularConsentModal';
 import { COPYRIGHT_POLICY_VERSION } from '../docs/privacyPolicyContent';
-import { isMobileApp } from '../lib/mobileBridge';
+import {
+  getMobilePlatform,
+  isMobileApp,
+  onNativeMessage,
+  requestNativeAuthRestore,
+  requestNativeGoogleSignIn,
+  startNativeGoogleCustomTab,
+} from '../lib/mobileBridge';
+import {
+  RememberedAccount,
+  clearSignupDraft,
+  getRememberedAccounts,
+  loadSignupDraft,
+  mergeRememberedAccounts,
+  removeRememberedAccount,
+  saveRememberedAccount,
+  saveSignupDraft,
+} from '../lib/rememberedAccounts';
 
 export const AuthPage: React.FC = () => {
   const { user, profile, memberships, loading: authLoading, loginAsGuest, isGuest } = useAuth();
@@ -38,21 +55,26 @@ export const AuthPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const passwordInputRef = useRef<HTMLInputElement>(null);
+  const initialAccounts = useMemo(() => getRememberedAccounts(), []);
+  const initialDraft = useMemo(() => loadSignupDraft(), []);
+
   // Single unified credential identifier for login (handles email, student code, or parent phone)
-  const [loginIdentifier, setLoginIdentifier] = useState('');
+  const [rememberedAccounts, setRememberedAccounts] = useState<RememberedAccount[]>(initialAccounts);
+  const [loginIdentifier, setLoginIdentifier] = useState(initialAccounts[0]?.identifier || '');
   const [password, setPassword] = useState('');
 
-  // Signup fields
-  const [fullName, setFullName] = useState('');
-  const [role, setRole] = useState<'student' | 'parent' | 'teacher'>('student');
-  const [email, setEmail] = useState('');
-  const [specialization, setSpecialization] = useState('الفيزياء');
+  // Signup fields (hydrated from local draft so user doesn't lose typed info)
+  const [fullName, setFullName] = useState(initialDraft?.fullName || '');
+  const [role, setRole] = useState<'student' | 'parent' | 'teacher'>(initialDraft?.role || 'student');
+  const [email, setEmail] = useState(initialDraft?.email || '');
+  const [specialization, setSpecialization] = useState(initialDraft?.specialization || 'الفيزياء');
   const [gradesTaught, setGradesTaught] = useState<string[]>(['10', '11', '12']);
-  const [governorate, setGovernorate] = useState('صنعاء');
-  const [schoolName, setSchoolName] = useState('');
-  const [whatsappNumber, setWhatsappNumber] = useState('');
+  const [governorate, setGovernorate] = useState(initialDraft?.governorate || 'صنعاء');
+  const [schoolName, setSchoolName] = useState(initialDraft?.schoolName || '');
+  const [whatsappNumber, setWhatsappNumber] = useState(initialDraft?.whatsappNumber || '');
   const [referralCode, setReferralCode] = useState(initialRef);
-  const [studentGrade, setStudentGrade] = useState('10');
+  const [studentGrade, setStudentGrade] = useState(initialDraft?.studentGrade || '10');
   const [agreedToPolicy, setAgreedToPolicy] = useState(false);
   const [isCopyrightModalOpen, setIsCopyrightModalOpen] = useState(false);
   const [isPdplModalOpen, setIsPdplModalOpen] = useState(false);
@@ -100,6 +122,143 @@ export const AuthPage: React.FC = () => {
     }
   }, [user, authLoading, redirectPath, profile, memberships, isGuest, navigate]);
 
+  // Persist non-secret signup draft so user does not lose typed fields if interrupted
+  useEffect(() => {
+    if (isLogin) return;
+    saveSignupDraft({
+      fullName,
+      role,
+      email,
+      studentGrade,
+      specialization,
+      governorate,
+      schoolName,
+      whatsappNumber,
+    });
+  }, [isLogin, fullName, role, email, studentGrade, specialization, governorate, schoolName, whatsappNumber]);
+
+  // Receive remembered accounts and native Google Auth callbacks from Expo shell
+  useEffect(() => {
+    const unsubRestore = onNativeMessage('NATIVE_AUTH_RESTORE', (payload) => {
+      if (Array.isArray(payload?.rememberedAccounts) && payload.rememberedAccounts.length > 0) {
+        const merged = mergeRememberedAccounts(payload.rememberedAccounts);
+        setRememberedAccounts(merged);
+        setLoginIdentifier((prev) => prev || merged[0]?.identifier || '');
+      }
+    });
+
+    const unsubGoogleResult = onNativeMessage('NATIVE_GOOGLE_AUTH_RESULT', async (payload) => {
+      if (payload?.cancelled) {
+        setLoading(false);
+        return;
+      }
+
+      if (payload?.fallbackToCustomTab) {
+        try {
+          const { data, error: oauthErr } = await supabase.auth.signInWithOAuth({
+            provider: 'google',
+            options: {
+              skipBrowserRedirect: true,
+              redirectTo: 'com.lmsyemen.expo://auth-callback',
+            },
+          });
+          if (oauthErr || !data?.url) {
+            setError(oauthErr?.message || 'تعذر بدء تسجيل الدخول عبر Google.');
+            setLoading(false);
+            return;
+          }
+          startNativeGoogleCustomTab(data.url);
+        } catch (err: any) {
+          setError(err?.message || 'تعذر بدء تسجيل الدخول عبر Google.');
+          setLoading(false);
+        }
+        return;
+      }
+
+      if (payload?.error) {
+        setError(payload.error);
+        setLoading(false);
+        return;
+      }
+
+      if (payload?.idToken) {
+        try {
+          localStorage.removeItem('lms_guest_session');
+          const { data: authData, error: idTokenErr } = await supabase.auth.signInWithIdToken({
+            provider: 'google',
+            token: payload.idToken,
+          });
+          if (idTokenErr) throw idTokenErr;
+
+          if (authData?.user?.email) {
+            const updated = saveRememberedAccount({
+              identifier: authData.user.email,
+              fullName: authData.user.user_metadata?.full_name || payload.name || null,
+              role: authData.user.user_metadata?.role || 'student',
+              lastProvider: 'google',
+            });
+            setRememberedAccounts(updated);
+          }
+        } catch (err: any) {
+          setError(err?.message || 'تعذر إتمام تسجيل الدخول عبر Google.');
+        } finally {
+          setLoading(false);
+        }
+      }
+    });
+
+    const unsubGoogleCode = onNativeMessage('NATIVE_GOOGLE_AUTH_CODE', async (payload) => {
+      if (payload?.cancelled) {
+        setLoading(false);
+        return;
+      }
+      if (payload?.error) {
+        setError(payload.error);
+        setLoading(false);
+        return;
+      }
+      try {
+        localStorage.removeItem('lms_guest_session');
+        let authUser = null;
+        if (payload?.code) {
+          const { data: exData, error: exErr } = await supabase.auth.exchangeCodeForSession(payload.code);
+          if (exErr) throw exErr;
+          authUser = exData?.user || null;
+        } else if (payload?.accessToken && payload?.refreshToken) {
+          const { data: sessData, error: sessErr } = await supabase.auth.setSession({
+            access_token: payload.accessToken,
+            refresh_token: payload.refreshToken,
+          });
+          if (sessErr) throw sessErr;
+          authUser = sessData?.user || null;
+        }
+        if (authUser?.email) {
+          const updated = saveRememberedAccount({
+            identifier: authUser.email,
+            fullName: authUser.user_metadata?.full_name || null,
+            role: authUser.user_metadata?.role || 'student',
+            lastProvider: 'google',
+          });
+          setRememberedAccounts(updated);
+        }
+      } catch (err: any) {
+        setError(err?.message || 'تعذر تأكيد جلسة Google.');
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    if (isMobileApp()) {
+      requestNativeAuthRestore();
+    }
+
+    return () => {
+      unsubRestore();
+      unsubGoogleResult();
+      unsubGoogleCode();
+    };
+  }, []);
+
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -141,10 +300,20 @@ export const AuthPage: React.FC = () => {
         const loggedUser = data.user;
         const userMetaRole = loggedUser?.user_metadata?.role;
         let roleToRedirect = userMetaRole;
+        let fullNameFromProfile: string | null = loggedUser?.user_metadata?.full_name || null;
         if (loggedUser) {
           try {
-            const { data: prof } = await supabase.from('profiles').select('role').eq('id', loggedUser.id).maybeSingle();
+            const { data: prof } = await supabase.from('profiles').select('role, full_name, grade').eq('id', loggedUser.id).maybeSingle();
             if (prof?.role) roleToRedirect = prof.role;
+            if (prof?.full_name) fullNameFromProfile = prof.full_name;
+            const updatedAccounts = saveRememberedAccount({
+              identifier: raw,
+              fullName: fullNameFromProfile,
+              role: roleToRedirect || 'student',
+              grade: prof?.grade || null,
+              lastProvider: 'password',
+            });
+            setRememberedAccounts(updatedAccounts);
           } catch (_) {}
         }
 
@@ -217,6 +386,15 @@ export const AuthPage: React.FC = () => {
           } catch (_) {}
         }
 
+        clearSignupDraft();
+        const updatedAccounts = saveRememberedAccount({
+          identifier: trimmedEmail,
+          fullName: fullName.trim() || null,
+          role,
+          grade: role === 'student' ? studentGrade : null,
+          lastProvider: 'password',
+        });
+        setRememberedAccounts(updatedAccounts);
         alert('تم إنشاء الحساب بنجاح! يرجى تسجيل الدخول.');
         setIsLogin(true);
         setLoginIdentifier(trimmedEmail);
@@ -239,6 +417,26 @@ export const AuthPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
+      if (isMobileApp()) {
+        if (getMobilePlatform() === 'android') {
+      const sent = requestNativeGoogleSignIn();
+      if (sent) {
+        // Guard against stuck loading spinner if user backs out of Custom Tab without callback
+        const onReturnFocus = () => {
+          setTimeout(() => {
+            setLoading((prev) => (prev ? false : prev));
+          }, 1800);
+          window.removeEventListener('focus', onReturnFocus);
+        };
+        window.addEventListener('focus', onReturnFocus);
+        return;
+      }
+        }
+        setError('تسجيل الدخول عبر Google متاح في تطبيق أندرويد والويب.');
+        setLoading(false);
+        return;
+      }
+
       const isFile = typeof window !== 'undefined' && window.location.protocol === 'file:';
       const origin = isFile ? 'https://lms-yemen.com' : window.location.origin;
       const redirectTo = redirectPath 
@@ -262,6 +460,8 @@ export const AuthPage: React.FC = () => {
     }
   };
 
+  const canShowGoogleLogin = !isMobileApp() || getMobilePlatform() === 'android';
+
   const handleGuestEntry = () => {
     // 1-Click instantaneous guest entry with default 10th grade (seamless catalog filter handles grade switches)
     loginAsGuest('10');
@@ -282,8 +482,8 @@ export const AuthPage: React.FC = () => {
       >
         {/* Header: Clean & focused identity */}
         <div className="text-center mb-6">
-          <div className="flex justify-center mb-2">
-            <div className="w-20 h-20 sm:w-24 sm:h-24">
+          <div className="flex justify-center mb-3">
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-white/20 overflow-hidden">
               <AnimatedLogo />
             </div>
           </div>
@@ -316,8 +516,8 @@ export const AuthPage: React.FC = () => {
           </p>
         </div>
 
-        {/* 2. SECONDARY ACTION: 1-Tap Google Sign-In (Web only — mobile uses Email/Password + Guest per Apple 4.8 & WebView OAuth) */}
-        {!isMobileApp() && (
+        {/* 2. SECONDARY ACTION: 1-Tap Google Sign-In (Web & Android Native — hidden on iOS per Apple 4.8) */}
+        {canShowGoogleLogin && (
           <div className="mb-5">
             <button
               type="button"
@@ -393,6 +593,67 @@ export const AuthPage: React.FC = () => {
         </div>
 
         {/* 4. CLEAN CREDENTIALS FORM */}
+        {isLogin && rememberedAccounts.length > 0 && (
+          <div className="mb-3.5 space-y-1.5" dir="rtl">
+            <div className="flex items-center justify-between text-[11px] text-slate-400 font-bold">
+              <span>الحسابات المحفوظة على هذا الجهاز</span>
+              <span className="text-[10px] text-emerald-400/90">اختيار سريع</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {rememberedAccounts.map((acc) => {
+                const isSelected = loginIdentifier.trim().toLowerCase() === acc.identifier.toLowerCase();
+                return (
+                  <div
+                    key={acc.identifier}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs transition-all",
+                      isSelected
+                        ? "bg-emerald-500/15 border-emerald-500/50 text-emerald-200"
+                        : "bg-slate-950/80 border-white/10 text-slate-300 hover:border-white/25"
+                    )}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (acc.lastProvider === 'google' && canShowGoogleLogin) {
+                          setLoginIdentifier(acc.identifier);
+                          handleGoogleLogin();
+                          return;
+                        }
+                        setLoginIdentifier(acc.identifier);
+                        setTimeout(() => passwordInputRef.current?.focus(), 30);
+                      }}
+                      className="flex items-center gap-1.5 text-right cursor-pointer"
+                    >
+                      <span className="font-bold truncate max-w-[140px]">
+                        {acc.fullName || acc.identifier}
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-mono" dir="ltr">
+                        {acc.lastProvider === 'google' ? 'Google' : acc.identifier}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = removeRememberedAccount(acc.identifier);
+                        setRememberedAccounts(next);
+                        if (isSelected) {
+                          setLoginIdentifier(next[0]?.identifier || '');
+                        }
+                      }}
+                      title="إزالة من هذا الجهاز"
+                      aria-label="إزالة الحساب المحفوظ"
+                      className="text-slate-500 hover:text-rose-400 p-0.5 cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <form onSubmit={handleAuth} className="space-y-3.5">
           {isLogin ? (
             <>
@@ -404,12 +665,14 @@ export const AuthPage: React.FC = () => {
                   <User className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                   <input
                     type="text"
+                    name="username"
+                    autoComplete="username"
                     required
                     value={loginIdentifier}
                     onChange={(e) => setLoginIdentifier(e.target.value)}
-                    className="w-full pr-10 pl-4 py-2.5 bg-slate-950/90 border border-white/15 rounded-xl text-white placeholder:text-slate-500 text-sm font-medium focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 outline-none transition-all text-right shadow-2xs"
-                    placeholder="name@example.com أو 771234567 أو كود الطالب"
-                    dir="ltr"
+                    className="w-full pr-10 pl-4 py-2.5 bg-slate-950/90 border border-white/15 rounded-xl text-white placeholder:text-slate-500 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 outline-none transition-all text-right shadow-2xs"
+                    placeholder="البريد أو الهاتف أو كود الطالب"
+                    dir="auto"
                   />
                 </div>
               </div>
@@ -419,7 +682,10 @@ export const AuthPage: React.FC = () => {
                 <div className="relative">
                   <Lock className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                   <input
+                    ref={passwordInputRef}
                     type="password"
+                    name="password"
+                    autoComplete="current-password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -520,6 +786,8 @@ export const AuthPage: React.FC = () => {
                 <label className="block text-xs font-bold text-slate-300 mb-1 text-right">الاسم الكامل</label>
                 <input
                   type="text"
+                  name="name"
+                  autoComplete="name"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
@@ -532,6 +800,8 @@ export const AuthPage: React.FC = () => {
                 <label className="block text-xs font-bold text-slate-300 mb-1 text-right">البريد الإلكتروني</label>
                 <input
                   type="email"
+                  name="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -545,6 +815,8 @@ export const AuthPage: React.FC = () => {
                 <label className="block text-xs font-bold text-slate-300 mb-1 text-right">كلمة المرور</label>
                 <input
                   type="password"
+                  name="new-password"
+                  autoComplete="new-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

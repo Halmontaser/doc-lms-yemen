@@ -595,13 +595,14 @@ export function registerDeepTutorRoutes(
     const ctxInput = req.body?.context as DeepTutorContextInput | undefined;
     const ctxCheck = validateDeepTutorContext(ctxInput);
     if (!ctxCheck.ok) {
+      const ctxReason = 'reason' in ctxCheck ? ctxCheck.reason : 'سياق الدرس غير صالح.';
       return res.status(400).json({
         status: 'unavailable',
         requestId,
         lessonVersion: 'unknown',
         latencyMs: nowFn() - startedAt,
         citations: [],
-        unavailableReason: ctxCheck.reason,
+        unavailableReason: ctxReason,
         errorCode: 'INVALID_CONTEXT',
       } satisfies DeepTutorResponsePayload);
     }
@@ -612,14 +613,16 @@ export function registerDeepTutorRoutes(
       enforceSubscription: isSubscriptionEnforced(),
     });
     if (!access.allowed) {
+      const accessReason = 'reason' in access ? access.reason : 'غير مصرح.';
+      const accessCode = 'code' in access ? access.code : 'ACCESS_DENIED';
       return res.status(403).json({
         status: 'unavailable',
         requestId,
         lessonVersion: String(ctxInput?.sourceVersion || lessonRow?.academic_year || 'unknown'),
         latencyMs: nowFn() - startedAt,
         citations: [],
-        unavailableReason: access.reason,
-        errorCode: access.code,
+        unavailableReason: accessReason,
+        errorCode: accessCode,
       } satisfies DeepTutorResponsePayload);
     }
 
@@ -657,6 +660,7 @@ export function registerDeepTutorRoutes(
 
     const ctxCheck = validateDeepTutorContext(body.context);
     if (!ctxCheck.ok) {
+      const ctxReason = 'reason' in ctxCheck ? ctxCheck.reason : 'سياق الدرس غير مكتمل.';
       logTelemetry({ requestId, status: 'invalid_context', latencyMs: nowFn() - startedAt });
       return res.status(400).json({
         status: 'unavailable',
@@ -664,13 +668,14 @@ export function registerDeepTutorRoutes(
         lessonVersion: 'unknown',
         latencyMs: nowFn() - startedAt,
         citations: [],
-        unavailableReason: ctxCheck.reason,
+        unavailableReason: ctxReason,
         errorCode: 'INCOMPLETE_CONTEXT',
       } satisfies DeepTutorResponsePayload);
     }
 
     const sigCheck = validateLearnerSignals(body.learnerSignals);
     if (!sigCheck.ok) {
+      const sigReason = 'reason' in sigCheck ? sigCheck.reason : 'بيانات التقدم غير صالحة.';
       logTelemetry({ requestId, status: 'invalid_signals', latencyMs: nowFn() - startedAt });
       return res.status(400).json({
         status: 'unavailable',
@@ -678,7 +683,7 @@ export function registerDeepTutorRoutes(
         lessonVersion: String(body.context?.sourceVersion || 'unknown'),
         latencyMs: nowFn() - startedAt,
         citations: [],
-        unavailableReason: sigCheck.reason,
+        unavailableReason: sigReason,
         errorCode: 'MALFORMED_SIGNALS',
       } satisfies DeepTutorResponsePayload);
     }
@@ -689,11 +694,13 @@ export function registerDeepTutorRoutes(
       enforceSubscription: isSubscriptionEnforced(),
     });
     if (!access.allowed) {
+      const accessReason = 'reason' in access ? access.reason : 'غير مصرح.';
+      const accessCode = 'code' in access ? access.code : 'ACCESS_DENIED';
       logTelemetry({
         requestId,
         lessonId: body.context?.lessonId || body.context?.lessonCode || null,
         status: 'denied',
-        errorCode: access.code,
+        errorCode: accessCode,
         latencyMs: nowFn() - startedAt,
       });
       return res.status(403).json({
@@ -702,8 +709,8 @@ export function registerDeepTutorRoutes(
         lessonVersion: String(body.context?.sourceVersion || lessonRow?.academic_year || 'unknown'),
         latencyMs: nowFn() - startedAt,
         citations: [],
-        unavailableReason: access.reason,
-        errorCode: access.code,
+        unavailableReason: accessReason,
+        errorCode: accessCode,
       } satisfies DeepTutorResponsePayload);
     }
 

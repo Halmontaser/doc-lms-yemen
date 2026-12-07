@@ -13,6 +13,7 @@
     <!-- Favicon and App Icons using the transparent logo -->
     <link rel="icon" type="image/png" href="/logo.png" />
     <link rel="apple-touch-icon" href="/logo.png" />
+    <link rel="preload" as="image" href="/splash-anim.gif" />
     
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -43,8 +44,8 @@
       }
       #splash-preloader .splash-logo-wrapper {
         position: relative;
-        width: 140px;
-        height: 140px;
+        width: 220px;
+        height: 160px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -52,10 +53,9 @@
       #splash-preloader .splash-logo {
         position: relative;
         z-index: 2;
-        width: 140px;
-        height: 140px;
+        width: 220px;
+        height: 160px;
         object-fit: contain;
-        animation: splash-pulse 2.5s ease-in-out infinite;
         filter: drop-shadow(0 8px 32px rgba(14,165,233,0.35));
       }
       #splash-preloader .splash-glow {
@@ -124,7 +124,10 @@
       }
       @keyframes splash-bar-grow {
         0% { width: 5%; }
-        100% { width: 60%; }
+        100% { width: 92%; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash-preloader .splash-glow, #splash-preloader .splash-bar-fill { animation: none; }
       }
     </style>
   </head>
@@ -133,7 +136,7 @@
     <div id="splash-preloader">
       <div class="splash-logo-wrapper">
         <div class="splash-glow"></div>
-        <img src="/logo.svg" alt="Logo" class="splash-logo" />
+        <img src="/splash-anim.gif" alt="المدرسة الرقمية الذكية" class="splash-logo" onerror="this.onerror=null;this.src=window.location.protocol==='file:'?'./logo.svg':'/logo.svg';" />
       </div>
       <div class="splash-text">
         <h1>المدرسة الرقمية الذكية</h1>
@@ -146,14 +149,28 @@
 
     <div id="root"></div>
     <script>
-      // Fallback: auto dismiss splash preloader within 1.5s max
-      setTimeout(function() {
-        var el = document.getElementById('splash-preloader');
-        if (el) {
+      (function() {
+        var dismissed = false;
+        window.__LMS_DISMISS_SPLASH__ = function() {
+          if (dismissed) return;
+          dismissed = true;
+          var el = document.getElementById('splash-preloader');
+          if (!el) return;
+          el.dataset.dismissed = '1';
           el.classList.add('fade-out');
           setTimeout(function() { if (el && el.parentNode) el.parentNode.removeChild(el); }, 400);
+        };
+        // Inside Expo Native WebView, the native animated splash is already shown — avoid double splash
+        if (window.ReactNativeWebView || (navigator.userAgent && navigator.userAgent.indexOf('LMSYemenApp') !== -1)) {
+          var el = document.getElementById('splash-preloader');
+          if (el && el.parentNode) {
+            dismissed = true;
+            el.parentNode.removeChild(el);
+          }
+          return;
         }
-      }, 1500);
+        setTimeout(window.__LMS_DISMISS_SPLASH__, 2400);
+      })();
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>

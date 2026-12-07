@@ -17,6 +17,11 @@ import { nativeTelemetry } from '../services/nativeTelemetry';
 import { nativeSyncQueue } from '../services/nativeSyncQueue';
 import { nativeOfflineStorage } from '../services/nativeOfflineStorage';
 import { APP_VERSION_CODE, APP_VERSION_NAME } from '../services/versionUtils';
+import {
+  AndroidWebViewHealth,
+  checkAndroidWebViewHealth,
+  openWebViewPlayStoreUpdate,
+} from '../services/webViewHealth';
 
 interface NativeDiagnosticsSheetProps {
   visible: boolean;
@@ -38,6 +43,7 @@ export const NativeDiagnosticsSheet: React.FC<NativeDiagnosticsSheetProps> = ({
   const [feedbackRating, setFeedbackRating] = useState<number>(5);
   const [feedbackSending, setFeedbackSending] = useState<boolean>(false);
   const [feedbackStatusMsg, setFeedbackStatusMsg] = useState<string | null>(null);
+  const [webViewInfo, setWebViewInfo] = useState<AndroidWebViewHealth | null>(null);
 
   useEffect(() => {
     if (!visible) return;
@@ -54,6 +60,10 @@ export const NativeDiagnosticsSheet: React.FC<NativeDiagnosticsSheetProps> = ({
 
     nativeOfflineStorage.getStorageUsage().then(usage => {
       setStorageMB(usage.totalMB);
+    });
+
+    checkAndroidWebViewHealth().then(info => {
+      setWebViewInfo(info);
     });
 
     runPingCheck();
@@ -321,9 +331,9 @@ export const NativeDiagnosticsSheet: React.FC<NativeDiagnosticsSheetProps> = ({
               )}
             </View>
 
-            {/* 5. Google Play Android Vitals Compliance Targets */}
+            {/* 5. Google Play Android Vitals & System WebView Health */}
             <View style={[styles.card, styles.vitalsCard]}>
-              <Text style={styles.cardHeader}>🛡️ مؤشرات الجودة (Google Play Vitals)</Text>
+              <Text style={styles.cardHeader}>🛡️ مؤشرات الجودة و Android System WebView</Text>
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>معدل الأعطال (Crash Rate):</Text>
                 <Text style={styles.badgeSuccess}>أقل من 1.09% (مستقر)</Text>
@@ -336,6 +346,29 @@ export const NativeDiagnosticsSheet: React.FC<NativeDiagnosticsSheetProps> = ({
                 <Text style={styles.infoLabel}>خصوصية الطلاب (Yemen MoE):</Text>
                 <Text style={styles.badgeSuccess}>100% PII Scrubbed</Text>
               </View>
+              {Platform.OS === 'android' && webViewInfo && (
+                <>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>حزمة WebView:</Text>
+                    <Text style={styles.infoValue}>{webViewInfo.packageName}</Text>
+                  </View>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>إصدار System WebView:</Text>
+                    <Text style={webViewInfo.needsUpdate ? styles.textYellow : styles.badgeSuccess}>
+                      {webViewInfo.versionName || 'غير معروف'}
+                      {webViewInfo.needsUpdate ? ' (يحتاج تحديث)' : ' (محدّث)'}
+                    </Text>
+                  </View>
+                  {webViewInfo.needsUpdate && (
+                    <TouchableOpacity
+                      style={[styles.btn, styles.btnPrimary, { marginTop: 10 }]}
+                      onPress={() => openWebViewPlayStoreUpdate()}
+                    >
+                      <Text style={styles.btnText}>تحديث System WebView من Google Play</Text>
+                    </TouchableOpacity>
+                  )}
+                </>
+              )}
             </View>
 
             {/* 6. Closed Beta Tester Feedback & Diagnostics Report */}

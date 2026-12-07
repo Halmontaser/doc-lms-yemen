@@ -14,22 +14,26 @@ export function initServerSentry() {
   if (serverSentryInitialized) return;
   if (!SERVER_SENTRY_DSN) return;
 
-  Sentry.init({
-    dsn: SERVER_SENTRY_DSN,
-    environment: process.env.NODE_ENV || 'development',
-    tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.2 : 1.0,
-    beforeSend(event) {
-      // ── Yemen MoE Privacy Protection: Data Minimization ──
-      if (event.user) {
-        delete event.user.email;
-        delete event.user.username;
-        delete event.user.ip_address;
-      }
-      return event;
-    },
-  });
+  try {
+    Sentry.init({
+      dsn: SERVER_SENTRY_DSN,
+      environment: process.env.NODE_ENV || 'development',
+      tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.2 : 1.0,
+      beforeSend(event) {
+        // ── Yemen MoE Privacy Protection: Data Minimization ──
+        if (event.user) {
+          delete event.user.email;
+          delete event.user.username;
+          delete event.user.ip_address;
+        }
+        return event;
+      },
+    });
 
-  serverSentryInitialized = true;
+    serverSentryInitialized = true;
+  } catch (err) {
+    console.warn('[Server Sentry] init skipped:', err instanceof Error ? err.message : err);
+  }
 }
 
 export function captureServerException(error: unknown, context?: Record<string, any>) {

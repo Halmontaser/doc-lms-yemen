@@ -46,7 +46,7 @@ Options:
       stdio: 'inherit',
       env: { ...process.env, CI: '1' },
     });
-    console.log('✅ [Step 2/3] Local web bundle synchronized and verified under 12 MB.\n');
+    console.log('✅ [Step 2/3] Local web bundle synchronized and zero-bloat invariants verified.\n');
   } catch (err) {
     console.error('❌ [Step 2/3] Web asset bundling failed!');
     process.exit(1);

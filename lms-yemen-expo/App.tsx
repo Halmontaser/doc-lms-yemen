@@ -14,6 +14,8 @@ import {
   Modal,
   AppState,
   AppStateStatus,
+  Image,
+  Animated,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -28,6 +30,18 @@ import { NativeEmbeddedViewerModal, type EmbeddedViewerPayload } from './compone
 import { nativeSyncQueue } from './services/nativeSyncQueue';
 import { nativeOfflineStorage } from './services/nativeOfflineStorage';
 import { nativeTelemetry } from './services/nativeTelemetry';
+import { nativeAuthStorage } from './services/nativeAuthStorage';
+import {
+  extractAuthParamsFromCallbackUrl,
+  openGoogleCustomTabAuth,
+  signInWithGoogleNative,
+  signOutGoogleNative,
+} from './services/nativeGoogleAuth';
+import {
+  AndroidWebViewHealth,
+  checkAndroidWebViewHealth,
+  openWebViewPlayStoreUpdate,
+} from './services/webViewHealth';
 import { APP_VERSION_NAME, isNewerSemver } from './services/versionUtils';
 import {
   isAllowedExternalUrl,
@@ -59,6 +73,7 @@ const INJECTED_COURSEVIEWER_INTERCEPTOR = `
   if (window.__LMS_EMBED_INTERCEPTOR_INITIALIZED__) return;
   window.__LMS_EMBED_INTERCEPTOR_INITIALIZED__ = true;
   window.__LMS_NATIVE_CONTAINER__ = true;
+  window.__LMS_NATIVE_PLATFORM__ = ${JSON.stringify(Platform.OS)};
 
   // Enforce modern mobile /courses-v2 route on Android container
   function enforceModernCoursesRoute() {
@@ -234,6 +249,9 @@ function MainApp() {
   const [statusBg, setStatusBg] = useState('#0a1628');
   const [updateInfo, setUpdateInfo] = useState<UpdateNotice | null>(null);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
+  const [webViewHealth, setWebViewHealth] = useState<AndroidWebViewHealth | null>(null);
+  const [showWebViewUpdateModal, setShowWebViewUpdateModal] = useState(false);
+  const webViewUpdateDismissedRef = useRef(false);
 
   // Native Components State
   const [userRole, setUserRole] = useState<UserRole>('student');
@@ -249,15 +267,114 @@ function MainApp() {
   const [isHeaderVisible, setIsHeaderVisible] = useState<boolean>(true);
   const coldStartRef = useRef<number>(Date.now());
   const coldStartRecordedRef = useRef<boolean>(false);
+  const [showSplashOverlay, setShowSplashOverlay] = useState<boolean>(true);
+  const splashOpacity = useRef(new Animated.Value(1)).current;
+  const splashFadingRef = useRef<boolean>(false);
+  const webViewNeedsUpdateRef = useRef<boolean>(false);
 
-  // Initialize Native Telemetry & Crash Monitoring
-  useEffect(() => {
-    nativeTelemetry.init({ apiBaseUrl: APP_URL });
+  const postMessageToWeb = useCallback((type: string, payload?: any) => {
+    try {
+      const serialized = JSON.stringify({ type, payload });
+      webViewRef.current?.injectJavaScript(`
+        try {
+          window.postMessage(${JSON.stringify(serialized)}, '*');
+        } catch (e) {}
+        true;
+      `);
+    } catch {}
   }, []);
 
+  const pushNativeAuthRestore = useCallback(async () => {
+    try {
+      const [tokens, rememberedAccounts] = await Promise.all([
+        nativeAuthStorage.getSessionTokens(),
+        nativeAuthStorage.getRememberedAccounts(),
+      ]);
+      if (tokens || rememberedAccounts.length > 0) {
+        postMessageToWeb('NATIVE_AUTH_RESTORE', {
+          accessToken: tokens?.accessToken,
+          refreshToken: tokens?.refreshToken,
+          expiresAt: tokens?.expiresAt,
+          userId: tokens?.userId,
+          email: tokens?.email,
+          rememberedAccounts,
+        });
+      }
+    } catch {}
+  }, [postMessageToWeb]);
+
+  const runWebViewHealthCheck = useCallback(async (forceModal = false) => {
+    if (Platform.OS !== 'android') return;
+    const health = await checkAndroidWebViewHealth();
+    webViewNeedsUpdateRef.current = health.needsUpdate;
+    setWebViewHealth(health);
+    if (health.needsUpdate && (forceModal || !webViewUpdateDismissedRef.current)) {
+      setShowWebViewUpdateModal(true);
+    } else if (!health.needsUpdate) {
+      setShowWebViewUpdateModal(false);
+    }
+  }, []);
+
+  const dismissSplashSmoothly = useCallback(() => {
+    if (splashFadingRef.current) return;
+    splashFadingRef.current = true;
+    Animated.timing(splashOpacity, {
+      toValue: 0,
+      duration: 220,
+      useNativeDriver: true,
+    }).start(() => {
+      setShowSplashOverlay(false);
+    });
+  }, [splashOpacity]);
+
+  // Smooth cold-start animated GIF splash dismissal (350ms min showcase, 1.8s hard cap)
+  useEffect(() => {
+    const hardCapTimer = setTimeout(dismissSplashSmoothly, 1800);
+    return () => clearTimeout(hardCapTimer);
+  }, [dismissSplashSmoothly]);
+
+  useEffect(() => {
+    if (!hasInitialLoaded) return;
+    const elapsed = Date.now() - coldStartRef.current;
+    const remaining = Math.max(0, 350 - elapsed);
+    const timer = setTimeout(dismissSplashSmoothly, remaining);
+    return () => clearTimeout(timer);
+  }, [hasInitialLoaded, dismissSplashSmoothly]);
+
+  // Initialize Native Telemetry, WebView Health Check & Deep-Link Auth Callback
+  useEffect(() => {
+    nativeTelemetry.init({ apiBaseUrl: APP_URL });
+    runWebViewHealthCheck(false);
+
+    const handleDeepLink = (url?: string | null) => {
+      if (!url || !url.startsWith('com.lmsyemen.expo://auth-callback')) return;
+      const params = extractAuthParamsFromCallbackUrl(url);
+      if (params.error) {
+        postMessageToWeb('NATIVE_GOOGLE_AUTH_CODE', { error: params.error });
+      } else if (params.code || (params.accessToken && params.refreshToken)) {
+        postMessageToWeb('NATIVE_GOOGLE_AUTH_CODE', {
+          code: params.code,
+          accessToken: params.accessToken,
+          refreshToken: params.refreshToken,
+        });
+      }
+    };
+
+    Linking.getInitialURL().then(handleDeepLink).catch(() => {});
+    const linkSub = Linking.addEventListener('url', ({ url }) => handleDeepLink(url));
+    return () => linkSub.remove();
+  }, [postMessageToWeb, runWebViewHealthCheck]);
+
   // Google Play / YouTube ToS Compliance: Pause WebView media audio when app is backgrounded
+  // Also re-check WebView version when returning from Play Store update screen
   useEffect(() => {
     const handleAppStateChange = (nextAppState: AppStateStatus) => {
+      if (nextAppState === 'active') {
+        if (webViewNeedsUpdateRef.current) {
+          runWebViewHealthCheck(false);
+        }
+        return;
+      }
       if (nextAppState === 'background' || nextAppState === 'inactive') {
         try {
           webViewRef.current?.injectJavaScript(`
@@ -280,7 +397,7 @@ function MainApp() {
     };
     const sub = AppState.addEventListener('change', handleAppStateChange);
     return () => sub.remove();
-  }, []);
+  }, [runWebViewHealthCheck]);
 
   // Subscribe to native offline sync queue
   useEffect(() => {
@@ -563,6 +680,85 @@ function MainApp() {
           }
           break;
 
+        case 'SYNC_AUTH_SESSION':
+          if (isTrustedWebMessageOrigin(event?.nativeEvent?.url) && data.payload?.accessToken && data.payload?.refreshToken) {
+            nativeAuthStorage.saveSessionTokens(data.payload);
+          }
+          break;
+
+        case 'CLEAR_AUTH_SESSION':
+          if (isTrustedWebMessageOrigin(event?.nativeEvent?.url)) {
+            nativeAuthStorage.clearSessionTokens();
+            signOutGoogleNative();
+          }
+          break;
+
+        case 'SYNC_REMEMBERED_ACCOUNT':
+          if (isTrustedWebMessageOrigin(event?.nativeEvent?.url) && data.payload?.identifier) {
+            nativeAuthStorage.saveRememberedAccount(data.payload);
+          }
+          break;
+
+        case 'REMOVE_REMEMBERED_ACCOUNT':
+          if (isTrustedWebMessageOrigin(event?.nativeEvent?.url) && data.payload?.identifier) {
+            nativeAuthStorage.removeRememberedAccount(data.payload.identifier);
+          }
+          break;
+
+        case 'REQUEST_NATIVE_AUTH_RESTORE':
+          if (isTrustedWebMessageOrigin(event?.nativeEvent?.url)) {
+            pushNativeAuthRestore();
+          }
+          break;
+
+        case 'NATIVE_GOOGLE_SIGN_IN':
+          if (!isTrustedWebMessageOrigin(event?.nativeEvent?.url)) break;
+          signInWithGoogleNative().then(outcome => {
+            if (outcome.status === 'success') {
+              postMessageToWeb('NATIVE_GOOGLE_AUTH_RESULT', {
+                idToken: outcome.idToken,
+                email: outcome.email,
+                name: outcome.name,
+              });
+            } else if (outcome.status === 'cancelled') {
+              postMessageToWeb('NATIVE_GOOGLE_AUTH_RESULT', { cancelled: true });
+            } else if (outcome.status === 'fallback_custom_tab') {
+              postMessageToWeb('NATIVE_GOOGLE_AUTH_RESULT', {
+                fallbackToCustomTab: true,
+                reason: outcome.reason,
+              });
+            } else {
+              postMessageToWeb('NATIVE_GOOGLE_AUTH_RESULT', { error: outcome.message });
+            }
+          });
+          break;
+
+        case 'START_GOOGLE_CUSTOM_TAB': {
+          if (!isTrustedWebMessageOrigin(event?.nativeEvent?.url)) break;
+          const oauthUrl = typeof data.payload?.url === 'string' ? data.payload.url.trim() : '';
+          const isAllowedOAuthHost =
+            oauthUrl.startsWith('https://okpruwomwojoshrbdewg.supabase.co/auth/') ||
+            oauthUrl.startsWith('https://accounts.google.com/');
+          if (oauthUrl && isAllowedOAuthHost) {
+            openGoogleCustomTabAuth(oauthUrl).then(outcome => {
+              if (outcome.status === 'success') {
+                postMessageToWeb('NATIVE_GOOGLE_AUTH_CODE', {
+                  code: outcome.code,
+                  accessToken: outcome.accessToken,
+                  refreshToken: outcome.refreshToken,
+                });
+              } else if (outcome.status === 'cancelled') {
+                postMessageToWeb('NATIVE_GOOGLE_AUTH_CODE', { cancelled: true });
+              } else {
+                postMessageToWeb('NATIVE_GOOGLE_AUTH_CODE', { error: outcome.message });
+              }
+            });
+          } else {
+            postMessageToWeb('NATIVE_GOOGLE_AUTH_CODE', { error: 'رابط المصادقة غير موثوق.' });
+          }
+          break;
+        }
+
         default:
           break;
       }
@@ -707,9 +903,14 @@ function MainApp() {
     }
 
     const isExternalSocial = isExternalSocialNavigationUrl(url, request.isTopFrame);
+    const isPlayStoreWebUrl = url.startsWith('https://play.google.com/');
 
-    if (isSpecialScheme || isExternalSocial) {
+    if (isSpecialScheme || isExternalSocial || isPlayStoreWebUrl) {
       openExternalUrlSafe(url);
+      return false;
+    }
+
+    if (url.toLowerCase().startsWith('javascript:')) {
       return false;
     }
 
@@ -793,6 +994,7 @@ function MainApp() {
                 true;
               `);
             } catch {}
+            pushNativeAuthRestore();
             if (!coldStartRecordedRef.current) {
               coldStartRecordedRef.current = true;
               nativeTelemetry.captureEvent({
@@ -874,7 +1076,8 @@ function MainApp() {
           allowsInlineMediaPlayback={true}
           mediaPlaybackRequiresUserAction={false}
           mixedContentMode="compatibility"
-          pullToRefreshEnabled={true}
+          nestedScrollEnabled={true}
+          pullToRefreshEnabled={false}
           cacheEnabled={true}
           cacheMode={isConnected ? 'LOAD_DEFAULT' : 'LOAD_CACHE_ELSE_NETWORK'}
           textZoom={100}
@@ -884,12 +1087,18 @@ function MainApp() {
           onMessage={handleWebMessage}
         />
 
-        {/* Loading Spinner - Cold launch only, never flickers during runtime */}
-        {!hasInitialLoaded && isLoading && loadProgress < 0.25 && (
-          <View style={styles.loadingOverlay}>
-            <ActivityIndicator size="large" color="#38bdf8" />
-            <Text style={styles.loadingText}>جاري تشغيل المدرسة الرقمية الذكية...</Text>
-          </View>
+        {/* Animated GIF Splash Overlay - Cold launch only, smooth fade without touch lock */}
+        {showSplashOverlay && (
+          <Animated.View style={[styles.loadingOverlay, { opacity: splashOpacity }]} pointerEvents="none">
+            <Image
+              source={require('./assets/splash-anim.gif')}
+              style={styles.loadingLogo}
+              resizeMode="contain"
+            />
+            <Text style={styles.splashTitle}>المدرسة الرقمية الذكية</Text>
+            <Text style={styles.splashSubtitle}>SMART DIGITAL SCHOOL</Text>
+            <ActivityIndicator size="small" color="#38bdf8" style={{ marginTop: 18 }} />
+          </Animated.View>
         )}
 
         {/* Error / Offline Screen */}
@@ -987,6 +1196,55 @@ function MainApp() {
         onOpenOfflineSheet={() => setIsOfflineSheetOpen(true)}
       />
 
+      {/* Android System WebView Outdated Update Prompt (Google Play Compliant) */}
+      {webViewHealth && (
+        <Modal
+          visible={showWebViewUpdateModal}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={() => {
+            webViewUpdateDismissedRef.current = true;
+            setShowWebViewUpdateModal(false);
+          }}
+        >
+          <View style={styles.modalBackdrop}>
+            <View style={styles.modalCard}>
+              <Text style={styles.modalIcon}>⚙️</Text>
+              <Text style={styles.modalTitle}>يرجى تحديث Android System WebView</Text>
+              <Text style={styles.modalMessage}>
+                {`إصدار محرك عرض الويب الحالي على جهازك (${webViewHealth.versionName || `v${webViewHealth.majorVersion}`}) قديم مقارنة بالحد الموصى به (v${webViewHealth.minRequiredMajor}+). يُنصح بتحديثه مجاناً عبر Google Play لضمان عمل الدروس والمحاكيات وتسجيل الدخول بسلاسة.`}
+              </Text>
+
+              <View style={styles.modalActions}>
+                <TouchableOpacity
+                  style={styles.updateButton}
+                  onPress={() => openWebViewPlayStoreUpdate()}
+                >
+                  <Text style={styles.updateButtonText}>تحديث Android System WebView من Google Play</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.updateButton, { backgroundColor: '#0f172a', borderWidth: 1, borderColor: '#334155' }]}
+                  onPress={() => runWebViewHealthCheck(true)}
+                >
+                  <Text style={styles.updateButtonText}>إعادة الفحص بعد التحديث</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.laterButton}
+                  onPress={() => {
+                    webViewUpdateDismissedRef.current = true;
+                    setShowWebViewUpdateModal(false);
+                  }}
+                >
+                  <Text style={styles.laterButtonText}>المتابعة على أي حال</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      )}
+
       {/* In-App Update Notice Modal */}
       {updateInfo && (
         <Modal
@@ -1083,10 +1341,30 @@ const styles = StyleSheet.create({
   },
   loadingOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(2, 6, 23, 0.85)',
+    backgroundColor: '#020617',
     justifyContent: 'center',
     alignItems: 'center',
-    zIndex: 10,
+    zIndex: 40,
+  },
+  loadingLogo: {
+    width: 240,
+    height: 170,
+    marginBottom: 14,
+  },
+  splashTitle: {
+    color: '#ffffff',
+    fontSize: 22,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    fontFamily: Platform.OS === 'android' ? 'sans-serif-medium' : 'System',
+  },
+  splashSubtitle: {
+    color: '#38bdf8',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 2.5,
+    marginTop: 6,
+    textAlign: 'center',
   },
   loadingText: {
     marginTop: 16,

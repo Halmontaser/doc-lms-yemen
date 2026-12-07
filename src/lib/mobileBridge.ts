@@ -24,6 +24,18 @@ export function isMobileApp(): boolean {
 }
 
 /**
+ * Detects the native mobile platform when running inside the Expo container.
+ */
+export function getMobilePlatform(): 'android' | 'ios' | 'web' {
+  if (!isMobileApp() || typeof window === 'undefined') return 'web';
+  const injected = (window as any).__LMS_NATIVE_PLATFORM__;
+  if (injected === 'android' || injected === 'ios') return injected;
+  const ua = (window.navigator?.userAgent || '').toLowerCase();
+  if (/iphone|ipad|ipod/.test(ua)) return 'ios';
+  return 'android';
+}
+
+/**
  * Sends a message from the Web PWA to the native React Native shell.
  */
 export function postMessageToNative(message: BridgeMessage): boolean {
@@ -195,6 +207,90 @@ export function openWhatsAppShare(message: string, phone?: string | null): void 
   const base = digits ? `https://wa.me/${digits}` : 'https://wa.me/';
   const url = `${base}?text=${encodeURIComponent(message)}`;
   openExternalUrl(url);
+}
+
+/**
+ * Synchronizes active Supabase session tokens to native SecureStore backup.
+ * Never transmits plaintext passwords.
+ */
+export function syncAuthSessionToNative(payload: {
+  accessToken?: string;
+  refreshToken?: string;
+  expiresAt?: number;
+  userId?: string;
+  email?: string;
+}): boolean {
+  if (!payload.accessToken || !payload.refreshToken) return false;
+  return postMessageToNative({
+    type: 'SYNC_AUTH_SESSION',
+    payload,
+  });
+}
+
+/**
+ * Clears backed-up Supabase session tokens in native SecureStore on explicit sign-out.
+ */
+export function clearNativeAuthSession(): boolean {
+  return postMessageToNative({
+    type: 'CLEAR_AUTH_SESSION',
+  });
+}
+
+/**
+ * Saves non-secret account summary in native AsyncStorage for 1-tap re-login / autofill.
+ */
+export function syncRememberedAccountToNative(account: {
+  identifier: string;
+  fullName?: string | null;
+  role?: string | null;
+  grade?: string | null;
+  lastProvider?: string;
+}): boolean {
+  if (!account.identifier) return false;
+  return postMessageToNative({
+    type: 'SYNC_REMEMBERED_ACCOUNT',
+    payload: account,
+  });
+}
+
+/**
+ * Removes a remembered account summary from native AsyncStorage.
+ */
+export function removeRememberedAccountFromNative(identifier: string): boolean {
+  if (!identifier) return false;
+  return postMessageToNative({
+    type: 'REMOVE_REMEMBERED_ACCOUNT',
+    payload: { identifier },
+  });
+}
+
+/**
+ * Requests native container to send backed-up session tokens & remembered accounts.
+ */
+export function requestNativeAuthRestore(): boolean {
+  return postMessageToNative({
+    type: 'REQUEST_NATIVE_AUTH_RESTORE',
+  });
+}
+
+/**
+ * Triggers native Android Google Sign-In (with Chrome Custom Tabs PKCE fallback).
+ */
+export function requestNativeGoogleSignIn(): boolean {
+  return postMessageToNative({
+    type: 'NATIVE_GOOGLE_SIGN_IN',
+  });
+}
+
+/**
+ * Opens Google OAuth URL in Chrome Custom Tabs when Play Services is unavailable.
+ */
+export function startNativeGoogleCustomTab(oauthUrl: string): boolean {
+  if (!oauthUrl) return false;
+  return postMessageToNative({
+    type: 'START_GOOGLE_CUSTOM_TAB',
+    payload: { url: oauthUrl },
+  });
 }
 
 /**
