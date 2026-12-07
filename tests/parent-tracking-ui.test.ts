@@ -17,6 +17,7 @@ const mockStorage: Record<string, string> = {};
   removeEventListener: () => {},
 };
 
+import fs from 'node:fs';
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert';
 import React from 'react';
@@ -112,5 +113,16 @@ describe('Parent Dashboard Tracking & Online/Offline Sync UI', () => {
     assert.ok(html.includes('متصل'), 'Should render online filter tab');
     assert.ok(html.includes('أوفلاين'), 'Should render offline filter tab');
     assert.ok(html.includes('الخلية الحيوانية'), 'Should render lesson title');
+  });
+
+  it('3. Parent queries omit non-existent parent_student.relationship_label and sync router uses FeatureDecision flags', () => {
+    const parentRouter = fs.readFileSync('api/_lib/subscriptions_and_parent_router.ts', 'utf8');
+    const parentDash = fs.readFileSync('src/components/ParentDashboard.tsx', 'utf8');
+    const syncRouter = fs.readFileSync('api/_lib/offline_sync_router.ts', 'utf8');
+
+    assert.equal(parentRouter.includes('relationship_label'), false, 'subscriptions_and_parent_router must not select non-existent relationship_label');
+    assert.equal(parentDash.includes('relationship_label'), false, 'ParentDashboard must not select non-existent relationship_label');
+    assert.equal(syncRouter.includes('decision.allowed'), false, 'offline_sync_router must use FeatureDecision.isHidden/isLocked/isEnabled');
+    assert.equal(syncRouter.includes('decision.reasonAr'), false, 'offline_sync_router must use decision.feature.nameAr');
   });
 });

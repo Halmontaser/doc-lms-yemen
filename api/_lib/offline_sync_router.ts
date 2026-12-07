@@ -116,9 +116,9 @@ export function registerOfflineSyncRoutes(
 
       if (isTrackingAction && options.featureGate) {
         const decision = await options.featureGate.canAccess(req, 'student-tracking');
-        if (!decision.allowed) {
+        if (decision.isHidden || decision.isLocked || !decision.isEnabled) {
           return res.status(403).json({
-            error: decision.reasonAr || 'هذه الميزة غير متاحة حالياً',
+            error: `ميزة "${decision.feature?.nameAr || 'تتبع الطالب'}" غير متاحة حالياً`,
             code: decision.state === 'hidden' ? 'FEATURE_HIDDEN' : 'FEATURE_LOCKED',
             featureId: 'student-tracking',
           });

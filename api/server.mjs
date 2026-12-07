@@ -1711,7 +1711,7 @@ function registerSubscriptionAndParentRoutes(app2, getSupabaseAdmin2, authentica
     try {
       const [linksRes, directProfilesRes] = await Promise.all([
         admin().from("parent_student").select(`
-            id, student_id, relationship_label, daily_goal_minutes, daily_goal_lessons, whatsapp_phone,
+            id, student_id, daily_goal_minutes, daily_goal_lessons, whatsapp_phone,
             student:profiles!parent_student_student_id_fkey (
               id, full_name, username, student_code, custom_id, avatar_url, grade, phone
             )
@@ -1730,7 +1730,7 @@ function registerSubscriptionAndParentRoutes(app2, getSupabaseAdmin2, authentica
           mergedByStudentId.set(directStudent.id, {
             id: `profile-${directStudent.id}`,
             student_id: directStudent.id,
-            relationship_label: "\u0627\u0628\u0646",
+            relationship: "\u0627\u0628\u0646",
             daily_goal_minutes: 60,
             daily_goal_lessons: 2,
             whatsapp_phone: directStudent.phone || "",
@@ -1844,7 +1844,7 @@ function registerSubscriptionAndParentRoutes(app2, getSupabaseAdmin2, authentica
           accountCode,
           avatarUrl: student.avatar_url,
           grade: student.grade || "10",
-          relationship: link.relationship_label || "\u0627\u0628\u0646",
+          relationship: link.relationship || "\u0627\u0628\u0646",
           whatsappPhone: link.whatsapp_phone || student.phone || "",
           dailyGoalMinutes: link.daily_goal_minutes || 60,
           dailyGoalLessons: link.daily_goal_lessons || 2,
@@ -7492,9 +7492,9 @@ function registerOfflineSyncRoutes(app2, getSupabaseAdmin2, options = {}) {
       }
       if (isTrackingAction && options.featureGate) {
         const decision = await options.featureGate.canAccess(req, "student-tracking");
-        if (!decision.allowed) {
+        if (decision.isHidden || decision.isLocked || !decision.isEnabled) {
           return res.status(403).json({
-            error: decision.reasonAr || "\u0647\u0630\u0647 \u0627\u0644\u0645\u064A\u0632\u0629 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u062D\u0627\u0644\u064A\u0627\u064B",
+            error: `\u0645\u064A\u0632\u0629 "${decision.feature?.nameAr || "\u062A\u062A\u0628\u0639 \u0627\u0644\u0637\u0627\u0644\u0628"}" \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u062D\u0627\u0644\u064A\u0627\u064B`,
             code: decision.state === "hidden" ? "FEATURE_HIDDEN" : "FEATURE_LOCKED",
             featureId: "student-tracking"
           });

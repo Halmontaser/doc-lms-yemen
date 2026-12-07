@@ -947,7 +947,7 @@ export function registerSubscriptionAndParentRoutes(
         admin()
           .from('parent_student')
           .select(`
-            id, student_id, relationship_label, daily_goal_minutes, daily_goal_lessons, whatsapp_phone,
+            id, student_id, daily_goal_minutes, daily_goal_lessons, whatsapp_phone,
             student:profiles!parent_student_student_id_fkey (
               id, full_name, username, student_code, custom_id, avatar_url, grade, phone
             )
@@ -973,7 +973,7 @@ export function registerSubscriptionAndParentRoutes(
           mergedByStudentId.set(directStudent.id, {
             id: `profile-${directStudent.id}`,
             student_id: directStudent.id,
-            relationship_label: 'ابن',
+            relationship: 'ابن',
             daily_goal_minutes: 60,
             daily_goal_lessons: 2,
             whatsapp_phone: directStudent.phone || '',
@@ -1131,7 +1131,7 @@ export function registerSubscriptionAndParentRoutes(
           accountCode,
           avatarUrl: student.avatar_url,
           grade: student.grade || '10',
-          relationship: link.relationship_label || 'ابن',
+          relationship: link.relationship || 'ابن',
           whatsappPhone: link.whatsapp_phone || student.phone || '',
           dailyGoalMinutes: link.daily_goal_minutes || 60,
           dailyGoalLessons: link.daily_goal_lessons || 2,

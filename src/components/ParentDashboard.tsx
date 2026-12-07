@@ -248,7 +248,7 @@ export const ParentDashboard: React.FC = () => {
       const [{ data: links, error: linksError }, { data: directStudents }] = await Promise.all([
         supabase
           .from('parent_student')
-          .select('student_id, relationship_label, daily_goal_minutes, daily_goal_lessons, whatsapp_phone')
+          .select('student_id, daily_goal_minutes, daily_goal_lessons, whatsapp_phone')
           .eq('parent_id', user.id),
         supabase
           .from('profiles')
@@ -394,7 +394,7 @@ export const ParentDashboard: React.FC = () => {
           student,
           courses: coursesProgress,
           linkId: apiMatch.linkId || linkMatch.student_id,
-          relationship: apiMatch.relationship || linkMatch.relationship_label || 'ابن',
+          relationship: apiMatch.relationship || 'ابن',
           whatsappPhone: apiMatch.whatsappPhone || linkMatch.whatsapp_phone || profileMatch.phone || '',
           dailyGoalMinutes: Number(apiMatch.dailyGoalMinutes ?? linkMatch.daily_goal_minutes ?? 60),
           dailyGoalLessons: Number(apiMatch.dailyGoalLessons ?? linkMatch.daily_goal_lessons ?? 2),
