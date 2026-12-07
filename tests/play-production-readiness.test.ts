@@ -1,5 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
+import fs from 'fs';
+import path from 'path';
 import {
   calculateCountdownStatus,
   buildProductionQuestionnaire,
@@ -100,7 +102,10 @@ describe('Google Play Production Readiness & Headless Release Automation', () =>
     const versionMod: any = await import('../lms-yemen-expo/services/versionUtils');
     const fn = versionMod.isNewerSemver ?? versionMod.default?.isNewerSemver;
     const versionName = versionMod.APP_VERSION_NAME ?? versionMod.default?.APP_VERSION_NAME;
-    assert.strictEqual(versionName, '1.0.5');
+    const expectedVersion = JSON.parse(
+      fs.readFileSync(path.resolve('lms-yemen-expo/app.json'), 'utf8')
+    ).expo.version;
+    assert.strictEqual(versionName, expectedVersion);
     assert.strictEqual(typeof fn, 'function');
     assert.strictEqual(fn('1.0.5', '1.0.6'), true);
     assert.strictEqual(fn('1.0.5', '1.0.10'), true);

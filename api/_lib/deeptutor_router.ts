@@ -535,7 +535,7 @@ export function registerDeepTutorRoutes(
       if (id) {
         const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
         let q = admin().from('lessons').select('id, slug, title, academic_year, metadata');
-        q = isUUID ? q.eq('id', id) : q.or(`slug.eq.${id},id.eq.${id}`);
+        q = isUUID ? q.eq('id', id) : q.eq('slug', id);
         const { data } = await q.maybeSingle();
         if (data) return data;
       }

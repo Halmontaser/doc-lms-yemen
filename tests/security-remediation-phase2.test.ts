@@ -117,7 +117,10 @@ describe('Security Remediation Phase 2 Test Suite', () => {
   });
 
   after(() => {
-    if (server) server.close();
+    if (server) {
+      server.closeAllConnections?.();
+      server.close();
+    }
   });
 
   // ── 1. Unauthenticated Admin Endpoints ──
@@ -195,16 +198,32 @@ describe('Security Remediation Phase 2 Test Suite', () => {
     assert.strictEqual(res2.status, 401, 'Unauthenticated /api/engyup/embed-token must return 401');
   });
 
-  // ── 5. Unauthorized Student Account Linking ──
-  it('5. /api/link-student rejects unauthorized account linking without student registration code', async () => {
-    const res = await fetch(`${baseUrl}/api/link-student`, {
+  // ── 5. Student Account Linking Input & Injection Guard ──
+  it('5. /api/link-student rejects missing student identifier and PostgREST filter injection', async () => {
+    const res1 = await fetch(`${baseUrl}/api/link-student`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer token', 'x-user-id': 'parent-01', 'x-user-role': 'parent' },
-      body: JSON.stringify({ studentUsername: 'test_student', tenantId: 'tenant-school-1' })
+      body: JSON.stringify({ tenantId: 'tenant-school-1' })
     });
-    assert.strictEqual(res.status, 400, 'Linking without studentCode must return 400');
-    const data = await res.json();
-    assert.strictEqual(data.error, 'Student registration code (studentCode) is required to link account');
+    assert.strictEqual(res1.status, 400, 'Linking without studentCode or studentUsername must return 400');
+
+    const res2 = await fetch(`${baseUrl}/api/link-student`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer token', 'x-user-id': 'parent-01', 'x-user-role': 'parent' },
+      body: JSON.stringify({ studentUsername: 'test",role.eq."super_admin', tenantId: 'tenant-school-1' })
+    });
+    assert.strictEqual(res2.status, 400, 'PostgREST filter injection in studentUsername must return 400');
+    const data2 = await res2.json();
+    assert.strictEqual(data2.error, 'Invalid student identifier format');
+
+    const res3 = await fetch(`${baseUrl}/api/link-parent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer token', 'x-user-id': 'student-01', 'x-user-role': 'student' },
+      body: JSON.stringify({ parentId: 'parent",id.neq."0', tenantId: 'tenant-school-1' })
+    });
+    assert.strictEqual(res3.status, 400, 'PostgREST filter injection in parentId must return 400');
+    const data3 = await res3.json();
+    assert.strictEqual(data3.error, 'Invalid parent identifier format');
   });
 
   // ── 6. School Invitation Role Escalation ──

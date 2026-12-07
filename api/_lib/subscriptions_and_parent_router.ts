@@ -895,8 +895,10 @@ export function registerSubscriptionAndParentRoutes(
         });
       }
 
-      // 2. Fetch full lesson data
-      const { data: lesson, error: lErr } = await admin()
+      // 2. Fetch full lesson data (branch UUID vs slug to avoid Postgres UUID cast error)
+      const lessonRef = String(decrypted.lessonId || '').trim();
+      const isLessonUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(lessonRef);
+      let lessonQuery = admin()
         .from('lessons')
         .select(`
           id, title, slug, order_index, metadata,
@@ -904,9 +906,9 @@ export function registerSubscriptionAndParentRoutes(
             id, title, slug,
             courses ( id, title, slug, subject, metadata )
           )
-        `)
-        .or(`id.eq."${decrypted.lessonId}",slug.eq."${decrypted.lessonId}"`)
-        .maybeSingle();
+        `);
+      lessonQuery = isLessonUuid ? lessonQuery.eq('id', lessonRef) : lessonQuery.eq('slug', lessonRef);
+      const { data: lesson, error: lErr } = await lessonQuery.maybeSingle();
 
       // Fetch lesson activities
       const { data: activities } = await admin()

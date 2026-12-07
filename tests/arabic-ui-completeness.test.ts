@@ -24,7 +24,7 @@ describe('Arabic UI & Yemen MoE Localization Completeness Suite', () => {
     const modalContent = fs.readFileSync('src/components/Privacy/GranularConsentModal.tsx', 'utf8');
 
     assert.ok(consentManagerContent.includes('وزارة التربية والتعليم - الجمهورية اليمنية'));
-    assert.ok(tabContent.includes('وزارة التربية والتعليم 🇾🇪'));
+    assert.ok(tabContent.includes('منصة تعليمية مستقلة غير حكومية 🇾🇪'));
     assert.ok(modalContent.includes('وزارة التربية والتعليم - الجمهورية اليمنية 🇾🇪'));
   });
 

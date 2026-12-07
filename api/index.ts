@@ -205,6 +205,17 @@ const authenticateUser = async (req: any, res: any, next: any) => {
   next();
 };
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SAFE_IDENTIFIER_RE = /^[\p{L}\p{N}._@+-]{2,64}$/u;
+
+function sanitizePostgrestSearch(raw: unknown): string {
+  return String(raw || '')
+    .replace(/[,().%_*\\"']/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 64);
+}
+
 // Anti-scraping: blunt public content endpoints while remaining open to guests.
 // O(1) map lookup per request (~µs); ceiling is deliberately high to avoid
 // false positives behind shared/NAT egress IPs (common in Yemen). Real scraping
@@ -282,10 +293,14 @@ app.post('/api/engyup/embed-token', authenticateUser, async (req: any, res: any)
     // 1. Resolve the Engyup lesson id from the LMS lesson's metadata
     let engyupLessonId: string | null = null;
     if (lesson_id) {
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(lesson_id);
+      const normalizedLessonId = String(lesson_id).trim();
+      const isUuid = UUID_RE.test(normalizedLessonId);
+      if (!isUuid && !SAFE_IDENTIFIER_RE.test(normalizedLessonId)) {
+        return res.status(400).json({ error: 'Invalid lesson_id format' });
+      }
       const { data: lmsLesson } = isUuid
-        ? await getSupabaseAdmin().from('lessons').select('id, metadata').eq('id', lesson_id).maybeSingle()
-        : await getSupabaseAdmin().from('lessons').select('id, metadata').or(`slug.eq.${lesson_id},id.eq.${lesson_id}`).maybeSingle();
+        ? await getSupabaseAdmin().from('lessons').select('id, metadata').eq('id', normalizedLessonId).maybeSingle()
+        : await getSupabaseAdmin().from('lessons').select('id, metadata').eq('slug', normalizedLessonId).maybeSingle();
       engyupLessonId = lmsLesson?.metadata?.engyup_lesson_id || null;
     }
 
@@ -2567,17 +2582,20 @@ app.put("/api/sub-courses/:id", authenticateUser, async (req, res) => {
 });
 
 app.get("/api/courses-full/:slug", authenticateUser, async (req, res) => {
-  const { slug } = req.params;
+  const slug = String(req.params.slug || '').trim();
   
   try {
     // Get course by slug or ID
-    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
+    const isUUID = UUID_RE.test(slug);
+    if (!isUUID && !SAFE_IDENTIFIER_RE.test(slug)) {
+      return res.status(400).json({ error: 'Invalid course identifier format' });
+    }
     
     let query = getSupabaseAdmin().from('courses').select('*');
     if (isUUID) {
       query = query.or(`slug.eq.${slug},id.eq.${slug}`);
     } else {
-      query = query.or(`slug.eq.${slug},metadata->>htmlfolder.eq.${slug}`);
+      query = query.or(`slug.eq."${slug}",metadata->>htmlfolder.eq."${slug}"`);
     }
     
     let { data: course, error: courseError } = await query.single();
@@ -3553,6 +3571,9 @@ app.post('/api/link-student', authenticateUser, async (req: any, res: any) => {
     }
 
     const identifier = (studentCode || studentUsername || '').trim();
+    if (!SAFE_IDENTIFIER_RE.test(identifier)) {
+      return res.status(400).json({ error: 'Invalid student identifier format' });
+    }
 
     // 1. Find the student by code, username, or custom_id
     let studentQuery = getSupabaseAdmin()
@@ -3633,11 +3654,19 @@ app.post('/api/link-parent', authenticateUser, async (req: any, res: any) => {
        return res.status(400).json({ error: 'Missing required parameters.' });
     }
 
-    // 1. Check if parent exists
+    const normalizedParentId = String(parentId).trim();
+    if (!SAFE_IDENTIFIER_RE.test(normalizedParentId)) {
+      return res.status(400).json({ error: 'Invalid parent identifier format' });
+    }
+
+    // 1. Check if parent exists (only query UUID id column when parentId is a UUID)
+    const parentOrFilter = UUID_RE.test(normalizedParentId)
+      ? `id.eq."${normalizedParentId}",username.eq."${normalizedParentId}",custom_id.eq."${normalizedParentId}"`
+      : `username.eq."${normalizedParentId}",custom_id.eq."${normalizedParentId}"`;
     const { data: parent, error: parentError } = await getSupabaseAdmin()
       .from('profiles')
       .select('id, custom_id, username, full_name')
-      .or(`id.eq."${parentId}",username.eq."${parentId}",custom_id.eq."${parentId}"`)
+      .or(parentOrFilter)
       .single();
       
     if (parentError || !parent) {
@@ -3727,8 +3756,9 @@ app.get('/api/search/users', authenticateUser, async (req: any, res: any) => {
       query = query.in('id', validUserIds);
     }
     
-    if (search) {
-      query = query.or(`full_name.ilike.%${search}%,username.ilike.%${search}%`);
+    const safeSearch = search ? sanitizePostgrestSearch(search) : '';
+    if (safeSearch) {
+      query = query.or(`full_name.ilike.%${safeSearch}%,username.ilike.%${safeSearch}%`);
     }
 
     const from = (Number(page) - 1) * Number(limit);
