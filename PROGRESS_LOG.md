@@ -19,6 +19,22 @@
 
 ---
 
+## 2026-12-07 — Session 5: Offline Classroom Download & Sync Fixes + Multi-Agent Handoff Tracking
+
+- **Committed Atomically on `main` (Verified in Clean `git worktree`, Ahead of `origin/main` @ `c969b3b`):**
+  - **`6083f62`:** `fix(offline): implement 5-step classroom package pipeline and exact storage verification` (`src/services/courseApi.ts` normalized to 17 functional lines, `src/lib/courseviewerStorage.ts`, `src/services/unitOfflineManager.ts`; `tsc --noEmit` + `20 / 20` offline pipeline/sync tests passed).
+  - **`c7490d1`:** `fix(offline,ui): fix fallback verification counts and expose download retry state` (`src/hooks/useDownloadManager.ts`, `src/components/CourseOverview.tsx` retry pill isolated cleanly from concurrent `student-tracking` edits; `tsc --noEmit` + `20 / 20` tests passed).
+  - **`099bc07`:** `fix(offline,api): hydrate dialogue, clear missing visuals, and support custom R2 prefix` (`src/modules/local-players/localClassroomResolver.ts`, `src/lib/classroomInventory.ts`, `api/index.ts` sanitized `prefix`, rebuilt `api/server.mjs`; `36 / 36` `classroom-download-pipeline` + `mobile-offline-local-players` tests passed).
+  - **`e07b5bd`:** `fix(mobile,sync): guard native HTML error downloads and retry transient offline sync errors` (`lms-yemen-expo/services/nativeOfflineStorage.ts`, isolated `api/_lib/offline_sync_router.ts` returning `503` on transient failures before caching idempotency keys, rebuilt `api/server.mjs`; `32 / 32` mobile & sync tests passed).
+  - **`dcd96eb`:** `test(offline): add regression suite and rebuild Expo web bundle` (`tests/classroom-download-pipeline.test.ts` + clean `HEAD` `npm run bundle:expo:local` `9.15 MB`; clean worktree CI: root & Expo `tsc --noEmit` 0 errors, `npm run build:vercel`, `56 / 56` offline/sync tests).
+  - **`5156df8`:** `fix(offline,mobile,sync): harden MIME checks, fallback verification, step hydration, and sync errors` (post-`/caveman-review` fixes across `nativeOfflineStorage.ts`, `unitOfflineManager.ts`, `useDownloadManager.ts`, `localClassroomResolver.ts`, `api/index.ts`, `api/_lib/offline_sync_router.ts`, `tests/classroom-download-pipeline.test.ts`, rebuilt `api/server.mjs` `506.5kb` and Expo web bundle `9.15 MB`; clean worktree verified: `tsc --noEmit` root + Expo 0 errors, `npm run build:vercel` `3950` modules, `56 / 56` tests passed across `classroom-download-pipeline`, `mobile-offline-local-players`, `unit-offline-sync`, and `android-telemetry-and-offline-sync`).
+  - **`5c6450d`:** `docs(handoff): record verified offline download and sync commits and Track A/B status` (deployed via GitHub Actions `Deploy to Vercel` run `47860769546` in `2m 21s`; live `200 OK` checks passed on `https://lms-yemen.com`).
+  - **`5e73ad1`:** `fix(offline,mobile): fix empty-inventory fallback, prefix reuse, online steps/dialogue, and stub writes` (Round 2 `/caveman-review` fixes across `nativeOfflineStorage.ts`, `localClassroomResolver.ts`, `useDownloadManager.ts`, `tests/classroom-download-pipeline.test.ts`, rebuilt Expo web bundle `9.15 MB`; clean worktree CI verified: `tsc --noEmit` root + Expo 0 errors, `npm run build:vercel` `3950` modules, `57 / 57` tests passed across all 4 suites).
+- **Working-Tree Bug Fixed Cleanly for Concurrent Engine:** Resolved `TS2448` TDZ crash in `src/components/LessonActivityViewer.tsx` (`handleLearnerInteraction` moved below `effectiveOfflineStatus` while preserving `student-tracking` calls intact).
+- **Multi-Agent Coordination:** Updated [`HANDOFF.md`](file:///E:/Books/lms_yemen/HANDOFF.md) with explicit **Track A (`Offline Classroom Download & Sync`) vs Track B (`student-tracking` + `feature-manager`)** ownership lock map so shared files stay cleanly isolated across engines.
+
+---
+
 ## 2026-12-07 — Session 4: Platform-Wide GIF Loader, Parent 6-Digit Controls & Classroom Agent *(Ready for Commit)*
 
 - **Platform-Wide Animated GIF Loader:**
