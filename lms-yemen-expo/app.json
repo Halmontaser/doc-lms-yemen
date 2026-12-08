@@ -4,7 +4,7 @@
     "slug": "lms-yemen",
     "scheme": "com.lmsyemen.expo",
     "owner": "lms-yemens-team",
-    "version": "1.0.8",
+    "version": "1.0.9",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -104,7 +104,7 @@
         "backgroundColor": "#020617"
       },
       "package": "com.lmsyemen.expo",
-      "versionCode": 14,
+      "versionCode": 15,
       "softwareKeyboardLayoutMode": "pan",
       "permissions": [
         "android.permission.INTERNET",

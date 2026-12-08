@@ -25,9 +25,6 @@ import { isMobileApp, notifyRouteChanged, syncUserProfileToNative } from './lib/
 const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));
 const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
 const AcceptInvite = lazy(() => import('./pages/AcceptInvite').then((m) => ({ default: m.AcceptInvite })));
-const StudentOnboarding = lazy(() =>
-  import('./components/StudentOnboarding').then((m) => ({ default: m.StudentOnboarding }))
-);
 const DemoQuiz = lazy(() => import('./components/DemoQuiz').then((m) => ({ default: m.DemoQuiz })));
 const PublicSharedLesson = lazy(() =>
   import('./pages/PublicSharedLesson').then((m) => ({ default: m.PublicSharedLesson }))
@@ -103,8 +100,7 @@ if (typeof window !== 'undefined') {
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, profile, memberships, activeTenant, isGuest } = useAuth();
-  const [onboardingComplete, setOnboardingComplete] = useState(false);
+  const { user, isGuest } = useAuth();
   const location = useLocation();
 
   // Mobile Client Edition: Block any excluded administrative route
@@ -112,62 +108,8 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return <Navigate to="/" replace />;
   }
 
-  const isMobile = isMobileClientEdition();
-
   if (!user && !isGuest) {
     return <Navigate to="/auth" replace />;
-  }
-
-  // Guests are students and do not undergo mandatory student onboarding
-  if (isGuest) {
-    return <>{children}</>;
-  }
-
-  // Determine user role with robust RBAC fallbacks (Strictly zero hardcoded emails)
-  const isSuperAdmin = !isMobile && Boolean(
-    profile?.role === 'super_admin' || 
-    memberships.some(m => m.role === 'super_admin') || 
-    (user?.user_metadata?.role as string | undefined) === 'super_admin'
-  );
-  const isSupervisor = !isMobile && Boolean(
-    profile?.role === 'supervisor' ||
-    (user?.user_metadata?.role as string | undefined) === 'supervisor' ||
-    (!!user?.email && user.email.startsWith('sup_') && user.email.endsWith('@moe.lms-yemen.com')) ||
-    memberships.some(m => m.role === 'supervisor')
-  );
-  const isParent = !isSuperAdmin && !isSupervisor && Boolean(
-    profile?.role === 'parent' ||
-    (user?.user_metadata?.role as string | undefined) === 'parent' ||
-    memberships.some(m => m.role === 'parent')
-  );
-  let activeRole = isSuperAdmin 
-    ? 'super_admin' 
-    : isSupervisor
-      ? 'supervisor'
-      : isParent
-        ? 'parent'
-        : (profile?.role 
-           || memberships.find(m => m.tenant_id === activeTenant?.id)?.role 
-           || memberships[0]?.role 
-           || (user?.user_metadata?.role as string | undefined));
-
-  // In mobile client edition, sanitize role strictly to: student, parent, teacher
-  if (isMobile) {
-    activeRole = sanitizeRoleForEdition(activeRole, Boolean(profile?.role === 'teacher' || (profile as any)?.is_teacher || (user?.user_metadata as any)?.is_teacher));
-  }
-
-  // Non-students (parents, super_admin, school_admin, teacher, supervisor) NEVER need student onboarding!
-  const isParentOrStaff = ['parent', 'super_admin', 'school_admin', 'teacher', 'supervisor'].includes(activeRole || '') || isSupervisor;
-  const isStudent = !isParentOrStaff && (activeRole === 'student' || (!activeRole && !memberships.some(m => ['super_admin', 'parent', 'teacher', 'school_admin', 'supervisor'].includes(m.role))));
-
-  const needsOnboarding = !isParentOrStaff && isStudent && !profile?.grade && !onboardingComplete;
-
-  if (needsOnboarding) {
-    return (
-      <div className="min-h-screen bg-slate-50">
-        <StudentOnboarding onComplete={() => setOnboardingComplete(true)} />
-      </div>
-    );
   }
 
   return <>{children}</>;

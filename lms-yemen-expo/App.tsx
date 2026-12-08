@@ -1177,7 +1177,7 @@ function MainApp() {
           onMessage={handleWebMessage}
         />
 
-        {/* Animated GIF Splash Overlay - Cold launch only, smooth fade without touch lock */}
+        {/* Animated White-Circle Loader Overlay - Cold launch only, smooth fade without splash text clutter */}
         {showSplashOverlay && (
           <Animated.View style={[styles.loadingOverlay, { opacity: splashOpacity }]} pointerEvents="none">
             <Image
@@ -1185,9 +1185,6 @@ function MainApp() {
               style={styles.loadingLogo}
               resizeMode="contain"
             />
-            <Text style={styles.splashTitle}>المدرسة الرقمية الذكية</Text>
-            <Text style={styles.splashSubtitle}>SMART DIGITAL SCHOOL</Text>
-            <ActivityIndicator size="small" color="#38bdf8" style={{ marginTop: 18 }} />
           </Animated.View>
         )}
 
@@ -1434,9 +1431,9 @@ const styles = StyleSheet.create({
     zIndex: 40,
   },
   loadingLogo: {
-    width: 240,
-    height: 170,
-    marginBottom: 14,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
   },
   splashTitle: {
     color: '#ffffff',

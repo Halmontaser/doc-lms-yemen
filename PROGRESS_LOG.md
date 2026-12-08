@@ -5,6 +5,19 @@
 
 ---
 
+## 2026-12-08 — Session 11: White-Circle First-Boot Loader, Student Onboarding Gate Removal & `v1.0.9` (`versionCode 15`) Release
+
+- **White-Circle Loader Only (`loader.gif` -> `splash-anim.gif` / Android `splashscreen_logo.png`) & Splash Cleanup ([`index.html`](file:///E:/Books/lms_yemen/index.html), [`lms-yemen-expo/App.tsx`](file:///E:/Books/lms_yemen/lms-yemen-expo/App.tsx), [`public/splash-anim.gif`](file:///E:/Books/lms_yemen/public/splash-anim.gif), [`lms-yemen-expo/assets/splash-anim.gif`](file:///E:/Books/lms_yemen/lms-yemen-expo/assets/splash-anim.gif), [`lms-yemen-expo/assets/splash.png`](file:///E:/Books/lms_yemen/lms-yemen-expo/assets/splash.png)):**
+  - Converted `loader.gif` into a crisp centered white-circle animated GIF (`143 KB`) + Android `mipmap/drawable-*/splashscreen_logo.png` assets.
+  - Stripped splash text banners, glow rings, and progress tracks from both [`index.html`](file:///E:/Books/lms_yemen/index.html) and [`lms-yemen-expo/App.tsx`](file:///E:/Books/lms_yemen/lms-yemen-expo/App.tsx) so only a centered `140×140` white-circle loader appears on initial cold boot (via `sessionStorage.getItem('lms_boot_done')` + `.lms-skip-loader` pre-paint check in `index.html`).
+- **Removed Mandatory `StudentOnboarding` Every-Load Gate ([`src/App.tsx`](file:///E:/Books/lms_yemen/src/App.tsx)):**
+  - Removed `needsOnboarding` / `StudentOnboarding` interception inside `ProtectedRoute` so students without `profile.grade` are no longer blocked by onboarding on every load.
+- **Verification & Bundle Sync (`task-3639`):**
+  - `npm run bundle:expo:local` (**`9.20 MB`** embedded web bundle), `cd lms-yemen-expo && npm run check` (**0 errors**), `npx tsc --noEmit` (**0 errors**), `tests/mobile-auth-logo-webview.test.ts` (**5 / 5**), `tests/grade-selector-integration.test.ts` (**10 / 10**), `npm run test:google-play` (**8 / 8**), `npm run test:mobile-edition` (**5 / 5**).
+- **Release Bump (`v1.0.9`, `versionCode: 15`):** Updated [`lms-yemen-expo/app.json`](file:///E:/Books/lms_yemen/lms-yemen-expo/app.json), [`lms-yemen-expo/android/app/build.gradle`](file:///E:/Books/lms_yemen/lms-yemen-expo/android/app/build.gradle), and [`scripts/lib/googlePlayClient.ts`](file:///E:/Books/lms_yemen/scripts/lib/googlePlayClient.ts).
+
+---
+
 ## 2026-12-08 — Session 10: Dynamic Feature/UI Sync, Android Landscape `ClassPlayer`, Viewer Declutter & Mobile Speed Overhaul
 
 - **Dynamic Feature & UI Config Sync + Approval Interface ([`uiSettings.types.ts`](file:///E:/Books/lms_yemen/src/features/core/uiSettings.types.ts), [`feature_config_sync.ts`](file:///E:/Books/lms_yemen/api/_lib/feature_config_sync.ts), [`featureConfigSync.ts`](file:///E:/Books/lms_yemen/src/features/core/featureConfigSync.ts), [`useDynamicFeatures.ts`](file:///E:/Books/lms_yemen/src/features/core/useDynamicFeatures.ts), [`UiSettingGate.tsx`](file:///E:/Books/lms_yemen/src/features/core/UiSettingGate.tsx), [`UiApprovalControllerSection.tsx`](file:///E:/Books/lms_yemen/src/components/SuperAdmin/UiApprovalControllerSection.tsx), [`UserUiPreferencesCard.tsx`](file:///E:/Books/lms_yemen/src/components/UserUiPreferencesCard.tsx)):**

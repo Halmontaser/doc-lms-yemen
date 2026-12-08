@@ -13,7 +13,6 @@
     <!-- Favicon and App Icons using the transparent logo -->
     <link rel="icon" type="image/png" href="./logo.png" />
     <link rel="apple-touch-icon" href="./logo.png" />
-    <link rel="preload" as="image" href="./logo.svg" />
     
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -25,134 +24,58 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
     <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" /></noscript>
 
+    <script>
+      try {
+        if (window.ReactNativeWebView || (navigator.userAgent && navigator.userAgent.indexOf('LMSYemenApp') !== -1) || (window.sessionStorage && window.sessionStorage.getItem('lms_boot_done') === '1')) {
+          document.documentElement.classList.add('lms-skip-loader');
+        }
+      } catch (_) {}
+    </script>
     <style>
-      /* ─── Inline splash: renders before JS bundle loads ─── */
+      /* Inline first-time loader only */
+      .lms-skip-loader #splash-preloader { display: none !important; }
       #splash-preloader {
         position: fixed;
         inset: 0;
         z-index: 99999;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        background: linear-gradient(145deg, #0a1628 0%, #0c2340 30%, #0f3060 60%, #0a1628 100%);
-        transition: opacity 0.4s ease, transform 0.4s ease;
+        background: #020617;
+        transition: opacity 0.3s ease;
       }
       #splash-preloader.fade-out {
         opacity: 0;
-        transform: scale(1.03);
         pointer-events: none;
       }
       #splash-preloader .splash-logo-wrapper {
-        position: relative;
-        width: 220px;
-        height: 160px;
+        width: 140px;
+        height: 140px;
         display: flex;
         align-items: center;
         justify-content: center;
       }
       #splash-preloader .splash-logo {
-        position: relative;
-        z-index: 2;
-        width: 220px;
-        height: 160px;
+        width: 140px;
+        height: 140px;
+        border-radius: 9999px;
         object-fit: contain;
-        filter: drop-shadow(0 8px 32px rgba(14,165,233,0.35));
-      }
-      #splash-preloader .splash-glow {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: 200px;
-        height: 200px;
-        border-radius: 50%;
-        border: 1px solid rgba(14,165,233,0.12);
-        animation: splash-glow-pulse 3s ease-in-out infinite;
-      }
-      #splash-preloader .splash-text {
-        margin-top: 24px;
-        text-align: center;
-      }
-      #splash-preloader .splash-text h1 {
-        font-family: 'Tajawal', 'Inter', system-ui, sans-serif;
-        font-size: 26px;
-        font-weight: 900;
-        color: white;
-        margin: 0;
-        letter-spacing: -0.02em;
-        text-shadow: 0 2px 20px rgba(14,165,233,0.3);
-      }
-      #splash-preloader .splash-text p {
-        font-family: 'Inter', system-ui, sans-serif;
-        font-size: 12px;
-        font-weight: 700;
-        color: rgba(14,165,233,0.7);
-        letter-spacing: 3px;
-        text-transform: uppercase;
-        margin: 8px 0 0;
-      }
-      #splash-preloader .splash-bar-track {
-        position: absolute;
-        bottom: 80px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 180px;
-        height: 3px;
-        border-radius: 4px;
-        background: rgba(255,255,255,0.06);
-        overflow: hidden;
-      }
-      #splash-preloader .splash-bar-fill {
-        width: 30%;
-        height: 100%;
-        border-radius: 4px;
-        background: linear-gradient(90deg, #0EA5E9, #06B6D4, #0EA5E9);
-        background-size: 200% 100%;
-        animation: splash-shimmer 1.5s linear infinite, splash-bar-grow 2s ease-out forwards;
-      }
-      @keyframes splash-pulse {
-        0%, 100% { transform: scale(1); }
-        50% { transform: scale(1.04); }
-      }
-      @keyframes splash-glow-pulse {
-        0%, 100% { box-shadow: 0 0 50px 15px rgba(14,165,233,0.08); }
-        50% { box-shadow: 0 0 70px 25px rgba(14,165,233,0.18); }
-      }
-      @keyframes splash-shimmer {
-        0% { background-position: -200% 0; }
-        100% { background-position: 200% 0; }
-      }
-      @keyframes splash-bar-grow {
-        0% { width: 5%; }
-        100% { width: 92%; }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        #splash-preloader .splash-glow, #splash-preloader .splash-bar-fill { animation: none; }
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-DtE2W9-p.js"></script>
+    <script type="module" crossorigin src="./assets/index-DVBjXjYN.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/vendor-react-xcs7qKue.js">
     <link rel="modulepreload" crossorigin href="./assets/vendor-supabase-CMDMnA1G.js">
     <link rel="modulepreload" crossorigin href="./assets/vendor-confetti-C_1cc0iU.js">
     <link rel="modulepreload" crossorigin href="./assets/vendor-motion-5VIY5yVc.js">
-    <link rel="modulepreload" crossorigin href="./assets/vendor-icons-mJ6VwOuY.js">
+    <link rel="modulepreload" crossorigin href="./assets/vendor-icons-CR9n7GL_.js">
     <link rel="modulepreload" crossorigin href="./assets/vendor-utils-BJ2IVUQP.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-D5fDwR5j.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-HHf8_4Iv.css">
   <link rel="manifest" href="./manifest.webmanifest"></head>
   <body>
-    <!-- Inline splash preloader: visible immediately, before React mounts -->
+    <!-- Inline first-time loader only: visible on initial cold boot before React mounts -->
     <div id="splash-preloader">
       <div class="splash-logo-wrapper">
-        <div class="splash-glow"></div>
-        <img src="./logo.svg" alt="المدرسة الرقمية الذكية" class="splash-logo" onerror="this.onerror=null;this.src=window.location.protocol==='file:'?'./logo.png':'/logo.png';" />
-      </div>
-      <div class="splash-text">
-        <h1>المدرسة الرقمية الذكية</h1>
-        <p>Smart Digital School PRO</p>
-      </div>
-      <div class="splash-bar-track">
-        <div class="splash-bar-fill"></div>
+        <img src="./splash-anim.gif" alt="المدرسة الرقمية الذكية" class="splash-logo" loading="eager" style="width:140px;height:140px;border-radius:9999px;" onerror="this.onerror=null;this.src=window.location.protocol==='file:'?'./logo.png':'/logo.png';" />
       </div>
     </div>
 
@@ -160,25 +83,36 @@
     <script>
       (function() {
         var dismissed = false;
-        window.__LMS_DISMISS_SPLASH__ = function() {
-          if (dismissed) return;
-          dismissed = true;
-          var el = document.getElementById('splash-preloader');
-          if (!el) return;
-          el.dataset.dismissed = '1';
-          el.classList.add('fade-out');
-          setTimeout(function() { if (el && el.parentNode) el.parentNode.removeChild(el); }, 400);
-        };
-        // Inside Expo Native WebView, the native animated splash is already shown — avoid double splash
-        if (window.ReactNativeWebView || (navigator.userAgent && navigator.userAgent.indexOf('LMSYemenApp') !== -1)) {
+        function removeNow() {
           var el = document.getElementById('splash-preloader');
           if (el && el.parentNode) {
             dismissed = true;
             el.parentNode.removeChild(el);
           }
+        }
+        window.__LMS_DISMISS_SPLASH__ = function() {
+          if (dismissed) return;
+          dismissed = true;
+          try { window.sessionStorage && window.sessionStorage.setItem('lms_boot_done', '1'); } catch (_) {}
+          var el = document.getElementById('splash-preloader');
+          if (!el) return;
+          el.dataset.dismissed = '1';
+          el.classList.add('fade-out');
+          setTimeout(function() { if (el && el.parentNode) el.parentNode.removeChild(el); }, 300);
+        };
+        // Inside Expo Native WebView, the native white-circle loader is already shown — avoid double loader
+        if (window.ReactNativeWebView || (navigator.userAgent && navigator.userAgent.indexOf('LMSYemenApp') !== -1)) {
+          removeNow();
           return;
         }
-        setTimeout(window.__LMS_DISMISS_SPLASH__, 2400);
+        // Only show on first-time load within this browser session
+        try {
+          if (window.sessionStorage && window.sessionStorage.getItem('lms_boot_done') === '1') {
+            removeNow();
+            return;
+          }
+        } catch (_) {}
+        setTimeout(window.__LMS_DISMISS_SPLASH__, 2200);
       })();
     </script>
   </body>

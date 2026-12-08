@@ -1,9 +1,9 @@
 # Agent Session Handoff (`lms_yemen`)
 
-> **Last Updated:** 2026-12-08 (Dynamic Feature/UI Sync + Android Landscape `ClassPlayer` + Declutter & Mobile Speed Verified Locally)  
+> **Last Updated:** 2026-12-08 (White-Circle Loader Only, Student Onboarding Gate Removal & `v1.0.9` / `versionCode 15` Release)  
 > **Active Branch:** `main` (Unified Web, API, DB & Mobile Shell)  
 > **Production Web & API:** `https://lms-yemen.com` (Vercel single-project **`lms_yemen`**)  
-> **Android Release Live:** `v1.0.8` (`versionCode: 14`, release `"14 (1.0.8)"`, `status: "completed"`) on Google Play **`alpha`** (Closed Testing); **`internal`** remains on `v1.0.7` (`13`)  
+> **Android Release Target:** `v1.0.9` (`versionCode: 15`) -> Google Play **`alpha`** (Closed Testing); previous live `v1.0.8` (`14`) on **`alpha`** / `v1.0.7` (`13`) on **`internal`**  
 > **Full Chronological History:** See [`PROGRESS_LOG.md`](file:///E:/Books/lms_yemen/PROGRESS_LOG.md)
 
 ---
