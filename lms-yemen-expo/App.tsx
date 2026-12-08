@@ -608,12 +608,18 @@ function MainApp() {
           setIsOfflineSheetOpen(true);
           break;
 
-        case 'DOWNLOAD_UNIT_PROGRESS':
-          setActiveDownload({
-            unitName: data.payload?.unitName || 'الوحدة الدراسية',
-            percent: data.payload?.percent || 0,
-          });
+        case 'DOWNLOAD_UNIT_PROGRESS': {
+          const st = data.payload?.status;
+          if (st === 'error' || st === 'paused_or_interrupted' || st === 'completed') {
+            setActiveDownload(null);
+          } else {
+            setActiveDownload({
+              unitName: data.payload?.unitName || 'الوحدة الدراسية',
+              percent: data.payload?.percent || 0,
+            });
+          }
           break;
+        }
 
         case 'DOWNLOAD_UNIT_COMPLETE':
           if (data.payload) {

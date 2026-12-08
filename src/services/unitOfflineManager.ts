@@ -696,7 +696,35 @@ function getPerLessonOfflineMeta(courseSlug: string, unitCode: string, lessonCod
 // Helper to Fetch & Cache Assets Safely (CF R2 First Priority)
 // ══════════════════════════════════════════════════════════════
 
-async function fetchWithProxyFallback(url: string): Promise<Response | null> {
+const DEFAULT_ASSET_FETCH_TIMEOUT_MS = 15000;
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs: number = DEFAULT_ASSET_FETCH_TIMEOUT_MS
+): Promise<Response> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller
+    ? setTimeout(() => {
+        try {
+          controller.abort();
+        } catch {}
+      }, timeoutMs)
+    : null;
+  try {
+    return await fetch(url, {
+      ...init,
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function fetchWithProxyFallback(
+  url: string,
+  timeoutMs: number = DEFAULT_ASSET_FETCH_TIMEOUT_MS
+): Promise<Response | null> {
   if (!url || isForeignResource(url) || isTtsStoragePath(url)) return null;
   const isHttp = /^http:\/\//i.test(url);
   const isHttpsPage = typeof window !== 'undefined' && window.location?.protocol === 'https:';
@@ -704,7 +732,7 @@ async function fetchWithProxyFallback(url: string): Promise<Response | null> {
   // Skip direct http:// fetch on HTTPS pages to avoid Mixed Content blocks; use /api/proxy directly
   if (!(isHttp && isHttpsPage)) {
     try {
-      const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
+      const res = await fetchWithTimeout(url, { mode: 'cors', credentials: 'omit' }, timeoutMs);
       if (res.ok) return res;
     } catch {}
   }
@@ -712,7 +740,7 @@ async function fetchWithProxyFallback(url: string): Promise<Response | null> {
   if (/^https?:\/\/[^/]*(\.r2\.dev|cloudflarestorage\.com|open\.maic\.chat|chat\.open\.maic)/i.test(url)) {
     try {
       const proxyUrl = toApiUrl(`/api/proxy?url=${encodeURIComponent(url)}`);
-      const proxyRes = await fetch(proxyUrl);
+      const proxyRes = await fetchWithTimeout(proxyUrl, {}, timeoutMs);
       if (proxyRes.ok) return proxyRes;
     } catch {}
   }
@@ -803,7 +831,7 @@ async function cacheAssetUrl(cache: Cache | null, url: string): Promise<boolean>
     }
     let res = await fetchWithProxyFallback(url);
     if (!res && cache) {
-      res = await fetch(url, { mode: 'no-cors' }).catch(() => null);
+      res = await fetchWithTimeout(url, { mode: 'no-cors' }, DEFAULT_ASSET_FETCH_TIMEOUT_MS).catch(() => null);
     }
     if (res && (res.ok || res.type === 'opaque')) {
       if (cache) {
@@ -884,6 +912,7 @@ export async function downloadClassroomPackage(params: {
   lessonData?: any;
   contentKey?: CryptoKey;
   concurrency?: number;
+  onProgress?: (completed: number, total: number) => void;
 }): Promise<ClassroomPackageResult> {
   const s = normalizeSubjectForR2(params.subject).toLowerCase();
   const u = cleanUnitCode(params.unit).toLowerCase();
@@ -913,6 +942,8 @@ export async function downloadClassroomPackage(params: {
     ...inventory.audio.map((f) => ({ folder: 'audio' as const, file: f })),
     ...inventory.media.map((f) => ({ folder: 'media' as const, file: f })),
   ];
+  let completedSteps = 0;
+  let estimatedTotalSteps = Math.max(1, preDownloadTasks.length + 1);
 
   for (let i = 0; i < preDownloadTasks.length; i += CONCURRENCY) {
     const batch = preDownloadTasks.slice(i, i + CONCURRENCY);
@@ -943,6 +974,8 @@ export async function downloadClassroomPackage(params: {
         }
       })
     );
+    completedSteps += batch.length;
+    params.onProgress?.(completedSteps, estimatedTotalSteps);
   }
 
   // Step 4a: Download classdata.json manifest
@@ -1011,6 +1044,10 @@ export async function downloadClassroomPackage(params: {
     downloadedMediaFilenames
   );
 
+  completedSteps += 1;
+  estimatedTotalSteps = Math.max(1, preDownloadTasks.length + 1 + reconciled.missingExternalAssets.length);
+  params.onProgress?.(completedSteps, estimatedTotalSteps);
+
   // Step 4c: Download ONLY missing assets (absent from R2 folders) from external links
   // and place them into the identical classrooms/{s}/{u}/{l}/{cId}/{audio|media}/ structure
   for (let i = 0; i < reconciled.missingExternalAssets.length; i += CONCURRENCY) {
@@ -1036,6 +1073,8 @@ export async function downloadClassroomPackage(params: {
         mediaUrls.push(scopedKey);
       })
     );
+    completedSteps += batch.length;
+    params.onProgress?.(completedSteps, estimatedTotalSteps);
   }
 
   // Store rewritten manifest in the classroom folder as well
@@ -1159,6 +1198,7 @@ async function processLessonClassroomsOffline(params: {
   startPage: number;
   endPage: number;
   contentKey?: CryptoKey;
+  onProgress?: (percent: number) => void;
 }): Promise<{
   lessonHasClassroom: boolean;
   allVersionsComplete: boolean;
@@ -1169,7 +1209,7 @@ async function processLessonClassroomsOffline(params: {
   completedClassroomCount: number;
   missingAssetsCount: number;
 }> {
-  const { lesson, lessonData, subjectCode: sCode, unitCode: uCode, lessonCode: lCode, includePages, startPage, endPage, contentKey } = params;
+  const { lesson, lessonData, subjectCode: sCode, unitCode: uCode, lessonCode: lCode, includePages, startPage, endPage, contentKey, onProgress } = params;
 
   const extraR2Ids = await fetchLessonClassroomIdsFromR2(sCode, uCode, lCode);
   const discovered = discoverLessonClassrooms(
@@ -1191,7 +1231,12 @@ async function processLessonClassroomsOffline(params: {
   let missingAssetsCount = 0;
   const classroomVersions: ClassroomVersionOfflineStatus[] = [];
 
-  for (const cls of discovered) {
+  if (discovered.length === 0) {
+    onProgress?.(100);
+  }
+
+  for (let clsIdx = 0; clsIdx < discovered.length; clsIdx++) {
+    const cls = discovered[clsIdx];
     if (!primaryClassroomId) primaryClassroomId = cls.classroomId;
     try {
       const pkg = await downloadClassroomPackage({
@@ -1203,6 +1248,12 @@ async function processLessonClassroomsOffline(params: {
         r2Prefix: cls.r2Prefix,
         lessonData,
         contentKey,
+        onProgress: (completed, total) => {
+          const base = (clsIdx / Math.max(1, discovered.length)) * 100;
+          const span = (1 / Math.max(1, discovered.length)) * 100;
+          const frac = Math.min(1, completed / Math.max(1, total));
+          onProgress?.(Math.round(base + frac * span));
+        },
       });
 
       lessonBytes += pkg.totalBytes;
@@ -1295,9 +1346,181 @@ export interface LessonDownloadProgress {
   unitCode: string;
   lessonCode: string;
   percent: number;
-  status: 'idle' | 'downloading' | 'completed' | 'error';
+  status: 'idle' | 'downloading' | 'paused_or_interrupted' | 'completed' | 'error';
   error?: string;
   missingAssetsCount?: number;
+  updatedAt?: number;
+}
+
+export interface PersistedLessonDownloadState {
+  courseSlug: string;
+  unitCode: string;
+  lessonCode: string;
+  status: 'downloading' | 'paused_or_interrupted' | 'downloaded' | 'error';
+  percent: number;
+  updatedAt: number;
+  error?: string;
+  missingAssetsCount?: number;
+  bootSessionId?: string;
+}
+
+const LESSON_DOWNLOAD_STATE_KEY = 'lms_lesson_download_state_v1';
+const STALE_DOWNLOAD_LOCK_MS = 5 * 60 * 1000;
+const CURRENT_BOOT_SESSION_ID = `boot_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+const activeLessonDownloads = new Map<string, Promise<LessonDownloadProgress>>();
+const lessonDownloadSubscribers = new Map<string, Set<(states: Record<string, LessonDownloadProgress>) => void>>();
+const lessonProgressCallbacks = new Map<string, Set<(progress: LessonDownloadProgress) => void>>();
+
+function buildCompositeLessonDownloadKey(courseSlug: string, unitCode: string, lessonCode: string): string {
+  const c = String(courseSlug || '').trim().toLowerCase();
+  const u = cleanUnitCode(unitCode).toLowerCase();
+  const l = cleanLessonCode(lessonCode).toLowerCase();
+  return `${c}::${u}/${l}`;
+}
+
+function readPersistedDownloadStateMap(): Record<string, PersistedLessonDownloadState> {
+  if (typeof localStorage === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(LESSON_DOWNLOAD_STATE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writePersistedDownloadStateMap(map: Record<string, PersistedLessonDownloadState>): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(LESSON_DOWNLOAD_STATE_KEY, JSON.stringify(map));
+  } catch {}
+}
+
+function toUiProgress(rec: PersistedLessonDownloadState): LessonDownloadProgress {
+  return {
+    unitCode: rec.unitCode,
+    lessonCode: rec.lessonCode,
+    percent: rec.percent,
+    status: rec.status === 'downloaded' ? 'completed' : rec.status,
+    error: rec.error,
+    missingAssetsCount: rec.missingAssetsCount,
+    updatedAt: rec.updatedAt,
+  };
+}
+
+function notifyCourseDownloadSubscribers(courseSlug: string): void {
+  const normCourse = String(courseSlug || '').trim().toLowerCase();
+  const subs = lessonDownloadSubscribers.get(normCourse);
+  if (!subs || subs.size === 0) return;
+  const snapshot = getCourseLessonDownloadStates(normCourse);
+  subs.forEach((cb) => {
+    try {
+      cb(snapshot);
+    } catch {}
+  });
+}
+
+function persistLessonDownloadState(
+  courseSlug: string,
+  progress: LessonDownloadProgress
+): void {
+  const normCourse = String(courseSlug || '').trim().toLowerCase();
+  const uCode = cleanUnitCode(progress.unitCode).toLowerCase();
+  const lCode = cleanLessonCode(progress.lessonCode).toLowerCase();
+  const compositeKey = buildCompositeLessonDownloadKey(normCourse, uCode, lCode);
+
+  const map = readPersistedDownloadStateMap();
+  if (progress.status === 'idle') {
+    delete map[compositeKey];
+  } else {
+    map[compositeKey] = {
+      courseSlug: normCourse,
+      unitCode: uCode,
+      lessonCode: lCode,
+      status: progress.status === 'completed' ? 'downloaded' : progress.status,
+      percent: Math.max(0, Math.min(100, Math.round(progress.percent))),
+      updatedAt: Date.now(),
+      error: progress.error,
+      missingAssetsCount: progress.missingAssetsCount,
+      bootSessionId: CURRENT_BOOT_SESSION_ID,
+    };
+  }
+  writePersistedDownloadStateMap(map);
+  notifyCourseDownloadSubscribers(normCourse);
+}
+
+/**
+ * Returns persisted lesson download states for a course, automatically cleaning up
+ * stale 'downloading' locks from previous app sessions/crashes into 'paused_or_interrupted'.
+ */
+export function getCourseLessonDownloadStates(
+  courseSlug: string
+): Record<string, LessonDownloadProgress> {
+  const normCourse = String(courseSlug || '').trim().toLowerCase();
+  if (!normCourse) return {};
+  const map = readPersistedDownloadStateMap();
+  const now = Date.now();
+  let mutated = false;
+  const result: Record<string, LessonDownloadProgress> = {};
+
+  for (const [compositeKey, rec] of Object.entries(map)) {
+    if (!rec || rec.courseSlug !== normCourse) continue;
+    const isActivelyRunningInMemory = activeLessonDownloads.has(compositeKey);
+    if (
+      rec.status === 'downloading' &&
+      !isActivelyRunningInMemory &&
+      (rec.bootSessionId !== CURRENT_BOOT_SESSION_ID || now - (rec.updatedAt || 0) > STALE_DOWNLOAD_LOCK_MS)
+    ) {
+      rec.status = 'paused_or_interrupted';
+      rec.error = rec.error || 'توقف التحميل قبل الاكتمال — اضغط للاستئناف';
+      rec.updatedAt = now;
+      mutated = true;
+    }
+    const lessonKey = `${cleanUnitCode(rec.unitCode).toLowerCase()}/${cleanLessonCode(rec.lessonCode).toLowerCase()}`;
+    result[lessonKey] = toUiProgress(rec);
+  }
+
+  if (mutated) {
+    writePersistedDownloadStateMap(map);
+  }
+  return result;
+}
+
+export function subscribeLessonDownloadStates(
+  courseSlug: string,
+  listener: (states: Record<string, LessonDownloadProgress>) => void
+): () => void {
+  const normCourse = String(courseSlug || '').trim().toLowerCase();
+  if (!normCourse) return () => {};
+  let set = lessonDownloadSubscribers.get(normCourse);
+  if (!set) {
+    set = new Set();
+    lessonDownloadSubscribers.set(normCourse, set);
+  }
+  set.add(listener);
+  return () => {
+    set?.delete(listener);
+    if (set && set.size === 0) {
+      lessonDownloadSubscribers.delete(normCourse);
+    }
+  };
+}
+
+export function clearLessonDownloadState(
+  courseSlug: string,
+  unitCode: string,
+  lessonCode: string
+): void {
+  const normCourse = String(courseSlug || '').trim().toLowerCase();
+  const compositeKey = buildCompositeLessonDownloadKey(normCourse, unitCode, lessonCode);
+  const map = readPersistedDownloadStateMap();
+  if (compositeKey in map) {
+    delete map[compositeKey];
+    writePersistedDownloadStateMap(map);
+    notifyCourseDownloadSubscribers(normCourse);
+  }
 }
 
 /**
@@ -1321,6 +1544,7 @@ async function downloadSingleLessonOffline(params: {
   pageRange?: { start: number; end: number };
   expiresAt?: number;
   cache: Cache | null;
+  onProgress?: (percent: number) => void;
 }): Promise<{
   lessonBytes: number;
   completedClassrooms: number;
@@ -1340,9 +1564,11 @@ async function downloadSingleLessonOffline(params: {
     pageRange,
     expiresAt,
     cache,
+    onProgress,
   } = params;
 
   try {
+    onProgress?.(12);
     // 1. Fetch & persistently cache lesson activity data
     const lessonData = await fetchLessonData(lesson.id, context);
     if (!lessonData) {
@@ -1351,10 +1577,12 @@ async function downloadSingleLessonOffline(params: {
         completedClassrooms: 0,
         pagesCount: 0,
         incompleteClassrooms: 0,
-        missingAssets: 0,
-        hadError: false,
+        missingAssets: 1,
+        hadError: true,
       };
     }
+
+    onProgress?.(18);
 
     const sCode = courseData.subject_code || lessonData.subject_code || courseSlug;
     const uCode = cleanUnitCode(unit.unit_code);
@@ -1383,6 +1611,8 @@ async function downloadSingleLessonOffline(params: {
       });
     }
 
+    const classroomRangeEnd = includePages ? 70 : 92;
+
     // 3. Classrooms Pre-Caching (5-step R2 inventory + audio/media first + external fallback + manifest rewrite + 100% check)
     if (includeClassroom) {
       const startPg = lessonData.start_page ?? lesson.start_page ?? 1;
@@ -1396,6 +1626,10 @@ async function downloadSingleLessonOffline(params: {
         includePages,
         startPage: startPg,
         endPage: endPg,
+        onProgress: (clsPercent) => {
+          const mapped = 20 + Math.round((Math.min(100, Math.max(0, clsPercent)) / 100) * (classroomRangeEnd - 20));
+          onProgress?.(mapped);
+        },
       });
       lessonHasClassroom = clsRes.lessonHasClassroom;
       primaryClassroomId = clsRes.primaryClassroomId;
@@ -1409,6 +1643,8 @@ async function downloadSingleLessonOffline(params: {
       }
     }
 
+    onProgress?.(includeClassroom ? classroomRangeEnd : 20);
+
     // 4. Pre-cache page images for printed pages (w900 WebP, 0-indexed safe)
     if (includePages) {
       const start = pageRange?.start ?? lessonData.start_page ?? lesson.start_page ?? 1;
@@ -1418,7 +1654,11 @@ async function downloadSingleLessonOffline(params: {
         const pageNumbers: number[] = [];
         for (let p = start; p <= end; p++) pageNumbers.push(p);
 
+        const pagesRangeStart = includeClassroom ? classroomRangeEnd : 20;
+        const pagesRangeSpan = 95 - pagesRangeStart;
         const PAGE_CONCURRENCY = 4;
+        let processedPages = 0;
+
         for (let i = 0; i < pageNumbers.length; i += PAGE_CONCURRENCY) {
           const batch = pageNumbers.slice(i, i + PAGE_CONCURRENCY);
           await Promise.allSettled(
@@ -1443,10 +1683,15 @@ async function downloadSingleLessonOffline(params: {
               }
             })
           );
+          processedPages += batch.length;
+          const mapped = pagesRangeStart + Math.round((processedPages / Math.max(1, pageNumbers.length)) * pagesRangeSpan);
+          onProgress?.(Math.min(95, mapped));
         }
         lessonHasPages = lessonPagesCount > 0;
       }
     }
+
+    onProgress?.(96);
 
     // 5. Pre-cache quiz diagrams and question illustrations if present
     const questions = lessonData.questions || (lessonData as any).quiz?.questions || [];
@@ -1554,6 +1799,42 @@ export async function downloadSingleLesson(
     return quotaErr;
   }
 
+  const compositeKey = buildCompositeLessonDownloadKey(courseSlug, uCode, lCode);
+  if (onProgress) {
+    let cbSet = lessonProgressCallbacks.get(compositeKey);
+    if (!cbSet) {
+      cbSet = new Set();
+      lessonProgressCallbacks.set(compositeKey, cbSet);
+    }
+    cbSet.add(onProgress);
+  }
+
+  const emitProgress = (prog: LessonDownloadProgress) => {
+    persistLessonDownloadState(courseSlug, prog);
+    const cbSet = lessonProgressCallbacks.get(compositeKey);
+    if (cbSet) {
+      cbSet.forEach((cb) => {
+        try {
+          cb(prog);
+        } catch {}
+      });
+    }
+    if (isMobileApp()) {
+      reportDownloadProgressToNative(lesson.lesson_name || lCode, prog.percent, {
+        courseSlug,
+        unitCode: uCode,
+        lessonCode: lCode,
+        status: prog.status === 'idle' ? undefined : prog.status,
+        error: prog.error,
+      });
+    }
+  };
+
+  const existingInFlight = activeLessonDownloads.get(compositeKey);
+  if (existingInFlight) {
+    return existingInFlight;
+  }
+
   const now = Date.now();
   const expiresAt = now + OFFLINE_LESSON_TTL_MS;
 
@@ -1574,121 +1855,156 @@ export async function downloadSingleLesson(
     } catch {}
   };
 
-  if (contentProtectionEnabled()) {
-    let protectedStatus: LessonDownloadProgress = {
-      unitCode: uCode,
-      lessonCode: lCode,
-      percent: 0,
-      status: 'downloading',
-    };
-    await downloadUnitProtected(
-      courseData,
-      { ...unit, lessons: [lesson] },
-      (prog) => {
-        protectedStatus = {
+  const runDownload = async (): Promise<LessonDownloadProgress> => {
+    try {
+      if (contentProtectionEnabled()) {
+        let protectedStatus: LessonDownloadProgress = {
           unitCode: uCode,
           lessonCode: lCode,
-          percent: prog.percent,
-          status: prog.status,
-          error: prog.error,
-          missingAssetsCount: prog.missingAssetsCount,
+          percent: 10,
+          status: 'downloading',
         };
-        onProgress?.(protectedStatus);
-      },
-      options
-    );
-    if (protectedStatus.status === 'completed') {
-      recordQuota();
-    }
-    return protectedStatus;
-  }
+        emitProgress(protectedStatus);
+        await downloadUnitProtected(
+          courseData,
+          { ...unit, lessons: [lesson] },
+          (prog) => {
+            protectedStatus = {
+              unitCode: uCode,
+              lessonCode: lCode,
+              percent: prog.percent,
+              status: prog.status,
+              error: prog.error,
+              missingAssetsCount: prog.missingAssetsCount,
+            };
+            emitProgress(protectedStatus);
+          },
+          options
+        );
+        if (protectedStatus.status === 'completed') {
+          recordQuota();
+        }
+        return protectedStatus;
+      }
 
-  onProgress?.({
-    unitCode: uCode,
-    lessonCode: lCode,
-    percent: 10,
-    status: 'downloading',
-  });
-
-  const cache = typeof window !== 'undefined' && 'caches' in window
-    ? await caches.open(OFFLINE_MEDIA_CACHE_NAME)
-    : null;
-  await openCvMediaCache();
-
-  const context = {
-    subject_code: courseData.subject_code,
-    subject_name: courseData.subject || courseData.title,
-    unit_code: unit.unit_code,
-    unit_name: unit.unit_name,
-    course_slug: courseSlug,
-    htmlfolder: courseData.metadata?.htmlfolder || courseData.subject_code || '',
-  };
-
-  const res = await downloadSingleLessonOffline({
-    courseData,
-    unit,
-    lesson,
-    courseSlug,
-    context,
-    includeClassroom,
-    includePages,
-    pageRange: options?.pageRange,
-    expiresAt,
-    cache,
-  });
-
-  const isComplete = res.incompleteClassrooms === 0 && !res.hadError;
-  if (isComplete) {
-    recordQuota();
-    if (isMobileApp()) {
-      reportDownloadCompleteToNative({
-        courseSlug,
+      let lastEmittedPercent = 10;
+      emitProgress({
         unitCode: uCode,
-        unitName: unit.unit_name || uCode,
-        courseTitle: courseData.title || courseData.subject || courseSlug,
-        lessonCount: 1,
-        singleLesson: true,
         lessonCode: lCode,
-        lessonName: lesson.lesson_name || lCode,
-        expiresAt,
-        totalSizeBytes: res.lessonBytes > 0 ? res.lessonBytes : 512 * 1024,
-        downloadedAt: now,
-        hasClassroomData: includeClassroom && res.completedClassrooms > 0,
-        classroomSessionsCount: res.completedClassrooms,
-        hasPrintedPages: includePages && res.pagesCount > 0,
-        printedPagesCount: res.pagesCount,
-        downloadOptions: { includeClassroom, includePages },
+        percent: 10,
+        status: 'downloading',
       });
-    }
-  }
-  if (typeof window !== 'undefined') {
-    try {
-      window.dispatchEvent(new CustomEvent('lms:offline-lesson-downloaded', {
-        detail: {
-          courseSlug: courseSlug.toLowerCase(),
-          unitCode: uCode.toLowerCase(),
-          lessonCode: lCode.toLowerCase(),
-          singleLesson: true,
-          isComplete,
-          completed: isComplete ? 1 : 0,
-          total: 1,
-        },
-      }));
-    } catch {}
-  }
 
-  const finalProgress: LessonDownloadProgress = {
-    unitCode: uCode,
-    lessonCode: lCode,
-    percent: 100,
-    status: isComplete ? 'completed' : 'error',
-    error: isComplete
-      ? undefined
-      : `تعذر تحميل بعض ملفات الدرس (${res.missingAssets} ملفات مفقودة). يرجى إعادة المحاولة.`,
-    missingAssetsCount: res.missingAssets,
+      const cache = typeof window !== 'undefined' && 'caches' in window
+        ? await caches.open(OFFLINE_MEDIA_CACHE_NAME)
+        : null;
+      await openCvMediaCache();
+
+      const context = {
+        subject_code: courseData.subject_code,
+        subject_name: courseData.subject || courseData.title,
+        unit_code: unit.unit_code,
+        unit_name: unit.unit_name,
+        course_slug: courseSlug,
+        htmlfolder: courseData.metadata?.htmlfolder || courseData.subject_code || '',
+      };
+
+      const res = await downloadSingleLessonOffline({
+        courseData,
+        unit,
+        lesson,
+        courseSlug,
+        context,
+        includeClassroom,
+        includePages,
+        pageRange: options?.pageRange,
+        expiresAt,
+        cache,
+        onProgress: (pct) => {
+          const clamped = Math.max(lastEmittedPercent, Math.min(99, Math.round(pct)));
+          if (clamped !== lastEmittedPercent) {
+            lastEmittedPercent = clamped;
+            emitProgress({
+              unitCode: uCode,
+              lessonCode: lCode,
+              percent: clamped,
+              status: 'downloading',
+            });
+          }
+        },
+      });
+
+      const isComplete = res.incompleteClassrooms === 0 && !res.hadError;
+      if (isComplete) {
+        recordQuota();
+        if (isMobileApp()) {
+          reportDownloadCompleteToNative({
+            courseSlug,
+            unitCode: uCode,
+            unitName: unit.unit_name || uCode,
+            courseTitle: courseData.title || courseData.subject || courseSlug,
+            lessonCount: 1,
+            singleLesson: true,
+            lessonCode: lCode,
+            lessonName: lesson.lesson_name || lCode,
+            expiresAt,
+            totalSizeBytes: res.lessonBytes > 0 ? res.lessonBytes : 512 * 1024,
+            downloadedAt: now,
+            hasClassroomData: includeClassroom && res.completedClassrooms > 0,
+            classroomSessionsCount: res.completedClassrooms,
+            hasPrintedPages: includePages && res.pagesCount > 0,
+            printedPagesCount: res.pagesCount,
+            downloadOptions: { includeClassroom, includePages },
+          });
+        }
+      }
+      if (typeof window !== 'undefined') {
+        try {
+          window.dispatchEvent(new CustomEvent('lms:offline-lesson-downloaded', {
+            detail: {
+              courseSlug: courseSlug.toLowerCase(),
+              unitCode: uCode.toLowerCase(),
+              lessonCode: lCode.toLowerCase(),
+              singleLesson: true,
+              isComplete,
+              completed: isComplete ? 1 : 0,
+              total: 1,
+            },
+          }));
+        } catch {}
+      }
+
+      const finalProgress: LessonDownloadProgress = {
+        unitCode: uCode,
+        lessonCode: lCode,
+        percent: isComplete ? 100 : lastEmittedPercent,
+        status: isComplete ? 'completed' : 'error',
+        error: isComplete
+          ? undefined
+          : `تعذر تحميل بعض ملفات الدرس (${res.missingAssets} ملفات مفقودة). يرجى إعادة المحاولة.`,
+        missingAssetsCount: res.missingAssets,
+      };
+      emitProgress(finalProgress);
+      return finalProgress;
+    } catch (err: any) {
+      const errProgress: LessonDownloadProgress = {
+        unitCode: uCode,
+        lessonCode: lCode,
+        percent: 0,
+        status: 'error',
+        error: err?.message || 'تعذر تنزيل الدرس. يرجى المحاولة مرة أخرى.',
+      };
+      emitProgress(errProgress);
+      return errProgress;
+    } finally {
+      activeLessonDownloads.delete(compositeKey);
+      lessonProgressCallbacks.delete(compositeKey);
+    }
   };
-  onProgress?.(finalProgress);
-  return finalProgress;
+
+  const promise = runDownload();
+  activeLessonDownloads.set(compositeKey, promise);
+  return promise;
 }
 
 /**
@@ -1737,6 +2053,8 @@ export async function removeLessonOffline(
       await deletePagesOnly(normSlug, uCode, lCode, startPage, endPage ?? startPage);
     } catch {}
   }
+
+  clearLessonDownloadState(normSlug, uCode, lCode);
 
   if (typeof window !== 'undefined') {
     try {

@@ -15,6 +15,9 @@ import {
   downloadUnit,
   fetchBinaryWithPriority,
   getCourseDailyDownloadStatus,
+  getCourseLessonDownloadStates,
+  subscribeLessonDownloadStates,
+  clearLessonDownloadState,
   getLessonOfflineStatus,
   isUnitDownloaded,
   checkIsClassroomDownloaded,
@@ -1021,5 +1024,120 @@ describe('Classroom Download Manager 5-Step Pipeline', () => {
     assert.ok(nativeSheet.includes('24 ساعة') && nativeSheet.includes('unit.singleLesson'), 'NativeOfflineSheet must render 24h single-lesson status');
     const nativeStorage = fs.readFileSync('lms-yemen-expo/services/nativeOfflineStorage.ts', 'utf8');
     assert.ok(nativeStorage.includes('u?.expiresAt') && nativeStorage.includes('targetLesson'), 'nativeOfflineStorage must prune expired 24h lessons and support single-lesson deletes');
+  });
+
+  it('emits granular progress (10% -> intermediate -> 100%), persists state across remounts, and cleans stale downloading locks on cold boot', async () => {
+    const manifest = {
+      id: 'prog_cls',
+      scenes: [
+        {
+          id: 's1',
+          actions: [
+            { type: 'speech', audioUrl: `${R2_COURSES_BASE}/classrooms/bio10p1/u1/l1/prog_cls/audio/a1.mp3` },
+            { type: 'image', visualUrl: `${R2_COURSES_BASE}/classrooms/bio10p1/u1/l1/prog_cls/media/img1.png` },
+          ],
+        },
+      ],
+    };
+
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const u = String(input);
+      if (u.includes('/api/course-v2/lessons/')) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            lesson: {
+              id: 'les-prog-1',
+              lesson_code: 'l1',
+              lesson_name: 'Bio L1',
+              subject_code: 'bio10p1',
+              unit_code: 'u1',
+              start_page: 1,
+              end_page: 2,
+              classrooms: [{ classroom_id: 'prog_cls', version: 1 }],
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (u.includes('/api/r2/classroom-inventory')) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            prefix: 'classrooms/bio10p1/u1/l1/prog_cls',
+            manifests: [{ filename: 'classdata.json', key: 'classrooms/bio10p1/u1/l1/prog_cls/classdata.json', url: `${R2_COURSES_BASE}/classrooms/bio10p1/u1/l1/prog_cls/classdata.json`, size: 100 }],
+            audio: [{ filename: 'a1.mp3', key: 'classrooms/bio10p1/u1/l1/prog_cls/audio/a1.mp3', url: `${R2_COURSES_BASE}/classrooms/bio10p1/u1/l1/prog_cls/audio/a1.mp3`, size: 10 }],
+            media: [{ filename: 'img1.png', key: 'classrooms/bio10p1/u1/l1/prog_cls/media/img1.png', url: `${R2_COURSES_BASE}/classrooms/bio10p1/u1/l1/prog_cls/media/img1.png`, size: 10 }],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (u.endsWith('/classdata.json')) {
+        return new Response(JSON.stringify(manifest), { status: 200 });
+      }
+      if (u.endsWith('.mp3')) {
+        return new Response(new Uint8Array([0x49, 0x44, 0x33]), { status: 200, headers: { 'Content-Type': 'audio/mpeg' } });
+      }
+      if (u.endsWith('.png') || u.endsWith('.webp')) {
+        return new Response(new Uint8Array([0x89, 0x50, 0x4e]), { status: 200, headers: { 'Content-Type': 'image/png' } });
+      }
+      return new Response('', { status: 404 });
+    }) as any;
+
+    const observedPercents: number[] = [];
+    const subscribedSnapshots: number[] = [];
+    const unsub = subscribeLessonDownloadStates('bio10p1', (states) => {
+      const st = states['u1/l1'];
+      if (st) subscribedSnapshots.push(st.percent);
+    });
+
+    const unitObj: any = {
+      id: 'u1',
+      unit_code: 'u1',
+      unit_name: 'Unit 1',
+      lessons: [{ id: 'les-prog-1', lesson_code: 'l1', lesson_name: 'Bio L1', start_page: 1, end_page: 2 }],
+    };
+
+    const res = await downloadSingleLesson(
+      { id: 'bio10p1', slug: 'bio10p1', subject_code: 'bio10p1', title: 'Bio 10' } as any,
+      unitObj,
+      unitObj.lessons[0],
+      (p) => observedPercents.push(p.percent),
+      { includeClassroom: true, includePages: true }
+    );
+    unsub();
+
+    assert.equal(res.status, 'completed');
+    assert.equal(res.percent, 100);
+    assert.ok(
+      observedPercents.some((pct) => pct > 10 && pct < 100),
+      `Expected intermediate progress values between 10 and 100, got: ${JSON.stringify(observedPercents)}`
+    );
+    assert.ok(subscribedSnapshots.includes(100), 'Subscriber should receive final 100% state');
+
+    // Persisted state survives remounts
+    const persistedAfter = getCourseLessonDownloadStates('bio10p1');
+    assert.equal(persistedAfter['u1/l1']?.status, 'completed');
+    assert.equal(persistedAfter['u1/l1']?.percent, 100);
+
+    // Simulate a stale 'downloading' lock left behind from a previous boot session
+    const rawMap = JSON.parse(localStorage.getItem('lms_lesson_download_state_v1') || '{}');
+    rawMap['bio10p1::u1/l2'] = {
+      courseSlug: 'bio10p1',
+      unitCode: 'u1',
+      lessonCode: 'l2',
+      status: 'downloading',
+      percent: 10,
+      updatedAt: Date.now() - 1000,
+      bootSessionId: 'previous_dead_boot_session',
+    };
+    localStorage.setItem('lms_lesson_download_state_v1', JSON.stringify(rawMap));
+
+    const recovered = getCourseLessonDownloadStates('bio10p1');
+    assert.equal(recovered['u1/l2']?.status, 'paused_or_interrupted');
+    assert.equal(recovered['u1/l2']?.percent, 10);
+
+    clearLessonDownloadState('bio10p1', 'u1', 'l2');
+    assert.equal(getCourseLessonDownloadStates('bio10p1')['u1/l2'], undefined);
   });
 });

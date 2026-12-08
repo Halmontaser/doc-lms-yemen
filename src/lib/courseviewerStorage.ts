@@ -318,6 +318,54 @@ export async function deleteCvLocalUnit(subject: string, unit: string): Promise<
   });
 }
 
+export async function saveCvDownloadTask(task: DownloadTaskRecord): Promise<void> {
+  const db = await openCourseViewerDB();
+  if (!db || !db.objectStoreNames.contains(STORE_CV_DOWNLOAD_QUEUE)) return;
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_CV_DOWNLOAD_QUEUE, 'readwrite');
+      tx.objectStore(STORE_CV_DOWNLOAD_QUEUE).put(task);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+export async function listCvDownloadTasks(): Promise<DownloadTaskRecord[]> {
+  const db = await openCourseViewerDB();
+  if (!db || !db.objectStoreNames.contains(STORE_CV_DOWNLOAD_QUEUE)) return [];
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_CV_DOWNLOAD_QUEUE, 'readonly');
+      const req = tx.objectStore(STORE_CV_DOWNLOAD_QUEUE).getAll();
+      req.onsuccess = () => resolve((req.result as DownloadTaskRecord[]) || []);
+      req.onerror = () => resolve([]);
+    } catch {
+      resolve([]);
+    }
+  });
+}
+
+export async function deleteCvDownloadTask(taskId: string): Promise<void> {
+  const db = await openCourseViewerDB();
+  if (!db || !db.objectStoreNames.contains(STORE_CV_DOWNLOAD_QUEUE)) return;
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_CV_DOWNLOAD_QUEUE, 'readwrite');
+      tx.objectStore(STORE_CV_DOWNLOAD_QUEUE).delete(taskId);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
 export async function clearAllCvStorage(): Promise<void> {
   const db = await openCourseViewerDB();
   if (!db) return;

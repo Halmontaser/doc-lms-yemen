@@ -42,6 +42,52 @@ export interface CachedGradeCurriculum {
 const OFFLINE_BASE_DIR = `${FileSystem.documentDirectory}lms_offline_units/`;
 const METADATA_STORAGE_KEY = '@lms_yemen_offline_units_meta_v1';
 const GRADE_COURSES_STORAGE_KEY = '@lms_yemen_grade_courses_meta_v1';
+const ACTIVE_DOWNLOAD_STATE_KEY = '@lms_yemen_active_download_v1';
+const NATIVE_FETCH_TIMEOUT_MS = 15000;
+const NATIVE_DOWNLOAD_TIMEOUT_MS = 25000;
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs: number = NATIVE_FETCH_TIMEOUT_MS
+): Promise<Response> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller
+    ? setTimeout(() => {
+        try {
+          controller.abort();
+        } catch {}
+      }, timeoutMs)
+    : null;
+  try {
+    return await fetch(url, {
+      ...init,
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function downloadResumableWithTimeout(
+  url: string,
+  localPath: string,
+  timeoutMs: number = NATIVE_DOWNLOAD_TIMEOUT_MS
+): Promise<FileSystem.FileSystemDownloadResult | undefined> {
+  const downloadResumable = FileSystem.createDownloadResumable(url, localPath);
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        downloadResumable.pauseAsync().catch(() => {});
+        reject(new Error(`Download timeout after ${timeoutMs}ms`));
+      }, timeoutMs);
+    });
+    return await Promise.race([downloadResumable.downloadAsync(), timeoutPromise]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 function normalizeCodePrefix(rawCode: string, prefix: 'u' | 'l'): string {
   const str = String(rawCode || '').trim();
@@ -192,7 +238,7 @@ class NativeOfflineStorageService {
 
       try {
         const invUrl = `${apiBase}/api/r2/classroom-inventory?subject=${encodeURIComponent(s)}&unit=${encodeURIComponent(u)}&lesson=${encodeURIComponent(l)}&classroomId=${encodeURIComponent(cId)}`;
-        const invRes = await fetch(invUrl);
+        const invRes = await fetchWithTimeout(invUrl);
         if (invRes.ok) {
           const invJson = await invRes.json();
           if (invJson?.success) {
@@ -233,8 +279,7 @@ class NativeOfflineStorageService {
       };
       const downloadBinaryChecked = async (url: string, localPath: string): Promise<boolean> => {
         try {
-          const downloadResumable = FileSystem.createDownloadResumable(url, localPath);
-          const result = await downloadResumable.downloadAsync();
+          const result = await downloadResumableWithTimeout(url, localPath);
           const rawCt = result?.headers?.['content-type'] || result?.headers?.['Content-Type'] || '';
           if (result && result.status >= 200 && result.status < 300 && !isNonBinaryErrorMime(rawCt)) {
             const info = await FileSystem.getInfoAsync(localPath);
@@ -292,7 +337,7 @@ class NativeOfflineStorageService {
       let classJson: any = null;
       for (const mUrl of manifestCandidates) {
         try {
-          const res = await fetch(mUrl);
+          const res = await fetchWithTimeout(mUrl);
           const mCt = (res.headers.get('content-type') || '').toLowerCase();
           if (res.ok && !mCt.includes('text/html')) {
             const body = await res.json();
@@ -592,8 +637,7 @@ class NativeOfflineStorageService {
           const localPath = `${pagesDir}${cand.fileName}`;
           const remoteUrl = `${r2ImagesBase}/${s}/${u}/${l}/${cand.fileName}`;
           try {
-            const downloadResumable = FileSystem.createDownloadResumable(remoteUrl, localPath);
-            const result = await downloadResumable.downloadAsync();
+            const result = await downloadResumableWithTimeout(remoteUrl, localPath);
             if (result && result.status >= 200 && result.status < 300) {
               downloaded++;
               pageOk = true;

@@ -132,12 +132,22 @@ export function syncUserProfileToNative(role: 'student' | 'teacher' | 'parent', 
 }
 
 /**
- * Reports ongoing unit download progress to the native container.
+ * Reports ongoing unit/lesson download progress to the native container.
  */
-export function reportDownloadProgressToNative(unitName: string, percent: number): boolean {
+export function reportDownloadProgressToNative(
+  unitName: string,
+  percent: number,
+  meta?: {
+    courseSlug?: string;
+    unitCode?: string;
+    lessonCode?: string;
+    status?: 'downloading' | 'paused_or_interrupted' | 'completed' | 'error';
+    error?: string;
+  }
+): boolean {
   return postMessageToNative({
     type: 'DOWNLOAD_UNIT_PROGRESS',
-    payload: { unitName, percent }
+    payload: { unitName, percent, ...(meta || {}) }
   });
 }
 

@@ -7,6 +7,8 @@ import {
   deleteCvPagesRange,
   checkCvPagesRangeCached,
   storeCvPageImageBlob,
+  saveCvDownloadTask,
+  listCvDownloadTasks,
   type LocalLessonRecord,
   type DownloadTaskRecord,
 } from '../lib/courseviewerStorage';
@@ -115,6 +117,30 @@ export function useDownloadManager(): UseDownloadManagerReturn {
 
   useEffect(() => {
     refreshStats();
+    let mounted = true;
+    listCvDownloadTasks()
+      .then((persisted) => {
+        if (!mounted || !persisted.length) return;
+        const cleaned = persisted
+          .map((t) => {
+            if (t.status === 'downloading') {
+              const interrupted: DownloadTaskRecord = {
+                ...t,
+                status: 'paused',
+                errorMessage: t.errorMessage || 'توقف التحميل قبل الاكتمال',
+              };
+              void saveCvDownloadTask(interrupted);
+              return interrupted;
+            }
+            return t;
+          })
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        setTasks(cleaned);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
   }, [refreshStats]);
 
   const checkIsDownloaded = useCallback(
@@ -211,6 +237,7 @@ export function useDownloadManager(): UseDownloadManagerReturn {
 
       setActiveTask(taskRecord);
       setTasks((prev) => [taskRecord, ...prev.filter((t) => t.taskId !== taskId)]);
+      void saveCvDownloadTask(taskRecord);
 
       try {
         const s = target.subject.trim().toLowerCase();
@@ -218,8 +245,9 @@ export function useDownloadManager(): UseDownloadManagerReturn {
         const l = cleanLessonCode(target.lesson);
         const cId = target.classroomId.trim();
 
-        taskRecord.progress = 25;
+        taskRecord.progress = 15;
         setActiveTask({ ...taskRecord });
+        void saveCvDownloadTask({ ...taskRecord });
 
         const pkg = await downloadClassroomPackage({
           subject: s,
@@ -231,6 +259,14 @@ export function useDownloadManager(): UseDownloadManagerReturn {
             unit_code: u,
             lesson_code: l,
             classroom_id: cId,
+          },
+          onProgress: (completed, total) => {
+            const pct = 15 + Math.round((Math.min(1, completed / Math.max(1, total))) * 65);
+            if (pct > taskRecord.progress) {
+              taskRecord.progress = pct;
+              setActiveTask({ ...taskRecord });
+              setTasks((prev) => [ { ...taskRecord }, ...prev.filter((t) => t.taskId !== taskId) ]);
+            }
           },
         });
 
@@ -249,7 +285,14 @@ export function useDownloadManager(): UseDownloadManagerReturn {
             const safeJsonUrl = /^https?:\/\//i.test(target.jsonUrl)
               ? target.jsonUrl
               : toApiUrl(target.jsonUrl);
-            const res = await fetch(safeJsonUrl);
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = controller ? setTimeout(() => { try { controller.abort(); } catch {} }, 15000) : null;
+            let res: Response;
+            try {
+              res = await fetch(safeJsonUrl, controller ? { signal: controller.signal } : undefined);
+            } finally {
+              if (timer) clearTimeout(timer);
+            }
             const resCt = (res.headers.get('content-type') || '').toLowerCase();
             if (res.ok && !resCt.includes('text/html')) {
               const raw = await res.json();
@@ -319,11 +362,13 @@ export function useDownloadManager(): UseDownloadManagerReturn {
         taskRecord.completedAt = Date.now();
         setActiveTask(null);
         setTasks((prev) => [taskRecord, ...prev.filter((t) => t.taskId !== taskId)]);
+        void saveCvDownloadTask(taskRecord);
       } catch (err: any) {
         taskRecord.status = 'error';
         taskRecord.errorMessage = err?.message || 'Download failed';
         setActiveTask(null);
         setTasks((prev) => [taskRecord, ...prev.filter((t) => t.taskId !== taskId)]);
+        void saveCvDownloadTask(taskRecord);
       } finally {
         setIsDownloading(false);
         await refreshStats();
@@ -370,7 +415,14 @@ export function useDownloadManager(): UseDownloadManagerReturn {
 
   const cancelTask = useCallback((taskId: string) => {
     setTasks((prev) =>
-      prev.map((t) => (t.taskId === taskId ? { ...t, status: 'paused' as const } : t))
+      prev.map((t) => {
+        if (t.taskId === taskId) {
+          const paused: DownloadTaskRecord = { ...t, status: 'paused' as const };
+          void saveCvDownloadTask(paused);
+          return paused;
+        }
+        return t;
+      })
     );
     if (activeTask?.taskId === taskId) {
       setActiveTask(null);

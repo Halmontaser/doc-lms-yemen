@@ -261,6 +261,31 @@ export function discoverLessonClassrooms(
   return out;
 }
 
+const DEFAULT_INVENTORY_TIMEOUT_MS = 12000;
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs: number = DEFAULT_INVENTORY_TIMEOUT_MS
+): Promise<Response> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller
+    ? setTimeout(() => {
+        try {
+          controller.abort();
+        } catch {}
+      }, timeoutMs)
+    : null;
+  try {
+    return await fetch(url, {
+      ...init,
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /**
  * Step 2: Query backend R2 folder listing for a lesson's classrooms or a single classroom.
  * Strictly filters out any /tts/ path client-side as defense-in-depth.
@@ -279,7 +304,7 @@ export async function fetchLessonClassroomIdsFromR2(
     const url = toApiUrl(
       `/api/r2/classroom-inventory?subject=${encodeURIComponent(s)}&unit=${encodeURIComponent(u)}&lesson=${encodeURIComponent(l)}`
     );
-    const res = await fetch(url, { credentials: 'omit' });
+    const res = await fetchWithTimeout(url, { credentials: 'omit' }, 10000);
     if (!res.ok) return [];
     const json = await res.json();
     return Array.isArray(json?.classrooms) ? json.classrooms.filter((id: any) => typeof id === 'string' && id.trim()) : [];
@@ -323,7 +348,7 @@ export async function fetchClassroomFolderInventory(params: {
     const url = toApiUrl(
       `/api/r2/classroom-inventory?subject=${encodeURIComponent(s)}&unit=${encodeURIComponent(u)}&lesson=${encodeURIComponent(l)}&classroomId=${encodeURIComponent(cId)}${prefixQs}`
     );
-    const res = await fetch(url, { credentials: 'omit' });
+    const res = await fetchWithTimeout(url, { credentials: 'omit' }, 12000);
     if (!res.ok) return fallbackInventory;
     const json = await res.json();
     if (!json?.success) return fallbackInventory;

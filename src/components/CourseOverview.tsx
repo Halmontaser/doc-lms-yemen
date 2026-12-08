@@ -38,6 +38,8 @@ import {
   getLessonOfflineStatus,
   getCourseDailyDownloadStatus,
   getDownloadedUnits,
+  getCourseLessonDownloadStates,
+  subscribeLessonDownloadStates,
   type LessonDownloadProgress,
 } from '../services/unitOfflineManager';
 import { QuotaExceededError } from '../services/contentProtectionService';
@@ -237,7 +239,7 @@ const UNIT_THEMES = [
   },
 ];
 
-type LessonDownloadUiState = 'idle' | 'downloading' | 'downloaded' | 'error' | 'quota_locked';
+type LessonDownloadUiState = 'idle' | 'downloading' | 'paused_or_interrupted' | 'downloaded' | 'error' | 'quota_locked';
 
 interface LessonListRowProps {
   uIdx: number;
@@ -356,15 +358,24 @@ const LessonListRow = React.memo<LessonListRowProps>(({
             <Check className="w-3.5 h-3.5 group-hover/dl:hidden" />
             <Trash2 className="w-3.5 h-3.5 hidden group-hover/dl:block" />
           </button>
-        ) : downloadState === 'error' ? (
+        ) : downloadState === 'error' || downloadState === 'paused_or_interrupted' ? (
           <button
             type="button"
             onClick={(e) => onDownload(unit, lesson, e)}
-            className="w-8 h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 flex items-center justify-center transition-colors active:scale-95 cursor-pointer"
-            title={downloadErrorMsg || 'تعذر تحميل الدرس — اضغط لإعادة المحاولة'}
+            className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors active:scale-95 cursor-pointer ${
+              downloadState === 'paused_or_interrupted'
+                ? 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40'
+                : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40'
+            }`}
+            title={
+              downloadErrorMsg ||
+              (downloadState === 'paused_or_interrupted'
+                ? `توقف التحميل عند ${downloadPercent ?? 0}% — اضغط للاستئناف`
+                : 'تعذر تحميل الدرس — اضغط لإعادة المحاولة')
+            }
             aria-label={`إعادة تحميل ${lesson.lesson_name}`}
           >
-            <RefreshCw className="w-3.5 h-3.5 text-rose-400" />
+            <RefreshCw className={`w-3.5 h-3.5 ${downloadState === 'paused_or_interrupted' ? 'text-amber-400' : 'text-rose-400'}`} />
           </button>
         ) : downloadState === 'quota_locked' ? (
           <button
@@ -424,7 +435,9 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
   const [expandedUnitIdxs, setExpandedUnitIdxs] = useState<Set<number>>(() => new Set([0]));
   const isMobileNative = isMobileApp();
   const { isHeaderVisible, handleScroll: handleOverviewScroll } = useAutoHideHeader(isMobileNative, true);
-  const [lessonDownloadProgress, setLessonDownloadProgress] = useState<Record<string, LessonDownloadProgress>>({});
+  const [lessonDownloadProgress, setLessonDownloadProgress] = useState<Record<string, LessonDownloadProgress>>(() =>
+    getCourseLessonDownloadStates(activeSubcourseSlug || courseData.slug || courseData.id || '')
+  );
   const [lessonOfflineRevision, setLessonOfflineRevision] = useState<number>(0);
   const [downloadedUnits, setDownloadedUnits] = useState<Set<string>>(() => 
     getDownloadedUnits(activeSubcourseSlug || courseData.slug || courseData.id)
@@ -473,6 +486,15 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
   const isDeepTutorVisible = !deeptutorAccess.isHidden;
   const isFlashcardsVisible = !flashcardsAccess.isHidden;
   const isTrackingActive = !trackingAccess.isHidden;
+
+  useEffect(() => {
+    const courseKey = activeSubcourseSlug || courseData.slug || courseData.id || '';
+    if (!courseKey) return;
+    setLessonDownloadProgress(getCourseLessonDownloadStates(courseKey));
+    return subscribeLessonDownloadStates(courseKey, (states) => {
+      setLessonDownloadProgress(states);
+    });
+  }, [activeSubcourseSlug, courseData.slug, courseData.id]);
 
   useEffect(() => {
     if (!studyPartyConfig.isOpen && !deepTutorModal.isOpen) return;
@@ -1592,6 +1614,8 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                               ? 'downloading'
                               : isUnitDown
                               ? 'downloaded'
+                              : lessonProg?.status === 'paused_or_interrupted'
+                              ? 'paused_or_interrupted'
                               : lessonProg?.status === 'error'
                               ? 'error'
                               : isDailyQuotaLocked

@@ -359,20 +359,29 @@ export async function fetchLessonData(
   try {
     if (typeof window !== 'undefined') {
       const qs = academicYear !== undefined && academicYear !== null ? `?year=${academicYear}` : '';
-      const res = await fetch(toApiUrl(`/api/course-v2/lessons/${encodeURIComponent(lessonId)}${qs}`));
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && json.lesson) {
-          const fullData = { ...json.lesson, ...context };
-          const sims = await fetchLessonSimulations(json.lesson.id || lessonId);
-          if (sims.length > 0) fullData.simulations = sims;
-          lessonCache.set(memKey, fullData);
-          if (json.lesson.id && json.lesson.id !== lessonId) {
-            lessonCache.set(lessonCacheKey(json.lesson.id, academicYear), fullData);
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => { try { controller.abort(); } catch {} }, 15000) : null;
+      try {
+        const res = await fetch(
+          toApiUrl(`/api/course-v2/lessons/${encodeURIComponent(lessonId)}${qs}`),
+          controller ? { signal: controller.signal } : undefined
+        );
+        if (res.ok) {
+          const json = await res.json();
+          if (json.success && json.lesson) {
+            const fullData = { ...json.lesson, ...context };
+            const sims = await fetchLessonSimulations(json.lesson.id || lessonId);
+            if (sims.length > 0) fullData.simulations = sims;
+            lessonCache.set(memKey, fullData);
+            if (json.lesson.id && json.lesson.id !== lessonId) {
+              lessonCache.set(lessonCacheKey(json.lesson.id, academicYear), fullData);
+            }
+            setCachedLessonActivity(lessonId, fullData, academicYear);
+            return fullData;
           }
-          setCachedLessonActivity(lessonId, fullData, academicYear);
-          return fullData;
         }
+      } finally {
+        if (timer) clearTimeout(timer);
       }
     }
   } catch (_e) {}
