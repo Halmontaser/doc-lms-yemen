@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import { LogIn, UserPlus, Mail, Lock, Loader2, GraduationCap, User, Sparkles, Smartphone, BookOpen, MessageCircle, ShieldCheck, AlertTriangle, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { cn } from '../lib/utils';
+import { cn, toApiUrl } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { AnimatedLogo } from '../components/AnimatedLogo';
 import { WhatsAppIcon } from '../components/ui';
@@ -269,35 +269,78 @@ export const AuthPage: React.FC = () => {
 
     try {
       if (isLogin) {
-        const raw = loginIdentifier.trim();
+        const arabicDigitMap: Record<string, string> = {
+          '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
+          '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9',
+          '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4',
+          '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9',
+        };
+        const raw = loginIdentifier
+          .trim()
+          .replace(/[٠-٩۰-۹]/g, (ch) => arabicDigitMap[ch] ?? ch)
+          .replace(/[–—−]/g, '-');
         if (!raw) throw new Error('يرجى إدخال البريد الإلكتروني، كود الطالب، أو رقم الهاتف.');
 
-        // Smart auto-detection of credential type
+        // Smart auto-detection of credential type (used for route hint + offline fallback)
         let finalEmail = raw;
         if (raw.includes('@')) {
           finalEmail = raw;
         } else if (raw.toLowerCase().startsWith('sup_')) {
-          // Official supervisor username (e.g. sup_phy_official)
           finalEmail = `${raw.toLowerCase()}@moe.lms-yemen.com`;
         } else if (raw.toUpperCase().startsWith('MOE-SUP') || raw.toUpperCase().startsWith('SUP-')) {
-          // Official supervisor employee / custom ID
           finalEmail = 'sup_phy_official@moe.lms-yemen.com';
-        } else if (/^\d{7,14}$/.test(raw.replace(/[^\d]/g, ''))) {
-          // Parent phone (e.g. 771234567)
+        } else if (!/[a-zA-Z]/.test(raw) && /^\d{7,14}$/.test(raw.replace(/[^\d]/g, ''))) {
           const cleanDigits = raw.replace(/[^\d]/g, '');
           finalEmail = `parent_${cleanDigits}@lms-yemen.com`;
         } else {
-          // Student code / username
           finalEmail = `${raw.toLowerCase()}@nexus-internal.com`;
         }
 
-        const { data, error } = await supabase.auth.signInWithPassword({ 
-          email: finalEmail, 
-          password 
-        });
-        if (error) throw error;
+        let loggedUser: any = null;
+        let rememberedIdentifier = raw;
+        let usedApiLogin = false;
 
-        const loggedUser = data.user;
+        try {
+          const apiRes = await fetch(toApiUrl('/api/auth/login'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier: raw, password }),
+          });
+
+          if (apiRes.status === 400 || apiRes.status === 401) {
+            const errJson = await apiRes.json().catch(() => ({}));
+            throw new Error(errJson?.error || 'بيانات الدخول غير صحيحة، يرجى التحقق من المدخلات.');
+          }
+
+          if (apiRes.ok) {
+            const loginJson = await apiRes.json().catch(() => null);
+            if (loginJson?.success && loginJson?.session?.access_token && loginJson?.session?.refresh_token) {
+              const { data: sessionData, error: setSessionErr } = await supabase.auth.setSession({
+                access_token: loginJson.session.access_token,
+                refresh_token: loginJson.session.refresh_token,
+              });
+              if (setSessionErr) throw setSessionErr;
+              loggedUser = sessionData?.user || loginJson.user;
+              rememberedIdentifier = loginJson.identifier || raw;
+              usedApiLogin = true;
+            }
+          }
+        } catch (apiErr: any) {
+          if (apiErr?.message && apiErr.message.includes('بيانات الدخول غير صحيحة')) {
+            throw apiErr;
+          }
+          // Fall back to direct Supabase auth if API route is offline or temporarily unreachable
+        }
+
+        if (!usedApiLogin) {
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email: finalEmail,
+            password,
+          });
+          if (error) throw error;
+          loggedUser = data.user;
+        }
+
         const userMetaRole = loggedUser?.user_metadata?.role;
         let roleToRedirect = userMetaRole;
         let fullNameFromProfile: string | null = loggedUser?.user_metadata?.full_name || null;
@@ -307,7 +350,7 @@ export const AuthPage: React.FC = () => {
             if (prof?.role) roleToRedirect = prof.role;
             if (prof?.full_name) fullNameFromProfile = prof.full_name;
             const updatedAccounts = saveRememberedAccount({
-              identifier: raw,
+              identifier: rememberedIdentifier,
               fullName: fullNameFromProfile,
               role: roleToRedirect || 'student',
               grade: prof?.grade || null,
@@ -317,7 +360,7 @@ export const AuthPage: React.FC = () => {
           } catch (_) {}
         }
 
-        const target = resolveTargetRoute(roleToRedirect, userMetaRole, finalEmail);
+        const target = resolveTargetRoute(roleToRedirect, userMetaRole, loggedUser?.email || finalEmail);
         navigate(target, { replace: true });
       } else {
         // Sign Up Mode
@@ -538,7 +581,7 @@ export const AuthPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsCopyrightModalOpen(true)}
-                className="text-emerald-400 hover:text-emerald-300 underline font-bold cursor-pointer"
+                className="inline-flex items-center min-h-[32px] py-1 px-1 text-emerald-400 hover:text-emerald-300 underline font-bold cursor-pointer"
               >
                 سياسة الخصوصية وشروط الاستخدام
               </button>
@@ -895,12 +938,12 @@ export const AuthPage: React.FC = () => {
         </form>
 
         {/* 5. MINIMAL LIGHTWEIGHT FOOTER */}
-        <div className="mt-5 pt-3.5 border-t border-white/10 text-center flex items-center justify-center gap-3 flex-wrap text-xs">
+        <div className="mt-5 pt-3 border-t border-white/10 text-center flex items-center justify-center gap-1.5 flex-wrap text-xs">
           {!isMobileApp() && (
             <>
               <Link
                 to="/download"
-                className="inline-flex items-center gap-1 text-slate-400 hover:text-sky-400 font-bold transition-colors"
+                className="inline-flex items-center gap-1 min-h-[36px] px-2 py-1.5 rounded-lg text-slate-400 hover:text-sky-400 font-bold transition-colors"
               >
                 <Smartphone className="w-3.5 h-3.5" />
                 <span>تحميل التطبيق (APK)</span>
@@ -914,7 +957,7 @@ export const AuthPage: React.FC = () => {
             href={getWhatsappUrl('مرحباً فريق الدعم في LMS Yemen')}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-slate-400 hover:text-emerald-400 font-bold transition-colors"
+            className="inline-flex items-center gap-1 min-h-[36px] px-2 py-1.5 rounded-lg text-slate-400 hover:text-emerald-400 font-bold transition-colors"
           >
             <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
             <span>واتساب الدعم</span>
@@ -924,7 +967,7 @@ export const AuthPage: React.FC = () => {
 
           <a
             href="mailto:support@lms-yemen.com?subject=LMS%20Yemen%20Support"
-            className="inline-flex items-center gap-1 text-slate-400 hover:text-emerald-400 font-bold transition-colors"
+            className="inline-flex items-center gap-1 min-h-[36px] px-2 py-1.5 rounded-lg text-slate-400 hover:text-emerald-400 font-bold transition-colors"
           >
             <Mail className="w-3.5 h-3.5 shrink-0" />
             <span>البريد</span>
@@ -934,7 +977,7 @@ export const AuthPage: React.FC = () => {
 
           <Link
             to="/privacy-policy"
-            className="inline-flex items-center gap-1 text-slate-400 hover:text-emerald-400 font-bold transition-colors"
+            className="inline-flex items-center gap-1 min-h-[36px] px-2 py-1.5 rounded-lg text-slate-400 hover:text-emerald-400 font-bold transition-colors"
           >
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
             <span>سياسة الخصوصية</span>
@@ -944,7 +987,7 @@ export const AuthPage: React.FC = () => {
 
           <Link
             to="/terms"
-            className="inline-flex items-center gap-1 text-slate-400 hover:text-amber-400 font-bold transition-colors"
+            className="inline-flex items-center gap-1 min-h-[36px] px-2 py-1.5 rounded-lg text-slate-400 hover:text-amber-400 font-bold transition-colors"
           >
             <span>شروط الاستخدام (EULA)</span>
           </Link>

@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppProvider } from './context/AppContext';
 import { SubscriptionProvider } from './hooks/useSubscription';
 import { FeaturesProvider } from './features/core/useFeatureAccess';
+import { useUiSetting } from './features/core/useDynamicFeatures';
 import { GamificationOverlay } from './components/GamificationOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -60,6 +61,9 @@ const PrivacyPolicyPage = lazy(() =>
 );
 const PublicAccountDeletionPage = lazy(() =>
   import('./pages/PublicAccountDeletionPage').then((m) => ({ default: m.PublicAccountDeletionPage }))
+);
+const ClassPlayerPage = lazy(() =>
+  import('./pages/ClassPlayerPage').then((m) => ({ default: m.ClassPlayerPage }))
 );
 
 /** Shown while a route chunk streams in — platform animated GIF loader. */
@@ -182,6 +186,13 @@ function AppContent() {
   const { loading, profile, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const animationsMode = useUiSetting('animationsMode');
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.animations = animationsMode;
+    }
+  }, [animationsMode]);
 
   // Global xAPI Student Tracking lifecycle: bind CourseViewer2 bridge & hydrate user globally
   useEffect(() => {
@@ -219,17 +230,21 @@ function AppContent() {
     }
   }, [profile?.role, (profile as any)?.points]);
 
-  // Dismiss HTML splash only when auth loading is finished (with gentle min showcase on web)
+  // Dismiss HTML splash immediately when auth loading finishes (zero artificial delay on mobile)
   useEffect(() => {
     if (loading) return;
     if (isMobileApp()) {
       dismissHtmlSplash();
       return;
     }
-    const elapsed = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - SPLASH_MOUNT_TIME;
-    const remaining = Math.max(0, 900 - elapsed);
-    const t = setTimeout(() => dismissHtmlSplash(), remaining);
-    return () => clearTimeout(t);
+    const raf = typeof requestAnimationFrame === 'function'
+      ? requestAnimationFrame(() => dismissHtmlSplash())
+      : window.setTimeout(() => dismissHtmlSplash(), 0);
+    return () => {
+      if (typeof cancelAnimationFrame === 'function' && typeof raf === 'number') {
+        cancelAnimationFrame(raf);
+      }
+    };
   }, [loading]);
 
   if (loading) {
@@ -272,6 +287,7 @@ function AppContent() {
       <Route path="/account-deletion" element={<PublicAccountDeletionPage />} />
       <Route path="/delete-account" element={<PublicAccountDeletionPage />} />
       <Route path="/data-deletion" element={<PublicAccountDeletionPage />} />
+      <Route path="/classplayer/:courseSlug/:unitCode/:lessonCode/:classroomId?" element={<ClassPlayerPage />} />
 
       <Route 
         path="/*" 

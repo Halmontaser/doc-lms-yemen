@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Target, Clock, BookOpen, Phone, CheckCircle2, AlertCircle, X, Save } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { supabase } from '../../lib/supabase';
@@ -30,6 +30,15 @@ export const SetChildGoalsModal: React.FC<SetChildGoalsModalProps> = ({
   const [phone, setPhone] = useState(currentWhatsappPhone || '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setLessons(currentGoalLessons || 2);
+      setMinutes(currentGoalMinutes || 60);
+      setPhone(currentWhatsappPhone || '');
+      setError(null);
+    }
+  }, [isOpen, studentId, currentGoalLessons, currentGoalMinutes, currentWhatsappPhone]);
 
   if (!isOpen) return null;
 

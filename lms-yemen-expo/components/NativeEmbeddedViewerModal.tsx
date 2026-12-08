@@ -266,15 +266,20 @@ export const NativeEmbeddedViewerModal: React.FC<NativeEmbeddedViewerModalProps>
     }
   };
 
+  const isClassroomLandscapeViewer = viewerData.activityType === 'classroom';
+
   return (
     <Modal
       visible={Boolean(viewerData)}
       animationType="slide"
       onRequestClose={handleRequestClose}
       presentationStyle="fullScreen"
-      statusBarTranslucent={false}
+      statusBarTranslucent={isClassroomLandscapeViewer}
     >
-      <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+      <SafeAreaView
+        style={styles.container}
+        edges={isClassroomLandscapeViewer ? [] : ['top', 'left', 'right', 'bottom']}
+      >
         {/* Minimal Fullscreen Control Strip (URL bar & extra icons removed for mobile clarity) */}
         <View style={styles.header}>
           {/* Right Action (RTL: Close / Back) */}

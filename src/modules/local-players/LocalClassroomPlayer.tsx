@@ -85,6 +85,8 @@ export interface LocalClassroomPlayerProps {
   lesson: string;
   classroomId: string;
   title?: string;
+  inClassPlayer?: boolean;
+  onExitClassPlayer?: () => void;
 }
 
 export function LocalClassroomPlayer({
@@ -93,6 +95,8 @@ export function LocalClassroomPlayer({
   lesson,
   classroomId,
   title,
+  inClassPlayer = false,
+  onExitClassPlayer,
 }: LocalClassroomPlayerProps) {
   const { isOnline } = useNetworkStatus();
   const [data, setData] = useState<ClassroomData | null>(null);
@@ -105,7 +109,9 @@ export function LocalClassroomPlayer({
   const [activeActionIndex, setActiveActionIndex] = useState(0);
   const [navTarget, setNavTarget] = useState<{ scene: number; action: number }>({ scene: 0, action: 0 });
   const [isPlaying, setIsPlaying] = useState(false);
-  const [showScriptPanel, setShowScriptPanel] = useState(true);
+  const [showScriptPanel, setShowScriptPanel] = useState(() =>
+    !inClassPlayer && (typeof window === 'undefined' || window.innerWidth >= 1024)
+  );
   const [showScenesSidebar, setShowScenesSidebar] = useState(false);
   const [scriptSearch, setScriptSearch] = useState('');
   const [copiedScript, setCopiedScript] = useState(false);
@@ -149,7 +155,7 @@ export function LocalClassroomPlayer({
 
   const [isMobileLandscape, setIsMobileLandscape] = useState(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
-    return window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
+    return window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches;
   });
   const [landscapeControlsVisible, setLandscapeControlsVisible] = useState(true);
   const landscapeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -167,7 +173,7 @@ export function LocalClassroomPlayer({
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
+    const mq = window.matchMedia('(orientation: landscape) and (max-height: 560px)');
     const update = () => {
       const match = mq.matches;
       setIsMobileLandscape(match);
@@ -359,17 +365,119 @@ export function LocalClassroomPlayer({
       )
     : sceneSpeeches;
 
+  const useLandscapeSideRail = inClassPlayer && isMobileLandscape;
+
   return (
     <div
       ref={containerRef}
       dir="rtl"
-      className="w-full h-full min-h-[540px] flex flex-col bg-slate-950 text-slate-100 overflow-hidden relative select-none"
+      className={`w-full h-full ${
+        inClassPlayer ? 'min-h-0' : 'min-h-[300px] sm:min-h-[540px]'
+      } flex ${useLandscapeSideRail ? 'flex-row' : 'flex-col'} bg-slate-950 text-slate-100 overflow-hidden relative select-none`}
     >
+      {/* Zero-Occlusion Compact Side Control Rail for Mobile Landscape ClassPlayer */}
+      {useLandscapeSideRail && (
+        <aside
+          role="toolbar"
+          aria-label="أدوات التحكم بالحصة"
+          className="w-14 bg-slate-900/95 border-l border-white/10 py-2 px-1.5 flex flex-col items-center justify-between shrink-0 z-30"
+        >
+          <div className="flex flex-col items-center gap-1.5 w-full">
+            {onExitClassPlayer && (
+              <button
+                type="button"
+                onClick={onExitClassPlayer}
+                aria-label="إغلاق مشغل الحصة والعودة"
+                title="خروج من وضع العرض الكامل"
+                className="w-10 h-10 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 border border-rose-500/40 flex items-center justify-center transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsPlaying(!isPlaying)}
+              aria-label={isPlaying ? 'إيقاف مؤقت' : 'تشغيل العرض'}
+              title={isPlaying ? 'إيقاف مؤقت' : 'تشغيل العرض'}
+              className={`w-10 h-10 rounded-xl flex items-center justify-center shadow transition cursor-pointer ${
+                isPlaying
+                  ? 'bg-cyan-500 text-slate-950 hover:bg-cyan-400'
+                  : 'bg-slate-800 text-white hover:bg-slate-700 border border-slate-700'
+              }`}
+            >
+              {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 translate-x-0.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={prevScene}
+              disabled={activeSceneIndex <= 0}
+              aria-label="المشهد السابق"
+              title="المشهد السابق"
+              className="w-10 h-9 rounded-xl bg-slate-800/80 hover:bg-slate-700 disabled:opacity-30 text-slate-200 flex items-center justify-center transition cursor-pointer"
+            >
+              <SkipForward className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={nextScene}
+              disabled={activeSceneIndex >= totalScenes - 1}
+              aria-label="المشهد التالي"
+              title="المشهد التالي"
+              className="w-10 h-9 rounded-xl bg-slate-800/80 hover:bg-slate-700 disabled:opacity-30 text-slate-200 flex items-center justify-center transition cursor-pointer"
+            >
+              <SkipBack className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="text-[10px] font-mono font-black text-cyan-300 bg-slate-950/90 border border-white/10 rounded-lg px-1.5 py-0.5">
+            {activeSceneIndex + 1}/{totalScenes}
+          </div>
+
+          <div className="flex flex-col items-center gap-1.5 w-full">
+            <button
+              type="button"
+              onClick={toggleScenesSidebar}
+              aria-label="قائمة المشاهد"
+              title="قائمة المشاهد"
+              className={`w-10 h-9 rounded-xl border flex items-center justify-center transition cursor-pointer ${
+                showScenesSidebar
+                  ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50'
+                  : 'bg-slate-800 text-slate-300 hover:text-white border-slate-700'
+              }`}
+            >
+              <ListOrdered className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={toggleScriptSidebar}
+              aria-label={showScriptPanel ? 'إخفاء نص الشرح' : 'إظهار نص الشرح'}
+              title={showScriptPanel ? 'إخفاء نص الشرح' : 'إظهار نص الشرح'}
+              className={`w-10 h-9 rounded-xl border flex items-center justify-center transition cursor-pointer ${
+                showScriptPanel
+                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50'
+                  : 'bg-slate-800 text-slate-300 hover:text-white border-slate-700'
+              }`}
+            >
+              {showScriptPanel ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={loadClassroom}
+              aria-label="إعادة التحميل"
+              title="إعادة التحميل"
+              className="w-10 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center justify-center transition cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </aside>
+      )}
+
       {/* Main Content Area */}
-      <div className="flex-1 flex min-h-0 relative overflow-hidden">
+      <div className="flex-1 flex min-w-0 min-h-0 relative overflow-hidden">
         {/* Left/Start Scenes Sidebar */}
         {showScenesSidebar && (
-          <aside className="w-64 sm:w-72 bg-slate-900/95 border-l border-white/10 flex flex-col shrink-0 z-20">
+          <aside className={`${isMobileLandscape ? 'w-56' : 'w-64 sm:w-72'} bg-slate-900/95 border-l border-white/10 flex flex-col shrink-0 z-20`}>
             <div className="p-3 border-b border-white/10 flex items-center justify-between">
               <span className="text-xs font-black text-cyan-300 flex items-center gap-1.5">
                 <ListOrdered className="w-4 h-4" />
@@ -441,9 +549,9 @@ export function LocalClassroomPlayer({
           </LocalClassroomErrorBoundary>
         </div>
 
-        {/* Script Side Panel */}
-        {showScriptPanel && !isMobileLandscape && (
-          <aside className="w-64 sm:w-80 bg-slate-900/95 border-r border-white/10 flex flex-col shrink-0 z-20">
+        {/* Script Side Panel (drawer overlays on mobile/ClassPlayer only when opened) */}
+        {showScriptPanel && (
+          <aside className={`${isMobileLandscape ? 'w-60' : 'w-64 sm:w-80'} bg-slate-900/95 border-r border-white/10 flex flex-col shrink-0 z-20`}>
             <div className="p-3 border-b border-white/10 flex items-center justify-between gap-2">
               <span className="text-xs font-black text-emerald-300 flex items-center gap-1.5 truncate">
                 <MessageSquareQuote className="w-4 h-4 shrink-0" />
@@ -517,12 +625,15 @@ export function LocalClassroomPlayer({
         )}
       </div>
 
-      {/* Bottom Playback Controls Bar */}
-      <footer
-        className={`h-14 bg-slate-900/95 border-t border-white/10 px-3 sm:px-5 flex items-center justify-between gap-2 shrink-0 z-30 transition-all duration-200 ${
-          isMobileLandscape && !landscapeControlsVisible ? 'opacity-0 translate-y-full pointer-events-none' : 'opacity-100 translate-y-0'
-        }`}
-      >
+      {/* Bottom Playback Controls Bar (Desktop / Portrait; in Mobile Landscape ClassPlayer the zero-occlusion side rail handles controls) */}
+      {!useLandscapeSideRail && (
+        <footer
+          role="toolbar"
+          aria-label="أدوات التحكم بالحصة"
+          className={`h-14 bg-slate-900/95 border-t border-white/10 px-3 sm:px-5 flex items-center justify-between gap-2 shrink-0 z-30 transition-all duration-200 ${
+            isMobileLandscape && !landscapeControlsVisible ? 'opacity-0 translate-y-full pointer-events-none' : 'opacity-100 translate-y-0'
+          }`}
+        >
         <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
@@ -613,16 +724,19 @@ export function LocalClassroomPlayer({
             <RefreshCw className="w-4 h-4" />
           </button>
 
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
-            title="ملء الشاشة"
-          >
-            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          </button>
+          {!inClassPlayer && (
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
+              title="ملء الشاشة"
+            >
+              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
+          )}
         </div>
       </footer>
+      )}
     </div>
   );
 }

@@ -43,53 +43,65 @@ describe('TDD: Lesson View Back Button & Performance Optimization', () => {
   });
 
   // =========================================================================
-  // 2. Previous and Next Lesson Stepper Controls
+  // 2. Clean Mobile Header: Omit Next/Previous Lesson Stepper Clutter
   // =========================================================================
-  it('2. CourseViewerV2 renders lesson stepper buttons ("الدرس السابق" and "الدرس التالي")', () => {
+  it('2. CourseViewerV2 omits Next/Previous lesson stepper buttons for clean mobile header', () => {
     const courseViewerV2Source = fs.readFileSync(
       path.resolve(rootDir, 'src/components/CourseViewerV2.tsx'),
       'utf-8'
     );
 
-    assert.ok(
+    assert.strictEqual(
       courseViewerV2Source.includes('الدرس السابق'),
-      'CourseViewerV2 must provide a "الدرس السابق" button for quick sequential navigation'
+      false,
+      'CourseViewerV2 must not render repetitive "الدرس السابق" stepper button'
     );
-    assert.ok(
+    assert.strictEqual(
       courseViewerV2Source.includes('الدرس التالي'),
-      'CourseViewerV2 must provide a "الدرس التالي" button for quick sequential navigation'
+      false,
+      'CourseViewerV2 must not render repetitive "الدرس التالي" stepper button'
     );
   });
 
   // =========================================================================
-  // 3. LessonActivityViewer onBack Prop & Toolbar Return Action
+  // 3. Single Clean Back Navigation, Single CourseOverview Title & Premium CourseCard
   // =========================================================================
-  it('3. LessonActivityViewer accepts onBack prop and renders "قائمة الدروس" in utilities bar', () => {
+  it('3. LessonActivityViewer declutters mobile utilities, CourseOverview shows title once, and CourseCard preserves glass theme', () => {
     const lessonActivitySource = fs.readFileSync(
       path.resolve(rootDir, 'src/components/LessonActivityViewer.tsx'),
       'utf-8'
     );
-
-    // Props interface must include onBack
-    assert.ok(
-      lessonActivitySource.includes('onBack?: () => void'),
-      'LessonActivityViewer must define onBack?: () => void in its props interface'
-    );
-
-    // Must render the button when onBack is passed
-    assert.ok(
-      lessonActivitySource.includes('onClick={onBack}') && lessonActivitySource.includes('قائمة الدروس'),
-      'LessonActivityViewer must render a button with onClick={onBack} and label "قائمة الدروس"'
-    );
-
-    // CourseViewerV2 must pass onBack to LessonActivityViewer
     const courseViewerV2Source = fs.readFileSync(
       path.resolve(rootDir, 'src/components/CourseViewerV2.tsx'),
       'utf-8'
     );
+    const courseOverviewSource = fs.readFileSync(
+      path.resolve(rootDir, 'src/components/CourseOverview.tsx'),
+      'utf-8'
+    );
+    const courseCardSource = fs.readFileSync(
+      path.resolve(rootDir, 'src/components/CourseCard.tsx'),
+      'utf-8'
+    );
+
     assert.ok(
+      lessonActivitySource.includes('hidden sm:flex flex-wrap items-center justify-between'),
+      'LessonActivityViewer utilities strip must stay hidden on mobile (< sm) to avoid duplicate actions'
+    );
+    assert.strictEqual(
       courseViewerV2Source.includes('onBack={handleBackToOverview}'),
-      'CourseViewerV2 must pass onBack={handleBackToOverview} to LessonActivityViewer'
+      false,
+      'CourseViewerV2 must not trigger a duplicate second back bar inside LessonActivityViewer'
+    );
+    const headingMatches = courseOverviewSource.match(/<h[1-3][^>]*>[\s\S]*?\{courseData\.title\}[\s\S]*?<\/h[1-3]>/g) || [];
+    assert.strictEqual(
+      headingMatches.length,
+      1,
+      `CourseOverview must render courseData.title heading only once, found ${headingMatches.length}`
+    );
+    assert.ok(
+      courseCardSource.includes('glass-surface'),
+      'CourseCard must keep premium glass-surface visual theme'
     );
   });
 
@@ -138,5 +150,38 @@ describe('TDD: Lesson View Back Button & Performance Optimization', () => {
     assert.strictEqual(result.id, testId);
     assert.strictEqual(result.lesson_name, 'درس تجريبي سريع');
     assert.ok(elapsed < 20, `Cached lesson resolution should be instantaneous, took ${elapsed}ms`);
+  });
+
+  // =========================================================================
+  // 6. CourseViewer2 Lazy Splitting, Feature Manager & Offline Event Parity
+  // =========================================================================
+  it('6. CourseViewerV2, LessonActivityViewer, CourseSidebar, and DeepTutorDock optimize bundles, blur, and offline sync', () => {
+    const viewerSrc = fs.readFileSync(path.resolve(rootDir, 'src/components/CourseViewerV2.tsx'), 'utf-8');
+    const activitySrc = fs.readFileSync(path.resolve(rootDir, 'src/components/LessonActivityViewer.tsx'), 'utf-8');
+    const sidebarSrc = fs.readFileSync(path.resolve(rootDir, 'src/components/CourseSidebar.tsx'), 'utf-8');
+    const tutorDockSrc = fs.readFileSync(path.resolve(rootDir, 'src/components/DeepTutorDock.tsx'), 'utf-8');
+
+    // CourseViewerV2 lazy-loads sidebar, activity viewer, and DeepTutorDock, and gates DeepTutor on useFeature
+    assert.ok(/const\s+CourseSidebar\s*=\s*React\.lazy/.test(viewerSrc), 'CourseViewerV2 must lazy-load CourseSidebar');
+    assert.ok(/const\s+LessonActivityViewer\s*=\s*React\.lazy/.test(viewerSrc), 'CourseViewerV2 must lazy-load LessonActivityViewer');
+    assert.ok(/const\s+DeepTutorDock\s*=\s*React\.lazy/.test(viewerSrc), 'CourseViewerV2 must lazy-load DeepTutorDock');
+    assert.ok(viewerSrc.includes("useFeatureAccess('deeptutor')"), 'CourseViewerV2 must check Feature Manager for deeptutor before mounting DeepTutorDock');
+    assert.equal(viewerSrc.includes("from 'motion/react'"), false, 'CourseViewerV2 should not import motion/react');
+    assert.ok(viewerSrc.includes('studentTrackingAgent.recordXApiActivity'), 'CourseViewerV2 must record xAPI navigation interactions');
+
+    // LessonActivityViewer lazy-loads renderers instead of eager barrel import & listens to lms:offline-lesson-deleted
+    assert.equal(activitySrc.includes('./ActivityRenderers'), false, 'LessonActivityViewer must lazy-load individual renderers instead of eager ./ActivityRenderers barrel');
+    assert.ok(activitySrc.includes("React.lazy(() =>"), 'LessonActivityViewer must lazy-load heavy modal renderers');
+    assert.ok(activitySrc.includes("'lms:offline-lesson-deleted'"), 'LessonActivityViewer must react to single-lesson offline deletions');
+    assert.equal(activitySrc.includes("from 'motion/react'"), false, 'LessonActivityViewer must not bundle motion/react animations');
+
+    // CourseSidebar drops motion/react, memoizes row component, and listens to lms:offline-lesson-deleted
+    assert.equal(sidebarSrc.includes("from 'motion/react'"), false, 'CourseSidebar should not use motion/react spring drawer');
+    assert.ok(sidebarSrc.includes('SidebarLessonRow = React.memo'), 'CourseSidebar must memoize SidebarLessonRow');
+    assert.ok(sidebarSrc.includes("'lms:offline-lesson-deleted'"), 'CourseSidebar must react to single-lesson offline deletions');
+
+    // DeepTutorDock removes animate-pulse & motion/react
+    assert.equal(tutorDockSrc.includes("from 'motion/react'"), false, 'DeepTutorDock should avoid motion/react overhead');
+    assert.equal(tutorDockSrc.includes('animate-pulse'), false, 'DeepTutorDock should not continuously pulse floating icons on mobile');
   });
 });

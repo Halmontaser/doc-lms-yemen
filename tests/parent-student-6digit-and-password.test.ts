@@ -32,42 +32,43 @@ describe('Platform GIF Loader, Parent 6-Digit Accounts, Password Control & Real 
           id: 'link-empty',
           parent_id: 'parent-mock-1',
           student_id: 'student-new-empty',
-          relationship_label: 'ابن',
           daily_goal_minutes: 45,
           daily_goal_lessons: 2,
           whatsapp_phone: '770000001',
-          student: {
-            id: 'student-new-empty',
-            full_name: 'طالب جديد',
-            username: '482913',
-            student_code: '482913',
-            custom_id: '482913',
-            avatar_url: null,
-            grade: '10',
-            phone: '770000001',
-          },
         },
         {
           id: 'link-active',
           parent_id: 'parent-mock-1',
           student_id: 'student-active-1',
-          relationship_label: 'ابنة',
           daily_goal_minutes: 60,
           daily_goal_lessons: 3,
           whatsapp_phone: '770000002',
-          student: {
-            id: 'student-active-1',
-            full_name: 'طالبة متفوقة',
-            username: '915204',
-            student_code: '915204',
-            custom_id: '915204',
-            avatar_url: null,
-            grade: '12',
-            phone: '770000002',
-          },
         },
       ],
-      profiles: [] as any[],
+      profiles: [
+        {
+          id: 'student-new-empty',
+          full_name: 'طالب جديد',
+          username: 'STU-BF9C-1270',
+          custom_id: 'STU-BF9C-1270',
+          avatar_url: null,
+          grade: '10',
+          phone: '770000001',
+          role: 'student',
+          parent_id: null,
+        },
+        {
+          id: 'student-active-1',
+          full_name: 'طالبة متفوقة',
+          username: '915204',
+          custom_id: 'STU-BF9C-1271',
+          avatar_url: null,
+          grade: '12',
+          phone: '770000002',
+          role: 'student',
+          parent_id: 'parent-mock-1',
+        },
+      ] as any[],
       user_stats: [
         { user_id: 'student-active-1', gems: 75, total_xp: 320, current_streak: 3 },
       ],
@@ -153,7 +154,7 @@ describe('Platform GIF Loader, Parent 6-Digit Accounts, Password Control & Real 
     ]);
   });
 
-  it('1. POST /api/students enforces parent authorization and strict 6-digit numeric login account', async () => {
+  it('1. POST /api/students enforces parent authorization and validates name/password without requiring a 6-digit accountCode', async () => {
     // Non-parent role rejected
     const forbiddenRes = await fetch(`${apiBaseUrl}/api/students`, {
       method: 'POST',
@@ -164,15 +165,14 @@ describe('Platform GIF Loader, Parent 6-Digit Accounts, Password Control & Real 
         'x-user-role': 'student',
       },
       body: JSON.stringify({
-        accountCode: '482913',
         fullName: 'طالب تجريبي',
         password: 'password123',
       }),
     });
     assert.strictEqual(forbiddenRes.status, 403);
 
-    // Non-6-digit alphanumeric username rejected with 400
-    const badCodeRes = await fetch(`${apiBaseUrl}/api/students`, {
+    // Missing/short fullName rejected with 400
+    const badNameRes = await fetch(`${apiBaseUrl}/api/students`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -181,17 +181,14 @@ describe('Platform GIF Loader, Parent 6-Digit Accounts, Password Control & Real 
         'x-user-role': 'parent',
       },
       body: JSON.stringify({
-        username: 'ahmed_yemen',
-        fullName: 'أحمد علي',
+        fullName: 'أ',
         password: 'password123',
       }),
     });
-    assert.strictEqual(badCodeRes.status, 400);
-    const badCodeJson = await badCodeRes.json();
-    assert.ok(String(badCodeJson.error).includes('6 أرقام'));
+    assert.strictEqual(badNameRes.status, 400);
 
-    // 5-digit or 7-digit code rejected with 400
-    const shortCodeRes = await fetch(`${apiBaseUrl}/api/students`, {
+    // Short password rejected with 400
+    const shortPwdRes = await fetch(`${apiBaseUrl}/api/students`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -200,12 +197,11 @@ describe('Platform GIF Loader, Parent 6-Digit Accounts, Password Control & Real 
         'x-user-role': 'parent',
       },
       body: JSON.stringify({
-        accountCode: '12345',
         fullName: 'أحمد علي',
-        password: 'password123',
+        password: '123',
       }),
     });
-    assert.strictEqual(shortCodeRes.status, 400);
+    assert.strictEqual(shortPwdRes.status, 400);
   });
 
   it('2. POST /api/parent/reset-child-password validates caller role, student UUID, and minimum password length', async () => {
@@ -255,6 +251,42 @@ describe('Platform GIF Loader, Parent 6-Digit Accounts, Password Control & Real 
     assert.strictEqual(shortPwdRes.status, 400);
   });
 
+  it('2b. DELETE /api/parent/children/:studentId enforces parent role and valid student UUID', async () => {
+    const nonParentRes = await fetch(`${apiBaseUrl}/api/parent/children/11111111-1111-4111-8111-111111111111`, {
+      method: 'DELETE',
+      headers: {
+        'Authorization': 'Bearer test',
+        'x-user-id': 'student-1',
+        'x-user-role': 'student',
+      },
+    });
+    assert.strictEqual(nonParentRes.status, 403);
+
+    const badUuidRes = await fetch(`${apiBaseUrl}/api/parent/children/not-a-uuid`, {
+      method: 'DELETE',
+      headers: {
+        'Authorization': 'Bearer test',
+        'x-user-id': 'parent-1',
+        'x-user-role': 'parent',
+      },
+    });
+    assert.strictEqual(badUuidRes.status, 400);
+
+    const selfDeleteRes = await fetch(`${apiBaseUrl}/api/parent/delete-child`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer test',
+        'x-user-id': '11111111-1111-4111-8111-111111111111',
+        'x-user-role': 'parent',
+      },
+      body: JSON.stringify({
+        studentId: '11111111-1111-4111-8111-111111111111',
+      }),
+    });
+    assert.strictEqual(selfDeleteRes.status, 400);
+  });
+
   it('3. GET /api/parent/children-detailed-analytics returns true zero progress for new students and real DB calculations for active students', async () => {
     const res = await fetch(`${parentRouterBaseUrl}/api/parent/children-detailed-analytics`, {
       headers: { 'x-user-id': 'parent-mock-1' },
@@ -266,7 +298,8 @@ describe('Platform GIF Loader, Parent 6-Digit Accounts, Password Control & Real 
 
     const emptyChild = json.children.find((c: any) => c.id === 'student-new-empty');
     assert.ok(emptyChild);
-    assert.strictEqual(emptyChild.accountCode, '482913');
+    assert.strictEqual(emptyChild.accountCode, 'STU-BF9C-1270');
+    assert.strictEqual(emptyChild.username, 'STU-BF9C-1270');
     assert.strictEqual(emptyChild.totalCompleted, 0);
     assert.strictEqual(emptyChild.todayLessonsCompleted, 0);
     assert.strictEqual(emptyChild.avgScore, 0);
@@ -277,7 +310,7 @@ describe('Platform GIF Loader, Parent 6-Digit Accounts, Password Control & Real 
 
     const activeChild = json.children.find((c: any) => c.id === 'student-active-1');
     assert.ok(activeChild);
-    assert.strictEqual(activeChild.accountCode, '915204');
+    assert.strictEqual(activeChild.accountCode, 'STU-BF9C-1271');
     assert.strictEqual(activeChild.totalCompleted, 3);
     assert.strictEqual(activeChild.todayLessonsCompleted, 2);
     assert.strictEqual(activeChild.avgScore, 86); // Math.round((92 + 80) / 2)
@@ -344,7 +377,9 @@ describe('Platform GIF Loader, Parent 6-Digit Accounts, Password Control & Real 
     assert.ok(parentDashSrc.includes("toApiUrl('/api/parent/reset-child-password')"), 'ParentDashboard must use toApiUrl for password reset');
     assert.ok(!parentDashSrc.includes('apiMatch.gemsBalance || 150'), 'ParentDashboard must not fall back to fake gems');
     assert.ok(!parentDashSrc.includes('apiMatch.totalXp || 450'), 'ParentDashboard must not fall back to fake XP');
-    assert.ok(parentDashSrc.includes('pattern="\\d{6}"'), 'ParentDashboard add student modal must enforce 6-digit login code');
+    assert.ok(!parentDashSrc.includes('pattern="\\d{6}"'), 'ParentDashboard add student modal must not require a 6-digit student number');
+    assert.ok(!parentDashSrc.includes('generateSixDigitStudentCode'), 'ParentDashboard must not generate 6-digit student numbers');
+    assert.ok(parentDashSrc.includes('/api/parent/children/'), 'ParentDashboard must expose child account deletion endpoint');
 
     const analyticsSrc = fs.readFileSync(path.resolve('src/components/ParentChildAnalytics.tsx'), 'utf-8');
     assert.ok(analyticsSrc.includes('avgScore = 0'), 'ParentChildAnalytics must default avgScore to 0');

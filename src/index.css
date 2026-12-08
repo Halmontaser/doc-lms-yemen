@@ -3406,4 +3406,21 @@ html.light .glass-card h4 {
   }
 }
 
+/* Global dynamic animationsMode attribute controlled by Feature/UI Config Sync */
+html[data-animations="off"] *,
+html[data-animations="off"] *::before,
+html[data-animations="off"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-animations="reduced"] *,
+html[data-animations="reduced"] *::before,
+html[data-animations="reduced"] *::after {
+  transition-duration: 80ms !important;
+  scroll-behavior: auto !important;
+}
+
 

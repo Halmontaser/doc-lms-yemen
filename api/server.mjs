@@ -356,7 +356,7 @@ import express2 from "express";
 import path2 from "path";
 import fs2 from "fs";
 import fsPromises from "fs/promises";
-import { createClient as createClient2 } from "@supabase/supabase-js";
+import { createClient as createClient3 } from "@supabase/supabase-js";
 import dotenv from "dotenv";
 
 // src/lib/academicYear.ts
@@ -1710,22 +1710,39 @@ function registerSubscriptionAndParentRoutes(app2, getSupabaseAdmin2, authentica
     const SUBJECT_COLORS = ["emerald", "cyan", "indigo", "amber", "rose"];
     try {
       const [linksRes, directProfilesRes] = await Promise.all([
-        admin().from("parent_student").select(`
-            id, student_id, daily_goal_minutes, daily_goal_lessons, whatsapp_phone,
-            student:profiles!parent_student_student_id_fkey (
-              id, full_name, username, student_code, custom_id, avatar_url, grade, phone
-            )
-          `).eq("parent_id", parentId),
-        admin().from("profiles").select("id, full_name, username, student_code, custom_id, avatar_url, grade, phone").eq("parent_id", parentId).eq("role", "student")
+        admin().from("parent_student").select("id, student_id, daily_goal_minutes, daily_goal_lessons, whatsapp_phone").eq("parent_id", parentId),
+        admin().from("profiles").select("id, full_name, username, custom_id, avatar_url, grade, phone").eq("parent_id", parentId).eq("role", "student")
       ]);
-      if (linksRes.error) throw linksRes.error;
-      const mergedByStudentId = /* @__PURE__ */ new Map();
-      for (const link of linksRes.data || []) {
-        if (link?.student_id) {
-          mergedByStudentId.set(link.student_id, link);
+      if (linksRes.error && directProfilesRes.error) {
+        throw linksRes.error;
+      }
+      const rawLinks = linksRes.data || [];
+      const directProfiles = directProfilesRes.data || [];
+      const directProfileMap = /* @__PURE__ */ new Map();
+      for (const dp of directProfiles) {
+        if (dp?.id) directProfileMap.set(dp.id, dp);
+      }
+      const missingLinkStudentIds = Array.from(
+        new Set(
+          rawLinks.filter((l) => l?.student_id && !l.student && !directProfileMap.has(l.student_id)).map((l) => String(l.student_id))
+        )
+      );
+      if (missingLinkStudentIds.length > 0) {
+        const { data: linkedProfiles } = await admin().from("profiles").select("id, full_name, username, custom_id, avatar_url, grade, phone").in("id", missingLinkStudentIds);
+        for (const lp of linkedProfiles || []) {
+          if (lp?.id) directProfileMap.set(lp.id, lp);
         }
       }
-      for (const directStudent of directProfilesRes.data || []) {
+      const mergedByStudentId = /* @__PURE__ */ new Map();
+      for (const link of rawLinks) {
+        if (link?.student_id) {
+          mergedByStudentId.set(link.student_id, {
+            ...link,
+            student: link.student || directProfileMap.get(link.student_id) || {}
+          });
+        }
+      }
+      for (const directStudent of directProfiles) {
         if (directStudent?.id && !mergedByStudentId.has(directStudent.id)) {
           mergedByStudentId.set(directStudent.id, {
             id: `profile-${directStudent.id}`,
@@ -1834,12 +1851,13 @@ function registerSubscriptionAndParentRoutes(app2, getSupabaseAdmin2, authentica
           ...trackingSummary.lastActiveAt ? [trackingSummary.lastActiveAt] : []
         ].filter(Boolean).sort();
         const lastActiveAt = timestamps.length > 0 ? timestamps[timestamps.length - 1] : null;
-        const accountCode = student.student_code || student.username || student.custom_id || "";
+        const accountCode = student.custom_id || student.username || "";
         return {
           id: studentId,
           linkId: link.id,
           fullName: student.full_name || accountCode || "\u0637\u0627\u0644\u0628",
-          username: student.username || accountCode,
+          username: accountCode,
+          customId: student.custom_id || accountCode,
           studentCode: accountCode,
           accountCode,
           avatarUrl: student.avatar_url,
@@ -4447,8 +4465,884 @@ function registerFeatureControllerRoutes(app2, getSupabaseAdmin2, authenticateUs
   });
 }
 
-// api/_lib/school_admin_router.ts
+// api/_lib/yemen_privacy_router.ts
 import crypto4 from "crypto";
+var configCache = /* @__PURE__ */ new Map();
+var CACHE_TTL_MS2 = 5 * 60 * 1e3;
+function invalidateSystemConfigCache(key) {
+  if (key) {
+    configCache.delete(key);
+  } else {
+    configCache.clear();
+  }
+}
+var DEFAULT_SUPPORT_CONTACT = {
+  whatsapp: "967785662525",
+  whatsapp_local: "785662525",
+  support_email: "support@lms-yemen.com"
+};
+function computeDeviceHash(req, clientFingerprint) {
+  const ip = req.headers["x-forwarded-for"] || req.socket.remoteAddress || "127.0.0.1";
+  const userAgent = req.headers["user-agent"] || "unknown-client";
+  const source = clientFingerprint ? `${clientFingerprint}:${userAgent}` : `${ip}:${userAgent}`;
+  return crypto4.createHash("sha256").update(source).digest("hex");
+}
+function registerYemenPrivacyAndConfigRoutes(app2, getSupabaseAdmin2, authenticateUser2) {
+  const admin = () => getSupabaseAdmin2();
+  app2.get("/api/v1/config/:key", async (req, res) => {
+    try {
+      const { key } = req.params;
+      const now = Date.now();
+      const cached = configCache.get(key);
+      if (cached && cached.expiry > now) {
+        return res.json({ success: true, cached: true, data: cached.data });
+      }
+      const { data, error } = await admin().from("system_app_config").select("key, value, description, updated_at").eq("key", key).eq("is_public", true).maybeSingle();
+      if (error) {
+        if (key === "support_contact") {
+          return res.json({ success: true, cached: false, data: DEFAULT_SUPPORT_CONTACT });
+        }
+        console.warn(`[system_app_config] Error fetching key "${key}":`, error.message);
+        return res.status(500).json({ error: "Failed to fetch configuration", details: error.message });
+      }
+      if (!data) {
+        if (key === "support_contact") {
+          return res.json({ success: true, cached: false, data: DEFAULT_SUPPORT_CONTACT });
+        }
+        return res.status(404).json({ error: `Configuration key "${key}" not found` });
+      }
+      configCache.set(key, { data: data.value, expiry: now + CACHE_TTL_MS2 });
+      return res.json({
+        success: true,
+        cached: false,
+        data: data.value,
+        updated_at: data.updated_at
+      });
+    } catch (err) {
+      return res.status(500).json({ error: err.message || "Internal server error" });
+    }
+  });
+  app2.post("/api/v1/consents", async (req, res) => {
+    try {
+      const {
+        user_id,
+        consent_type,
+        granted,
+        policy_version = "2026.YEMEN.MOE.1",
+        device_fingerprint,
+        metadata = {}
+      } = req.body;
+      if (!consent_type || typeof granted !== "boolean") {
+        return res.status(400).json({ error: "consent_type and granted (boolean) are required" });
+      }
+      const validTypes = ["essential", "analytics", "guidance", "marketing"];
+      if (!validTypes.includes(consent_type)) {
+        return res.status(400).json({ error: `consent_type must be one of: ${validTypes.join(", ")}` });
+      }
+      let effectiveUserId = null;
+      const authHeader = req.headers.authorization;
+      if (authHeader?.startsWith("Bearer ")) {
+        const token = authHeader.split(" ")[1];
+        try {
+          const { data: { user } } = await admin().auth.getUser(token);
+          if (user) effectiveUserId = user.id;
+        } catch {
+        }
+      }
+      if (!effectiveUserId && user_id) {
+        effectiveUserId = user_id;
+      }
+      const ipOrDeviceHash = computeDeviceHash(req, device_fingerprint);
+      const timestamp = (/* @__PURE__ */ new Date()).toISOString();
+      const revocationTimestamp = granted ? null : timestamp;
+      const record = {
+        user_id: effectiveUserId,
+        consent_type,
+        granted,
+        policy_version,
+        ip_or_device_hash: ipOrDeviceHash,
+        timestamp,
+        revocation_timestamp: revocationTimestamp,
+        metadata: {
+          ...metadata,
+          jurisdiction: "Yemen Ministry of Education (\u0648\u0632\u0627\u0631\u0629 \u0627\u0644\u062A\u0631\u0628\u064A\u0629 \u0648\u0627\u0644\u062A\u0639\u0644\u064A\u0645)",
+          userAgent: req.headers["user-agent"] || "unknown",
+          recorded_at: timestamp
+        }
+      };
+      const { data, error } = await admin().from("user_consents").insert(record).select().single();
+      if (error) {
+        console.error("Error recording Yemen consent ledger entry:", error);
+        return res.status(500).json({ error: "Failed to record consent entry", details: error.message });
+      }
+      return res.status(201).json({
+        success: true,
+        consent: data
+      });
+    } catch (err) {
+      return res.status(500).json({ error: err.message || "Internal server error" });
+    }
+  });
+  app2.get("/api/v1/consents", authenticateUser2, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      const { data, error } = await admin().from("user_consents").select("*").eq("user_id", userId).order("timestamp", { ascending: false });
+      if (error) {
+        return res.status(500).json({ error: "Failed to fetch user consents", details: error.message });
+      }
+      const currentStatus = {
+        essential: true,
+        analytics: false,
+        guidance: false
+      };
+      for (const row of data || []) {
+        if (currentStatus[row.consent_type] === void 0 || currentStatus[row.consent_type] === false) {
+          currentStatus[row.consent_type] = row.granted;
+        }
+      }
+      return res.json({
+        success: true,
+        currentStatus,
+        history: data || []
+      });
+    } catch (err) {
+      return res.status(500).json({ error: err.message || "Internal server error" });
+    }
+  });
+  app2.get("/api/v1/user/export", authenticateUser2, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      const { data: profile } = await admin().from("profiles").select("*").eq("id", userId).maybeSingle();
+      const { data: consents } = await admin().from("user_consents").select("*").eq("user_id", userId).order("timestamp", { ascending: false });
+      const { data: memberships } = await admin().from("memberships").select("*, tenants(name, slug)").eq("user_id", userId);
+      const exportPayload = {
+        educational_entity: "\u0648\u0632\u0627\u0631\u0629 \u0627\u0644\u062A\u0631\u0628\u064A\u0629 \u0648\u0627\u0644\u062A\u0639\u0644\u064A\u0645 - \u0627\u0644\u062C\u0645\u0647\u0648\u0631\u064A\u0629 \u0627\u0644\u064A\u0645\u0646\u064A\u0629 \u{1F1FE}\u{1F1EA} | \u0627\u0644\u0645\u062F\u0631\u0633\u0629 \u0627\u0644\u0631\u0642\u0645\u064A\u0629 \u0627\u0644\u0630\u0643\u064A\u0629",
+        export_timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+        user_id: userId,
+        auth_details: {
+          email: req.user.email,
+          phone: req.user.phone,
+          created_at: req.user.created_at,
+          last_sign_in_at: req.user.last_sign_in_at,
+          user_metadata: req.user.user_metadata
+        },
+        profile_data: profile || {},
+        memberships: memberships || [],
+        privacy_consents_history: consents || []
+      };
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Content-Disposition", `attachment; filename="lms_yemen_data_export_${userId}.json"`);
+      return res.json(exportPayload);
+    } catch (err) {
+      return res.status(500).json({ error: "Failed to generate personal data export", details: err.message });
+    }
+  });
+  app2.delete("/api/v1/user/account", authenticateUser2, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      const userEmail = req.user.email;
+      const { password, confirmation } = req.body;
+      let verified = false;
+      if (userEmail && password) {
+        const { error: signInErr } = await admin().auth.signInWithPassword({
+          email: userEmail,
+          password
+        });
+        if (!signInErr) {
+          verified = true;
+        } else {
+          return res.status(403).json({
+            error: "\u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D\u0629. \u064A\u0631\u062C\u0649 \u0627\u0644\u062A\u0623\u0643\u062F \u0648\u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629."
+          });
+        }
+      }
+      const cleanConfirmation = (confirmation || "").trim();
+      if (!verified && (cleanConfirmation === "DELETE_MY_ACCOUNT" || cleanConfirmation === "\u062A\u0623\u0643\u064A\u062F \u0627\u0644\u062D\u0630\u0641")) {
+        verified = true;
+      }
+      if (!verified) {
+        return res.status(400).json({
+          error: '\u064A\u0644\u0632\u0645 \u062A\u0623\u0643\u064A\u062F \u0627\u0644\u0647\u0648\u064A\u0629 \u0628\u0625\u062F\u062E\u0627\u0644 \u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u0627\u0644\u062D\u0627\u0644\u064A\u0629 \u0623\u0648 \u0643\u062A\u0627\u0628\u0629 \u0639\u0628\u0627\u0631\u0629 "\u062A\u0623\u0643\u064A\u062F \u0627\u0644\u062D\u0630\u0641".'
+        });
+      }
+      const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+      const safeDeleteByUser = async (table, col = "user_id") => {
+        try {
+          await admin().from(table).delete().eq(col, userId);
+        } catch {
+        }
+      };
+      await Promise.all([
+        safeDeleteByUser("social_comments", "user_id"),
+        safeDeleteByUser("social_posts", "user_id"),
+        safeDeleteByUser("social_friendships", "user_id"),
+        safeDeleteByUser("social_friendships", "friend_id"),
+        safeDeleteByUser("notes", "user_id"),
+        safeDeleteByUser("notifications", "user_id"),
+        safeDeleteByUser("blocked_users", "blocker_id"),
+        safeDeleteByUser("blocked_users", "blocked_id")
+      ]);
+      await admin().from("profiles").update({
+        full_name: "\u0645\u0633\u062A\u062E\u062F\u0645 \u0645\u062D\u0630\u0648\u0641 (Deleted User)",
+        username: null,
+        phone: null,
+        whatsapp: null,
+        whatsapp_phone: null,
+        address: null,
+        custom_id: null,
+        avatar_url: null,
+        updated_at: nowIso
+      }).eq("id", userId);
+      await admin().from("user_consents").update({
+        granted: false,
+        revocation_timestamp: nowIso
+      }).eq("user_id", userId);
+      await admin().auth.admin.deleteUser(userId);
+      return res.json({
+        success: true,
+        message: "\u062A\u0645 \u0645\u062D\u0648 \u0627\u0644\u062D\u0633\u0627\u0628 \u0648\u0643\u0627\u0641\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0634\u062E\u0635\u064A\u0629 \u0628\u0635\u0648\u0631\u0629 \u0646\u0647\u0627\u0626\u064A\u0629 \u0628\u0646\u062C\u0627\u062D.",
+        deleted_user_id: userId,
+        timestamp: nowIso
+      });
+    } catch (err) {
+      console.error("Error during account erasure:", err);
+      return res.status(500).json({ error: err.message || "\u062D\u062F\u062B \u062E\u0637\u0623 \u0623\u062B\u0646\u0627\u0621 \u062A\u0646\u0641\u064A\u0630 \u0639\u0645\u0644\u064A\u0629 \u062D\u0630\u0641 \u0627\u0644\u062D\u0633\u0627\u0628" });
+    }
+  });
+}
+
+// src/features/core/uiSettings.types.ts
+var DEFAULT_UI_SETTINGS = {
+  lessonListDensity: "minimal_one_line",
+  activityLayoutMobile: "grid_2col",
+  animationsMode: "reduced",
+  deeptutorMobilePlacement: "floating",
+  showCourseGridModalityIcons: false,
+  showGuestBannerOnMobile: false,
+  offlineDailyLessonLimit: 1,
+  announcementBanner: {
+    enabled: false,
+    textAr: "",
+    variant: "info"
+  },
+  roleOverrides: {}
+};
+var VALID_DENSITIES = /* @__PURE__ */ new Set(["minimal_one_line", "detailed"]);
+var VALID_MOBILE_LAYOUTS = /* @__PURE__ */ new Set(["grid_2col", "compact_list"]);
+var VALID_ANIMATIONS = /* @__PURE__ */ new Set(["full", "reduced", "off"]);
+var VALID_DEEPTUTOR_PLACEMENTS = /* @__PURE__ */ new Set(["floating", "header", "hidden"]);
+var VALID_BANNER_VARIANTS = /* @__PURE__ */ new Set(["info", "warning", "success"]);
+var VALID_ROLES = /* @__PURE__ */ new Set(["student", "teacher", "parent"]);
+var FORBIDDEN_USER_META_KEYS = /* @__PURE__ */ new Set([
+  "role",
+  "is_super_admin",
+  "is_pioneer",
+  "plan_id",
+  "planId",
+  "permissions",
+  "entitlements",
+  "unlockedFeatures"
+]);
+function sanitizeUiCorePatch(raw) {
+  if (!raw || typeof raw !== "object") return {};
+  const out = {};
+  if (VALID_DENSITIES.has(raw.lessonListDensity)) {
+    out.lessonListDensity = raw.lessonListDensity;
+  }
+  if (VALID_MOBILE_LAYOUTS.has(raw.activityLayoutMobile)) {
+    out.activityLayoutMobile = raw.activityLayoutMobile;
+  }
+  if (VALID_ANIMATIONS.has(raw.animationsMode)) {
+    out.animationsMode = raw.animationsMode;
+  }
+  if (VALID_DEEPTUTOR_PLACEMENTS.has(raw.deeptutorMobilePlacement)) {
+    out.deeptutorMobilePlacement = raw.deeptutorMobilePlacement;
+  }
+  if (typeof raw.showCourseGridModalityIcons === "boolean") {
+    out.showCourseGridModalityIcons = raw.showCourseGridModalityIcons;
+  }
+  if (typeof raw.showGuestBannerOnMobile === "boolean") {
+    out.showGuestBannerOnMobile = raw.showGuestBannerOnMobile;
+  }
+  if (raw.offlineDailyLessonLimit !== void 0 && raw.offlineDailyLessonLimit !== null) {
+    const parsed = Math.floor(Number(raw.offlineDailyLessonLimit));
+    if (Number.isFinite(parsed)) {
+      out.offlineDailyLessonLimit = Math.min(20, Math.max(0, parsed));
+    }
+  }
+  if (raw.announcementBanner && typeof raw.announcementBanner === "object") {
+    const variant = VALID_BANNER_VARIANTS.has(raw.announcementBanner.variant) ? raw.announcementBanner.variant : "info";
+    out.announcementBanner = {
+      enabled: Boolean(raw.announcementBanner.enabled),
+      textAr: String(raw.announcementBanner.textAr || "").trim().slice(0, 280),
+      variant
+    };
+  }
+  return out;
+}
+function sanitizeUiSettingsSchema(raw) {
+  const core = sanitizeUiCorePatch(raw);
+  const roleOverrides = {};
+  if (raw?.roleOverrides && typeof raw.roleOverrides === "object") {
+    for (const [roleKey, rolePatch] of Object.entries(raw.roleOverrides)) {
+      if (VALID_ROLES.has(roleKey)) {
+        const sanitized = sanitizeUiCorePatch(rolePatch);
+        if (Object.keys(sanitized).length > 0) {
+          roleOverrides[roleKey] = sanitized;
+        }
+      }
+    }
+  }
+  return {
+    ...DEFAULT_UI_SETTINGS,
+    ...core,
+    announcementBanner: {
+      ...DEFAULT_UI_SETTINGS.announcementBanner,
+      ...core.announcementBanner || {}
+    },
+    roleOverrides
+  };
+}
+function sanitizeUserUiMetadataPatch(raw) {
+  if (!raw || typeof raw !== "object") return {};
+  const core = sanitizeUiCorePatch(raw);
+  const out = {};
+  if (core.lessonListDensity) out.lessonListDensity = core.lessonListDensity;
+  if (core.activityLayoutMobile) out.activityLayoutMobile = core.activityLayoutMobile;
+  if (core.animationsMode) out.animationsMode = core.animationsMode;
+  if (core.deeptutorMobilePlacement) out.deeptutorMobilePlacement = core.deeptutorMobilePlacement;
+  if (typeof raw.ui_settings_version === "number" && Number.isFinite(raw.ui_settings_version)) {
+    out.ui_settings_version = Math.max(0, Math.floor(raw.ui_settings_version));
+  }
+  return out;
+}
+function hasForbiddenUserMetadataKeys(raw) {
+  if (!raw || typeof raw !== "object") return false;
+  return Object.keys(raw).some((k) => FORBIDDEN_USER_META_KEYS.has(k));
+}
+function extractCoreSettings(schema) {
+  const {
+    lessonListDensity,
+    activityLayoutMobile,
+    animationsMode,
+    deeptutorMobilePlacement,
+    showCourseGridModalityIcons,
+    showGuestBannerOnMobile,
+    offlineDailyLessonLimit,
+    announcementBanner
+  } = schema;
+  return {
+    lessonListDensity,
+    activityLayoutMobile,
+    animationsMode,
+    deeptutorMobilePlacement,
+    showCourseGridModalityIcons,
+    showGuestBannerOnMobile,
+    offlineDailyLessonLimit,
+    announcementBanner
+  };
+}
+function resolveEffectiveUiSettings(globalSettings = DEFAULT_UI_SETTINGS, userRole, userMeta, localOverrides) {
+  const base = extractCoreSettings(globalSettings);
+  const normRole = String(userRole || "student").toLowerCase();
+  const rolePatch = VALID_ROLES.has(normRole) ? globalSettings.roleOverrides?.[normRole] || {} : {};
+  const safeUserMeta = sanitizeUserUiMetadataPatch(userMeta);
+  const safeLocal = sanitizeUiCorePatch(localOverrides);
+  return {
+    ...base,
+    ...rolePatch,
+    ...safeUserMeta,
+    ...safeLocal,
+    announcementBanner: {
+      ...base.announcementBanner,
+      ...rolePatch.announcementBanner || {},
+      ...safeLocal.announcementBanner || {}
+    }
+  };
+}
+function computeDeterministicConfigVersion(parts) {
+  const raw = parts.map((p) => String(p ?? "")).join("|");
+  let h1 = 2166136261;
+  let h2 = 16777619;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 16777619);
+    h2 = Math.imul(h2 ^ ch + i, 2246822507);
+  }
+  return `cfg-${(h1 >>> 0).toString(36)}-${(h2 >>> 0).toString(36)}`;
+}
+
+// api/_lib/feature_config_sync.ts
+function stripEtagQuotes(raw) {
+  return raw.trim().replace(/^W\//i, "").replace(/^"+|"+$/g, "");
+}
+function mergeGlobalSchemaPatch(base, patch) {
+  if (!patch || typeof patch !== "object") return base;
+  const mergedRoleOverrides = {
+    ...base.roleOverrides || {}
+  };
+  if (patch.roleOverrides && typeof patch.roleOverrides === "object") {
+    for (const roleKey of ["student", "teacher", "parent"]) {
+      if (patch.roleOverrides[roleKey] === null) {
+        delete mergedRoleOverrides[roleKey];
+      } else if (patch.roleOverrides[roleKey] && typeof patch.roleOverrides[roleKey] === "object") {
+        const nextRolePatch = sanitizeUiCorePatch({
+          ...mergedRoleOverrides[roleKey] || {},
+          ...patch.roleOverrides[roleKey]
+        });
+        if (Object.keys(nextRolePatch).length > 0) {
+          mergedRoleOverrides[roleKey] = nextRolePatch;
+        } else {
+          delete mergedRoleOverrides[roleKey];
+        }
+      }
+    }
+  }
+  return sanitizeUiSettingsSchema({
+    ...base,
+    ...patch,
+    announcementBanner: patch.announcementBanner ? { ...base.announcementBanner, ...patch.announcementBanner } : base.announcementBanner,
+    roleOverrides: mergedRoleOverrides
+  });
+}
+var BackendFeatureConfigSyncService = class {
+  constructor(options) {
+    this.featureGate = options.featureGate;
+    this.getSupabaseAdmin = options.getSupabaseAdmin;
+    this.onInvalidate = options.onInvalidate;
+  }
+  invalidate() {
+    this.featureGate.invalidate();
+    invalidateSystemConfigCache("ui_settings");
+    this.onInvalidate?.();
+  }
+  async loadConfigRow(key) {
+    const admin = this.getSupabaseAdmin?.();
+    if (!admin || typeof admin.from !== "function") {
+      return { value: null, updatedAt: null };
+    }
+    try {
+      const { data, error } = await admin.from("system_app_config").select("value, updated_at").eq("key", key).maybeSingle();
+      if (error || !data) return { value: null, updatedAt: null };
+      return { value: data.value ?? null, updatedAt: data.updated_at || null };
+    } catch {
+      return { value: null, updatedAt: null };
+    }
+  }
+  async loadFeatureStamp() {
+    const admin = this.getSupabaseAdmin?.();
+    if (!admin || typeof admin.from !== "function") return "";
+    try {
+      const [pfRes, ovRes] = await Promise.all([
+        admin.from("platform_features").select("updated_at").order("updated_at", { ascending: false }).limit(1).maybeSingle(),
+        admin.from("feature_overrides").select("updated_at", { count: "exact" }).order("updated_at", { ascending: false }).limit(1)
+      ]);
+      const pfStamp = String(pfRes?.data?.updated_at || "");
+      const ovLatestRow = Array.isArray(ovRes?.data) ? ovRes.data[0] : ovRes?.data;
+      const ovStamp = String(ovLatestRow?.updated_at || "");
+      const ovCount = typeof ovRes?.count === "number" ? String(ovRes.count) : "";
+      return [pfStamp, ovStamp, ovCount].filter(Boolean).join("|");
+    } catch {
+      return "";
+    }
+  }
+  async getUserUiMetadata(userId) {
+    const admin = this.getSupabaseAdmin?.();
+    const safeId = process.env.NODE_ENV === "test" ? userId : normalizeUuid(userId);
+    if (!admin || !safeId || typeof admin.from !== "function") {
+      return { metadata: {}, updatedAt: null };
+    }
+    try {
+      const { data, error } = await admin.from("user_learning_preferences").select("ui_settings, ui_settings_version, updated_at").eq("user_id", safeId).maybeSingle();
+      if (error || !data) {
+        return { metadata: {}, updatedAt: null };
+      }
+      const sanitized = sanitizeUserUiMetadataPatch(data.ui_settings);
+      if (typeof data.ui_settings_version === "number") {
+        sanitized.ui_settings_version = data.ui_settings_version;
+      }
+      return { metadata: sanitized, updatedAt: data.updated_at || null };
+    } catch {
+      return { metadata: {}, updatedAt: null };
+    }
+  }
+  async getSnapshot(req) {
+    const [resolved, publishedRow, featureStamp] = await Promise.all([
+      this.featureGate.resolveForRequest(req),
+      this.loadConfigRow("ui_settings"),
+      this.loadFeatureStamp()
+    ]);
+    const userId = resolved.requestContext.userId;
+    const userPref = userId ? await this.getUserUiMetadata(userId) : { metadata: {}, updatedAt: null };
+    const globalUiSettings = publishedRow.value ? sanitizeUiSettingsSchema(publishedRow.value) : { ...DEFAULT_UI_SETTINGS };
+    const effectiveUiSettings = resolveEffectiveUiSettings(
+      globalUiSettings,
+      resolved.requestContext.userRole,
+      userPref.metadata,
+      null
+    );
+    const updatedAt = publishedRow.updatedAt || userPref.updatedAt || featureStamp || (/* @__PURE__ */ new Date(0)).toISOString();
+    const version = computeDeterministicConfigVersion([
+      publishedRow.updatedAt,
+      featureStamp,
+      userPref.updatedAt,
+      userPref.metadata.ui_settings_version ?? 0,
+      resolved.requestContext.userRole,
+      resolved.requestContext.tenantId,
+      resolved.requestContext.planId,
+      JSON.stringify(effectiveUiSettings),
+      Object.entries(resolved.features).map(([k, f]) => `${k}:${f.state}:${f.unlockCost}`).join(",")
+    ]);
+    return {
+      version,
+      updatedAt,
+      features: resolved.features,
+      uiSettings: effectiveUiSettings,
+      globalUiSettings,
+      userMetadata: userPref.metadata,
+      source: "api"
+    };
+  }
+  isNotModified(req, snapshot) {
+    const rawIfNoneMatch = String(req?.headers?.["if-none-match"] || "").trim();
+    const rawQueryVer = String(req?.query?.sinceVersion || "").trim();
+    const clientVer = rawIfNoneMatch ? stripEtagQuotes(rawIfNoneMatch) : stripEtagQuotes(rawQueryVer);
+    return Boolean(clientVer && clientVer === snapshot.version);
+  }
+  async getAdminDraftState() {
+    const [publishedRow, draftRow] = await Promise.all([
+      this.loadConfigRow("ui_settings"),
+      this.loadConfigRow("ui_settings_draft")
+    ]);
+    const published = publishedRow.value ? sanitizeUiSettingsSchema(publishedRow.value) : { ...DEFAULT_UI_SETTINGS };
+    const rawDraft = draftRow.value && typeof draftRow.value === "object" ? draftRow.value : {};
+    const hasDraft = Object.keys(rawDraft).length > 0;
+    const draft = hasDraft ? sanitizeUiSettingsSchema({ ...published, ...rawDraft }) : {};
+    return {
+      published,
+      draft,
+      hasDraft,
+      publishedUpdatedAt: publishedRow.updatedAt,
+      draftUpdatedAt: draftRow.updatedAt
+    };
+  }
+  async writeAuditLog(entry) {
+    const admin = this.getSupabaseAdmin?.();
+    if (!admin || typeof admin.from !== "function") return;
+    try {
+      await admin.from("system_config_audit_log").insert({
+        config_key: entry.configKey,
+        action: entry.action,
+        target_user_id: entry.targetUserId ? normalizeUuid(entry.targetUserId) : null,
+        actor_id: entry.actorId ? normalizeUuid(entry.actorId) : null,
+        old_value: entry.oldValue ?? null,
+        new_value: entry.newValue ?? null,
+        metadata: entry.metadata ?? {}
+      });
+    } catch {
+    }
+  }
+  async getConfigAuditLog(limit = 30) {
+    const admin = this.getSupabaseAdmin?.();
+    if (!admin || typeof admin.from !== "function") return [];
+    try {
+      const { data, error } = await admin.from("system_config_audit_log").select("*").order("created_at", { ascending: false }).limit(Math.min(100, Math.max(1, limit)));
+      return error || !Array.isArray(data) ? [] : data;
+    } catch {
+      return [];
+    }
+  }
+  async saveDraftUiSettings(actorId, patch) {
+    const admin = this.getSupabaseAdmin?.();
+    if (!admin || typeof admin.from !== "function") {
+      throw new Error("Database client unavailable");
+    }
+    const current = await this.getAdminDraftState();
+    const baseForDraft = current.hasDraft ? mergeGlobalSchemaPatch(current.published, current.draft) : current.published;
+    const nextDraft = mergeGlobalSchemaPatch(baseForDraft, patch);
+    const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+    const { error } = await admin.from("system_app_config").upsert(
+      {
+        key: "ui_settings_draft",
+        value: nextDraft,
+        description: "Pending SuperAdmin UI settings draft awaiting explicit approval before publish",
+        is_public: false,
+        updated_at: nowIso
+      },
+      { onConflict: "key" }
+    );
+    if (error) throw new Error(error.message || "Failed to save UI settings draft");
+    await this.writeAuditLog({
+      configKey: "ui_settings_draft",
+      action: "draft_saved",
+      actorId,
+      oldValue: current.hasDraft ? current.draft : current.published,
+      newValue: nextDraft
+    });
+    return {
+      published: current.published,
+      draft: nextDraft,
+      hasDraft: true,
+      publishedUpdatedAt: current.publishedUpdatedAt,
+      draftUpdatedAt: nowIso
+    };
+  }
+  async approveAndPublishUiSettings(actorId, directPatch, reason) {
+    const admin = this.getSupabaseAdmin?.();
+    if (!admin || typeof admin.from !== "function") {
+      throw new Error("Database client unavailable");
+    }
+    const current = await this.getAdminDraftState();
+    const base = current.hasDraft ? mergeGlobalSchemaPatch(current.published, current.draft) : current.published;
+    const nextPublished = directPatch ? mergeGlobalSchemaPatch(base, directPatch) : base;
+    const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+    const { error: pubErr } = await admin.from("system_app_config").upsert(
+      {
+        key: "ui_settings",
+        value: nextPublished,
+        description: "Published global and role-specific dynamic UI settings synced to clients",
+        is_public: true,
+        updated_at: nowIso
+      },
+      { onConflict: "key" }
+    );
+    if (pubErr) throw new Error(pubErr.message || "Failed to publish UI settings");
+    await admin.from("system_app_config").upsert(
+      {
+        key: "ui_settings_draft",
+        value: {},
+        description: "Pending SuperAdmin UI settings draft awaiting explicit approval before publish",
+        is_public: false,
+        updated_at: nowIso
+      },
+      { onConflict: "key" }
+    );
+    await this.writeAuditLog({
+      configKey: "ui_settings",
+      action: "approved_published",
+      actorId,
+      oldValue: current.published,
+      newValue: nextPublished,
+      metadata: { reason: reason || null }
+    });
+    this.invalidate();
+    return {
+      published: nextPublished,
+      draft: {},
+      hasDraft: false,
+      publishedUpdatedAt: nowIso,
+      draftUpdatedAt: nowIso
+    };
+  }
+  async discardDraftUiSettings(actorId) {
+    const admin = this.getSupabaseAdmin?.();
+    if (!admin || typeof admin.from !== "function") {
+      throw new Error("Database client unavailable");
+    }
+    const current = await this.getAdminDraftState();
+    const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+    const { error } = await admin.from("system_app_config").upsert(
+      {
+        key: "ui_settings_draft",
+        value: {},
+        description: "Pending SuperAdmin UI settings draft awaiting explicit approval before publish",
+        is_public: false,
+        updated_at: nowIso
+      },
+      { onConflict: "key" }
+    );
+    if (error) throw new Error(error.message || "Failed to discard draft");
+    await this.writeAuditLog({
+      configKey: "ui_settings_draft",
+      action: "draft_discarded",
+      actorId,
+      oldValue: current.draft,
+      newValue: {}
+    });
+    return {
+      published: current.published,
+      draft: {},
+      hasDraft: false,
+      publishedUpdatedAt: current.publishedUpdatedAt,
+      draftUpdatedAt: nowIso
+    };
+  }
+  async updateUserUiMetadata(targetUserId, rawPatch, actorId, options = {}) {
+    if (hasForbiddenUserMetadataKeys(rawPatch)) {
+      const err = new Error("Forbidden metadata keys: cannot modify role, plan, or permissions via UI metadata");
+      err.statusCode = 400;
+      throw err;
+    }
+    const admin = this.getSupabaseAdmin?.();
+    if (!admin || typeof admin.from !== "function") {
+      throw new Error("Database client unavailable");
+    }
+    const isTest = process.env.NODE_ENV === "test";
+    const safeTargetId = isTest ? targetUserId : normalizeUuid(targetUserId);
+    if (!safeTargetId || !isTest && !isUuid2(safeTargetId)) {
+      const err = new Error("Invalid target user ID");
+      err.statusCode = 400;
+      throw err;
+    }
+    const existing = await this.getUserUiMetadata(safeTargetId);
+    const nextVersion = (existing.metadata.ui_settings_version || 0) + 1;
+    const sanitizedPatch = options.reset ? {} : sanitizeUserUiMetadataPatch(rawPatch);
+    const nextMetadata = options.reset ? { ui_settings_version: nextVersion } : {
+      ...existing.metadata,
+      ...sanitizedPatch,
+      ui_settings_version: nextVersion
+    };
+    const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+    const { error: upsertErr } = await admin.from("user_learning_preferences").upsert(
+      {
+        user_id: safeTargetId,
+        ui_settings: nextMetadata,
+        ui_settings_version: nextVersion,
+        updated_at: nowIso
+      },
+      { onConflict: "user_id" }
+    );
+    if (upsertErr) {
+      throw new Error(upsertErr.message || "Failed to save user UI metadata");
+    }
+    if (admin.auth?.admin?.getUserById && admin.auth?.admin?.updateUserById) {
+      try {
+        const { data: authLookup } = await admin.auth.admin.getUserById(safeTargetId);
+        const existingAuthMeta = authLookup?.user?.user_metadata || {};
+        await admin.auth.admin.updateUserById(safeTargetId, {
+          user_metadata: {
+            ...existingAuthMeta,
+            ui_v: nextVersion,
+            ui_density: nextMetadata.lessonListDensity || "default"
+          }
+        });
+      } catch {
+      }
+    }
+    if (options.isAdmin || actorId !== targetUserId) {
+      await this.writeAuditLog({
+        configKey: "user_ui_metadata",
+        action: options.reset ? "user_metadata_reset" : "user_metadata_updated",
+        targetUserId: safeTargetId,
+        actorId,
+        oldValue: existing.metadata,
+        newValue: nextMetadata
+      });
+    }
+    this.invalidate();
+    return nextMetadata;
+  }
+};
+function registerFeatureConfigSyncRoutes(app2, getSupabaseAdmin2, authenticateUser2, requireSuperAdmin, featureGate2, existingService) {
+  const syncService = existingService || new BackendFeatureConfigSyncService({
+    featureGate: featureGate2,
+    getSupabaseAdmin: getSupabaseAdmin2
+  });
+  app2.get("/api/v1/sync/feature-config", async (req, res) => {
+    try {
+      const snapshot = await syncService.getSnapshot(req);
+      res.setHeader("ETag", `"${snapshot.version}"`);
+      res.setHeader("Cache-Control", "no-cache");
+      if (syncService.isNotModified(req, snapshot)) {
+        return res.status(304).end();
+      }
+      return res.json({ success: true, snapshot });
+    } catch (err) {
+      return res.status(500).json({ error: err?.message || "Failed to sync feature configuration" });
+    }
+  });
+  app2.patch("/api/v1/sync/user-metadata", authenticateUser2, async (req, res) => {
+    try {
+      const userId = String(req.user?.id || "").trim();
+      if (!userId || userId === "guest-student-session" || userId.startsWith("guest-")) {
+        return res.status(403).json({ error: "Guest sessions store UI preferences locally only" });
+      }
+      const metadata = await syncService.updateUserUiMetadata(userId, req.body || {}, userId, {
+        isAdmin: false,
+        reset: Boolean(req.body?.reset)
+      });
+      const snapshot = await syncService.getSnapshot(req);
+      res.setHeader("ETag", `"${snapshot.version}"`);
+      return res.json({ success: true, metadata, snapshot });
+    } catch (err) {
+      const status = Number(err?.statusCode) || 500;
+      return res.status(status).json({ error: err?.message || "Failed to update user UI metadata" });
+    }
+  });
+  app2.get("/api/admin/ui-settings", authenticateUser2, requireSuperAdmin, async (req, res) => {
+    try {
+      const limit = Number(req.query?.limit) || 30;
+      const [state, auditLogs] = await Promise.all([
+        syncService.getAdminDraftState(),
+        syncService.getConfigAuditLog(limit)
+      ]);
+      return res.json({ success: true, ...state, auditLogs });
+    } catch (err) {
+      return res.status(500).json({ error: err?.message || "Failed to load UI settings" });
+    }
+  });
+  app2.patch("/api/admin/ui-settings", authenticateUser2, requireSuperAdmin, async (req, res) => {
+    try {
+      const actorId = req.user.id;
+      const { publishNow, action, reason, ...patch } = req.body || {};
+      const shouldPublish = Boolean(publishNow || action === "publish");
+      const state = shouldPublish ? await syncService.approveAndPublishUiSettings(actorId, patch, reason) : await syncService.saveDraftUiSettings(actorId, patch);
+      return res.json({ success: true, ...state });
+    } catch (err) {
+      return res.status(500).json({ error: err?.message || "Failed to update UI settings" });
+    }
+  });
+  app2.post("/api/admin/ui-settings/approve", authenticateUser2, requireSuperAdmin, async (req, res) => {
+    try {
+      const actorId = req.user.id;
+      const { reason, ...optionalPatch } = req.body || {};
+      const hasPatchKeys = Object.keys(optionalPatch).length > 0;
+      const state = await syncService.approveAndPublishUiSettings(
+        actorId,
+        hasPatchKeys ? optionalPatch : void 0,
+        reason
+      );
+      return res.json({ success: true, ...state });
+    } catch (err) {
+      return res.status(500).json({ error: err?.message || "Failed to approve & publish UI settings" });
+    }
+  });
+  app2.delete("/api/admin/ui-settings/draft", authenticateUser2, requireSuperAdmin, async (req, res) => {
+    try {
+      const state = await syncService.discardDraftUiSettings(req.user.id);
+      return res.json({ success: true, ...state });
+    } catch (err) {
+      return res.status(500).json({ error: err?.message || "Failed to discard draft" });
+    }
+  });
+  app2.get("/api/admin/users/:userId/ui-metadata", authenticateUser2, requireSuperAdmin, async (req, res) => {
+    try {
+      const targetUserId = String(req.params.userId || "").trim();
+      const result = await syncService.getUserUiMetadata(targetUserId);
+      return res.json({ success: true, userId: targetUserId, ...result });
+    } catch (err) {
+      return res.status(500).json({ error: err?.message || "Failed to read user UI metadata" });
+    }
+  });
+  app2.patch("/api/admin/users/:userId/ui-metadata", authenticateUser2, requireSuperAdmin, async (req, res) => {
+    try {
+      const targetUserId = String(req.params.userId || "").trim();
+      const metadata = await syncService.updateUserUiMetadata(targetUserId, req.body || {}, req.user.id, {
+        isAdmin: true,
+        reset: Boolean(req.body?.reset)
+      });
+      return res.json({ success: true, userId: targetUserId, metadata });
+    } catch (err) {
+      const status = Number(err?.statusCode) || 500;
+      return res.status(status).json({ error: err?.message || "Failed to update user UI metadata" });
+    }
+  });
+  return syncService;
+}
+
+// api/_lib/school_admin_router.ts
+import crypto5 from "crypto";
 import { Router } from "express";
 var inMemorySchoolProfiles = {
   "al-rowad": {
@@ -4761,7 +5655,7 @@ function registerSchoolAdminRoutes(app2, getSupabaseAdmin2, authenticateUser2) {
           linkedParentId = existingParent.id;
         } else {
           linkedParentId = `par_${Date.now()}_${Math.floor(Math.random() * 1e3)}`;
-          parentTempPassword = crypto4.randomBytes(5).toString("hex");
+          parentTempPassword = crypto5.randomBytes(5).toString("hex");
           const parentEmail = `parent_${normalizedParentPhone.replace("+", "")}@lms-yemen.com`;
           try {
             await admin.auth.admin.createUser({
@@ -4984,17 +5878,21 @@ function registerSchoolAdminRoutes(app2, getSupabaseAdmin2, authenticateUser2) {
       const parentIds = (parents || []).map((p) => p.id);
       let childMap = {};
       if (parentIds.length > 0) {
-        const { data: links } = await admin.from("parent_student").select(`
-            parent_id,
-            profiles:student_id (
-              id,
-              full_name,
-              grade
-            )
-          `).in("parent_id", parentIds);
+        const { data: links } = await admin.from("parent_student").select("parent_id, student_id").in("parent_id", parentIds);
+        const linkedStudentIds = Array.from(
+          new Set((links || []).map((l) => l.student_id).filter(Boolean))
+        );
+        const profileMap = /* @__PURE__ */ new Map();
+        if (linkedStudentIds.length > 0) {
+          const { data: studentProfiles } = await admin.from("profiles").select("id, full_name, grade").in("id", linkedStudentIds);
+          for (const sp of studentProfiles || []) {
+            if (sp?.id) profileMap.set(sp.id, sp);
+          }
+        }
         (links || []).forEach((l) => {
           if (!childMap[l.parent_id]) childMap[l.parent_id] = [];
-          if (l.profiles) childMap[l.parent_id].push(l.profiles);
+          const prof = profileMap.get(l.student_id);
+          if (prof) childMap[l.parent_id].push(prof);
         });
       }
       const parentsWithChildren = (parents || []).map((p) => ({
@@ -5503,254 +6401,6 @@ function registerSchoolAdminRoutes(app2, getSupabaseAdmin2, authenticateUser2) {
 // api/_lib/super_admin_router.ts
 import crypto6 from "crypto";
 import { Router as Router2 } from "express";
-
-// api/_lib/yemen_privacy_router.ts
-import crypto5 from "crypto";
-var configCache = /* @__PURE__ */ new Map();
-var CACHE_TTL_MS2 = 5 * 60 * 1e3;
-function invalidateSystemConfigCache(key) {
-  if (key) {
-    configCache.delete(key);
-  } else {
-    configCache.clear();
-  }
-}
-var DEFAULT_SUPPORT_CONTACT = {
-  whatsapp: "967785662525",
-  whatsapp_local: "785662525",
-  support_email: "support@lms-yemen.com"
-};
-function computeDeviceHash(req, clientFingerprint) {
-  const ip = req.headers["x-forwarded-for"] || req.socket.remoteAddress || "127.0.0.1";
-  const userAgent = req.headers["user-agent"] || "unknown-client";
-  const source = clientFingerprint ? `${clientFingerprint}:${userAgent}` : `${ip}:${userAgent}`;
-  return crypto5.createHash("sha256").update(source).digest("hex");
-}
-function registerYemenPrivacyAndConfigRoutes(app2, getSupabaseAdmin2, authenticateUser2) {
-  const admin = () => getSupabaseAdmin2();
-  app2.get("/api/v1/config/:key", async (req, res) => {
-    try {
-      const { key } = req.params;
-      const now = Date.now();
-      const cached = configCache.get(key);
-      if (cached && cached.expiry > now) {
-        return res.json({ success: true, cached: true, data: cached.data });
-      }
-      const { data, error } = await admin().from("system_app_config").select("key, value, description, updated_at").eq("key", key).eq("is_public", true).maybeSingle();
-      if (error) {
-        if (key === "support_contact") {
-          return res.json({ success: true, cached: false, data: DEFAULT_SUPPORT_CONTACT });
-        }
-        console.warn(`[system_app_config] Error fetching key "${key}":`, error.message);
-        return res.status(500).json({ error: "Failed to fetch configuration", details: error.message });
-      }
-      if (!data) {
-        if (key === "support_contact") {
-          return res.json({ success: true, cached: false, data: DEFAULT_SUPPORT_CONTACT });
-        }
-        return res.status(404).json({ error: `Configuration key "${key}" not found` });
-      }
-      configCache.set(key, { data: data.value, expiry: now + CACHE_TTL_MS2 });
-      return res.json({
-        success: true,
-        cached: false,
-        data: data.value,
-        updated_at: data.updated_at
-      });
-    } catch (err) {
-      return res.status(500).json({ error: err.message || "Internal server error" });
-    }
-  });
-  app2.post("/api/v1/consents", async (req, res) => {
-    try {
-      const {
-        user_id,
-        consent_type,
-        granted,
-        policy_version = "2026.YEMEN.MOE.1",
-        device_fingerprint,
-        metadata = {}
-      } = req.body;
-      if (!consent_type || typeof granted !== "boolean") {
-        return res.status(400).json({ error: "consent_type and granted (boolean) are required" });
-      }
-      const validTypes = ["essential", "analytics", "guidance", "marketing"];
-      if (!validTypes.includes(consent_type)) {
-        return res.status(400).json({ error: `consent_type must be one of: ${validTypes.join(", ")}` });
-      }
-      let effectiveUserId = null;
-      const authHeader = req.headers.authorization;
-      if (authHeader?.startsWith("Bearer ")) {
-        const token = authHeader.split(" ")[1];
-        try {
-          const { data: { user } } = await admin().auth.getUser(token);
-          if (user) effectiveUserId = user.id;
-        } catch {
-        }
-      }
-      if (!effectiveUserId && user_id) {
-        effectiveUserId = user_id;
-      }
-      const ipOrDeviceHash = computeDeviceHash(req, device_fingerprint);
-      const timestamp = (/* @__PURE__ */ new Date()).toISOString();
-      const revocationTimestamp = granted ? null : timestamp;
-      const record = {
-        user_id: effectiveUserId,
-        consent_type,
-        granted,
-        policy_version,
-        ip_or_device_hash: ipOrDeviceHash,
-        timestamp,
-        revocation_timestamp: revocationTimestamp,
-        metadata: {
-          ...metadata,
-          jurisdiction: "Yemen Ministry of Education (\u0648\u0632\u0627\u0631\u0629 \u0627\u0644\u062A\u0631\u0628\u064A\u0629 \u0648\u0627\u0644\u062A\u0639\u0644\u064A\u0645)",
-          userAgent: req.headers["user-agent"] || "unknown",
-          recorded_at: timestamp
-        }
-      };
-      const { data, error } = await admin().from("user_consents").insert(record).select().single();
-      if (error) {
-        console.error("Error recording Yemen consent ledger entry:", error);
-        return res.status(500).json({ error: "Failed to record consent entry", details: error.message });
-      }
-      return res.status(201).json({
-        success: true,
-        consent: data
-      });
-    } catch (err) {
-      return res.status(500).json({ error: err.message || "Internal server error" });
-    }
-  });
-  app2.get("/api/v1/consents", authenticateUser2, async (req, res) => {
-    try {
-      const userId = req.user.id;
-      const { data, error } = await admin().from("user_consents").select("*").eq("user_id", userId).order("timestamp", { ascending: false });
-      if (error) {
-        return res.status(500).json({ error: "Failed to fetch user consents", details: error.message });
-      }
-      const currentStatus = {
-        essential: true,
-        analytics: false,
-        guidance: false
-      };
-      for (const row of data || []) {
-        if (currentStatus[row.consent_type] === void 0 || currentStatus[row.consent_type] === false) {
-          currentStatus[row.consent_type] = row.granted;
-        }
-      }
-      return res.json({
-        success: true,
-        currentStatus,
-        history: data || []
-      });
-    } catch (err) {
-      return res.status(500).json({ error: err.message || "Internal server error" });
-    }
-  });
-  app2.get("/api/v1/user/export", authenticateUser2, async (req, res) => {
-    try {
-      const userId = req.user.id;
-      const { data: profile } = await admin().from("profiles").select("*").eq("id", userId).maybeSingle();
-      const { data: consents } = await admin().from("user_consents").select("*").eq("user_id", userId).order("timestamp", { ascending: false });
-      const { data: memberships } = await admin().from("memberships").select("*, tenants(name, slug)").eq("user_id", userId);
-      const exportPayload = {
-        educational_entity: "\u0648\u0632\u0627\u0631\u0629 \u0627\u0644\u062A\u0631\u0628\u064A\u0629 \u0648\u0627\u0644\u062A\u0639\u0644\u064A\u0645 - \u0627\u0644\u062C\u0645\u0647\u0648\u0631\u064A\u0629 \u0627\u0644\u064A\u0645\u0646\u064A\u0629 \u{1F1FE}\u{1F1EA} | \u0627\u0644\u0645\u062F\u0631\u0633\u0629 \u0627\u0644\u0631\u0642\u0645\u064A\u0629 \u0627\u0644\u0630\u0643\u064A\u0629",
-        export_timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-        user_id: userId,
-        auth_details: {
-          email: req.user.email,
-          phone: req.user.phone,
-          created_at: req.user.created_at,
-          last_sign_in_at: req.user.last_sign_in_at,
-          user_metadata: req.user.user_metadata
-        },
-        profile_data: profile || {},
-        memberships: memberships || [],
-        privacy_consents_history: consents || []
-      };
-      res.setHeader("Content-Type", "application/json; charset=utf-8");
-      res.setHeader("Content-Disposition", `attachment; filename="lms_yemen_data_export_${userId}.json"`);
-      return res.json(exportPayload);
-    } catch (err) {
-      return res.status(500).json({ error: "Failed to generate personal data export", details: err.message });
-    }
-  });
-  app2.delete("/api/v1/user/account", authenticateUser2, async (req, res) => {
-    try {
-      const userId = req.user.id;
-      const userEmail = req.user.email;
-      const { password, confirmation } = req.body;
-      let verified = false;
-      if (userEmail && password) {
-        const { error: signInErr } = await admin().auth.signInWithPassword({
-          email: userEmail,
-          password
-        });
-        if (!signInErr) {
-          verified = true;
-        } else {
-          return res.status(403).json({
-            error: "\u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D\u0629. \u064A\u0631\u062C\u0649 \u0627\u0644\u062A\u0623\u0643\u062F \u0648\u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629."
-          });
-        }
-      }
-      const cleanConfirmation = (confirmation || "").trim();
-      if (!verified && (cleanConfirmation === "DELETE_MY_ACCOUNT" || cleanConfirmation === "\u062A\u0623\u0643\u064A\u062F \u0627\u0644\u062D\u0630\u0641")) {
-        verified = true;
-      }
-      if (!verified) {
-        return res.status(400).json({
-          error: '\u064A\u0644\u0632\u0645 \u062A\u0623\u0643\u064A\u062F \u0627\u0644\u0647\u0648\u064A\u0629 \u0628\u0625\u062F\u062E\u0627\u0644 \u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u0627\u0644\u062D\u0627\u0644\u064A\u0629 \u0623\u0648 \u0643\u062A\u0627\u0628\u0629 \u0639\u0628\u0627\u0631\u0629 "\u062A\u0623\u0643\u064A\u062F \u0627\u0644\u062D\u0630\u0641".'
-        });
-      }
-      const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-      const safeDeleteByUser = async (table, col = "user_id") => {
-        try {
-          await admin().from(table).delete().eq(col, userId);
-        } catch {
-        }
-      };
-      await Promise.all([
-        safeDeleteByUser("social_comments", "user_id"),
-        safeDeleteByUser("social_posts", "user_id"),
-        safeDeleteByUser("social_friendships", "user_id"),
-        safeDeleteByUser("social_friendships", "friend_id"),
-        safeDeleteByUser("notes", "user_id"),
-        safeDeleteByUser("notifications", "user_id"),
-        safeDeleteByUser("blocked_users", "blocker_id"),
-        safeDeleteByUser("blocked_users", "blocked_id")
-      ]);
-      await admin().from("profiles").update({
-        full_name: "\u0645\u0633\u062A\u062E\u062F\u0645 \u0645\u062D\u0630\u0648\u0641 (Deleted User)",
-        username: null,
-        phone: null,
-        whatsapp: null,
-        whatsapp_phone: null,
-        address: null,
-        custom_id: null,
-        avatar_url: null,
-        updated_at: nowIso
-      }).eq("id", userId);
-      await admin().from("user_consents").update({
-        granted: false,
-        revocation_timestamp: nowIso
-      }).eq("user_id", userId);
-      await admin().auth.admin.deleteUser(userId);
-      return res.json({
-        success: true,
-        message: "\u062A\u0645 \u0645\u062D\u0648 \u0627\u0644\u062D\u0633\u0627\u0628 \u0648\u0643\u0627\u0641\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0634\u062E\u0635\u064A\u0629 \u0628\u0635\u0648\u0631\u0629 \u0646\u0647\u0627\u0626\u064A\u0629 \u0628\u0646\u062C\u0627\u062D.",
-        deleted_user_id: userId,
-        timestamp: nowIso
-      });
-    } catch (err) {
-      console.error("Error during account erasure:", err);
-      return res.status(500).json({ error: err.message || "\u062D\u062F\u062B \u062E\u0637\u0623 \u0623\u062B\u0646\u0627\u0621 \u062A\u0646\u0641\u064A\u0630 \u0639\u0645\u0644\u064A\u0629 \u062D\u0630\u0641 \u0627\u0644\u062D\u0633\u0627\u0628" });
-    }
-  });
-}
-
-// api/_lib/super_admin_router.ts
 var inMemorySchools = [
   {
     id: "school_alrowad_01",
@@ -7241,8 +7891,8 @@ function registerMoeSupervisionRoutes(app2, getSupabaseAdminOrAuth, optionalAuth
         const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
         const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
         if (serviceRoleKey && supabaseUrl) {
-          const { createClient: createClient3 } = await import("@supabase/supabase-js");
-          const adminClient = createClient3(supabaseUrl, serviceRoleKey);
+          const { createClient: createClient4 } = await import("@supabase/supabase-js");
+          const adminClient = createClient4(supabaseUrl, serviceRoleKey);
           await adminClient.auth.admin.createUser({
             email,
             password: temporary_password,
@@ -8154,6 +8804,367 @@ function registerPlayReleaseRoutes(app2, getSupabaseAdmin2, authenticateUser2, r
   });
 }
 
+// api/_lib/student_auth_helper.ts
+import { createClient as createClient2 } from "@supabase/supabase-js";
+var UUID_RE2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var ARABIC_DIGIT_MAP = {
+  "\u0660": "0",
+  "\u0661": "1",
+  "\u0662": "2",
+  "\u0663": "3",
+  "\u0664": "4",
+  "\u0665": "5",
+  "\u0666": "6",
+  "\u0667": "7",
+  "\u0668": "8",
+  "\u0669": "9",
+  "\u06F0": "0",
+  "\u06F1": "1",
+  "\u06F2": "2",
+  "\u06F3": "3",
+  "\u06F4": "4",
+  "\u06F5": "5",
+  "\u06F6": "6",
+  "\u06F7": "7",
+  "\u06F8": "8",
+  "\u06F9": "9"
+};
+function normalizeLoginIdentifier(raw) {
+  return String(raw || "").trim().replace(/[٠-٩۰-۹]/g, (ch) => ARABIC_DIGIT_MAP[ch] ?? ch).replace(/[–—−]/g, "-").replace(/\s+/g, " ");
+}
+function buildPhoneLookupVariants(cleanDigits) {
+  const variants = /* @__PURE__ */ new Set();
+  if (!cleanDigits) return [];
+  variants.add(cleanDigits);
+  if (cleanDigits.startsWith("00967")) {
+    const local = cleanDigits.slice(5);
+    if (local) {
+      variants.add(local);
+      variants.add(`0${local}`);
+      variants.add(`967${local}`);
+    }
+  } else if (cleanDigits.startsWith("967") && cleanDigits.length > 9) {
+    const local = cleanDigits.slice(3);
+    variants.add(local);
+    variants.add(`0${local}`);
+  } else if (cleanDigits.startsWith("0") && cleanDigits.length >= 9) {
+    const local = cleanDigits.slice(1);
+    variants.add(local);
+    variants.add(`967${local}`);
+  } else if (cleanDigits.length >= 7 && cleanDigits.length <= 9) {
+    variants.add(`967${cleanDigits}`);
+    variants.add(`0${cleanDigits}`);
+  }
+  return Array.from(variants);
+}
+function buildHeuristicEmailCandidates(normalizedIdentifier) {
+  const candidates = [];
+  const trimmed = normalizedIdentifier.trim();
+  if (!trimmed) return candidates;
+  if (trimmed.includes("@")) {
+    candidates.push(trimmed.toLowerCase());
+    return candidates;
+  }
+  const lower = trimmed.toLowerCase();
+  const compact = lower.replace(/\s+/g, "");
+  if (lower.startsWith("sup_")) {
+    candidates.push(`${compact}@moe.lms-yemen.com`);
+  } else if (trimmed.toUpperCase().startsWith("MOE-SUP") || trimmed.toUpperCase().startsWith("SUP-")) {
+    candidates.push("sup_phy_official@moe.lms-yemen.com");
+  }
+  const hasLetters = /[a-zA-Z]/.test(trimmed);
+  const digitsOnly = trimmed.replace(/[^\d]/g, "");
+  if (!hasLetters && /^\d{7,14}$/.test(digitsOnly)) {
+    for (const v of buildPhoneLookupVariants(digitsOnly)) {
+      candidates.push(`parent_${v}@lms-yemen.com`);
+    }
+    candidates.push(`${digitsOnly}@nexus-internal.com`);
+  } else {
+    candidates.push(`${compact}@nexus-internal.com`);
+  }
+  return Array.from(new Set(candidates));
+}
+async function resolveCandidateEmailsForLogin(adminClient, rawIdentifier) {
+  const normalized = normalizeLoginIdentifier(rawIdentifier);
+  if (!normalized) {
+    return { emails: [], displayIdentifier: "", matchedUserIds: [] };
+  }
+  if (normalized.includes("@")) {
+    return {
+      emails: [normalized.toLowerCase()],
+      displayIdentifier: normalized.toLowerCase(),
+      matchedUserIds: []
+    };
+  }
+  const emailSet = /* @__PURE__ */ new Set();
+  const matchedProfiles = [];
+  const compact = normalized.replace(/\s+/g, "");
+  const hasLetters = /[a-zA-Z]/.test(compact);
+  const digitsOnly = compact.replace(/[^\d]/g, "");
+  try {
+    const queries = [
+      adminClient.from("profiles").select("id, custom_id, username, role, phone").ilike("custom_id", compact).limit(3),
+      adminClient.from("profiles").select("id, custom_id, username, role, phone").ilike("username", compact).limit(3)
+    ];
+    if (!hasLetters && digitsOnly.length >= 6 && digitsOnly.length <= 14) {
+      const phoneVariants = buildPhoneLookupVariants(digitsOnly);
+      if (phoneVariants.length > 0) {
+        queries.push(
+          adminClient.from("profiles").select("id, custom_id, username, role, phone").in("phone", phoneVariants).limit(5)
+        );
+      }
+    }
+    const results = await Promise.all(queries);
+    const seenIds = /* @__PURE__ */ new Set();
+    for (const res of results) {
+      for (const row of res?.data || []) {
+        if (row?.id && !seenIds.has(row.id)) {
+          seenIds.add(row.id);
+          matchedProfiles.push(row);
+        }
+      }
+    }
+    for (const prof of matchedProfiles) {
+      try {
+        const { data: userRes } = await adminClient.auth.admin.getUserById(prof.id);
+        const userObj = userRes?.user;
+        if (userObj?.email) {
+          emailSet.add(String(userObj.email).toLowerCase());
+          if (!userObj.email_confirmed_at && String(userObj.email).endsWith("@nexus-internal.com")) {
+            await adminClient.auth.admin.updateUserById(prof.id, { email_confirm: true });
+          }
+        }
+      } catch {
+      }
+    }
+  } catch {
+  }
+  for (const fallbackEmail of buildHeuristicEmailCandidates(compact)) {
+    emailSet.add(fallbackEmail);
+  }
+  const primaryProfile = matchedProfiles[0];
+  const displayIdentifier = primaryProfile?.custom_id || primaryProfile?.username || compact;
+  return {
+    emails: Array.from(emailSet),
+    displayIdentifier,
+    matchedUserIds: matchedProfiles.map((p) => p.id)
+  };
+}
+async function signInWithIdentifier(params) {
+  const { adminClient, supabaseUrl, supabaseAnonKey, identifier, password } = params;
+  const resolved = await resolveCandidateEmailsForLogin(adminClient, identifier);
+  if (resolved.emails.length === 0) return null;
+  const client = params.authClient || createClient2(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false
+    }
+  });
+  for (const candidateEmail of resolved.emails) {
+    try {
+      const { data, error } = await client.auth.signInWithPassword({
+        email: candidateEmail,
+        password
+      });
+      if (!error && data?.session && data?.user) {
+        return {
+          session: data.session,
+          user: data.user,
+          identifier: resolved.displayIdentifier
+        };
+      }
+    } catch {
+    }
+  }
+  return null;
+}
+async function isAuthorizedParentUser(adminClient, reqUser) {
+  const userId = reqUser?.id;
+  if (!userId) return false;
+  if (reqUser?.user_metadata?.role === "parent" || reqUser?.role === "parent") {
+    return true;
+  }
+  const [{ data: profile }, { data: membership }] = await Promise.all([
+    adminClient.from("profiles").select("role").eq("id", userId).maybeSingle(),
+    adminClient.from("memberships").select("role").eq("user_id", userId).eq("role", "parent").limit(1).maybeSingle()
+  ]);
+  return profile?.role === "parent" || membership?.role === "parent";
+}
+async function createParentStudentAccount(adminClient, callerUser, body) {
+  const { password, fullName, grade, phone, whatsapp, city, schoolName, tenantId, username } = body || {};
+  const parentId = callerUser?.id;
+  const isParentCaller = await isAuthorizedParentUser(adminClient, callerUser);
+  if (!isParentCaller) {
+    const err = new Error("Unauthorized: Only parents can create student accounts");
+    err.statusCode = 403;
+    throw err;
+  }
+  const cleanFullName = String(fullName || "").trim();
+  if (cleanFullName.length < 2) {
+    const err = new Error("\u0627\u0633\u0645 \u0627\u0644\u0637\u0627\u0644\u0628 \u0627\u0644\u0643\u0627\u0645\u0644 \u0645\u0637\u0644\u0648\u0628 (\u062D\u0631\u0641\u0627\u0646 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644)");
+    err.statusCode = 400;
+    throw err;
+  }
+  const cleanPassword = String(password || "").trim();
+  if (cleanPassword.length < 6) {
+    const err = new Error("\u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u0645\u0637\u0644\u0648\u0628\u0629 (6 \u0623\u062D\u0631\u0641 \u0623\u0648 \u0623\u0631\u0642\u0627\u0645 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644)");
+    err.statusCode = 400;
+    throw err;
+  }
+  let resolvedTenantId = tenantId && UUID_RE2.test(String(tenantId)) ? String(tenantId) : null;
+  if (!resolvedTenantId) {
+    const { data: parentMem } = await adminClient.from("memberships").select("tenant_id").eq("user_id", parentId).limit(1).maybeSingle();
+    resolvedTenantId = parentMem?.tenant_id || null;
+  }
+  if (!resolvedTenantId) {
+    const { data: generalTenant } = await adminClient.from("tenants").select("id").eq("slug", "general").maybeSingle();
+    resolvedTenantId = generalTenant?.id || null;
+  }
+  const cleanOptionalUsername = normalizeLoginIdentifier(username || "").replace(/\s+/g, "");
+  const tempAlias = `pending-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const { data: authData, error: authError } = await adminClient.auth.admin.createUser({
+    email: `${tempAlias}@nexus-internal.com`,
+    password: cleanPassword,
+    email_confirm: true,
+    user_metadata: {
+      full_name: cleanFullName,
+      ...cleanOptionalUsername ? { username: cleanOptionalUsername } : {},
+      role: "student",
+      created_by_parent: parentId
+    }
+  });
+  if (authError || !authData?.user?.id) {
+    throw authError || new Error("\u0641\u0634\u0644 \u0625\u0646\u0634\u0627\u0621 \u0645\u0633\u062A\u062E\u062F\u0645 \u0627\u0644\u0637\u0627\u0644\u0628 \u0641\u064A \u0646\u0638\u0627\u0645 \u0627\u0644\u0645\u0635\u0627\u062F\u0642\u0629");
+  }
+  const studentId = authData.user.id;
+  const { error: upsertError } = await adminClient.from("profiles").upsert(
+    {
+      id: studentId,
+      full_name: cleanFullName,
+      role: "student",
+      grade: grade || "10",
+      phone: phone ? String(phone).trim() : null,
+      whatsapp: whatsapp ? String(whatsapp).trim() : phone ? String(phone).trim() : null,
+      city: city ? String(city).trim() : null,
+      school_name: schoolName ? String(schoolName).trim() : null,
+      parent_id: parentId
+    },
+    { onConflict: "id" }
+  );
+  if (upsertError) {
+    throw upsertError;
+  }
+  if (resolvedTenantId) {
+    const { error: membershipErr } = await adminClient.from("memberships").upsert(
+      [
+        {
+          user_id: studentId,
+          tenant_id: resolvedTenantId,
+          role: "student"
+        }
+      ],
+      { onConflict: "user_id,tenant_id", ignoreDuplicates: true }
+    );
+    if (membershipErr) {
+      throw membershipErr;
+    }
+  }
+  const { data: createdProfile } = await adminClient.from("profiles").select("custom_id, username").eq("id", studentId).maybeSingle();
+  const mainUsername = createdProfile?.custom_id || cleanOptionalUsername || `STU-${(resolvedTenantId || studentId).slice(0, 4).toUpperCase()}-${Math.floor(1e3 + Math.random() * 9e3)}`;
+  const { error: profileUpdateErr } = await adminClient.from("profiles").update({
+    username: mainUsername,
+    custom_id: mainUsername,
+    parent_id: parentId,
+    role: "student"
+  }).eq("id", studentId);
+  if (profileUpdateErr) {
+    throw profileUpdateErr;
+  }
+  const authEmail = `${mainUsername.toLowerCase()}@nexus-internal.com`;
+  const { error: updateAuthErr } = await adminClient.auth.admin.updateUserById(studentId, {
+    email: authEmail,
+    email_confirm: true,
+    user_metadata: {
+      full_name: cleanFullName,
+      username: mainUsername,
+      custom_id: mainUsername,
+      role: "student",
+      created_by_parent: parentId
+    }
+  });
+  if (updateAuthErr) {
+    throw updateAuthErr;
+  }
+  const { data: existingLink } = await adminClient.from("parent_student").select("id").eq("parent_id", parentId).eq("student_id", studentId).maybeSingle();
+  if (!existingLink) {
+    const { error: linkErr } = await adminClient.from("parent_student").insert([
+      {
+        parent_id: parentId,
+        student_id: studentId,
+        tenant_id: resolvedTenantId || null,
+        whatsapp_phone: whatsapp || phone || null
+      }
+    ]);
+    if (linkErr) {
+      throw linkErr;
+    }
+  }
+  if (resolvedTenantId) {
+    try {
+      await adminClient.rpc("create_notification", {
+        p_tenant_id: resolvedTenantId,
+        p_user_id: studentId,
+        p_title: "\u0645\u0631\u062D\u0628\u0627\u064B \u0628\u0643 \u0641\u064A \u0627\u0644\u0645\u0646\u0635\u0629!",
+        p_message: `\u062A\u0645 \u0625\u0646\u0634\u0627\u0621 \u062D\u0633\u0627\u0628\u0643 (${mainUsername}) \u0628\u0648\u0627\u0633\u0637\u0629 \u0648\u0644\u064A \u0623\u0645\u0631\u0643.`,
+        p_type: "info"
+      });
+    } catch {
+    }
+  }
+  return {
+    success: true,
+    studentId,
+    customId: mainUsername,
+    accountCode: mainUsername,
+    username: mainUsername,
+    authEmail,
+    fullName: cleanFullName,
+    tenantId: resolvedTenantId
+  };
+}
+
+// src/lib/courseStructureMapper.ts
+var SLIM_STRUCTURE_MODULES_SELECT = "id, course_id, title, slug, order_index, img_url, metadata, lessons(id, module_id, title, slug, order_index, lesson_code:metadata->>lesson_code, start_page:metadata->>start_page, end_page:metadata->>end_page, icon:metadata->>icon, html_file_enabled:metadata->>html_file_enabled, lesson_html:metadata->>lesson_html, html_url:metadata->>html_url, ad_lesson_name:metadata->activity_data->>lesson_name, ad_start_page:metadata->activity_data->>start_page, ad_end_page:metadata->activity_data->>end_page)";
+function mapStructureLesson(l, options) {
+  const meta = l?.metadata || {};
+  const metaAd = meta.activity_data || {};
+  const rawCode = l?.lesson_code ?? meta.lesson_code ?? "";
+  const lessonCode = (l?.slug || rawCode || "").split("_").pop() || "";
+  const startRaw = l?.start_page ?? meta.start_page ?? l?.ad_start_page ?? metaAd.start_page;
+  const endRaw = l?.end_page ?? meta.end_page ?? l?.ad_end_page ?? metaAd.end_page;
+  const startPage = Number(startRaw) || 1;
+  const endPage = Number(endRaw) || 5;
+  const lessonHtml = l?.lesson_html ?? meta.lesson_html ?? "";
+  const htmlUrlRaw = l?.html_url ?? meta.html_url ?? "";
+  const resolvedHtml = htmlUrlRaw || lessonHtml || "";
+  let finalHtmlUrl = resolvedHtml;
+  if (options?.respectHtmlFlag) {
+    const rawEnabled = l?.html_file_enabled ?? meta.html_file_enabled;
+    const isHtmlEnabled = rawEnabled !== void 0 && rawEnabled !== null ? rawEnabled !== false && rawEnabled !== "false" && rawEnabled !== 0 && rawEnabled !== "0" : Boolean(lessonHtml || htmlUrlRaw);
+    finalHtmlUrl = isHtmlEnabled ? resolvedHtml : "";
+  }
+  return {
+    id: l?.id,
+    lesson_name: l?.title || l?.ad_lesson_name || metaAd.lesson_name || "\u062F\u0631\u0633",
+    lesson_code: lessonCode,
+    start_page: startPage,
+    end_page: endPage,
+    order_index: l?.order_index ?? 0,
+    ...l?.icon ?? meta.icon ? { icon: l?.icon ?? meta.icon } : {},
+    ...options?.respectHtmlFlag ? { html_url: finalHtmlUrl } : resolvedHtml ? { html_url: resolvedHtml } : {}
+  };
+}
+
 // api/_lib/sentry_tunnel_router.ts
 import express from "express";
 var ALLOWED_PROJECT_IDS = /* @__PURE__ */ new Set(["4512450438496336"]);
@@ -8249,7 +9260,8 @@ app.use((req, res, next) => {
     res.setHeader("Access-Control-Allow-Origin", origin && origin !== "null" ? origin : "*");
   }
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, If-None-Match");
+  res.setHeader("Access-Control-Expose-Headers", "ETag");
   if (req.method === "OPTIONS") {
     return res.status(204).end();
   }
@@ -8301,6 +9313,16 @@ console.log("Environment Verification:");
 console.log("- Supabase URL:", process.env.VITE_SUPABASE_URL ? "Loaded" : "Missing");
 console.log("- Resend API Key:", process.env.RESEND_API_KEY ? `Loaded (ends with ...${process.env.RESEND_API_KEY.slice(-4)})` : "Missing");
 console.log("- App URL:", process.env.APP_URL || "Not set (will use localhost:3000 callback)");
+var getSupabaseConfigForAuth = () => {
+  const defaultUrl = "https://okpruwomwojoshrbdewg.supabase.co";
+  const defaultAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9rcHJ1d29td29qb3NocmJkZXdnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUxNTExMDQsImV4cCI6MjA5MDcyNzEwNH0.x-UTV2Ex0Q6CdZGOE044tN0fJR0-dt2qEzCM4ONahg0";
+  const envUrl = process.env.VITE_SUPABASE_URL;
+  const envAnon = process.env.VITE_SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_KEY;
+  return {
+    supabaseUrl: envUrl && envUrl.startsWith("http") ? envUrl : defaultUrl,
+    supabaseAnonKey: envAnon && envAnon !== "undefined" && envAnon.trim() !== "" ? envAnon : defaultAnonKey
+  };
+};
 var supabaseAdminInstance = null;
 var getSupabaseAdmin = () => {
   if (supabaseAdminInstance) return supabaseAdminInstance;
@@ -8310,7 +9332,7 @@ var getSupabaseAdmin = () => {
   const envKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
   const supabaseUrl = envUrl && envUrl.startsWith("http") ? envUrl : defaultUrl;
   const supabaseServiceKey = envKey && envKey !== "undefined" && envKey.trim() !== "" ? envKey : defaultKey;
-  supabaseAdminInstance = createClient2(supabaseUrl, supabaseServiceKey);
+  supabaseAdminInstance = createClient3(supabaseUrl, supabaseServiceKey);
   return supabaseAdminInstance;
 };
 var sendEmail = async ({ to, subject, html }) => {
@@ -8364,7 +9386,7 @@ var authenticateUser = async (req, res, next) => {
   req.user = user;
   next();
 };
-var UUID_RE2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var UUID_RE3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var SAFE_IDENTIFIER_RE = /^[\p{L}\p{N}._@+-]{2,64}$/u;
 function sanitizePostgrestSearch(raw) {
   return String(raw || "").replace(/[,().%_*\\"']/g, " ").replace(/\s+/g, " ").trim().slice(0, 64);
@@ -8373,11 +9395,48 @@ var contentReadLimiter = createRateLimiter({
   windowMs: 6e4,
   max: Number(process.env.CONTENT_RATE_LIMIT_MAX || 1e3)
 });
+var authLoginLimiter = createRateLimiter({
+  windowMs: 6e4,
+  max: Number(process.env.AUTH_RATE_LIMIT_MAX || 30)
+});
+app.post("/api/auth/login", authLoginLimiter, async (req, res) => {
+  const { identifier, password } = req.body || {};
+  const cleanIdentifier = String(identifier || "").trim();
+  const rawPassword = String(password || "");
+  if (!cleanIdentifier || !rawPassword) {
+    return res.status(400).json({ error: "\u064A\u0631\u062C\u0649 \u0625\u062F\u062E\u0627\u0644 \u0627\u0644\u0645\u0639\u0631\u0641 \u0648\u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631." });
+  }
+  try {
+    const admin = getSupabaseAdmin();
+    const { supabaseUrl, supabaseAnonKey } = getSupabaseConfigForAuth();
+    const result = await signInWithIdentifier({
+      adminClient: admin,
+      supabaseUrl,
+      supabaseAnonKey,
+      identifier: cleanIdentifier,
+      password: rawPassword
+    });
+    if (!result) {
+      return res.status(401).json({ error: "\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u062F\u062E\u0648\u0644 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D\u0629\u060C \u064A\u0631\u062C\u0649 \u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u0644\u0645\u062F\u062E\u0644\u0627\u062A." });
+    }
+    res.json({
+      success: true,
+      session: result.session,
+      user: result.user,
+      identifier: result.identifier
+    });
+  } catch (err) {
+    console.error("Error during unified login:", err);
+    res.status(500).json({ error: "\u062A\u0639\u0630\u0631 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062F\u062E\u0648\u0644 \u062D\u0627\u0644\u064A\u0627\u064B\u060C \u064A\u0631\u062C\u0649 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u0645\u062C\u062F\u062F\u0627\u064B." });
+  }
+});
 app.get(["/api/health", "/health", "/api/index", "/api"], (req, res) => {
   res.json({ status: "ok", timestamp: (/* @__PURE__ */ new Date()).toISOString() });
 });
 var featureGate = createFeatureGate(getSupabaseAdmin);
-registerFeatureControllerRoutes(app, getSupabaseAdmin, authenticateUser, createRequireSuperAdmin(getSupabaseAdmin), featureGate);
+var requireSuperAdminMiddleware = createRequireSuperAdmin(getSupabaseAdmin);
+registerFeatureControllerRoutes(app, getSupabaseAdmin, authenticateUser, requireSuperAdminMiddleware, featureGate);
+registerFeatureConfigSyncRoutes(app, getSupabaseAdmin, authenticateUser, requireSuperAdminMiddleware, featureGate);
 registerSubscriptionAndParentRoutes(app, getSupabaseAdmin, authenticateUser, { onFeatureRedeemed: () => featureGate.invalidate() });
 registerStudyPartyRoutes(app, { featureMiddleware: featureGate.require("study-party") });
 registerSocialHubRoutes(app, { featureMiddleware: featureGate.require("social-hub") });
@@ -8435,7 +9494,7 @@ app.post("/api/engyup/embed-token", authenticateUser, async (req, res) => {
     let engyupLessonId = null;
     if (lesson_id) {
       const normalizedLessonId = String(lesson_id).trim();
-      const isUuid3 = UUID_RE2.test(normalizedLessonId);
+      const isUuid3 = UUID_RE3.test(normalizedLessonId);
       if (!isUuid3 && !SAFE_IDENTIFIER_RE.test(normalizedLessonId)) {
         return res.status(400).json({ error: "Invalid lesson_id format" });
       }
@@ -8758,140 +9817,19 @@ app.post("/api/invitations", authenticateUser, async (req, res) => {
   }
 });
 async function isAuthorizedParent(supabaseAdmin, reqUser) {
-  const userId = reqUser?.id;
-  if (!userId) return false;
-  if (reqUser?.user_metadata?.role === "parent" || reqUser?.role === "parent") {
-    return true;
-  }
-  const [{ data: profile }, { data: membership }] = await Promise.all([
-    supabaseAdmin.from("profiles").select("role").eq("id", userId).maybeSingle(),
-    supabaseAdmin.from("memberships").select("role").eq("user_id", userId).eq("role", "parent").limit(1).maybeSingle()
-  ]);
-  return profile?.role === "parent" || membership?.role === "parent";
-}
-var SIX_DIGIT_CODE_RE = /^\d{6}$/;
-async function generateUniqueSixDigitCode(supabaseAdmin) {
-  for (let attempt = 0; attempt < 15; attempt++) {
-    const candidate = String(Math.floor(1e5 + Math.random() * 9e5));
-    const { data: existing } = await supabaseAdmin.from("profiles").select("id").or(`username.eq."${candidate}",student_code.eq."${candidate}",custom_id.eq."${candidate}"`).limit(1).maybeSingle();
-    if (!existing) return candidate;
-  }
-  throw new Error("\u062A\u0639\u0630\u0631 \u062A\u0648\u0644\u064A\u062F \u0631\u0642\u0645 \u062D\u0633\u0627\u0628 \u0637\u0627\u0644\u0628 \u0641\u0631\u064A\u062F \u0645\u0646 6 \u0623\u0631\u0642\u0627\u0645\u060C \u062D\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062E\u0631\u0649");
+  return isAuthorizedParentUser(supabaseAdmin, reqUser);
 }
 app.post("/api/students", authenticateUser, async (req, res) => {
-  const { accountCode, username, password, fullName, grade, phone, whatsapp, city, schoolName, tenantId } = req.body;
-  const parentId = req.user.id;
   try {
     const admin = getSupabaseAdmin();
-    const isParentCaller = await isAuthorizedParent(admin, req.user);
-    if (!isParentCaller) {
-      return res.status(403).json({ error: "Unauthorized: Only parents can create student accounts" });
-    }
-    const cleanFullName = String(fullName || "").trim();
-    if (cleanFullName.length < 2) {
-      return res.status(400).json({ error: "\u0627\u0633\u0645 \u0627\u0644\u0637\u0627\u0644\u0628 \u0627\u0644\u0643\u0627\u0645\u0644 \u0645\u0637\u0644\u0648\u0628 (\u062D\u0631\u0641\u0627\u0646 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644)" });
-    }
-    const cleanPassword = String(password || "").trim();
-    if (cleanPassword.length < 6) {
-      return res.status(400).json({ error: "\u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u0645\u0637\u0644\u0648\u0628\u0629 (6 \u0623\u062D\u0631\u0641 \u0623\u0648 \u0623\u0631\u0642\u0627\u0645 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644)" });
-    }
-    const requestedCode = String(accountCode ?? username ?? "").trim();
-    let sixDigitCode = "";
-    if (requestedCode) {
-      if (!SIX_DIGIT_CODE_RE.test(requestedCode)) {
-        return res.status(400).json({ error: "\u0631\u0642\u0645 \u062D\u0633\u0627\u0628 \u0627\u0644\u0637\u0627\u0644\u0628 \u064A\u062C\u0628 \u0623\u0646 \u064A\u062A\u0643\u0648\u0646 \u0645\u0646 6 \u0623\u0631\u0642\u0627\u0645 \u0641\u0642\u0637 (\u0645\u062B\u0627\u0644: 482913)" });
-      }
-      const { data: collision } = await admin.from("profiles").select("id").or(`username.eq."${requestedCode}",student_code.eq."${requestedCode}",custom_id.eq."${requestedCode}"`).limit(1).maybeSingle();
-      if (collision) {
-        return res.status(409).json({ error: "\u0631\u0642\u0645 \u0627\u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u0645\u0643\u0648\u0646 \u0645\u0646 6 \u0623\u0631\u0642\u0627\u0645 \u0645\u0633\u062A\u062E\u062F\u0645 \u0628\u0627\u0644\u0641\u0639\u0644\u060C \u064A\u0631\u062C\u0649 \u0627\u062E\u062A\u064A\u0627\u0631 \u0631\u0642\u0645 \u0622\u062E\u0631" });
-      }
-      sixDigitCode = requestedCode;
-    } else {
-      sixDigitCode = await generateUniqueSixDigitCode(admin);
-    }
-    const dummyEmail = `${sixDigitCode}@nexus-internal.com`;
-    const { data: authData, error: authError } = await admin.auth.admin.createUser({
-      email: dummyEmail,
-      password: cleanPassword,
-      email_confirm: true,
-      user_metadata: {
-        full_name: cleanFullName,
-        username: sixDigitCode,
-        student_code: sixDigitCode,
-        role: "student",
-        created_by_parent: parentId
-      }
-    });
-    if (authError) {
-      if (String(authError.message || "").toLowerCase().includes("already")) {
-        return res.status(409).json({ error: "\u0631\u0642\u0645 \u0627\u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u0645\u0643\u0648\u0646 \u0645\u0646 6 \u0623\u0631\u0642\u0627\u0645 \u0645\u0633\u062C\u0644 \u0645\u0633\u0628\u0642\u0627\u064B\u060C \u064A\u0631\u062C\u0649 \u0627\u062E\u062A\u064A\u0627\u0631 \u0631\u0642\u0645 \u0622\u062E\u0631" });
-      }
-      throw authError;
-    }
-    const studentId = authData.user.id;
-    const { error: upsertError } = await admin.from("profiles").upsert({
-      id: studentId,
-      full_name: cleanFullName,
-      username: sixDigitCode,
-      student_code: sixDigitCode,
-      custom_id: sixDigitCode,
-      role: "student",
-      grade: grade || "10",
-      phone: phone || null,
-      whatsapp: whatsapp || phone || null,
-      city: city || null,
-      school_name: schoolName || null,
-      parent_id: parentId
-    }, { onConflict: "id" });
-    if (upsertError) {
-      console.error("Error upserting student profile:", upsertError);
-    }
-    let resolvedTenantId = tenantId && UUID_RE2.test(String(tenantId)) ? String(tenantId) : null;
-    if (!resolvedTenantId) {
-      const { data: parentMem } = await admin.from("memberships").select("tenant_id").eq("user_id", parentId).limit(1).maybeSingle();
-      resolvedTenantId = parentMem?.tenant_id || null;
-    }
-    if (!resolvedTenantId) {
-      const { data: generalTenant } = await admin.from("tenants").select("id").eq("slug", "general").maybeSingle();
-      resolvedTenantId = generalTenant?.id || null;
-    }
-    if (resolvedTenantId) {
-      await admin.from("memberships").upsert([{
-        user_id: studentId,
-        tenant_id: resolvedTenantId,
-        role: "student"
-      }], { onConflict: "user_id,tenant_id", ignoreDuplicates: true });
-      const { data: existingLink } = await admin.from("parent_student").select("id").eq("parent_id", parentId).eq("student_id", studentId).maybeSingle();
-      if (!existingLink) {
-        await admin.from("parent_student").insert([{
-          parent_id: parentId,
-          student_id: studentId,
-          tenant_id: resolvedTenantId,
-          whatsapp_phone: whatsapp || phone || null
-        }]);
-      }
-      try {
-        await admin.rpc("create_notification", {
-          p_tenant_id: resolvedTenantId,
-          p_user_id: studentId,
-          p_title: "\u0645\u0631\u062D\u0628\u0627\u064B \u0628\u0643 \u0641\u064A \u0627\u0644\u0645\u0646\u0635\u0629!",
-          p_message: `\u062A\u0645 \u0625\u0646\u0634\u0627\u0621 \u062D\u0633\u0627\u0628\u0643 \u0627\u0644\u0645\u0643\u0648\u0646 \u0645\u0646 6 \u0623\u0631\u0642\u0627\u0645 (${sixDigitCode}) \u0628\u0648\u0627\u0633\u0637\u0629 \u0648\u0644\u064A \u0623\u0645\u0631\u0643.`,
-          p_type: "info"
-        });
-      } catch {
-      }
-    }
-    res.status(201).json({
-      success: true,
-      studentId,
-      accountCode: sixDigitCode,
-      username: sixDigitCode,
-      fullName: cleanFullName,
-      tenantId: resolvedTenantId
-    });
+    const result = await createParentStudentAccount(admin, req.user, req.body);
+    res.status(201).json(result);
   } catch (err) {
-    console.error("Error creating student:", err);
-    res.status(500).json({ error: err.message });
+    const status = err?.statusCode || 500;
+    if (status >= 500) {
+      console.error("Error creating student:", err);
+    }
+    res.status(status).json({ error: err?.message || "\u0641\u0634\u0644 \u0625\u0646\u0634\u0627\u0621 \u062D\u0633\u0627\u0628 \u0627\u0644\u0637\u0627\u0644\u0628" });
   }
 });
 app.post("/api/parent/reset-child-password", authenticateUser, async (req, res) => {
@@ -8903,24 +9841,27 @@ app.post("/api/parent/reset-child-password", authenticateUser, async (req, res) 
     if (!isParentCaller) {
       return res.status(403).json({ error: "Unauthorized: Only parents can update child passwords" });
     }
-    if (!studentId || !UUID_RE2.test(String(studentId))) {
+    if (!studentId || !UUID_RE3.test(String(studentId))) {
       return res.status(400).json({ error: "\u0645\u0639\u0631\u0641 \u0627\u0644\u0637\u0627\u0644\u0628 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D" });
     }
     const cleanNewPassword = String(newPassword || "").trim();
     if (cleanNewPassword.length < 6) {
       return res.status(400).json({ error: "\u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u0627\u0644\u062C\u062F\u064A\u062F\u0629 \u064A\u062C\u0628 \u0623\u0646 \u0644\u0627 \u062A\u0642\u0644 \u0639\u0646 6 \u0623\u062D\u0631\u0641 \u0623\u0648 \u0623\u0631\u0642\u0627\u0645" });
     }
-    const [{ data: linkRow }, { data: studentProfile }] = await Promise.all([
+    const [{ data: linkRow }, { data: studentProfile, error: profileFetchErr }] = await Promise.all([
       admin.from("parent_student").select("id, tenant_id").eq("parent_id", parentId).eq("student_id", studentId).limit(1).maybeSingle(),
-      admin.from("profiles").select("id, role, parent_id, username, student_code, full_name").eq("id", studentId).maybeSingle()
+      admin.from("profiles").select("id, role, parent_id, username, custom_id, full_name").eq("id", studentId).maybeSingle()
     ]);
-    if (!studentProfile) {
+    if (profileFetchErr) {
+      throw profileFetchErr;
+    }
+    if (!studentProfile && !linkRow) {
       return res.status(404).json({ error: "\u062D\u0633\u0627\u0628 \u0627\u0644\u0637\u0627\u0644\u0628 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F" });
     }
-    if (studentProfile.role && studentProfile.role !== "student") {
+    if (studentProfile?.role && studentProfile.role !== "student") {
       return res.status(403).json({ error: "Unauthorized: Cannot change passwords for non-student accounts" });
     }
-    const isLinked = Boolean(linkRow) || studentProfile.parent_id === parentId;
+    const isLinked = Boolean(linkRow) || studentProfile?.parent_id === parentId;
     if (!isLinked) {
       return res.status(403).json({ error: "Unauthorized: This student is not linked to your parent account" });
     }
@@ -8943,13 +9884,73 @@ app.post("/api/parent/reset-child-password", authenticateUser, async (req, res) 
     res.json({
       success: true,
       studentId,
-      accountCode: studentProfile.student_code || studentProfile.username || ""
+      accountCode: studentProfile?.custom_id || studentProfile?.username || ""
     });
   } catch (err) {
     console.error("Error resetting child password:", err);
     res.status(500).json({ error: err.message || "\u0641\u0634\u0644 \u062A\u062D\u062F\u064A\u062B \u0643\u0644\u0645\u0629 \u0645\u0631\u0648\u0631 \u0627\u0644\u0637\u0627\u0644\u0628" });
   }
 });
+async function handleDeleteParentChild(req, res) {
+  const parentId = req.user.id;
+  const studentId = String(req.params?.studentId || req.body?.studentId || "").trim();
+  try {
+    const admin = getSupabaseAdmin();
+    const isParentCaller = await isAuthorizedParent(admin, req.user);
+    if (!isParentCaller) {
+      return res.status(403).json({ error: "Unauthorized: Only parents can delete child accounts" });
+    }
+    if (!studentId || !UUID_RE3.test(studentId)) {
+      return res.status(400).json({ error: "\u0645\u0639\u0631\u0641 \u0627\u0644\u0637\u0627\u0644\u0628 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D" });
+    }
+    if (studentId === parentId) {
+      return res.status(400).json({ error: "\u0644\u0627 \u064A\u0645\u0643\u0646\u0643 \u062D\u0630\u0641 \u062D\u0633\u0627\u0628\u0643 \u0627\u0644\u0634\u062E\u0635\u064A \u0645\u0646 \u0647\u0646\u0627" });
+    }
+    const [{ data: linkRow }, { data: studentProfile, error: profileFetchErr }] = await Promise.all([
+      admin.from("parent_student").select("id, tenant_id").eq("parent_id", parentId).eq("student_id", studentId).limit(1).maybeSingle(),
+      admin.from("profiles").select("id, role, parent_id, username, custom_id, full_name").eq("id", studentId).maybeSingle()
+    ]);
+    if (profileFetchErr) {
+      throw profileFetchErr;
+    }
+    if (!studentProfile && !linkRow) {
+      return res.status(404).json({ error: "\u062D\u0633\u0627\u0628 \u0627\u0644\u0637\u0627\u0644\u0628 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F" });
+    }
+    if (studentProfile?.role && studentProfile.role !== "student") {
+      return res.status(403).json({ error: "Unauthorized: Cannot delete non-student accounts" });
+    }
+    const isLinked = Boolean(linkRow) || studentProfile?.parent_id === parentId;
+    if (!isLinked) {
+      return res.status(403).json({ error: "Unauthorized: This student is not linked to your parent account" });
+    }
+    await admin.from("parent_student").delete().eq("parent_id", parentId).eq("student_id", studentId);
+    const ownedByAnotherParent = Boolean(studentProfile?.parent_id && studentProfile.parent_id !== parentId);
+    if (ownedByAnotherParent) {
+      return res.json({ success: true, studentId, deletedAccount: false, unlinkedOnly: true });
+    }
+    await admin.from("profiles").update({ parent_id: null }).eq("parent_id", studentId);
+    await admin.from("parent_student").delete().eq("student_id", studentId);
+    const { error: deleteAuthErr } = await admin.auth.admin.deleteUser(studentId);
+    if (deleteAuthErr) {
+      const msg = String(deleteAuthErr.message || "").toLowerCase();
+      if (msg.includes("not found") || msg.includes("user_not_found")) {
+        await admin.from("profiles").delete().eq("id", studentId);
+      } else {
+        throw deleteAuthErr;
+      }
+    }
+    return res.json({
+      success: true,
+      studentId,
+      deletedAccount: true
+    });
+  } catch (err) {
+    console.error("Error deleting child account:", err);
+    return res.status(500).json({ error: err.message || "\u0641\u0634\u0644 \u062D\u0630\u0641 \u062D\u0633\u0627\u0628 \u0627\u0644\u0637\u0627\u0644\u0628" });
+  }
+}
+app.delete("/api/parent/children/:studentId", authenticateUser, handleDeleteParentChild);
+app.post("/api/parent/delete-child", authenticateUser, handleDeleteParentChild);
 app.post("/api/enroll", authenticateUser, async (req, res) => {
   const { courseId, tenantId, role } = req.body;
   const userId = req.user.id;
@@ -10173,7 +11174,7 @@ app.put("/api/sub-courses/:id", authenticateUser, async (req, res) => {
 app.get("/api/courses-full/:slug", authenticateUser, async (req, res) => {
   const slug = String(req.params.slug || "").trim();
   try {
-    const isUUID = UUID_RE2.test(slug);
+    const isUUID = UUID_RE3.test(slug);
     if (!isUUID && !SAFE_IDENTIFIER_RE.test(slug)) {
       return res.status(400).json({ error: "Invalid course identifier format" });
     }
@@ -10265,7 +11266,7 @@ app.get("/api/course-v2/:slug/structure", contentReadLimiter, async (req, res) =
       coursesList = filtered.length > 0 ? filtered : [course];
     }
     const courseIds = coursesList.map((rc) => rc.id);
-    const { data: allMods } = await supabaseAdmin.from("modules").select("id, course_id, title, slug, order_index, img_url, metadata, lessons(id, module_id, title, slug, order_index, metadata)").in("course_id", courseIds).order("order_index");
+    const { data: allMods } = await supabaseAdmin.from("modules").select(SLIM_STRUCTURE_MODULES_SELECT).in("course_id", courseIds).order("order_index");
     const modulesList = allMods || [];
     const scs = coursesList.map((rc) => {
       const mods = modulesList.filter((m) => m.course_id === rc.id);
@@ -10284,22 +11285,11 @@ app.get("/api/course-v2/:slug/structure", contentReadLimiter, async (req, res) =
           unit_code: (m.slug || m.metadata?.unit_code || "").split("_").pop() || "",
           order_index: m.order_index ?? 0,
           icon: m.icon || m.metadata?.icon,
-          lessons: (m.lessons || []).sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)).map((l) => {
-            const isLessonHtmlEnabled = l.metadata?.html_file_enabled !== void 0 ? l.metadata.html_file_enabled !== false && l.metadata.html_file_enabled !== "false" && l.metadata.html_file_enabled !== 0 && l.metadata.html_file_enabled !== "0" : Boolean(l.metadata?.lesson_html || l.metadata?.html_url);
-            return {
-              id: l.id,
-              lesson_name: l.title || l.metadata?.activity_data?.lesson_name || "\u062F\u0631\u0633",
-              lesson_code: (l.slug || l.metadata?.lesson_code || "").split("_").pop() || "",
-              start_page: l.start_page || l.metadata?.start_page || l.metadata?.activity_data?.start_page || 1,
-              end_page: l.end_page || l.metadata?.end_page || l.metadata?.activity_data?.end_page || 5,
-              order_index: l.order_index ?? 0,
-              icon: l.metadata?.icon,
-              html_url: isLessonHtmlEnabled ? l.metadata?.lesson_html || l.metadata?.html_url || "" : ""
-            };
-          })
+          lessons: (m.lessons || []).sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)).map((l) => mapStructureLesson(l, { respectHtmlFlag: true }))
         }))
       };
     });
+    res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
     res.json({
       success: true,
       course,
@@ -10886,10 +11876,11 @@ app.post("/api/courses/:id/permissions", authenticateUser, async (req, res) => {
 });
 app.post("/api/link-student", authenticateUser, async (req, res) => {
   try {
-    const { studentUsername, studentCode, tenantId } = req.body;
+    const { studentUsername, studentCode, studentIdentifier, tenantId } = req.body;
     const parentId = req.user.id;
-    if (!studentUsername && !studentCode) {
-      return res.status(400).json({ error: "Missing required parameters (studentUsername or studentCode)." });
+    const rawIdentifier = studentIdentifier || studentCode || studentUsername || "";
+    if (!String(rawIdentifier).trim()) {
+      return res.status(400).json({ error: "Missing required parameters (studentIdentifier or studentUsername)." });
     }
     const admin = getSupabaseAdmin();
     let callerProfile = null;
@@ -10902,12 +11893,12 @@ app.post("/api/link-student", authenticateUser, async (req, res) => {
     if (!hasParentRole) {
       return res.status(403).json({ error: "Only parents or school admins can link students" });
     }
-    const identifier = (studentCode || studentUsername || "").trim();
+    const identifier = normalizeLoginIdentifier(String(rawIdentifier));
     if (!SAFE_IDENTIFIER_RE.test(identifier)) {
       return res.status(400).json({ error: "Invalid student identifier format" });
     }
     const ZERO_UUID = "00000000-0000-0000-0000-000000000000";
-    let resolvedTenantId = tenantId && UUID_RE2.test(String(tenantId)) && String(tenantId) !== ZERO_UUID ? String(tenantId) : null;
+    let resolvedTenantId = tenantId && UUID_RE3.test(String(tenantId)) && String(tenantId) !== ZERO_UUID ? String(tenantId) : null;
     if (!resolvedTenantId && process.env.NODE_ENV !== "test") {
       const { data: parentMem } = await admin.from("memberships").select("tenant_id").eq("user_id", parentId).limit(1).maybeSingle();
       resolvedTenantId = parentMem?.tenant_id || null;
@@ -10916,17 +11907,13 @@ app.post("/api/link-student", authenticateUser, async (req, res) => {
         resolvedTenantId = generalTenant?.id || null;
       }
     }
-    let studentQuery = admin.from("profiles").select("id, full_name, username, student_code");
-    if (studentCode && !studentUsername) {
-      studentQuery = studentQuery.eq("student_code", identifier);
-    } else {
-      studentQuery = studentQuery.or(`student_code.eq."${identifier}",username.eq."${identifier}",custom_id.eq."${identifier}"`);
-    }
+    const upperIdentifier = identifier.toUpperCase();
+    const studentQuery = admin.from("profiles").select("id, full_name, username, custom_id").or(`username.eq."${identifier}",custom_id.eq."${identifier}",custom_id.eq."${upperIdentifier}"`);
     const { data: student, error: studentError } = await studentQuery.maybeSingle();
     if (studentError || !student) {
       return res.status(404).json({ error: "Student not found." });
     }
-    const { data: parent } = await admin.from("profiles").select("full_name, username").eq("id", parentId).single();
+    const { data: parent } = await admin.from("profiles").select("full_name, username").eq("id", parentId).maybeSingle();
     let existingQuery = admin.from("parent_student").select("id").eq("parent_id", parentId).eq("student_id", student.id);
     if (resolvedTenantId) {
       existingQuery = existingQuery.eq("tenant_id", resolvedTenantId);
@@ -10945,12 +11932,12 @@ app.post("/api/link-student", authenticateUser, async (req, res) => {
     });
     if (insertError) throw insertError;
     await admin.from("profiles").update({ parent_id: parentId }).eq("id", student.id);
-    const parentName = parent?.full_name || parent?.username || "A parent";
+    const parentName = parent?.full_name || parent?.username || "\u0648\u0644\u064A \u0623\u0645\u0631\u0643";
     await getSupabaseAdmin().from("notifications").insert({
-      tenant_id: tenantId,
+      tenant_id: resolvedTenantId,
       user_id: student.id,
-      title: "Parent Linked",
-      message: `${parentName} has been linked to your account as a parent.`,
+      title: "\u062A\u0645 \u0631\u0628\u0637 \u062D\u0633\u0627\u0628 \u0648\u0644\u064A \u0627\u0644\u0623\u0645\u0631 \u{1F468}\u200D\u{1F469}\u200D\u{1F467}",
+      message: `\u062A\u0645 \u0631\u0628\u0637 \u062D\u0633\u0627\u0628 ${parentName} \u0628\u062D\u0633\u0627\u0628\u0643 \u0644\u0645\u062A\u0627\u0628\u0639\u0629 \u0625\u0646\u062C\u0627\u0632\u0643 \u0627\u0644\u062F\u0631\u0627\u0633\u064A.`,
       type: "info"
     });
     res.json({ success: true });
@@ -10969,7 +11956,7 @@ app.post("/api/link-parent", authenticateUser, async (req, res) => {
     if (!SAFE_IDENTIFIER_RE.test(normalizedParentId)) {
       return res.status(400).json({ error: "Invalid parent identifier format" });
     }
-    const parentOrFilter = UUID_RE2.test(normalizedParentId) ? `id.eq."${normalizedParentId}",username.eq."${normalizedParentId}",custom_id.eq."${normalizedParentId}"` : `username.eq."${normalizedParentId}",custom_id.eq."${normalizedParentId}"`;
+    const parentOrFilter = UUID_RE3.test(normalizedParentId) ? `id.eq."${normalizedParentId}",username.eq."${normalizedParentId}",custom_id.eq."${normalizedParentId}"` : `username.eq."${normalizedParentId}",custom_id.eq."${normalizedParentId}"`;
     const { data: parent, error: parentError } = await getSupabaseAdmin().from("profiles").select("id, custom_id, username, full_name").or(parentOrFilter).single();
     if (parentError || !parent) {
       return res.status(404).json({ error: "Parent not found." });

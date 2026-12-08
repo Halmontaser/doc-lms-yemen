@@ -2,6 +2,12 @@ import { DEFAULT_RESOLVED_FEATURES } from '../features/core/features.config';
 import { clearFeatureCache, forceRefreshFeatures } from '../features/core/featureController';
 import { validateFeatureUpdates } from '../features/core/resolver';
 import type { FeatureAccessState, FeatureCategory } from '../features/core/types';
+import type {
+  AdminUiSettingsDraftState,
+  UiSettingsSchema,
+  UserUiMetadataPayload,
+} from '../features/core/uiSettings.types';
+import { featureConfigSyncClient } from '../features/core/featureConfigSync';
 import { toApiUrl } from '../lib/apiConfig';
 import { supabase } from '../lib/supabase';
 
@@ -708,6 +714,97 @@ export class FeatureAdminService {
     } catch {
       // Fallback still clears client cache
     }
-    await forceRefreshFeatures(userId, userRole, tenantId, planId);
+    await Promise.all([
+      forceRefreshFeatures(userId, userRole, tenantId, planId),
+      featureConfigSyncClient.syncNow({ force: true }),
+    ]);
+  }
+
+  static async getUiSettingsState(limit = 20): Promise<AdminUiSettingsDraftState & { auditLogs: any[] }> {
+    const res = await callAdminApi<
+      { success: boolean; auditLogs?: any[] } & AdminUiSettingsDraftState
+    >(`/api/admin/ui-settings?limit=${limit}`);
+    return {
+      published: res.published,
+      draft: res.draft || {},
+      hasDraft: Boolean(res.hasDraft),
+      publishedUpdatedAt: res.publishedUpdatedAt || null,
+      draftUpdatedAt: res.draftUpdatedAt || null,
+      auditLogs: Array.isArray(res.auditLogs) ? res.auditLogs : [],
+    };
+  }
+
+  static async saveUiSettingsDraft(patch: Partial<UiSettingsSchema>): Promise<AdminUiSettingsDraftState> {
+    const res = await callAdminApi<{ success: boolean } & AdminUiSettingsDraftState>(
+      '/api/admin/ui-settings',
+      {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      }
+    );
+    return {
+      published: res.published,
+      draft: res.draft || {},
+      hasDraft: Boolean(res.hasDraft),
+      publishedUpdatedAt: res.publishedUpdatedAt || null,
+      draftUpdatedAt: res.draftUpdatedAt || null,
+    };
+  }
+
+  static async approveAndPublishUiSettings(
+    optionalPatch?: Partial<UiSettingsSchema>,
+    reason?: string
+  ): Promise<AdminUiSettingsDraftState> {
+    const res = await callAdminApi<{ success: boolean } & AdminUiSettingsDraftState>(
+      '/api/admin/ui-settings/approve',
+      {
+        method: 'POST',
+        body: JSON.stringify({ ...(optionalPatch || {}), ...(reason ? { reason } : {}) }),
+      }
+    );
+    await featureConfigSyncClient.syncNow({ force: true });
+    return {
+      published: res.published,
+      draft: res.draft || {},
+      hasDraft: Boolean(res.hasDraft),
+      publishedUpdatedAt: res.publishedUpdatedAt || null,
+      draftUpdatedAt: res.draftUpdatedAt || null,
+    };
+  }
+
+  static async discardUiSettingsDraft(): Promise<AdminUiSettingsDraftState> {
+    const res = await callAdminApi<{ success: boolean } & AdminUiSettingsDraftState>(
+      '/api/admin/ui-settings/draft',
+      { method: 'DELETE' }
+    );
+    return {
+      published: res.published,
+      draft: res.draft || {},
+      hasDraft: Boolean(res.hasDraft),
+      publishedUpdatedAt: res.publishedUpdatedAt || null,
+      draftUpdatedAt: res.draftUpdatedAt || null,
+    };
+  }
+
+  static async getUserUiMetadata(userId: string): Promise<UserUiMetadataPayload> {
+    const res = await callAdminApi<{ success: boolean; metadata: UserUiMetadataPayload }>(
+      `/api/admin/users/${encodeURIComponent(userId)}/ui-metadata`
+    );
+    return res?.metadata || {};
+  }
+
+  static async setUserUiMetadata(
+    userId: string,
+    patch: UserUiMetadataPayload,
+    reset = false
+  ): Promise<UserUiMetadataPayload> {
+    const res = await callAdminApi<{ success: boolean; metadata: UserUiMetadataPayload }>(
+      `/api/admin/users/${encodeURIComponent(userId)}/ui-metadata`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(reset ? { reset: true } : patch),
+      }
+    );
+    return res?.metadata || {};
   }
 }

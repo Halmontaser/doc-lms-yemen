@@ -115,14 +115,53 @@ describe('Parent Dashboard Tracking & Online/Offline Sync UI', () => {
     assert.ok(html.includes('الخلية الحيوانية'), 'Should render lesson title');
   });
 
-  it('3. Parent queries omit non-existent parent_student.relationship_label and sync router uses FeatureDecision flags', () => {
+  it('3. Parent queries omit non-existent parent_student.relationship_label, profiles.student_code, and broken PostgREST parent_student-to-profiles embeds', () => {
     const parentRouter = fs.readFileSync('api/_lib/subscriptions_and_parent_router.ts', 'utf8');
     const parentDash = fs.readFileSync('src/components/ParentDashboard.tsx', 'utf8');
+    const apiIndex = fs.readFileSync('api/index.ts', 'utf8');
+    const schoolAdminRouter = fs.readFileSync('api/_lib/school_admin_router.ts', 'utf8');
+    const chatService = fs.readFileSync('src/features/chat/services/chatService.ts', 'utf8');
     const syncRouter = fs.readFileSync('api/_lib/offline_sync_router.ts', 'utf8');
 
     assert.equal(parentRouter.includes('relationship_label'), false, 'subscriptions_and_parent_router must not select non-existent relationship_label');
     assert.equal(parentDash.includes('relationship_label'), false, 'ParentDashboard must not select non-existent relationship_label');
+    assert.equal(parentRouter.includes('student_code'), false, 'subscriptions_and_parent_router must not query non-existent profiles.student_code');
+    assert.equal(parentDash.includes('student_code'), false, 'ParentDashboard must not query non-existent profiles.student_code');
+    assert.equal(/\.from\(['"]profiles['"]\)[\s\S]{0,250}student_code/.test(apiIndex), false, 'api/index.ts must not query or upsert non-existent profiles.student_code');
+    assert.equal(/!parent_student_student_id_fkey/.test(parentRouter), false, 'subscriptions_and_parent_router must not embed profiles via auth.users FK');
+    assert.equal(schoolAdminRouter.includes('profiles:student_id'), false, 'school_admin_router must not embed profiles via parent_student.student_id');
+    assert.equal(/!parent_student_student_id_fkey/.test(chatService), false, 'chatService must not embed profiles via auth.users FK');
     assert.equal(syncRouter.includes('decision.allowed'), false, 'offline_sync_router must use FeatureDecision.isHidden/isLocked/isEnabled');
     assert.equal(syncRouter.includes('decision.reasonAr'), false, 'offline_sync_router must use decision.feature.nameAr');
+  });
+
+  it('4. Parent linking parity (server.ts + api/index.ts), Feature-gated Realtime sync, API mastery reuse, and SetChildGoalsModal reset', () => {
+    const serverSrc = fs.readFileSync('server.ts', 'utf8');
+    const apiIndex = fs.readFileSync('api/index.ts', 'utf8');
+    const parentDash = fs.readFileSync('src/components/ParentDashboard.tsx', 'utf8');
+    const goalsModal = fs.readFileSync('src/components/Parent/SetChildGoalsModal.tsx', 'utf8');
+
+    // server.ts link-student must never query profiles.student_code and must accept optional tenantId + studentIdentifier
+    assert.equal(
+      /\/api\/link-student[\s\S]{0,2200}\.select\([^)]*student_code/.test(serverSrc),
+      false,
+      'server.ts /api/link-student must not query non-existent profiles.student_code'
+    );
+    assert.ok(serverSrc.includes('studentIdentifier'), 'server.ts /api/link-student must accept studentIdentifier');
+    assert.ok(serverSrc.includes('normalizeLoginIdentifier'), 'server.ts /api/link-student must normalize Arabic/Persian digits');
+
+    // api/index.ts link-student notification insert must use resolvedTenantId
+    assert.ok(
+      /\/api\/link-student[\s\S]{0,4500}tenant_id:\s*resolvedTenantId[\s\S]{0,400}notifications/.test(apiIndex) ||
+        /notifications'\)\.insert\(\{\s*tenant_id:\s*resolvedTenantId/.test(apiIndex),
+      'api/index.ts /api/link-student notification insert must use resolvedTenantId'
+    );
+
+    // ParentDashboard gates Realtime channel on student-tracking and reuses apiMatch.subjectMastery
+    assert.ok(parentDash.includes("useFeature('student-tracking')"), 'ParentDashboard must gate Realtime tracking behind student-tracking Feature Manager');
+    assert.ok(parentDash.includes('Array.isArray(apiMatch.subjectMastery)'), 'ParentDashboard must derive coursesProgress from apiMatch.subjectMastery to avoid N+1 waterfalls');
+
+    // SetChildGoalsModal syncs props cleanly when opened or switching studentId
+    assert.ok(goalsModal.includes('useEffect'), 'SetChildGoalsModal must sync form state via useEffect on student switch');
   });
 });

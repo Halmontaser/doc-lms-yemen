@@ -1,9 +1,8 @@
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useNavigate, Routes, Route, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
-import { Search, X, Loader2, RotateCcw, Download, Filter, ChevronDown, Check, Sparkles, Gift, ArrowRight, Gem, CalendarDays, Archive, GraduationCap, ShieldCheck, FileText } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { Search, X, RotateCcw, Download, Filter, Sparkles, CalendarDays, Archive, GraduationCap, ShieldCheck, FileText } from 'lucide-react';
 import { CourseCard, type CourseData } from '../components/CourseCard';
 import { FilterBar } from '../components/FilterBar';
 import { GradeSelector } from '../components/GradeSelector';
@@ -16,10 +15,9 @@ import { loadCsvCache, getCsvCacheSync } from '../data/courses-cache';
 import { useAppContext } from '../context/AppContext';
 import { cacheRelatedGradeAssets } from '../services/gradeCacheManager';
 import { GuestBanner } from '../components/GuestBanner';
-import { AnimatedMotivationCards } from '../components/AnimatedMotivationCards';
-import { useSubscription } from '../hooks/useSubscription';
 import { isMobileApp } from '../lib/mobileBridge';
-import { StudentTrackingSummaryCard } from '../features/student-tracking';
+import { studentTrackingAgent } from '../features/student-tracking';
+import { DynamicFeatureBanner } from '../features/core';
 import { GifLoader } from '../components/GifLoader';
 
 let cachedCourses: CourseData[] | null = null;
@@ -81,7 +79,6 @@ export function isCourseInAcademicYear(course: CourseData, academicYear: number)
 
 export const CourseListV2: React.FC = () => {
   const { activeTenant, memberships, user, profile, enrollments, isGuest } = useAuth();
-  const { gemsBalance, isGracePeriodActive } = useSubscription();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   
@@ -230,7 +227,7 @@ export const CourseListV2: React.FC = () => {
     const fetchCourses = async () => {
       try {
         const { data, error } = await supabase.from('courses')
-          .select('*, sub_courses(id, modules(id))')
+          .select('id, slug, title, subject, grade, img_url, created_at, metadata, sub_courses(id)')
           .eq('tenant_id', activeTenant.id)
           .eq('status', 'published')
           .order('created_at', { ascending: false });
@@ -243,10 +240,6 @@ export const CourseListV2: React.FC = () => {
         const mapped: CourseData[] = data.map((c: any) => {
           const subCourses = c.sub_courses || [];
           const unitsCount = subCourses.length;
-          let lessonsCount = 0;
-          for (const sc of subCourses) {
-            lessonsCount += (sc.modules || []).length;
-          }
           const gradeNum = c.grade ? parseInt((c.grade as string).replace(/\D/g, '')) || null : null;
           let part: number | null = null;
           const rawPart = c.metadata?.part ?? c.metadata?.term ?? c.part;
@@ -264,7 +257,6 @@ export const CourseListV2: React.FC = () => {
             grade: gradeNum,
             part,
             units_count: unitsCount,
-            lessons_count: lessonsCount,
             features: c.metadata?.features || {},
             is_master: c.metadata?.is_master || false,
             parent_subject_code: c.metadata?.parent_subject_code || null,
@@ -280,8 +272,14 @@ export const CourseListV2: React.FC = () => {
         setLoading(false);
       }
     };
-    
-    fetchCourses();
+
+    const hasInstantCsv = csvCourses.length > 0;
+    if (hasInstantCsv) {
+      const schedule = (typeof window !== 'undefined' && (window as any).requestIdleCallback) || ((cb: () => void) => setTimeout(cb, 350));
+      schedule(() => { void fetchCourses(); });
+    } else {
+      void fetchCourses();
+    }
   }, [activeTenant]);
 
   // Persist filter state across navigations
@@ -372,6 +370,24 @@ export const CourseListV2: React.FC = () => {
 
   const hasActiveFilters = selectedStage !== 'all' || selectedGrade !== '10' || selectedSubject !== 'all' || selectedTerm !== '1' || search.trim() !== '' || showEnrolledOnly;
 
+  const handleSelectCourse = useCallback((course: CourseData) => {
+    const courseKey = course.subject_code || course.filename;
+    if (!isGuest) {
+      void studentTrackingAgent.recordXApiActivity({
+        verb: 'interacted',
+        activityId: `${courseKey}/course_select`,
+        activityType: 'course_navigation',
+        courseSlug: courseKey,
+        metadata: {
+          courseTitle: course.title,
+          grade: course.grade,
+          platform: isMobileNative ? 'mobile' : 'web',
+        },
+      });
+    }
+    navigate(`/courses-v2/${courseKey}`);
+  }, [isGuest, isMobileNative, navigate]);
+
   const exportCSV = () => {
     const bom = '\uFEFF';
     const rows = filtered.map(c => `"${c.title}","${c.subject || ''}","${c.grade || ''}","${c.part || ''}","${c.units_count || 0}","${c.lessons_count || 0}"`).join('\n');
@@ -387,52 +403,42 @@ export const CourseListV2: React.FC = () => {
           {!isMobileNative && <><div className="ambient-glow-1" /><div className="ambient-glow-2" /></>}
 
           <main className={`max-w-7xl mx-auto px-3 sm:px-6 ${isMobileNative ? 'py-3 space-y-3' : 'py-4 sm:py-8 space-y-4 sm:space-y-6'} relative z-10`}>
-            {/* ═══ Smart Digital School Hero Showcase (Hidden hero bloat in mobile app) ═══ */}
+            {/* ═══ Friendly Premium Course Directory Showcase (Clean Glass Theme, Minimal Text) ═══ */}
             {!isMobileNative && (
-              <div className="relative rounded-3xl overflow-hidden bg-slate-900/95 border border-white/10 p-4 sm:p-6 backdrop-blur-2xl space-y-4">
-                <div className="absolute -top-24 -right-24 w-72 h-72 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
-                <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
-
-                {/* Top Row: Brand & Live Platform Stats */}
-                <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
-                  <div>
-                    <h2 className="text-lg sm:text-2xl font-black text-white leading-tight flex items-center gap-2">
-                      <span>المدرسة الرقمية الذكية</span>
-                      <span className="text-emerald-400 text-sm sm:text-lg font-bold">Smart Digital School</span>
-                    </h2>
+              <div className="hidden md:flex relative rounded-3xl overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900/95 to-emerald-950/30 border border-emerald-500/20 px-6 py-4 items-center justify-between gap-4 shadow-xl shadow-emerald-950/20 backdrop-blur-md">
+                <div className="absolute -top-20 -right-20 w-60 h-60 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+                <div className="relative z-10 flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400 shrink-0 shadow-inner">
+                    <GraduationCap className="w-5 h-5" />
                   </div>
-
-                  <div className="flex items-center gap-2 self-stretch sm:self-auto shrink-0">
-                    <div className="px-3 py-1 bg-slate-950/70 rounded-xl border border-white/10 text-center flex items-center gap-1.5 shadow-inner">
-                      <span className="text-xs sm:text-sm font-black text-emerald-400">{rootCoursesCount || 60}+</span>
-                      <span className="text-[10px] text-slate-400 font-bold">منهج دراسي</span>
-                    </div>
-                    <div className="px-3 py-1 bg-slate-950/70 rounded-xl border border-white/10 text-center flex items-center gap-1.5 shadow-inner">
-                      <span className="text-xs sm:text-sm font-black text-cyan-400">100%</span>
-                      <span className="text-[10px] text-slate-400 font-bold">تفاعلي ذكي</span>
-                    </div>
+                  <div className="min-w-0">
+                    <h2 className="text-lg font-black text-white leading-tight truncate">
+                      {profile?.full_name ? `أهلاً بك، ${profile.full_name.split(' ')[0]}` : 'مقرراتك الدراسية'}
+                    </h2>
                   </div>
                 </div>
 
-                {/* Animated Horizontal Motivation & User Info Cards (Replacing static text) */}
-                <div className="relative z-10">
-                  <AnimatedMotivationCards
-                    isGuest={isGuest}
-                    userRole={userRole}
-                    fullName={profile?.full_name}
-                    selectedGrade={selectedGrade}
-                    gemsBalance={gemsBalance}
-                    isGracePeriodActive={isGracePeriodActive}
-                    onNavigateSubscriptions={() => navigate('/subscriptions')}
-                    onNavigateAuth={() => navigate('/auth')}
-                  />
+                <div className="relative z-10 flex items-center gap-2 shrink-0">
+                  <div className="px-3 py-1.5 bg-slate-950/70 rounded-xl border border-emerald-500/20 flex items-center gap-1.5 shadow-inner">
+                    <span className="text-sm font-black text-emerald-400">{rootCoursesCount || 60}+</span>
+                    <span className="text-xs text-slate-300 font-bold">منهج دراسي</span>
+                  </div>
+                  {isGuest && (
+                    <button
+                      type="button"
+                      onClick={() => navigate('/auth')}
+                      className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition-colors cursor-pointer"
+                    >
+                      تسجيل الدخول
+                    </button>
+                  )}
                 </div>
               </div>
             )}
 
             {/* ═══ Supervisor Supervision & Pedagogical Cockpit Banner ═══ */}
             {userRole === 'supervisor' && (
-              <div className="bg-gradient-to-r from-sky-950/90 via-indigo-950/80 to-slate-900 border border-sky-500/30 p-4 sm:p-5 rounded-3xl shadow-xl backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4" dir="rtl">
+              <div className="bg-gradient-to-r from-sky-950/90 via-indigo-950/80 to-slate-900 border border-sky-500/30 p-4 sm:p-5 rounded-3xl shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4" dir="rtl">
                 <div className="flex items-start sm:items-center gap-3">
                   <div className="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 shrink-0 shadow-inner">
                     <ShieldCheck className="w-6 h-6" />
@@ -483,7 +489,7 @@ export const CourseListV2: React.FC = () => {
                   <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                   <input type="text" value={search} onChange={e => setSearch(e.target.value)}
                     placeholder="ابحث..."
-                    className="w-full h-11 bg-slate-900/60 border border-white/10 rounded-2xl pr-9 pl-3 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500/50 backdrop-blur-md transition-all" />
+                    className="w-full h-11 bg-slate-900/90 border border-white/10 rounded-2xl pr-9 pl-3 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500/50 transition-colors" />
                   {search && <button onClick={() => setSearch('')} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"><X size={16} /></button>}
                 </div>
 
@@ -513,32 +519,32 @@ export const CourseListV2: React.FC = () => {
                 </div>
 
                 {/* Term toggles — binary selection between Term 1 and Term 2 */}
-                <div className="flex items-center rounded-2xl bg-slate-900/60 border border-white/10 p-1 backdrop-blur-md">
+                <div className="flex items-center rounded-2xl bg-slate-900/90 border border-white/10 p-1">
                   <button
                     onClick={() => setSelectedTerm('1')}
-                    className={`flex-1 sm:flex-initial min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all text-center ${
+                    className={`flex-1 sm:flex-initial min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors text-center ${
                       selectedTerm === '1'
-                        ? 'bg-emerald-500/25 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.25)] border border-emerald-400/30'
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
                         : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
                     }`}
                   >
-                    الفصل الأول 🟢
+                    الفصل الأول
                   </button>
                   <button
                     onClick={() => setSelectedTerm('2')}
-                    className={`flex-1 sm:flex-initial min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all text-center ${
+                    className={`flex-1 sm:flex-initial min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors text-center ${
                       selectedTerm === '2'
-                        ? 'bg-emerald-500/25 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.25)] border border-emerald-400/30'
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
                         : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
                     }`}
                   >
-                    الفصل الثاني 🟡
+                    الفصل الثاني
                   </button>
                 </div>
 
                 {/* Academic-year selector — rendered only once more than one year exists */}
                 {yearsForSelector.length > 0 && (
-                  <div className="flex items-center gap-1.5 rounded-2xl bg-slate-900/60 border border-white/10 px-2 py-1 backdrop-blur-md">
+                  <div className="flex items-center gap-1.5 rounded-2xl bg-slate-900/90 border border-white/10 px-2 py-1">
                     <CalendarDays className="w-4 h-4 text-violet-400 shrink-0" />
                     <select
                       value={activeAcademicYear}
@@ -561,10 +567,10 @@ export const CourseListV2: React.FC = () => {
                   {user && (
                     <button
                       onClick={() => setShowEnrolledOnly(!showEnrolledOnly)}
-                      className={`min-h-[44px] px-3 py-2.5 rounded-2xl border text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all backdrop-blur-md ${
+                      className={`min-h-[44px] px-3 py-2.5 rounded-2xl border text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-colors ${
                         showEnrolledOnly
-                          ? 'bg-amber-500/20 border-amber-500/30 text-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.2)]'
-                          : 'bg-slate-800/60 border-white/10 hover:bg-slate-700/70 text-slate-200'
+                          ? 'bg-amber-500/20 border-amber-500/30 text-amber-300'
+                          : 'bg-slate-800/80 border-white/10 hover:bg-slate-700/80 text-slate-200'
                       }`}
                     >
                       <Sparkles className={`w-3.5 h-3.5 ${showEnrolledOnly ? 'text-amber-400' : 'text-slate-400'}`} />
@@ -573,17 +579,17 @@ export const CourseListV2: React.FC = () => {
                   )}
                   <button
                     onClick={() => setIsFilterModalOpen(true)}
-                    className="min-h-[44px] px-3.5 py-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 hover:bg-emerald-500/25 text-emerald-300 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all backdrop-blur-md shadow-[0_0_12px_rgba(16,185,129,0.15)]"
+                    className="min-h-[44px] px-3.5 py-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 hover:bg-emerald-500/25 text-emerald-300 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-colors"
                   >
                     <Filter className="w-3.5 h-3.5 text-emerald-400" />
                     <span className="inline">تصفية</span>
-                    {hasActiveFilters && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />}
+                    {hasActiveFilters && <span className="w-2 h-2 rounded-full bg-emerald-400" />}
                   </button>
 
                   {hasActiveFilters && (
                     <button
                       onClick={resetFilters}
-                      className="min-h-[44px] px-3 py-2.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 text-xs font-bold flex items-center gap-1 active:scale-95 transition-all"
+                      className="min-h-[44px] px-3 py-2.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 text-xs font-bold flex items-center gap-1 active:scale-95 transition-colors"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span className="inline">إعادة</span>
@@ -592,7 +598,7 @@ export const CourseListV2: React.FC = () => {
 
                   <button
                     onClick={() => navigate(getTeachersUrl(selectedSubject))}
-                    className="min-h-[44px] px-3 py-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 hover:bg-indigo-500/25 text-indigo-300 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all backdrop-blur-md shadow-[0_0_12px_rgba(99,102,241,0.15)]"
+                    className="min-h-[44px] px-3 py-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 hover:bg-indigo-500/25 text-indigo-300 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-colors"
                     title="دليل المعلمين المعتمدين"
                     aria-label="دليل المعلمين المعتمدين"
                   >
@@ -602,11 +608,11 @@ export const CourseListV2: React.FC = () => {
 
                   <button
                     onClick={exportCSV}
-                    className="min-h-[44px] px-3 py-2.5 rounded-2xl bg-slate-800/60 border border-white/10 hover:bg-slate-700/70 text-slate-300 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all backdrop-blur-md"
+                    className="hidden sm:flex min-h-[44px] px-3 py-2.5 rounded-2xl bg-slate-800/80 border border-white/10 hover:bg-slate-700/80 text-slate-300 text-xs font-bold items-center gap-1.5 active:scale-95 transition-colors"
                     title="تصدير CSV"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">CSV</span>
+                    <span>CSV</span>
                   </button>
                 </div>
               </div>
@@ -655,21 +661,18 @@ export const CourseListV2: React.FC = () => {
               </div>
             )}
 
-            {/* Student Tracking & Offline Sync Summary Strip */}
-            {user && !isGuest && (
-              <StudentTrackingSummaryCard variant="compact" />
-            )}
+            {/* Dynamic Server-Synced Announcement Banner */}
+            <DynamicFeatureBanner />
 
-            {/* Course Grid */}
+            {/* Course Grid (Lightweight zero-stagger grid for instant mobile scroll) */}
             {loading ? (
               <GifLoader size="lg" dark label="جاري تحميل المناهج..." className="py-20" />
             ) : (
-              <motion.div initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.04 } } }}
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
                 {filtered.map(course => (
-                  <motion.div key={course.filename} variants={{ hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0 } }}>
-                    <CourseCard course={course} userRole={userRole as any} onSelect={() => navigate(`/courses-v2/${course.subject_code || course.filename}`)} />
-                  </motion.div>
+                  <div key={course.filename} style={{ contentVisibility: 'auto', containIntrinsicSize: '260px' }}>
+                    <CourseCard course={course} userRole={userRole as any} onSelect={() => handleSelectCourse(course)} />
+                  </div>
                 ))}
                 {filtered.length === 0 && (
                   <div className="col-span-full py-16 text-center glass-surface rounded-3xl p-8">
@@ -690,13 +693,12 @@ export const CourseListV2: React.FC = () => {
                     </div>
                   </div>
                 )}
-              </motion.div>
+              </div>
             )}
           </main>
           
-          <AnimatePresence>
-            {isFilterModalOpen && (
-              <FilterBar
+          {isFilterModalOpen && (
+            <FilterBar
                 searchTerm={search}
                 selectedTerm={selectedTerm}
                 selectedStage={selectedStage}
@@ -733,9 +735,8 @@ export const CourseListV2: React.FC = () => {
                 ) : undefined}
                 onClose={() => setIsFilterModalOpen(false)}
                 onReset={resetFilters}
-              />
-            )}
-          </AnimatePresence>
+            />
+          )}
         </div>
       } />
       <Route 

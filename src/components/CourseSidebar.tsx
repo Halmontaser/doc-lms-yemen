@@ -1,14 +1,99 @@
-import { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, ChevronDown, X, Lock, Layers, CheckCircle2, Check, Gem, Sparkles, Zap, BookOpen, Radio } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { ChevronLeft, X, Lock, Layers, CheckCircle2, Gem, Zap } from 'lucide-react';
 import { resolveUnitIcon, resolveLessonIcon } from '../lib/subjectIcons';
-import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useAppContext } from '../context/AppContext';
 import { useSubscription } from '../hooks/useSubscription';
 import { LessonUnlockModal } from './Subscription/LessonUnlockModal';
 import { GuestLockModal } from './Subscription/GuestLockModal';
-import { getDownloadedUnits, getLessonOfflineStatus } from '../services/unitOfflineManager';
+import { getDownloadedUnits, getLessonOfflineStatus, type LessonOfflineStatus } from '../services/unitOfflineManager';
+
+interface SidebarLessonRowProps {
+  lesson: any;
+  lIdx: number;
+  isSelected: boolean;
+  isTeacherLocked: boolean;
+  isGuestLessonLocked: boolean;
+  isPointLocked: boolean;
+  isDone: boolean;
+  isOfflineDownloaded: boolean;
+  userRole: 'student' | 'teacher';
+  mappedLessonName?: string;
+  onPress: (lesson: any, lIdx: number) => void;
+}
+
+const SidebarLessonRow = React.memo<SidebarLessonRowProps>(({
+  lesson,
+  lIdx,
+  isSelected,
+  isTeacherLocked,
+  isGuestLessonLocked,
+  isPointLocked,
+  isDone,
+  isOfflineDownloaded,
+  userRole,
+  mappedLessonName,
+  onPress,
+}) => {
+  const LessonIcon = resolveLessonIcon(lesson, mappedLessonName, lIdx);
+  const teacherBlocked = isTeacherLocked && userRole === 'student';
+
+  return (
+    <button
+      type="button"
+      disabled={teacherBlocked}
+      onClick={() => onPress(lesson, lIdx)}
+      className={`w-full text-right min-h-[44px] px-3 py-2 rounded-xl transition-colors flex items-center gap-2.5 border ${
+        teacherBlocked
+          ? 'opacity-40 cursor-not-allowed border-dashed border-rose-500/30 bg-slate-900/40'
+          : isGuestLessonLocked || isPointLocked
+          ? 'bg-amber-950/25 border-amber-500/30 text-slate-300 hover:bg-amber-950/40 cursor-pointer'
+          : isSelected
+          ? 'bg-sky-500/15 border-sky-400/50 text-white font-bold'
+          : isOfflineDownloaded
+          ? 'bg-teal-950/25 border-teal-500/30 text-slate-200 hover:bg-teal-950/40 cursor-pointer'
+          : 'bg-slate-900/70 border-white/5 text-slate-300 hover:bg-slate-800 hover:text-white cursor-pointer'
+      }`}
+    >
+      {teacherBlocked ? (
+        <Lock className="w-4 h-4 text-rose-500/70 shrink-0" />
+      ) : isGuestLessonLocked || isPointLocked ? (
+        <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0 text-amber-400">
+          <Lock className="w-3.5 h-3.5" />
+        </div>
+      ) : isDone ? (
+        <CheckCircle2 className={`w-4 h-4 shrink-0 ${isSelected ? 'text-sky-400' : 'text-emerald-400'}`} />
+      ) : (
+        <LessonIcon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-sky-400' : 'text-slate-500'}`} />
+      )}
+
+      <span className={`flex-1 min-w-0 text-xs sm:text-sm font-semibold leading-snug truncate ${isDone && !isSelected ? 'text-slate-400' : ''}`}>
+        {lesson.lesson_name}
+      </span>
+
+      {isOfflineDownloaded && (
+        <span
+          className="text-[9px] px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-500/30 font-bold flex items-center shrink-0"
+          title="متاح للمذاكرة بدون إنترنت"
+        >
+          <Zap className="w-2.5 h-2.5 text-teal-400" />
+        </span>
+      )}
+      {isGuestLessonLocked ? (
+        <span className="text-[10px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/25 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
+          <Lock className="w-2.5 h-2.5" />
+          تسجيل
+        </span>
+      ) : isPointLocked ? (
+        <span className="text-[10px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/25 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
+          <Gem className="w-3 h-3 text-cyan-400" />
+          25 نقطة
+        </span>
+      ) : null}
+    </button>
+  );
+});
+SidebarLessonRow.displayName = 'SidebarLessonRow';
 
 interface CourseSidebarProps {
   data: any;
@@ -32,20 +117,29 @@ export function CourseSidebar({
   const { isSubscribed, canAccessLesson, canAccessLessonByCoords, canAccessUnit, isGuest, gemsBalance, redeemFeature } = useSubscription();
   const [unlockTarget, setUnlockTarget] = useState<{ lesson: any; uIdx: number; lIdx: number } | null>(null);
   const [guestLockModal, setGuestLockModal] = useState<{ isOpen: boolean; title?: string; description?: string; lessonName?: string; unitName?: string } | null>(null);
-  const [iconMappings, setIconMappings] = useState<Record<string, string>>({});
+  const [iconMappings] = useState<Record<string, string>>({});
 
-  // Course settings for locking
+  // Memoize course lock settings per course instead of parsing JSON on every render
   const settingsKey = `course_settings_${filename}`;
-  const savedSettings = localStorage.getItem(settingsKey);
-  const courseSettings = savedSettings ? JSON.parse(savedSettings) : {};
-  const lockedUnits = courseSettings.locked_units || {};
-  const lockedLessons = courseSettings.locked_lessons || {};
+  const { lockedUnits, lockedLessons } = useMemo(() => {
+    try {
+      const savedSettings = typeof localStorage !== 'undefined' ? localStorage.getItem(settingsKey) : null;
+      const parsed = savedSettings ? JSON.parse(savedSettings) : {};
+      return {
+        lockedUnits: parsed.locked_units || {},
+        lockedLessons: parsed.locked_lessons || {},
+      };
+    } catch {
+      return { lockedUnits: {}, lockedLessons: {} };
+    }
+  }, [settingsKey]);
 
-  // Track offline downloaded units for immediate reactive indicators
+  // Track offline downloaded units/lessons for immediate reactive indicators
   const courseSlug = filename || data?.slug || data?.id || '';
   const [downloadedUnits, setDownloadedUnits] = useState<Set<string>>(() =>
     getDownloadedUnits(courseSlug)
   );
+  const [offlineRev, setOfflineRev] = useState(0);
 
   useEffect(() => {
     setDownloadedUnits(getDownloadedUnits(courseSlug));
@@ -53,48 +147,95 @@ export function CourseSidebar({
     const handleLessonDownloaded = (e: any) => {
       const uCode = e.detail?.unitCode;
       if (uCode) {
-        setDownloadedUnits(prev => new Set(prev).add(uCode.toLowerCase()));
+        setDownloadedUnits(prev => new Set(prev).add(String(uCode).toLowerCase()));
       }
+      setOfflineRev(r => r + 1);
+    };
+    const handleLessonDeleted = () => {
+      setDownloadedUnits(getDownloadedUnits(courseSlug));
+      setOfflineRev(r => r + 1);
     };
     const handleUnitDeleted = (e: any) => {
       const uCode = e.detail?.unitCode;
       if (uCode) {
         setDownloadedUnits(prev => {
           const next = new Set(prev);
-          next.delete(uCode.toLowerCase());
+          next.delete(String(uCode).toLowerCase());
           return next;
         });
       }
+      setOfflineRev(r => r + 1);
     };
     const handleAllCleared = () => {
       setDownloadedUnits(new Set());
+      setOfflineRev(r => r + 1);
     };
 
     window.addEventListener('lms:offline-lesson-downloaded', handleLessonDownloaded);
+    window.addEventListener('lms:offline-lesson-deleted', handleLessonDeleted);
     window.addEventListener('lms:offline-unit-updated', handleLessonDownloaded);
     window.addEventListener('lms:offline-unit-deleted', handleUnitDeleted);
     window.addEventListener('lms:offline-all-cleared', handleAllCleared);
 
     return () => {
       window.removeEventListener('lms:offline-lesson-downloaded', handleLessonDownloaded);
+      window.removeEventListener('lms:offline-lesson-deleted', handleLessonDeleted);
       window.removeEventListener('lms:offline-unit-updated', handleLessonDownloaded);
       window.removeEventListener('lms:offline-unit-deleted', handleUnitDeleted);
       window.removeEventListener('lms:offline-all-cleared', handleAllCleared);
     };
   }, [courseSlug]);
 
+  const activeUnit = units[selectedUnitIdx];
+  const unitOfflineStatusMap = useMemo(() => {
+    const map = new Map<string, LessonOfflineStatus>();
+    if (!activeUnit?.lessons) return map;
+    for (const lesson of activeUnit.lessons) {
+      const key = String(lesson.lesson_code || lesson.id || '');
+      if (!key) continue;
+      map.set(
+        key,
+        getLessonOfflineStatus(
+          courseSlug,
+          activeUnit.unit_code,
+          lesson.lesson_code,
+          lesson.start_page,
+          lesson.end_page
+        )
+      );
+    }
+    return map;
+  }, [activeUnit, courseSlug, offlineRev]);
+
+  const handleRowPress = useCallback((lesson: any, lIdx: number) => {
+    const isGuestLessonLocked = isGuest && !(selectedUnitIdx === 0 && lIdx === 0);
+    if (isGuestLessonLocked) {
+      setGuestLockModal({
+        isOpen: true,
+        title: 'هذا الدرس متاح للطلاب المسجلين',
+        description: 'لقد قمت بتجربة الدرس الأول مجاناً! أنشئ حسابك المجاني في ثوانٍ لمتابعة جميع دروس ووحدات المقرر.',
+        lessonName: lesson.lesson_name,
+        unitName: activeUnit?.unit_name,
+      });
+      return;
+    }
+    const isPointLocked = !isGuest && userRole === 'student' && !canAccessLesson(lesson.id || lesson.lesson_code, lIdx);
+    if (isPointLocked) {
+      setUnlockTarget({ lesson, uIdx: selectedUnitIdx, lIdx });
+      return;
+    }
+    onSelectLesson(selectedUnitIdx, lIdx);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) onClose();
+  }, [isGuest, selectedUnitIdx, activeUnit?.unit_name, userRole, canAccessLesson, onSelectLesson, onClose]);
+
   return (
     <>
-      {/* Mobile overlay backdrop */}
-      <div onClick={onClose} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 lg:hidden" />
+      {/* Mobile overlay backdrop (solid scrim — avoids compositor blur jank) */}
+      <div onClick={onClose} className="fixed inset-0 bg-slate-950/75 z-40 lg:hidden" />
 
-      {/* Sidebar panel — slides from right on mobile, static on desktop */}
-      <motion.div
-        initial={{ x: '100%' }}
-        animate={{ x: 0 }}
-        exit={{ x: '100%' }}
-        transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-        className="fixed lg:relative top-0 right-0 h-full w-[85vw] max-w-[320px] lg:w-72 xl:w-80 bg-slate-900/95 backdrop-blur-2xl border-l border-white/10 shadow-[0_0_40px_rgba(0,0,0,0.5)] z-50 flex flex-col"
+      {/* Sidebar panel — clean solid panel on mobile & desktop */}
+      <div
+        className="fixed lg:relative top-0 right-0 h-full w-[85vw] max-w-[320px] lg:w-72 xl:w-80 bg-slate-900 border-l border-white/10 shadow-2xl z-50 flex flex-col"
       >
         {/* Header */}
         <div className="p-3 sm:p-4 border-b border-white/10 flex items-center justify-between bg-gradient-to-l from-[var(--color-ksa-green)]/20 to-transparent shrink-0">
@@ -234,104 +375,31 @@ export function CourseSidebar({
                 </div>
 
                 {/* Lessons */}
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   {unit.lessons?.map((lesson: any, lIdx: number) => {
                     const isSelected = selectedLessonIdx === lIdx;
-                    const isTeacherLocked = lockedLessons[lesson.lesson_name] || lockedLessons[lesson.lesson_code];
+                    const isTeacherLocked = Boolean(lockedLessons[lesson.lesson_name] || lockedLessons[lesson.lesson_code]);
                     const isGuestLessonLocked = isGuest && !(selectedUnitIdx === 0 && lIdx === 0);
                     const isPointLocked = !isGuest && userRole === 'student' && !canAccessLesson(lesson.id || lesson.lesson_code, lIdx);
-                    const mappedLessonName = iconMappings[lesson.lesson_code];
-                    const LessonIcon = resolveLessonIcon(lesson, mappedLessonName, lIdx);
-                    const isDone = authProgress?.[lesson.id] || authProgress?.[lesson.lesson_code] || getLessonMastery(lesson.lesson_code || lesson.id) >= 80;
-                    const lessonOffline = getLessonOfflineStatus(
-                      courseSlug,
-                      unit.unit_code,
-                      lesson.lesson_code,
-                      lesson.start_page,
-                      lesson.end_page
-                    );
+                    const isDone = Boolean(authProgress?.[lesson.id] || authProgress?.[lesson.lesson_code] || getLessonMastery(lesson.lesson_code || lesson.id) >= 80);
+                    const offlineKey = String(lesson.lesson_code || lesson.id || '');
+                    const lessonOffline = unitOfflineStatusMap.get(offlineKey);
 
                     return (
-                      <button
-                        key={lIdx}
-                        disabled={isTeacherLocked && userRole === 'student'}
-                        onClick={() => {
-                          if (isGuestLessonLocked) {
-                            setGuestLockModal({
-                              isOpen: true,
-                              title: 'هذا الدرس متاح للطلاب المسجلين',
-                              description: 'لقد قمت بتجربة الدرس الأول مجاناً! أنشئ حسابك المجاني في ثوانٍ لمتابعة جميع دروس ووحدات المقرر.',
-                              lessonName: lesson.lesson_name,
-                              unitName: unit.unit_name
-                            });
-                            return;
-                          }
-                          if (isPointLocked) {
-                            setUnlockTarget({ lesson, uIdx: selectedUnitIdx, lIdx });
-                            return;
-                          }
-                          onSelectLesson(selectedUnitIdx, lIdx);
-                          if (window.innerWidth < 1024) onClose();
-                        }}
-                        className={`w-full text-right min-h-[48px] px-3.5 py-2.5 rounded-xl transition-all duration-200 flex items-center gap-3 border ${
-                          isTeacherLocked && userRole === 'student'
-                            ? 'opacity-40 cursor-not-allowed border-dashed border-rose-500/30 bg-slate-900/30'
-                            : isGuestLessonLocked
-                            ? 'bg-amber-950/20 border-amber-500/30 text-slate-300 hover:bg-amber-950/40 hover:border-amber-400/50 cursor-pointer'
-                            : isPointLocked
-                            ? 'bg-amber-950/20 border-amber-500/30 text-slate-300 hover:bg-amber-950/40 hover:border-amber-400/50'
-                            : isSelected
-                            ? 'bg-gradient-to-r from-sky-500/20 via-sky-600/10 to-transparent border-sky-400/50 text-white shadow-md shadow-sky-500/10 font-bold'
-                            : lessonOffline.isDownloaded
-                            ? 'bg-teal-950/20 border-teal-500/30 text-slate-200 hover:bg-teal-950/35 hover:border-teal-400/50 cursor-pointer'
-                            : 'bg-slate-900/60 border-white/5 text-slate-300 hover:bg-slate-800/80 hover:border-white/10 hover:text-white cursor-pointer'
-                        }`}
-                      >
-                        {isTeacherLocked && userRole === 'student' ? (
-                          <Lock className="w-4 h-4 text-rose-500/70 shrink-0" />
-                        ) : isGuestLessonLocked ? (
-                          <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0 text-amber-400">
-                            <Lock className="w-3.5 h-3.5" />
-                          </div>
-                        ) : isPointLocked ? (
-                          <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0 text-amber-400">
-                            <Lock className="w-3.5 h-3.5" />
-                          </div>
-                        ) : isDone ? (
-                          <CheckCircle2 className={`w-4 h-4 shrink-0 ${isSelected ? 'text-sky-400' : 'text-emerald-400'}`} />
-                        ) : (
-                          <LessonIcon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-sky-400' : 'text-slate-500'}`} />
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <span className={`text-xs sm:text-sm font-semibold leading-snug line-clamp-1 truncate block ${isDone && !isSelected ? 'text-slate-400' : ''}`}>
-                            {lesson.lesson_name}
-                          </span>
-                        </div>
-                        {lessonOffline.isDownloaded && (
-                          <div className="flex items-center gap-1 shrink-0" title="متاح للمذاكرة بدون إنترنت">
-                            <span className="text-[9px] px-1 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-500/30 font-bold flex items-center gap-0.5">
-                              <Zap className="w-2.5 h-2.5 text-teal-400" />
-                            </span>
-                            {lessonOffline.hasClassroom && (
-                              <span className="text-[9px]" title="قاعة افتراضية محملة">🎓</span>
-                            )}
-                            {lessonOffline.hasPages && (
-                              <span className="text-[9px]" title="صفحات الكتاب محفوظة محلياً">📖</span>
-                            )}
-                          </div>
-                        )}
-                        {isGuestLessonLocked ? (
-                          <span className="text-[10px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/25 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
-                            <Lock className="w-2.5 h-2.5" />
-                            تسجيل
-                          </span>
-                        ) : isPointLocked ? (
-                          <span className="text-[10px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/25 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
-                            <Gem className="w-3 h-3 text-cyan-400" />
-                            25 نقطة
-                          </span>
-                        ) : null}
-                      </button>
+                      <SidebarLessonRow
+                        key={lesson.id || lesson.lesson_code || lIdx}
+                        lesson={lesson}
+                        lIdx={lIdx}
+                        isSelected={isSelected}
+                        isTeacherLocked={isTeacherLocked}
+                        isGuestLessonLocked={isGuestLessonLocked}
+                        isPointLocked={isPointLocked}
+                        isDone={isDone}
+                        isOfflineDownloaded={Boolean(lessonOffline?.isDownloaded)}
+                        userRole={userRole}
+                        mappedLessonName={iconMappings[lesson.lesson_code]}
+                        onPress={handleRowPress}
+                      />
                     );
                   })}
                   {(!unit.lessons || unit.lessons.length === 0) && (
@@ -385,7 +453,7 @@ export function CourseSidebar({
             );
           })()}
         </div>
-      </motion.div>
+      </div>
 
       {/* Point-based Lesson Unlock Modal */}
       {unlockTarget && (

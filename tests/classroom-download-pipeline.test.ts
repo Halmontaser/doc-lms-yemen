@@ -990,13 +990,25 @@ describe('Classroom Download Manager 5-Step Pipeline', () => {
     assert.equal(getLessonOfflineStatus('phy10p1', 'u1', 'l1').isDownloaded, false);
   });
 
-  it('CourseOverview removes AI/StudyParty list icons and unit downloads while phone offline banner is unified', () => {
+  it('CourseOverview uses 1-line minimal lesson list with state management, Feature Manager, and xAPI monitoring; CourseListV2 removes heavy blur/stagger bloat', () => {
     const overview = fs.readFileSync('src/components/CourseOverview.tsx', 'utf8');
     assert.ok(overview.includes('handleDownloadLesson') && overview.includes('handleRemoveLessonDownload'));
+    assert.ok(overview.includes('LessonListRow') && overview.includes('LessonDownloadUiState'));
+    assert.ok(overview.includes('useFeaturesMap') && overview.includes('studentTrackingAgent.recordXApiActivity'));
     assert.equal(overview.includes('setSelectiveModalUnit'), false, 'Unit download modal must be removed');
     assert.equal(overview.includes('handleDownloadUnit'), false, 'Unit download handler must be removed');
     assert.equal(overview.includes('اسأل المعلم الذكي DeepTutor عن:'), false, 'Per-lesson AI shortcut must be removed from list');
     assert.equal(overview.includes('فتح غرفة مذاكرة وأنشطة لـ:'), false, 'Per-lesson StudyParty shortcut must be removed from list');
+    assert.equal(overview.includes('أنشطة وتدريبات'), false, 'Redundant per-lesson subtitle pill must be removed');
+    assert.equal(overview.includes('استذكار بدون استهلاك نت'), false, 'Redundant per-lesson offline promo pill must be removed');
+    assert.equal(overview.includes('درس رقمي تفاعلي'), false, 'Redundant per-lesson placeholder pill must be removed');
+    assert.equal(overview.includes('دروس ومحتوى الوحدة'), false, 'Redundant expanded unit banner strip must be removed');
+    assert.equal(overview.includes('مركز المذاكرة الذكية للمقرر'), false, 'Bloated AI hub card above units must be removed');
+
+    const courseList = fs.readFileSync('src/pages/CourseListV2.tsx', 'utf8');
+    assert.equal(courseList.includes('<StudentTrackingSummaryCard'), false, 'CourseListV2 must not inject tracking banner above courses grid');
+    assert.equal(courseList.includes('staggerChildren'), false, 'CourseListV2 must not use Framer Motion grid stagger');
+    assert.ok(courseList.includes('studentTrackingAgent.recordXApiActivity'), 'CourseListV2 must record course selection via xAPI');
 
     const expoApp = fs.readFileSync('lms-yemen-expo/App.tsx', 'utf8');
     assert.equal(expoApp.includes('styles.offlineBanner'), false, 'Duplicate red native offline strip must be removed');

@@ -28,23 +28,34 @@ export function SlideScene({ scene, effects, whiteboardOpen, whiteboardElements,
   const t = getTheme(darkMode);
   const content = scene.content as SlideContent;
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [_containerW, setContainerW] = useState(800);
+  const stageOuterRef = useRef<HTMLDivElement>(null);
+  const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
-    const el = containerRef.current;
+    const el = stageOuterRef.current;
     if (!el) return;
+    const measure = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      if (w > 0 && h > 0) {
+        setStageSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+      }
+    };
+    measure();
     const ro = new ResizeObserver(([e]) => {
-      if (e?.contentRect.width) setContainerW(e.contentRect.width);
+      const w = Math.floor(e?.contentRect.width || el.clientWidth);
+      const h = Math.floor(e?.contentRect.height || el.clientHeight);
+      if (w > 0 && h > 0) {
+        setStageSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+      }
     });
     ro.observe(el);
-    setContainerW(el.clientWidth || 800);
     return () => ro.disconnect();
-  }, []);
+  }, [scene.id, whiteboardOpen]);
 
   useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 640);
+    const check = () => setIsMobile(window.innerWidth < 640 || window.innerHeight <= 520);
     check();
     window.addEventListener('resize', check);
     return () => window.removeEventListener('resize', check);
@@ -54,6 +65,12 @@ export function SlideScene({ scene, effects, whiteboardOpen, whiteboardElements,
 
   const slide = content.canvas;
   const ratio = slide?.viewportRatio || 0.5625;
+  const stageAspect = 1 / ratio;
+  const hasMeasuredStage = stageSize.w > 0 && stageSize.h > 0;
+  const fittedW = hasMeasuredStage
+    ? Math.max(120, Math.floor(Math.min(stageSize.w, stageSize.h * stageAspect, isMobile ? Infinity : 1200)))
+    : undefined;
+  const fittedH = fittedW ? Math.max(80, Math.floor(fittedW / stageAspect)) : undefined;
 
   const renderImage = (el: any, src: string) => (
     <img src={resolveSrc(src, mediaBaseUrl)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -63,16 +80,34 @@ export function SlideScene({ scene, effects, whiteboardOpen, whiteboardElements,
   );
   const canvasProps = { renderImage, renderVideo, chrome: false as const };
 
-  const Wrapper = ({ children }: { children: React.ReactNode }) => {
-    const sceneVisual = activeVisual;
-    
-    return (
+  const activeSlide =
+    whiteboardOpen && whiteboardElements.length > 0
+      ? { ...slide, elements: whiteboardElements as any[], background: { type: 'solid' as const, color: darkMode ? '#1e293b' : '#ffffff' } }
+      : slide;
+
+  return (
+    <div
+      ref={stageOuterRef}
+      style={{
+        width: '100%',
+        height: '100%',
+        minWidth: 0,
+        minHeight: 0,
+        overflow: 'hidden',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: t.colors.bg,
+      }}
+    >
       <div
-        ref={containerRef}
+        data-testid="openmaic-slide-stage"
         style={{
-          width: isMobile ? '100%' : '90%',
-          maxWidth: isMobile ? '100%' : 1200,
-          aspectRatio: `${1 / ratio}`,
+          width: fittedW ?? (isMobile ? '100%' : '90%'),
+          height: fittedH ?? 'auto',
+          maxWidth: '100%',
+          maxHeight: '100%',
+          aspectRatio: `${stageAspect}`,
           position: 'relative',
           borderRadius: isMobile ? 0 : t.radii.lg,
           overflow: 'hidden',
@@ -80,10 +115,21 @@ export function SlideScene({ scene, effects, whiteboardOpen, whiteboardElements,
           border: darkMode && !isMobile ? `1px solid ${t.colors.border}` : 'none',
         }}
       >
-        {children}
-        
+        <SlideCanvas
+          slide={activeSlide}
+          {...canvasProps}
+          effects={
+            whiteboardOpen && whiteboardElements.length > 0
+              ? undefined
+              : {
+                  spotlight: effects.spotlight ? { elementId: effects.spotlight } : undefined,
+                  laser: effects.laser ? { elementId: effects.laser } : undefined,
+                }
+          }
+        />
+
         {/* Cinematic Visual Overlay (Picture-in-Picture) */}
-        {sceneVisual && (
+        {activeVisual && (
           <div style={{
             position: 'absolute',
             top: '25%',
@@ -108,9 +154,9 @@ export function SlideScene({ scene, effects, whiteboardOpen, whiteboardElements,
                 100% { transform: scale(1.1); }
               }
             `}</style>
-            <img 
-              src={resolveSrc(sceneVisual.visualUrl, mediaBaseUrl)} 
-              alt={sceneVisual.visualCaption}
+            <img
+              src={resolveSrc(activeVisual.visualUrl, mediaBaseUrl)}
+              alt={activeVisual.visualCaption}
               style={{
                 width: '100%',
                 height: '100%',
@@ -118,7 +164,7 @@ export function SlideScene({ scene, effects, whiteboardOpen, whiteboardElements,
                 animation: 'cv-slowPan 20s linear infinite alternate'
               }}
             />
-            {sceneVisual.visualCaption && (
+            {activeVisual.visualCaption && (
               <div style={{
                 position: 'absolute',
                 bottom: 0,
@@ -132,44 +178,12 @@ export function SlideScene({ scene, effects, whiteboardOpen, whiteboardElements,
                 textAlign: 'center',
                 textShadow: '0 1px 2px rgba(0,0,0,0.8)'
               }}>
-                {sceneVisual.visualCaption}
+                {activeVisual.visualCaption}
               </div>
             )}
           </div>
         )}
       </div>
-    );
-  };
-
-  if (whiteboardOpen && whiteboardElements.length > 0) {
-    const wbSlide = { ...slide, elements: whiteboardElements as any[], background: { type: 'solid' as const, color: darkMode ? '#1e293b' : '#ffffff' } };
-    return (
-      <div style={{
-        width: '100%', height: '100%',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: t.colors.bg,
-      }}>
-        <Wrapper><SlideCanvas slide={wbSlide} {...canvasProps} /></Wrapper>
-      </div>
-    );
-  }
-
-  return (
-    <div style={{
-      width: '100%', height: '100%',
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      background: t.colors.bg,
-    }}>
-      <Wrapper>
-        <SlideCanvas
-          slide={slide}
-          {...canvasProps}
-          effects={{
-            spotlight: effects.spotlight ? { elementId: effects.spotlight } : undefined,
-            laser: effects.laser ? { elementId: effects.laser } : undefined,
-          }}
-        />
-      </Wrapper>
     </div>
   );
 }

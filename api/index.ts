@@ -23,6 +23,7 @@ import { registerSocialHubRoutes } from '../src/features/social-hub/server/route
 import { registerContentProtectionRoutes } from './_lib/content_protection_router';
 import { registerDeepTutorRoutes } from './_lib/deeptutor_router';
 import { createFeatureGate, registerFeatureControllerRoutes } from './_lib/feature_controller_router';
+import { registerFeatureConfigSyncRoutes } from './_lib/feature_config_sync';
 import { registerSchoolAdminRoutes } from './_lib/school_admin_router';
 import { registerSuperAdminRoutes, createRequireSuperAdmin } from './_lib/super_admin_router';
 import { registerMoeSupervisionRoutes } from './_lib/moe_supervision_router';
@@ -33,6 +34,8 @@ import { registerOfflineSyncRoutes } from './_lib/offline_sync_router';
 import { registerStudentTrackingRoutes, resolveSessionUuid } from './_lib/student_tracking_router';
 import { registerTelemetryRoutes } from './_lib/telemetry_router';
 import { registerPlayReleaseRoutes } from './_lib/play_release_router';
+import { createParentStudentAccount, isAuthorizedParentUser, normalizeLoginIdentifier, signInWithIdentifier } from './_lib/student_auth_helper';
+import { SLIM_STRUCTURE_MODULES_SELECT, mapStructureLesson } from '../src/lib/courseStructureMapper';
 import { initServerSentry } from './_lib/sentry';
 import { registerSentryTunnelRoutes } from './_lib/sentry_tunnel_router';
 import * as Sentry from '@sentry/node';
@@ -58,7 +61,8 @@ app.use((req: any, res: any, next: any) => {
     res.setHeader('Access-Control-Allow-Origin', origin && origin !== 'null' ? origin : '*');
   }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, If-None-Match');
+  res.setHeader('Access-Control-Expose-Headers', 'ETag');
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
   }
@@ -123,6 +127,17 @@ console.log('Environment Verification:');
 console.log('- Supabase URL:', process.env.VITE_SUPABASE_URL ? 'Loaded' : 'Missing');
 console.log('- Resend API Key:', process.env.RESEND_API_KEY ? `Loaded (ends with ...${process.env.RESEND_API_KEY.slice(-4)})` : 'Missing');
 console.log('- App URL:', process.env.APP_URL || 'Not set (will use localhost:3000 callback)');
+
+const getSupabaseConfigForAuth = () => {
+  const defaultUrl = 'https://okpruwomwojoshrbdewg.supabase.co';
+  const defaultAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9rcHJ1d29td29qb3NocmJkZXdnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUxNTExMDQsImV4cCI6MjA5MDcyNzEwNH0.x-UTV2Ex0Q6CdZGOE044tN0fJR0-dt2qEzCM4ONahg0';
+  const envUrl = process.env.VITE_SUPABASE_URL;
+  const envAnon = process.env.VITE_SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_KEY;
+  return {
+    supabaseUrl: envUrl && envUrl.startsWith('http') ? envUrl : defaultUrl,
+    supabaseAnonKey: envAnon && envAnon !== 'undefined' && envAnon.trim() !== '' ? envAnon : defaultAnonKey,
+  };
+};
 
 let supabaseAdminInstance: any = null;
 
@@ -226,13 +241,57 @@ const contentReadLimiter = createRateLimiter({
   max: Number(process.env.CONTENT_RATE_LIMIT_MAX || 1000),
 });
 
+const authLoginLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: Number(process.env.AUTH_RATE_LIMIT_MAX || 30),
+});
+
+// Unified Identifier Login (email, STU-... custom_id, parent-generated code/username, or phone)
+app.post('/api/auth/login', authLoginLimiter, async (req: any, res: any) => {
+  const { identifier, password } = req.body || {};
+  const cleanIdentifier = String(identifier || '').trim();
+  const rawPassword = String(password || '');
+
+  if (!cleanIdentifier || !rawPassword) {
+    return res.status(400).json({ error: 'يرجى إدخال المعرف وكلمة المرور.' });
+  }
+
+  try {
+    const admin = getSupabaseAdmin();
+    const { supabaseUrl, supabaseAnonKey } = getSupabaseConfigForAuth();
+    const result = await signInWithIdentifier({
+      adminClient: admin,
+      supabaseUrl,
+      supabaseAnonKey,
+      identifier: cleanIdentifier,
+      password: rawPassword,
+    });
+
+    if (!result) {
+      return res.status(401).json({ error: 'بيانات الدخول غير صحيحة، يرجى التحقق من المدخلات.' });
+    }
+
+    res.json({
+      success: true,
+      session: result.session,
+      user: result.user,
+      identifier: result.identifier,
+    });
+  } catch (err: any) {
+    console.error('Error during unified login:', err);
+    res.status(500).json({ error: 'تعذر تسجيل الدخول حالياً، يرجى المحاولة مجدداً.' });
+  }
+});
+
 // API Routes
 app.get(['/api/health', '/health', '/api/index', '/api'], (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
 const featureGate = createFeatureGate(getSupabaseAdmin);
-registerFeatureControllerRoutes(app, getSupabaseAdmin, authenticateUser, createRequireSuperAdmin(getSupabaseAdmin), featureGate);
+const requireSuperAdminMiddleware = createRequireSuperAdmin(getSupabaseAdmin);
+registerFeatureControllerRoutes(app, getSupabaseAdmin, authenticateUser, requireSuperAdminMiddleware, featureGate);
+registerFeatureConfigSyncRoutes(app, getSupabaseAdmin, authenticateUser, requireSuperAdminMiddleware, featureGate);
 registerSubscriptionAndParentRoutes(app, getSupabaseAdmin, authenticateUser, { onFeatureRedeemed: () => featureGate.invalidate() });
 registerStudyPartyRoutes(app, { featureMiddleware: featureGate.require('study-party') });
 registerSocialHubRoutes(app, { featureMiddleware: featureGate.require('social-hub') });
@@ -776,197 +835,21 @@ app.post('/api/invitations', authenticateUser, async (req: any, res: any) => {
 
 // Helper: verify caller acts as a parent via profiles, auth user_metadata, or memberships
 async function isAuthorizedParent(supabaseAdmin: any, reqUser: any): Promise<boolean> {
-  const userId = reqUser?.id;
-  if (!userId) return false;
-  if (reqUser?.user_metadata?.role === 'parent' || reqUser?.role === 'parent') {
-    return true;
-  }
-
-  const [{ data: profile }, { data: membership }] = await Promise.all([
-    supabaseAdmin.from('profiles').select('role').eq('id', userId).maybeSingle(),
-    supabaseAdmin.from('memberships').select('role').eq('user_id', userId).eq('role', 'parent').limit(1).maybeSingle(),
-  ]);
-
-  return profile?.role === 'parent' || membership?.role === 'parent';
+  return isAuthorizedParentUser(supabaseAdmin, reqUser);
 }
 
-const SIX_DIGIT_CODE_RE = /^\d{6}$/;
-
-async function generateUniqueSixDigitCode(supabaseAdmin: any): Promise<string> {
-  for (let attempt = 0; attempt < 15; attempt++) {
-    const candidate = String(Math.floor(100000 + Math.random() * 900000));
-    const { data: existing } = await supabaseAdmin
-      .from('profiles')
-      .select('id')
-      .or(`username.eq."${candidate}",student_code.eq."${candidate}",custom_id.eq."${candidate}"`)
-      .limit(1)
-      .maybeSingle();
-    if (!existing) return candidate;
-  }
-  throw new Error('تعذر توليد رقم حساب طالب فريد من 6 أرقام، حاول مرة أخرى');
-}
-
-// Create Student Action (for Parents) — enforces 6-digit numeric login account controlled by parent
+// Create Student Action (for Parents) — assigns official STU-... custom_id as main username
 app.post('/api/students', authenticateUser, async (req: any, res: any) => {
-  const { accountCode, username, password, fullName, grade, phone, whatsapp, city, schoolName, tenantId } = req.body;
-  const parentId = req.user.id;
-
   try {
-    // 1. Verify caller is a parent (supports public/Google parents via metadata, profile, or membership)
     const admin = getSupabaseAdmin();
-    const isParentCaller = await isAuthorizedParent(admin, req.user);
-    if (!isParentCaller) {
-      return res.status(403).json({ error: 'Unauthorized: Only parents can create student accounts' });
-    }
-
-    const cleanFullName = String(fullName || '').trim();
-    if (cleanFullName.length < 2) {
-      return res.status(400).json({ error: 'اسم الطالب الكامل مطلوب (حرفان على الأقل)' });
-    }
-
-    const cleanPassword = String(password || '').trim();
-    if (cleanPassword.length < 6) {
-      return res.status(400).json({ error: 'كلمة المرور مطلوبة (6 أحرف أو أرقام على الأقل)' });
-    }
-
-    // 2. Enforce strict 6-digit numeric student login code
-    const requestedCode = String(accountCode ?? username ?? '').trim();
-    let sixDigitCode = '';
-    if (requestedCode) {
-      if (!SIX_DIGIT_CODE_RE.test(requestedCode)) {
-        return res.status(400).json({ error: 'رقم حساب الطالب يجب أن يتكون من 6 أرقام فقط (مثال: 482913)' });
-      }
-      const { data: collision } = await admin
-        .from('profiles')
-        .select('id')
-        .or(`username.eq."${requestedCode}",student_code.eq."${requestedCode}",custom_id.eq."${requestedCode}"`)
-        .limit(1)
-        .maybeSingle();
-      if (collision) {
-        return res.status(409).json({ error: 'رقم الحساب المكون من 6 أرقام مستخدم بالفعل، يرجى اختيار رقم آخر' });
-      }
-      sixDigitCode = requestedCode;
-    } else {
-      sixDigitCode = await generateUniqueSixDigitCode(admin);
-    }
-
-    // 3. Create user in Supabase Auth using deterministic internal login domain matching AuthPage
-    const dummyEmail = `${sixDigitCode}@nexus-internal.com`;
-    const { data: authData, error: authError } = await admin.auth.admin.createUser({
-      email: dummyEmail,
-      password: cleanPassword,
-      email_confirm: true,
-      user_metadata: {
-        full_name: cleanFullName,
-        username: sixDigitCode,
-        student_code: sixDigitCode,
-        role: 'student',
-        created_by_parent: parentId,
-      }
-    });
-
-    if (authError) {
-      if (String(authError.message || '').toLowerCase().includes('already')) {
-        return res.status(409).json({ error: 'رقم الحساب المكون من 6 أرقام مسجل مسبقاً، يرجى اختيار رقم آخر' });
-      }
-      throw authError;
-    }
-
-    const studentId = authData.user.id;
-
-    // 4. Upsert full profile deterministically (no brittle trigger sleep)
-    const { error: upsertError } = await admin
-      .from('profiles')
-      .upsert({
-        id: studentId,
-        full_name: cleanFullName,
-        username: sixDigitCode,
-        student_code: sixDigitCode,
-        custom_id: sixDigitCode,
-        role: 'student',
-        grade: grade || '10',
-        phone: phone || null,
-        whatsapp: whatsapp || phone || null,
-        city: city || null,
-        school_name: schoolName || null,
-        parent_id: parentId,
-      }, { onConflict: 'id' });
-
-    if (upsertError) {
-      console.error('Error upserting student profile:', upsertError);
-    }
-
-    // 5. Resolve target tenant (explicit tenantId -> parent membership -> general tenant)
-    let resolvedTenantId: string | null = (tenantId && UUID_RE.test(String(tenantId))) ? String(tenantId) : null;
-    if (!resolvedTenantId) {
-      const { data: parentMem } = await admin
-        .from('memberships')
-        .select('tenant_id')
-        .eq('user_id', parentId)
-        .limit(1)
-        .maybeSingle();
-      resolvedTenantId = parentMem?.tenant_id || null;
-    }
-    if (!resolvedTenantId) {
-      const { data: generalTenant } = await admin
-        .from('tenants')
-        .select('id')
-        .eq('slug', 'general')
-        .maybeSingle();
-      resolvedTenantId = generalTenant?.id || null;
-    }
-
-    if (resolvedTenantId) {
-      await admin
-        .from('memberships')
-        .upsert([{
-          user_id: studentId,
-          tenant_id: resolvedTenantId,
-          role: 'student'
-        }], { onConflict: 'user_id,tenant_id', ignoreDuplicates: true });
-
-      const { data: existingLink } = await admin
-        .from('parent_student')
-        .select('id')
-        .eq('parent_id', parentId)
-        .eq('student_id', studentId)
-        .maybeSingle();
-
-      if (!existingLink) {
-        await admin
-          .from('parent_student')
-          .insert([{
-            parent_id: parentId,
-            student_id: studentId,
-            tenant_id: resolvedTenantId,
-            whatsapp_phone: whatsapp || phone || null,
-          }]);
-      }
-
-      try {
-        await admin.rpc('create_notification', {
-          p_tenant_id: resolvedTenantId,
-          p_user_id: studentId,
-          p_title: 'مرحباً بك في المنصة!',
-          p_message: `تم إنشاء حسابك المكون من 6 أرقام (${sixDigitCode}) بواسطة ولي أمرك.`,
-          p_type: 'info'
-        });
-      } catch {
-        // Non-blocking notification failure
-      }
-    }
-
-    res.status(201).json({
-      success: true,
-      studentId,
-      accountCode: sixDigitCode,
-      username: sixDigitCode,
-      fullName: cleanFullName,
-      tenantId: resolvedTenantId,
-    });
+    const result = await createParentStudentAccount(admin, req.user, req.body);
+    res.status(201).json(result);
   } catch (err: any) {
-    console.error('Error creating student:', err);
-    res.status(500).json({ error: err.message });
+    const status = err?.statusCode || 500;
+    if (status >= 500) {
+      console.error('Error creating student:', err);
+    }
+    res.status(status).json({ error: err?.message || 'فشل إنشاء حساب الطالب' });
   }
 });
 
@@ -991,7 +874,7 @@ app.post('/api/parent/reset-child-password', authenticateUser, async (req: any, 
       return res.status(400).json({ error: 'كلمة المرور الجديدة يجب أن لا تقل عن 6 أحرف أو أرقام' });
     }
 
-    const [{ data: linkRow }, { data: studentProfile }] = await Promise.all([
+    const [{ data: linkRow }, { data: studentProfile, error: profileFetchErr }] = await Promise.all([
       admin
         .from('parent_student')
         .select('id, tenant_id')
@@ -1001,20 +884,24 @@ app.post('/api/parent/reset-child-password', authenticateUser, async (req: any, 
         .maybeSingle(),
       admin
         .from('profiles')
-        .select('id, role, parent_id, username, student_code, full_name')
+        .select('id, role, parent_id, username, custom_id, full_name')
         .eq('id', studentId)
         .maybeSingle(),
     ]);
 
-    if (!studentProfile) {
+    if (profileFetchErr) {
+      throw profileFetchErr;
+    }
+
+    if (!studentProfile && !linkRow) {
       return res.status(404).json({ error: 'حساب الطالب غير موجود' });
     }
 
-    if (studentProfile.role && studentProfile.role !== 'student') {
+    if (studentProfile?.role && studentProfile.role !== 'student') {
       return res.status(403).json({ error: 'Unauthorized: Cannot change passwords for non-student accounts' });
     }
 
-    const isLinked = Boolean(linkRow) || studentProfile.parent_id === parentId;
+    const isLinked = Boolean(linkRow) || studentProfile?.parent_id === parentId;
     if (!isLinked) {
       return res.status(403).json({ error: 'Unauthorized: This student is not linked to your parent account' });
     }
@@ -1041,13 +928,105 @@ app.post('/api/parent/reset-child-password', authenticateUser, async (req: any, 
     res.json({
       success: true,
       studentId,
-      accountCode: studentProfile.student_code || studentProfile.username || '',
+      accountCode: studentProfile?.custom_id || studentProfile?.username || '',
     });
   } catch (err: any) {
     console.error('Error resetting child password:', err);
     res.status(500).json({ error: err.message || 'فشل تحديث كلمة مرور الطالب' });
   }
 });
+
+async function handleDeleteParentChild(req: any, res: any) {
+  const parentId = req.user.id;
+  const studentId = String(req.params?.studentId || req.body?.studentId || '').trim();
+
+  try {
+    const admin = getSupabaseAdmin();
+    const isParentCaller = await isAuthorizedParent(admin, req.user);
+    if (!isParentCaller) {
+      return res.status(403).json({ error: 'Unauthorized: Only parents can delete child accounts' });
+    }
+
+    if (!studentId || !UUID_RE.test(studentId)) {
+      return res.status(400).json({ error: 'معرف الطالب غير صالح' });
+    }
+
+    if (studentId === parentId) {
+      return res.status(400).json({ error: 'لا يمكنك حذف حسابك الشخصي من هنا' });
+    }
+
+    const [{ data: linkRow }, { data: studentProfile, error: profileFetchErr }] = await Promise.all([
+      admin
+        .from('parent_student')
+        .select('id, tenant_id')
+        .eq('parent_id', parentId)
+        .eq('student_id', studentId)
+        .limit(1)
+        .maybeSingle(),
+      admin
+        .from('profiles')
+        .select('id, role, parent_id, username, custom_id, full_name')
+        .eq('id', studentId)
+        .maybeSingle(),
+    ]);
+
+    if (profileFetchErr) {
+      throw profileFetchErr;
+    }
+
+    if (!studentProfile && !linkRow) {
+      return res.status(404).json({ error: 'حساب الطالب غير موجود' });
+    }
+
+    if (studentProfile?.role && studentProfile.role !== 'student') {
+      return res.status(403).json({ error: 'Unauthorized: Cannot delete non-student accounts' });
+    }
+
+    const isLinked = Boolean(linkRow) || studentProfile?.parent_id === parentId;
+    if (!isLinked) {
+      return res.status(403).json({ error: 'Unauthorized: This student is not linked to your parent account' });
+    }
+
+    // Always remove caller's parent_student link first
+    await admin
+      .from('parent_student')
+      .delete()
+      .eq('parent_id', parentId)
+      .eq('student_id', studentId);
+
+    // If another primary parent owns this account, unlink only rather than deleting their student
+    const ownedByAnotherParent = Boolean(studentProfile?.parent_id && studentProfile.parent_id !== parentId);
+    if (ownedByAnotherParent) {
+      return res.json({ success: true, studentId, deletedAccount: false, unlinkedOnly: true });
+    }
+
+    // Clear self-referential NO ACTION FK (profiles.parent_id -> profiles.id) before deleting auth user
+    await admin.from('profiles').update({ parent_id: null }).eq('parent_id', studentId);
+    await admin.from('parent_student').delete().eq('student_id', studentId);
+
+    const { error: deleteAuthErr } = await admin.auth.admin.deleteUser(studentId);
+    if (deleteAuthErr) {
+      const msg = String(deleteAuthErr.message || '').toLowerCase();
+      if (msg.includes('not found') || msg.includes('user_not_found')) {
+        await admin.from('profiles').delete().eq('id', studentId);
+      } else {
+        throw deleteAuthErr;
+      }
+    }
+
+    return res.json({
+      success: true,
+      studentId,
+      deletedAccount: true,
+    });
+  } catch (err: any) {
+    console.error('Error deleting child account:', err);
+    return res.status(500).json({ error: err.message || 'فشل حذف حساب الطالب' });
+  }
+}
+
+app.delete('/api/parent/children/:studentId', authenticateUser, handleDeleteParentChild);
+app.post('/api/parent/delete-child', authenticateUser, handleDeleteParentChild);
 
 // Enroll Action
 app.post('/api/enroll', authenticateUser, async (req: any, res: any) => {
@@ -2992,7 +2971,7 @@ app.get("/api/course-v2/:slug/structure", contentReadLimiter, async (req: any, r
 
     const { data: allMods } = await supabaseAdmin
       .from('modules')
-      .select('id, course_id, title, slug, order_index, img_url, metadata, lessons(id, module_id, title, slug, order_index, metadata)')
+      .select(SLIM_STRUCTURE_MODULES_SELECT)
       .in('course_id', courseIds)
       .order('order_index');
 
@@ -3015,25 +2994,14 @@ app.get("/api/course-v2/:slug/structure", contentReadLimiter, async (req: any, r
           unit_code: (m.slug || m.metadata?.unit_code || '').split('_').pop() || '',
           order_index: m.order_index ?? 0,
           icon: m.icon || m.metadata?.icon,
-          lessons: (m.lessons || []).sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0)).map((l: any) => {
-            const isLessonHtmlEnabled = l.metadata?.html_file_enabled !== undefined
-              ? (l.metadata.html_file_enabled !== false && l.metadata.html_file_enabled !== 'false' && l.metadata.html_file_enabled !== 0 && l.metadata.html_file_enabled !== '0')
-              : Boolean(l.metadata?.lesson_html || l.metadata?.html_url);
-            return {
-              id: l.id,
-              lesson_name: l.title || l.metadata?.activity_data?.lesson_name || 'درس',
-              lesson_code: (l.slug || l.metadata?.lesson_code || '').split('_').pop() || '',
-              start_page: l.start_page || l.metadata?.start_page || l.metadata?.activity_data?.start_page || 1,
-              end_page: l.end_page || l.metadata?.end_page || l.metadata?.activity_data?.end_page || 5,
-              order_index: l.order_index ?? 0,
-              icon: l.metadata?.icon,
-              html_url: isLessonHtmlEnabled ? (l.metadata?.lesson_html || l.metadata?.html_url || '') : ''
-            };
-          })
+          lessons: (m.lessons || [])
+            .sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0))
+            .map((l: any) => mapStructureLesson(l, { respectHtmlFlag: true })),
         }))
       };
     });
 
+    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
     res.json({
       success: true,
       course,
@@ -3788,11 +3756,12 @@ app.post("/api/courses/:id/permissions", authenticateUser, async (req: any, res:
 // Link Parent to Student (For Parent Dashboard)
 app.post('/api/link-student', authenticateUser, async (req: any, res: any) => {
   try {
-    const { studentUsername, studentCode, tenantId } = req.body;
+    const { studentUsername, studentCode, studentIdentifier, tenantId } = req.body;
     const parentId = req.user.id;
 
-    if (!studentUsername && !studentCode) {
-      return res.status(400).json({ error: 'Missing required parameters (studentUsername or studentCode).' });
+    const rawIdentifier = studentIdentifier || studentCode || studentUsername || '';
+    if (!String(rawIdentifier).trim()) {
+      return res.status(400).json({ error: 'Missing required parameters (studentIdentifier or studentUsername).' });
     }
 
     const admin = getSupabaseAdmin();
@@ -3816,7 +3785,7 @@ app.post('/api/link-student', authenticateUser, async (req: any, res: any) => {
       return res.status(403).json({ error: 'Only parents or school admins can link students' });
     }
 
-    const identifier = (studentCode || studentUsername || '').trim();
+    const identifier = normalizeLoginIdentifier(String(rawIdentifier));
     if (!SAFE_IDENTIFIER_RE.test(identifier)) {
       return res.status(400).json({ error: 'Invalid student identifier format' });
     }
@@ -3847,16 +3816,12 @@ app.post('/api/link-student', authenticateUser, async (req: any, res: any) => {
       }
     }
 
-    // 1. Find the student by code, username, or custom_id
-    let studentQuery = admin
+    // 1. Find the student by username or custom_id (profiles has NO student_code column)
+    const upperIdentifier = identifier.toUpperCase();
+    const studentQuery = admin
       .from('profiles')
-      .select('id, full_name, username, student_code');
-
-    if (studentCode && !studentUsername) {
-      studentQuery = studentQuery.eq('student_code', identifier);
-    } else {
-      studentQuery = studentQuery.or(`student_code.eq."${identifier}",username.eq."${identifier}",custom_id.eq."${identifier}"`);
-    }
+      .select('id, full_name, username, custom_id')
+      .or(`username.eq."${identifier}",custom_id.eq."${identifier}",custom_id.eq."${upperIdentifier}"`);
 
     const { data: student, error: studentError } = await studentQuery.maybeSingle();
       
@@ -3864,14 +3829,12 @@ app.post('/api/link-student', authenticateUser, async (req: any, res: any) => {
       return res.status(404).json({ error: 'Student not found.' });
     }
 
-
-
     // 1.5. Find parent details
     const { data: parent } = await admin
       .from('profiles')
       .select('full_name, username')
       .eq('id', parentId)
-      .single();
+      .maybeSingle();
 
     // 2. Check if already linked
     let existingQuery = admin
@@ -3906,13 +3869,13 @@ app.post('/api/link-student', authenticateUser, async (req: any, res: any) => {
     // 4. Update student profile parent_id
     await admin.from('profiles').update({ parent_id: parentId }).eq('id', student.id);
 
-    // 5. Send Notification to Student
-    const parentName = parent?.full_name || parent?.username || 'A parent';
+    // 5. Send Notification to Student (Arabic UI + valid resolvedTenantId)
+    const parentName = parent?.full_name || parent?.username || 'ولي أمرك';
     await getSupabaseAdmin().from('notifications').insert({
-      tenant_id: tenantId,
+      tenant_id: resolvedTenantId,
       user_id: student.id,
-      title: 'Parent Linked',
-      message: `${parentName} has been linked to your account as a parent.`,
+      title: 'تم ربط حساب ولي الأمر 👨‍👩‍👧',
+      message: `تم ربط حساب ${parentName} بحسابك لمتابعة إنجازك الدراسي.`,
       type: 'info'
     });
 

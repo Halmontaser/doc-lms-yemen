@@ -1,9 +1,13 @@
 package com.lmsyemen.expo
 
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.webkit.WebView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewCompat
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
@@ -97,6 +101,52 @@ class WebViewCheckerModule(reactContext: ReactApplicationContext) :
         putInt("androidApiLevel", Build.VERSION.SDK_INT)
       }
       promise.resolve(fallback)
+    }
+  }
+
+  /**
+   * Forces Android Activity screen orientation & optional sticky immersive bars
+   * without restarting MainActivity or reloading the embedded WebView.
+   */
+  @ReactMethod
+  fun setOrientation(mode: String, immersive: Boolean, promise: Promise) {
+    val activity = reactApplicationContext.currentActivity
+    if (activity == null) {
+      promise.resolve(false)
+      return
+    }
+    activity.runOnUiThread {
+      try {
+        if (activity.isFinishing || activity.isDestroyed) {
+          promise.resolve(false)
+          return@runOnUiThread
+        }
+
+        activity.requestedOrientation = when (mode.lowercase()) {
+          "landscape" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+          "portrait" -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+          else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+
+        val window = activity.window
+        val decorView = window?.decorView
+        if (window != null && decorView != null) {
+          WindowCompat.setDecorFitsSystemWindows(window, !immersive)
+          val controller = WindowInsetsControllerCompat(window, decorView)
+          if (immersive) {
+            controller.systemBarsBehavior =
+              WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+          } else {
+            controller.systemBarsBehavior =
+              WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+            controller.show(WindowInsetsCompat.Type.systemBars())
+          }
+        }
+        promise.resolve(true)
+      } catch (_: Exception) {
+        promise.resolve(false)
+      }
     }
   }
 }

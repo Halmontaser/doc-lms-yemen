@@ -1,11 +1,12 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { useFeature } from '../features';
 import {
   Users, UserPlus, Search, Loader2, ChevronRight, GraduationCap, BookOpen,
   CheckCircle2, Plus, Edit2, Phone, MapPin, User, XCircle, Gift, Target,
   Zap, Award, Sparkles, Send, Copy, Shield, Share2, School, Flame, Gem,
-  ArrowUpRight, Heart, RefreshCw, X, Calendar, Video, Clock, KeyRound, Lock
+  ArrowUpRight, Heart, RefreshCw, X, Calendar, Video, Clock, KeyRound, Lock, Trash2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ParentActivityStream } from './ParentActivityStream';
@@ -20,11 +21,6 @@ import { teacherService, TeacherBookingOrder } from '../services/teacherService'
 import { copyTextToClipboard } from '../lib/clipboard';
 import { toApiUrl } from '../lib/apiConfig';
 import { GifLoader } from './GifLoader';
-
-const generateSixDigitStudentCode = (): string =>
-  String(Math.floor(100000 + Math.random() * 900000));
-
-const SIX_DIGIT_RE = /^\d{6}$/;
 
 
 interface Student {
@@ -81,6 +77,7 @@ interface EnrichedChild {
 
 export const ParentDashboard: React.FC = () => {
   const { user, profile, activeTenant, refreshData } = useAuth();
+  const { isEnabled: isStudentTrackingEnabled } = useFeature('student-tracking');
   const [children, setChildren] = useState<EnrichedChild[]>([]);
   const [selectedChildId, setSelectedChildId] = useState<string>('all');
   const [parentGems, setParentGems] = useState<number>(0);
@@ -98,6 +95,7 @@ export const ParentDashboard: React.FC = () => {
   const [isRewardModalOpen, setIsRewardModalOpen] = useState(false);
   const [isGoalsModalOpen, setIsGoalsModalOpen] = useState(false);
   const [isResetPwdModalOpen, setIsResetPwdModalOpen] = useState(false);
+  const [isDeleteChildModalOpen, setIsDeleteChildModalOpen] = useState(false);
 
   // Active child for modal operations
   const [targetChild, setTargetChild] = useState<EnrichedChild | null>(null);
@@ -106,10 +104,12 @@ export const ParentDashboard: React.FC = () => {
   const [status, setStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Created student credentials banner (6-digit code confirmation)
+  // Created student credentials banner (transient in-memory confirmation)
   const [createdStudentBanner, setCreatedStudentBanner] = useState<{
     fullName: string;
     accountCode: string;
+    password?: string;
+    whatsappPhone?: string;
   } | null>(null);
 
   // Reset child password state
@@ -117,9 +117,12 @@ export const ParentDashboard: React.FC = () => {
   const [resetPwdSaving, setResetPwdSaving] = useState(false);
   const [resetPwdError, setResetPwdError] = useState<string | null>(null);
 
+  // Delete child account state
+  const [deletingChild, setDeletingChild] = useState(false);
+  const [deleteChildError, setDeleteChildError] = useState<string | null>(null);
+
   // Add Child Form State
   const [newChild, setNewChild] = useState(() => ({
-    accountCode: generateSixDigitStudentCode(),
     password: '',
     fullName: '',
     grade: '10',
@@ -134,7 +137,6 @@ export const ParentDashboard: React.FC = () => {
   const openAddStudentModal = () => {
     setAddChildError(null);
     setNewChild({
-      accountCode: generateSixDigitStudentCode(),
       password: '',
       fullName: '',
       grade: '10',
@@ -164,7 +166,7 @@ export const ParentDashboard: React.FC = () => {
 
   // Real-time Parent Sync: auto-refresh when linked child starts/completes study sessions or xAPI statements
   useEffect(() => {
-    if (!user || children.length === 0) return;
+    if (!user || children.length === 0 || !isStudentTrackingEnabled) return;
     const childIdSet = new Set(children.map((c) => c.student.id));
     const channel = supabase
       .channel(`parent_tracking_${user.id}`)
@@ -193,7 +195,7 @@ export const ParentDashboard: React.FC = () => {
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [user?.id, children.length]);
+  }, [user?.id, children.length, isStudentTrackingEnabled]);
 
   useEffect(() => {
     if (profile) {
@@ -257,7 +259,9 @@ export const ParentDashboard: React.FC = () => {
           .eq('role', 'student'),
       ]);
 
-      if (linksError) throw linksError;
+      if (linksError) {
+        console.warn('Could not query parent_student directly:', linksError);
+      }
 
       const studentIds = Array.from(
         new Set([
@@ -275,10 +279,10 @@ export const ParentDashboard: React.FC = () => {
       const allStudentIds = Array.from(new Set([...studentIds, ...apiChildren.map(c => c.id)]));
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
-        .select('id, full_name, avatar_url, username, student_code, custom_id, grade, phone, city, school_name')
+        .select('id, full_name, avatar_url, username, custom_id, grade, phone, city, school_name')
         .in('id', allStudentIds);
 
-      if (profilesError) throw profilesError;
+      if (profilesError && apiChildren.length === 0) throw profilesError;
 
       // 5. Query courses & progress for each student
       const enrichedList: EnrichedChild[] = await Promise.all(allStudentIds.map(async (stId) => {
@@ -286,71 +290,77 @@ export const ParentDashboard: React.FC = () => {
         const apiMatch: any = apiChildren.find((c: any) => c.id === stId) || {};
         const linkMatch: any = (links || []).find((l: any) => l.student_id === stId) || {};
 
-        // Fetch courses enrolled (do not exclude cross-tenant / general courses)
+        // Derive course mastery from batched API response when available; otherwise fall back to client Supabase queries
         let coursesProgress: CourseProgress[] = [];
-        try {
-          const { data: enrollments } = await supabase
-            .from('enrollments')
-            .select('course_id, courses(id, title, grade, subject_code)')
-            .eq('user_id', stId);
+        if (Array.isArray(apiMatch.subjectMastery)) {
+          coursesProgress = apiMatch.subjectMastery.map((m: any, idx: number) => ({
+            id: String(m.courseId || `course-${idx}`),
+            title: String(m.subject || 'مقرر دراسي'),
+            progress: Number(m.percent ?? 0),
+            completed_lessons: Number(m.completedLessons ?? 0),
+            total_lessons: Number(m.totalLessons ?? 0),
+          }));
+        } else {
+          try {
+            const { data: enrollments } = await supabase
+              .from('enrollments')
+              .select('course_id, courses(id, title, grade, subject_code)')
+              .eq('user_id', stId);
 
-          if (enrollments && enrollments.length > 0) {
-            coursesProgress = await Promise.all(enrollments.map(async (enroll: any) => {
-              const course = Array.isArray(enroll.courses) ? enroll.courses[0] : enroll.courses;
-              if (!course) return null;
+            if (enrollments && enrollments.length > 0) {
+              coursesProgress = await Promise.all(enrollments.map(async (enroll: any) => {
+                const course = Array.isArray(enroll.courses) ? enroll.courses[0] : enroll.courses;
+                if (!course) return null;
 
-              const { data: modules } = await supabase
-                .from('modules')
-                .select('id')
-                .eq('course_id', course.id);
+                const { data: modules } = await supabase
+                  .from('modules')
+                  .select('id')
+                  .eq('course_id', course.id);
 
-              const moduleIds = modules?.map(m => m.id) || [];
-              if (moduleIds.length === 0) {
+                const moduleIds = modules?.map(m => m.id) || [];
+                if (moduleIds.length === 0) {
+                  return {
+                    id: course.id,
+                    title: course.title,
+                    progress: 0,
+                    completed_lessons: 0,
+                    total_lessons: 0
+                  };
+                }
+
+                const { data: lessons } = await supabase
+                  .from('lessons')
+                  .select('id')
+                  .in('module_id', moduleIds);
+
+                const lessonIds = lessons?.map(l => l.id) || [];
+                const totalLessons = lessonIds.length;
+                let completedLessons = 0;
+
+                if (lessonIds.length > 0) {
+                  const { count: completed } = await supabase
+                    .from('user_progress')
+                    .select('progress_id', { count: 'exact', head: true })
+                    .eq('user_id', stId)
+                    .eq('status', 'completed')
+                    .in('lesson_id', lessonIds);
+
+                  completedLessons = completed || 0;
+                }
+
+                const progress = totalLessons ? Math.round((completedLessons / totalLessons) * 100) : 0;
                 return {
                   id: course.id,
                   title: course.title,
-                  progress: 0,
-                  completed_lessons: 0,
-                  total_lessons: 0
+                  progress,
+                  completed_lessons: completedLessons,
+                  total_lessons: totalLessons
                 };
-              }
-
-              const { count: totalLessons } = await supabase
-                .from('lessons')
-                .select('id', { count: 'exact', head: true })
-                .in('module_id', moduleIds);
-
-              const { data: lessons } = await supabase
-                .from('lessons')
-                .select('id')
-                .in('module_id', moduleIds);
-
-              const lessonIds = lessons?.map(l => l.id) || [];
-              let completedLessons = 0;
-
-              if (lessonIds.length > 0) {
-                const { count: completed } = await supabase
-                  .from('user_progress')
-                  .select('progress_id', { count: 'exact', head: true })
-                  .eq('user_id', stId)
-                  .eq('status', 'completed')
-                  .in('lesson_id', lessonIds);
-
-                completedLessons = completed || 0;
-              }
-
-              const progress = totalLessons ? Math.round((completedLessons / totalLessons) * 100) : 0;
-              return {
-                id: course.id,
-                title: course.title,
-                progress,
-                completed_lessons: completedLessons,
-                total_lessons: totalLessons || 0
-              };
-            })).then(res => res.filter((c): c is CourseProgress => c !== null));
+              })).then(res => res.filter((c): c is CourseProgress => c !== null));
+            }
+          } catch (err) {
+            console.error(`Error fetching courses for student ${stId}:`, err);
           }
-        } catch (err) {
-          console.error(`Error fetching courses for student ${stId}:`, err);
         }
 
         const totalCompletedLessons = coursesProgress.reduce((sum, c) => sum + (c.completed_lessons || 0), 0);
@@ -358,12 +368,11 @@ export const ParentDashboard: React.FC = () => {
           ? Math.round(coursesProgress.reduce((sum, c) => sum + (c.progress || 0), 0) / coursesProgress.length)
           : 0;
 
-        // Compose student object
+        // Compose student object (keep STU-... custom_id as main username/identifier)
         const resolvedCode =
-          apiMatch.accountCode ||
-          apiMatch.studentCode ||
-          profileMatch.student_code ||
           profileMatch.custom_id ||
+          apiMatch.customId ||
+          apiMatch.accountCode ||
           profileMatch.username ||
           apiMatch.username ||
           '';
@@ -373,7 +382,7 @@ export const ParentDashboard: React.FC = () => {
           full_name: apiMatch.fullName || profileMatch.full_name || resolvedCode || 'طالب',
           avatar_url: apiMatch.avatarUrl || profileMatch.avatar_url || null,
           username: resolvedCode,
-          custom_id: resolvedCode,
+          custom_id: profileMatch.custom_id || apiMatch.customId || resolvedCode,
           grade: apiMatch.grade || profileMatch.grade || '10',
           phone: profileMatch.phone || linkMatch.whatsapp_phone || '',
           school_name: apiMatch.schoolName || profileMatch.school_name || activeTenant?.name || '',
@@ -465,9 +474,8 @@ export const ParentDashboard: React.FC = () => {
     e.preventDefault();
     if (!user) return;
 
-    const cleanCode = newChild.accountCode.trim();
-    if (!SIX_DIGIT_RE.test(cleanCode)) {
-      setAddChildError('رقم دخول الطالب يجب أن يتكون من 6 أرقام فقط (مثال: 482913)');
+    if (newChild.fullName.trim().length < 2) {
+      setAddChildError('اسم الطالب الكامل مطلوب (حرفان على الأقل)');
       return;
     }
     if (newChild.password.trim().length < 6) {
@@ -490,26 +498,28 @@ export const ParentDashboard: React.FC = () => {
         },
         body: JSON.stringify({
           ...newChild,
-          accountCode: cleanCode,
-          username: cleanCode,
           tenantId: activeTenant?.id || null,
         })
       });
 
-      const data = await response.json();
+      const contentType = response.headers.get('content-type') || '';
+      const data = contentType.includes('application/json') ? await response.json() : {};
       if (!response.ok) {
         throw new Error(data.error || 'فشل إنشاء حساب الطالب');
       }
 
-      const issuedCode = data.accountCode || data.username || cleanCode;
+      const issuedCode = data.customId || data.username || data.accountCode || '';
+      const createdPwd = newChild.password.trim();
+      const createdWa = (newChild.whatsapp || newChild.phone || '').trim();
       setCreatedStudentBanner({
         fullName: newChild.fullName.trim(),
         accountCode: issuedCode,
+        password: createdPwd,
+        whatsappPhone: createdWa || undefined,
       });
 
       setIsAddModalOpen(false);
       setNewChild({
-        accountCode: generateSixDigitStudentCode(),
         password: '',
         fullName: '',
         grade: '10',
@@ -518,7 +528,7 @@ export const ParentDashboard: React.FC = () => {
         city: '',
         schoolName: ''
       });
-      setStatus({ type: 'success', message: `تم إنشاء وربط حساب الطالب برقم الدخول (${issuedCode}) بنجاح! 🎉` });
+      setStatus({ type: 'success', message: `تم إنشاء وربط حساب الطالب (${issuedCode}) بنجاح! 🎉` });
       if (data.studentId) {
         setSelectedChildId(data.studentId);
       }
@@ -560,11 +570,19 @@ export const ParentDashboard: React.FC = () => {
         })
       });
 
-      const data = await response.json();
+      const contentType = response.headers.get('content-type') || '';
+      const data = contentType.includes('application/json') ? await response.json() : {};
       if (!response.ok) {
         throw new Error(data.error || 'تعذر تحديث كلمة مرور الطالب');
       }
 
+      const resolvedResetCode = data.accountCode || targetChild.student.custom_id || targetChild.student.username || '';
+      setCreatedStudentBanner({
+        fullName: targetChild.student.full_name,
+        accountCode: resolvedResetCode,
+        password: cleanPassword,
+        whatsappPhone: targetChild.whatsappPhone || targetChild.student.phone || undefined,
+      });
       setIsResetPwdModalOpen(false);
       setResetPwdValue('');
       setStatus({
@@ -575,6 +593,47 @@ export const ParentDashboard: React.FC = () => {
       setResetPwdError(err.message || 'حدث خطأ أثناء تغيير كلمة المرور');
     } finally {
       setResetPwdSaving(false);
+    }
+  };
+
+  // Delete child account handler
+  const handleDeleteChild = async () => {
+    if (!targetChild) return;
+    setDeletingChild(true);
+    setDeleteChildError(null);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('يرجى تسجيل الدخول مجدداً');
+
+      const response = await fetch(toApiUrl(`/api/parent/children/${encodeURIComponent(targetChild.student.id)}`), {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`
+        }
+      });
+
+      const contentType = response.headers.get('content-type') || '';
+      const data = contentType.includes('application/json') ? await response.json() : {};
+      if (!response.ok) {
+        throw new Error(data.error || 'تعذر حذف حساب الطالب');
+      }
+
+      const deletedName = targetChild.student.full_name;
+      setIsDeleteChildModalOpen(false);
+      setTargetChild(null);
+      setSelectedChildId('all');
+      setStatus({
+        type: 'success',
+        message: data.unlinkedOnly
+          ? `تم إلغاء ربط حساب الطالب (${deletedName}) من حسابك بنجاح`
+          : `تم حذف حساب الطالب (${deletedName}) نهائياً بنجاح`
+      });
+      await loadAllDashboardData();
+    } catch (err: any) {
+      setDeleteChildError(err.message || 'حدث خطأ أثناء حذف حساب الطالب');
+    } finally {
+      setDeletingChild(false);
     }
   };
 
@@ -657,8 +716,8 @@ https://lms-yemen.com/dashboard
 
   // Filtered children based on search
   const filteredChildren = children.filter(c =>
-    c.student.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.student.username.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (c.student.full_name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (c.student.username || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
     (c.student.custom_id && c.student.custom_id.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
@@ -793,7 +852,7 @@ https://lms-yemen.com/dashboard
         )}
       </AnimatePresence>
 
-      {/* Dismissible Created Student 6-Digit Credentials Card */}
+      {/* Dismissible Created Student Credentials Card */}
       <AnimatePresence>
         {createdStudentBanner && (
           <motion.div
@@ -807,26 +866,48 @@ https://lms-yemen.com/dashboard
                 <KeyRound className="w-4 h-4 shrink-0" />
                 <span>بيانات دخول الطالب الجديد ({createdStudentBanner.fullName})</span>
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-300">
-                رقم الدخول (6 أرقام فقط):{' '}
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                اسم المستخدم / كود الطالب:{' '}
                 <strong dir="ltr" className="font-mono text-base text-emerald-700 dark:text-emerald-300 bg-white dark:bg-slate-900 px-2.5 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-700">
                   {createdStudentBanner.accountCode}
-                </strong>{' '}
-                • استخدم نفس الرقم مع كلمة المرور التي قمت بتعيينها في شاشة الدخول.
+                </strong>
+                {createdStudentBanner.password && (
+                  <>
+                    {' '}• كلمة المرور:{' '}
+                    <strong dir="ltr" className="font-mono text-sm text-emerald-700 dark:text-emerald-300 bg-white dark:bg-slate-900 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-700">
+                      {createdStudentBanner.password}
+                    </strong>
+                  </>
+                )}
+                {' '}• استخدم هذه البيانات في شاشة الدخول.
               </p>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => {
-                  copyTextToClipboard(createdStudentBanner.accountCode);
-                  setStatus({ type: 'success', message: `تم نسخ رقم الطالب (${createdStudentBanner.accountCode})` });
+                  const textToCopy = createdStudentBanner.password
+                    ? `معرف الطالب: ${createdStudentBanner.accountCode}\nكلمة المرور: ${createdStudentBanner.password}`
+                    : createdStudentBanner.accountCode;
+                  copyTextToClipboard(textToCopy);
+                  setStatus({ type: 'success', message: `تم نسخ بيانات دخول الطالب (${createdStudentBanner.accountCode})` });
                 }}
                 className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5"
               >
                 <Copy className="w-3.5 h-3.5" />
-                <span>نسخ الرقم</span>
+                <span>نسخ البيانات</span>
               </button>
+              <a
+                href={`https://wa.me/${(createdStudentBanner.whatsappPhone || '').replace(/[^\d]/g, '')}?text=${encodeURIComponent(
+                  `مرحباً ${createdStudentBanner.fullName}، هذه بيانات دخولك لمنصة المدرسة الرقمية الذكية (https://lms-yemen.com/auth):\nكود الطالب: ${createdStudentBanner.accountCode}${createdStudentBanner.password ? `\nكلمة المرور: ${createdStudentBanner.password}` : ''}`
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-600 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-xs font-bold flex items-center gap-1.5"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>إرسال عبر واتساب</span>
+              </a>
               <button
                 type="button"
                 onClick={() => setCreatedStudentBanner(null)}
@@ -907,7 +988,7 @@ https://lms-yemen.com/dashboard
           {/* ── Multi-Child Switcher Carousel Tabs ── */}
           <div className="flex items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-3">
             <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar flex-1">
-              {children.map((child) => {
+              {filteredChildren.map((child) => {
                 const isSelected = activeChild?.student.id === child.student.id;
                 const gradeLabel = formatGrade(parseInt(child.student.grade || '10', 10));
 
@@ -1066,6 +1147,19 @@ https://lms-yemen.com/dashboard
                   >
                     <KeyRound className="w-4 h-4" />
                     <span>تغيير كلمة المرور</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setTargetChild(activeChild);
+                      setDeleteChildError(null);
+                      setIsDeleteChildModalOpen(true);
+                    }}
+                    className="px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30 font-bold text-xs transition-all flex items-center justify-center gap-1.5"
+                    title="حذف حساب الابن"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span>حذف الحساب</span>
                   </button>
                 </div>
               </div>
@@ -1497,53 +1591,19 @@ https://lms-yemen.com/dashboard
               </div>
 
               <form onSubmit={handleAddChild} className="space-y-4 text-right">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">اسم الطالب الرباعي *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="مثال: أحمد محمد علي حسن"
-                      value={newChild.fullName}
-                      onChange={(e) => setNewChild({ ...newChild, fullName: e.target.value })}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      رقم دخول الطالب (6 أرقام فقط) *
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={6}
-                        pattern="\d{6}"
-                        dir="ltr"
-                        required
-                        placeholder="482913"
-                        value={newChild.accountCode}
-                        onChange={(e) => {
-                          const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 6);
-                          setNewChild({ ...newChild, accountCode: digitsOnly });
-                        }}
-                        className="flex-1 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono font-bold tracking-widest text-center focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setNewChild({ ...newChild, accountCode: generateSixDigitStudentCode() })}
-                        className="px-3 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 text-xs font-bold flex items-center gap-1 shrink-0"
-                        title="توليد رقم عشوائي من 6 أرقام"
-                      >
-                        <RefreshCw className="w-3.5 h-3.5" />
-                        <span>توليد</span>
-                      </button>
-                    </div>
-                    <p className="text-[11px] text-slate-400 mt-1">
-                      يسجل الطالب دخوله بهذا الرقم المكون من 6 أرقام فقط مع كلمة المرور.
-                    </p>
-                  </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">اسم الطالب الرباعي *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="مثال: أحمد محمد علي حسن"
+                    value={newChild.fullName}
+                    onChange={(e) => setNewChild({ ...newChild, fullName: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                  />
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    سيتم توليد اسم المستخدم الرسمي للطالب تلقائياً بصيغة (STU-...) فور إنشاء الحساب.
+                  </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1815,6 +1875,82 @@ https://lms-yemen.com/dashboard
                   </button>
                 </div>
               </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Delete Child Account Confirmation Modal */}
+      <AnimatePresence>
+        {isDeleteChildModalOpen && targetChild && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4" dir="rtl">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => !deletingChild && setIsDeleteChildModalOpen(false)}
+              className="absolute inset-0 bg-slate-950/70 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 text-right"
+            >
+              <div className="flex items-center justify-between mb-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400">
+                    <Trash2 className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-black text-slate-900 dark:text-white">حذف حساب الطالب</h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {targetChild.student.full_name} •{' '}
+                      <span dir="ltr" className="font-mono font-bold">
+                        {targetChild.student.custom_id || targetChild.student.username}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={deletingChild}
+                  onClick={() => setIsDeleteChildModalOpen(false)}
+                  className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-400 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
+                هل أنت متأكد من حذف حساب الابن <strong className="text-slate-900 dark:text-white">{targetChild.student.full_name}</strong>؟ سيتم إزالة الحساب وسجلاته المرتبطة بشكل نهائي ولا يمكن التراجع عن هذا الإجراء.
+              </p>
+
+              {deleteChildError && (
+                <div className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center gap-2">
+                  <XCircle className="w-4 h-4 shrink-0" />
+                  <span>{deleteChildError}</span>
+                </div>
+              )}
+
+              <div className="flex gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  disabled={deletingChild}
+                  onClick={() => setIsDeleteChildModalOpen(false)}
+                  className="flex-1 py-2.5 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold text-xs rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all"
+                >
+                  إلغاء
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingChild}
+                  onClick={handleDeleteChild}
+                  className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-60 text-white font-bold text-xs rounded-xl shadow-lg shadow-rose-600/25 transition-all flex items-center justify-center gap-2"
+                >
+                  {deletingChild ? <Loader2 className="w-4 h-4 animate-spin" /> : 'تأكيد الحذف'}
+                </button>
+              </div>
             </motion.div>
           </div>
         )}

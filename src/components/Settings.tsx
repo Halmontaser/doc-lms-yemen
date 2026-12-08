@@ -16,6 +16,7 @@ import { GradeSelector } from './GradeSelector';
 import { subjectCategories } from '../lib/subjectIcons';
 import { ShieldCheck } from 'lucide-react';
 import { PrivacySettingsTab } from './Privacy/PrivacySettingsTab';
+import { UserUiPreferencesCard } from './UserUiPreferencesCard';
 
 
 export const Settings: React.FC = () => {
@@ -1189,6 +1190,8 @@ export const Settings: React.FC = () => {
               </div>
             </motion.div>
           )}
+
+          {activeTab === 'learning' && <UserUiPreferencesCard />}
 
           {/* TAB 4: NOTIFICATIONS */}
           {activeTab === 'notifications' && (

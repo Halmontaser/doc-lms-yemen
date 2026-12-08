@@ -35,6 +35,7 @@ import {
   type FeatureOverrideRow,
   type FeatureAuditLogRow,
 } from '../../services/featureAdminService';
+import { UiApprovalControllerSection } from './UiApprovalControllerSection';
 
 const STATE_OPTIONS: Array<{
   value: FeatureAccessState;
@@ -796,6 +797,8 @@ export const FeatureControllerTab: React.FC = () => {
           </div>
         )}
       </section>
+
+      <UiApprovalControllerSection onToast={showToast} />
     </div>
   );
 };

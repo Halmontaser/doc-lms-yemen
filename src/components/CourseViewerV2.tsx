@@ -1,35 +1,42 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import { motion, AnimatePresence } from 'motion/react';
-import { BookOpen, Loader2, Menu, ChevronLeft, ChevronRight, ArrowRight, LayoutGrid, Share2, Users, Lock, UserPlus } from 'lucide-react';
+import { BookOpen, Loader2, Menu, ArrowRight, Share2, Users, Lock, UserPlus, Brain } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useAppContext } from '../context/AppContext';
-import { CourseSidebar } from '../components/CourseSidebar';
 import { CourseOverview } from '../components/CourseOverview';
-import { LessonActivityViewer, type LessonActivityData } from '../components/LessonActivityViewer';
-import { 
-  fetchCourseStructure, 
-  fetchLessonData, 
-  preloadLessonData, 
-  type CourseStructureData, 
-  type UnitStructureSummary, 
-  type LessonStructureSummary 
+import type { LessonActivityData } from '../components/LessonActivityViewer';
+import {
+  fetchCourseStructure,
+  fetchLessonData,
+  preloadLessonData,
+  type CourseStructureData,
+  type UnitStructureSummary,
+  type LessonStructureSummary
 } from '../services/courseApi';
-import { DeepTutorDock } from './DeepTutorDock';
-import { useFeature } from '../features';
+import { getSyncCachedCourseStructure } from '../lib/courseStorageCache';
+import { useFeature, useFeatureAccess, useUiSetting } from '../features';
 import {
   studentTrackingAgent,
   useStudentTrackingAgent,
 } from '../features/student-tracking';
 import { GifLoader } from './GifLoader';
 
-const OfficialQuizViewer = React.lazy(() => 
+const CourseSidebar = React.lazy(() =>
+  import('../components/CourseSidebar').then(m => ({ default: m.CourseSidebar }))
+);
+const LessonActivityViewer = React.lazy(() =>
+  import('../components/LessonActivityViewer').then(m => ({ default: m.LessonActivityViewer }))
+);
+const DeepTutorDock = React.lazy(() =>
+  import('./DeepTutorDock').then(m => ({ default: m.DeepTutorDock }))
+);
+const OfficialQuizViewer = React.lazy(() =>
   import('../../.agents/plugins/data-migration/ui').then(m => ({ default: m.OfficialQuizViewer }))
 );
-const CreateLessonShareModal = React.lazy(() => 
+const CreateLessonShareModal = React.lazy(() =>
   import('./Share/CreateLessonShareModal').then(m => ({ default: m.CreateLessonShareModal }))
 );
-const StudyParty = React.lazy(() => 
+const StudyParty = React.lazy(() =>
   import('./StudyParty').then(m => ({ default: m.StudyParty }))
 );
 import { cleanUnitCode, cleanLessonCode } from '../lib/utils';
@@ -43,17 +50,32 @@ export const CourseViewerV2: React.FC = () => {
   const { courseSlug } = useParams();
   const { userRole, getLessonMastery, activeAcademicYear, isArchiveView } = useAppContext();
 
+  // Resolve cached structure synchronously on initial render (0ms instant load when cached)
+  const initialSyncStructure = useMemo(
+    () => (courseSlug ? getSyncCachedCourseStructure(courseSlug, activeAcademicYear) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
   // Course structure data (lightweight skeleton)
-  const [courseData, setCourseData] = useState<CourseStructureData | null>(null);
-  const courseDataRef = useRef<CourseStructureData | null>(null);
+  const [courseData, setCourseData] = useState<CourseStructureData | null>(initialSyncStructure);
+  const courseDataRef = useRef<CourseStructureData | null>(initialSyncStructure);
   courseDataRef.current = courseData;
-  const [loadingStructure, setLoadingStructure] = useState(true);
+  const [loadingStructure, setLoadingStructure] = useState(!initialSyncStructure);
   
   // Selection state
   const [selectedUnitIdx, setSelectedUnitIdx] = useState(0);
   const [selectedLessonIdx, setSelectedLessonIdx] = useState(0);
   const [showingUnitQuiz, setShowingUnitQuiz] = useState(false);
-  const [activeSubcourseSlug, setActiveSubcourseSlug] = useState<string | null>(null);
+  const [activeSubcourseSlug, setActiveSubcourseSlug] = useState<string | null>(() => {
+    if (!initialSyncStructure || !courseSlug) return null;
+    const matchingSub = initialSyncStructure.sub_courses?.find(
+      sc => sc.filename === courseSlug || sc.slug === courseSlug || sc.subject_code === courseSlug || sc.id === courseSlug
+    );
+    return matchingSub
+      ? (matchingSub.slug || matchingSub.filename || null)
+      : (initialSyncStructure.sub_courses[0]?.slug || initialSyncStructure.sub_courses[0]?.filename || null);
+  });
 
   // On-demand lesson activity data (lazy-loaded per page)
   const [activeLessonData, setActiveLessonData] = useState<LessonActivityData | null>(null);
@@ -66,6 +88,8 @@ export const CourseViewerV2: React.FC = () => {
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isStudyPartyOpen, setIsStudyPartyOpen] = useState(false);
   const { isEnabled: isStudyPartyEnabled } = useFeature('study-party');
+  const { isHidden: isDeepTutorHidden } = useFeatureAccess('deeptutor');
+  const deeptutorMobilePlacement = useUiSetting('deeptutorMobilePlacement');
 
   const { isGuest, activeTenant } = useAuth();
   const isMobileNative = isMobileApp();
@@ -85,6 +109,7 @@ export const CourseViewerV2: React.FC = () => {
     const rest = location.pathname.replace(regex, '').replace(/^\/+|\/+$/g, '');
     return rest ? rest.split('/') : [];
   }, [location.pathname, courseSlug]);
+  const isLessonViewActive = urlPathParts.length >= 2;
 
   // Course settings from localStorage (buckets for printed pages, HTML, classrooms)
   const customBuckets = useMemo(() => {
@@ -114,19 +139,27 @@ export const CourseViewerV2: React.FC = () => {
       }
     }
 
+    const applyLoadedStructure = (data: CourseStructureData) => {
+      setCourseData(data);
+      const matchingSub = data.sub_courses?.find(sc =>
+        sc.filename === courseSlug || sc.slug === courseSlug || sc.subject_code === courseSlug || sc.id === courseSlug
+      );
+      setActiveSubcourseSlug(matchingSub ? (matchingSub.slug || matchingSub.filename || null) : (data.sub_courses[0]?.slug || data.sub_courses[0]?.filename || null));
+      setSelectedUnitIdx(0);
+      setSelectedLessonIdx(0);
+      setLoadingStructure(false);
+    };
+
+    const syncHit = getSyncCachedCourseStructure(courseSlug, activeAcademicYear);
+    if (syncHit) {
+      applyLoadedStructure(syncHit);
+      return;
+    }
+
     setLoadingStructure(true);
     
     fetchCourseStructure(courseSlug, activeAcademicYear)
-      .then(data => {
-        setCourseData(data);
-        const matchingSub = data.sub_courses?.find(sc => 
-          sc.filename === courseSlug || sc.slug === courseSlug || sc.subject_code === courseSlug || sc.id === courseSlug
-        );
-        setActiveSubcourseSlug(matchingSub ? (matchingSub.slug || matchingSub.filename || null) : (data.sub_courses[0]?.slug || data.sub_courses[0]?.filename || null));
-        setSelectedUnitIdx(0);
-        setSelectedLessonIdx(0);
-        setLoadingStructure(false);
-      })
+      .then(applyLoadedStructure)
       .catch(err => {
         console.error("Failed to load course structure:", err);
         setCourseData(null);
@@ -240,9 +273,9 @@ export const CourseViewerV2: React.FC = () => {
     }
   }, [units, urlPathParts, courseSlug, navigate, location.pathname, isMobileNative]);
 
-  // 4. Fetch full lesson data on-demand whenever current lesson changes
+  // 4. Fetch full lesson data ONLY when viewing an actual lesson route (avoid wasted fetches on CourseOverview)
   useEffect(() => {
-    if (!currentLessonSummary?.id) {
+    if (!isLessonViewActive || !currentLessonSummary?.id) {
       setActiveLessonData(null);
       setLoadingLesson(false);
       return;
@@ -291,33 +324,59 @@ export const CourseViewerV2: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [currentLessonSummary?.id, currentUnit?.unit_code, courseData?.subject_code, courseData?.slug, courseData?.raw_subcourses, activeSubcourseSlug, courseSlug, selectedLessonIdx, currentUnit, activeAcademicYear]);
+  }, [isLessonViewActive, currentLessonSummary?.id, currentUnit?.unit_code, courseData?.subject_code, courseData?.slug, courseData?.raw_subcourses, activeSubcourseSlug, courseSlug, selectedLessonIdx, currentUnit, activeAcademicYear]);
 
   // Keep mobile URL clean (no /{slug}/u1/l4 segments); keep web deep-links synchronized
   const handleSelectLesson = useCallback((uIdx: number, lIdx: number) => {
     setSelectedUnitIdx(uIdx);
     setSelectedLessonIdx(lIdx);
     setShowingUnitQuiz(false);
+    const activeSlug = activeSubcourseSlug || courseSlug || '';
+    const unitCode = units[uIdx]?.unit_code || `u${uIdx + 1}`;
+    const lessonCode = units[uIdx]?.lessons?.[lIdx]?.lesson_code || `l${lIdx + 1}`;
+    const cleanU = cleanUnitCode(unitCode);
+    const cleanL = cleanLessonCode(lessonCode);
+
+    if (!isGuest) {
+      void studentTrackingAgent.recordXApiActivity({
+        verb: 'interacted',
+        activityId: `${activeSlug}/${cleanU}/${cleanL}/lesson_select`,
+        activityType: 'lesson',
+        courseSlug: activeSlug,
+        unitCode: cleanU,
+        lessonCode: cleanL,
+        connectivityMode: typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'online',
+        metadata: { action: 'lesson_navigate', unit_index: uIdx, lesson_index: lIdx },
+      });
+    }
+
     if (!isMobileNative) {
-      const unitCode = units[uIdx]?.unit_code;
-      const lessonCode = units[uIdx]?.lessons?.[lIdx]?.lesson_code;
-      const cleanU = cleanUnitCode(unitCode || `u${uIdx + 1}`);
-      const cleanL = cleanLessonCode(lessonCode || `l${lIdx + 1}`);
-      const activeSlug = activeSubcourseSlug || courseSlug;
       navigate(`/courses-v2/${activeSlug}/${cleanU}/${cleanL}`, { replace: true });
     }
-  }, [navigate, courseSlug, activeSubcourseSlug, units, isMobileNative]);
+  }, [navigate, courseSlug, activeSubcourseSlug, units, isMobileNative, isGuest]);
 
   const handleSelectUnitQuiz = useCallback((uIdx: number) => {
     setSelectedUnitIdx(uIdx);
     setShowingUnitQuiz(true);
+    const activeSlug = activeSubcourseSlug || courseSlug || '';
+    const cleanU = cleanUnitCode(units[uIdx]?.unit_code || `u${uIdx + 1}`);
+
+    if (!isGuest) {
+      void studentTrackingAgent.recordXApiActivity({
+        verb: 'experienced',
+        activityId: `${activeSlug}/${cleanU}/unit_quiz`,
+        activityType: 'quiz',
+        courseSlug: activeSlug,
+        unitCode: cleanU,
+        connectivityMode: typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'online',
+        metadata: { action: 'unit_quiz_opened', unit_name: units[uIdx]?.unit_name },
+      });
+    }
+
     if (!isMobileNative) {
-      const unitCode = units[uIdx]?.unit_code;
-      const cleanU = cleanUnitCode(unitCode || `u${uIdx + 1}`);
-      const activeSlug = activeSubcourseSlug || courseSlug;
       navigate(`/courses-v2/${activeSlug}/${cleanU}/quiz`, { replace: true });
     }
-  }, [navigate, courseSlug, activeSubcourseSlug, units, isMobileNative]);
+  }, [navigate, courseSlug, activeSubcourseSlug, units, isMobileNative, isGuest]);
 
   const handleNavigateHome = useCallback(() => navigate('/courses-v2'), [navigate]);
 
@@ -430,7 +489,6 @@ export const CourseViewerV2: React.FC = () => {
   }
 
   // If no specific lesson is selected in the URL, render the Course Overview (Syllabus, Offline, Stats, Settings)
-  const isLessonViewActive = urlPathParts.length >= 2;
   if (!isLessonViewActive) {
     return (
       <CourseOverview
@@ -451,7 +509,7 @@ export const CourseViewerV2: React.FC = () => {
 
       {/* Archive-year notice — only when browsing a non-active year */}
       {isArchiveView && (
-        <div className="absolute top-0 inset-x-0 z-40 flex items-center justify-center gap-2 bg-violet-500/15 border-b border-violet-400/30 px-3 py-1.5 backdrop-blur-md pointer-events-none">
+        <div className="absolute top-0 inset-x-0 z-40 flex items-center justify-center gap-2 bg-violet-950/90 border-b border-violet-400/30 px-3 py-1.5 pointer-events-none">
           <span className="text-[10px] sm:text-xs font-bold text-violet-200">
             نسخة أرشيفية — {activeAcademicYear}
           </span>
@@ -459,8 +517,8 @@ export const CourseViewerV2: React.FC = () => {
       )}
       
       {/* ═══ Sidebar (drawer on mobile, panel on desktop) ═══ */}
-      <AnimatePresence>
-        {isSidebarOpen && (
+      {isSidebarOpen && (
+        <React.Suspense fallback={null}>
           <CourseSidebar
             data={courseData}
             filename={activeSubcourseSlug || courseData.slug}
@@ -473,8 +531,8 @@ export const CourseViewerV2: React.FC = () => {
             onNavigateHome={handleNavigateHome}
             userRole={userRole || 'student'}
           />
-        )}
-      </AnimatePresence>
+        </React.Suspense>
+      )}
 
       {/* Desktop: always-visible sidebar toggle area */}
       {!isSidebarOpen && (
@@ -494,7 +552,7 @@ export const CourseViewerV2: React.FC = () => {
         {!isMobileNative && <GuestBanner />}
 
         {/* Focused Lesson Navigation Bar — Decluttered for Mobile-First */}
-        <div className="flex shrink-0 px-2.5 sm:px-4 py-2 sm:py-2.5 bg-slate-900/90 backdrop-blur-xl border-b border-white/10 items-center justify-between gap-1.5 sm:gap-2 z-10">
+        <div className="flex shrink-0 px-2.5 sm:px-4 py-2 sm:py-2.5 bg-slate-900 border-b border-white/10 items-center justify-between gap-1.5 sm:gap-2 z-10">
           <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
             {/* Back to List of Lessons */}
             <button
@@ -520,56 +578,36 @@ export const CourseViewerV2: React.FC = () => {
 
             <div className="hidden sm:block h-4 w-px bg-white/10 mx-0.5 shrink-0" />
 
-            {/* Breadcrumb: Unit & Lesson Title */}
+            {/* Breadcrumb: Lesson Title (decluttered on mobile) */}
             <div className="min-w-0 pr-1">
-              <p className="text-[10px] text-slate-400 font-bold flex items-center gap-1 truncate">
+              <p className="hidden sm:flex text-[10px] text-slate-400 font-bold items-center gap-1 truncate">
                 <span className="text-sky-400 shrink-0">
                   {showingUnitQuiz ? 'اختبار الوحدة' : `الوحدة ${selectedUnitIdx + 1} • الدرس ${selectedLessonIdx + 1}`}
                 </span>
-                <span className="text-slate-600 hidden sm:inline">•</span>
-                <span className="hidden sm:inline text-slate-400 truncate">{currentUnit?.unit_name}</span>
+                <span className="text-slate-600">•</span>
+                <span className="text-slate-400 truncate">{currentUnit?.unit_name}</span>
               </p>
-              <h2 className="text-xs sm:text-sm font-bold text-white truncate max-w-[140px] sm:max-w-md leading-tight">
+              <h2 className="text-xs sm:text-sm font-bold text-white truncate max-w-[175px] sm:max-w-md leading-tight">
                 {showingUnitQuiz ? 'اختبار الوحدة الشامل' : (currentLessonSummary?.lesson_name || 'الدرس')}
               </h2>
             </div>
           </div>
           
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            {/* Previous / Next Lesson Stepper Controls */}
-            {currentUnit?.lessons && currentUnit.lessons.length > 1 && !showingUnitQuiz && (
-              <div className="flex items-center gap-1 bg-slate-800/80 p-0.5 rounded-xl border border-white/10 shrink-0">
-                <button
-                  onClick={() => {
-                    if (selectedLessonIdx > 0) {
-                      handleSelectLesson(selectedUnitIdx, selectedLessonIdx - 1);
-                    }
-                  }}
-                  disabled={selectedLessonIdx <= 0}
-                  className="px-2 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-all flex items-center gap-1 cursor-pointer"
-                  title="الدرس السابق"
-                  aria-label="الدرس السابق"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">الدرس السابق</span>
-                </button>
-                <div className="w-px h-3.5 bg-white/10" />
-                <button
-                  onClick={() => {
-                    if (selectedLessonIdx < (currentUnit.lessons?.length || 1) - 1) {
-                      handleSelectLesson(selectedUnitIdx, selectedLessonIdx + 1);
-                    }
-                  }}
-                  disabled={selectedLessonIdx >= (currentUnit.lessons?.length || 1) - 1}
-                  className="px-2 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-all flex items-center gap-1 cursor-pointer"
-                  title="الدرس التالي"
-                  aria-label="الدرس التالي"
-                >
-                  <span className="hidden sm:inline">الدرس التالي</span>
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-              </div>
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Mobile Header AI Launcher (when dynamic placement === 'header') */}
+            {userRole !== 'teacher' && !isDeepTutorHidden && deeptutorMobilePlacement === 'header' && (
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent('lms:open-mobile-deeptutor'))}
+                aria-label="فتح المعلم الذكي AI"
+                title="فتح المعلم الذكي AI"
+                className="lg:hidden flex min-h-[40px] min-w-[40px] px-2.5 py-1.5 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-white border border-indigo-400/40 items-center justify-center gap-1.5 text-xs font-bold shrink-0 cursor-pointer"
+              >
+                <Brain className="w-4 h-4" />
+                <span className="hidden xs:inline">AI</span>
+              </button>
             )}
+
             {/* Study Party for this Lesson Button (Desktop & Tablet) */}
             {isStudyPartyEnabled && (
               <button
@@ -582,6 +620,16 @@ export const CourseViewerV2: React.FC = () => {
                     });
                     return;
                   }
+                  if (currentLessonSummary?.lesson_code) {
+                    void studentTrackingAgent.recordXApiActivity({
+                      verb: 'interacted',
+                      activityId: `${currentSub?.slug || activeSubcourseSlug || courseSlug}/${cleanUnitCode(currentUnit?.unit_code)}/${cleanLessonCode(currentLessonSummary.lesson_code)}/study_party`,
+                      activityType: 'study_party',
+                      courseSlug: currentSub?.slug || activeSubcourseSlug || courseSlug,
+                      unitCode: cleanUnitCode(currentUnit?.unit_code),
+                      lessonCode: cleanLessonCode(currentLessonSummary.lesson_code),
+                    });
+                  }
                   setIsStudyPartyOpen(true);
                 }}
                 aria-label="بدء سهرة مذاكرة تفاعلية"
@@ -593,11 +641,23 @@ export const CourseViewerV2: React.FC = () => {
               </button>
             )}
 
-            {/* Share Lesson Button (Desktop & Tablet) */}
+            {/* Share Lesson Button (Desktop only — decluttered on mobile) */}
             <button
-              onClick={() => setIsShareModalOpen(true)}
+              onClick={() => {
+                if (!isGuest && currentLessonSummary?.lesson_code) {
+                  void studentTrackingAgent.recordXApiActivity({
+                    verb: 'interacted',
+                    activityId: `${currentSub?.slug || activeSubcourseSlug || courseSlug}/${cleanUnitCode(currentUnit?.unit_code)}/${cleanLessonCode(currentLessonSummary.lesson_code)}/share`,
+                    activityType: 'share',
+                    courseSlug: currentSub?.slug || activeSubcourseSlug || courseSlug,
+                    unitCode: cleanUnitCode(currentUnit?.unit_code),
+                    lessonCode: cleanLessonCode(currentLessonSummary.lesson_code),
+                  });
+                }
+                setIsShareModalOpen(true);
+              }}
               aria-label="مشاركة الدرس"
-              className="hidden sm:flex min-h-[40px] px-2.5 py-1.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30 items-center gap-1.5 text-xs font-bold transition-all shadow-sm active:scale-95 shrink-0 cursor-pointer"
+              className="hidden md:flex min-h-[40px] px-2.5 py-1.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30 items-center gap-1.5 text-xs font-bold transition-all shadow-sm active:scale-95 shrink-0 cursor-pointer"
               title="مشاركة ترويجية للدرس برابط مؤقت ومشفر"
             >
               <Share2 className="w-4 h-4 text-purple-400" />
@@ -612,7 +672,7 @@ export const CourseViewerV2: React.FC = () => {
               >
                 <svg className="w-8 h-8 -rotate-90" viewBox="0 0 44 44">
                   <circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" strokeWidth="3" className="text-slate-800" />
-                  <circle cx="22" cy="22" r="18" fill="none" stroke="#0ea5e9" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={113} strokeDashoffset={113 * (1 - lessonMastery / 100)} className="transition-all duration-700" />
+                  <circle cx="22" cy="22" r="18" fill="none" stroke="#0ea5e9" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={113} strokeDashoffset={113 * (1 - lessonMastery / 100)} />
                 </svg>
                 <span className="absolute inset-0 flex items-center justify-center text-[9px] font-black text-white">{lessonMastery}%</span>
               </div>
@@ -625,7 +685,7 @@ export const CourseViewerV2: React.FC = () => {
           <div className="flex-1 min-w-0 overflow-y-auto custom-scrollbar">
             {isCurrentLessonLockedForGuest ? (
               <div className="flex-1 flex items-center justify-center min-h-[480px] p-6 text-center" dir="rtl">
-                <div className="max-w-md w-full bg-slate-900/80 border border-amber-500/30 rounded-3xl p-8 backdrop-blur-xl shadow-2xl relative overflow-hidden">
+                <div className="max-w-md w-full bg-slate-900 border border-amber-500/30 rounded-3xl p-8 shadow-2xl relative overflow-hidden">
                   <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mx-auto mb-4 shadow-inner">
                     <Lock className="w-8 h-8" />
                   </div>
@@ -667,7 +727,7 @@ export const CourseViewerV2: React.FC = () => {
                   dark
                   label="جاري تحميل محتوى وأنشطة الدرس..."
                   sublabel={currentLessonSummary?.lesson_name}
-                  className="bg-slate-900/40 border border-white/5 backdrop-blur-md max-w-sm mx-auto"
+                  className="bg-slate-900 border border-white/10 max-w-sm mx-auto"
                 />
               </div>
             ) : showingUnitQuiz ? (
@@ -694,11 +754,16 @@ export const CourseViewerV2: React.FC = () => {
                 </React.Suspense>
               </div>
             ) : viewerLessonData ? (
-              <LessonActivityViewer
-                data={viewerLessonData}
-                customBuckets={customBuckets}
-                onBack={handleBackToOverview}
-              />
+              <React.Suspense fallback={
+                <div className="flex-1 flex items-center justify-center min-h-[360px]">
+                  <GifLoader variant="card" size="md" dark label="جاري تحضير الدرس..." />
+                </div>
+              }>
+                <LessonActivityViewer
+                  data={viewerLessonData}
+                  customBuckets={customBuckets}
+                />
+              </React.Suspense>
             ) : (
               <div className="flex-1 flex items-center justify-center h-full text-slate-500">
                 <div className="text-center">
@@ -709,15 +774,17 @@ export const CourseViewerV2: React.FC = () => {
               </div>
             )}
           </div>
-          {/* DeepTutor AI Dock */}
-          {userRole !== 'teacher' && (
-            <DeepTutorDock courseData={viewerLessonData ? {
-              subject_name: viewerLessonData.subject_name,
-              subject_code: viewerLessonData.subject_code,
-              unit_name: currentUnit?.unit_name,
-              unit_code: currentUnit?.unit_code,
-              ...viewerLessonData
-            } : undefined} />
+          {/* DeepTutor AI Dock (Feature Manager gated & lazy-loaded) */}
+          {userRole !== 'teacher' && !isDeepTutorHidden && (
+            <React.Suspense fallback={null}>
+              <DeepTutorDock courseData={viewerLessonData ? {
+                subject_name: viewerLessonData.subject_name,
+                subject_code: viewerLessonData.subject_code,
+                unit_name: currentUnit?.unit_name,
+                unit_code: currentUnit?.unit_code,
+                ...viewerLessonData
+              } : undefined} />
+            </React.Suspense>
           )}
         </div>
       </div>
@@ -738,7 +805,7 @@ export const CourseViewerV2: React.FC = () => {
 
       {/* Subject & Lesson Study Party Modal */}
       {isStudyPartyOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-950/90">
           <div className="w-full max-w-7xl max-h-[96vh] overflow-y-auto rounded-[2.5rem] shadow-2xl border border-slate-800 bg-slate-900">
             <React.Suspense fallback={
               <GifLoader size="lg" dark label="جاري فتح ساحة المذاكرة الجماعية..." className="p-12" />

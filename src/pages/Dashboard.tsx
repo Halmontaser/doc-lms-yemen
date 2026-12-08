@@ -48,16 +48,14 @@ import {
   FileCheck2,
   ShieldCheck
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
-import { GamificationWidget } from '../components/GamificationWidget';
-import { GlobalLeaderboard } from '../components/GlobalLeaderboard';
-import { GamificationOverlay } from '../components/GamificationOverlay';
 import { PointsHeaderWidget } from '../components/Points/PointsHeaderWidget';
 import { cn } from '../lib/utils';
-import { NotificationSystem } from '../components/NotificationSystem';
-import { PublicActivityFeed } from '../components/PublicActivityFeed';
+
+const GamificationWidget = lazy(() => import('../components/GamificationWidget').then(m => ({ default: m.GamificationWidget })));
+const NotificationSystem = lazy(() => import('../components/NotificationSystem').then(m => ({ default: m.NotificationSystem })));
+const PublicActivityFeed = lazy(() => import('../components/PublicActivityFeed').then(m => ({ default: m.PublicActivityFeed })));
 import { resolveUrl } from '../lib/r2';
 import { formatRelativeTime } from '../lib/utils';
 import { FeatureGuard, useFeaturesMap } from '../features';
@@ -68,7 +66,7 @@ import { useAutoHideHeader } from '../hooks/useAutoHideHeader';
 // Lazy loaded route modules for high performance & ultra-fast initial bundle
 const CourseList = lazy(() => import('../components/CourseList').then(m => ({ default: m.CourseList })));
 const CourseListV2 = lazy(() => import('./CourseListV2').then(m => ({ default: m.CourseListV2 })));
-const ClassroomViewer = lazy(() => import('../components/ActivityRenderers').then(m => ({ default: m.ClassroomViewer })));
+const ClassroomViewer = lazy(() => import('../components/renderers/ClassroomViewer').then(m => ({ default: m.ClassroomViewer })));
 const SchoolManagement = lazy(() => import('../components/SchoolManagement').then(m => ({ default: m.SchoolManagement })));
 const SchoolSettings = lazy(() => import('../components/SchoolSettings').then(m => ({ default: m.SchoolSettings })));
 const DeepTutorPage = lazy(() => import('./DeepTutorPage').then(m => ({ default: m.DeepTutorPage })));
@@ -1002,14 +1000,10 @@ export const Dashboard: React.FC = () => {
                 </div>
               </button>
 
-              <AnimatePresence>
                 {isTenantMenuOpen && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setIsTenantMenuOpen(false)} />
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 10 }}
+                    <div
                       onClick={(e) => e.stopPropagation()}
                       className="absolute left-0 mt-2 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 overflow-hidden"
                     >
@@ -1044,10 +1038,9 @@ export const Dashboard: React.FC = () => {
                           </button>
                         ))}
                       </div>
-                    </motion.div>
+                    </div>
                   </>
                 )}
-              </AnimatePresence>
             </div>
 
             {/* Points & Subscription Floating Pill */}
@@ -1078,7 +1071,9 @@ export const Dashboard: React.FC = () => {
 
             {/* Notification */}
             <div className="p-0.5 sm:p-1 text-slate-300">
-              <NotificationSystem />
+              <Suspense fallback={null}>
+                <NotificationSystem />
+              </Suspense>
             </div>
 
             {/* User Avatar Menu Dropdown */}
@@ -1100,15 +1095,10 @@ export const Dashboard: React.FC = () => {
                 </div>
               </button>
 
-              <AnimatePresence>
                 {isUserMenuOpen && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setIsUserMenuOpen(false)} />
-                    <motion.div
-                      initial={{ opacity: 0, y: 10, scale: 0.96 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 10, scale: 0.96 }}
-                      transition={{ duration: 0.15 }}
+                    <div
                       onClick={(e) => e.stopPropagation()}
                       className="absolute left-0 mt-2.5 w-72 bg-slate-900/95 backdrop-blur-2xl border border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden text-right"
                     >
@@ -1349,10 +1339,9 @@ export const Dashboard: React.FC = () => {
                           <div className="text-xs">تسجيل الخروج</div>
                         </button>
                       </div>
-                    </motion.div>
+                    </div>
                   </>
                 )}
-              </AnimatePresence>
             </div>
           </div>
         </header>
@@ -1363,11 +1352,7 @@ export const Dashboard: React.FC = () => {
         )}>
           {activeTenant?.status === 'pending' && (
             <div className="absolute inset-x-4 md:inset-x-8 top-4 md:top-8 bottom-0 bg-slate-50/80 backdrop-blur-[2px] z-[5] rounded-3xl flex items-center justify-center p-6 text-center">
-              <motion.div 
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="max-w-md bg-white p-8 rounded-3xl shadow-2xl border border-amber-100"
-              >
+              <div className="max-w-md bg-white p-8 rounded-3xl shadow-2xl border border-amber-100">
                 <div className="w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-500 mx-auto mb-6">
                   <Shield className="w-8 h-8" />
                 </div>
@@ -1383,7 +1368,7 @@ export const Dashboard: React.FC = () => {
                     عرض رابط الدعوة
                   </button>
                 )}
-              </motion.div>
+              </div>
             </div>
           )}
 
@@ -1430,15 +1415,16 @@ export const Dashboard: React.FC = () => {
                         </div>
                       </section>
                     )}
-                    {activeRole === 'student' && <GamificationWidget />}
+                    {activeRole === 'student' && (
+                      <Suspense fallback={null}>
+                        <GamificationWidget />
+                      </Suspense>
+                    )}
                     {/* Stats Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      {stats.map((stat, i) => (
-                        <motion.div
+                      {stats.map((stat) => (
+                        <div
                           key={stat.label}
-                          initial={{ opacity: 0, y: 20 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: i * 0.1 }}
                           className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm"
                         >
                           <div className="flex items-center justify-between mb-4">
@@ -1448,7 +1434,7 @@ export const Dashboard: React.FC = () => {
                           </div>
                           <div className="text-3xl font-bold text-slate-900">{stat.value}</div>
                           <div className="text-slate-500 font-medium">{stat.label}</div>
-                        </motion.div>
+                        </div>
                       ))}
                     </div>
 
@@ -1490,7 +1476,9 @@ export const Dashboard: React.FC = () => {
 
                       {activeRole === 'student' && (
                         <div className="lg:col-span-1 space-y-8">
-                          <PublicActivityFeed />
+                          <Suspense fallback={null}>
+                            <PublicActivityFeed />
+                          </Suspense>
                         </div>
                       )}
                     </div>
@@ -1758,10 +1746,7 @@ const BottomNavItem = ({
     )}
   >
     {active && (
-      <motion.div 
-        layoutId="activeBottomTab"
-        className="absolute top-0 inset-x-4 h-1 bg-blue-600 dark:bg-sky-400 rounded-b-full shadow-sm shadow-blue-500/40" 
-      />
+      <div className="absolute top-0 inset-x-4 h-1 bg-blue-600 dark:bg-sky-400 rounded-b-full shadow-sm shadow-blue-500/40" />
     )}
     <div className={cn(
       "p-1.5 rounded-xl transition-all duration-200 relative",

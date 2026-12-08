@@ -1,9 +1,9 @@
 import { useState, useMemo } from 'react';
-import { motion } from 'motion/react';
 import { ChevronLeft, Layers, Settings, FlaskConical, Sparkles, GraduationCap, Video, FileText } from 'lucide-react';
 import { generateImageUrl } from '../lib/utils';
 import { getSubjectMeta, formatTerm } from '../lib/subjectIcons';
 import { useAuth } from '../context/AuthContext';
+import { preloadCourseStructure } from '../services/courseApi';
 
 // ─── Types ────────────────────────────────────────────────────────
 export interface CourseFeatures {
@@ -121,13 +121,16 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings, teacher
 
   const baseImageUrl = import.meta.env.VITE_R2_IMAGE_PAGES_BUCKET_URL || 'https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev';
 
+  const prefetchKey = course.subject_code || course.filename;
+
   return (
-    <motion.div
-      whileTap={{ scale: 0.98 }}
+    <div
+      onMouseEnter={() => preloadCourseStructure(prefetchKey)}
+      onTouchStart={() => preloadCourseStructure(prefetchKey)}
       onClick={() => onSelect(`/api/courses/${course.filename}`)}
       className="group cursor-pointer active:scale-[0.98] transition-transform h-full"
     >
-      <div className="glass-surface rounded-2xl sm:rounded-3xl overflow-hidden h-full flex flex-col relative border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 dark:hover:border-emerald-500/40 transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-emerald-950/10 dark:hover:shadow-emerald-950/20 bg-white dark:bg-slate-900/60 backdrop-blur-md">
+      <div className="glass-surface rounded-2xl sm:rounded-3xl overflow-hidden h-full flex flex-col relative border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 dark:hover:border-emerald-400/50 transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-emerald-950/15 dark:hover:shadow-emerald-950/30 bg-white dark:bg-slate-900/70 backdrop-blur-md">
 
         {/* Cover Section with Badges */}
         <div className="h-32 sm:h-36 lg:h-40 bg-slate-100 dark:bg-slate-950 relative overflow-hidden flex items-center justify-center border-b border-slate-200 dark:border-white/5">
@@ -146,17 +149,17 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings, teacher
               }
             }}
             style={{ display: imgError ? 'none' : 'block' }}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90 group-hover:opacity-100"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 opacity-90 group-hover:opacity-100"
             loading="lazy"
           />
 
           {/* Fallback gradient + icon */}
           <div
             style={{ display: (course.cover_image_url && !imgError) ? 'none' : 'flex' }}
-            className={`absolute inset-0 bg-gradient-to-br ${subjectMeta.gradient} opacity-85 group-hover:opacity-95 transition-opacity duration-500 items-center justify-center p-4`}
+            className={`absolute inset-0 bg-gradient-to-br ${subjectMeta.gradient} opacity-85 group-hover:opacity-95 transition-opacity duration-300 items-center justify-center p-4`}
           >
-            <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shadow-xl group-hover:scale-110 transition-all duration-300">
-              <SubjectIcon className="w-6 h-6 text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]" />
+            <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform duration-300">
+              <SubjectIcon className="w-6 h-6 text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.5)]" />
             </div>
           </div>
 
@@ -175,7 +178,7 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings, teacher
               </span>
             )}
             {course.parent_subject_code && (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-lg bg-purple-500/20 backdrop-blur-md border border-purple-500/40 text-purple-200 flex items-center gap-1 shadow-xs">
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-lg bg-purple-950/90 border border-purple-500/40 text-purple-200 backdrop-blur-md flex items-center gap-1 shadow-xs">
                 <Layers className="w-3 h-3 text-purple-300" /> فرع
               </span>
             )}
@@ -183,11 +186,11 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings, teacher
         </div>
 
         {/* Body Section */}
-        <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between">
+        <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between">
           
           <div>
-            {/* Top Identity Row: Subject Name (if distinct) + Feature Modality Icons */}
-            <div className="flex items-center justify-between mb-2 gap-2">
+            {/* Top Identity Row: Subject Name + Desktop Modality Icons (hidden on mobile for clean cards) */}
+            <div className="flex items-center justify-between mb-1.5 sm:mb-2 gap-2">
               {!isSubjectRedundant ? (
                 <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md border flex items-center gap-1.5 ${subjectMeta.badgeBg}`}>
                   <SubjectIcon className="w-3.5 h-3.5 shrink-0" />
@@ -201,8 +204,8 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings, teacher
                 </div>
               )}
 
-              {/* Feature Modality Micro-Icons (Replacing redundant grade text) */}
-              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-950/70 px-1.5 py-0.5 rounded-lg border border-slate-200 dark:border-white/10 shadow-inner">
+              {/* Feature Modality Micro-Icons (Desktop/tablet only for calm mobile cards) */}
+              <div className="hidden sm:flex items-center gap-1 bg-slate-100 dark:bg-slate-950/70 px-1.5 py-0.5 rounded-lg border border-slate-200 dark:border-white/10">
                 {isSTEM && (
                   <div className="w-5 h-5 rounded-md bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-600 dark:text-cyan-400" title="معمل تجارب ومحاكاة PhET">
                     <FlaskConical className="w-3 h-3" />
@@ -277,17 +280,13 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings, teacher
                 )}
               </div>
 
-              <div className="flex items-center justify-between pt-1">
-                <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
-                  {course.subject || 'منهاج رسمي'}
-                </span>
-
+              <div className="flex items-center justify-end pt-1">
                 <button
                   type="button"
                   onClick={() => onSelect(`/api/courses/${course.filename}`)}
-                  className="min-h-[38px] sm:min-h-[34px] px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500 text-emerald-700 dark:text-emerald-300 hover:text-white text-xs font-bold flex items-center gap-1 border border-emerald-500/20 transition-all cursor-pointer active:scale-95"
+                  className="min-h-[38px] sm:min-h-[34px] px-3 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 text-emerald-700 dark:text-emerald-300 hover:text-white text-xs font-bold flex items-center gap-1 border border-emerald-500/25 transition-all cursor-pointer active:scale-95"
                 >
-                  <span>تصفح المقرر</span>
+                  <span>فتح</span>
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -317,6 +316,6 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings, teacher
           )}
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

@@ -49,12 +49,17 @@ export interface CourseStructureData {
   raw_subcourses: SubcourseStructureSummary[];
 }
 
-import { 
-  getCachedCourseStructure, 
-  setCachedCourseStructure, 
-  getCachedLessonActivity, 
-  setCachedLessonActivity 
+import {
+  getCachedCourseStructure,
+  setCachedCourseStructure,
+  setSyncMemoryCourseStructure,
+  getCachedLessonActivity,
+  setCachedLessonActivity
 } from '../lib/courseStorageCache';
+import { SLIM_STRUCTURE_MODULES_SELECT, mapStructureLesson } from '../lib/courseStructureMapper';
+
+// Coalesce concurrent structure fetches for identical slug+year
+const inflightStructureRequests = new Map<string, Promise<CourseStructureData>>();
 
 // In-memory cache for on-demand loaded lesson activity data
 export const lessonCache = new Map<string, LessonActivityData>();
@@ -80,6 +85,41 @@ export async function fetchCourseStructure(
     return cached;
   }
 
+  const inflightKey = `${academicYear ?? 'na'}:${courseSlug.trim().toLowerCase()}`;
+  const existingReq = inflightStructureRequests.get(inflightKey);
+  if (existingReq) {
+    return existingReq;
+  }
+
+  const requestPromise = fetchCourseStructureFromNetwork(courseSlug, academicYear).finally(() => {
+    inflightStructureRequests.delete(inflightKey);
+  });
+  inflightStructureRequests.set(inflightKey, requestPromise);
+  return requestPromise;
+}
+
+function registerStructureInCache(
+  courseSlug: string,
+  structData: CourseStructureData,
+  academicYear?: number
+): void {
+  void setCachedCourseStructure(courseSlug, structData, academicYear);
+  const rootSlug = structData.slug;
+  if (rootSlug && rootSlug.toLowerCase() !== courseSlug.toLowerCase()) {
+    setSyncMemoryCourseStructure(rootSlug, structData, academicYear);
+  }
+  for (const sc of structData.sub_courses || []) {
+    const scSlug = sc.slug || sc.filename;
+    if (scSlug && scSlug.toLowerCase() !== courseSlug.toLowerCase()) {
+      setSyncMemoryCourseStructure(scSlug, structData, academicYear);
+    }
+  }
+}
+
+async function fetchCourseStructureFromNetwork(
+  courseSlug: string,
+  academicYear?: number
+): Promise<CourseStructureData> {
   // 1. Try serverless backend API first (/api/course-v2/:slug/structure)
   try {
     if (typeof window !== 'undefined') {
@@ -100,13 +140,7 @@ export async function fetchCourseStructure(
             units: json.units || [],
             raw_subcourses: json.raw_subcourses || []
           };
-          setCachedCourseStructure(courseSlug, structData, academicYear);
-          for (const sc of structData.sub_courses || []) {
-            const scSlug = sc.slug || sc.filename;
-            if (scSlug && scSlug !== courseSlug) {
-              setCachedCourseStructure(scSlug, structData, academicYear);
-            }
-          }
+          registerStructureInCache(courseSlug, structData, academicYear);
           return structData;
         }
       }
@@ -155,10 +189,10 @@ export async function fetchCourseStructure(
   const coursesList = (relatedCourses && relatedCourses.length > 0) ? relatedCourses : [c];
   const courseIds = coursesList.map(rc => rc.id);
 
-  // 4. Fetch lightweight modules & lessons
+  // 4. Fetch lightweight modules & lessons (excludes multi-MB lesson metadata payloads)
   const { data: allMods, error: modErr } = await supabase
     .from('modules')
-    .select('id, course_id, title, slug, order_index, lessons(id, module_id, title, slug, order_index, metadata)')
+    .select(SLIM_STRUCTURE_MODULES_SELECT)
     .in('course_id', courseIds)
     .order('order_index');
 
@@ -177,20 +211,7 @@ export async function fetchCourseStructure(
         const rawUnitCode = (m.slug || '').split('_').pop() || '';
         const lessons: LessonStructureSummary[] = (m.lessons || [])
           .sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0))
-          .map((l: any) => {
-            const rawLessonCode = (l.slug || l.metadata?.lesson_code || '').split('_').pop() || '';
-            const startPage = l.metadata?.start_page || l.metadata?.activity_data?.start_page || 1;
-            const endPage = l.metadata?.end_page || l.metadata?.activity_data?.end_page || 5;
-
-            return {
-              id: l.id,
-              lesson_name: l.title || l.metadata?.activity_data?.lesson_name || 'درس',
-              lesson_code: rawLessonCode || '',
-              start_page: startPage,
-              end_page: endPage,
-              order_index: l.order_index ?? 0,
-            };
-          });
+          .map((l: any) => mapStructureLesson(l));
 
         return {
           id: m.id,
@@ -242,13 +263,7 @@ export async function fetchCourseStructure(
     raw_subcourses: scs
   };
 
-  setCachedCourseStructure(courseSlug, resultStructure, academicYear);
-  for (const sc of scs) {
-    const scSlug = sc.slug || sc.filename;
-    if (scSlug && scSlug !== courseSlug) {
-      setCachedCourseStructure(scSlug, resultStructure, academicYear);
-    }
-  }
+  registerStructureInCache(courseSlug, resultStructure, academicYear);
   return resultStructure;
 }
 
@@ -470,6 +485,22 @@ export function preloadLessonData(
 ) {
   if (!lessonId || lessonCache.has(lessonCacheKey(lessonId, academicYear))) return;
   fetchLessonData(lessonId, context, academicYear).catch(() => {});
+}
+
+const prefetchedCourses = new Set<string>();
+
+/**
+ * Prefetches course structure silently on hover/touch for instant Mobile navigation.
+ */
+export function preloadCourseStructure(courseSlug?: string | null, academicYear?: number) {
+  const clean = (courseSlug || '').trim();
+  if (!clean) return;
+  const key = `${clean}:${academicYear ?? 'active'}`;
+  if (prefetchedCourses.has(key)) return;
+  prefetchedCourses.add(key);
+  fetchCourseStructure(clean, academicYear).catch(() => {
+    prefetchedCourses.delete(key);
+  });
 }
 
 /**

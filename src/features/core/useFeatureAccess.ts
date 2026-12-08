@@ -8,6 +8,7 @@ import {
   getCachedFeatures,
   readDevFeatureOverride,
 } from './featureController';
+import { featureConfigSyncClient } from './featureConfigSync';
 import { setFeatureEnabled, subscribeToFeatureChanges } from './featureManager';
 import { evaluateFeatureAccess } from './resolver';
 import type {
@@ -75,7 +76,23 @@ function useFeaturesMapInternal(enabled: boolean = true): UseFeaturesMapReturn {
   const userRole = !rawUserRole || rawUserRole === 'authenticated' ? 'student' : rawUserRole;
 
   const planId = sub.entitlements?.planId || (sub.isPioneer ? 'pioneer_annual' : 'free');
+  const isGuest = Boolean((auth as any)?.isGuest || user?.id === 'guest-student-session');
   const scopeKey = `${user?.id || 'anon'}:${userRole}:${activeTenant?.id || 'none'}:${planId}`;
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    featureConfigSyncClient.setContext({
+      userId: user?.id || null,
+      userRole,
+      tenantId: activeTenant?.id || null,
+      planId,
+      isGuest,
+    });
+    const stop = featureConfigSyncClient.start();
+    return () => {
+      stop();
+    };
+  }, [enabled, user?.id, userRole, activeTenant?.id, planId, isGuest]);
 
   const [features, setFeatures] = useState<ResolvedFeaturesMap>(() => getCachedFeatures(scopeKey));
   const [loading, setLoading] = useState<boolean>(enabled);
@@ -184,7 +201,11 @@ function useFeaturesMapInternal(enabled: boolean = true): UseFeaturesMapReturn {
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const [resolved] = await Promise.all([loadFeatures(true), refreshSubscription()]);
+    const [resolved] = await Promise.all([
+      loadFeatures(true),
+      refreshSubscription(),
+      featureConfigSyncClient.syncNow({ force: true }),
+    ]);
     setFeatures(resolved);
     setLoading(false);
     return resolved;

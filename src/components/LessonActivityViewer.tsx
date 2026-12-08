@@ -1,26 +1,17 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'motion/react';
 import {
-  BookOpen, MonitorPlay, Layers, HelpCircle, X, FileText, Loader2, Video,
-  Gamepad2, Presentation, PenTool, Users, ClipboardCheck, Beaker, Monitor,
-  Eye, Sparkles, Navigation, Brain, Flame, Trophy, User, Shield, Rocket,
-  GraduationCap, Lightbulb, Compass, Award, Star, Wand2, Dices, Cpu, MessageSquare, MessageSquareQuote,
-  Lock, Unlock, Gem, Radio, CheckSquare, FlaskConical, Check, CheckCircle2, Zap, ArrowRight, WifiOff
+  BookOpen, Layers, X, Gamepad2, Presentation, PenTool, Shield, Rocket,
+  Compass, Award, Star, Dices, MessageSquare, Lock, Unlock, Gem, Radio,
+  CheckSquare, FlaskConical, Check, CheckCircle2, Zap, ArrowRight, WifiOff,
+  Sparkles, Eye, Navigation, Video, Trophy
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { useSubscription } from '../hooks/useSubscription';
 import { GifLoader } from './GifLoader';
-import { FeatureGuard, useFeaturesMap } from '../features/core';
-import { PrintedPagesViewer } from './ActivityRenderers';
-import {
-  HtmlViewer, ContentReader, VideoPlayer,
-  FlashcardDeck, QuestionBank, ClassroomViewer, WhiteboardCanvas,
-  SimulationViewer, EmptyState, PlaceholderSection, EngyupLesson
-} from './ActivityRenderers';
-import { NoteSection } from './NoteSection';
-import { LMSQuizEmbed } from './LMSQuizEmbed';
+import { FeatureGuard, useFeaturesMap, useUiSetting } from '../features/core';
+import { EmptyState, PlaceholderSection } from './renderers/EmptyState';
 import { useLessonPlanAssets } from '../hooks/useLessonPlanAssets';
 import { TeacherLessonActionBar } from './TeacherDashboard/TeacherLessonActionBar';
 import { ActivityResponsibilityActionBar } from './ActivityResponsibilityActionBar';
@@ -37,6 +28,41 @@ import {
   resolveVerbFromInteraction,
   studentTrackingAgent,
 } from '../features/student-tracking';
+
+// On-demand lazy renderers (avoids bundling heavy video/quiz/classroom/sim viewers upfront)
+const PrintedPagesViewer = React.lazy(() =>
+  import('./renderers/PrintedPagesViewer').then(m => ({ default: m.PrintedPagesViewer }))
+);
+const HtmlViewer = React.lazy(() =>
+  import('./renderers/HtmlViewer').then(m => ({ default: m.HtmlViewer }))
+);
+const ContentReader = React.lazy(() =>
+  import('./renderers/ContentReader').then(m => ({ default: m.ContentReader }))
+);
+const VideoPlayer = React.lazy(() =>
+  import('./renderers/VideoPlayer').then(m => ({ default: m.VideoPlayer }))
+);
+const FlashcardDeck = React.lazy(() =>
+  import('./renderers/FlashcardDeck').then(m => ({ default: m.FlashcardDeck }))
+);
+const QuestionBank = React.lazy(() =>
+  import('./renderers/QuestionBank').then(m => ({ default: m.QuestionBank }))
+);
+const ClassroomViewer = React.lazy(() =>
+  import('./renderers/ClassroomViewer').then(m => ({ default: m.ClassroomViewer }))
+);
+const SimulationViewer = React.lazy(() =>
+  import('./renderers/SimulationViewer').then(m => ({ default: m.SimulationViewer }))
+);
+const EngyupLesson = React.lazy(() =>
+  import('./renderers/EngyupViewer').then(m => ({ default: m.EngyupLesson }))
+);
+const NoteSection = React.lazy(() =>
+  import('./NoteSection').then(m => ({ default: m.NoteSection }))
+);
+const LMSQuizEmbed = React.lazy(() =>
+  import('./LMSQuizEmbed').then(m => ({ default: m.LMSQuizEmbed }))
+);
 
 const CreateAmendmentModal = React.lazy(() => 
   import('./MoeSupervision/modals/CreateAmendmentModal').then(m => ({ default: m.CreateAmendmentModal }))
@@ -141,19 +167,22 @@ export function LessonActivityViewer({
   const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isAdaptiveMode, setIsAdaptiveMode] = useState(true);
+  const activityLayoutMobile = useUiSetting('activityLayoutMobile');
   const [isNotesSidebarOpen, setIsNotesSidebarOpen] = useState(false);
   const isMobileNative = isMobileApp();
 
-  // Reactive listener for offline downloads
+  // Reactive listener for offline downloads & deletions
   const [offlineRev, setOfflineRev] = useState(0);
   useEffect(() => {
     const handleSync = () => setOfflineRev(r => r + 1);
     window.addEventListener('lms:offline-lesson-downloaded', handleSync);
+    window.addEventListener('lms:offline-lesson-deleted', handleSync);
     window.addEventListener('lms:offline-unit-updated', handleSync);
     window.addEventListener('lms:offline-unit-deleted', handleSync);
     window.addEventListener('lms:offline-all-cleared', handleSync);
     return () => {
       window.removeEventListener('lms:offline-lesson-downloaded', handleSync);
+      window.removeEventListener('lms:offline-lesson-deleted', handleSync);
       window.removeEventListener('lms:offline-unit-updated', handleSync);
       window.removeEventListener('lms:offline-unit-deleted', handleSync);
       window.removeEventListener('lms:offline-all-cleared', handleSync);
@@ -263,7 +292,7 @@ export function LessonActivityViewer({
   const [isSupervisorAmendmentOpen, setIsSupervisorAmendmentOpen] = useState(false);
   const [supervisorAmendmentPrefill, setSupervisorAmendmentPrefill] = useState<any>(null);
 
-  const supervisorSpecialization: SpecializationCode = (() => {
+  const supervisorSpecialization: SpecializationCode = useMemo(() => {
     const spec = (user?.user_metadata?.specialization || profile?.city || data?.course_slug || data?.subject_code || '').toLowerCase();
     if (spec.includes('فيزياء') || spec.includes('phy')) return 'phy';
     if (spec.includes('كيمياء') || spec.includes('chem')) return 'chem';
@@ -275,7 +304,7 @@ export function LessonActivityViewer({
     if (spec.includes('إسلامية') || spec.includes('اسلامية') || spec.includes('islm')) return 'islm';
     if (spec.includes('علوم') || spec.includes('sci')) return 'sci';
     return 'phy';
-  })();
+  }, [user?.user_metadata?.specialization, profile?.city, data?.course_slug, data?.subject_code]);
 
   const effectiveOfflineStatus = useMemo<LessonOfflineStatus>(() => ({
     ...verifiedOffline,
@@ -333,6 +362,35 @@ export function LessonActivityViewer({
       },
     });
   }, [data?.lesson_code, data?.subject_code, data?.course_slug, data?.unit_code, data?.lesson_name, data?.subject_name, markActivityVisited, isOnline, activeActivity, effectiveOfflineStatus]);
+
+  const recordViewerUxEvent = useCallback((action: string, activityType: string, extra?: Record<string, unknown>) => {
+    if (!data?.lesson_code) return;
+    void studentTrackingAgent.recordXApiActivity({
+      verb: 'interacted',
+      activityId: `${data.course_slug || data.subject_code || 'course'}/${data.unit_code || 'u1'}/${data.lesson_code}/${action}`,
+      activityType,
+      courseSlug: data.course_slug || data.subject_code,
+      unitCode: data.unit_code,
+      lessonCode: data.lesson_code,
+      connectivityMode: isOnline ? 'online' : 'offline',
+      metadata: {
+        lesson_title: data.lesson_name,
+        subject_name: data.subject_name,
+        action,
+        ...extra,
+      },
+    });
+  }, [data?.lesson_code, data?.course_slug, data?.subject_code, data?.unit_code, data?.lesson_name, data?.subject_name, isOnline]);
+
+  const handlePhaseChange = useCallback((nextPhase: Phase) => {
+    setActivePhase(nextPhase);
+    recordViewerUxEvent(`phase_${nextPhase}`, 'phase', { phase: nextPhase });
+  }, [recordViewerUxEvent]);
+
+  const handleToggleBookmarkWithTracking = useCallback((actId: string) => {
+    toggleActivityBookmark(actId);
+    recordViewerUxEvent(`bookmark_${actId}`, actId, { activity_id: actId });
+  }, [toggleActivityBookmark, recordViewerUxEvent]);
 
   const openActivityWithGate = useCallback((actId: string) => {
     const gate = canOpenActivityNow({
@@ -482,38 +540,35 @@ export function LessonActivityViewer({
   const courseGrade = gradeMatch ? parseInt(gradeMatch[1], 10) : 0;
   const isPrimaryGrade = courseGrade >= 1 && courseGrade <= 6;
 
-  // Synchronous HTML availability check: single source of truth via generateHtmlUrl
-  const hasHtml =
-    !isPrimaryGrade &&
-    !isEnglishCourse &&
-    Boolean(generateHtmlUrl(data));
+  const htmlAvailable = useMemo(
+    () => !isPrimaryGrade && !isEnglishCourse && Boolean(generateHtmlUrl(data)),
+    [isPrimaryGrade, isEnglishCourse, data]
+  );
 
-  const hasPrinted = !!((data?.start_page && data?.end_page) || (data?.subject_code && data?.unit_code && data?.lesson_code));
-  const hasVideos = !!(effectiveYoutube && effectiveYoutube.length > 0);
-  const hasGeneratedVideo = !!data?.generated_video;
-  const hasSlides = !!(data?.slides && data.slides.length > 0);
-  const hasFlashcards = !!(effectiveFlashcards && effectiveFlashcards.length > 0);
-  const hasGames = !!(data?.edu_games && data.edu_games.length > 0);
-  const hasSimulations = !!((data?.simulations && data.simulations.length > 0) || data?.simulation);
-  const hasPractices = !!(data?.practices && data.practices.length > 0);
-  const hasQuestions = !!(effectiveQuestions && effectiveQuestions.length > 0);
-  const hasChallenges = !!(data?.challenges && data.challenges.length > 0);
-  const hasTest = !!data?.test;
-  const hasClassrooms = !!((data?.classrooms && data.classrooms.length > 0) || (data?.classroomsid && data.classroomsid.length > 0) || data?.classroom_id || data?.classroom);
+  const hasPrinted = Boolean((data?.start_page && data?.end_page) || (data?.subject_code && data?.unit_code && data?.lesson_code));
+  const hasVideos = Boolean(effectiveYoutube && effectiveYoutube.length > 0);
+  const hasGeneratedVideo = Boolean(data?.generated_video);
+  const hasSlides = Boolean(data?.slides && data.slides.length > 0);
+  const hasFlashcards = Boolean(effectiveFlashcards && effectiveFlashcards.length > 0);
+  const hasGames = Boolean(data?.edu_games && data.edu_games.length > 0);
+  const hasSimulations = Boolean((data?.simulations && data.simulations.length > 0) || data?.simulation);
+  const hasPractices = Boolean(data?.practices && data.practices.length > 0);
+  const hasQuestions = Boolean(effectiveQuestions && effectiveQuestions.length > 0);
+  const hasChallenges = Boolean(data?.challenges && data.challenges.length > 0);
+  const hasTest = Boolean(data?.test);
+  const hasClassrooms = Boolean((data?.classrooms && data.classrooms.length > 0) || (data?.classroomsid && data.classroomsid.length > 0) || data?.classroom_id || data?.classroom);
+  const effectiveHasHtml = htmlAvailable;
+  const hasEngyup = isEnglishCourse;
+  const hasAlmotahib = true;
 
-  // Hide HTML activity for primary grades (1-6), English courses, or lessons without verified HTML
-  const effectiveHasHtml = hasHtml;
-  const hasEngyup = isEnglishCourse; // engyup activities are only for English courses
-  const hasAlmotahib = true; // !!data?.almotahib; // FORCE ENABLED FOR UI TESTING
-
-  const phases = [
+  const phases = useMemo(() => [
     {
       id: 'learn' as Phase,
       label: '1. مرحلة التعلم والاستكشاف',
       shortLabel: '1. التعلم',
       Icon: Compass,
       activeColor: 'bg-emerald-600',
-      shadowColor: 'shadow-emerald-500/25',
+      shadowColor: 'shadow-emerald-500/20',
       borderColor: 'border-emerald-400/40',
       textColor: 'text-emerald-400',
       activities: [
@@ -531,7 +586,7 @@ export function LessonActivityViewer({
       shortLabel: '2. التدريب',
       Icon: Gamepad2,
       activeColor: 'bg-amber-500',
-      shadowColor: 'shadow-amber-500/25',
+      shadowColor: 'shadow-amber-500/20',
       borderColor: 'border-amber-400/40',
       textColor: 'text-amber-400',
       activities: [
@@ -548,7 +603,7 @@ export function LessonActivityViewer({
       shortLabel: '3. التقييم',
       Icon: Rocket,
       activeColor: 'bg-rose-600',
-      shadowColor: 'shadow-rose-500/25',
+      shadowColor: 'shadow-rose-500/20',
       borderColor: 'border-rose-400/40',
       textColor: 'text-rose-400',
       activities: [
@@ -558,10 +613,30 @@ export function LessonActivityViewer({
         { id: 'almotahib', label: 'اختبار المتأهب', shortLabel: 'المتأهب', icon: Trophy, color: 'rose', available: hasAlmotahib && !almotahibAccess.isHidden },
       ],
     },
-  ];
+  ], [
+    hasClassrooms, classroomAccess.isHidden, hasPrinted, effectiveHasHtml, hasVideos,
+    hasGeneratedVideo, hasSlides, hasEngyup, hasFlashcards, flashcardsAccess.isHidden,
+    hasGames, hasSimulations, hasPractices, hasQuestions, bookSolutionsAccess.isHidden,
+    hasChallenges, hasTest, hasAlmotahib, almotahibAccess.isHidden,
+  ]);
 
   const currentPhase = phases.find(p => p.id === activePhase) || phases[0];
   const recommendedActivityId = isAdaptiveMode ? (currentPhase?.activities[0]?.id || null) : null;
+
+  const { allAvailableCount, completedActivitiesCount, progressPct, masteryInfo } = useMemo(() => {
+    const available = phases.flatMap(p => p.activities).filter(a => a.available);
+    const completed = available.filter(a => {
+      const s = getActivityState(a.id);
+      return s.completed || Boolean(visitedActivities[`${data.lesson_code}_${a.id}`]);
+    }).length;
+    const pct = available.length > 0 ? Math.min(100, Math.round((completed / available.length) * 100)) : 0;
+    return {
+      allAvailableCount: available.length,
+      completedActivitiesCount: completed,
+      progressPct: pct,
+      masteryInfo: getMasteryLevel(pct),
+    };
+  }, [phases, getActivityState, visitedActivities, data.lesson_code]);
 
   const renderActivityContent = () => {
     if (!data) return <EmptyState icon={BookOpen} message="لا توجد بيانات للدرس" color="text-slate-400" />;
@@ -721,7 +796,7 @@ export function LessonActivityViewer({
 
         {/* Dedicated Teacher Role Toggle on Mobile (View as Teacher vs View as Student) */}
         {isActualTeacher && (
-          <div className="block sm:hidden bg-slate-900/95 border border-purple-500/30 p-2 rounded-2xl shadow-xl backdrop-blur-md">
+          <div className="block sm:hidden bg-slate-900 border border-purple-500/30 p-2 rounded-2xl shadow-lg">
             <div className="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-white/10">
               <button
                 type="button"
@@ -762,9 +837,9 @@ export function LessonActivityViewer({
           </div>
         )}
 
-        {/* Streamlined Lesson Utilities Bar (Hidden in native mobile app so only 1 top nav bar shows) */}
+        {/* Streamlined Lesson Utilities Bar (Desktop only — mobile stays clean & focused without duplicate back/toggle controls) */}
         {!isMobileNative && (
-        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 bg-slate-900/60 border border-white/10 backdrop-blur-md p-2.5 sm:px-4 rounded-2xl shadow-md">
+        <div className="hidden sm:flex flex-wrap items-center justify-between gap-2 sm:gap-3 bg-slate-900/90 border border-white/10 p-2.5 sm:px-4 rounded-2xl shadow-md">
           <div className="flex items-center gap-2">
             {onBack && (
               <button
@@ -782,10 +857,7 @@ export function LessonActivityViewer({
               onClick={() => setIsNotesSidebarOpen(true)} 
               className="flex items-center gap-2 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 rounded-xl border border-emerald-500/30 cursor-pointer shadow-xs transition-all text-emerald-400 hover:text-emerald-300 active:scale-95 group text-xs font-bold"
             >
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
-              </span>
+              <span className="inline-flex rounded-full h-2 w-2 bg-emerald-400" />
               <MessageSquare size={15} className="group-hover:scale-110 transition-transform" />
               <span className="hidden xs:inline sm:inline">النقاشات والملاحظات</span>
               <span className="xs:hidden sm:hidden">النقاشات</span>
@@ -842,9 +914,13 @@ export function LessonActivityViewer({
 
             <div 
               className="flex items-center gap-2 bg-slate-950/70 hover:bg-slate-950 px-3 py-1.5 rounded-xl border border-white/10 cursor-pointer shadow-xs transition-colors" 
-              onClick={() => setIsAdaptiveMode(!isAdaptiveMode)}
+              onClick={() => {
+                const next = !isAdaptiveMode;
+                setIsAdaptiveMode(next);
+                recordViewerUxEvent(next ? 'adaptive_on' : 'adaptive_off', 'settings', { enabled: next });
+              }}
             >
-              <Navigation size={14} className={isAdaptiveMode ? 'text-emerald-400 animate-bounce' : 'text-slate-500'} />
+              <Navigation size={14} className={isAdaptiveMode ? 'text-emerald-400' : 'text-slate-500'} />
               <span className="text-xs font-bold text-slate-300 hidden sm:inline">التوجيه الذكي</span>
               <div className={`w-7 h-4 rounded-full transition-colors p-0.5 ${isAdaptiveMode ? 'bg-emerald-500' : 'bg-slate-700'}`}>
                 <div className={`w-3 h-3 rounded-full bg-white transition-transform ${isAdaptiveMode ? 'translate-x-3' : 'translate-x-0'}`} />
@@ -855,29 +931,20 @@ export function LessonActivityViewer({
         )}
 
         {/* Notes Sidebar / Mobile Bottom Sheet Overlay — Portaled with top z-index so it displays over modal */}
-        {typeof document !== 'undefined' && createPortal(
-          <AnimatePresence>
-            {isNotesSidebarOpen && (
-              <div className="fixed inset-0 z-[100001] pointer-events-auto" dir="rtl">
-                <motion.div 
-                  initial={{ opacity: 0 }} 
-                  animate={{ opacity: 1 }} 
-                  exit={{ opacity: 0 }} 
-                  onClick={() => setIsNotesSidebarOpen(false)} 
-                  className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[100001]" 
-                />
-                <motion.div 
-                  initial={{ opacity: 0, y: 50 }} 
-                  animate={{ opacity: 1, y: 0 }} 
-                  exit={{ opacity: 0, y: 50 }} 
-                  transition={{ type: "spring", damping: 28, stiffness: 280 }}
-                  className="fixed bottom-0 left-0 right-0 sm:top-0 sm:right-0 sm:left-auto sm:bottom-auto h-[90dvh] sm:h-full w-full sm:w-[460px] bg-slate-950 border-t sm:border-t-0 sm:border-l border-white/10 rounded-t-[2.2rem] sm:rounded-none shadow-2xl z-[100002] flex flex-col overflow-hidden"
-                >
-                  <NoteSection targetId={data.id || data.lesson_code} targetType="lesson" onClose={() => setIsNotesSidebarOpen(false)} inSidebar={true} />
-                </motion.div>
-              </div>
-            )}
-          </AnimatePresence>,
+        {typeof document !== 'undefined' && isNotesSidebarOpen && createPortal(
+          <div className="fixed inset-0 z-[100001] pointer-events-auto" dir="rtl">
+            <div 
+              onClick={() => setIsNotesSidebarOpen(false)} 
+              className="fixed inset-0 bg-slate-950/80 z-[100001]" 
+            />
+            <div 
+              className="fixed bottom-0 left-0 right-0 sm:top-0 sm:right-0 sm:left-auto sm:bottom-auto h-[90dvh] sm:h-full w-full sm:w-[460px] bg-slate-950 border-t sm:border-t-0 sm:border-l border-white/10 rounded-t-[2.2rem] sm:rounded-none shadow-2xl z-[100002] flex flex-col overflow-hidden"
+            >
+              <React.Suspense fallback={<GifLoader size="sm" dark label="جاري تحميل الملاحظات..." className="p-8" />}>
+                <NoteSection targetId={data.id || data.lesson_code} targetType="lesson" onClose={() => setIsNotesSidebarOpen(false)} inSidebar={true} />
+              </React.Suspense>
+            </div>
+          </div>,
           document.body
         )}
 
@@ -909,13 +976,11 @@ export function LessonActivityViewer({
           <div className="space-y-4 sm:space-y-6">
             {/* Sticky Floating Return Banner for Teacher in Preview Mode */}
             {isTeacher && teacherPerspective === 'student_preview' && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="sticky top-2 z-[60] bg-emerald-600 text-white p-3 sm:px-5 rounded-2xl shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4 border border-emerald-400/40 backdrop-blur-xl"
+              <div
+                className="sticky top-2 z-[60] bg-emerald-600 text-white p-3 sm:px-5 rounded-2xl shadow-xl flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4 border border-emerald-400/40"
               >
                 <div className="flex items-center gap-2 self-start sm:self-center">
-                  <Eye size={18} className="text-white shrink-0 animate-pulse" />
+                  <Eye size={18} className="text-white shrink-0" />
                   <span className="text-xs sm:text-sm font-black">
                     أنت الآن في وضع المعاينة كطالب — تشاهد الدرس تماماً كما يظهر لطلابك
                   </span>
@@ -927,7 +992,7 @@ export function LessonActivityViewer({
                   <Sparkles size={14} className="text-amber-400" />
                   <span>العودة إلى وضع المعلم 👨‍🏫</span>
                 </button>
-              </motion.div>
+              </div>
             )}
 
             {/* Teacher Guidance / Announcement Banner for Students */}
@@ -948,52 +1013,40 @@ export function LessonActivityViewer({
               </div>
             )}
 
-            {/* Lesson Activities Mastery & Progress Tracker Banner (Shown on web; top bar shows % on mobile) */}
-            {!isMobileNative && (() => {
-              const allAvailableActivities = phases.flatMap(p => p.activities).filter(a => a.available);
-              const completedCount = allAvailableActivities.filter(a => {
-                const s = getActivityState(a.id);
-                return s.completed || !!visitedActivities[`${data.lesson_code}_${a.id}`];
-              }).length;
-              const progressPct = allAvailableActivities.length > 0 
-                ? Math.min(100, Math.round((completedCount / allAvailableActivities.length) * 100)) 
-                : 0;
-              const masteryInfo = getMasteryLevel(progressPct);
-
-              return (
-                <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-950/70 border border-white/10 p-2.5 sm:px-4 rounded-2xl shadow-md backdrop-blur-md">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-400/30 flex items-center justify-center shrink-0">
-                      <CheckCircle2 size={16} />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-black text-white">إنجاز أنشطة الدرس</span>
-                        <span className="text-[10px] font-black text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-500/30">
-                          {completedCount} من {allAvailableActivities.length} مكتمل
-                        </span>
-                      </div>
-                    </div>
+            {/* Lesson Activities Mastery & Progress Tracker Banner (Desktop/Tablet only; top header shows % badge on mobile) */}
+            {!isMobileNative && (
+              <div className="hidden sm:flex flex-wrap items-center justify-between gap-3 bg-slate-950/85 border border-white/10 p-2.5 sm:px-4 rounded-2xl shadow-md">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-400/30 flex items-center justify-center shrink-0">
+                    <CheckCircle2 size={16} />
                   </div>
-
-                  <div className="flex-1 max-w-xs mx-2 hidden md:block">
-                    <div className="h-2 w-full bg-slate-900 rounded-full overflow-hidden p-0.5 border border-white/5">
-                      <div 
-                        className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 rounded-full transition-all duration-500"
-                        style={{ width: `${progressPct}%` }}
-                      />
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-black text-white">إنجاز أنشطة الدرس</span>
+                      <span className="text-[10px] font-black text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-500/30">
+                        {completedActivitiesCount} من {allAvailableCount} مكتمل
+                      </span>
                     </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-bold text-slate-400 hidden sm:inline">{progressPct}% استيعاب</span>
-                    <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full border ${progressPct >= 70 ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40' : 'bg-slate-900 text-slate-300 border-white/10'}`}>
-                      {masteryInfo.label}
-                    </span>
                   </div>
                 </div>
-              );
-            })()}
+
+                <div className="flex-1 max-w-xs mx-2 hidden md:block">
+                  <div className="h-2 w-full bg-slate-900 rounded-full overflow-hidden p-0.5 border border-white/5">
+                    <div
+                      className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 rounded-full transition-all duration-300"
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold text-slate-400 hidden sm:inline">{progressPct}% استيعاب</span>
+                  <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full border ${progressPct >= 70 ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40' : 'bg-slate-900 text-slate-300 border-white/10'}`}>
+                    {masteryInfo.label}
+                  </span>
+                </div>
+              </div>
+            )}
 
             {/* Phases Navigator Tabs (Steps) */}
             <div className="flex overflow-x-auto gap-2 sm:gap-4 pb-2 pt-1 justify-start sm:justify-center no-scrollbar px-1 items-center">
@@ -1003,10 +1056,10 @@ export function LessonActivityViewer({
                 return (
                   <button
                     key={phase.id}
-                    onClick={() => setActivePhase(phase.id)}
-                    className={`flex items-center gap-1.5 sm:gap-2.5 px-3 sm:px-5 py-2 sm:py-3 rounded-xl sm:rounded-2xl font-black transition-all text-xs sm:text-sm border shadow-md shrink-0 active:scale-95 cursor-pointer ${
+                    onClick={() => handlePhaseChange(phase.id)}
+                    className={`flex items-center gap-1.5 sm:gap-2.5 px-3 sm:px-5 py-2 sm:py-3 rounded-xl sm:rounded-2xl font-black transition-colors text-xs sm:text-sm border shadow-md shrink-0 active:scale-95 cursor-pointer ${
                       isActive
-                        ? `${phase.activeColor} text-white ${phase.shadowColor} scale-[1.02] sm:scale-105 -translate-y-0.5 ${phase.borderColor}`
+                        ? `${phase.activeColor} text-white ${phase.shadowColor} ${phase.borderColor}`
                         : 'bg-slate-900/80 border-white/10 text-slate-400 hover:bg-slate-800/90 hover:text-white'
                     }`}
                   >
@@ -1020,17 +1073,16 @@ export function LessonActivityViewer({
                   </button>
                 );
               })}
-              {isMobileNative && (
-                <button
-                  type="button"
-                  onClick={() => setIsNotesSidebarOpen(true)}
-                  className="min-w-[40px] min-h-[40px] px-2.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 active:scale-95 mr-auto"
-                  title="النقاشات والملاحظات"
-                  aria-label="النقاشات والملاحظات"
-                >
-                  <MessageSquare size={16} />
-                </button>
-              )}
+              {/* Mobile-friendly compact Notes action right beside Phase tabs */}
+              <button
+                type="button"
+                onClick={() => setIsNotesSidebarOpen(true)}
+                className="sm:hidden min-w-[40px] min-h-[40px] px-2.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 active:scale-95 mr-auto"
+                title="النقاشات والملاحظات"
+                aria-label="النقاشات والملاحظات"
+              >
+                <MessageSquare size={16} />
+              </button>
             </div>
 
             {offlineBlockedNotice && (
@@ -1054,7 +1106,12 @@ export function LessonActivityViewer({
             )}
 
             {/* Activity Cards Grid with Visibility Filtering */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5 pb-10" dir="rtl">
+            <div
+              className={`grid ${
+                activityLayoutMobile === 'compact_list' ? 'grid-cols-1' : 'grid-cols-2'
+              } sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5 pb-10`}
+              dir="rtl"
+            >
               {currentPhase?.activities.filter((act) => {
                 if (!act.available) return false;
                 // If ordinary student, respect teacher's visibility settings
@@ -1071,13 +1128,15 @@ export function LessonActivityViewer({
                   offlineStatus: effectiveOfflineStatus,
                 });
                 const isBlockedOffline = !offlineGate.allowed;
-                const isActOfflineReady = canOpenActivityNow({
-                  activityId: act.id,
-                  isOnline: false,
-                  offlineStatus: effectiveOfflineStatus,
-                }).allowed;
+                const isActOfflineReady = isOnline
+                  ? canOpenActivityNow({
+                      activityId: act.id,
+                      isOnline: false,
+                      offlineStatus: effectiveOfflineStatus,
+                    }).allowed
+                  : offlineGate.allowed;
                 const actState = getActivityState(act.id);
-                const isCompleted = actState.completed || !!visitedActivities[`${data.lesson_code}_${act.id}`];
+                const isCompleted = actState.completed || Boolean(visitedActivities[`${data.lesson_code}_${act.id}`]);
                 const isBookmarked = actState.bookmarked;
                 const isEndorsed = actState.endorsed;
                 const isAssigned = actState.assigned;
@@ -1091,39 +1150,45 @@ export function LessonActivityViewer({
                   (act.id === 'questions' && bookSolutionsAccess.isLocked);
 
                 const clr: Record<string, any> = {
-                  emerald: { bg: 'from-emerald-500/25 via-emerald-600/10 to-transparent', icon: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30', glow: 'from-emerald-400/40', ring: 'ring-emerald-500/30', text: 'group-hover:text-emerald-300' },
-                  sky: { bg: 'from-sky-500/25 via-sky-600/10 to-transparent', icon: 'bg-sky-500/20 text-sky-300 border-sky-400/30', glow: 'from-sky-400/40', ring: 'ring-sky-500/30', text: 'group-hover:text-sky-300' },
-                  cyan: { bg: 'from-cyan-500/25 via-cyan-600/10 to-transparent', icon: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30', glow: 'from-cyan-400/40', ring: 'ring-cyan-500/30', text: 'group-hover:text-cyan-300' },
-                  amber: { bg: 'from-amber-500/25 via-amber-600/10 to-transparent', icon: 'bg-amber-500/20 text-amber-300 border-amber-400/30', glow: 'from-amber-400/40', ring: 'ring-amber-500/30', text: 'group-hover:text-amber-300' },
-                  rose: { bg: 'from-rose-500/25 via-rose-600/10 to-transparent', icon: 'bg-rose-500/20 text-rose-300 border-rose-400/30', glow: 'from-rose-400/40', ring: 'ring-rose-500/30', text: 'group-hover:text-rose-300' },
-                  purple: { bg: 'from-purple-500/25 via-purple-600/10 to-transparent', icon: 'bg-purple-500/20 text-purple-300 border-purple-400/30', glow: 'from-purple-400/40', ring: 'ring-purple-500/30', text: 'group-hover:text-purple-300' },
-                  indigo: { bg: 'from-indigo-500/25 via-indigo-600/10 to-transparent', icon: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/30', glow: 'from-indigo-400/40', ring: 'ring-indigo-500/30', text: 'group-hover:text-indigo-300' },
+                  emerald: { bg: 'from-emerald-500/20 via-emerald-600/10 to-transparent', icon: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30', ring: 'ring-emerald-500/30', text: 'group-hover:text-emerald-300' },
+                  sky: { bg: 'from-sky-500/20 via-sky-600/10 to-transparent', icon: 'bg-sky-500/20 text-sky-300 border-sky-400/30', ring: 'ring-sky-500/30', text: 'group-hover:text-sky-300' },
+                  cyan: { bg: 'from-cyan-500/20 via-cyan-600/10 to-transparent', icon: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30', ring: 'ring-cyan-500/30', text: 'group-hover:text-cyan-300' },
+                  amber: { bg: 'from-amber-500/20 via-amber-600/10 to-transparent', icon: 'bg-amber-500/20 text-amber-300 border-amber-400/30', ring: 'ring-amber-500/30', text: 'group-hover:text-amber-300' },
+                  rose: { bg: 'from-rose-500/20 via-rose-600/10 to-transparent', icon: 'bg-rose-500/20 text-rose-300 border-rose-400/30', ring: 'ring-rose-500/30', text: 'group-hover:text-rose-300' },
+                  purple: { bg: 'from-purple-500/20 via-purple-600/10 to-transparent', icon: 'bg-purple-500/20 text-purple-300 border-purple-400/30', ring: 'ring-purple-500/30', text: 'group-hover:text-purple-300' },
+                  indigo: { bg: 'from-indigo-500/20 via-indigo-600/10 to-transparent', icon: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/30', ring: 'ring-indigo-500/30', text: 'group-hover:text-indigo-300' },
                 };
 
                 const cc = clr[(act as any).color] || clr.emerald;
                 const isBig = act.id === 'classrooms';
 
                 return (
-                  <motion.div
+                  <div
                     key={act.id}
-                    whileHover={isAvailable && !isBlockedOffline ? { y: -6, scale: 1.03 } : {}}
-                    whileTap={isAvailable && !isBlockedOffline ? { scale: 0.97 } : {}}
+                    role="button"
+                    tabIndex={isAvailable ? 0 : -1}
                     onClick={() => {
                       if (!isAvailable) return;
                       openActivityWithGate(act.id);
                     }}
-                    className={`group relative flex flex-col items-center gap-2 p-3 sm:p-5 rounded-2xl sm:rounded-[2rem] transition-all duration-300 ${isBig ? 'col-span-full max-w-md mx-auto sm:p-6' : ''} ${
+                    onKeyDown={(e) => {
+                      if ((e.key === 'Enter' || e.key === ' ') && isAvailable) {
+                        e.preventDefault();
+                        openActivityWithGate(act.id);
+                      }
+                    }}
+                    className={`group relative flex flex-col items-center gap-2 p-3 sm:p-5 rounded-2xl sm:rounded-[2rem] transition-transform duration-150 ${isBig ? 'col-span-full max-w-md mx-auto sm:p-6' : ''} ${
                       isAvailable && !isBlockedOffline
-                        ? `cursor-pointer bg-gradient-to-b ${cc.bg} border ${
-                            isEndorsed 
-                              ? 'border-emerald-400/60 shadow-emerald-500/20' 
-                              : isCompleted 
-                                ? 'border-emerald-500/40 shadow-emerald-500/15'
+                        ? `cursor-pointer bg-gradient-to-b ${cc.bg} bg-slate-900/70 border ${
+                            isEndorsed
+                              ? 'border-emerald-400/60'
+                              : isCompleted
+                                ? 'border-emerald-500/40'
                                 : 'border-white/10 hover:border-white/25'
-                          } shadow-lg sm:shadow-xl hover:shadow-2xl ring-1 ring-inset ${
+                          } shadow-md sm:hover:-translate-y-0.5 active:scale-[0.98] ring-1 ring-inset ${
                             isEndorsed ? 'ring-emerald-400/40' : isCompleted ? 'ring-emerald-500/30' : cc.ring
                           }`
-                        : 'cursor-not-allowed bg-slate-900/40 border border-white/5 opacity-45 grayscale-[45%]'
+                        : 'cursor-not-allowed bg-slate-900/40 border border-white/5 opacity-45'
                     }`}
                   >
                     {/* Quick Bookmark Star Button in card header */}
@@ -1132,11 +1197,11 @@ export function LessonActivityViewer({
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          toggleActivityBookmark(act.id);
+                          handleToggleBookmarkWithTracking(act.id);
                         }}
-                        className={`absolute top-2.5 right-2.5 z-20 p-1.5 rounded-full transition-all active:scale-90 cursor-pointer ${
-                          isBookmarked 
-                            ? 'bg-amber-500/25 text-amber-400 border border-amber-400/50 shadow-xs opacity-100' 
+                        className={`absolute top-2.5 right-2.5 z-20 p-1.5 rounded-full transition-colors active:scale-90 cursor-pointer ${
+                          isBookmarked
+                            ? 'bg-amber-500/25 text-amber-400 border border-amber-400/50 opacity-100'
                             : 'bg-black/30 text-white/40 hover:text-white hover:bg-black/60 border border-white/5 opacity-60 sm:opacity-0 group-hover:opacity-100 focus:opacity-100'
                         }`}
                         title={isBookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
@@ -1147,8 +1212,8 @@ export function LessonActivityViewer({
 
                     {/* Official MOE Endorsement Shield Badge */}
                     {isEndorsed && (
-                      <div 
-                        className="absolute top-2.5 left-2.5 z-20 flex items-center gap-1 bg-emerald-950/90 border border-emerald-400/50 text-emerald-300 px-1.5 py-0.5 rounded-full text-[9px] font-black shadow-xs"
+                      <div
+                        className="absolute top-2.5 left-2.5 z-20 flex items-center gap-1 bg-emerald-950/90 border border-emerald-400/50 text-emerald-300 px-1.5 py-0.5 rounded-full text-[9px] font-black"
                         title="معتمد وموثق وزارياً 🇾🇪"
                       >
                         <Shield size={10} className="text-emerald-400" />
@@ -1156,12 +1221,8 @@ export function LessonActivityViewer({
                       </div>
                     )}
 
-                    {isAvailable && (
-                      <div className={`absolute top-0 right-0 ${isBig ? 'w-32 h-32' : 'w-16 h-16 sm:w-20 sm:h-20'} bg-gradient-to-br ${cc.glow} to-transparent rounded-full blur-2xl pointer-events-none opacity-30 group-hover:opacity-70 transition-opacity`} />
-                    )}
-                    
-                    <div className={`relative z-10 rounded-xl sm:rounded-2xl flex items-center justify-center border transition-all duration-300 shadow-md sm:shadow-lg ${isBig ? 'w-14 h-14 sm:w-20 sm:h-20' : 'w-10 h-10 sm:w-14 sm:h-14'} ${
-                      isAvailable ? `${cc.icon} group-hover:scale-110` : 'bg-slate-800/80 text-slate-500 border-white/5'
+                    <div className={`relative z-10 rounded-xl sm:rounded-2xl flex items-center justify-center border transition-colors ${isBig ? 'w-14 h-14 sm:w-20 sm:h-20' : 'w-10 h-10 sm:w-14 sm:h-14'} ${
+                      isAvailable ? cc.icon : 'bg-slate-800/80 text-slate-500 border-white/5'
                     }`}>
                       <ActIcon size={isBig ? 26 : 20} strokeWidth={2.2} />
                     </div>
@@ -1179,69 +1240,67 @@ export function LessonActivityViewer({
                       <span>{isAvailable ? `${vv} مشاهدة` : 'غير متوفر'}</span>
                     </div>
 
-                    {/* Single Unified High-Signal Status Chip with Rich Badges */}
-                    {(() => {
-                      return (
-                        <div className="relative z-10 flex flex-wrap justify-center items-center gap-1 mt-0.5">
-                          {isBlockedOffline && (
-                            <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-950/90 border border-amber-500/40 text-amber-300 flex items-center gap-1 shadow-xs">
-                              <WifiOff size={9} className="text-amber-400" />
-                              <span>يتطلب إنترنت</span>
-                            </span>
-                          )}
-                          {isFeatureLockedCard && (
-                            <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-950/90 border border-amber-500/40 text-amber-300 flex items-center gap-1 shadow-xs">
-                              <Lock size={9} className="text-amber-400" />
-                              <span>مقفل</span>
-                            </span>
-                          )}
-                          {isActOfflineReady && (
-                            <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-teal-950/90 border border-teal-400/50 text-teal-300 flex items-center gap-1 shadow-xs" title="متاح للمذاكرة بدون إنترنت">
-                              <Zap size={9} className="text-teal-400" />
-                              <span>أوفلاين</span>
-                            </span>
-                          )}
-                          {isEndorsed ? (
-                            <span className="text-[9px] font-black px-2.5 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-400/50 text-emerald-300 flex items-center gap-1 shadow-xs">
-                              <Shield size={9} className="text-emerald-400" />
-                              <span>معتمد وزارياً 🇾🇪</span>
-                            </span>
-                          ) : isAssigned ? (
-                            <span className="text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-950/90 border border-indigo-400/50 text-indigo-300 flex items-center gap-1">
-                              <BookOpen size={9} />
-                              <span>واجب صفي 📚</span>
-                            </span>
-                          ) : isTeacherRecommended || isRec ? (
-                            <span className="text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 flex items-center gap-1 shadow-xs">
-                              <Sparkles size={9} />
-                              <span>موصى به ✨</span>
-                            </span>
-                          ) : isCompleted ? (
-                            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center gap-1">
-                              <Check size={9} />
-                              <span>تم الإنجاز ✓</span>
-                            </span>
-                          ) : isAvailable ? (
-                            <span className="text-[9px] font-medium px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300">
-                              جاهز للبدء
-                            </span>
-                          ) : (
-                            <span className="text-[9px] font-medium px-2 py-0.5 rounded-full bg-slate-800/80 border border-white/5 text-slate-500">
-                              قريباً
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })()}
-                  </motion.div>
+                    {/* Single Unified High-Signal Status Chip */}
+                    <div className="relative z-10 flex flex-wrap justify-center items-center gap-1 mt-0.5">
+                      {isBlockedOffline && (
+                        <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-950/90 border border-amber-500/40 text-amber-300 flex items-center gap-1">
+                          <WifiOff size={9} className="text-amber-400" />
+                          <span>يتطلب إنترنت</span>
+                        </span>
+                      )}
+                      {isFeatureLockedCard && (
+                        <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-950/90 border border-amber-500/40 text-amber-300 flex items-center gap-1">
+                          <Lock size={9} className="text-amber-400" />
+                          <span>مقفل</span>
+                        </span>
+                      )}
+                      {isActOfflineReady && (
+                        <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-teal-950/90 border border-teal-400/50 text-teal-300 flex items-center gap-1" title="متاح للمذاكرة بدون إنترنت">
+                          <Zap size={9} className="text-teal-400" />
+                          <span>أوفلاين</span>
+                        </span>
+                      )}
+                      {isEndorsed ? (
+                        <span className="text-[9px] font-black px-2.5 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-400/50 text-emerald-300 flex items-center gap-1">
+                          <Shield size={9} className="text-emerald-400" />
+                          <span>معتمد وزارياً 🇾🇪</span>
+                        </span>
+                      ) : isAssigned ? (
+                        <span className="text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-950/90 border border-indigo-400/50 text-indigo-300 flex items-center gap-1">
+                          <BookOpen size={9} />
+                          <span>واجب صفي 📚</span>
+                        </span>
+                      ) : isTeacherRecommended || isRec ? (
+                        <span className="text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 flex items-center gap-1">
+                          <Sparkles size={9} />
+                          <span>موصى به ✨</span>
+                        </span>
+                      ) : isCompleted ? (
+                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center gap-1">
+                          <Check size={9} />
+                          <span>تم الإنجاز ✓</span>
+                        </span>
+                      ) : isAvailable ? (
+                        <span className="text-[9px] font-medium px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300">
+                          جاهز للبدء
+                        </span>
+                      ) : (
+                        <span className="text-[9px] font-medium px-2 py-0.5 rounded-full bg-slate-800/80 border border-white/5 text-slate-500">
+                          قريباً
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 );
               })}
             </div>
 
             {/* Inline Discussion & Notes Section (Web only; mobile uses slide-up drawer to keep view lightweight) */}
             {!isMobileNative && (
-              <div className="w-full mt-8 sm:mt-12 bg-slate-900/50 p-4 sm:p-7 rounded-2xl sm:rounded-3xl border border-white/10 shadow-xl backdrop-blur-xl">
-                <NoteSection targetId={data.id || data.lesson_code} targetType="lesson" inSidebar={false} />
+              <div className="w-full mt-8 sm:mt-12 bg-slate-900/75 p-4 sm:p-7 rounded-2xl sm:rounded-3xl border border-white/10 shadow-lg">
+                <React.Suspense fallback={<GifLoader size="sm" dark label="جاري تحميل النقاشات..." className="p-6" />}>
+                  <NoteSection targetId={data.id || data.lesson_code} targetType="lesson" inSidebar={false} />
+                </React.Suspense>
               </div>
             )}
           </div>
@@ -1249,96 +1308,88 @@ export function LessonActivityViewer({
       </div>
 
       {/* Full-screen Dialogue / Modal for Activity viewing */}
-      {typeof document !== 'undefined' && createPortal(
-        <AnimatePresence>
-          {isActivityModalOpen && (
-            <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/90 backdrop-blur-md p-0" dir="rtl">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 15 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 15 }}
-                transition={{ duration: 0.2 }}
-                className="w-full h-full max-w-none max-h-none rounded-none border-none bg-slate-900 shadow-2xl flex flex-col overflow-hidden relative"
-              >
-                {/* Unified Modal Topbar */}
-                <div className="h-12 sm:h-14 bg-slate-950 px-3 sm:px-6 border-b border-white/10 flex items-center justify-between shrink-0 z-30">
-                  {/* Right: Lesson badge + Activity title */}
-                  <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                    {!isMobileNative && (
-                      <span className="text-[10px] sm:text-xs font-bold text-cyan-400 bg-cyan-950/80 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border border-cyan-500/30 truncate max-w-[120px] sm:max-w-[240px]">
-                        {data.lesson_name || 'الدرس'}
-                      </span>
-                    )}
-                    <h3 className="text-xs sm:text-sm font-black text-white truncate">
-                      {currentPhase?.activities.find(a => a.id === activeActivity)?.label || 'النشاط'}
-                    </h3>
-                    {!isMobileNative && (() => {
-                      const cp = getActivityCopyright(activeActivity || undefined);
-                      return (
-                        <span
-                          className={`hidden md:inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${cp.colorClass} transition-all`}
-                          title={cp.legalNotice}
-                        >
-                          <span>{cp.owner === 'moe' ? '🇾🇪' : cp.owner === 'lms' ? '🖥️' : '📺'}</span>
-                          <span>{cp.badgeLabel}</span>
-                        </span>
-                      );
-                    })()}
-                  </div>
-
-                  {/* Left: Actions based on Activity Type & Responsibility + Comment Button + Close Button */}
-                  <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                    {(!isMobileNative || isActualTeacher) && (
-                      <>
-                        <ActivityResponsibilityActionBar
-                          activityType={activeActivity}
-                          lessonData={data}
-                          userRole={userRole}
-                          user={user}
-                          profile={profile}
-                          compact={true}
-                          onTriggerAmendment={handleTriggerAmendment}
-                          onOpenNotes={() => setIsNotesSidebarOpen(true)}
-                        />
-                        <div className="h-5 w-px bg-white/10 hidden sm:block" />
-                      </>
-                    )}
-
-                    <button
-                      onClick={() => setIsNotesSidebarOpen(true)}
-                      className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25 transition-all text-[11px] sm:text-xs font-bold active:scale-95 shadow-sm"
-                      title="النقاشات والملاحظات"
+      {typeof document !== 'undefined' && isActivityModalOpen && createPortal(
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/95 p-0" dir="rtl">
+          <div
+            className="w-full h-full max-w-none max-h-none rounded-none border-none bg-slate-900 shadow-2xl flex flex-col overflow-hidden relative"
+          >
+            {/* Unified Modal Topbar */}
+            <div className="h-12 sm:h-14 bg-slate-950 px-3 sm:px-6 border-b border-white/10 flex items-center justify-between shrink-0 z-30">
+              {/* Right: Lesson badge + Activity title */}
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                {!isMobileNative && (
+                  <span className="text-[10px] sm:text-xs font-bold text-cyan-400 bg-cyan-950/80 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border border-cyan-500/30 truncate max-w-[120px] sm:max-w-[240px]">
+                    {data.lesson_name || 'الدرس'}
+                  </span>
+                )}
+                <h3 className="text-xs sm:text-sm font-black text-white truncate">
+                  {currentPhase?.activities.find(a => a.id === activeActivity)?.label || 'النشاط'}
+                </h3>
+                {!isMobileNative && (() => {
+                  const cp = getActivityCopyright(activeActivity || undefined);
+                  return (
+                    <span
+                      className={`hidden md:inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${cp.colorClass} transition-all`}
+                      title={cp.legalNotice}
                     >
-                      {!isMobileNative && (
-                        <span className="relative flex h-2 w-2">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
-                        </span>
-                      )}
-                      <MessageSquare size={15} />
-                      <span className="hidden xs:inline sm:inline">النقاشات والملاحظات</span>
-                    </button>
+                      <span>{cp.owner === 'moe' ? '🇾🇪' : cp.owner === 'lms' ? '🖥️' : '📺'}</span>
+                      <span>{cp.badgeLabel}</span>
+                    </span>
+                  );
+                })()}
+              </div>
 
-                    <div className="h-5 w-px bg-white/10" />
+              {/* Left: Actions based on Activity Type & Responsibility + Comment Button + Close Button */}
+              <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                {(!isMobileNative || isActualTeacher) && (
+                  <>
+                    <ActivityResponsibilityActionBar
+                      activityType={activeActivity}
+                      lessonData={data}
+                      userRole={userRole}
+                      user={user}
+                      profile={profile}
+                      compact={true}
+                      onTriggerAmendment={handleTriggerAmendment}
+                      onOpenNotes={() => setIsNotesSidebarOpen(true)}
+                    />
+                    <div className="h-5 w-px bg-white/10 hidden sm:block" />
+                  </>
+                )}
 
-                    <button
-                      onClick={closeActivityModal}
-                      className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-800/90 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400 border border-white/10 flex items-center justify-center transition-all active:scale-95 shadow-md group"
-                      title="إغلاق النشاط"
-                    >
-                      <X size={18} className="group-hover:scale-110 transition-transform" />
-                    </button>
-                  </div>
-                </div>
+                <button
+                  onClick={() => setIsNotesSidebarOpen(true)}
+                  className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25 transition-all text-[11px] sm:text-xs font-bold active:scale-95 shadow-sm"
+                  title="النقاشات والملاحظات"
+                >
+                  <MessageSquare size={15} />
+                  <span className="hidden sm:inline">النقاشات والملاحظات</span>
+                </button>
 
-                {/* Modal Body */}
-                <div className="flex-1 overflow-y-auto custom-scrollbar bg-slate-950 p-0 relative">
-                  {renderActivityContent()}
-                </div>
-              </motion.div>
+                <div className="h-5 w-px bg-white/10" />
+
+                <button
+                  onClick={closeActivityModal}
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-800/90 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400 border border-white/10 flex items-center justify-center transition-all active:scale-95 shadow-md group"
+                  title="إغلاق النشاط"
+                >
+                  <X size={18} className="group-hover:scale-110 transition-transform" />
+                </button>
+              </div>
             </div>
-          )}
-        </AnimatePresence>,
+
+            {/* Modal Body (On-demand lazy renderer) */}
+            <div className="flex-1 overflow-y-auto custom-scrollbar bg-slate-950 p-0 relative">
+              <React.Suspense fallback={
+                <div className="flex items-center justify-center min-h-[300px] p-8">
+                  <GifLoader variant="card" size="md" dark label="جاري تحميل النشاط..." />
+                </div>
+              }>
+                {renderActivityContent()}
+              </React.Suspense>
+            </div>
+          </div>
+        </div>,
         document.body
       )}
 

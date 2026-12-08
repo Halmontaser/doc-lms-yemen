@@ -52,6 +52,9 @@ export function SceneRenderer({ scene, effects, whiteboardOpen, whiteboardElemen
       style={{
         width: '100%',
         height: '100%',
+        minWidth: 0,
+        minHeight: 0,
+        overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
         animation: 'cv-fadeIn 0.25s ease-out',

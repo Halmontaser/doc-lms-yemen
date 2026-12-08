@@ -943,32 +943,60 @@ export function registerSubscriptionAndParentRoutes(
 
     try {
       // 1. Get linked children from parent_student + direct profiles.parent_id ownership
+      // Note: parent_student.student_id references auth.users(id), not public.profiles(id),
+      // so PostgREST cannot embed profiles directly from parent_student in production.
       const [linksRes, directProfilesRes] = await Promise.all([
         admin()
           .from('parent_student')
-          .select(`
-            id, student_id, daily_goal_minutes, daily_goal_lessons, whatsapp_phone,
-            student:profiles!parent_student_student_id_fkey (
-              id, full_name, username, student_code, custom_id, avatar_url, grade, phone
-            )
-          `)
+          .select('id, student_id, daily_goal_minutes, daily_goal_lessons, whatsapp_phone')
           .eq('parent_id', parentId),
         admin()
           .from('profiles')
-          .select('id, full_name, username, student_code, custom_id, avatar_url, grade, phone')
+          .select('id, full_name, username, custom_id, avatar_url, grade, phone')
           .eq('parent_id', parentId)
           .eq('role', 'student')
       ]);
 
-      if (linksRes.error) throw linksRes.error;
+      if (linksRes.error && directProfilesRes.error) {
+        throw linksRes.error;
+      }
 
-      const mergedByStudentId = new Map<string, any>();
-      for (const link of linksRes.data || []) {
-        if (link?.student_id) {
-          mergedByStudentId.set(link.student_id, link);
+      const rawLinks = linksRes.data || [];
+      const directProfiles = directProfilesRes.data || [];
+      const directProfileMap = new Map<string, any>();
+      for (const dp of directProfiles) {
+        if (dp?.id) directProfileMap.set(dp.id, dp);
+      }
+
+      // Hydrate profiles for any parent_student links that don't already carry an inline student object
+      const missingLinkStudentIds = Array.from(
+        new Set(
+          rawLinks
+            .filter((l: any) => l?.student_id && !l.student && !directProfileMap.has(l.student_id))
+            .map((l: any) => String(l.student_id))
+        )
+      );
+
+      if (missingLinkStudentIds.length > 0) {
+        const { data: linkedProfiles } = await admin()
+          .from('profiles')
+          .select('id, full_name, username, custom_id, avatar_url, grade, phone')
+          .in('id', missingLinkStudentIds);
+        for (const lp of linkedProfiles || []) {
+          if (lp?.id) directProfileMap.set(lp.id, lp);
         }
       }
-      for (const directStudent of directProfilesRes.data || []) {
+
+      const mergedByStudentId = new Map<string, any>();
+      for (const link of rawLinks) {
+        if (link?.student_id) {
+          mergedByStudentId.set(link.student_id, {
+            ...link,
+            student: link.student || directProfileMap.get(link.student_id) || {},
+          });
+        }
+      }
+      for (const directStudent of directProfiles) {
         if (directStudent?.id && !mergedByStudentId.has(directStudent.id)) {
           mergedByStudentId.set(directStudent.id, {
             id: `profile-${directStudent.id}`,
@@ -1120,13 +1148,14 @@ export function registerSubscriptionAndParentRoutes(
           ...(trackingSummary.lastActiveAt ? [trackingSummary.lastActiveAt] : []),
         ].filter(Boolean).sort();
         const lastActiveAt = timestamps.length > 0 ? timestamps[timestamps.length - 1] : null;
-        const accountCode = student.student_code || student.username || student.custom_id || '';
+        const accountCode = student.custom_id || student.username || '';
 
         return {
           id: studentId,
           linkId: link.id,
           fullName: student.full_name || accountCode || 'طالب',
-          username: student.username || accountCode,
+          username: accountCode,
+          customId: student.custom_id || accountCode,
           studentCode: accountCode,
           accountCode,
           avatarUrl: student.avatar_url,

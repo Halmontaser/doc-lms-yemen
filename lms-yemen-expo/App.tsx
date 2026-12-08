@@ -17,7 +17,13 @@ import {
   Image,
   Animated,
 } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
+import {
+  StatusBar,
+  setStatusBarBackgroundColor,
+  setStatusBarHidden,
+  setStatusBarStyle,
+  setStatusBarTranslucent,
+} from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView, WebViewNavigation } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
@@ -42,6 +48,7 @@ import {
   checkAndroidWebViewHealth,
   openWebViewPlayStoreUpdate,
 } from './services/webViewHealth';
+import { setNativeScreenOrientation } from './services/nativeOrientation';
 import { APP_VERSION_NAME, isNewerSemver } from './services/versionUtils';
 import {
   isAllowedExternalUrl,
@@ -263,7 +270,12 @@ function MainApp() {
   const [activeDownload, setActiveDownload] = useState<{ unitName: string; percent: number } | null>(null);
   const [activeTabKey, setActiveTabKey] = useState<string>('home');
   const [embeddedViewer, setEmbeddedViewer] = useState<EmbeddedViewerPayload | null>(null);
+  const embeddedViewerRef = useRef<EmbeddedViewerPayload | null>(null);
+  embeddedViewerRef.current = embeddedViewer;
   const [isImmersiveMode, setIsImmersiveMode] = useState<boolean>(false);
+  const [isClassPlayerLandscape, setIsClassPlayerLandscape] = useState<boolean>(false);
+  const isClassPlayerLandscapeRef = useRef<boolean>(false);
+  isClassPlayerLandscapeRef.current = isClassPlayerLandscape;
   const [isHeaderVisible, setIsHeaderVisible] = useState<boolean>(true);
   const coldStartRef = useRef<number>(Date.now());
   const coldStartRecordedRef = useRef<boolean>(false);
@@ -370,6 +382,7 @@ function MainApp() {
   useEffect(() => {
     const handleAppStateChange = (nextAppState: AppStateStatus) => {
       if (nextAppState === 'active') {
+        postMessageToWeb('SYNC_FEATURE_CONFIG', { reason: 'app_active' });
         if (webViewNeedsUpdateRef.current) {
           runWebViewHealthCheck(false);
         }
@@ -397,7 +410,7 @@ function MainApp() {
     };
     const sub = AppState.addEventListener('change', handleAppStateChange);
     return () => sub.remove();
-  }, [runWebViewHealthCheck]);
+  }, [postMessageToWeb, runWebViewHealthCheck]);
 
   // Subscribe to native offline sync queue & provide Supabase Bearer token for authenticated xAPI/session sync
   useEffect(() => {
@@ -451,6 +464,9 @@ function MainApp() {
       const connected = Boolean(state.isConnected && (state.isInternetReachable ?? true));
       setIsConnected(connected);
       syncConnectivityToWebView(connected);
+      if (connected) {
+        postMessageToWeb('SYNC_FEATURE_CONFIG', { reason: 'network_restored' });
+      }
       if (connected && hasError) {
         handleRetry();
       }
@@ -458,8 +474,25 @@ function MainApp() {
     return () => unsubscribe();
   }, [hasError]);
 
+  const restoreStatusBarAppearance = useCallback(() => {
+    try {
+      setStatusBarHidden(false, 'none');
+      setStatusBarStyle(themeMode === 'dark' ? 'light' : 'dark');
+      if (Platform.OS === 'android') {
+        setStatusBarTranslucent(true);
+        setStatusBarBackgroundColor(statusBg, false);
+      }
+    } catch {}
+  }, [themeMode, statusBg]);
+
   const closeEmbeddedViewer = useCallback(() => {
+    const wasClassroom = embeddedViewerRef.current?.activityType === 'classroom';
     setEmbeddedViewer(null);
+    if (wasClassroom) {
+      void setNativeScreenOrientation('unspecified', false).finally(() => {
+        restoreStatusBarAppearance();
+      });
+    }
     try {
       webViewRef.current?.injectJavaScript(`
         (function() {
@@ -483,11 +516,20 @@ function MainApp() {
         true;
       `);
     } catch {}
-  }, []);
+  }, [restoreStatusBarAppearance]);
 
   // 3. Android hardware back button
   useEffect(() => {
     const onBackPress = () => {
+      if (isClassPlayerLandscape) {
+        postMessageToWeb('EXIT_CLASSPLAYER', { source: 'android_back' });
+        setIsClassPlayerLandscape(false);
+        void setNativeScreenOrientation('unspecified', false).finally(() => {
+          restoreStatusBarAppearance();
+        });
+        return true;
+      }
+
       if (embeddedViewer) {
         closeEmbeddedViewer();
         return true;
@@ -514,7 +556,7 @@ function MainApp() {
 
     const backHandler = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => backHandler.remove();
-  }, [canGoBack, embeddedViewer, closeEmbeddedViewer]);
+  }, [canGoBack, embeddedViewer, closeEmbeddedViewer, isClassPlayerLandscape, postMessageToWeb, restoreStatusBarAppearance]);
 
   const handleNavigationStateChange = (navState: WebViewNavigation) => {
     setCanGoBack(navState.canGoBack);
@@ -609,6 +651,25 @@ function MainApp() {
           }
           break;
 
+        case 'SET_SCREEN_ORIENTATION': {
+          const mode =
+            data.payload?.mode === 'landscape' || data.payload?.mode === 'portrait'
+              ? data.payload.mode
+              : 'unspecified';
+          const immersive = Boolean(data.payload?.immersive);
+          const enteringLandscape = mode === 'landscape';
+          setIsClassPlayerLandscape(enteringLandscape);
+          if (enteringLandscape) {
+            setIsImmersiveMode(true);
+          }
+          void setNativeScreenOrientation(mode, immersive).finally(() => {
+            if (!enteringLandscape && !immersive) {
+              restoreStatusBarAppearance();
+            }
+          });
+          break;
+        }
+
         case 'HEADER_VISIBILITY':
           if (typeof data.payload?.visible === 'boolean') {
             setIsHeaderVisible(data.payload.visible);
@@ -672,6 +733,9 @@ function MainApp() {
 
         case 'OPEN_EMBEDDED_VIEWER':
           if (data.payload?.url) {
+            if (data.payload.activityType === 'classroom') {
+              void setNativeScreenOrientation('landscape', true);
+            }
             setEmbeddedViewer({
               url: data.payload.url,
               title: data.payload.title || 'مشغل المحتوى السحابي',
@@ -940,11 +1004,18 @@ function MainApp() {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: statusBg }]} edges={['top', 'left', 'right']}>
-      <StatusBar style={themeMode === 'dark' ? 'light' : 'dark'} backgroundColor={statusBg} />
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: statusBg }]}
+      edges={isClassPlayerLandscape ? [] : ['top', 'left', 'right']}
+    >
+      <StatusBar
+        hidden={isClassPlayerLandscape}
+        style={themeMode === 'dark' ? 'light' : 'dark'}
+        backgroundColor={statusBg}
+      />
 
-      {/* 1. Native Header — Hidden on immersive pages & auto-hides on downward scroll */}
-      {!isImmersiveMode && isHeaderVisible && (
+      {/* 1. Native Header — Hidden on immersive/ClassPlayer pages & auto-hides on downward scroll */}
+      {!isImmersiveMode && !isClassPlayerLandscape && isHeaderVisible && (
         <NativeHeader
           isConnected={isConnected}
           isSyncing={isSyncing}
@@ -1030,6 +1101,12 @@ function MainApp() {
               level: 'fatal',
               payload: { didCrash, recovering: true },
             });
+            if (isClassPlayerLandscapeRef.current) {
+              setIsClassPlayerLandscape(false);
+              void setNativeScreenOrientation('unspecified', false).finally(() => {
+                restoreStatusBarAppearance();
+              });
+            }
             // Gracefully reboot WebView to eliminate white screen
             webViewRef.current?.reload();
           }}
@@ -1137,7 +1214,7 @@ function MainApp() {
       </View>
 
       {/* 2. Native Animated Bottom Navigation Bar - hidden during immersive learning & exams */}
-      {!isImmersiveMode && (
+      {!isImmersiveMode && !isClassPlayerLandscape && (
         <NativeBottomTabs
           role={userRole}
           activeTabKey={activeTabKey}

@@ -11,8 +11,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useAppContext } from '../context/AppContext';
-import { FeatureGuard, useFeaturesMap } from '../features';
-import { StudentTrackingSummaryCard } from '../features/student-tracking';
+import { FeatureGuard, useFeaturesMap, useUiSetting } from '../features';
+import { StudentTrackingSummaryCard, studentTrackingAgent } from '../features/student-tracking';
 import { GuestLockModal } from './Subscription/GuestLockModal';
 import { GuestBanner } from './GuestBanner';
 import { GifLoader } from './GifLoader';
@@ -117,8 +117,8 @@ const MasterBranchCard: React.FC<MasterBranchCardProps> = ({
           <div className={`w-full h-full bg-gradient-to-br ${scMeta.gradient} flex items-center justify-center relative p-3 group-hover:scale-105 transition-transform duration-500`}>
             <div className="absolute -right-4 -bottom-4 w-20 h-20 rounded-full bg-white/5 blur-sm pointer-events-none" />
             <div className="absolute -left-4 -top-4 w-16 h-16 rounded-full bg-black/10 blur-xs pointer-events-none" />
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-xl group-hover:scale-110 transition-transform duration-300">
-              <BranchIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" />
+        <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center text-white shadow-md">
+              <BranchIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
             </div>
           </div>
         )}
@@ -237,6 +237,163 @@ const UNIT_THEMES = [
   },
 ];
 
+type LessonDownloadUiState = 'idle' | 'downloading' | 'downloaded' | 'error' | 'quota_locked';
+
+interface LessonListRowProps {
+  uIdx: number;
+  lIdx: number;
+  unit: UnitStructureSummary;
+  lesson: LessonStructureSummary;
+  isDone: boolean;
+  isGuestLessonLocked: boolean;
+  isDownloaded: boolean;
+  downloadState: LessonDownloadUiState;
+  density?: 'minimal_one_line' | 'detailed';
+  downloadPercent?: number;
+  downloadErrorMsg?: string;
+  onOpen: (uIdx: number, lIdx: number, unit: UnitStructureSummary, lesson: LessonStructureSummary, isGuestLocked: boolean, isDownloaded: boolean) => void;
+  onDownload: (unit: UnitStructureSummary, lesson: LessonStructureSummary, e: React.MouseEvent) => void;
+  onRemoveDownload: (unit: UnitStructureSummary, lesson: LessonStructureSummary, e: React.MouseEvent) => void;
+}
+
+const LessonListRow = React.memo<LessonListRowProps>(({
+  uIdx,
+  lIdx,
+  unit,
+  lesson,
+  isDone,
+  isGuestLessonLocked,
+  isDownloaded,
+  downloadState,
+  density = 'minimal_one_line',
+  downloadPercent,
+  downloadErrorMsg,
+  onOpen,
+  onDownload,
+  onRemoveDownload,
+}) => (
+  <div
+    role="button"
+    tabIndex={0}
+    onClick={() => onOpen(uIdx, lIdx, unit, lesson, isGuestLessonLocked, isDownloaded)}
+    onKeyDown={(e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onOpen(uIdx, lIdx, unit, lesson, isGuestLessonLocked, isDownloaded);
+      }
+    }}
+    style={{ contentVisibility: 'auto', containIntrinsicSize: density === 'detailed' ? '64px' : '52px' }}
+    className={`${density === 'detailed' ? 'min-h-[58px] py-3' : 'min-h-[48px] py-2'} px-3 sm:px-3.5 rounded-xl border transition-colors flex items-center justify-between gap-2.5 cursor-pointer group ${
+      isGuestLessonLocked
+        ? 'border-amber-500/20 bg-slate-900/50 hover:bg-slate-900/80'
+        : isDone
+        ? 'border-emerald-500/25 bg-emerald-950/15 hover:bg-emerald-950/30'
+        : isDownloaded
+        ? 'border-teal-500/25 bg-teal-950/15 hover:bg-teal-950/30'
+        : 'border-white/5 bg-slate-900/60 hover:bg-slate-800/80 hover:border-white/15'
+    }`}
+  >
+    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+      <div
+        className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${
+          isGuestLessonLocked
+            ? 'bg-amber-500/15 text-amber-400'
+            : downloadState === 'downloading'
+            ? 'bg-sky-500/20 text-sky-300'
+            : isDone
+            ? 'bg-emerald-500/20 text-emerald-300'
+            : isDownloaded
+            ? 'bg-teal-500/20 text-teal-300'
+            : 'bg-white/5 text-slate-300 group-hover:text-white'
+        }`}
+      >
+        {isGuestLessonLocked ? (
+          <Lock className="w-3.5 h-3.5" />
+        ) : downloadState === 'downloading' ? (
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+        ) : isDone ? (
+          <CheckCircle2 className="w-4 h-4" />
+        ) : (
+          <span>{lIdx + 1}</span>
+        )}
+      </div>
+
+      <div className={`min-w-0 flex-1 ${density === 'detailed' ? 'flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2' : 'flex items-center gap-2'}`}>
+        <span className="text-xs sm:text-sm font-bold text-slate-100 group-hover:text-white truncate">
+          {lesson.lesson_name}
+        </span>
+        {lesson.start_page && lesson.end_page && (
+          <span className={`${density === 'detailed' ? 'inline' : 'hidden sm:inline'} text-[10px] font-semibold text-slate-500 shrink-0`}>
+            ص {lesson.start_page}-{lesson.end_page}
+          </span>
+        )}
+        {isDownloaded && (
+          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-teal-400 shrink-0" title="متاح بدون اتصال">
+            <span className="w-1.5 h-1.5 rounded-full bg-teal-400" />
+            <span className="hidden sm:inline">أوفلاين</span>
+          </span>
+        )}
+      </div>
+    </div>
+
+    <div className="flex items-center gap-1.5 shrink-0">
+      {!isGuestLessonLocked && (
+        downloadState === 'downloading' ? (
+          <span
+            className="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/35 text-sky-300 flex items-center justify-center text-[10px] font-black shrink-0"
+            title="جاري تحميل الدرس بدون إنترنت..."
+          >
+            {typeof downloadPercent === 'number' && downloadPercent > 0 ? `${downloadPercent}%` : <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+          </span>
+        ) : downloadState === 'downloaded' ? (
+          <button
+            type="button"
+            onClick={(e) => onRemoveDownload(unit, lesson, e)}
+            className="w-8 h-8 rounded-lg bg-teal-500/15 hover:bg-rose-500/20 text-teal-300 hover:text-rose-300 border border-teal-500/30 hover:border-rose-500/40 flex items-center justify-center transition-colors active:scale-95 cursor-pointer group/dl"
+            title="الدرس محفوظ أوفلاين — اضغط لحذف النسخة المحفوظة"
+            aria-label={`حذف تحميل ${lesson.lesson_name}`}
+          >
+            <Check className="w-3.5 h-3.5 group-hover/dl:hidden" />
+            <Trash2 className="w-3.5 h-3.5 hidden group-hover/dl:block" />
+          </button>
+        ) : downloadState === 'error' ? (
+          <button
+            type="button"
+            onClick={(e) => onDownload(unit, lesson, e)}
+            className="w-8 h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 flex items-center justify-center transition-colors active:scale-95 cursor-pointer"
+            title={downloadErrorMsg || 'تعذر تحميل الدرس — اضغط لإعادة المحاولة'}
+            aria-label={`إعادة تحميل ${lesson.lesson_name}`}
+          >
+            <RefreshCw className="w-3.5 h-3.5 text-rose-400" />
+          </button>
+        ) : downloadState === 'quota_locked' ? (
+          <button
+            type="button"
+            onClick={(e) => onDownload(unit, lesson, e)}
+            className="w-8 h-8 rounded-lg bg-slate-800/70 text-slate-500 border border-white/10 flex items-center justify-center cursor-not-allowed opacity-75"
+            title="الحد اليومي: يمكن تحميل درس واحد فقط لكل مادة في اليوم الواحد"
+            aria-label={`الحد اليومي مكتمل للدرس ${lesson.lesson_name}`}
+          >
+            <Lock className="w-3.5 h-3.5 text-slate-400" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={(e) => onDownload(unit, lesson, e)}
+            className="w-8 h-8 rounded-lg bg-white/5 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-300 border border-white/10 hover:border-emerald-500/40 flex items-center justify-center transition-colors active:scale-95 cursor-pointer"
+            title={`تحميل درس "${lesson.lesson_name}" للعمل بدون اتصال`}
+            aria-label={`تحميل ${lesson.lesson_name}`}
+          >
+            <Download className="w-3.5 h-3.5 text-emerald-400" />
+          </button>
+        )
+      )}
+      <ChevronLeft className="w-4 h-4 text-slate-500 group-hover:text-slate-300 transition-colors" />
+    </div>
+  </div>
+));
+LessonListRow.displayName = 'LessonListRow';
+
 interface CourseOverviewProps {
   courseData: CourseStructureData;
   activeSubcourseSlug: string | null;
@@ -310,8 +467,12 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
   const { evaluate: evaluateFeature } = useFeaturesMap();
   const studyPartyAccess = evaluateFeature('study-party');
   const deeptutorAccess = evaluateFeature('deeptutor');
+  const flashcardsAccess = evaluateFeature('flashcards');
+  const trackingAccess = evaluateFeature('student-tracking');
   const isStudyPartyVisible = !studyPartyAccess.isHidden;
   const isDeepTutorVisible = !deeptutorAccess.isHidden;
+  const isFlashcardsVisible = !flashcardsAccess.isHidden;
+  const isTrackingActive = !trackingAccess.isHidden;
 
   useEffect(() => {
     if (!studyPartyConfig.isOpen && !deepTutorModal.isOpen) return;
@@ -337,11 +498,12 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
   }, [activeSubcourseSlug, courseData.slug, courseData.id]);
 
   const courseDeepTutorContexts = useMemo(
-    () => buildCourseDeepTutorContexts(courseData, units, activeSubcourseSlug),
-    [courseData, units, activeSubcourseSlug]
+    () => (deepTutorModal.isOpen ? buildCourseDeepTutorContexts(courseData, units, activeSubcourseSlug) : []),
+    [deepTutorModal.isOpen, courseData, units, activeSubcourseSlug]
   );
 
   const selectedDeepTutorContexts = useMemo(() => {
+    if (!deepTutorModal.isOpen) return [];
     if (selectedRevisionUnitIdxs.length > 0) {
       const idxSet = new Set(selectedRevisionUnitIdxs);
       const filtered = units
@@ -354,7 +516,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
       if (filtered.length > 0) return filtered;
     }
     return courseDeepTutorContexts;
-  }, [selectedRevisionUnitIdxs, units, courseDeepTutorContexts]);
+  }, [deepTutorModal.isOpen, selectedRevisionUnitIdxs, units, courseDeepTutorContexts]);
 
   const toggleRevisionUnit = useCallback((uIdx: number) => {
     setSelectedRevisionUnitIdxs(prev =>
@@ -517,41 +679,74 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
   }, [activeSubcourseSlug, courseData.slug, courseData.id]);
 
   // Determine if a lesson is completed
-  const isLessonCompleted = (lesson: LessonStructureSummary): boolean => {
+  const isLessonCompleted = useCallback((lesson: LessonStructureSummary): boolean => {
     if (authProgress?.[lesson.id] || authProgress?.[lesson.lesson_code]) return true;
     if (getLessonMastery(lesson.lesson_code || lesson.id) >= 80) return true;
     return false;
-  };
+  }, [authProgress, getLessonMastery]);
 
-  // Overall course stats
-  const totalLessons = useMemo(() => {
-    return units.reduce((acc, u) => acc + (u.lessons?.length || 0), 0);
-  }, [units]);
+  const activeCourseKey = activeSubcourseSlug || courseData.slug || courseData.id;
 
-  const totalCompletedLessons = useMemo(() => {
-    let count = 0;
-    units.forEach(u => {
-      (u.lessons || []).forEach(l => {
-        if (isLessonCompleted(l)) count++;
-      });
+  // Single-pass unit stats & mastery computation
+  const { unitStatsList, totalLessons, totalCompletedLessons, totalMastery } = useMemo(() => {
+    let lessonsTotal = 0;
+    let completedTotal = 0;
+    let masterySum = 0;
+
+    const perUnit = units.map((u) => {
+      const unitLessons = u.lessons || [];
+      const uTotal = unitLessons.length;
+      let uCompleted = 0;
+      for (const l of unitLessons) {
+        if (isLessonCompleted(l)) uCompleted++;
+        masterySum += getLessonMastery(l.lesson_code || l.id);
+      }
+      lessonsTotal += uTotal;
+      completedTotal += uCompleted;
+      const uPercent = uTotal > 0 ? Math.round((uCompleted / uTotal) * 100) : 0;
+      return {
+        completedInUnit: uCompleted,
+        unitTotal: uTotal,
+        unitPercent: uPercent,
+        isUnitFinished: uTotal > 0 && uCompleted === uTotal,
+      };
     });
-    return count;
-  }, [units, authProgress, getLessonMastery]);
+
+    return {
+      unitStatsList: perUnit,
+      totalLessons: lessonsTotal,
+      totalCompletedLessons: completedTotal,
+      totalMastery: lessonsTotal > 0 ? Math.round(masterySum / lessonsTotal) : 0,
+    };
+  }, [units, isLessonCompleted, getLessonMastery]);
 
   const courseCompletionPercent = totalLessons > 0 
     ? Math.round((totalCompletedLessons / totalLessons) * 100) 
     : 0;
 
-  const totalMastery = useMemo(() => {
-    if (totalLessons === 0) return 0;
-    let sum = 0;
-    units.forEach(u => {
-      u.lessons?.forEach(l => {
-        sum += getLessonMastery(l.lesson_code || l.id);
-      });
+  const dailyOfflineLimitSetting = useUiSetting('offlineDailyLessonLimit');
+  const lessonListDensitySetting = useUiSetting('lessonListDensity');
+
+  // Hoist course-level daily quota & expanded-unit offline checks out of per-lesson JSX render loops
+  const dailyCourseQuota = useMemo(
+    () => getCourseDailyDownloadStatus(activeCourseKey, Date.now(), dailyOfflineLimitSetting),
+    [activeCourseKey, lessonOfflineRevision, dailyOfflineLimitSetting]
+  );
+
+  const expandedOfflineStatusMap = useMemo(() => {
+    const map = new Map<string, boolean>();
+    expandedUnitIdxs.forEach((uIdx) => {
+      const unit = units[uIdx];
+      if (!unit) return;
+      const uCode = unit.unit_code || `u${uIdx + 1}`;
+      for (const lesson of unit.lessons || []) {
+        const lCode = cleanLessonCode(lesson.lesson_code);
+        const key = `${cleanUnitCode(uCode).toLowerCase()}/${lCode.toLowerCase()}`;
+        map.set(key, getLessonOfflineStatus(activeCourseKey, uCode, lCode).isDownloaded);
+      }
     });
-    return Math.round(sum / totalLessons);
-  }, [units, totalLessons, getLessonMastery]);
+    return map;
+  }, [units, expandedUnitIdxs, activeCourseKey, lessonOfflineRevision, downloadedUnits]);
 
   const displaySubcourses = useMemo(() => {
     const masterSlug = (courseData.slug || courseData.id || '').toLowerCase();
@@ -571,33 +766,62 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
     );
   }, [courseData, displaySubcourses]);
 
-  const masterStats = useMemo(() => {
+  const { branchStatsMap, masterStats } = useMemo(() => {
+    const bMap = new Map<string, { branchRaw: any; unitsCount: number; lessonsCount: number; percent: number }>();
     if (displaySubcourses.length <= 1) {
-      return { totalBranches: 1, totalUnits: units.length, totalLessons, totalCompleted: totalCompletedLessons, percent: courseCompletionPercent };
+      return {
+        branchStatsMap: bMap,
+        masterStats: { totalBranches: 1, totalUnits: units.length, totalLessons, totalCompleted: totalCompletedLessons, percent: courseCompletionPercent },
+      };
     }
-    const totalBranches = displaySubcourses.length;
+
+    const rawLookup = new Map<string, any>();
+    for (const r of courseData.raw_subcourses || []) {
+      const rSlug = (r.slug || r.id || r.filename || '').trim().toLowerCase().replace(/\.json$/i, '').replace(/_final$/i, '');
+      if (rSlug) rawLookup.set(rSlug, r);
+    }
+
     let allUnitsCount = 0;
     let allLessonsCount = 0;
     let allCompletedCount = 0;
 
-    (courseData.raw_subcourses || []).forEach(sc => {
-      (sc.units || []).forEach(u => {
-        allUnitsCount++;
-        (u.lessons || []).forEach(l => {
-          allLessonsCount++;
-          if (isLessonCompleted(l)) allCompletedCount++;
-        });
-      });
-    });
+    for (const sc of displaySubcourses) {
+      const subSlug = sc.slug || sc.filename || sc.id || '';
+      const cleanSub = subSlug.trim().toLowerCase().replace(/\.json$/i, '').replace(/_final$/i, '');
+      const branchRaw = rawLookup.get(cleanSub);
+      const bUnits = branchRaw?.units?.length || (sc as any).units_count || 0;
+      let bLessons = 0;
+      let bCompleted = 0;
+      if (branchRaw?.units) {
+        for (const u of branchRaw.units) {
+          allUnitsCount++;
+          for (const l of u.lessons || []) {
+            bLessons++;
+            allLessonsCount++;
+            if (isLessonCompleted(l)) {
+              bCompleted++;
+              allCompletedCount++;
+            }
+          }
+        }
+      } else {
+        bLessons = (sc as any).lessons_count || 0;
+      }
+      const bPercent = bLessons > 0 ? Math.round((bCompleted / bLessons) * 100) : 0;
+      bMap.set(cleanSub, { branchRaw, unitsCount: bUnits, lessonsCount: bLessons, percent: bPercent });
+    }
 
     return {
-      totalBranches,
-      totalUnits: allUnitsCount || units.length,
-      totalLessons: allLessonsCount || totalLessons,
-      totalCompleted: allCompletedCount,
-      percent: allLessonsCount > 0 ? Math.round((allCompletedCount / allLessonsCount) * 100) : courseCompletionPercent
+      branchStatsMap: bMap,
+      masterStats: {
+        totalBranches: displaySubcourses.length,
+        totalUnits: allUnitsCount || units.length,
+        totalLessons: allLessonsCount || totalLessons,
+        totalCompleted: allCompletedCount,
+        percent: allLessonsCount > 0 ? Math.round((allCompletedCount / allLessonsCount) * 100) : courseCompletionPercent,
+      },
     };
-  }, [courseData, displaySubcourses, units, totalLessons, totalCompletedLessons, courseCompletionPercent, authProgress, getLessonMastery]);
+  }, [courseData.raw_subcourses, displaySubcourses, units.length, totalLessons, totalCompletedLessons, courseCompletionPercent, isLessonCompleted]);
 
   const activeSubcourse = useMemo(() => {
     if (displaySubcourses.length <= 1) return null;
@@ -608,14 +832,27 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
     }) || displaySubcourses[0];
   }, [displaySubcourses, activeSubcourseSlug]);
 
-  const toggleUnitExpand = (idx: number) => {
+  const toggleUnitExpand = useCallback((idx: number) => {
+    const targetUnit = units[idx];
+    const willExpand = !expandedUnitIdxs.has(idx);
     setExpandedUnitIdxs(prev => {
       const next = new Set(prev);
       if (next.has(idx)) next.delete(idx);
       else next.add(idx);
       return next;
     });
-  };
+    if (!isGuest && isTrackingActive && targetUnit) {
+      const uCode = cleanUnitCode(targetUnit.unit_code || `u${idx + 1}`);
+      void studentTrackingAgent.recordXApiActivity({
+        verb: 'interacted',
+        activityId: `${activeCourseKey}/${uCode}/accordion`,
+        activityType: 'unit_accordion',
+        courseSlug: activeCourseKey,
+        unitCode: uCode,
+        metadata: { action: willExpand ? 'expand_unit' : 'collapse_unit', unitName: targetUnit.unit_name },
+      });
+    }
+  }, [units, expandedUnitIdxs, isGuest, isTrackingActive, activeCourseKey]);
 
   // Contextual fallback generators
   const generateContextualFlashcards = (): ProcessedFlashcard[] => {
@@ -762,7 +999,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
   const getLessonProgKey = (uCode: string, lCode: string) =>
     `${cleanUnitCode(uCode).toLowerCase()}/${cleanLessonCode(lCode).toLowerCase()}`;
 
-  const handleDownloadLesson = async (
+  const handleDownloadLesson = useCallback(async (
     unit: UnitStructureSummary,
     lesson: LessonStructureSummary,
     e: React.MouseEvent
@@ -774,6 +1011,18 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
 
     if (lessonDownloadProgress[key]?.status === 'downloading') return;
     setDownloadError(null);
+
+    if (!isGuest && isTrackingActive) {
+      void studentTrackingAgent.recordXApiActivity({
+        verb: 'interacted',
+        activityId: `${activeCourseKey}/${uCode}/${lCode}/offline_download`,
+        activityType: 'offline_download',
+        courseSlug: activeCourseKey,
+        unitCode: uCode,
+        lessonCode: lCode,
+        metadata: { action: 'download_requested', lessonName: lesson.lesson_name },
+      });
+    }
 
     try {
       const result = await downloadSingleLesson(
@@ -789,6 +1038,18 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
         setDownloadError(result.error);
       } else if (result.status === 'completed') {
         setLessonOfflineRevision(r => r + 1);
+        if (!isGuest && isTrackingActive) {
+          void studentTrackingAgent.recordXApiActivity({
+            verb: 'store',
+            activityId: `${activeCourseKey}/${uCode}/${lCode}/offline_download`,
+            activityType: 'offline_download',
+            courseSlug: activeCourseKey,
+            unitCode: uCode,
+            lessonCode: lCode,
+            completion: true,
+            metadata: { action: 'download_completed', lessonName: lesson.lesson_name },
+          });
+        }
       }
     } catch (err) {
       const errMsg =
@@ -801,9 +1062,9 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
       }));
       setDownloadError(errMsg);
     }
-  };
+  }, [courseData, lessonDownloadProgress, isGuest, isTrackingActive, activeCourseKey]);
 
-  const handleRemoveLessonDownload = async (
+  const handleRemoveLessonDownload = useCallback(async (
     unit: UnitStructureSummary,
     lesson: LessonStructureSummary,
     e: React.MouseEvent
@@ -821,7 +1082,54 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
       return next;
     });
     setLessonOfflineRevision(r => r + 1);
-  };
+    if (!isGuest && isTrackingActive) {
+      void studentTrackingAgent.recordXApiActivity({
+        verb: 'interacted',
+        activityId: `${courseSlug}/${uCode}/${lCode}/offline_download`,
+        activityType: 'offline_download',
+        courseSlug,
+        unitCode: uCode,
+        lessonCode: lCode,
+        metadata: { action: 'download_removed', lessonName: lesson.lesson_name },
+      });
+    }
+  }, [activeSubcourseSlug, courseData.slug, courseData.id, isGuest, isTrackingActive]);
+
+  const handleOpenLesson = useCallback((
+    uIdx: number,
+    lIdx: number,
+    unit: UnitStructureSummary,
+    lesson: LessonStructureSummary,
+    isGuestLessonLocked: boolean,
+    isDownloaded: boolean
+  ) => {
+    if (isGuestLessonLocked) {
+      setGuestLockModal({
+        isOpen: true,
+        title: 'هذا الدرس متاح للطلاب المسجلين',
+        description: 'لقد قمت بتجربة الدرس الأول مجاناً! أنشئ حسابك المجاني في ثوانٍ لمتابعة جميع دروس ووحدات المقرر.',
+        lessonName: lesson.lesson_name,
+        unitName: unit.unit_name,
+      });
+      return;
+    }
+
+    if (!isGuest && isTrackingActive) {
+      const uCode = cleanUnitCode(unit.unit_code || `u${uIdx + 1}`);
+      const lCode = cleanLessonCode(lesson.lesson_code || `l${lIdx + 1}`);
+      void studentTrackingAgent.recordXApiActivity({
+        verb: 'interacted',
+        activityId: `${activeCourseKey}/${uCode}/${lCode}/open`,
+        activityType: 'lesson_list',
+        courseSlug: activeCourseKey,
+        unitCode: uCode,
+        lessonCode: lCode,
+        metadata: { action: 'open_lesson', lessonName: lesson.lesson_name, isOfflineAvailable: isDownloaded },
+      });
+    }
+
+    onSelectLesson(uIdx, lIdx);
+  }, [isGuest, isTrackingActive, activeCourseKey, onSelectLesson]);
 
   // Course Features definition
   const courseFeatures = [
@@ -938,7 +1246,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
 
       {/* ═══ Header Bar (Auto-hide on downward scroll in mobile app) ═══ */}
       <header
-        className={`sticky top-0 z-30 bg-slate-900/90 backdrop-blur-xl border-b border-white/5 transition-transform duration-200 ${
+        className={`sticky top-0 z-30 bg-slate-900/95 border-b border-white/5 transition-transform duration-200 ${
           isMobileNative ? 'px-3 py-2' : 'px-4 sm:px-6 py-3'
         } ${isMobileNative && !isHeaderVisible ? '-translate-y-full pointer-events-none' : 'translate-y-0'}`}
       >
@@ -953,44 +1261,39 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
               <span>المناهج</span>
             </button>
             <div className="h-4 w-px bg-white/10 shrink-0" />
-            <div className="min-w-0">
-              {!isMobileNative && (
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-emerald-400">{courseData.subject || 'المنهج'}</span>
-                  <span className="text-slate-600">•</span>
-                  <span className="text-xs text-slate-400">نظرة عامة على المقرر</span>
-                </div>
-              )}
-              <h1 className="text-xs sm:text-base font-black text-white truncate max-w-[165px] sm:max-w-md">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="hidden sm:flex w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 items-center justify-center text-emerald-400 shrink-0">
+                <SubjectIcon className="w-4 h-4" />
+              </div>
+              <h1 className="text-xs sm:text-base font-black text-white truncate max-w-[180px] sm:max-w-lg">
                 {courseData.title}
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {isDeepTutorVisible && (
+            {isDeepTutorVisible && !isMobileNative && (
               <button
                 type="button"
                 onClick={openCourseDeepTutor}
-                className="min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-purple-200 border border-purple-500/35 font-bold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer"
+                className="hidden sm:flex min-h-[38px] px-3 py-1.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-purple-200 border border-purple-500/35 font-bold text-xs items-center gap-1.5 active:scale-95 transition-colors cursor-pointer"
                 title="اسأل المعلم الذكي DeepTutor عن هذا المقرر"
               >
                 <Brain className="w-3.5 h-3.5 text-purple-300" />
-                <span className="hidden sm:inline">المعلم الذكي</span>
+                <span>المعلم الذكي</span>
                 {deeptutorAccess.isLocked && <Lock className="w-3 h-3 text-amber-400" />}
               </button>
             )}
 
-            {isStudyPartyVisible && (
+            {isStudyPartyVisible && !isMobileNative && (
               <button
                 type="button"
                 onClick={() => openCourseStudyParty(recommendedCandidate?.uIdx ?? 0, recommendedCandidate?.lIdx ?? 0, 'resources')}
-                className="min-h-[38px] px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 font-bold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer"
+                className="hidden sm:flex min-h-[38px] px-3.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 font-bold text-xs items-center gap-1.5 active:scale-95 transition-colors cursor-pointer"
                 title="بدء سهرة مذاكرة تفاعلية بأنشطة الدرس"
               >
                 <Users className="w-3.5 h-3.5 text-indigo-400" />
-                <span className="hidden sm:inline">غرفة مذاكرة</span>
-                <span className="inline sm:hidden">مذاكرة</span>
+                <span>غرفة مذاكرة</span>
                 {studyPartyAccess.isLocked && <Lock className="w-3 h-3 text-amber-400" />}
               </button>
             )}
@@ -998,7 +1301,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
             {firstLessonCoords && (
               <button
                 onClick={() => onSelectLesson(firstLessonCoords.uIdx, firstLessonCoords.lIdx)}
-                className="min-h-[38px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 active:scale-95 transition-all"
+                className="min-h-[38px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 active:scale-95 transition-colors"
               >
                 <Play className="w-3.5 h-3.5 fill-slate-950" />
                 <span>{isMobileNative ? 'متابعة' : 'متابعة التعلم'}</span>
@@ -1008,68 +1311,46 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
         </div>
       </header>
 
-      {/* ═══ Hero Banner (Hidden on native mobile to eliminate repeated title & vertical overload) ═══ */}
+      {/* ═══ Friendly Compact Course Summary Bar (No repeated course title; clean Grade/Term pills + progress) ═══ */}
       {!isMobileNative && (
-      <div className="bg-slate-900/60 border-b border-white/5 px-3 sm:px-6 py-3 sm:py-8">
-        <div className="max-w-6xl mx-auto">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-                <SubjectIcon className="w-6 h-6 sm:w-10 sm:h-10" />
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                    {courseData.subject || 'مقرر دراسي'}
-                  </span>
-                  {isMasterCourse && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500/20 text-emerald-300 border border-emerald-400/40 flex items-center gap-1">
-                      <Sparkles className="w-3 h-3 text-amber-400" />
-                      <span>منهج شامل ({displaySubcourses.length} فروع)</span>
-                    </span>
-                  )}
-                  {courseData.metadata?.grade && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">
-                      {formatGrade(courseData.metadata.grade)}
-                    </span>
-                  )}
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-white/10">
-                    {formatTerm(courseData.metadata?.part).label}
-                  </span>
-                </div>
-                <h2 className="text-lg sm:text-2xl font-black text-white mb-1.5">
-                  {courseData.title}
-                </h2>
-                <p className="hidden sm:block text-xs sm:text-sm text-slate-400 max-w-xl">
-                  {isMasterCourse
-                    ? `منهج شامل يجمع ${displaySubcourses.length} فروع تعليمية متكاملة تشمل الدروس الرقمية، صفحات الكتاب الوزاري المطبوع، والأنشطة الداعمة.`
-                    : 'منهج تفاعلي متكامل يشمل الدروس الرقمية، صفحات الكتاب الوزاري المطبوع، التمارين الذكية، والأنشطة الداعمة.'}
-                </p>
-              </div>
-            </div>
+      <div className="hidden sm:block bg-gradient-to-r from-slate-900/75 via-slate-900/50 to-emerald-950/20 border-b border-white/5 px-4 sm:px-6 py-3.5">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            {courseData.metadata?.grade && (
+              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                {formatGrade(courseData.metadata.grade)}
+              </span>
+            )}
+            <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-800/90 text-slate-200 border border-white/10">
+              {formatTerm(courseData.metadata?.part).label}
+            </span>
+            {isMasterCourse && (
+              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-amber-500/15 text-amber-200 border border-amber-400/30 flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span>منهج شامل ({displaySubcourses.length} فروع)</span>
+              </span>
+            )}
+            <span className="text-xs text-slate-400 truncate pr-1">
+              دروس تفاعلية، كتاب مدرسي، وأنشطة تقييم متكاملة
+            </span>
+          </div>
 
-            {/* Quick Metrics (مخفية على الهاتف — إحصائيات غير ضرورية) */}
-            <div className="hidden sm:grid grid-cols-3 gap-1.5 sm:gap-3 w-full sm:w-auto bg-slate-900/60 p-2 sm:p-3 rounded-xl sm:rounded-2xl border border-white/5 shrink-0">
-              <div className="text-center px-2 sm:px-3 py-1">
-                <div className="text-base sm:text-xl font-black text-white">
-                  {masterStats.totalBranches > 1 ? masterStats.totalUnits : units.length}
-                </div>
-                <div className="text-[9px] sm:text-[10px] font-bold text-slate-400">
-                  {masterStats.totalBranches > 1 ? 'وحدة (كل الفروع)' : 'وحدات دراسية'}
-                </div>
+          <div className="grid grid-cols-3 gap-2 bg-slate-950/60 px-3 py-1.5 rounded-2xl border border-white/5 shrink-0">
+            <div className="text-center px-2">
+              <div className="text-sm font-black text-white">
+                {masterStats.totalBranches > 1 ? masterStats.totalUnits : units.length}
               </div>
-              <div className="text-center px-2 sm:px-3 py-1 border-x border-white/5">
-                <div className="text-base sm:text-xl font-black text-emerald-400">
-                  {masterStats.totalBranches > 1 ? masterStats.totalLessons : totalLessons}
-                </div>
-                <div className="text-[9px] sm:text-[10px] font-bold text-slate-400">
-                  {masterStats.totalBranches > 1 ? 'درساً (كل الفروع)' : 'درساً تفاعلياً'}
-                </div>
+              <div className="text-[10px] font-bold text-slate-400">وحدة</div>
+            </div>
+            <div className="text-center px-2 border-x border-white/10">
+              <div className="text-sm font-black text-emerald-400">
+                {masterStats.totalBranches > 1 ? masterStats.totalLessons : totalLessons}
               </div>
-              <div className="text-center px-2 sm:px-3 py-1">
-                <div className="text-base sm:text-xl font-black text-teal-400">{totalMastery}%</div>
-                <div className="text-[9px] sm:text-[10px] font-bold text-slate-400">نسبة الإتقان</div>
-              </div>
+              <div className="text-[10px] font-bold text-slate-400">درس</div>
+            </div>
+            <div className="text-center px-2">
+              <div className="text-sm font-black text-teal-400">{totalMastery}%</div>
+              <div className="text-[10px] font-bold text-slate-400">الإتقان</div>
             </div>
           </div>
         </div>
@@ -1112,22 +1393,11 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                 const cleanSub = subSlug.trim().toLowerCase().replace(/\.json$/i, '').replace(/_final$/i, '');
                 const cleanActive = (activeSubcourseSlug || '').trim().toLowerCase().replace(/\.json$/i, '').replace(/_final$/i, '');
                 const isActive = cleanSub === cleanActive || sc.filename === activeSubcourseSlug || sc.slug === activeSubcourseSlug;
-                const branchRaw = courseData.raw_subcourses?.find(r => {
-                  const rSlug = (r.slug || r.id || r.filename || '').trim().toLowerCase().replace(/\.json$/i, '').replace(/_final$/i, '');
-                  return rSlug === cleanSub;
-                });
-                const bUnits = branchRaw?.units?.length || (sc as any).units_count || 0;
-                const bLessons = branchRaw?.units?.reduce((sum, u) => sum + (u.lessons?.length || 0), 0) || (sc as any).lessons_count || 0;
-                
-                let bCompleted = 0;
-                if (branchRaw?.units) {
-                  branchRaw.units.forEach(u => {
-                    (u.lessons || []).forEach(l => {
-                      if (isLessonCompleted(l)) bCompleted++;
-                    });
-                  });
-                }
-                const bPercent = bLessons > 0 ? Math.round((bCompleted / bLessons) * 100) : 0;
+                const cachedStats = branchStatsMap.get(cleanSub);
+                const branchRaw = cachedStats?.branchRaw;
+                const bUnits = cachedStats?.unitsCount ?? ((sc as any).units_count || 0);
+                const bLessons = cachedStats?.lessonsCount ?? ((sc as any).lessons_count || 0);
+                const bPercent = cachedStats?.percent ?? 0;
 
                 return (
                   <MasterBranchCard
@@ -1149,13 +1419,13 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
       )}
 
       {/* ═══ Navigation Tabs Bar ═══ */}
-      <div className="bg-slate-900/40 border-b border-white/5 px-2 sm:px-6">
+      <div className="bg-slate-900/60 border-b border-white/5 px-2 sm:px-6">
         <div className="max-w-6xl mx-auto flex items-center gap-1.5 sm:gap-2 overflow-x-auto custom-scrollbar py-2 scroll-smooth snap-x px-1">
           {[
             { id: 'units', label: 'الوحدات والدروس', shortLabel: 'الدروس', icon: BookOpen, count: units.length },
             { id: 'dashboard', label: 'لوحة الإنجاز', shortLabel: 'الإنجاز', icon: BarChart3 },
             { id: 'tests', label: 'الاختبارات والتقييم', shortLabel: 'الاختبارات', icon: FileCheck },
-            { id: 'reviews', label: 'المراجعات الذكية', shortLabel: 'المراجعات', icon: Sparkles },
+            ...(isFlashcardsVisible ? [{ id: 'reviews', label: 'المراجعات الذكية', shortLabel: 'المراجعات', icon: Sparkles }] : []),
             { id: 'settings', label: 'إعدادات المنهج', shortLabel: 'الإعدادات', icon: Settings },
           ].map(tab => {
             const TabIcon = tab.icon;
@@ -1163,10 +1433,22 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as OverviewTab)}
-                className={`min-h-[40px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-1 sm:gap-2 shrink-0 snap-center active:scale-95 ${
+                onClick={() => {
+                  const nextTab = tab.id as OverviewTab;
+                  setActiveTab(nextTab);
+                  if (!isGuest && isTrackingActive) {
+                    void studentTrackingAgent.recordXApiActivity({
+                      verb: 'interacted',
+                      activityId: `${activeCourseKey}/tab/${nextTab}`,
+                      activityType: 'overview_tab',
+                      courseSlug: activeCourseKey,
+                      metadata: { tab: nextTab },
+                    });
+                  }
+                }}
+                className={`min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-colors flex items-center gap-1 sm:gap-2 shrink-0 snap-center active:scale-95 ${
                   isActive
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-md font-black'
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-black'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-white/5 border border-transparent'
                 }`}
               >
@@ -1187,138 +1469,14 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
       </div>
 
       {/* ═══ Tab Content Area ═══ */}
-      <main className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 py-6">
+      <main className={`flex-1 max-w-6xl mx-auto w-full ${isMobileNative ? 'px-3 py-3.5' : 'px-4 sm:px-6 py-5'}`}>
         
-        {/* ─── 1. UNITS & LESSONS TAB (ENHANCED TOC) ─── */}
+        {/* ─── 1. UNITS & LESSONS TAB (CLEAN MINIMAL TOC) ─── */}
         {activeTab === 'units' && (
-          <div className="space-y-4">
-            {/* ═══ Course AI & Collaborative Study Hub (DeepTutor + StudyParty) ═══ */}
-            {units.length > 0 && (
-              <div className="rounded-2xl sm:rounded-3xl border border-indigo-500/30 bg-gradient-to-br from-slate-900 via-indigo-950/35 to-slate-900 p-4 sm:p-5 shadow-xl space-y-3.5">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-indigo-500/20 text-indigo-300 border border-indigo-400/35 flex items-center gap-1">
-                        <Sparkles className="w-3 h-3 text-amber-400" />
-                        <span>مركز المذاكرة الذكية للمقرر</span>
-                      </span>
-                      {recommendedCandidate?.reason === 'weak' && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/35">
-                          فرصة لرفع الإتقان ({recommendedCandidate.mastery}%)
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="text-sm sm:text-base font-black text-white truncate">
-                      {recommendedCandidate
-                        ? `الدرس المقترح الآن: ${recommendedCandidate.lesson.lesson_name}`
-                        : `أدوات المذاكرة والتفاعل لـ ${courseData.title}`}
-                    </h3>
-                    <p className="text-[11px] sm:text-xs text-slate-400">
-                      {recommendedCandidate
-                        ? `${recommendedCandidate.unit.unit_name} • ابدأ المذاكرة الفردية/الجماعية بالأنشطة أو اطلب شرحاً فورياً من DeepTutor.`
-                        : 'استخدم غرف المذاكرة التفاعلية مع أنشطة الدروس أو استعن بالمعلم الذكي DeepTutor للمراجعة.'}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    {recommendedCandidate && (
-                      <button
-                        type="button"
-                        onClick={() => onSelectLesson(recommendedCandidate.uIdx, recommendedCandidate.lIdx)}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
-                      >
-                        <Play className="w-3.5 h-3.5 fill-slate-950" />
-                        <span>دخول الدرس</span>
-                      </button>
-                    )}
-
-                    {isStudyPartyVisible && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openCourseStudyParty(
-                            recommendedCandidate?.uIdx ?? 0,
-                            recommendedCandidate?.lIdx ?? 0,
-                            'resources',
-                            recommendedCandidate?.lesson.lesson_name
-                          )
-                        }
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-md shadow-indigo-600/25 cursor-pointer active:scale-95"
-                      >
-                        <Users className="w-3.5 h-3.5" />
-                        <span>غرفة مذاكرة بالأنشطة</span>
-                        {studyPartyAccess.isLocked && <Lock className="w-3 h-3 text-amber-300" />}
-                      </button>
-                    )}
-
-                    {isDeepTutorVisible && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          recommendedCandidate
-                            ? openLessonDeepTutor(
-                                recommendedCandidate.uIdx,
-                                recommendedCandidate.lIdx,
-                                recommendedCandidate.lesson,
-                                recommendedCandidate.unit
-                              )
-                            : openCourseDeepTutor()
-                        }
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-purple-600/90 hover:bg-purple-500 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-md shadow-purple-600/25 cursor-pointer active:scale-95"
-                      >
-                        <Brain className="w-3.5 h-3.5" />
-                        <span>اسأل المعلم الذكي DeepTutor</span>
-                        {deeptutorAccess.isLocked && <Lock className="w-3 h-3 text-amber-300" />}
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Multi-Unit Revision Selector for DeepTutor */}
-                {units.length > 1 && (
-                  <div className="pt-2.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-                      <span className="text-[11px] font-bold text-purple-300 shrink-0 ml-1">
-                        مراجعة وحدات محددة مع DeepTutor:
-                      </span>
-                      {units.map((u, idx) => {
-                        const isPicked = selectedRevisionUnitIdxs.includes(idx);
-                        return (
-                          <button
-                            key={u.id || idx}
-                            type="button"
-                            aria-pressed={isPicked}
-                            onClick={() => toggleRevisionUnit(idx)}
-                            className={`px-2.5 py-1 min-h-[32px] rounded-lg border text-[11px] font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1 ${
-                              isPicked
-                                ? 'bg-purple-500/25 border-purple-400 text-purple-100'
-                                : 'bg-slate-950/60 border-white/10 text-slate-400 hover:text-white'
-                            }`}
-                          >
-                            {isPicked && <Check className="w-3 h-3 text-purple-300" />}
-                            <span>الوحدة {idx + 1}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={openCourseDeepTutor}
-                      className="px-3 py-1.5 min-h-[34px] rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-400/35 text-purple-200 text-[11px] font-bold shrink-0 cursor-pointer self-start sm:self-auto"
-                    >
-                      {selectedRevisionUnitIdxs.length > 0
-                        ? `مراجعة (${selectedRevisionUnitIdxs.length}) وحدات الآن`
-                        : 'مراجعة كل المقرر'}
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
+          <div className="space-y-3">
             {downloadError && (
-              <div className="flex items-center justify-between gap-3 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-3">
-                <div className="flex items-center gap-2 text-amber-300 text-sm font-bold">
+              <div className="flex items-center justify-between gap-3 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3.5 py-2.5">
+                <div className="flex items-center gap-2 text-amber-300 text-xs sm:text-sm font-bold">
                   <Lock className="w-4 h-4 shrink-0" />
                   <span>{downloadError}</span>
                 </div>
@@ -1328,415 +1486,138 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
               </div>
             )}
             {/* Units & Lessons Accordion List */}
-            <div className="space-y-3.5">
+            <div className="space-y-2.5 sm:space-y-3">
               {units.map((unit, uIdx) => {
                 const isExpanded = expandedUnitIdxs.has(uIdx);
                 const uCode = unit.unit_code || `u${uIdx + 1}`;
-                const isDownloaded = downloadedUnits.has(uCode.toLowerCase());
                 const theme = UNIT_THEMES[uIdx % UNIT_THEMES.length];
 
                 const unitLessons = unit.lessons || [];
-                const completedInUnit = unitLessons.filter(l => isLessonCompleted(l)).length;
-                const unitTotal = unitLessons.length;
-                const unitPercent = unitTotal > 0 ? Math.round((completedInUnit / unitTotal) * 100) : 0;
-                const isUnitFinished = unitTotal > 0 && completedInUnit === unitTotal;
+                const uStats = unitStatsList[uIdx] || {
+                  completedInUnit: 0,
+                  unitTotal: unitLessons.length,
+                  unitPercent: 0,
+                  isUnitFinished: false,
+                };
+                const { unitTotal, unitPercent, isUnitFinished } = uStats;
 
                 return (
                   <div
                     key={unit.id || uIdx}
-                    className={`rounded-2xl sm:rounded-3xl border-2 transition-all duration-200 overflow-hidden bg-slate-900/90 ${theme.border} shadow-lg hover:shadow-xl`}
+                    className="rounded-2xl border border-white/10 hover:border-white/20 transition-colors overflow-hidden bg-slate-900/80"
                   >
-                    {/* Unit Header Card */}
+                    {/* Minimal Unit Header */}
                     <div
+                      role="button"
+                      tabIndex={0}
                       onClick={() => toggleUnitExpand(uIdx)}
-                      className={`p-4 sm:p-5 flex items-center justify-between gap-3 cursor-pointer transition-all ${theme.headerBg} ${theme.headerHover}`}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleUnitExpand(uIdx);
+                        }
+                      }}
+                      className="p-3.5 sm:p-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/[0.03] transition-colors"
                     >
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center font-black text-base shrink-0 shadow-lg ${theme.iconBg}`}>
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div className={`w-10 h-10 rounded-xl border flex items-center justify-center font-black text-sm shrink-0 ${theme.iconBg}`}>
                           {isUnitFinished ? (
-                            <CheckCircle2 className="w-6 h-6 text-slate-950" />
+                            <CheckCircle2 className="w-5 h-5 text-slate-950" />
                           ) : (
                             <span>{uIdx + 1}</span>
                           )}
                         </div>
 
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 mb-1 flex-wrap">
-                            <span className={`text-[11px] font-black uppercase tracking-wider ${theme.tagText}`}>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className={`text-[10px] font-bold ${theme.tagText}`}>
                               الوحدة {uIdx + 1}
                             </span>
                             {isGuest && uIdx > 0 && (
-                              <span className="text-[10px] font-bold text-amber-300 bg-amber-500/15 px-2.5 py-0.5 rounded-full border border-amber-500/30 flex items-center gap-1 shadow-xs">
-                                <Lock className="w-3 h-3 text-amber-400" />
-                                <span>مغلق للزوار</span>
-                              </span>
-                            )}
-                            {isGuest && uIdx === 0 && (
-                              <span className="text-[10px] font-bold text-emerald-300 bg-emerald-500/20 px-2.5 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1 shadow-xs">
-                                <Sparkles className="w-3 h-3 text-emerald-400" />
-                                <span>تجربة مجانية</span>
-                              </span>
-                            )}
-                            {isUnitFinished ? (
-                              <span className="text-[10px] font-black text-emerald-200 bg-emerald-500/30 px-2.5 py-0.5 rounded-full border border-emerald-400/40 flex items-center gap-1 shadow-xs">
-                                <Check className="w-3 h-3" />
-                                <span>مكتملة بالكامل</span>
-                              </span>
-                            ) : completedInUnit > 0 ? (
-                              <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border shadow-xs ${theme.badge}`}>
-                                {completedInUnit} من {unitTotal} مكتملة
-                              </span>
-                            ) : null}
-                            {isDownloaded && !isMobileNative && (
-                              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1">
-                                <Check className="w-3 h-3" />
-                                <span className="hidden sm:inline">متاح أوفلاين</span>
+                              <span className="text-[10px] font-bold text-amber-400 flex items-center gap-0.5">
+                                <Lock className="w-2.5 h-2.5" />
+                                <span>مغلق</span>
                               </span>
                             )}
                           </div>
 
-                          <h4 className="text-sm sm:text-base font-black text-white truncate drop-shadow-xs">
+                          <h4 className="text-sm sm:text-base font-black text-white truncate">
                             {unit.unit_name}
                           </h4>
 
-                          {/* Unit Mini Progress Bar */}
-                          <div className="flex items-center gap-2.5 mt-2">
-                            <div className="w-24 sm:w-32 h-2 sm:h-2.5 rounded-full bg-slate-950/80 overflow-hidden border border-white/10 shadow-inner">
-                              <div 
-                                className={`h-full bg-gradient-to-r ${theme.bar} rounded-full transition-all duration-500 shadow-sm`}
+                          <div className="flex items-center gap-2 mt-1.5">
+                            <div className="w-20 sm:w-28 h-1.5 rounded-full bg-slate-950 overflow-hidden">
+                              <div
+                                className={`h-full bg-gradient-to-r ${theme.bar} rounded-full transition-all duration-300`}
                                 style={{ width: `${unitPercent}%` }}
                               />
                             </div>
-                            <span className="text-[10px] sm:text-[11px] font-bold text-slate-300">
-                              {unitPercent}% ({unitTotal} دروس)
+                            <span className="text-[10px] font-bold text-slate-400">
+                              {unitTotal} دروس • {unitPercent}%
                             </span>
                           </div>
                         </div>
                       </div>
 
-                      {/* Unit Expand Chevron (Downloads moved to per-lesson rows) */}
-                      <div className="flex items-center gap-2 shrink-0">
-                        <div
-                          className={`w-8 sm:w-9 h-8 sm:h-9 rounded-xl bg-black/30 border border-white/10 flex items-center justify-center text-slate-300 transition-all duration-200 ${
-                            isExpanded ? 'rotate-180 text-white bg-white/20 shadow-md' : 'hover:bg-white/15'
-                          }`}
-                        >
-                          <ChevronDown className="w-4 h-4" />
-                        </div>
+                      <div
+                        className={`w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 transition-transform duration-200 shrink-0 ${
+                          isExpanded ? 'rotate-180 text-white bg-white/10' : ''
+                        }`}
+                      >
+                        <ChevronDown className="w-4 h-4" />
                       </div>
                     </div>
 
-                    {/* Sub-Lessons List Container with Distinct Style & Color */}
+                    {/* Clean Single-Line Lessons List */}
                     {isExpanded && (
-                      <div className={`${isMobileNative ? 'p-2.5 space-y-2' : 'p-3 sm:p-4.5 space-y-3'} bg-[#070b14] border-t-2 border-slate-800/90`}>
-                        {/* Sub-list Header Info Strip */}
-                        {!isMobileNative && (
-                          <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-bold shadow-xs">
-                            <div className="flex items-center gap-2">
-                              <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 shadow-lg shadow-indigo-500/60 animate-pulse" />
-                              <span className="text-slate-200 font-black">دروس ومحتوى الوحدة ({unitTotal} دروس)</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-[11px] text-slate-400">
-                              <span>{completedInUnit} من {unitTotal} مكتملة</span>
-                              {unitPercent > 0 && (
-                                <span className="font-mono text-indigo-400 font-bold">({unitPercent}%)</span>
-                              )}
-                            </div>
-                          </div>
-                        )}
+                      <div className="px-2.5 pb-2.5 pt-1 sm:px-3 sm:pb-3 bg-[#070b14] border-t border-white/5 space-y-1.5">
+                        {unitLessons.map((lesson, lIdx) => {
+                          void lessonOfflineRevision;
+                          const isDone = isLessonCompleted(lesson);
+                          const isGuestLessonLocked = isGuest && !(uIdx === 0 && lIdx === 0);
+                          const lCode = cleanLessonCode(lesson.lesson_code);
+                          const lKey = getLessonProgKey(uCode, lCode);
+                          const lessonProg = lessonDownloadProgress[lKey];
+                          const isUnitDown = expandedOfflineStatusMap.get(lKey) ?? false;
+                          const quotaKeys =
+                            dailyCourseQuota.lessonKeys ||
+                            (dailyCourseQuota.lessonKey ? [dailyCourseQuota.lessonKey] : []);
+                          const isDailyQuotaLocked =
+                            !isUnitDown &&
+                            (dailyCourseQuota.dailyLimit === 0 ||
+                              (dailyCourseQuota.downloadedToday && !quotaKeys.includes(lKey)));
 
-                        {/* Lessons List */}
-                        <div className="space-y-2.5">
-                          {unitLessons.map((lesson, lIdx) => {
-                            void lessonOfflineRevision;
-                            const isDone = isLessonCompleted(lesson);
-                            const mastery = getLessonMastery(lesson.lesson_code || lesson.id);
-                            const isGuestLessonLocked = isGuest && !(uIdx === 0 && lIdx === 0);
-                            const lCode = cleanLessonCode(lesson.lesson_code);
-                            const lKey = getLessonProgKey(uCode, lCode);
-                            const lessonProg = lessonDownloadProgress[lKey];
-                            const isThisLessonDownloading = lessonProg?.status === 'downloading';
-                            const isThisLessonError = lessonProg?.status === 'error';
-                            const activeCourseKey = activeSubcourseSlug || courseData.slug || courseData.id;
-                            const isUnitDown = getLessonOfflineStatus(activeCourseKey, uCode, lCode).isDownloaded;
-                            const dailyCourseQuota = getCourseDailyDownloadStatus(activeCourseKey);
-                            const isDailyQuotaLocked =
-                              !isUnitDown &&
-                              dailyCourseQuota.downloadedToday &&
-                              Boolean(dailyCourseQuota.lessonKey) &&
-                              dailyCourseQuota.lessonKey !== lKey;
+                          const downloadState: LessonDownloadUiState =
+                            lessonProg?.status === 'downloading'
+                              ? 'downloading'
+                              : isUnitDown
+                              ? 'downloaded'
+                              : lessonProg?.status === 'error'
+                              ? 'error'
+                              : isDailyQuotaLocked
+                              ? 'quota_locked'
+                              : 'idle';
 
-                            return (
-                              <div
-                                key={lesson.id || lIdx}
-                                onClick={() => {
-                                  if (isGuestLessonLocked) {
-                                    setGuestLockModal({
-                                      isOpen: true,
-                                      title: 'هذا الدرس متاح للطلاب المسجلين',
-                                      description: 'لقد قمت بتجربة الدرس الأول مجاناً! أنشئ حسابك المجاني في ثوانٍ لمتابعة جميع دروس ووحدات المقرر.',
-                                      lessonName: lesson.lesson_name,
-                                      unitName: unit.unit_name
-                                    });
-                                      return;
-                                  }
-                                  onSelectLesson(uIdx, lIdx);
-                                }}
-                                className={`p-3.5 sm:p-4 rounded-xl border-y border-l border-r-4 transition-all duration-200 flex items-center justify-between gap-3 cursor-pointer group shadow-sm hover:shadow-md ${
-                                  isGuestLessonLocked
-                                    ? 'border-r-amber-500 border-amber-500/25 bg-slate-900/60 hover:bg-slate-900/90 hover:border-amber-500/50'
-                                    : isDone 
-                                    ? 'border-r-emerald-500 border-emerald-500/30 bg-emerald-950/20 hover:bg-emerald-950/40' 
-                                    : isUnitDown
-                                    ? 'border-r-teal-500 border-teal-500/30 bg-teal-950/15 hover:bg-teal-950/30'
-                                    : 'border-r-indigo-500 border-slate-800/90 bg-slate-900/90 hover:bg-slate-850 hover:border-slate-700'
-                                }`}
-                              >
-                                <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
-                                  {/* Lesson Status / Number Badge */}
-                                  <div className={`w-9 sm:w-10 h-9 sm:h-10 rounded-xl flex items-center justify-center text-xs sm:text-sm font-black shrink-0 transition-all shadow-inner ${
-                                    isGuestLessonLocked
-                                      ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-                                      : isThisLessonDownloading
-                                      ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40 animate-pulse'
-                                      : isDone
-                                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-emerald-500/20'
-                                      : isUnitDown
-                                      ? 'bg-teal-500/20 text-teal-300 border border-teal-500/40'
-                                      : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 group-hover:bg-indigo-500/30 shadow-inner'
-                                  }`}>
-                                    {isGuestLessonLocked ? (
-                                      <Lock className="w-4 h-4 text-amber-400" />
-                                    ) : isThisLessonDownloading ? (
-                                      <Loader2 className="w-4 h-4 text-sky-400 animate-spin" />
-                                    ) : isDone ? (
-                                      <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                                    ) : isUnitDown ? (
-                                      <div className="flex flex-col items-center justify-center leading-none">
-                                        <span className="text-[10px] text-teal-400">⚡</span>
-                                        <span className="text-[10px]">{lIdx + 1}</span>
-                                      </div>
-                                    ) : (
-                                      <span>{lIdx + 1}</span>
-                                    )}
-                                  </div>
-
-                                  {isMobileNative ? (
-                                    <div className="min-w-0 flex-1">
-                                      <h5 className="text-[13px] font-black text-slate-100 truncate leading-snug">
-                                        {lesson.lesson_name}
-                                      </h5>
-                                      {(lesson.start_page || isUnitDown || mastery > 0 || isThisLessonDownloading) && (
-                                        <div className="flex items-center gap-1.5 mt-1 text-[10px] text-slate-400">
-                                          {lesson.start_page && lesson.end_page && (
-                                            <span className="inline-flex items-center gap-1 text-cyan-300/90 font-bold">
-                                              <BookOpen className="w-3 h-3 text-cyan-400" />
-                                              <span>{lesson.start_page}-{lesson.end_page}</span>
-                                            </span>
-                                          )}
-                                          {isUnitDown && (
-                                            <span
-                                              className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-teal-500/15 text-teal-400 border border-teal-500/30"
-                                              title="متاح أوفلاين (قاعة وصفحات الكتاب)"
-                                            >
-                                              <Zap className="w-3 h-3" />
-                                            </span>
-                                          )}
-                                          {isThisLessonDownloading && (
-                                            <Loader2 className="w-3.5 h-3.5 text-sky-400 animate-spin" />
-                                          )}
-                                          {mastery > 0 && (
-                                            <span className="inline-flex items-center gap-0.5 text-emerald-300 font-bold">
-                                              <Award className="w-3 h-3 text-emerald-400" />
-                                              <span>{mastery}%</span>
-                                            </span>
-                                          )}
-                                        </div>
-                                      )}
-                                    </div>
-                                  ) : (
-                                  <div className="min-w-0">
-                                    <div className="flex items-center gap-2 mb-1 flex-wrap">
-                                      <h5 className="text-xs sm:text-sm font-black text-slate-100 group-hover:text-white truncate">
-                                        {lesson.lesson_name}
-                                      </h5>
-                                      {isGuestLessonLocked ? (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                                          <Lock className="w-2.5 h-2.5" />
-                                          <span>متاح بعد التسجيل</span>
-                                        </span>
-                                      ) : isDone ? (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                                          <Check className="w-2.5 h-2.5" />
-                                          <span>مكتمل</span>
-                                        </span>
-                                      ) : isGuest && uIdx === 0 && lIdx === 0 ? (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                                          <Sparkles className="w-2.5 h-2.5" />
-                                          <span>معاينة مجانية</span>
-                                        </span>
-                                      ) : (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
-                                          <span>الدرس {lIdx + 1}</span>
-                                        </span>
-                                      )}
-
-                                      {isUnitDown && (
-                                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[9px] font-bold bg-teal-500/20 text-teal-300 border border-teal-500/40 shadow-xs">
-                                          <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse" />
-                                          <span>⚡ جاهز أوفلاين</span>
-                                          <span className="text-teal-400/60">•</span>
-                                          <span title="الحصة الافتراضية والصوتيات محفوظة محلياً">🎓</span>
-                                          <span title="صفحات الكتاب المدرسي محفوظة محلياً">📖</span>
-                                        </span>
-                                      )}
-
-                                      {isThisLessonDownloading && (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40 animate-pulse">
-                                          <Loader2 className="w-2.5 h-2.5 animate-spin" />
-                                          <span>جاري الحفظ أوفلاين...</span>
-                                        </span>
-                                      )}
-                                    </div>
-
-                                    <div className="flex items-center gap-2 sm:gap-2.5 text-[10px] text-slate-400 flex-wrap">
-                                      {lesson.start_page && lesson.end_page ? (
-                                        <span className="flex items-center gap-1 text-cyan-300 bg-cyan-950/40 px-2.5 py-0.5 rounded-md border border-cyan-500/30 font-bold">
-                                          <BookOpen className="w-3 h-3 text-cyan-400" />
-                                          <span>ص {lesson.start_page} - {lesson.end_page}</span>
-                                        </span>
-                                      ) : (
-                                        <span className="flex items-center gap-1 text-amber-300 bg-amber-950/40 px-2.5 py-0.5 rounded-md border border-amber-500/30 font-bold">
-                                          <Sparkles className="w-3 h-3 text-amber-400" />
-                                          <span>درس رقمي تفاعلي</span>
-                                        </span>
-                                      )}
-
-                                      {isUnitDown && (
-                                        <span className="flex items-center gap-1 text-teal-300 bg-teal-950/40 px-2 py-0.5 rounded-md border border-teal-500/30 font-bold">
-                                          <Zap className="w-2.5 h-2.5 text-teal-400" />
-                                          <span>استذكار بدون استهلاك نت</span>
-                                        </span>
-                                      )}
-
-                                      <span className="text-slate-600 hidden sm:inline">•</span>
-                                      <span className="text-slate-400 hidden sm:inline">أنشطة وتدريبات</span>
-                                      {mastery > 0 && (
-                                        <span className="flex items-center gap-1 text-emerald-300 bg-emerald-950/50 px-2.5 py-0.5 rounded-md border border-emerald-500/30 font-bold">
-                                          <Award className="w-3 h-3 text-emerald-400" />
-                                          <span>{mastery}% إتقان</span>
-                                        </span>
-                                      )}
-                                    </div>
-                                  </div>
-                                  )}
-                                </div>
-
-                                {/* Action Button & Per-Lesson Offline Download Only (No AI / StudyParty icons in list) */}
-                                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                                  {!isGuestLessonLocked && (
-                                    isThisLessonDownloading ? (
-                                      <span
-                                        className="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-500/40 text-sky-300 flex items-center justify-center shrink-0"
-                                        title="جاري تحميل الدرس بدون إنترنت..."
-                                      >
-                                        <Loader2 className="w-4 h-4 animate-spin text-sky-400" />
-                                      </span>
-                                    ) : isUnitDown ? (
-                                      <button
-                                        type="button"
-                                        onClick={(e) => handleRemoveLessonDownload(unit, lesson, e)}
-                                        className="w-9 h-9 rounded-xl bg-teal-500/15 hover:bg-rose-500/20 text-teal-300 hover:text-rose-300 border border-teal-500/35 hover:border-rose-500/40 flex items-center justify-center transition-all active:scale-95 cursor-pointer group/dl"
-                                        title="الدرس محفوظ أوفلاين — اضغط لحذف النسخة المحفوظة"
-                                        aria-label={`حذف تحميل ${lesson.lesson_name}`}
-                                      >
-                                        <Check className="w-4 h-4 group-hover/dl:hidden" />
-                                        <Trash2 className="w-3.5 h-3.5 hidden group-hover/dl:block" />
-                                      </button>
-                                    ) : isThisLessonError ? (
-                                      <button
-                                        type="button"
-                                        onClick={(e) => handleDownloadLesson(unit, lesson, e)}
-                                        className="w-9 h-9 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 flex items-center justify-center transition-all active:scale-95 cursor-pointer"
-                                        title={lessonProg?.error || 'تعذر تحميل الدرس — اضغط لإعادة المحاولة'}
-                                        aria-label={`إعادة تحميل ${lesson.lesson_name}`}
-                                      >
-                                        <RefreshCw className="w-4 h-4 text-rose-400" />
-                                      </button>
-                                    ) : isDailyQuotaLocked ? (
-                                      <button
-                                        type="button"
-                                        onClick={(e) => handleDownloadLesson(unit, lesson, e)}
-                                        className="w-9 h-9 rounded-xl bg-slate-800/70 text-slate-500 border border-white/10 flex items-center justify-center cursor-not-allowed opacity-75"
-                                        title="الحد اليومي: يمكن تحميل درس واحد فقط لكل مادة في اليوم الواحد"
-                                        aria-label={`الحد اليومي مكتمل للدرس ${lesson.lesson_name}`}
-                                      >
-                                        <Lock className="w-3.5 h-3.5 text-slate-400" />
-                                      </button>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        onClick={(e) => handleDownloadLesson(unit, lesson, e)}
-                                        className="w-9 h-9 rounded-xl bg-white/10 hover:bg-emerald-500/20 text-slate-200 hover:text-emerald-300 border border-white/15 hover:border-emerald-500/40 flex items-center justify-center transition-all active:scale-95 cursor-pointer"
-                                        title={`تحميل درس "${lesson.lesson_name}" للعمل بدون اتصال`}
-                                        aria-label={`تحميل ${lesson.lesson_name}`}
-                                      >
-                                        <Download className="w-4 h-4 text-emerald-400" />
-                                      </button>
-                                    )
-                                  )}
-
-                                  {isMobileNative ? (
-                                    <span className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all shadow-sm ${
-                                      isGuestLessonLocked
-                                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                                        : isDone
-                                        ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                                        : isUnitDown
-                                        ? 'bg-teal-600 text-white'
-                                        : 'bg-indigo-600 text-white'
-                                    }`}>
-                                      {isGuestLessonLocked ? (
-                                        <Lock className="w-4 h-4" />
-                                      ) : isUnitDown ? (
-                                        <Play className="w-4 h-4 fill-white" />
-                                      ) : (
-                                        <ChevronLeft className="w-4 h-4" />
-                                      )}
-                                    </span>
-                                  ) : (
-                                  <span className={`px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shadow-sm active:scale-95 ${
-                                    isGuestLessonLocked
-                                      ? 'bg-amber-500/20 text-amber-300 group-hover:bg-amber-500 group-hover:text-slate-950 border border-amber-500/30'
-                                      : isDone
-                                      ? 'bg-slate-800 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-slate-950 border border-emerald-500/30'
-                                      : isUnitDown
-                                      ? 'bg-teal-600 hover:bg-teal-500 text-white shadow-teal-500/20'
-                                      : 'bg-indigo-600 hover:bg-indigo-500 text-white'
-                                  }`}>
-                                    {isGuestLessonLocked ? (
-                                      <>
-                                        <Lock className="w-3.5 h-3.5" />
-                                        <span>مغلق</span>
-                                      </>
-                                    ) : isUnitDown ? (
-                                      <>
-                                        <span>{isDone ? 'مراجعة أوفلاين' : 'استذكار أوفلاين'}</span>
-                                        <span className="text-xs">⚡</span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <span>{isDone ? 'مراجعة' : 'دخول الدرس'}</span>
-                                        <ChevronLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
-                                      </>
-                                    )}
-                                  </span>
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
+                          return (
+                            <LessonListRow
+                              key={lesson.id || lIdx}
+                              uIdx={uIdx}
+                              lIdx={lIdx}
+                              unit={unit}
+                              lesson={lesson}
+                              isDone={isDone}
+                              isGuestLessonLocked={isGuestLessonLocked}
+                              isDownloaded={isUnitDown}
+                              downloadState={downloadState}
+                              density={lessonListDensitySetting === 'detailed' ? 'detailed' : 'minimal_one_line'}
+                              downloadPercent={lessonProg?.percent}
+                              downloadErrorMsg={lessonProg?.error}
+                              onOpen={handleOpenLesson}
+                              onDownload={handleDownloadLesson}
+                              onRemoveDownload={handleRemoveLessonDownload}
+                            />
+                          );
+                        })}
                       </div>
                     )}
                   </div>

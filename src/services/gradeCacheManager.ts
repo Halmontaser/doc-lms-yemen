@@ -1,10 +1,8 @@
 import type { CourseData } from '../components/CourseCard';
 import { generateImageUrl, R2_IMAGES_BASE } from '../lib/utils';
 import { isCourseInTerm } from '../pages/CourseListV2';
-import { fetchCourseStructure } from './courseApi';
 import { isMobileApp, syncGradeCoursesToNative } from '../lib/mobileBridge';
 import { toSafeAssetUrl } from '../lib/apiConfig';
-import { isForeignResource } from './unitOfflineManager';
 
 const CACHE_NAME = 'lms-active-grade-cache-v1';
 const BASE_IMAGE_URL = R2_IMAGES_BASE;
@@ -64,31 +62,8 @@ export async function cacheRelatedGradeAssets(
         }
       }
 
-      // Download and cache CourseStructureData for each course in the grade and collect unit/lesson icons
-      for (const c of relatedCourses) {
-        try {
-          const slug = c.slug || c.id || c.subject_code || c.filename?.replace(/\.json$/i, '');
-          if (slug) {
-            const structure = await fetchCourseStructure(slug, academicYear ?? undefined);
-            if (structure?.units) {
-              for (const u of structure.units) {
-                if (u.icon && typeof u.icon === 'string' && !isForeignResource(u.icon)) {
-                  imageUrlsToCache.push(toSafeAssetUrl(u.icon));
-                }
-                if (Array.isArray(u.lessons)) {
-                  for (const l of u.lessons) {
-                    if (l.icon && typeof l.icon === 'string' && !isForeignResource(l.icon)) {
-                      imageUrlsToCache.push(toSafeAssetUrl(l.icon));
-                    }
-                  }
-                }
-              }
-            }
-          }
-        } catch (_structErr) {
-          // Non-blocking background caching
-        }
-      }
+      // NOTE: Course structure JSONs are now fetched on-demand with the 15x-smaller slim endpoint
+      // when a student opens a specific course, avoiding saturating mobile/3G connections on grid mount.
 
       // Cache all unique cover, thumbnail, unit, and lesson images gracefully with controlled concurrency (4)
       const uniqueUrls = [...new Set(imageUrlsToCache)];

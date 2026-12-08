@@ -40,7 +40,8 @@ async function runMigrations() {
       '20260912060000_fix_english_subject_code.sql',
       '20261010000000_public_quiz_results_and_analytics.sql',
       '20261205000000_platform_features_controller.sql',
-      '20261207000000_xapi_student_tracking_core.sql'
+      '20261207000000_xapi_student_tracking_core.sql',
+      '20261208000000_feature_ui_config_sync.sql'
     ];
 
     const onlyArg = process.argv.find((a) => a.startsWith('--only='));

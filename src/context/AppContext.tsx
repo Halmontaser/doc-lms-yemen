@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthContext';
 import { DEFAULT_ACADEMIC_YEAR } from '../lib/academicYear';
@@ -278,14 +278,42 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return !!visitedActivities[`${lessonCode}_${activityId}`];
   }, [visitedActivities]);
 
-  const getLessonMastery = useCallback((lessonCode: string) => {
-    const allKeys = Object.keys(visitedActivities).filter(k => k.startsWith(`${lessonCode}_`));
-    return Math.min(100, Math.round((allKeys.length / 8) * 100));
+  const lessonVisitedPrefixCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const key of Object.keys(visitedActivities)) {
+      if (!visitedActivities[key]) continue;
+      let idx = key.indexOf('_');
+      while (idx !== -1) {
+        const prefix = key.slice(0, idx);
+        counts.set(prefix, (counts.get(prefix) || 0) + 1);
+        idx = key.indexOf('_', idx + 1);
+      }
+    }
+    return counts;
   }, [visitedActivities]);
 
-  const getViewCount = useCallback((activityId: string) => {
-    return Object.keys(visitedActivities).filter(k => k.endsWith(`_${activityId}`)).length + 1;
+  const activityVisitedSuffixCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const key of Object.keys(visitedActivities)) {
+      if (!visitedActivities[key]) continue;
+      let idx = key.indexOf('_');
+      while (idx !== -1) {
+        const suffix = key.slice(idx + 1);
+        counts.set(suffix, (counts.get(suffix) || 0) + 1);
+        idx = key.indexOf('_', idx + 1);
+      }
+    }
+    return counts;
   }, [visitedActivities]);
+
+  const getLessonMastery = useCallback((lessonCode: string) => {
+    const matchCount = lessonVisitedPrefixCounts.get(lessonCode) || 0;
+    return Math.min(100, Math.round((matchCount / 8) * 100));
+  }, [lessonVisitedPrefixCounts]);
+
+  const getViewCount = useCallback((activityId: string) => {
+    return (activityVisitedSuffixCounts.get(activityId) || 0) + 1;
+  }, [activityVisitedSuffixCounts]);
 
   const value: AppState = {
     userRole, setUserRole,

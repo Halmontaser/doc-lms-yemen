@@ -13,7 +13,7 @@
     <!-- Favicon and App Icons using the transparent logo -->
     <link rel="icon" type="image/png" href="/logo.png" />
     <link rel="apple-touch-icon" href="/logo.png" />
-    <link rel="preload" as="image" href="/splash-anim.gif" />
+    <link rel="preload" as="image" href="/logo.svg" />
     
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -22,8 +22,9 @@
     <link rel="preconnect" href="https://pub-cbd581fe2d9b4424a5d3855a7a5d13a2.r2.dev" crossorigin />
     <link rel="preconnect" href="https://okpruwomwojoshrbdewg.supabase.co" crossorigin />
     <link rel="dns-prefetch" href="https://okpruwomwojoshrbdewg.supabase.co" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" /></noscript>
+
     <style>
       /* ─── Inline splash: renders before JS bundle loads ─── */
       #splash-preloader {
@@ -136,7 +137,7 @@
     <div id="splash-preloader">
       <div class="splash-logo-wrapper">
         <div class="splash-glow"></div>
-        <img src="/splash-anim.gif" alt="المدرسة الرقمية الذكية" class="splash-logo" onerror="this.onerror=null;this.src=window.location.protocol==='file:'?'./logo.svg':'/logo.svg';" />
+        <img src="/logo.svg" alt="المدرسة الرقمية الذكية" class="splash-logo" onerror="this.onerror=null;this.src=window.location.protocol==='file:'?'./logo.png':'/logo.png';" />
       </div>
       <div class="splash-text">
         <h1>المدرسة الرقمية الذكية</h1>

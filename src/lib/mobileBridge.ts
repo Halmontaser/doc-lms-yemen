@@ -186,6 +186,77 @@ export function notifyImmersiveMode(isImmersive: boolean): boolean {
   });
 }
 
+export type ScreenOrientationLockMode = 'landscape' | 'portrait' | 'unspecified';
+
+/**
+ * Requests the native Expo Android shell to lock or release physical screen orientation
+ * and toggle sticky immersive system bars without reloading the WebView.
+ */
+export function requestNativeOrientation(
+  mode: ScreenOrientationLockMode,
+  immersive = false
+): boolean {
+  return postMessageToNative({
+    type: 'SET_SCREEN_ORIENTATION',
+    payload: { mode, immersive },
+  });
+}
+
+/**
+ * Enters landscape ClassPlayer mode cleanly across native Android Expo WebView
+ * and mobile web browsers (best-effort Screen Orientation API fallback).
+ */
+export async function enterNativeLandscapeClassPlayer(meta?: {
+  subject?: string;
+  unit?: string;
+  lesson?: string;
+  classroomId?: string;
+}): Promise<boolean> {
+  notifyImmersiveMode(true);
+  const postedNative = postMessageToNative({
+    type: 'SET_SCREEN_ORIENTATION',
+    payload: {
+      mode: 'landscape',
+      immersive: true,
+      context: meta || null,
+    },
+  });
+  if (postedNative) return true;
+
+  if (typeof window !== 'undefined') {
+    const orientationApi = (window.screen as any)?.orientation;
+    if (orientationApi && typeof orientationApi.lock === 'function') {
+      try {
+        await orientationApi.lock('landscape');
+        return true;
+      } catch {
+        // Mobile browsers often require a prior user fullscreen gesture; non-fatal.
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Restores default device orientation and clears native immersive ClassPlayer bars.
+ */
+export async function exitNativeLandscapeClassPlayer(): Promise<void> {
+  requestNativeOrientation('unspecified', false);
+  if (typeof window !== 'undefined') {
+    const orientationApi = (window.screen as any)?.orientation;
+    if (orientationApi && typeof orientationApi.unlock === 'function') {
+      try {
+        orientationApi.unlock();
+      } catch {}
+    }
+  }
+  if (typeof document !== 'undefined' && document.fullscreenElement) {
+    try {
+      await document.exitFullscreen();
+    } catch {}
+  }
+}
+
 /**
  * Validates that an external URL uses an allowed safe scheme.
  */

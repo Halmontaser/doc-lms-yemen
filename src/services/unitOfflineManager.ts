@@ -22,6 +22,7 @@ import {
 import { contentProtectionEnabled, requestDownloadLicense, getSignedUrls } from './contentProtectionService';
 import { unwrapContentKey, encryptAsset, decryptAsset, type EncryptedBlob } from '../lib/contentCrypto';
 import { isMobileApp, reportDownloadProgressToNative, reportDownloadCompleteToNative, reportLessonDeletedToNative } from '../lib/mobileBridge';
+import { featureConfigSyncClient } from '../features/core/featureConfigSync';
 import {
   COURSEVIEWER_DB_NAME,
   COURSEVIEWER_MEDIA_CACHE_NAME,
@@ -575,37 +576,80 @@ function getDailyCourseQuotaKey(courseSlug: string): string {
 export interface CourseDailyDownloadQuota {
   downloadedToday: boolean;
   lessonKey?: string;
+  lessonKeys?: string[];
+  dailyLimit?: number;
+  usedToday?: number;
   downloadedAt?: number;
   expiresAt?: number;
   dayKey: string;
 }
 
 /**
- * Returns whether the student already consumed their 1-lesson / 1-day offline quota for this course.
+ * Returns whether the student already consumed their daily offline quota for this course.
+ * Respects synced `offlineDailyLessonLimit` (default 1 lesson / course / day, 24h TTL).
  */
-export function getCourseDailyDownloadStatus(courseSlug: string, now = Date.now()): CourseDailyDownloadQuota {
+export function getCourseDailyDownloadStatus(
+  courseSlug: string,
+  now = Date.now(),
+  limitOverride?: number
+): CourseDailyDownloadQuota {
   const today = getTodayDayKey(now);
+  const configuredLimit =
+    typeof limitOverride === 'number' && Number.isFinite(limitOverride)
+      ? Math.max(0, Math.floor(limitOverride))
+      : Math.max(
+          0,
+          Math.floor(featureConfigSyncClient.getUiSettingValue('offlineDailyLessonLimit', 1) ?? 1)
+        );
+
+  if (configuredLimit === 0) {
+    return {
+      downloadedToday: true,
+      lessonKeys: [],
+      dailyLimit: 0,
+      usedToday: 0,
+      dayKey: today,
+    };
+  }
+
   if (typeof localStorage === 'undefined' || !courseSlug) {
-    return { downloadedToday: false, dayKey: today };
+    return { downloadedToday: false, lessonKeys: [], dailyLimit: configuredLimit, usedToday: 0, dayKey: today };
   }
   try {
     const raw = localStorage.getItem(getDailyCourseQuotaKey(courseSlug));
-    if (!raw) return { downloadedToday: false, dayKey: today };
-    const parsed = JSON.parse(raw) as { dayKey?: string; lessonKey?: string; downloadedAt?: number; expiresAt?: number };
+    if (!raw) {
+      return { downloadedToday: false, lessonKeys: [], dailyLimit: configuredLimit, usedToday: 0, dayKey: today };
+    }
+    const parsed = JSON.parse(raw) as {
+      dayKey?: string;
+      lessonKey?: string;
+      lessonKeys?: string[];
+      downloadedAt?: number;
+      expiresAt?: number;
+    };
     const isSameDay = parsed.dayKey === today;
     const withinTtl = typeof parsed.expiresAt === 'number' ? now < parsed.expiresAt : false;
-    if (isSameDay && withinTtl && parsed.lessonKey) {
+    const keys = Array.isArray(parsed.lessonKeys)
+      ? parsed.lessonKeys.filter(Boolean)
+      : parsed.lessonKey
+        ? [parsed.lessonKey]
+        : [];
+
+    if (isSameDay && withinTtl && keys.length > 0) {
       return {
-        downloadedToday: true,
-        lessonKey: parsed.lessonKey,
+        downloadedToday: keys.length >= configuredLimit,
+        lessonKey: keys[keys.length - 1],
+        lessonKeys: keys,
+        dailyLimit: configuredLimit,
+        usedToday: keys.length,
         downloadedAt: parsed.downloadedAt,
         expiresAt: parsed.expiresAt,
         dayKey: today,
       };
     }
-    return { downloadedToday: false, dayKey: today };
+    return { downloadedToday: false, lessonKeys: [], dailyLimit: configuredLimit, usedToday: 0, dayKey: today };
   } catch {
-    return { downloadedToday: false, dayKey: today };
+    return { downloadedToday: false, lessonKeys: [], dailyLimit: configuredLimit, usedToday: 0, dayKey: today };
   }
 }
 
@@ -1492,13 +1536,19 @@ export async function downloadSingleLesson(
   const includePages = options?.includePages !== false;
 
   const dailyQuota = getCourseDailyDownloadStatus(courseSlug);
-  if (dailyQuota.downloadedToday && dailyQuota.lessonKey && dailyQuota.lessonKey !== targetLessonKey) {
+  const existingKeys = dailyQuota.lessonKeys || (dailyQuota.lessonKey ? [dailyQuota.lessonKey] : []);
+  const alreadyHasLessonQuota = existingKeys.includes(targetLessonKey);
+  if (dailyQuota.dailyLimit === 0 || (dailyQuota.downloadedToday && !alreadyHasLessonQuota)) {
+    const limitNum = dailyQuota.dailyLimit ?? 1;
     const quotaErr: LessonDownloadProgress = {
       unitCode: uCode,
       lessonCode: lCode,
       percent: 0,
       status: 'error',
-      error: 'يمكنك تحميل درس واحد فقط لهذه المادة في اليوم الواحد (متاح لمدة 24 ساعة).',
+      error:
+        limitNum === 0
+          ? 'تم إيقاف التحميل اليومي أوفلاين مؤقتاً من إدارة المنصة.'
+          : `يمكنك تحميل ${limitNum === 1 ? 'درس واحد' : `${limitNum} دروس`} فقط لهذه المادة في اليوم الواحد (متاح لمدة 24 ساعة).`,
     };
     onProgress?.(quotaErr);
     return quotaErr;
@@ -1510,11 +1560,13 @@ export async function downloadSingleLesson(
   const recordQuota = () => {
     if (typeof localStorage === 'undefined') return;
     try {
+      const nextKeys = alreadyHasLessonQuota ? existingKeys : [...existingKeys, targetLessonKey];
       localStorage.setItem(
         getDailyCourseQuotaKey(courseSlug),
         JSON.stringify({
           dayKey: getTodayDayKey(now),
           lessonKey: targetLessonKey,
+          lessonKeys: nextKeys,
           downloadedAt: now,
           expiresAt,
         })

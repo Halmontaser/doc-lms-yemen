@@ -1,19 +1,25 @@
-import {StrictMode} from 'react';
-import {createRoot} from 'react-dom/client';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { registerSW } from 'virtual:pwa-register';
-import { initSentry } from './lib/sentry';
 
-// Initialize Sentry Application Monitoring & Exception Tracking
-initSentry();
+// Defer Sentry SDK load until after initial paint so low-end Android CPUs render fast
+const scheduleSentryInit = () => {
+  import('./lib/sentry')
+    .then((m) => m.initSentry())
+    .catch(() => {});
+};
+if (typeof window !== 'undefined' && typeof (window as any).requestIdleCallback === 'function') {
+  (window as any).requestIdleCallback(scheduleSentryInit, { timeout: 2500 });
+} else {
+  setTimeout(scheduleSentryInit, 1200);
+}
 
 // Register service worker for offline support
-const updateSW = registerSW({
+registerSW({
   onNeedRefresh() {},
-  onOfflineReady() {
-    console.log('App is ready to work offline');
-  },
+  onOfflineReady() {},
 });
 
 createRoot(document.getElementById('root')!).render(

@@ -564,8 +564,8 @@ export function ClassroomViewer({
             title={data.stage?.name}
           />
         )}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, position: 'relative', height: '100%' }}>
-          <div style={{ flex: 1, width: '100%', height: '100%', display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden' }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0, position: 'relative', height: '100%', overflow: 'hidden' }}>
+          <div style={{ flex: 1, width: '100%', height: '100%', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden' }}>
             {scene && (
               <SceneRenderer
                 scene={scene}
@@ -718,5 +718,5 @@ export function ClassroomViewer({
     );
   }
 
-  return <div style={{ width: '100%', height: '100%', minHeight: 500 }}>{content}</div>;
+  return <div style={{ width: '100%', height: '100%', minHeight: embed ? 0 : 500, overflow: 'hidden' }}>{content}</div>;
 }

@@ -40,24 +40,69 @@ function hasCacheStorage(): boolean {
 // COURSE STRUCTURE CACHING
 // ══════════════════════════════════════════════════════════════
 
+/**
+ * Synchronous 0ms course-structure lookup (Tier 1 memory + synchronous localStorage).
+ * Avoids async Promise microtask spinner flashes when opening a visited course or switching subcourses.
+ */
+export function getSyncCachedCourseStructure(
+  courseSlug: string,
+  academicYear?: number | null
+): CourseStructureData | null {
+  if (!courseSlug) return null;
+  const normalizedKey = yearScopedKey(courseSlug.trim().toLowerCase(), academicYear);
+
+  const mem = memoryStructureCache.get(normalizedKey);
+  if (mem && Date.now() - mem.timestamp < CACHE_EXPIRY_MS) {
+    return mem.data;
+  }
+
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const raw = localStorage.getItem(`course_struct_${normalizedKey}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.data) {
+          const ts = parsed.timestamp || Date.now();
+          if (Date.now() - ts < CACHE_EXPIRY_MS) {
+            memoryStructureCache.set(normalizedKey, { data: parsed.data, timestamp: ts });
+            return parsed.data;
+          }
+        }
+      }
+    } catch (_e) {}
+  }
+
+  return null;
+}
+
+/**
+ * Registers a structure payload only in Tier-1 memory (zero disk/CacheStorage overhead).
+ */
+export function setSyncMemoryCourseStructure(
+  courseSlug: string,
+  data: CourseStructureData,
+  academicYear?: number | null
+): void {
+  if (!courseSlug || !data) return;
+  const normalizedKey = yearScopedKey(courseSlug.trim().toLowerCase(), academicYear);
+  memoryStructureCache.set(normalizedKey, { data, timestamp: Date.now() });
+}
+
 export async function getCachedCourseStructure(
   courseSlug: string,
   academicYear?: number | null
 ): Promise<CourseStructureData | null> {
-  const normalizedKey = yearScopedKey(courseSlug.trim().toLowerCase(), academicYear);
+  const syncHit = getSyncCachedCourseStructure(courseSlug, academicYear);
+  if (syncHit) return syncHit;
 
-  // Tier 1: In-Memory (0ms)
-  const mem = memoryStructureCache.get(normalizedKey);
-  if (mem && (Date.now() - mem.timestamp < CACHE_EXPIRY_MS)) {
-    return mem.data;
-  }
+  const normalizedKey = yearScopedKey(courseSlug.trim().toLowerCase(), academicYear);
 
   // Tier 2: CacheStorage API (Standard Web / Service Worker storage & R2 Mirror)
   if (hasCacheStorage()) {
     try {
       const cache = await caches.open(STRUCTURE_CACHE_NAME);
       let cachedResponse = await cache.match(`/cache/structure/${encodeURIComponent(normalizedKey)}`);
-      
+
       // Fallback: Check canonical Cloudflare R2 path mirror in static-courses-cache
       if (!cachedResponse || !cachedResponse.ok) {
         const staticCache = await caches.open('static-courses-cache');
@@ -69,20 +114,6 @@ export async function getCachedCourseStructure(
         const data: CourseStructureData = await cachedResponse.json();
         memoryStructureCache.set(normalizedKey, { data, timestamp: Date.now() });
         return data;
-      }
-    } catch (_e) {}
-  }
-
-  // Tier 3: LocalStorage fallback
-  if (typeof localStorage !== 'undefined') {
-    try {
-      const raw = localStorage.getItem(`course_struct_${normalizedKey}`);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed?.data) {
-          memoryStructureCache.set(normalizedKey, { data: parsed.data, timestamp: parsed.timestamp || Date.now() });
-          return parsed.data;
-        }
       }
     } catch (_e) {}
   }

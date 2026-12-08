@@ -6,13 +6,18 @@ import { supabase } from '../../lib/supabase';
 import { EmptyState, NoActivityAvailable } from './EmptyState';
 import { checkLocalClassroom, revokeLocalObjectUrls } from '../../modules/local-players/localClassroomResolver';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
-import { isMobileApp } from '../../lib/mobileBridge';
+import { isMobileApp, getMobilePlatform } from '../../lib/mobileBridge';
 import { emitCourseViewerAssetEvent } from '../../features/student-tracking/courseviewer2Bridge';
 import { GifLoader } from '../GifLoader';
 
 const LocalClassroomPlayer = lazy(() =>
   import('../../modules/local-players/LocalClassroomPlayer').then((m) => ({
     default: m.LocalClassroomPlayer,
+  }))
+);
+const ClassPlayer = lazy(() =>
+  import('../ClassPlayer/ClassPlayer').then((m) => ({
+    default: m.ClassPlayer,
   }))
 );
 
@@ -24,7 +29,9 @@ export function ClassroomViewer({ data, customBuckets: _customBuckets = {} }: { 
   const [versionOfflineMap, setVersionOfflineMap] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isClassPlayerOpen, setIsClassPlayerOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const autoLaunchedKeyRef = useRef<string | null>(null);
 
   const s = (data?.subject_code || data?.course_slug || data?.course || '').trim();
   const u = cleanUnitCode(data?.unit_code || data?.unit_id || '');
@@ -166,6 +173,15 @@ export function ClassroomViewer({ data, customBuckets: _customBuckets = {} }: { 
   const reportedClassroomKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
+    if (!resolvedId || !s || !isMobileApp() || getMobilePlatform() !== 'android') return;
+    if (!isOnline && hasLocalFallback === false) return;
+    const launchKey = `${s}/${u}/${l}/${resolvedId}`;
+    if (autoLaunchedKeyRef.current === launchKey) return;
+    autoLaunchedKeyRef.current = launchKey;
+    setIsClassPlayerOpen(true);
+  }, [resolvedId, s, u, l, isOnline, hasLocalFallback]);
+
+  useEffect(() => {
     if (!resolvedId || !s || hasLocalFallback === null) return;
     const reportKey = `${s}/${u}/${l}/${resolvedId}`;
     if (reportedClassroomKeyRef.current === reportKey) return;
@@ -212,64 +228,97 @@ export function ClassroomViewer({ data, customBuckets: _customBuckets = {} }: { 
     }
   };
 
+  if (isClassPlayerOpen) {
+    return (
+      <Suspense
+        fallback={
+          <GifLoader size="lg" dark label="جاري فتح المشغل بالوضع الأفقي..." className="py-20" />
+        }
+      >
+        <ClassPlayer
+          subject={s}
+          unit={u}
+          lesson={l}
+          classroomId={resolvedId}
+          title={data?.lesson_name}
+          classroomsList={list}
+          selectedVersionIdx={selectedVersionIdx}
+          onSelectVersion={setSelectedVersionIdx}
+          versionOfflineMap={versionOfflineMap}
+          isOnline={isOnline}
+          forceLandscape={true}
+          onExit={() => setIsClassPlayerOpen(false)}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <div
       ref={containerRef}
       className={`w-full flex flex-col bg-slate-950 rounded-2xl overflow-hidden relative shadow-2xl transition-all select-none ${
-        isFullscreen ? 'fixed inset-0 z-[200] rounded-none' : 'h-full min-h-[600px]'
+        isFullscreen ? 'fixed inset-0 z-[200] rounded-none' : 'h-full min-h-[300px] sm:min-h-[560px]'
       }`}
       dir="rtl"
     >
-      {(!isMobileApp() || list.length > 1) && (
-        <div className="absolute top-3 left-3 z-30 bg-slate-900/90 px-3 py-1.5 rounded-2xl text-slate-200 font-bold text-xs border border-white/10 flex items-center gap-2.5 shadow-lg backdrop-blur-md">
+      <div className="absolute top-3 left-3 z-30 bg-slate-900/90 px-3 py-1.5 rounded-2xl text-slate-200 font-bold text-xs border border-white/10 flex items-center gap-2.5 shadow-lg backdrop-blur-md">
+        {!isMobileApp() && (
+          <div className="flex items-center gap-1.5">
+            <BookOpen size={14} className="text-emerald-400" />
+            <span>الشرح التفاعلي</span>
+          </div>
+        )}
+        {list.length > 1 && (
+          <div className="flex items-center gap-1.5 border-r border-white/10 pr-2.5 mr-1">
+            <span className="text-[11px] text-slate-400 font-normal">النموذج:</span>
+            {list.map((_item: any, idx: number) => {
+              const isSelected = selectedVersionIdx === idx;
+              const itemId = typeof _item === 'string' ? _item : _item?.classroom_id || _item?.id || '';
+              const isCachedVersion = itemId ? Boolean(versionOfflineMap[itemId]) : false;
+              return (
+                <button
+                  key={idx}
+                  onClick={() => setSelectedVersionIdx(idx)}
+                  title={isCachedVersion ? 'متاح بدون إنترنت' : (!isOnline ? 'غير محفوظ بدون إنترنت' : undefined)}
+                  className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all border inline-flex items-center gap-1 ${
+                    isSelected
+                      ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-black'
+                      : 'bg-slate-800/80 border-white/5 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <span>{idx + 1}</span>
+                  {isCachedVersion && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <div className={`${!isMobileApp() || list.length > 1 ? 'border-r border-white/10 pr-2 mr-1' : ''} flex items-center gap-1.5`}>
+          <button
+            type="button"
+            onClick={() => setIsClassPlayerOpen(true)}
+            aria-label="تشغيل الحصة في الوضع الأفقي الكامل"
+            title="فتح في الوضع الأفقي الكامل (ClassPlayer)"
+            className="min-h-[36px] px-3 py-1 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 text-white text-[11px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
+          >
+            <Maximize2 size={13} />
+            <span>وضع أفقي</span>
+          </button>
           {!isMobileApp() && (
-            <div className="flex items-center gap-1.5">
-              <BookOpen size={14} className="text-emerald-400" />
-              <span>الشرح التفاعلي</span>
-            </div>
-          )}
-          {list.length > 1 && (
-            <div className="flex items-center gap-1.5 border-r border-white/10 pr-2.5 mr-1">
-              <span className="text-[11px] text-slate-400 font-normal">النموذج:</span>
-              {list.map((_item: any, idx: number) => {
-                const isSelected = selectedVersionIdx === idx;
-                const itemId = typeof _item === 'string' ? _item : _item?.classroom_id || _item?.id || '';
-                const isCachedVersion = itemId ? Boolean(versionOfflineMap[itemId]) : false;
-                return (
-                  <button
-                    key={idx}
-                    onClick={() => setSelectedVersionIdx(idx)}
-                    title={isCachedVersion ? 'متاح بدون إنترنت' : (!isOnline ? 'غير محفوظ بدون إنترنت' : undefined)}
-                    className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all border inline-flex items-center gap-1 ${
-                      isSelected
-                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-black'
-                        : 'bg-slate-800/80 border-white/5 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    <span>{idx + 1}</span>
-                    {isCachedVersion && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          {!isMobileApp() && (
-            <div className="border-r border-white/10 pr-2 mr-1">
-              <button
-                onClick={toggleFullscreen}
-                className="p-1 hover:bg-slate-800 rounded transition-colors text-slate-400 hover:text-white"
-                title={isFullscreen ? 'إنهاء وضع ملء الشاشة' : 'ملء الشاشة'}
-              >
-                {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-              </button>
-            </div>
+            <button
+              onClick={toggleFullscreen}
+              className="p-1 hover:bg-slate-800 rounded transition-colors text-slate-400 hover:text-white"
+              title={isFullscreen ? 'إنهاء وضع ملء الشاشة' : 'ملء الشاشة'}
+            >
+              {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            </button>
           )}
         </div>
-      )}
+      </div>
 
-      <div className="flex-1 w-full h-full min-h-[600px]">
+      <div className="flex-1 w-full h-full min-h-[300px] sm:min-h-[540px]">
         <Suspense
           fallback={
             <GifLoader
