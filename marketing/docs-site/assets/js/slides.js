@@ -2,6 +2,7 @@
 (function () {
   'use strict';
 
+  if (document.querySelector('[data-flipbook],[data-deck-grid],[data-deck-viewer]')) return;
   var prose = document.querySelector('.prose');
   if (!prose) return;
 
@@ -22,6 +23,7 @@
   overlay.className = 'slides';
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-hidden', 'true');
   overlay.setAttribute('aria-label', 'وضع العرض');
   overlay.innerHTML = [
     '<div class="slides__bar">',
@@ -76,8 +78,11 @@
     stage.scrollTop = 0;
   }
 
+  var lastFocus = null;
   function open() {
+    lastFocus = document.activeElement;
     overlay.classList.add('is-open');
+    overlay.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
     document.getElementById('slides-title').textContent = document.title.split('·')[0].trim();
     go(0);
@@ -86,7 +91,9 @@
   }
   function close() {
     overlay.classList.remove('is-open');
+    overlay.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
     if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
   }
 
@@ -99,6 +106,14 @@
       if ((e.key === 'p' || e.key === 'P') && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || ''))) {
         e.preventDefault(); open();
       }
+      return;
+    }
+    if (e.key === 'Tab') {
+      var f = Array.prototype.slice.call(overlay.querySelectorAll('button')).filter(function (b) { return !b.disabled && b.offsetParent !== null; });
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       return;
     }
     if (e.key === 'Escape') { e.preventDefault(); close(); }

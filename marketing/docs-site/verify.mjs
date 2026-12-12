@@ -21,7 +21,8 @@ const files = walk(DIST);
 const html = files.filter((f) => f.endsWith('.html'));
 let problems = [];
 
-function targetExists(url) {
+function targetExists(rawUrl) {
+  const url = rawUrl.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/^</, '').replace(/>$/, '');
   const clean = url.split('#')[0].split('?')[0];
   if (!clean.startsWith('/')) return true;
   let p = path.join(DIST, decodeURIComponent(clean));
@@ -42,7 +43,8 @@ for (const file of html) {
     const url = m[1];
     if (url.startsWith('//')) continue;
     links++;
-    if (!targetExists(url)) problems.push(rel + ' -> ' + url);
+    if (/&lt;|&gt;/.test(url)) problems.push(rel + ' -> encoded href ' + url);
+    else if (!targetExists(url)) problems.push(rel + ' -> ' + url);
   }
 }
 
