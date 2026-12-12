@@ -26,7 +26,7 @@
       '<div class="flip__thumbs" id="flip-thumbs"></div>',
       '<div class="flip__bar">',
       '<button type="button" class="btn btn--ghost btn--sm" id="flip-prev">→ السابق</button>',
-      '<span class="flip__count" id="flip-count"></span>',
+      '<span class="flip__count" id="flip-count" aria-live="polite"></span>',
       '<button type="button" class="btn btn--primary btn--sm" id="flip-next">التالي ←</button>',
       '<span class="flip__spacer"></span>',
       '<a class="btn btn--ghost btn--sm" id="flip-pdf" href="/assets/pdf/LMS-Yemen-Booklet.pdf" download>تنزيل PDF</a>',
@@ -122,7 +122,7 @@
     if (h1) h1.textContent = deck.title;
     viewer.innerHTML = '<div class="deck-viewer">' +
       '<div class="deck-viewer__bar">' +
-      '<span class="deck-viewer__title">' + deck.title + '</span>' +
+      '<span class="deck-viewer__title">' + (deck.slides ? deck.slides + ' شريحة' : 'عرض') + '</span>' +
       '<span class="flip__spacer"></span>' +
       '<a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="/assets/decks/' + deck.file + '">فتح في تبويب ↗</a>' +
       '<a class="btn btn--ghost btn--sm" href="/decks/">كل العروض</a>' +
