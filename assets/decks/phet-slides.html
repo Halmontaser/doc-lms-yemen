@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مكتبة المعامل الافتراضية والمحاكاة ثلاثية الأبعاد (PhET Labs) | LMS Yemen</title>
+  <link rel="stylesheet" href="explain-slides.css" />
+</head>
+<body>
+
+
+  <header class="control-bar">
+    <div class="brand-mini">
+      <img src="assets/logo.png" alt="شعار المدرسة الرقمية الذكية" />
+      <span class="bar-title">معامل المحاكاة <bdi class="font-latin">PhET</bdi> والنماذج ثلاثية الأبعاد</span>
+    </div>
+
+    <div class="bar-actions">
+      <span id="slideCounter">1 / 7</span>
+      <button type="button" class="ctrl-btn" id="btnAutoPlay" aria-label="تشغيل تلقائي للشرائح">▶ تشغيل تلقائي</button>
+      <button type="button" class="ctrl-btn" id="btnPrev" aria-label="الشريحة السابقة">→ السابق</button>
+      <button type="button" class="ctrl-btn" id="btnNext" aria-label="الشريحة التالية">التالي ←</button>
+    </div>
+
+    <div class="auto-progress-track">
+      <div id="autoProgress"></div>
+    </div>
+  </header>
+
+  <main class="deck-viewport">
+    <div class="deck-stage">
+
+      <!-- ==================== Slide 1: Overview ==================== -->
+      <section class="slide active" data-slide="1" aria-label="نظرة شاملة على مكتبة المعامل">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">🔬 معامل المحاكاة الرقمية • <bdi class="font-latin">PhET &amp; 3D Labs</bdi></span>
+            <h1 class="slide-title">مكتبة المعامل والمحاكيات العلمية ثلاثية الأبعاد</h1>
+          </div>
+          <span class="slide-num">01 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">بيئة معامل افتراضية تفاعلية مدمجة في المنصة تضم محاكيات <bdi class="font-latin">PhET</bdi> ومجسمات علمية ثلاثية الأبعاد للفيزياء والكيمياء والأحياء والرياضيات وعلوم الأرض والفضاء.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر (<bdi class="font-latin">Rationale</bdi>)</h2></div>
+              <p class="arc-card-body">نقص المعامل المدرسية المجهزة أو المواد الكيميائية المكلفة يحرم كثيراً من الطلاب من التجريب العملي، فتأتي المعامل الرقمية كبديل آمن ومتاح للجميع.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">تحويل القوانين المجردة إلى تجربة بصرية حية، حرية التجريب وتغيير المتغيرات بلا مخاطر، ودعم جميع المراحل الدراسية.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">يفتح الطالب تبويب «معمل المحاكيات الرقمي»، يختار التخصص (فيزياء أو أحياء)، ويجرّب الظاهرة تفاعلياً بلمسة واحدة على الشاشة.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">مختبر علمي متكامل في جيب كل طالب يمنحه متعة الاكتشاف العلمي ويثبت الفهم العميق.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="معمل المحاكيات الرقمي والمجسمات ثلاثية الأبعاد (PhET & 3D Labs)">
+              <img class="stage-media" src="assets/gifs/08-3d-labs.gif" alt="جولة في المجسمات ثلاثية الأبعاد" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 48%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 24%; --pin-y: 22%;"><span class="callout-dot">1</span><span class="callout-label">مجسمات 3D عالية الدقة</span></div>
+              <div class="callout-pin" style="--pin-x: 74%; --pin-y: 78%;"><span class="callout-dot">2</span><span class="callout-label">تغطية العلوم والأحياء والفيزياء</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 2: Physics Lab ==================== -->
+      <section class="slide" data-slide="2" aria-label="مختبر الفيزياء التفاعلي">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">⚡ مختبر الفيزياء • <bdi class="font-latin">Physics Simulations</bdi></span>
+            <h1 class="slide-title">تجارب الميكانيكا والكهرباء والبصريات التفاعلية</h1>
+          </div>
+          <span class="slide-num">02 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card"><div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div><p class="arc-card-body">واجهة متكاملة للبحث وتصفية محاكيات الفيزياء (الحركة، الدوائر الكهربائية، الحث الكهرومغناطيسي، الموجات، والضوء) مع أهداف تعلم واضحة.</p></article>
+            <article class="arc-card arc-card--rationale"><div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر (<bdi class="font-latin">Rationale</bdi>)</h2></div><p class="arc-card-body">تطبيقات الفيزياء مثل التيار المتردد والمجال المغناطيسي يصعب تخيلها من الرسومات الثابتة في الكتاب، مما يؤدي للحفظ دون فهم.</p></article>
+            <article class="arc-card arc-card--advantages"><div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div><p class="arc-card-body">تعديل قيم الجهد والمقاومة والكتلة والسرعة لحظياً ومراقبة الرسوم البيانية والنتائج الفورية دون تلف أجهزة أو أخطار كهربائية.</p></article>
+            <article class="arc-card arc-card--case"><div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div><p class="arc-card-body">طالب ثالث ثانوي يختار قسم «فيزياء» من معمل المحاكيات، يختبر العلاقة بين التدفق المغناطيسي والقوة الدافعة المستحثة عملياً قبل حل مسائل الوزاري.</p></article>
+            <article class="arc-card arc-card--conclusion"><div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div><p class="arc-card-body">ترى القوانين الفيزيائية تتحرك أمامك فتتحول المعادلات من رموز جامدة إلى بديهة بصرية.</p></article>
+          </div>
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="معمل المحاكيات الرقمي — تصفية الفيزياء والكيمياء والأحياء والرياضيات">
+              <img class="stage-media" src="assets/screens/captured/phet-simulation.png" alt="معمل المحاكيات الرقمي" />
+              <div class="spotlight-halo" style="--spot-x: 62%; --spot-y: 63%; --spot-size: 160px;"></div>
+              <div class="callout-pin" style="--pin-x: 42%; --pin-y: 34%;"><span class="callout-dot">1</span><span class="callout-label">تصنيف المواد الخمس</span></div>
+              <div class="callout-pin" style="--pin-x: 72%; --pin-y: 62%;"><span class="callout-dot">2</span><span class="callout-label">بحث فوري في التجارب</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 3: Chemistry Lab ==================== -->
+      <section class="slide" data-slide="3" aria-label="مختبر الكيمياء الافتراضي">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">🧪 مختبر الكيمياء • <bdi class="font-latin">Chemistry Lab</bdi></span>
+            <h1 class="slide-title">التفاعلات الكيميائية وبناء الجزيئات بأمان تام</h1>
+          </div>
+          <span class="slide-num">03 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card"><div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div><p class="arc-card-body">تجارب كيميائية تفاعلية لموازنة المعادلات، مقياس الرقم الهيدروجيني (<bdi class="font-latin">pH</bdi>)، سلوك الغازات، والروابط الذرية والجزيئية.</p></article>
+            <article class="arc-card arc-card--rationale"><div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر (<bdi class="font-latin">Rationale</bdi>)</h2></div><p class="arc-card-body">الكواشف والمحاليل المخبرية باهظة الثمن وقد تشكل خطورة عند التجربة الفردية، كما يصعب رؤية حركة الذرات والإلكترونات بالعين المجردة.</p></article>
+            <article class="arc-card arc-card--advantages"><div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div><p class="arc-card-body">تكرار التجربة عشرات المرات مجاناً، رؤية البنية الجزيئية والتوازن الكيميائي بصرياً، وربط النظرية بالتطبيق.</p></article>
+            <article class="arc-card arc-card--case"><div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div><p class="arc-card-body">يقوم الطالب باختبار تفاعل الأحماض والقواعد ومراقبة تغير اللون وقيمة <bdi class="font-latin">pH</bdi> خطوة بخطوة قبل اختبار الوحدة.</p></article>
+            <article class="arc-card arc-card--conclusion"><div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div><p class="arc-card-body">كيمياء تفاعلية آمنة تجعل التفاعلات والمفاهيم الذرية واضحة وسهلة الاستيعاب.</p></article>
+          </div>
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="محاكاة التفاعلات والبنية الجزيئية في المعمل الافتراضي">
+              <img class="stage-media" src="assets/screens/existing/3d-lab-dna.jpg" alt="نموذج ثلاثي الأبعاد للبنية الجزيئية والوراثية" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 50%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 32%; --pin-y: 28%;"><span class="callout-dot">1</span><span class="callout-label">تفاصيل الروابط والتركيب</span></div>
+              <div class="callout-pin" style="--pin-x: 72%; --pin-y: 74%;"><span class="callout-dot">2</span><span class="callout-label">استكشاف آمن بلا تكلفة</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 4: Biology & 3D Models ==================== -->
+      <section class="slide" data-slide="4" aria-label="مختبر الأحياء والمجسمات 3D">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">🧬 مختبر الأحياء • <bdi class="font-latin">3D Biology Models</bdi></span>
+            <h1 class="slide-title">استكشاف الخلايا والدماغ والفيروسات ثلاثياً</h1>
+          </div>
+          <span class="slide-num">04 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card"><div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div><p class="arc-card-body">مكتبة مجسمات علمية ثلاثية الأبعاد مرتبطة بمناهج الأحياء وعلم الأرض (الخلية الحيوانية والنباتية، الدماغ البشري، <bdi class="font-latin">DNA</bdi>، الفيروسات، والنظام البيئي).</p></article>
+            <article class="arc-card arc-card--rationale"><div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر (<bdi class="font-latin">Rationale</bdi>)</h2></div><p class="arc-card-body">الرسومات ثنائية الأبعاد في الكتب المدرسية لا تُظهر التراكيب الدقيقة للعضيات الخلوية أو فصوص الدماغ بشكل ملموس.</p></article>
+            <article class="arc-card arc-card--advantages"><div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div><p class="arc-card-body">وضوح عالٍ للتفاصيل التشريحية، تثبيت أسماء ووظائف العضيات في الذاكرة البصرية، ومواءمة مباشرة مع وحدات المنهج اليمني.</p></article>
+            <article class="arc-card arc-card--case"><div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div><p class="arc-card-body">طالب الصف الأول الثانوي يراجع درس الجهاز العصبي عبر معاينة مجسم الدماغ ثلاثي الأبعاد وفهم مناطق السيال العصبي.</p></article>
+            <article class="arc-card arc-card--conclusion"><div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div><p class="arc-card-body">رؤية مجهرية ثلاثية الأبعاد تجعل دراسة الأحياء رحلة استكشاف ممتعة لا تُنسى.</p></article>
+          </div>
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="مجسم الدماغ البشري والشبكة العصبية ثلاثي الأبعاد">
+              <img class="stage-media" src="assets/screens/existing/3d-lab-brain.jpg" alt="مجسم الدماغ ثلاثي الأبعاد" />
+              <div class="spotlight-halo" style="--spot-x: 48%; --spot-y: 46%; --spot-size: 160px;"></div>
+              <div class="callout-pin" style="--pin-x: 28%; --pin-y: 24%;"><span class="callout-dot">1</span><span class="callout-label">تفاصيل القشرة المخية</span></div>
+              <div class="callout-pin" style="--pin-x: 68%; --pin-y: 72%;"><span class="callout-dot">2</span><span class="callout-label">وضوح بصري عالي الدقة</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 5: Math & Earth/Space ==================== -->
+      <section class="slide" data-slide="5" aria-label="الرياضيات وعلوم الأرض والفضاء">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">🌍 الرياضيات وعلوم الأرض • <bdi class="font-latin">Math &amp; Earth-Space</bdi></span>
+            <h1 class="slide-title">الدوال والهندسة والنظام البيئي والفضاء</h1>
+          </div>
+          <span class="slide-num">05 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card"><div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div><p class="arc-card-body">أقسام مخصصة في المعمل الرقمي لمحاكاة الدوال الرياضية، الهندسة، الجاذبية، حركة الكواكب، والتوازن البيئي.</p></article>
+            <article class="arc-card arc-card--rationale"><div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر (<bdi class="font-latin">Rationale</bdi>)</h2></div><p class="arc-card-body">ربط المعادلات الرياضية بالمنحنيات وتغيرات النظام البيئي يمنع الجفاف المفاهيمي ويقرّب الرياضيات والجيولوجيا للواقع.</p></article>
+            <article class="arc-card arc-card--advantages"><div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div><p class="arc-card-body">تصور فوري للمنحنيات والمدارات والسلاسل الغذائية، مع بحث سريع وتصنيف واضح باللغة العربية.</p></article>
+            <article class="arc-card arc-card--case"><div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div><p class="arc-card-body">يستعرض الطالب نموذج النظام البيئي الثلاثي الأبعاد لفهم تدفق الطاقة والعلاقات بين الكائنات الحية والبيئة.</p></article>
+            <article class="arc-card arc-card--conclusion"><div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div><p class="arc-card-body">جسر بصري يربط الأرقام والظواهر الكونية والبيئية بفهم عملي راسخ.</p></article>
+          </div>
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="نموذج النظام البيئي ثلاثي الأبعاد">
+              <img class="stage-media" src="assets/screens/existing/3d-lab-ecosystem.jpg" alt="نموذج النظام البيئي ثلاثي الأبعاد" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 50%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 28%; --pin-y: 26%;"><span class="callout-dot">1</span><span class="callout-label">عناصر النظام البيئي</span></div>
+              <div class="callout-pin" style="--pin-x: 72%; --pin-y: 74%;"><span class="callout-dot">2</span><span class="callout-label">تكامل بصري مع المنهج</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 6: Classroom Integration & Offline ==================== -->
+      <section class="slide" data-slide="6" aria-label="الدمج في الحصة الذكية والعمل دون إنترنت">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">📱 الدمج التعليمي • <bdi class="font-latin">Classroom &amp; Mobile</bdi></span>
+            <h1 class="slide-title">توظيف المعامل داخل الحصة الذكية وعلى الهواتف</h1>
+          </div>
+          <span class="slide-num">06 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card"><div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div><p class="arc-card-body">يمكن للمعلم والطالب تشغيل المعامل والمحاكيات مباشرة من لوحة الدروس والحصص الذكية مع حفظ حزم الوسائط للعمل بسلاسة على الهواتف وشبكات <bdi class="font-latin">3G</bdi>.</p></article>
+            <article class="arc-card arc-card--rationale"><div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر (<bdi class="font-latin">Rationale</bdi>)</h2></div><p class="arc-card-body">تطبيقات المحاكاة التقليدية تتطلب حواسيب قوية أو اتصالاً سريعاً دائماً، بينما يحتاج الطالب في اليمن لتجربة خفيفة تعمل على هاتفه في كل وقت.</p></article>
+            <article class="arc-card arc-card--advantages"><div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div><p class="arc-card-body">وصول مباشر من بوابة المعلم والطالب، استهلاك منخفض للبيانات، وتوافق تام مع الحصص الافتراضية التفاعلية.</p></article>
+            <article class="arc-card arc-card--case"><div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div><p class="arc-card-body">أثناء حصة أحياء أونلاين، يفتح المعلم زر «محاكاة ذكية» من لوحته ويعرض الخلية النباتية والحيوانية لطلابه مباشرة.</p></article>
+            <article class="arc-card arc-card--conclusion"><div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div><p class="arc-card-body">محاكاة علمية احترافية متاحة للمعلم والطالب أينما كانا وبأقل متطلبات اتصال.</p></article>
+          </div>
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="تفاعل المعامل الافتراضية والنماذج ثلاثية الأبعاد عبر المنصة">
+              <img class="stage-media" src="assets/gifs/15-phet-simulation.gif" alt="عرض متحرك لمعمل المحاكاة والنماذج ثلاثية الأبعاد" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 50%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 26%; --pin-y: 25%;"><span class="callout-dot">1</span><span class="callout-label">تشغيل سلس في المتصفح والهاتف</span></div>
+              <div class="callout-pin" style="--pin-x: 72%; --pin-y: 75%;"><span class="callout-dot">2</span><span class="callout-label">ترابط مع وحدات المنهج</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 7: Practical Case & QR CTA ==================== -->
+      <section class="slide" data-slide="7" aria-label="الخلاصة وبوابة الانطلاق">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">✦ ابدأ التجربة العلمية • <bdi class="font-latin">LMS Yemen Labs</bdi></span>
+            <h1 class="slide-title">اختبر النظريات العلمية بلمسة واحدة اليوم!</h1>
+          </div>
+          <span class="slide-num">07 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card"><div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div><p class="arc-card-body">تتكامل معامل <bdi class="font-latin">PhET</bdi> والنماذج ثلاثية الأبعاد مع الحصة الذكية وبنك الأسئلة والمعلم الذكي لتقديم تجربة علمية شاملة.</p></article>
+            <article class="arc-card arc-card--rationale"><div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر (<bdi class="font-latin">Rationale</bdi>)</h2></div><p class="arc-card-body">سد الفجوة بين الدراسة النظرية والتطبيق المخبري لطلبة الشهادة الأساسية والثانوية داخل اليمن وخارجه.</p></article>
+            <article class="arc-card arc-card--advantages"><div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div><p class="arc-card-body">بيئة تعليمية مجانية من الإعلانات، آمنة، ومشفّرة عبر <bdi class="font-latin">HTTPS/TLS</bdi>.</p></article>
+            <article class="arc-card arc-card--case"><div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">بوابة التسجيل</h2></div><p class="arc-card-body">الموقع: <bdi class="font-latin">https://lms-yemen.com</bdi> • الدعم: <bdi class="font-latin">support@lms-yemen.com</bdi></p></article>
+            <article class="arc-card arc-card--conclusion"><div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div><p class="arc-card-body">تعلّم العلوم بالتجربة والاكتشاف مع المدرسة الرقمية الذكية.</p></article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="نماذج الخلايا والأحياء ثلاثية الأبعاد">
+              <img class="stage-media" src="assets/screens/existing/3d-lab-plant-cell.jpg" alt="نموذج الخلية النباتية ثلاثي الأبعاد" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 50%; --spot-size: 160px;"></div>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:#050E1E;border:1.5px solid #C9972C;border-radius:10px;padding:10px 14px;color:#FAF6EE;margin-top:8px;">
+              <div>
+                <div style="font-family:'Fanan','Al-Mohanad',sans-serif;font-size:1.1rem;color:#E6C365;">ابدأ رحلتك العلمية اليوم!</div>
+                <div style="font-size:0.82rem;">امسح رمز <bdi class="font-latin">QR</bdi> للتعرف على المنصة والتسجيل</div>
+              </div>
+              <img src="assets/qr-lms-yemen.svg" alt="QR" style="width:68px;height:68px;background:#fff;padding:4px;border-radius:6px;border:1.5px solid #C9972C;" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="deck-footer">
+    <div class="dot-nav" id="dotNav"></div>
+    <span style="font-size:0.78rem;color:#4B5563;">اختصارات: الأسهم للتنقل • <bdi class="font-latin">Space</bdi> للتشغيل التلقائي • <bdi class="font-latin">Esc</bdi> لإغلاق التكبير</span>
+  </footer>
+
+  <!-- Zoom Lightbox Modal -->
+  <div id="zoomModal" class="zoom-lightbox" hidden>
+    <div class="zoom-lightbox-dialog" role="dialog" aria-modal="true" aria-labelledby="zoomCaption">
+      <div class="zoom-lightbox-bar">
+        <span id="zoomCaption" class="zoom-caption">معاينة مكبّرة</span>
+        <div class="zoom-controls">
+          <button type="button" class="zoom-scale-btn active" data-scale="1">1x</button>
+          <button type="button" class="zoom-scale-btn" data-scale="1.8">1.8x</button>
+          <button type="button" class="zoom-scale-btn" data-scale="2.2">2.2x</button>
+          <button type="button" id="zoomCloseBtn" class="zoom-close-btn">✕ إغلاق</button>
+        </div>
+      </div>
+      <div class="zoom-viewport">
+        <img id="zoomImage" class="zoom-image" src="" alt="معاينة مكبرة" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const slides = [...document.querySelectorAll('.slide')];
+      const counter = document.getElementById('slideCounter');
+      const dotNav = document.getElementById('dotNav');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnAuto = document.getElementById('btnAutoPlay');
+      const autoProgress = document.getElementById('autoProgress');
+      const zoomModal = document.getElementById('zoomModal');
+      const zoomImage = document.getElementById('zoomImage');
+      const zoomCaption = document.getElementById('zoomCaption');
+      const zoomCloseBtn = document.getElementById('zoomCloseBtn');
+      const scaleBtns = [...document.querySelectorAll('.zoom-scale-btn')];
+
+      let current = 0;
+      let autoTimer = null;
+
+      slides.forEach((_, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'dot-btn' + (idx === 0 ? ' active' : '');
+        b.setAttribute('aria-label', 'الشريحة ' + (idx + 1));
+        b.onclick = () => showSlide(idx);
+        dotNav.appendChild(b);
+      });
+      const dots = [...dotNav.querySelectorAll('.dot-btn')];
+
+      function showSlide(idx) {
+        current = (idx + slides.length) % slides.length;
+        slides.forEach((s, i) => s.classList.toggle('active', i === current));
+        dots.forEach((d, i) => d.classList.toggle('active', i === current));
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+      }
+
+      btnNext.onclick = () => showSlide(current + 1);
+      btnPrev.onclick = () => showSlide(current - 1);
+
+      function toggleAuto() {
+        if (autoTimer) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+          btnAuto.classList.remove('active');
+          btnAuto.textContent = '▶ تشغيل تلقائي';
+          autoProgress.style.width = '0%';
+        } else {
+          btnAuto.classList.add('active');
+          btnAuto.textContent = '⏸ إيقاف التلقائي';
+          let pct = 0;
+          autoTimer = setInterval(() => {
+            pct += 5;
+            autoProgress.style.width = pct + '%';
+            if (pct >= 100) { pct = 0; showSlide(current + 1); }
+          }, 300);
+        }
+      }
+      btnAuto.onclick = toggleAuto;
+
+      function setZoomScale(scale) {
+        zoomImage.classList.remove('zoom-18x', 'zoom-22x');
+        if (scale === '1.8') zoomImage.classList.add('zoom-18x');
+        if (scale === '2.2') zoomImage.classList.add('zoom-22x');
+        scaleBtns.forEach(b => b.classList.toggle('active', b.dataset.scale === scale));
+      }
+
+      function openZoom(stage) {
+        const img = stage.querySelector('.stage-media');
+        if (!img) return;
+        zoomImage.src = img.getAttribute('src');
+        zoomCaption.textContent = stage.dataset.caption || img.alt || 'معاينة مكبّرة';
+        setZoomScale('1.8');
+        zoomModal.hidden = false;
+        zoomModal.classList.add('active', 'open');
+      }
+
+      function closeZoom() {
+        zoomModal.classList.remove('active', 'open');
+        zoomModal.hidden = true;
+      }
+
+      document.querySelectorAll('.spotlight-stage').forEach(stage => {
+        stage.addEventListener('click', (e) => {
+          if (e.target.closest('.zoom-btn') || e.target.closest('.stage-media')) openZoom(stage);
+        });
+      });
+
+      scaleBtns.forEach(b => b.addEventListener('click', () => setZoomScale(b.dataset.scale)));
+      zoomCloseBtn.onclick = closeZoom;
+      zoomModal.addEventListener('click', (e) => { if (e.target === zoomModal) closeZoom(); });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && zoomModal.classList.contains('active')) { closeZoom(); return; }
+        if (zoomModal.classList.contains('active')) return;
+        if (e.key === 'ArrowLeft') showSlide(current + 1);
+        else if (e.key === 'ArrowRight') showSlide(current - 1);
+        else if (e.key === ' ') { e.preventDefault(); toggleAuto(); }
+      });
+    })();
+  </script>
+</body>
+</html>

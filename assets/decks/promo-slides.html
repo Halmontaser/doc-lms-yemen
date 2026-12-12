@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>العرض الترويجي التفاعلي | منصة LMS Yemen – المدرسة الرقمية الذكية</title>
+  <link rel="stylesheet" href="promo-slides.css" />
+</head>
+<body>
+
+  <audio id="bgMusic" loop preload="auto" src="assets/audio/promo-music.wav"></audio>
+
+  <!-- ==================== Interactive Controls Bar ==================== -->
+  <header class="controls-bar">
+    <div class="brand-mini">
+      <img src="assets/logo.png" alt="شعار منصة LMS Yemen" />
+      <span class="bar-title">✦ منصة <span class="font-latin">LMS Yemen</span> – العرض التفاعلي الشامل</span>
+    </div>
+
+    <div class="bar-actions">
+      <button type="button" id="btnMusic" class="ctrl-btn" aria-pressed="false" title="تشغيل أو إيقاف الموسيقى (M)">
+        <span id="musicIcon">🎵</span>
+        <span id="musicLabel">تشغيل الموسيقى</span>
+      </button>
+
+      <button type="button" id="btnAutoPlay" class="ctrl-btn" aria-pressed="false" title="تشغيل تلقائي كل 6 ثوانٍ (Space)">
+        <span id="autoIcon">▶</span>
+        <span id="autoLabel">تشغيل تلقائي (6ث)</span>
+      </button>
+
+      <button type="button" id="btnPrev" class="ctrl-btn" title="الشريحة السابقة (ArrowRight)">السابق ❯</button>
+      <span id="slideCounter" class="slide-counter">1 / 21</span>
+      <button type="button" id="btnNext" class="ctrl-btn" title="الشريحة التالية (ArrowLeft)">❮ التالي</button>
+    </div>
+  </header>
+
+  <!-- ==================== 21-Slide Stage ==================== -->
+  <main class="deck-viewport">
+    <div class="deck-stage" id="deckStage">
+      <div class="autoplay-progress-track">
+        <div class="autoplay-progress-fill" id="autoProgress"></div>
+      </div>
+
+      <!-- SLIDE 1: Cover & Platform Intro -->
+      <section class="slide slide--sapphire is-active" data-slide="1" aria-label="الشريحة 1 - الغلاف">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="cover-layout">
+          <div>
+            <div class="cover-kicker">✦ للطالب والمعلم وولي الأمر • داخل اليمن والمغتربين ✦</div>
+            <h1 class="cover-title">منصة <span class="font-latin">LMS Yemen</span> – المدرسة الرقمية الذكية</h1>
+            <div class="cover-claim">مدرستك في جيبك... تعلّم بلا حدود!</div>
+            <p class="cover-desc">
+              التطبيق التعليمي التفاعلي الشامل والرائد، المصمم خصيصاً لخدمة طلاب ومعلمي وأولياء أمور الجمهورية اليمنية واليمنيين المغتربين في الخارج، لمواكبة المناهج الدراسية الوطنية بأحدث التقنيات الرقمية وأعلى كفاءة في الأداء وخفة الحجم، مع العمل بسلاسة في البيئات ذات الاتصال المتقطع أو المنعدم بالإنترنت.
+            </p>
+            <div class="cover-pills">
+              <span class="cover-pill">✨ 7 ميزات تفاعلية جديدة</span>
+              <span class="cover-pill">🌟 10 ركائز تقنية متكاملة</span>
+              <span class="cover-pill">📱 يعمل <span class="font-latin">Offline &amp; 3G</span></span>
+              <span class="cover-pill">🔒 خالٍ تماماً من الإعلانات</span>
+            </div>
+            <button type="button" class="btn-start-show" id="btnStartShow">ابدأ استعراض الميزات ❮</button>
+          </div>
+
+          <div class="cover-emblem-card">
+            <div class="cover-logo-ring">
+              <img src="assets/logo.png" alt="شعار المدرسة الرقمية الذكية" />
+            </div>
+            <div class="font-latin" style="color: var(--gold-bright); font-weight: 700; letter-spacing: 0.08em;">SMART DIGITAL SCHOOL • YEMEN</div>
+            <div class="cover-stats">
+              <div class="cover-stat"><strong>7</strong><span>ميزات جديدة</span></div>
+              <div class="cover-stat"><strong>10</strong><span>ركائز أساسية</span></div>
+              <div class="cover-stat"><strong>100%</strong><span>أمان وخصوصية</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: New Feature 01 - Study Party -->
+      <section class="slide" data-slide="2" aria-label="الشريحة 2 - حفلات المذاكرة">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">جديد • 01 / 07</span>
+            <span class="slide-section-label">✨ أولاً: الميزات الجديدة والمنظومة التفاعلية</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="slide-body-split">
+          <div class="copy-pane">
+            <span class="feature-kicker">🤝 ميزة تفاعلية جديدة</span>
+            <h2 class="slide-title">حفلات المذاكرة (<span class="font-latin">Study Party</span>)</h2>
+            <p class="slide-lead">بيئة دراسية جماعية مباشرة تتيح للطلاب إطلاق غرف مذاكرة مشتركة والانضمام إليها للدراسة مع زملائهم في وقت واحد، مما يعزز الالتزام، ويكسر الملل، ويحفز روح التنافس الإيجابي والإنجاز المشترك.</p>
+            <ul class="feature-bullets">
+              <li><strong>غرف مذاكرة متزامنة:</strong> أنشئ غرفتك الخاصة أو انضم لزملائك في أي مادة دراسية.</li>
+              <li><strong>مؤقت تركيز جماعي:</strong> حافظ على وتيرة إنجاز منتظمة وممتعة مع أصدقائك.</li>
+              <li><strong>منافسة إيجابية:</strong> حوّل ساعات المذاكرة الفردية إلى تجربة تفاعلية محفزة.</li>
+            </ul>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/gifs/01-study-party.gif" alt="حفلات المذاكرة Study Party" />
+              <div class="media-caption">معاينة تفاعلية: غرف حفلات المذاكرة (<span class="font-latin">Study Party</span>)</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: New Feature 02 - Social Hub -->
+      <section class="slide" data-slide="3" aria-label="الشريحة 3 - الملتقى الاجتماعي التعليمي">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">جديد • 02 / 07</span>
+            <span class="slide-section-label">✨ أولاً: الميزات الجديدة والمنظومة التفاعلية</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="slide-body-split">
+          <div class="copy-pane">
+            <span class="feature-kicker">🌐 مجتمع تعليمي آمن</span>
+            <h2 class="slide-title">الملتقى الاجتماعي التعليمي (<span class="font-latin">Social Hub</span>)</h2>
+            <p class="slide-lead">مساحة مجتمعية تعليمية آمنة ومنظمة تجمع الطلاب والمعلمين في مكان واحد؛ لتبادل الملخصات، وطرح الأسئلة العلمية، ومشاركة التجارب الدراسية، وبناء مجتمع تعليمي مترابط.</p>
+            <ul class="feature-bullets">
+              <li><strong>تبادل الملخصات والخبرات:</strong> شارك ملخصات الدروس واستفد من شروحات زملائك ومعلميك.</li>
+              <li><strong>بيئة نقية بلا مشتتات:</strong> مجتمع منضبط خالٍ من المحتوى غير التعليمي أو الإعلانات.</li>
+              <li><strong>تفاعل علمي مثمر:</strong> اطرح استفساراتك واحصل على إجابات موثوقة ومناقشات بنّاءة.</li>
+            </ul>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/gifs/02-social-hub.gif" alt="الملتقى الاجتماعي التعليمي Social Hub" />
+              <div class="media-caption">معاينة تفاعلية: الملتقى الاجتماعي (<span class="font-latin">Social Hub</span>)</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: New Feature 03 - Chat -->
+      <section class="slide" data-slide="4" aria-label="الشريحة 4 - الدردشة الفورية المدمجة">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">جديد • 03 / 07</span>
+            <span class="slide-section-label">✨ أولاً: الميزات الجديدة والمنظومة التفاعلية</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="slide-body-split">
+          <div class="copy-pane">
+            <span class="feature-kicker">💬 تواصل مباشر وفوري</span>
+            <h2 class="slide-title">الدردشة الفورية المدمجة (<span class="font-latin">Chat</span>)</h2>
+            <p class="slide-lead">نظام مراسلة فوري مدمج داخل التطبيق يسهّل التواصل المباشر والسريع بين الطلاب والمعلمين أو بين الطلاب وبعضهم، لمتابعة الدروس، وطرح الاستفسارات الفورية، وتنسيق المذاكرة دون الحاجة لتطبيقات خارجية.</p>
+            <ul class="feature-bullets">
+              <li><strong>خصوصية تامة:</strong> تواصل داخل التطبيق دون مشاركة أرقام الهواتف الشخصية.</li>
+              <li><strong>تنسيق فوري:</strong> نسّق مواعيد الحصص وحفلات المذاكرة بضغطة زر.</li>
+              <li><strong>متابعة سريعة:</strong> استلم تنبيهات فورية للردود والاستفسارات الدراسية.</li>
+            </ul>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/gifs/03-chat-messaging.gif" alt="الدردشة الفورية المدمجة Chat" />
+              <div class="media-caption">معاينة تفاعلية: نظام الدردشة المدمج (<span class="font-latin">Chat</span>)</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: New Feature 04 - Teacher Market -->
+      <section class="slide" data-slide="5" aria-label="الشريحة 5 - سوق المعلمين">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">جديد • 04 / 07</span>
+            <span class="slide-section-label">✨ أولاً: الميزات الجديدة والمنظومة التفاعلية</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="slide-body-split">
+          <div class="copy-pane">
+            <span class="feature-kicker">🛒 منصة حجز الخبرات التعليمية</span>
+            <h2 class="slide-title">سوق المعلمين وعرض الوقت والخبرات (<span class="font-latin">Teacher Market</span>)</h2>
+            <p class="slide-lead">منصة متكاملة تتيح للمعلم عرض وقته المتاح وتخصصه وخبراته التعليمية للطلاب وأولياء الأمور لحجز الحصص بسهولة وشفافية.</p>
+            <ul class="feature-bullets">
+              <li><strong>حصص تقوية فردية أو جماعية:</strong> حسب احتياج الطالب ومستواه الدراسي.</li>
+              <li><strong>مراجعة وتحضير للاختبارات الوزارية:</strong> دورات تأسيسية ومتابعة أكاديمية مستمرة.</li>
+              <li><strong>مرونة كاملة:</strong> إتاحة الحصص مجاناً أو برسوم ميسّرة مع جدول تفرغ واضح.</li>
+            </ul>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/gifs/04-teacher-market.gif" alt="سوق المعلمين Teacher Market" />
+              <div class="media-caption">معاينة تفاعلية: سوق المعلمين وحجز الحصص (<span class="font-latin">Teacher Market</span>)</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: New Feature 05 - Virtual Classrooms with Customizable Platform Content -->
+      <section class="slide" data-slide="6" aria-label="الشريحة 6 - فصول افتراضية بمواد المنصة وتخصيصها">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">جديد • 05 / 07</span>
+            <span class="slide-section-label">✨ أولاً: الميزات الجديدة والمنظومة التفاعلية</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="slide-body-split">
+          <div class="copy-pane">
+            <span class="feature-kicker">🖥️ محتوى جاهز ومرن</span>
+            <h2 class="slide-title">فصول افتراضية بمواد المنصة الجاهزة وتخصيصها</h2>
+            <p class="slide-lead">لا يحتاج المعلم إلى البدء من الصفر؛ حيث تتيح له المنصة تقديم فصول افتراضية تفاعلية بالاعتماد المباشر على مواد ومناهج المنصة الجاهزة، مع مرونة كاملة لتخصيص المحتوى بما يناسب ذوقه التربوي.</p>
+            <ul class="feature-bullets">
+              <li><strong>اعتماد مباشر على المناهج:</strong> وفّر ساعات التحضير باستخدام شرائح ومناهج المنصة الجاهزة.</li>
+              <li><strong>تخصيص وإعادة ترتيب:</strong> عدّل تسلسل الدروس وأضف شروحاتك الصوتية وملاحظاتك الخاصة.</li>
+              <li><strong>أدوات تفاعلية مدمجة:</strong> سبورة ذكية وأنشطة صفية تعزز تفاعل الطلاب.</li>
+            </ul>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/gifs/05-smart-classroom.gif" alt="فصول افتراضية بمواد المنصة وتخصيصها" />
+              <div class="media-caption">معاينة تفاعلية: الفصول الافتراضية وتخصيص مواد المنصة</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: New Feature 06 - Create & Share Quizzes & Study Plans -->
+      <section class="slide" data-slide="7" aria-label="الشريحة 7 - إنشاء ومشاركة الاختبارات وخطط الدراسة">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">جديد • 06 / 07</span>
+            <span class="slide-section-label">✨ أولاً: الميزات الجديدة والمنظومة التفاعلية</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="slide-body-split">
+          <div class="copy-pane">
+            <span class="feature-kicker">📅 تخطيط وتقييم ذكي</span>
+            <h2 class="slide-title">إنشاء ومشاركة الاختبارات وخطط الدراسة</h2>
+            <p class="slide-lead">أدوات متطورة تمكّن المعلم من بناء اختبارات مخصصة وخطط دراسة منظمة (<span class="font-latin">Study Plans</span>) تناسب مستوى طلابه، ومشاركتها مع الفصول أو الطلاب بضغطة زر، مع متابعة فورية لمستوى الإنجاز والنتائج.</p>
+            <ul class="feature-bullets">
+              <li><strong>استوديو اختبارات متكامل:</strong> أنشئ اختبارات قصيرة أو شاملة بتصحيح إلكتروني فوري.</li>
+              <li><strong>خطط دراسة زمنية:</strong> صمّم جداول مذاكرة أسبوعية وشهرية لمتابعة التقدم خطوة بخطوة.</li>
+              <li><strong>مشاركة فورية:</strong> أرسل الاختبار أو الخطة للفصل كاملًا أو لطالب محدد بضغطة زر.</li>
+            </ul>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/gifs/07-quiz-bank.gif" alt="إنشاء ومشاركة الاختبارات وخطط الدراسة" />
+              <div class="media-caption">معاينة تفاعلية: إنشاء ومشاركة الاختبارات وخطط الدراسة</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 8: New Feature 07 - Parent Role & Creating Quizzes for Children -->
+      <section class="slide" data-slide="8" aria-label="الشريحة 8 - دور ولي الأمر وإنشاء الاختبارات للأبناء">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">جديد • 07 / 07</span>
+            <span class="slide-section-label">✨ أولاً: الميزات الجديدة والمنظومة التفاعلية</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="slide-body-split">
+          <div class="copy-pane">
+            <span class="feature-kicker">👨‍👩‍👧 شراكة أسرية فاعلة</span>
+            <h2 class="slide-title">دور ولي الأمر وإنشاء الاختبارات للأبناء</h2>
+            <p class="slide-lead">لم يعد دور ولي الأمر مقتصراً على المشاهدة فقط، بل أصبح شريكاً فاعلاً في العملية التعليمية يتابع ويقيّم مستوى أبنائه بوضوح وثقة.</p>
+            <ul class="feature-bullets">
+              <li><strong>شرح مبسط للأداء:</strong> توضيح دقيق لمستوى الابن في كل مادة ونقاط القوة والضعف.</li>
+              <li><strong>إنشاء اختبارات منزلية:</strong> اختر الدروس أو المواد وأنشئ اختباراً تقييمياً لابنك في ثوانٍ.</li>
+              <li><strong>قياس الاستيعاب الحقيقي:</strong> تأكد من جاهزية أبنائك قبل الامتحانات المدرسية والوزارية.</li>
+            </ul>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/gifs/11-parent-portal.gif" alt="دور ولي الأمر وإنشاء الاختبارات للأبناء" />
+              <div class="media-caption">معاينة تفاعلية: بوابة ولي الأمر واختبارات الأبناء</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 9: Core Pillar 01 - Smart Classroom -->
+      <section class="slide" data-slide="9" aria-label="الشريحة 9 - الحصة الذكية">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">ركيزة • 01 / 10</span>
+            <span class="slide-section-label">🌟 ثانياً: الركائز والوظائف الأساسية العشر</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="slide-body-split">
+          <div class="copy-pane">
+            <span class="feature-kicker">🎓 الركيزة الأساسية الأولى</span>
+            <h2 class="slide-title">الحصة الذكية (الفصول الافتراضية التفاعلية)</h2>
+            <p class="slide-lead">تجربة صف دراسي رقمي حيّة تحاكي الحصة الواقعية عبر شرائح عرض متسلسلة وشرح صوتي ومرئي مشوق يبقي الطالب متفاعلاً طوال الدرس.</p>
+            <ul class="feature-bullets">
+              <li><strong>شخصيات تعليمية تفاعلية:</strong> تشرح الدرس وتطرح الأسئلة النقاشية وتختبر الاستيعاب أولاً بأول.</li>
+              <li><strong>السبورة والأنشطة الصفية:</strong> أدوات شرح بصرية مدمجة داخل كل حصة.</li>
+              <li><strong>قابلية التحميل الكامل:</strong> احفظ الحصة الذكية كاملة لدراستها لاحقاً دون إنترنت.</li>
+            </ul>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/gifs/05-smart-classroom.gif" alt="الحصة الذكية" />
+              <div class="media-caption">الحصة الذكية التفاعلية بالصوت والشرائح</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: Core Pillar 02 - AI Tutor -->
+      <section class="slide" data-slide="10" aria-label="الشريحة 10 - المعلم الذكي AI">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">ركيزة • 02 / 10</span>
+            <span class="slide-section-label">🌟 ثانياً: الركائز والوظائف الأساسية العشر</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="slide-body-split">
+          <div class="copy-pane">
+            <span class="feature-kicker">🤖 الركيزة الأساسية الثانية</span>
+            <h2 class="slide-title">المعلم الذكي (<span class="font-latin">AI</span>)</h2>
+            <p class="slide-lead">معلم شخصي ذكي متاح على مدار الساعة للإجابة عن أسئلة الطالب في أي مادة دراسية بأسلوب مبسط يناسب مستواه.</p>
+            <ul class="feature-bullets">
+              <li><strong>حل المسائل خطوة بخطوة:</strong> شرح المسائل العلمية والرياضية مع توضيح القوانين والمنهجية.</li>
+              <li><strong>تلخيص الدروس الطويلة:</strong> استخلص أهم النقاط والمفاهيم الأساسية في ثوانٍ.</li>
+              <li><strong>تمارين مخصصة:</strong> توليد أسئلة مراجعة تتكيف مع نقاط ضعف الطالب لتقويتها.</li>
+            </ul>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/gifs/06-ai-tutor.gif" alt="المعلم الذكي AI" />
+              <div class="media-caption">المعلم الذكي بالذكاء الاصطناعي على مدار الساعة</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 11: Core Pillar 03 - Offline Curriculum Mode -->
+      <section class="slide" data-slide="11" aria-label="الشريحة 11 - تصفح المناهج دون إنترنت">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">ركيزة • 03 / 10</span>
+            <span class="slide-section-label">🌟 ثانياً: الركائز والوظائف الأساسية العشر</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="slide-body-split">
+          <div class="copy-pane">
+            <span class="feature-kicker">📚 الركيزة الأساسية الثالثة</span>
+            <h2 class="slide-title">تصفح ودراسة المناهج دون إنترنت (<span class="font-latin">Offline Mode</span>)</h2>
+            <p class="slide-lead">ادرس في أي وقت ومكان دون القلق من انقطاع الشبكة؛ تتيح لك المنصة تنزيل الفصول والوحدات والدروس الدراسية وحفظها محلياً على جهازك.</p>
+            <ul class="feature-bullets">
+              <li><strong>تنزيل مسبق مرن:</strong> حمّل الوحدة أو المادة كاملة بضغطة واحدة.</li>
+              <li><strong>يعمل في وضع الطيران:</strong> تصفح الكتب والدروس والأنشطة دون الحاجة للإنترنت.</li>
+              <li><strong>تجربة قراءة سريعة:</strong> عرض سلس للنصوص والرسوم والوسائط التعليمية.</li>
+            </ul>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/gifs/09-offline-mobile.gif" alt="تصفح المناهج دون إنترنت" />
+              <div class="media-caption">دراسة المناهج والأنشطة في وضع عدم الاتصال</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 12: Core Pillar 04 - Ministerial Quiz Bank -->
+      <section class="slide" data-slide="12" aria-label="الشريحة 12 - بنك الأسئلة والاختبارات الوزارية">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">ركيزة • 04 / 10</span>
+            <span class="slide-section-label">🌟 ثانياً: الركائز والوظائف الأساسية العشر</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="slide-body-split">
+          <div class="copy-pane">
+            <span class="feature-kicker">📝 الركيزة الأساسية الرابعة</span>
+            <h2 class="slide-title">بنك الأسئلة والاختبارات التفاعلية والوزارية</h2>
+            <p class="slide-lead">آلاف الأسئلة والتمارين الوزارية المعتمدة لصفوف الشهادة الأساسية (تاسع) والثانوية العامة (علمي وأدبي) بتجربة تدريب واختبار متكاملة.</p>
+            <ul class="feature-bullets">
+              <li><strong>نمط التدريب الحر:</strong> تغذية راجعة فورية وتصحيح لحظي لكل سؤال.</li>
+              <li><strong>نمط الاختبار المحاكي:</strong> اختبار زمني حقيقي لقياس الجاهزية الكاملة للامتحان الوزاري.</li>
+              <li><strong>تحليل الدرجات:</strong> حساب دقيق للنتائج وتحديد نقاط القوة وفرص التحسين.</li>
+            </ul>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/gifs/07-quiz-bank.gif" alt="بنك الأسئلة والاختبارات الوزارية" />
+              <div class="media-caption">بنك الأسئلة الوزارية والتصحيح الإلكتروني الفوري</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 13: Core Pillar 05 - 3D PhET Labs -->
+      <section class="slide" data-slide="13" aria-label="الشريحة 13 - مكتبة المعامل ثلاثية الأبعاد">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">ركيزة • 05 / 10</span>
+            <span class="slide-section-label">🌟 ثانياً: الركائز والوظائف الأساسية العشر</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="slide-body-split">
+          <div class="copy-pane">
+            <span class="feature-kicker">🔬 الركيزة الأساسية الخامسة</span>
+            <h2 class="slide-title">مكتبة المعامل ثلاثية الأبعاد (<span class="font-latin">PhET Labs</span>)</h2>
+            <p class="slide-lead">بيئة محاكاة تفاعلية متطورة لمواد العلوم، الفيزياء، الكيمياء، والأحياء، تحوّل المفاهيم المجردة إلى تجربة بصرية حية.</p>
+            <ul class="feature-bullets">
+              <li><strong>تجارب معملية آمنة:</strong> أجرِ التجارب العلمية المعقدة بلمسة واحدة من هاتفك.</li>
+              <li><strong>تفاعل ثلاثي الأبعاد:</strong> استكشف الدوائر الكهربائية والتفاعلات الكيميائية وتشريح الكائنات.</li>
+              <li><strong>ترسيخ الفهم العلمي:</strong> اختبر النظريات بنفسك وشاهد النتائج المباشرة.</li>
+            </ul>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/gifs/08-3d-labs.gif" alt="مكتبة المعامل ثلاثية الأبعاد PhET Labs" />
+              <div class="media-caption">معامل المحاكاة العلمية ثلاثية الأبعاد (<span class="font-latin">PhET Labs</span>)</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 14: Core Pillar 06 - Offline-First Sync -->
+      <section class="slide" data-slide="14" aria-label="الشريحة 14 - محرك المزامنة الخلفية">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">ركيزة • 06 / 10</span>
+            <span class="slide-section-label">🌟 ثانياً: الركائز والوظائف الأساسية العشر</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="slide-body-split">
+          <div class="copy-pane">
+            <span class="feature-kicker">🔄 الركيزة الأساسية السادسة</span>
+            <h2 class="slide-title">محرك المزامنة الخلفية (<span class="font-latin">Offline-First Sync</span>)</h2>
+            <p class="slide-lead">أنجز واجباتك وحل الاختبارات وتابع دروسك في أي وقت حتى بدون شبكة، مع ضمان عدم ضياع أي جهد دراسي.</p>
+            <ul class="feature-bullets">
+              <li><strong>حفظ محلي موثوق:</strong> تُسجل كل جلسة مذاكرة ودرجة اختبار محلياً فورياً.</li>
+              <li><strong>مزامنة تلقائية صامتة:</strong> تُرفع النتائج والنقاط ومعدلات الإنجاز فور عودة الاتصال.</li>
+              <li><strong>استمرارية بلا انقطاع:</strong> لا تتوقف تجربة التعلم أبداً بسبب ضعف أو تقطع الإنترنت.</li>
+            </ul>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/screens/captured/courses-desktop.png" alt="محرك المزامنة الخلفية Offline-First Sync" />
+              <div class="media-caption">بوابة المقررات والمزامنة الذكية (<span class="font-latin">Offline-First Sync</span>)</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 15: Core Pillar 07 - Gamification -->
+      <section class="slide" data-slide="15" aria-label="الشريحة 15 - نظام النقاط ولوحة الشرف">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">ركيزة • 07 / 10</span>
+            <span class="slide-section-label">🌟 ثانياً: الركائز والوظائف الأساسية العشر</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="slide-body-split">
+          <div class="copy-pane">
+            <span class="feature-kicker">🏆 الركيزة الأساسية السابعة</span>
+            <h2 class="slide-title">نظام النقاط ولوحة الشرف (<span class="font-latin">Gamification</span>)</h2>
+            <p class="slide-lead">تحفيز الطلاب على التعلم المستمر من خلال اكتساب النقاط والأوسمة التعليمية مع إتمام كل درس ونشاط واختبار.</p>
+            <ul class="feature-bullets">
+              <li><strong>نقاط وأوسمة إبداعية:</strong> كافئ نفسك مع كل إنجاز تعليمي وتقدم في المنهج.</li>
+              <li><strong>لوحة صدارة تنافسية:</strong> تبرز المتميزين وتنمي روح الاجتهاد والمثابرة الأكاديمية.</li>
+              <li><strong>تحديات يومية:</strong> تحفز الاستمرارية وتحويل المذاكرة إلى عادة يومية ممتعة.</li>
+            </ul>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/screens/existing/deeptutor-ai.png" alt="نظام النقاط ولوحة الشرف Gamification" />
+              <div class="media-caption">نظام التحفيز والنقاط ولوحة شرف المتفوقين</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 16: Core Pillar 08 - Integrated Teacher Portal -->
+      <section class="slide" data-slide="16" aria-label="الشريحة 16 - بوابة المعلم المتكاملة">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">ركيزة • 08 / 10</span>
+            <span class="slide-section-label">🌟 ثانياً: الركائز والوظائف الأساسية العشر</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="slide-body-split">
+          <div class="copy-pane">
+            <span class="feature-kicker">👨‍🏫 الركيزة الأساسية الثامنة</span>
+            <h2 class="slide-title">بوابة المعلم المتكاملة</h2>
+            <p class="slide-lead">أدوات رقمية متقدمة لإدارة الحصص والخطط الدراسية، واستوديو إنشاء الاختبارات والواجبات ومشاركتها مع الطلاب بكل يسر.</p>
+            <ul class="feature-bullets">
+              <li><strong>تحليل أداء الطلاب:</strong> متابعة دقيقة للنتائج وتقييم مستويات الفهم الفردي والجماعي.</li>
+              <li><strong>اكتشاف الاحتياجات مبكراً:</strong> تحديد الطلاب المحتاجين لدعم أكاديمي إضافي.</li>
+              <li><strong>إدارة شاملة من مكان واحد:</strong> تحكم في فصولك، مواعيدك، وموادك التعليمية بسهولة.</li>
+            </ul>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/gifs/10-teacher-portal.gif" alt="بوابة المعلم المتكاملة" />
+              <div class="media-caption">بوابة المعلم المتكاملة لإدارة الحصص والنتائج</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 17: Core Pillar 09 - Parent Achievement Dashboard -->
+      <section class="slide" data-slide="17" aria-label="الشريحة 17 - لوحة متابعة التحصيل لولي الأمر">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">ركيزة • 09 / 10</span>
+            <span class="slide-section-label">🌟 ثانياً: الركائز والوظائف الأساسية العشر</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="slide-body-split">
+          <div class="copy-pane">
+            <span class="feature-kicker">👨‍👩‍👧 الركيزة الأساسية التاسعة</span>
+            <h2 class="slide-title">لوحة متابعة التحصيل الدراسي لولي الأمر</h2>
+            <p class="slide-lead">نافذة مخصصة لأولياء الأمور للاطلاع على المسار الأكاديمي للأبناء وتحصيلهم الدراسي أولاً بأول من داخل اليمن أو من دول الاغتراب.</p>
+            <ul class="feature-bullets">
+              <li><strong>تقارير شاملة ودقيقة:</strong> متابعة ساعات الاستذكار الفعلية والاختبارات المنجزة.</li>
+              <li><strong>مؤشرات التحصيل الأسبوعية:</strong> رسوم وإحصائيات واضحة تبين تطور مستوى الأبناء.</li>
+              <li><strong>دعم متعدد الأبناء:</strong> راقب جميع أبنائك في المراحل المختلفة من حساب واحد.</li>
+            </ul>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/gifs/11-parent-portal.gif" alt="لوحة متابعة التحصيل لولي الأمر" />
+              <div class="media-caption">لوحة متابعة التحصيل والتقارير لولي الأمر</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 18: Core Pillar 10 - Lightweight & 3G Optimization -->
+      <section class="slide" data-slide="18" aria-label="الشريحة 18 - خفة الحجم والتحسين لشبكات 3G">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">ركيزة • 10 / 10</span>
+            <span class="slide-section-label">🌟 ثانياً: الركائز والوظائف الأساسية العشر</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="slide-body-split">
+          <div class="copy-pane">
+            <span class="feature-kicker">⚡ الركيزة الأساسية العاشرة</span>
+            <h2 class="slide-title">خفة الحجم والتحسين للأجهزة وشبكات <span class="font-latin">3G</span></h2>
+            <p class="slide-lead">تطبيق فائق السرعة بزمن استجابة قياسي واستهلاك منخفض جداً للذاكرة والبطارية، مصمم ليعمل بكفاءة في مختلف الظروف.</p>
+            <ul class="feature-bullets">
+              <li><strong>متوافق مع الهواتف الاقتصادية:</strong> يعمل بسلاسة على مختلف أجهزة الأندرويد والويب.</li>
+              <li><strong>توفير حزم البيانات:</strong> ضغط ذكي للمحتوى والوسائط للعمل بأقل سرعة إنترنت (<span class="font-latin">3G</span>).</li>
+              <li><strong>استجابة فورية:</strong> تنقل سريع بين الدروس والاختبارات دون بطء أو تعليق.</li>
+            </ul>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/gifs/09-offline-mobile.gif" alt="خفة الحجم والتحسين لشبكات 3G" />
+              <div class="media-caption">أداء فائق السرعة وخفة حجم لشبكات <span class="font-latin">3G</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 19: What the Platform Offers the Teacher (10 Points) -->
+      <section class="slide" data-slide="19" aria-label="الشريحة 19 - ما تقدمه المنصة للمعلم">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">10 مزايا تمكينية</span>
+            <span class="slide-section-label">👨‍🏫 ما تقدّمه المنصة للمعلّم</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="role-slide-body">
+          <div class="role-grid">
+            <div class="role-card"><div class="role-num">1</div><div><strong>سوق المعلمين وعرض الوقت</strong><span>ملف تعريفي لعرض التخصص وساعات التفرغ وحجز الحصص.</span></div></div>
+            <div class="role-card"><div class="role-num">2</div><div><strong>فصول بمواد المنصة الجاهزة</strong><span>إطلاق حصص تفاعلية مباشرة لتوفير وقت الإعداد.</span></div></div>
+            <div class="role-card"><div class="role-num">3</div><div><strong>تخصيص المحتوى حسب أسلوبك</strong><span>حرية تعديل الدروس وإضافة الشروحات والملاحظات الخاصة.</span></div></div>
+            <div class="role-card"><div class="role-num">4</div><div><strong>استوديو إنشاء ومشاركة الاختبارات</strong><span>بناء اختبارات وواجبات ومشاركتها بتصحيح إلكتروني فوري.</span></div></div>
+            <div class="role-card"><div class="role-num">5</div><div><strong>تصميم ومشاركة خطط الدراسة</strong><span>إعداد جداول زمنية منظمة لمتابعة إنجاز الطلاب.</span></div></div>
+            <div class="role-card"><div class="role-num">6</div><div><strong>التحليل الدقيق لنتائج الطلاب</strong><span>لوحة تحكم لمراقبة الدرجات وتحديد نقاط الضعف والدعم.</span></div></div>
+            <div class="role-card"><div class="role-num">7</div><div><strong>دعم الذكاء الاصطناعي للمعلم</strong><span>مساعدة في التحضير وتوليد أسئلة إثرائية وتبسيط المفاهيم.</span></div></div>
+            <div class="role-card"><div class="role-num">8</div><div><strong>التواصل عبر الدردشة والملتقى</strong><span>دردشة فورية مدمجة وتفاعل مستمر مع الطلاب وأولياء الأمور.</span></div></div>
+            <div class="role-card"><div class="role-num">9</div><div><strong>الحصص الذكية ومعامل <span class="font-latin">PhET</span></strong><span>توظيف الشرائح التفاعلية والسبورة والمعامل ثلاثية الأبعاد.</span></div></div>
+            <div class="role-card"><div class="role-num">10</div><div><strong>الوصول للداخل والمغتربين</strong><span>بفضل خفة التطبيق وعمله على <span class="font-latin">3G</span> ووضع الأوفلاين.</span></div></div>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/gifs/10-teacher-portal.gif" alt="ما تقدمه المنصة للمعلم" />
+              <div class="media-caption">منظومة تمكين المعلم الرقمي في <span class="font-latin">LMS Yemen</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 20: What the Platform Offers the Parent (9 Points) -->
+      <section class="slide" data-slide="20" aria-label="الشريحة 20 - ما تقدمه المنصة لولي الأمر">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">9 مزايا للاطمئنان</span>
+            <span class="slide-section-label">👨‍👩‍👧 ما تقدّمه المنصة لوليّ الأمر</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+        <div class="role-slide-body">
+          <div class="role-grid">
+            <div class="role-card"><div class="role-num">1</div><div><strong>لوحة متابعة شاملة للأداء</strong><span>متابعة المسار الدراسي للأبناء لحظة بلحظة من نافذة واحدة.</span></div></div>
+            <div class="role-card"><div class="role-num">2</div><div><strong>إنشاء اختبارات تقييمية للأبناء</strong><span>اختيار دروس محددة لإنشاء اختبار منزلي سريع بتصحيح فوري.</span></div></div>
+            <div class="role-card"><div class="role-num">3</div><div><strong>تقارير دقيقة لساعات الاستذكار</strong><span>الاطلاع على ساعات المذاكرة الفعلية ونسب التحصيل الأسبوعية.</span></div></div>
+            <div class="role-card"><div class="role-num">4</div><div><strong>تحليل نقاط القوة والضعف</strong><span>شرح مبسط لمستوى الابن وتحديد الموضوعات المحتاجة للدعم.</span></div></div>
+            <div class="role-card"><div class="role-num">5</div><div><strong>متابعة الاختبارات وخطط الدراسة</strong><span>معرفة الدرجات في بنك الأسئلة ومدى الالتزام بخطط الدراسة.</span></div></div>
+            <div class="role-card"><div class="role-num">6</div><div><strong>اختيار وحجز المعلمين عبر السوق</strong><span>تصفح ملفات المعلمين وأوقاتهم وحجز حصص تقوية عند الحاجة.</span></div></div>
+            <div class="role-card"><div class="role-num">7</div><div><strong>التواصل المباشر مع المعلمين</strong><span>استخدام الدردشة المدمجة لمتابعة تقدم الأبناء الدراسي بيسر.</span></div></div>
+            <div class="role-card"><div class="role-num">8</div><div><strong>متابعة الأبناء عن بُعد للمغتربين</strong><span>ربط أولياء الأمور في الخارج بتحصيل أبنائهم والمنهج اليمني.</span></div></div>
+            <div class="role-card" style="grid-column: span 2;"><div class="role-num">9</div><div><strong>بيئة رقمية آمنة وخالية من المشتتات</strong><span>تطبيق تعليمي آمن تماماً خالٍ من الإعلانات مع حماية كاملة لبيانات الأبناء بالتشفير الآمن.</span></div></div>
+          </div>
+          <div class="media-pane">
+            <div class="media-frame">
+              <img src="assets/gifs/11-parent-portal.gif" alt="ما تقدمه المنصة لولي الأمر" />
+              <div class="media-caption">متابعة أسرية واختبارات منزلية لولي الأمر</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 21: Privacy, Security & Registration Portal -->
+      <section class="slide slide--sapphire" data-slide="21" aria-label="الشريحة 21 - الخصوصية وبوابة التسجيل">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <div class="slide-header">
+          <div class="slide-header-right">
+            <span class="slide-badge">الختام • 21 / 21</span>
+            <span class="slide-section-label">🔒 الخصوصية وأمان البيانات وبوابة التسجيل</span>
+          </div>
+          <div class="slide-header-left"><img src="assets/logo.png" alt="" /><span class="font-latin">LMS Yemen</span></div>
+        </div>
+
+        <div class="finale-body">
+          <div>
+            <div class="finale-card">
+              <h3>🔒 التزام كامل بأعلى معايير الخصوصية والأمان</h3>
+              <p>
+                يلتزم تطبيق <strong>LMS Yemen</strong> بحماية خصوصية بيانات الطلاب والمعلمين وأولياء الأمور؛ لا يحتوي التطبيق على أي إعلانات تجارية، ويتم تشفير كافة البيانات أثناء النقل عبر بروتوكولات <span class="font-latin">HTTPS/TLS</span> الآمنة.
+              </p>
+              <div class="trust-row">
+                <div class="trust-pill"><strong>خالٍ من الإعلانات</strong><span>بيئة نقية بلا مشتتات</span></div>
+                <div class="trust-pill"><strong>تشفير <span class="font-latin">HTTPS/TLS</span></strong><span>حماية كاملة للبيانات</span></div>
+                <div class="trust-pill"><strong>يعمل <span class="font-latin">Offline &amp; 3G</span></strong><span>توفير للبيانات والوقت</span></div>
+              </div>
+            </div>
+
+            <div class="finale-card" style="margin-bottom: 0;">
+              <h3>✦ خطواتك الأولى للانطلاق في المنصة</h3>
+              <div class="steps-row">
+                <div class="step-box">
+                  <div class="step-num">1</div>
+                  <strong>امسح الرمز أو زر الموقع</strong>
+                  <span>افتح الموقع الرسمي أو امسح رمز <span class="font-latin">QR</span> بهاتفك.</span>
+                </div>
+                <div class="step-box">
+                  <div class="step-num">2</div>
+                  <strong>أنشئ حسابك مجاناً</strong>
+                  <span>اختر دورك (طالب، معلم، أو ولي أمر) وصفك الدراسي.</span>
+                </div>
+                <div class="step-box">
+                  <div class="step-num">3</div>
+                  <strong>تعلّم بلا حدود</strong>
+                  <span>استمتع بالحصة الذكية، المعلم الذكي، وحفلات المذاكرة.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="qr-finale-panel">
+            <img src="assets/logo.png" alt="LMS Yemen" style="width: 54px; height: 54px; object-fit: contain;" />
+            <h3 style="color: var(--sapphire); font-size: 1.35rem;">ابدأ رحلتك التعليمية اليوم!</h3>
+            <img class="qr-img" src="assets/qr-lms-yemen.svg" alt="رمز QR للتسجيل في منصة LMS Yemen" />
+            <span style="font-size: 0.85rem; font-weight: 700;">امسح رمز <span class="font-latin">QR</span> للتعرف على المنصة والتسجيل</span>
+            <div class="finale-links">
+              <a href="https://lms-yemen.com" target="_blank" rel="noopener">🌐 <span class="font-latin">https://lms-yemen.com</span></a>
+              <a href="mailto:support@lms-yemen.com">✉️ <span class="font-latin">support@lms-yemen.com</span></a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ==================== Bottom Dots & Keyboard Hints ==================== -->
+  <footer class="deck-footer">
+    <div class="dots-nav" id="dotsNav" aria-label="التنقل بين الشرائح"></div>
+    <div class="kbd-hint">
+      اختصارات: <kbd>←</kbd> التالي • <kbd>→</kbd> السابق • <kbd>Space</kbd> تشغيل تلقائي • <kbd>M</kbd> الموسيقى
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const total = slides.length;
+      const counterEl = document.getElementById('slideCounter');
+      const dotsNav = document.getElementById('dotsNav');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnStartShow = document.getElementById('btnStartShow');
+      const btnAutoPlay = document.getElementById('btnAutoPlay');
+      const autoIcon = document.getElementById('autoIcon');
+      const autoLabel = document.getElementById('autoLabel');
+      const autoProgress = document.getElementById('autoProgress');
+
+      const bgMusic = document.getElementById('bgMusic');
+      const btnMusic = document.getElementById('btnMusic');
+      const musicIcon = document.getElementById('musicIcon');
+      const musicLabel = document.getElementById('musicLabel');
+
+      let currentIndex = 0;
+      let autoPlayActive = false;
+      let autoTimer = null;
+      let progressTimer = null;
+      const AUTO_DURATION = 6000;
+      let progressStart = 0;
+
+      // Music state (supports HTML5 audio + graceful Web Audio API fallback)
+      let musicPlaying = false;
+      let usingFallbackSynth = false;
+      let audioCtx = null;
+      let synthInterval = null;
+      let masterGain = null;
+
+      // Build bottom dots
+      const dotButtons = slides.map((_, idx) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'dot-btn' + (idx === 0 ? ' active' : '');
+        dot.setAttribute('aria-label', 'انتقل إلى الشريحة ' + (idx + 1));
+        dot.addEventListener('click', () => goToSlide(idx));
+        dotsNav.appendChild(dot);
+        return dot;
+      });
+
+      function goToSlide(idx) {
+        const nextIndex = (idx + total) % total;
+        slides[currentIndex].classList.remove('is-active');
+        dotButtons[currentIndex].classList.remove('active');
+
+        currentIndex = nextIndex;
+        slides[currentIndex].classList.add('is-active');
+        dotButtons[currentIndex].classList.add('active');
+        counterEl.textContent = (currentIndex + 1) + ' / ' + total;
+
+        if (autoPlayActive) {
+          resetAutoPlayCycle();
+        }
+      }
+
+      function nextSlide() {
+        goToSlide(currentIndex + 1);
+      }
+
+      function prevSlide() {
+        goToSlide(currentIndex - 1);
+      }
+
+      function resetAutoPlayCycle() {
+        clearTimeout(autoTimer);
+        clearInterval(progressTimer);
+        progressStart = performance.now();
+        autoProgress.style.width = '0%';
+
+        progressTimer = setInterval(() => {
+          const elapsed = performance.now() - progressStart;
+          const pct = Math.min(100, (elapsed / AUTO_DURATION) * 100);
+          autoProgress.style.width = pct + '%';
+        }, 50);
+
+        autoTimer = setTimeout(() => {
+          nextSlide();
+        }, AUTO_DURATION);
+      }
+
+      function toggleAutoPlay() {
+        autoPlayActive = !autoPlayActive;
+        btnAutoPlay.classList.toggle('active', autoPlayActive);
+        btnAutoPlay.setAttribute('aria-pressed', String(autoPlayActive));
+
+        if (autoPlayActive) {
+          autoIcon.textContent = '⏸';
+          autoLabel.textContent = 'إيقاف التلقائي';
+          resetAutoPlayCycle();
+        } else {
+          autoIcon.textContent = '▶';
+          autoLabel.textContent = 'تشغيل تلقائي (6ث)';
+          clearTimeout(autoTimer);
+          clearInterval(progressTimer);
+          autoProgress.style.width = '0%';
+        }
+      }
+
+      // Graceful Web Audio API ambient synth fallback if WAV is unavailable
+      function startFallbackSynth() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.08;
+        masterGain.connect(audioCtx.destination);
+
+        // Warm Hijaz/Gulf-inspired ambient chord notes
+        const notes = [220, 277.18, 329.63, 440, 349.23, 277.18];
+        let step = 0;
+
+        function playNote() {
+          if (!audioCtx || !masterGain || !musicPlaying || !usingFallbackSynth) return;
+          const osc = audioCtx.createOscillator();
+          const noteGain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = notes[step % notes.length];
+          step++;
+
+          const now = audioCtx.currentTime;
+          noteGain.gain.setValueAtTime(0.001, now);
+          noteGain.gain.exponentialRampToValueAtTime(0.5, now + 0.35);
+          noteGain.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+
+          osc.connect(noteGain);
+          noteGain.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + 1.5);
+        }
+
+        playNote();
+        synthInterval = setInterval(playNote, 1100);
+      }
+
+      function stopFallbackSynth() {
+        clearInterval(synthInterval);
+        synthInterval = null;
+        if (masterGain && audioCtx) {
+          try { masterGain.disconnect(); } catch (_) {}
+          masterGain = null;
+        }
+      }
+
+      function updateMusicUI(playing) {
+        musicPlaying = playing;
+        btnMusic.classList.toggle('active', playing);
+        btnMusic.setAttribute('aria-pressed', String(playing));
+        musicIcon.textContent = playing ? '🔊' : '🎵';
+        musicLabel.textContent = playing ? 'إيقاف الموسيقى' : 'تشغيل الموسيقى';
+      }
+
+      async function toggleMusic() {
+        if (musicPlaying) {
+          if (usingFallbackSynth) {
+            stopFallbackSynth();
+            usingFallbackSynth = false;
+          } else {
+            bgMusic.pause();
+          }
+          updateMusicUI(false);
+          return;
+        }
+
+        try {
+          if (bgMusic.error || bgMusic.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) {
+            throw new Error('Audio source not ready');
+          }
+          await bgMusic.play();
+          usingFallbackSynth = false;
+          updateMusicUI(true);
+        } catch (_) {
+          // Graceful fallback to Web Audio API ambient synth
+          usingFallbackSynth = true;
+          updateMusicUI(true);
+          startFallbackSynth();
+        }
+      }
+
+      btnNext.addEventListener('click', nextSlide);
+      btnPrev.addEventListener('click', prevSlide);
+      btnStartShow.addEventListener('click', () => goToSlide(1));
+      btnAutoPlay.addEventListener('click', toggleAutoPlay);
+      btnMusic.addEventListener('click', toggleMusic);
+
+      // Keyboard navigation (RTL: ArrowLeft = Next, ArrowRight = Prev, Space = AutoPlay, M = Music)
+      document.addEventListener('keydown', (e) => {
+        if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          nextSlide();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          prevSlide();
+        } else if (e.code === 'Space') {
+          e.preventDefault();
+          toggleAutoPlay();
+        } else if (e.key === 'm' || e.key === 'M' || e.key === 'ة') {
+          e.preventDefault();
+          toggleMusic();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+[
+  {
+    "id": "explain",
+    "file": "explain-slides.html",
+    "title": "العرض التفسيري الشامل",
+    "desc": "المنهجية الخماسية: شرح ← مبرر ← مزايا ← حالة عملية ← خلاصة.",
+    "slides": 22,
+    "icon": "◈"
+  },
+  {
+    "id": "promo",
+    "file": "promo-slides.html",
+    "title": "العرض الترويجي",
+    "desc": "جولة ترويجية على المنصة للمدارس وأولياء الأمور.",
+    "slides": 21,
+    "icon": "★"
+  },
+  {
+    "id": "teacher-guide",
+    "file": "teacher-guide-slides.html",
+    "title": "دليل المعلم خطوة بخطوة",
+    "desc": "إدارة الفصول وتخصيص الدروس والاختبارات وسوق المعلمين.",
+    "slides": 10,
+    "icon": "✎"
+  },
+  {
+    "id": "exam-share",
+    "file": "exam-share-slides.html",
+    "title": "توليد الاختبار ومشاركته",
+    "desc": "نطاق المنهج ومشاركة الاختبار كرابط وPDF وزاري.",
+    "slides": 7,
+    "icon": "▤"
+  },
+  {
+    "id": "classroom",
+    "file": "classroom-explainer.html",
+    "title": "الحصة الذكية ClassPlayer",
+    "desc": "كيف تعمل الحصة التفاعلية داخل المنصة.",
+    "slides": 6,
+    "icon": "▶"
+  },
+  {
+    "id": "phet",
+    "file": "phet-slides.html",
+    "title": "معامل المحاكاة PhET",
+    "desc": "المحاكيات العلمية والنماذج ثلاثية الأبعاد داخل الدرس.",
+    "slides": 7,
+    "icon": "⚗"
+  },
+  {
+    "id": "deeptutor",
+    "file": "deeptutor-slides.html",
+    "title": "المعلم الذكي DeepTutor",
+    "desc": "المساعد الذكي المرتبط بالمنهج اليمني.",
+    "slides": null,
+    "icon": "✦"
+  },
+  {
+    "id": "study-party",
+    "file": "study-party-slides.html",
+    "title": "حفلات المذاكرة",
+    "desc": "غرف التركيز الجماعية بمؤقت بومودورو.",
+    "slides": null,
+    "icon": "◎"
+  },
+  {
+    "id": "url-sharing",
+    "file": "url-sharing-slides.html",
+    "title": "المشاركة عبر الروابط",
+    "desc": "روابط مباشرة للاختبارات والدروس والموارد.",
+    "slides": null,
+    "icon": "⇄"
+  }
+]

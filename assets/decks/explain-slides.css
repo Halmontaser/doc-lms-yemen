@@ -1,0 +1,1205 @@
+/* ==========================================================================
+   LMS Yemen — Interactive Feature Explanation & Classroom Explainer Slides
+   Shared Stylesheet: explain-slides.css
+   Design System: Celestial Arabesque Gulf Luxury (RTL)
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700&family=Tajawal:wght@400;500;700;800&display=swap');
+
+@font-face {
+  font-family: 'Fanan';
+  src: local('Fanan'),
+       url('assets/fonts/Fanan.woff2') format('woff2'),
+       url('assets/fonts/Fanan.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Fanan';
+  src: local('Fanan'),
+       url('assets/fonts/Fanan.woff2') format('woff2'),
+       url('assets/fonts/Fanan.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Al-Mohanad';
+  src: local('AL-Mohanad'), local('Al-Mohanad'),
+       url('assets/fonts/Al-Mohanad.woff2') format('woff2'),
+       url('assets/fonts/Al-Mohanad.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Al-Mohanad';
+  src: local('AL-Mohanad Bold'), local('Al-Mohanad Bold'),
+       url('assets/fonts/Al-Mohanad-Bold.woff2') format('woff2'),
+       url('assets/fonts/Al-Mohanad-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Celestial Arabesque Gulf Luxury Palette */
+  --sapphire: #050E1E;
+  --sapphire-mid: #0B1D38;
+  --sapphire-soft: #132C52;
+  --ivory: #FAF6EE;
+  --ivory-deep: #F3EBDC;
+  --white: #FFFFFF;
+  --gold: #C9972C;
+  --gold-bright: #E6C365;
+  --gold-soft: rgba(201, 151, 44, 0.16);
+  --gold-border: rgba(201, 151, 44, 0.42);
+  --ink: #0F172A;
+  --ink-soft: #334155;
+  --emerald: #0F766E;
+  --emerald-soft: rgba(15, 118, 110, 0.12);
+
+  /* Layout metrics */
+  --topbar-h: 56px;
+  --footer-h: 42px;
+  --radius-stage: 14px;
+  --radius-card: 10px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  direction: rtl;
+  font-family: 'Al-Mohanad', 'Amiri', 'Tajawal', system-ui, sans-serif;
+  background: radial-gradient(circle at 50% 30%, #0D203F 0%, #050E1E 70%, #020711 100%);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Strict Font Rules */
+h1,
+h2,
+h3,
+h4,
+.font-fanan,
+.slide-title,
+.arc-card-title,
+.cover-title,
+.cover-claim,
+.cta-title,
+.role-card-title {
+  font-family: 'Fanan', 'Amiri', 'Tajawal', 'Al-Mohanad', 'Amiri', 'Tajawal', sans-serif;
+}
+
+p,
+li,
+span,
+button,
+.font-mohanad,
+.arc-card-body,
+.control-bar {
+  font-family: 'Al-Mohanad', 'Amiri', 'Tajawal', system-ui, sans-serif;
+}
+
+.font-latin {
+  font-family: 'Inter', system-ui, sans-serif;
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+}
+
+/* ==================== Top Control Bar ==================== */
+.control-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--topbar-h);
+  z-index: 120;
+  background: rgba(5, 14, 30, 0.94);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--gold-border);
+  padding: 0 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--ivory);
+}
+
+.brand-mini {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.brand-mini img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold);
+  background: var(--ivory);
+  padding: 2px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.bar-title {
+  font-family: 'Fanan', 'Amiri', 'Tajawal', 'Al-Mohanad', 'Amiri', 'Tajawal', sans-serif;
+  font-size: 1.05rem;
+  color: var(--gold-bright);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.ctrl-btn {
+  font-family: 'Al-Mohanad', 'Amiri', 'Tajawal', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ivory);
+  background: rgba(19, 44, 82, 0.85);
+  border: 1px solid var(--gold-border);
+  border-radius: 8px;
+  padding: 0.36rem 0.8rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+  white-space: nowrap;
+}
+
+.ctrl-btn:hover {
+  border-color: var(--gold-bright);
+  background: rgba(201, 151, 44, 0.22);
+}
+
+.ctrl-btn:active {
+  transform: scale(0.97);
+}
+
+.ctrl-btn.active,
+.ctrl-btn.is-active {
+  background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+  color: var(--sapphire);
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 14px rgba(230, 195, 101, 0.35);
+}
+
+#slideCounter,
+.slide-counter {
+  font-family: 'Al-Mohanad', 'Amiri', 'Tajawal', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  background: rgba(201, 151, 44, 0.14);
+  border: 1px solid var(--gold-border);
+  border-radius: 999px;
+  padding: 0.28rem 0.85rem;
+  min-width: 74px;
+  text-align: center;
+  direction: ltr;
+}
+
+/* Auto-play progress bar inside control bar or top of stage */
+.auto-progress-track {
+  position: fixed;
+  top: var(--topbar-h);
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgba(201, 151, 44, 0.16);
+  z-index: 119;
+}
+
+#autoProgress,
+.auto-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--gold), var(--gold-bright));
+  transition: width 0.12s linear;
+}
+
+/* ==================== Deck Viewport & Stage ==================== */
+.deck-viewport {
+  position: fixed;
+  top: calc(var(--topbar-h) + 3px);
+  bottom: var(--footer-h);
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65rem 1.25rem;
+}
+
+.deck-stage {
+  position: relative;
+  width: min(1460px, 97vw);
+  height: min(790px, calc(100vh - var(--topbar-h) - var(--footer-h) - 22px));
+  border-radius: var(--radius-stage);
+  overflow: hidden;
+  background: var(--ivory);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.68), 0 0 0 1px var(--gold-border);
+}
+
+/* ==================== Slide Base & Ceremonial Frame ==================== */
+.slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.988) translateY(6px);
+  transition: opacity 0.38s ease, transform 0.38s ease, visibility 0.38s ease;
+  display: flex;
+  flex-direction: column;
+  padding: 1.35rem 1.85rem 1.25rem;
+  background: linear-gradient(165deg, var(--ivory) 0%, var(--ivory-deep) 100%);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.slide.active,
+.slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: scale(1) translateY(0);
+  z-index: 10;
+}
+
+.slide--sapphire,
+.slide--cover,
+.slide--cta {
+  background: linear-gradient(155deg, var(--sapphire) 0%, var(--sapphire-mid) 58%, #071429 100%);
+  color: var(--ivory);
+}
+
+/* Double-hairline Ceremonial Frame */
+.ceremonial-frame {
+  position: absolute;
+  inset: 10px;
+  border: 1.5px solid var(--gold);
+  border-radius: 9px;
+  pointer-events: none;
+  z-index: 25;
+}
+
+.ceremonial-frame::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 0.75px solid rgba(201, 151, 44, 0.45);
+  border-radius: 6px;
+}
+
+.corner-ornament {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  z-index: 26;
+  pointer-events: none;
+  color: var(--gold);
+}
+
+.corner-tr { top: 6px; right: 6px; }
+.corner-tl { top: 6px; left: 6px; transform: scaleX(-1); }
+.corner-br { bottom: 6px; right: 6px; transform: scaleY(-1); }
+.corner-bl { bottom: 6px; left: 6px; transform: scale(-1, -1); }
+
+/* ==================== Feature Slide Header ==================== */
+.slide-header {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.65rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(201, 151, 44, 0.35);
+  flex-shrink: 0;
+}
+
+.slide-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.category-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.78rem;
+  border-radius: 999px;
+  background: var(--sapphire-mid);
+  color: var(--gold-bright);
+  border: 1px solid var(--gold);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.slide-title {
+  font-family: 'Fanan', 'Amiri', 'Tajawal', 'Al-Mohanad', 'Amiri', 'Tajawal', sans-serif;
+  font-size: clamp(1.25rem, 1.85vw, 1.72rem);
+  line-height: 1.25;
+  color: var(--sapphire);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.slide--sapphire .slide-title {
+  color: var(--gold-bright);
+}
+
+.slide-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 30px;
+  padding: 0 0.65rem;
+  border-radius: 8px;
+  background: rgba(201, 151, 44, 0.16);
+  border: 1px solid var(--gold);
+  color: var(--sapphire-mid);
+  font-size: 0.85rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.slide--sapphire .slide-num {
+  color: var(--gold-bright);
+}
+
+/* ==================== 2-Column Explain Grid ==================== */
+.explain-grid {
+  position: relative;
+  z-index: 6;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
+  gap: 1.15rem;
+  align-items: stretch;
+}
+
+/* Right Column: 5-Part Narrative Cards */
+.narrative-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.48rem;
+  min-height: 0;
+}
+
+.arc-card {
+  background: var(--white);
+  border: 1px solid rgba(201, 151, 44, 0.34);
+  border-right: 4px solid var(--gold);
+  border-radius: var(--radius-card);
+  padding: 0.52rem 0.78rem;
+  box-shadow: 0 4px 14px rgba(5, 14, 30, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.arc-card:hover {
+  transform: translateX(-2px);
+  border-color: var(--gold);
+  box-shadow: 0 6px 18px rgba(5, 14, 30, 0.09);
+}
+
+.arc-card--rationale {
+  border-right-color: var(--sapphire-soft);
+}
+
+.arc-card--advantages {
+  border-right-color: var(--emerald);
+}
+
+.arc-card--case {
+  background: linear-gradient(135deg, #FFFDF8 0%, #FBF3E1 100%);
+  border-right-color: var(--gold-bright);
+}
+
+.arc-card--conclusion {
+  background: linear-gradient(135deg, var(--sapphire) 0%, var(--sapphire-mid) 100%);
+  color: var(--ivory);
+  border: 1px solid var(--gold);
+  border-right: 4px solid var(--gold-bright);
+}
+
+.arc-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.arc-card-badge {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--gold-soft);
+  border: 1px solid var(--gold);
+  color: var(--sapphire);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.arc-card--conclusion .arc-card-badge {
+  background: rgba(230, 195, 101, 0.2);
+  color: var(--gold-bright);
+  border-color: var(--gold-bright);
+}
+
+.arc-card-title {
+  font-family: 'Fanan', 'Amiri', 'Tajawal', 'Al-Mohanad', 'Amiri', 'Tajawal', sans-serif;
+  font-size: clamp(0.95rem, 1.12vw, 1.08rem);
+  color: var(--sapphire-mid);
+  line-height: 1.2;
+}
+
+.arc-card--conclusion .arc-card-title {
+  color: var(--gold-bright);
+}
+
+.arc-card-body {
+  font-family: 'Al-Mohanad', 'Amiri', 'Tajawal', sans-serif;
+  font-size: clamp(0.79rem, 0.94vw, 0.89rem);
+  line-height: 1.48;
+  color: var(--ink-soft);
+}
+
+.arc-card--conclusion .arc-card-body {
+  color: var(--ivory);
+  font-weight: 700;
+}
+
+.arc-card-body strong {
+  color: var(--sapphire);
+}
+
+.arc-card--conclusion .arc-card-body strong {
+  color: var(--gold-bright);
+}
+
+/* ==================== Left Column: Interactive Spotlight & Zoom Stage ==================== */
+.stage-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.spotlight-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 45%, #11284B 0%, var(--sapphire) 100%);
+  border: 1.5px solid var(--gold);
+  box-shadow: 0 18px 40px rgba(5, 14, 30, 0.25), inset 0 0 0 1px rgba(230, 195, 101, 0.25);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  cursor: zoom-in;
+}
+
+.stage-media {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  transition: transform 0.35s ease;
+}
+
+.spotlight-stage:hover .stage-media {
+  transform: scale(1.025);
+}
+
+/* Animated Spotlight Halo Pulse Ring */
+.spotlight-halo {
+  position: absolute;
+  top: var(--spot-y, 50%);
+  left: var(--spot-x, 50%);
+  width: var(--spot-size, 118px);
+  height: var(--spot-size, 118px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2.5px solid var(--gold-bright);
+  background: radial-gradient(circle, rgba(230, 195, 101, 0.22) 0%, rgba(201, 151, 44, 0.05) 58%, transparent 74%);
+  box-shadow: 0 0 24px rgba(230, 195, 101, 0.55), inset 0 0 14px rgba(230, 195, 101, 0.35);
+  pointer-events: none;
+  z-index: 4;
+  animation: spotlightPulse 2.3s ease-in-out infinite;
+}
+
+.spotlight-halo::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(230, 195, 101, 0.72);
+  animation: spotlightSpin 10s linear infinite;
+}
+
+@keyframes spotlightPulse {
+  0%, 100% {
+    transform: translate(-50%, -50%) scale(0.94);
+    opacity: 0.82;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes spotlightSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Interactive Callout Pin Markers */
+.callout-pin {
+  position: absolute;
+  top: var(--pin-y, 28%);
+  left: var(--pin-x, 32%);
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  pointer-events: auto;
+}
+
+.callout-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+  color: var(--sapphire);
+  border: 2px solid var(--white);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(230, 195, 101, 0.28);
+  flex-shrink: 0;
+}
+
+.callout-label {
+  background: rgba(5, 14, 30, 0.9);
+  color: var(--ivory);
+  border: 1px solid var(--gold);
+  border-radius: 6px;
+  padding: 0.18rem 0.55rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* Zoom Hint & Zoom Action Button */
+.zoom-hint {
+  position: absolute;
+  bottom: 0.7rem;
+  right: 0.75rem;
+  z-index: 7;
+  background: rgba(5, 14, 30, 0.84);
+  color: var(--gold-bright);
+  border: 1px solid rgba(201, 151, 44, 0.45);
+  border-radius: 999px;
+  padding: 0.24rem 0.7rem;
+  font-size: 0.74rem;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+}
+
+.zoom-btn {
+  position: absolute;
+  bottom: 0.65rem;
+  left: 0.75rem;
+  z-index: 8;
+  font-family: 'Al-Mohanad', 'Amiri', 'Tajawal', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+  color: var(--sapphire);
+  border: 1px solid var(--white);
+  border-radius: 8px;
+  padding: 0.34rem 0.82rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.zoom-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(230, 195, 101, 0.42);
+}
+
+/* ==================== Zoom Lightbox Modal (#zoomModal / .zoom-lightbox) ==================== */
+#zoomModal,
+.zoom-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgba(2, 7, 17, 0.9);
+  backdrop-filter: blur(10px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+#zoomModal.active,
+#zoomModal.open,
+.zoom-lightbox.active,
+.zoom-lightbox.open {
+  display: flex;
+}
+
+.zoom-lightbox-dialog {
+  position: relative;
+  width: min(1220px, 95vw);
+  height: min(760px, 90vh);
+  background: var(--sapphire);
+  border: 1.5px solid var(--gold);
+  border-radius: 14px;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.8);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.zoom-lightbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 1.1rem;
+  background: rgba(11, 29, 56, 0.95);
+  border-bottom: 1px solid var(--gold-border);
+  color: var(--ivory);
+}
+
+.zoom-caption {
+  font-family: 'Al-Mohanad', 'Amiri', 'Tajawal', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.zoom-scale-btn,
+.zoom-close-btn {
+  font-family: 'Al-Mohanad', 'Amiri', 'Tajawal', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border-radius: 7px;
+  padding: 0.32rem 0.75rem;
+  cursor: pointer;
+  border: 1px solid var(--gold-border);
+  background: rgba(19, 44, 82, 0.85);
+  color: var(--ivory);
+  transition: all 0.18s ease;
+}
+
+.zoom-scale-btn.active,
+.zoom-scale-btn:hover {
+  background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+  color: var(--sapphire);
+  border-color: var(--gold-bright);
+}
+
+.zoom-close-btn {
+  background: rgba(185, 28, 28, 0.25);
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #FECACA;
+}
+
+.zoom-close-btn:hover {
+  background: #DC2626;
+  color: var(--white);
+}
+
+.zoom-viewport {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: radial-gradient(circle at center, #0D203F 0%, #050E1E 100%);
+}
+
+.zoom-image {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--gold-border);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+  transform-origin: center center;
+  transition: transform 0.25s ease;
+}
+
+.zoom-image.zoom-18x,
+.zoom-viewport[data-zoom="1.8"] .zoom-image {
+  transform: scale(1.8);
+}
+
+.zoom-image.zoom-22x,
+.zoom-viewport[data-zoom="2.2"] .zoom-image {
+  transform: scale(2.2);
+}
+
+/* ==================== Cover Slide (.slide--cover) ==================== */
+.cover-layout {
+  position: relative;
+  z-index: 6;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.25fr 0.85fr;
+  gap: 2rem;
+  align-items: center;
+  padding: 1.5rem 2.2rem;
+}
+
+.cover-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.34rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid var(--gold);
+  background: rgba(201, 151, 44, 0.14);
+  color: var(--gold-bright);
+  font-size: 0.88rem;
+  font-weight: 700;
+  margin-bottom: 0.9rem;
+}
+
+.cover-title {
+  font-size: clamp(1.95rem, 3.1vw, 2.8rem);
+  line-height: 1.25;
+  color: var(--gold-bright);
+  margin-bottom: 0.55rem;
+}
+
+.cover-claim {
+  font-size: clamp(1.25rem, 1.9vw, 1.68rem);
+  color: var(--white);
+  margin-bottom: 0.95rem;
+}
+
+.cover-desc {
+  font-size: clamp(0.95rem, 1.12vw, 1.06rem);
+  line-height: 1.72;
+  color: rgba(250, 246, 238, 0.92);
+  margin-bottom: 1.2rem;
+}
+
+.cover-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.35rem;
+}
+
+.cover-pill {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--gold-border);
+  border-radius: 8px;
+  padding: 0.38rem 0.78rem;
+  font-size: 0.86rem;
+  color: var(--ivory);
+}
+
+.btn-start-show {
+  font-family: 'Al-Mohanad', 'Amiri', 'Tajawal', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+  color: var(--sapphire);
+  border: none;
+  border-radius: 10px;
+  padding: 0.7rem 1.65rem;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(201, 151, 44, 0.35);
+  transition: transform 0.2s ease;
+}
+
+.btn-start-show:hover {
+  transform: translateY(-2px);
+}
+
+.cover-emblem-card {
+  background: radial-gradient(circle at center, rgba(201, 151, 44, 0.18) 0%, rgba(11, 29, 56, 0.84) 72%);
+  border: 1.5px solid var(--gold);
+  border-radius: 16px;
+  padding: 1.75rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.9rem;
+}
+
+.cover-logo-ring {
+  width: 138px;
+  height: 138px;
+  border-radius: 50%;
+  border: 3px solid var(--gold-bright);
+  background: var(--ivory);
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.cover-logo-ring img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ==================== Role Summary Grids (.role-grid) ==================== */
+.role-grid {
+  position: relative;
+  z-index: 6;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  align-content: start;
+}
+
+.role-grid--3col {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.role-card {
+  background: var(--white);
+  border: 1px solid rgba(201, 151, 44, 0.35);
+  border-right: 3.5px solid var(--gold);
+  border-radius: 10px;
+  padding: 0.65rem 0.85rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  box-shadow: 0 4px 12px rgba(5, 14, 30, 0.05);
+}
+
+.role-card-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--sapphire-mid);
+  color: var(--gold-bright);
+  border: 1px solid var(--gold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.role-card-title {
+  font-size: 0.98rem;
+  color: var(--sapphire);
+  margin-bottom: 0.16rem;
+}
+
+.role-card-text {
+  font-size: 0.81rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+/* ==================== Final QR / CTA Slide (.slide--cta) ==================== */
+.cta-layout {
+  position: relative;
+  z-index: 6;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 2rem;
+  align-items: center;
+  padding: 1.25rem 2rem;
+}
+
+.cta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.32rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(201, 151, 44, 0.16);
+  border: 1px solid var(--gold);
+  color: var(--gold-bright);
+  font-size: 0.86rem;
+  font-weight: 700;
+  margin-bottom: 0.85rem;
+}
+
+.cta-title {
+  font-size: clamp(1.75rem, 2.7vw, 2.45rem);
+  color: var(--gold-bright);
+  line-height: 1.28;
+  margin-bottom: 0.85rem;
+}
+
+.cta-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-bottom: 1.25rem;
+}
+
+.cta-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.96rem;
+  color: var(--ivory);
+}
+
+.cta-url-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 1.25rem;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+  color: var(--sapphire);
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 10px 26px rgba(201, 151, 44, 0.32);
+}
+
+.qr-seal-box {
+  background: var(--ivory);
+  border: 2px solid var(--gold);
+  border-radius: 18px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.85rem;
+  color: var(--sapphire);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.48), inset 0 0 0 4px var(--ivory-deep);
+}
+
+.qr-seal-box img {
+  width: 185px;
+  height: 185px;
+  object-fit: contain;
+  border-radius: 10px;
+  border: 1px solid var(--gold-border);
+  padding: 6px;
+  background: var(--white);
+}
+
+/* ==================== Bottom Footer & Dot Navigation ==================== */
+.deck-footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: var(--footer-h);
+  z-index: 115;
+  background: rgba(5, 14, 30, 0.92);
+  border-top: 1px solid var(--gold-border);
+  padding: 0 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: rgba(250, 246, 238, 0.78);
+  font-size: 0.78rem;
+}
+
+.dot-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.34rem;
+}
+
+.dot-btn {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: 1px solid var(--gold);
+  background: transparent;
+  cursor: pointer;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.dot-btn.active,
+.dot-btn.is-active {
+  width: 24px;
+  background: var(--gold-bright);
+}
+
+/* ==================== Responsive Rules (1280px–1600px Desktop & Compact Viewports) ==================== */
+@media (max-width: 1440px) {
+  .slide {
+    padding: 1.15rem 1.5rem 1.05rem;
+  }
+
+  .slide-header {
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .explain-grid {
+    gap: 0.95rem;
+  }
+
+  .narrative-col {
+    gap: 0.4rem;
+  }
+
+  .arc-card {
+    padding: 0.44rem 0.68rem;
+  }
+
+  .arc-card-body {
+    font-size: 0.83rem;
+    line-height: 1.42;
+  }
+}
+
+@media (max-width: 1280px) {
+  .deck-viewport {
+    padding: 0.45rem 0.85rem;
+  }
+
+  .deck-stage {
+    width: 98vw;
+    height: calc(100vh - var(--topbar-h) - var(--footer-h) - 14px);
+  }
+
+  .slide {
+    padding: 0.95rem 1.25rem 0.9rem;
+  }
+
+  .slide-title {
+    font-size: 1.32rem;
+  }
+
+  .explain-grid {
+    grid-template-columns: 1.12fr 0.88fr;
+    gap: 0.8rem;
+  }
+
+  .narrative-col {
+    gap: 0.34rem;
+  }
+
+  .arc-card {
+    padding: 0.36rem 0.6rem;
+  }
+
+  .arc-card-title {
+    font-size: 0.92rem;
+  }
+
+  .arc-card-body {
+    font-size: 0.77rem;
+    line-height: 1.36;
+  }
+
+  .role-card {
+    padding: 0.5rem 0.68rem;
+  }
+
+  .role-card-text {
+    font-size: 0.76rem;
+  }
+}
+
+@media (max-height: 760px) {
+  :root {
+    --topbar-h: 50px;
+    --footer-h: 36px;
+  }
+
+  .slide {
+    padding: 0.85rem 1.25rem 0.8rem;
+  }
+
+  .slide-header {
+    padding-bottom: 0.42rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .arc-card {
+    padding: 0.34rem 0.6rem;
+    gap: 0.14rem;
+  }
+
+  .arc-card-body {
+    font-size: 0.76rem;
+    line-height: 1.34;
+  }
+}

@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منظومة المشاركة بالروابط المباشرة (Share-as-URL) | LMS Yemen</title>
+  <link rel="stylesheet" href="explain-slides.css" />
+</head>
+<body>
+
+  <header class="control-bar">
+    <div class="brand-mini">
+      <img src="assets/logo.png" alt="شعار المدرسة الرقمية الذكية" />
+      <span class="bar-title">منظومة المشاركة بالروابط المباشرة <bdi class="font-latin">Share-as-URL</bdi></span>
+    </div>
+
+    <div class="bar-actions">
+      <span id="slideCounter">1 / 6</span>
+      <button type="button" class="ctrl-btn" id="btnAutoPlay" aria-label="تشغيل تلقائي للشرائح">▶ تشغيل تلقائي</button>
+      <button type="button" class="ctrl-btn" id="btnPrev" aria-label="الشريحة السابقة">→ السابق</button>
+      <button type="button" class="ctrl-btn" id="btnNext" aria-label="الشريحة التالية">التالي ←</button>
+    </div>
+
+    <div class="auto-progress-track">
+      <div id="autoProgress"></div>
+    </div>
+  </header>
+
+  <main class="deck-viewport">
+    <div class="deck-stage">
+
+      <!-- ==================== Slide 1: Share-as-URL Overview ==================== -->
+      <section class="slide active" data-slide="1" aria-label="منظومة الروابط المباشرة في LMS Yemen">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">🔗 البنية الموحدة للروابط • <bdi class="font-latin">Share-as-URL Ecosystem</bdi></span>
+            <h1 class="slide-title">منظومة الروابط المباشرة في <bdi class="font-latin">LMS Yemen</bdi></h1>
+          </div>
+          <span class="slide-num">01 / 06</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">بنية توجيه ذكية موحّدة تتيح توليد روابط ويب قصيرة وآمنة لكل كيان تعليمي في المنصة: الاختبارات (<bdi class="font-latin">/quiz/:quizId</bdi>)، الدروس (<bdi class="font-latin">/share/:token</bdi>)، ملفات المعلمين (<bdi class="font-latin">/t/:slug</bdi>)، الفصول (<bdi class="font-latin">/join-class/:code</bdi>)، والحصص المباشرة (<bdi class="font-latin">/session/:token</bdi>).</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر (<bdi class="font-latin">Rationale</bdi>)</h2></div>
+              <p class="arc-card-body">في البيئات التعليمية المعتمدة على مجموعات واتساب وتيليجرام، يضيع الطلاب إذا طُلب منهم البحث داخل القوائم؛ لذا يحتاج كل نشاط تعليمي إلى رابط مباشر يفتح المحتوى فوراً بضغطة واحدة.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">وصول صفري الاحتكاك (<bdi class="font-latin">Zero-Friction Access</bdi>) من أي متصفح أو هاتف، روابط قانونية نظيفة وسهلة النسخ، وصلاحيات وصول مضبوطة حسب نوع الرابط.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">ينشئ المعلم اختباراً أو درساً تفاعلياً ثم ينقر «نسخ الرابط» ليرسله في قناة الصف، فيفتح الطالب المحتوى المقصود مباشرة دون تشتت أو خطوات إضافية.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">كل مورد تعليمي داخل <bdi class="font-latin">LMS Yemen</bdi> يمتلك بوابة وصول فورية تختصر المسافة بين المعلم والطالب.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="مسار مشاركة الروابط المباشرة في المدرسة الرقمية الذكية">
+              <img class="stage-media" src="assets/gifs/url-sharing-flow.gif" alt="تدفق مشاركة الروابط المباشرة في LMS Yemen" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 48%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 25%; --pin-y: 22%;"><span class="callout-dot">1</span><span class="callout-label">توليد فوري للرابط المباشر</span></div>
+              <div class="callout-pin" style="--pin-x: 74%; --pin-y: 78%;"><span class="callout-dot">2</span><span class="callout-label">فتح مباشر من المتصفح أو الهاتف</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 2: Public Quiz Share ==================== -->
+      <section class="slide" data-slide="2" aria-label="مشاركة الاختبار كرابط عام">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">📝 رابط الاختبار العام • <bdi class="font-latin">/quiz/:quizId</bdi></span>
+            <h1 class="slide-title">مشاركة الاختبار كرابط عام <bdi class="font-latin">/quiz/:quizId</bdi></h1>
+          </div>
+          <span class="slide-num">02 / 06</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">مسار عام مخصص لفتح أي اختبار تفاعلي أو وزاري عبر الرابط <bdi class="font-latin">/quiz/:quizId</bdi> مباشرة في واجهة الاختبار التفاعلية مع التصحيح الفوري وعرض الدرجة والتغذية الراجعة.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر (<bdi class="font-latin">Rationale</bdi>)</h2></div>
+              <p class="arc-card-body">إلزام الطالب بتسجيل الدخول المسبق قبل تجربة اختبار تدريبي قصير قد يثني الزوار والطلاب الجدد عن البدء، بينما يرفع الرابط العام معدل المشاركة الفورية.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">تشغيل فوري في المتصفح دون تعقيد، دعم وضع التدريب والاختبار، تتبع الإجابات والنتيجة لحظياً، وإمكانية دعوة الزملاء للتحدي عبر نفس الرابط.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">ينشر معلم الفيزياء رابط <bdi class="font-latin">lms-yemen.com/quiz/phys-12</bdi> في مجموعة طلاب ثالث ثانوي للمراجعة النهائية، فيدخل جميع الطلاب ويحلون الأسئلة فوراً.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">رابط واحد يحوّل أي اختبار في المنصة إلى تحدٍّ معرفي مفتوح وسهل الوصول.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="واجهة الاختبار التفاعلي العام عبر المسار /quiz/:quizId">
+              <img class="stage-media" src="assets/screens/captured/demo-quiz-desktop.png" alt="واجهة الاختبار التفاعلي العام" />
+              <div class="spotlight-halo" style="--spot-x: 52%; --spot-y: 48%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 28%; --pin-y: 26%;"><span class="callout-dot">1</span><span class="callout-label">فتح الاختبار مباشرة بالرابط</span></div>
+              <div class="callout-pin" style="--pin-x: 72%; --pin-y: 72%;"><span class="callout-dot">2</span><span class="callout-label">تصحيح فوري وتحليل النتيجة</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 3: Direct Lesson Share ==================== -->
+      <section class="slide" data-slide="3" aria-label="مشاركة درس محدد برابط مباشر">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">📖 مشاركة درس برمز آمن • <bdi class="font-latin">/share/:token</bdi></span>
+            <h1 class="slide-title">مشاركة درس محدد برابط مباشر <bdi class="font-latin">/share/:token</bdi></h1>
+          </div>
+          <span class="slide-num">03 / 06</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">توليد رابط مشاركة مؤمّن برمز فريد (<bdi class="font-latin">/share/:token</bdi>) يفتح الدرس التفاعلي المحدد أو الحزمة التعليمية مباشرة داخل عارض الدروس <bdi class="font-latin">HTML</bdi> دون استعراض بقية فهرس المنهج.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر (<bdi class="font-latin">Rationale</bdi>)</h2></div>
+              <p class="arc-card-body">عندما يريد المعلم تكليف الطالب بمراجعة درس معين أو إرسال شرح محدد لولي الأمر، يحتاج لرابط يفتح ذلك الدرس بعينه وبأمان تام.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">عزل المحتوى المستهدف برمز <bdi class="font-latin">Token</bdi> قابل للتحقق، دعم كامل للوسائط والرياضيات <bdi class="font-latin">LaTeX</bdi> ووضع العرض التقديمي، وسرعة تحميل عالية على الهواتف.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">بعد الحصة، يرسل المعلم رابط <bdi class="font-latin">/share/bio-u3-l2</bdi> للطالب الغائب ليطّلع على الشرح والرسوم التوضيحية للدرس نفسه فوراً.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">مشاركة دقيقة ومؤمّنة تضع الدرس المطلوب أمام الطالب بنقرة واحدة.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="عارض الدروس التفاعلية عبر رابط المشاركة المباشر /share/:token">
+              <img class="stage-media" src="assets/screens/captured/html-lesson-viewer.png" alt="عارض الدروس التفاعلي HTML" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 50%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 26%; --pin-y: 25%;"><span class="callout-dot">1</span><span class="callout-label">فتح الدرس المحدد بالرمز</span></div>
+              <div class="callout-pin" style="--pin-x: 72%; --pin-y: 74%;"><span class="callout-dot">2</span><span class="callout-label">عرض تفاعلي متجاوب</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 4: Teacher Public Profile ==================== -->
+      <section class="slide" data-slide="4" aria-label="مشاركة الملف العام للمعلم">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">👨‍🏫 البطاقة التعريفية للمعلم • <bdi class="font-latin">/teacher/:slug &amp; /t/:slug</bdi></span>
+            <h1 class="slide-title">مشاركة الملف العام للمعلم <bdi class="font-latin">/teacher/:slug</bdi> و<bdi class="font-latin">/t/:slug</bdi></h1>
+          </div>
+          <span class="slide-num">04 / 06</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">صفحة عامة احترافية لكل معلم يمكن الوصول إليها عبر الرابط الكامل <bdi class="font-latin">/teacher/:slug</bdi> أو الرابط المختصر الأنيق <bdi class="font-latin">/t/:slug</bdi> لعرض تخصصه، تقييماته، مواعيده المتاحة، وزر الحجز المباشر.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر (<bdi class="font-latin">Rationale</bdi>)</h2></div>
+              <p class="arc-card-body">يحتاج المعلم إلى هوية رقمية مستقلة يشاركها مع أولياء الأمور والطلاب الجدد خارج المنصة بدلاً من إرسال أرقام عشوائية يصعب حفظها أو الوثوق بها.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">رابط مختصر (<bdi class="font-latin">/t/name</bdi>) سهل التذكر والطباعة، يعرض السيرة الذاتية والمواد والأسعار بشفافية، ويربط الزائر مباشرة بنظام حجز الدروس الخصوصية.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">يضع أستاذ الرياضيات رابطه <bdi class="font-latin">lms-yemen.com/t/ahmad-math</bdi> في سيرته على واتساب وتيليجرام، فيستعرض ولي الأمر ملفه ويحجز حصة تجريبية خلال دقيقة.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">واجهة مهنية متكاملة تسوّق خبرة المعلم وتفتح له باب الحجوزات المباشرة.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="الملف العام للمعلم عبر /teacher/:slug والرابط المختصر /t/:slug">
+              <img class="stage-media" src="assets/screens/existing/teacher-profile-desktop.png" alt="الملف العام للمعلم على سطح المكتب" />
+              <div class="spotlight-halo" style="--spot-x: 48%; --spot-y: 45%; --spot-size: 160px;"></div>
+              <div class="callout-pin" style="--pin-x: 28%; --pin-y: 24%;"><span class="callout-dot">1</span><span class="callout-label">هوية المعلم والتخصص والتقييم</span></div>
+              <div class="callout-pin" style="--pin-x: 70%; --pin-y: 72%;"><span class="callout-dot">2</span><span class="callout-label">حجز فوري للحصص الدروس</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 5: Class Join & Live Session ==================== -->
+      <section class="slide" data-slide="5" aria-label="رابط الانضمام للفصل والحصة المباشرة">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">🏫 الفصول والحصص الحية • <bdi class="font-latin">/join-class/:code &amp; /session/:token</bdi></span>
+            <h1 class="slide-title">رابط الانضمام للفصل <bdi class="font-latin">/join-class/:code</bdi> والحصة المباشرة <bdi class="font-latin">/session/:token</bdi></h1>
+          </div>
+          <span class="slide-num">05 / 06</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">مساران متكاملان لإدارة التفاعل المباشر: رابط <bdi class="font-latin">/join-class/:code</bdi> لضمّ الطلاب إلى الفصل الدراسي بكود الدعوة، ورابط <bdi class="font-latin">/session/:token</bdi> لإدخالهم مباشرة إلى غرفة الحصة الحية.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر (<bdi class="font-latin">Rationale</bdi>)</h2></div>
+              <p class="arc-card-body">إضافة عشرات الطلاب يدوياً إلى الفصول أو إضاعة وقت بداية الحصة في إرشادهم لغرفة البث يستهلك جهد المعلم؛ والرابط المباشر يحلّ المشكلة جذرياً.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">تسجيل تلقائي للطالب في الفصل عبر الكود، دخول آمن إلى غرفة الحصة عبر <bdi class="font-latin">Token</bdi> مخصص، ومزامنة فورية للحضور والتنبيهات في لوحة المعلم.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">في بداية الفصل الدراسي، ينسخ المعلم رابط <bdi class="font-latin">/join-class/YEM-10A</bdi> لطلابه، وقبل موعد الدرس بدقائق يرسل رابط <bdi class="font-latin">/session/:token</bdi> لبدء الحصة فوراً.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">تنظيم سلس للفصول ودخول فوري للحصص المباشرة بأقل خطوات ممكنة.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="لوحة المعلم وإدارة الفصول والحصص المباشرة">
+              <img class="stage-media" src="assets/screens/captured/teacher-dashboard.png" alt="لوحة المعلم وإدارة الفصول والحصص" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 48%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 28%; --pin-y: 26%;"><span class="callout-dot">1</span><span class="callout-label">توليد كود الفصل ورابط الدعوة</span></div>
+              <div class="callout-pin" style="--pin-x: 72%; --pin-y: 74%;"><span class="callout-dot">2</span><span class="callout-label">إدارة الجلسات الحية والطلاب</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 6: Practical Case — WhatsApp & QR ==================== -->
+      <section class="slide" data-slide="6" aria-label="الحالة العملية: مشاركة الروابط عبر واتساب ورموز QR">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">✦ التطبيق الميداني • <bdi class="font-latin">WhatsApp &amp; QR Sharing</bdi></span>
+            <h1 class="slide-title">الحالة العملية: مشاركة الروابط عبر واتساب ورموز <bdi class="font-latin">QR</bdi></h1>
+          </div>
+          <span class="slide-num">06 / 06</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">دمج عملي يتيح تحويل أي رابط مشاركة في المنصة إلى رسالة جاهزة عبر <bdi class="font-latin">WhatsApp</bdi> أو رمز <bdi class="font-latin">QR</bdi> قابل للطباعة والمسح السريع في الفصول المدرسية والملصقات الورقية.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر (<bdi class="font-latin">Rationale</bdi>)</h2></div>
+              <p class="arc-card-body">واتساب هو قناة التواصل اليومية الأولى بين المعلمين والطلاب وأولياء الأمور في اليمن، بينما يسهّل رمز <bdi class="font-latin">QR</bdi> فتح الرابط من الورق أو السبورة دون كتابة أي حرف.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">انتشار سريع للمحتوى التعليمي، روابط مشفّرة عبر <bdi class="font-latin">HTTPS/TLS</bdi>، وتوافق تام مع كاميرات الهواتف وتطبيقات المراسلة.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">تطبع المدرسة رمز <bdi class="font-latin">QR</bdi> للاختبار الأسبوعي على لوحة الإعلانات وتُرسل الرابط عبر واتساب، فيمسح الطلاب الرمز بهواتفهم ويبدؤون الحل فوراً.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">جرب منظومة الروابط المباشرة الآن عبر البوابة الرسمية: <bdi class="font-latin">https://lms-yemen.com</bdi></p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="دورة المشاركة العملية عبر واتساب ورموز QR في LMS Yemen">
+              <img class="stage-media" src="assets/gifs/url-sharing-flow.gif" alt="تدفق مشاركة الروابط عبر واتساب ورموز QR" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 50%; --spot-size: 160px;"></div>
+              <div class="callout-pin" style="--pin-x: 26%; --pin-y: 25%;"><span class="callout-dot">1</span><span class="callout-label">مشاركة فورية عبر واتساب</span></div>
+              <div class="callout-pin" style="--pin-x: 74%; --pin-y: 74%;"><span class="callout-dot">2</span><span class="callout-label">مسح رمز QR من السبورة أو الورق</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:#050E1E;border:1.5px solid #C9972C;border-radius:10px;padding:10px 14px;color:#FAF6EE;margin-top:8px;">
+              <div>
+                <div style="font-family:'Fanan','Al-Mohanad',sans-serif;font-size:1.1rem;color:#E6C365;">ابدأ مشاركة الروابط الآن!</div>
+                <div style="font-size:0.82rem;">امسح رمز <bdi class="font-latin">QR</bdi> أو زر <bdi class="font-latin">https://lms-yemen.com</bdi></div>
+              </div>
+              <img src="assets/qr-lms-yemen.svg" alt="رمز QR لمنصة LMS Yemen" style="width:68px;height:68px;background:#fff;padding:4px;border-radius:6px;border:1.5px solid #C9972C;" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="deck-footer">
+    <div class="dot-nav" id="dotNav"></div>
+    <span style="font-size:0.78rem;color:#4B5563;">اختصارات: الأسهم للتنقل • <bdi class="font-latin">Space</bdi> للتشغيل التلقائي • <bdi class="font-latin">Esc</bdi> لإغلاق التكبير</span>
+  </footer>
+
+  <!-- Zoom Lightbox Modal -->
+  <div id="zoomModal" class="zoom-lightbox" hidden>
+    <div class="zoom-lightbox-dialog" role="dialog" aria-modal="true" aria-labelledby="zoomCaption">
+      <div class="zoom-lightbox-bar">
+        <span id="zoomCaption" class="zoom-caption">معاينة مكبّرة</span>
+        <div class="zoom-controls">
+          <button type="button" class="zoom-scale-btn active" data-scale="1">1x</button>
+          <button type="button" class="zoom-scale-btn" data-scale="1.8">1.8x</button>
+          <button type="button" class="zoom-scale-btn" data-scale="2.2">2.2x</button>
+          <button type="button" id="zoomCloseBtn" class="zoom-close-btn">✕ إغلاق</button>
+        </div>
+      </div>
+      <div class="zoom-viewport">
+        <img id="zoomImage" class="zoom-image" src="" alt="معاينة مكبرة" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const slides = [...document.querySelectorAll('.slide')];
+      const counter = document.getElementById('slideCounter');
+      const dotNav = document.getElementById('dotNav');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnAuto = document.getElementById('btnAutoPlay');
+      const autoProgress = document.getElementById('autoProgress');
+      const zoomModal = document.getElementById('zoomModal');
+      const zoomImage = document.getElementById('zoomImage');
+      const zoomCaption = document.getElementById('zoomCaption');
+      const zoomCloseBtn = document.getElementById('zoomCloseBtn');
+      const scaleBtns = [...document.querySelectorAll('.zoom-scale-btn')];
+
+      let current = 0;
+      let autoTimer = null;
+
+      slides.forEach((_, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'dot-btn' + (idx === 0 ? ' active' : '');
+        b.setAttribute('aria-label', 'الشريحة ' + (idx + 1));
+        b.onclick = () => showSlide(idx);
+        dotNav.appendChild(b);
+      });
+      const dots = [...dotNav.querySelectorAll('.dot-btn')];
+
+      function showSlide(idx) {
+        current = (idx + slides.length) % slides.length;
+        slides.forEach((s, i) => s.classList.toggle('active', i === current));
+        dots.forEach((d, i) => d.classList.toggle('active', i === current));
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+      }
+
+      btnNext.onclick = () => showSlide(current + 1);
+      btnPrev.onclick = () => showSlide(current - 1);
+
+      function toggleAuto() {
+        if (autoTimer) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+          btnAuto.classList.remove('active');
+          btnAuto.textContent = '▶ تشغيل تلقائي';
+          autoProgress.style.width = '0%';
+        } else {
+          btnAuto.classList.add('active');
+          btnAuto.textContent = '⏸ إيقاف التلقائي';
+          let pct = 0;
+          autoTimer = setInterval(() => {
+            pct += 5;
+            autoProgress.style.width = pct + '%';
+            if (pct >= 100) { pct = 0; showSlide(current + 1); }
+          }, 300);
+        }
+      }
+      btnAuto.onclick = toggleAuto;
+
+      function setZoomScale(scale) {
+        zoomImage.classList.remove('zoom-18x', 'zoom-22x');
+        if (scale === '1.8') zoomImage.classList.add('zoom-18x');
+        if (scale === '2.2') zoomImage.classList.add('zoom-22x');
+        scaleBtns.forEach(b => b.classList.toggle('active', b.dataset.scale === scale));
+      }
+
+      function openZoom(stage) {
+        const img = stage.querySelector('.stage-media');
+        if (!img) return;
+        zoomImage.src = img.getAttribute('src');
+        zoomCaption.textContent = stage.dataset.caption || img.alt || 'معاينة مكبّرة';
+        setZoomScale('1.8');
+        zoomModal.hidden = false;
+        zoomModal.classList.add('active', 'open');
+      }
+
+      function closeZoom() {
+        zoomModal.classList.remove('active', 'open');
+        zoomModal.hidden = true;
+      }
+
+      document.querySelectorAll('.spotlight-stage').forEach(stage => {
+        stage.addEventListener('click', (e) => {
+          if (e.target.closest('.zoom-btn') || e.target.closest('.stage-media')) openZoom(stage);
+        });
+      });
+
+      scaleBtns.forEach(b => b.addEventListener('click', () => setZoomScale(b.dataset.scale)));
+      zoomCloseBtn.onclick = closeZoom;
+      zoomModal.addEventListener('click', (e) => { if (e.target === zoomModal) closeZoom(); });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && zoomModal.classList.contains('active')) { closeZoom(); return; }
+        if (zoomModal.classList.contains('active')) return;
+        if (e.key === 'ArrowLeft') showSlide(current + 1);
+        else if (e.key === 'ArrowRight') showSlide(current - 1);
+        else if (e.key === ' ') { e.preventDefault(); toggleAuto(); }
+      });
+    })();
+  </script>
+</body>
+</html>
