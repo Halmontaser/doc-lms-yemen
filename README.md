@@ -31,6 +31,7 @@ Welcome to the Adaptive Learning Platform repository (`المدرسة الرقم
 
 ## Documentation Hub
 
+- **[Live Documentation & Tutorial Portal](https://lms-yemen-docs.pages.dev)** ([source: `marketing/docs-site/`](./marketing/docs-site/README.md)): Arabic RTL docs site published on Cloudflare Pages — 12 technical docs + 5 interactive labs + 6 screenshot-driven tutorials (student, teacher, parent, admin, developer), with guided screenshot tours, knowledge checks, per-tutorial progress, Arabic search, responsive WebP screenshots, a lightbox, and offline support (PWA). Rebuild: `cd marketing/docs-site && node build.mjs`.
 - **[Agent Playbook (`AGENT.md`)](./AGENT.md)** & **[`AGENTS.md`](./AGENTS.md)**: Core architecture rules, Feature Manager 7-step checklist, and xAPI Student Tracking quick-reference.
 - **[AI Instructions (`CLAUDE.md`)](./CLAUDE.md)**: Repo commands, core pillars, integrations, and operational gotchas.
 - **[Engineering Progress Log (`PROGRESS_LOG.md`)](./PROGRESS_LOG.md)** & **[Session Handoff (`HANDOFF.md`)](./HANDOFF.md)**: Chronological changelog, active workspace status, and handoff state (updated after every change).

@@ -1,10 +1,32 @@
 # Agent Session Handoff (`lms_yemen`)
 
-> **Last Updated:** 2026-12-08 (White-Circle Loader Only, Student Onboarding Gate Removal & `v1.0.9` / `versionCode 15` Release)  
+> **Last Updated:** 2026-12-10 (Arabic Documentation & Tutorial Portal live on Cloudflare Pages) + 2026-12-08 (Mobile Course Chips, Parent Dashboard Sync, Backend JSON Error Middleware, `toApiUrl` Parity & ADB Phone APK Setup)  
 > **Active Branch:** `main` (Unified Web, API, DB & Mobile Shell)  
 > **Production Web & API:** `https://lms-yemen.com` (Vercel single-project **`lms_yemen`**)  
-> **Android Release Target:** `v1.0.9` (`versionCode: 15`) -> Google Play **`alpha`** (Closed Testing); previous live `v1.0.8` (`14`) on **`alpha`** / `v1.0.7` (`13`) on **`internal`**  
+> **Android Release Live:** `v1.0.9` (`versionCode: 15`, release `"15 (1.0.9)"`, `status: "completed"`) on Google Play **`alpha`** (Closed Testing); **`internal`** remains on `v1.0.7` (`13`)  
 > **Full Chronological History:** See [`PROGRESS_LOG.md`](file:///E:/Books/lms_yemen/PROGRESS_LOG.md)
+
+---
+
+## 0. Documentation & Tutorial Portal — Cloudflare Pages *(2026-12-10)*
+
+| | |
+| --- | --- |
+| **Live URL** | **https://lms-yemen-docs.pages.dev** (preview: `https://ee5b096e.lms-yemen-docs.pages.dev`) |
+| **Source** | [`marketing/docs-site/`](file:///E:/Books/lms_yemen/marketing/docs-site/README.md) |
+| **Cloudflare project** | `lms-yemen-docs` — account `656055b2b0eea86b43dd2fd4853c100f`, production branch `main`, 61 files |
+| **Rebuild** | `cd marketing/docs-site && node build.mjs` (25 pages, 44 images / 128 WebP variants, 160 search entries) — run `python tools/optimize_images.py` first if screenshots changed |
+| **Deploy** | `npx wrangler pages deploy dist --project-name=lms-yemen-docs --branch=main` (auth: `npx wrangler whoami`) |
+
+- **Stack:** zero-dependency static generator — Markdown content in `content/**/*.md` (front matter: `title`, `navTitle`, `description`, `section`, `order`), compact renderer in `lib/markdown.mjs`, layout/search/sitemap in `build.mjs`, Arabic RTL CSS + vanilla JS (light/dark, `Ctrl+K` search, mobile drawer, scroll-spy TOC).
+- **Sections:** `start` (overview, quickstart, roles) · `platform` (feature manager, points economy, xAPI tracking, offline) · `integrations` · `ops` (deployment, API, troubleshooting, FAQ) · **`lab`** (4 hands-on demos) · `tutorials` (student, teacher, parent, admin, developer).
+- **Interactive layer:** `assets/js/lab.js` (Feature Manager playground, points calculator, xAPI simulator, 3-phase lesson) + `assets/js/interactive.js` (screenshot tours with numbered pins, 3-question knowledge checks, auto-generated tutorial progress persisted in `localStorage` under `lmsdocs-progress:<path>`). Authored with `<div data-lab="...">`, `<div class="tour" data-tour ...>` and `<div data-quiz>` + one-line JSON — see the docs-site README before editing.
+- **Content source of truth:** feature IDs/costs come from `src/features/core/features.config.ts`; screenshots come from `marketing/images/`. Update those first, then rebuild.
+- **Verification:** `node verify.mjs` → 25 HTML files, **973/973 internal links resolve**, all pages have `lang="ar"`/`dir="rtl"`, title, description, `h1`. Playwright interaction suite passes with 0 JS errors (feature toggle → nav 9 + 403, points 324→612, offline queue 1→0 on sync, lesson scoring, tour stepping, quiz feedback, progress persisted on reload). Live checks return `200` for `/`, `/lab/`, the four labs, `/tutorials/student/`, `/search-index.json` (158 entries), `interactive.js`, `lab.js`, `interactive.css`, `/sitemap.xml` and images.
+- **Quality gates:** `node verify.mjs` (1062 links, 27 HTML files) and `node tools/audit.cjs` (cold-load weight, alt text, heading order, contrast, JSON-LD, mobile targets). Last run: 41–119KB per page, 0 a11y findings, mobile `scrollWidth` 390.
+- **Images:** never commit raw PNGs into the site — `tools/optimize_images.py` generates `assets/img/*-{480,960,1440}.webp` + `manifest.json`, and `build.mjs` rewrites every `<img>` to a responsive `srcset` with intrinsic dimensions.
+- **Offline:** `manifest.webmanifest`, versioned `sw.js` and `/offline/` are generated at build time; bumping the build id invalidates old caches.
+- **Gotcha (sandbox DNS):** `*.pages.dev` returns NXDOMAIN from this machine's resolver (even for the older `courseviewer-cf-pages`), and Chromium is blocked from it. Verify with `curl.exe --resolve lms-yemen-docs.pages.dev:443:104.21.16.1 https://lms-yemen-docs.pages.dev/`, or simply open the URL in a normal browser.
 
 ---
 

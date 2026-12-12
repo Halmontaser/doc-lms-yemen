@@ -5,6 +5,68 @@
 
 ---
 
+## 2026-12-10 — Performance, Accessibility, SEO & Offline Pass on the Docs Portal
+
+- **Measured first, then fixed:** added [`marketing/docs-site/tools/audit.cjs`](file:///E:/Books/lms_yemen/marketing/docs-site/tools/audit.cjs) — a Playwright audit for cold-load weight, missing `alt`, heading jumps, unnamed controls, real contrast (with alpha compositing over ancestors), JSON-LD presence and mobile overflow/tap targets.
+- **Image pipeline ([`tools/optimize_images.py`](file:///E:/Books/lms_yemen/marketing/docs-site/tools/optimize_images.py)):** generated 128 WebP variants (480/960/1440) + 192/512 PWA icons + a 1200×630 OG cover from the 44 source PNGs; `build.mjs` now emits `srcset`/`sizes`/intrinsic dimensions per image and honours per-image `data-sizes`. Cold-load transfer dropped from **1269KB → 41KB** (`/`), **2198KB → 119KB** (`/tutorials/student/`), **1061KB → 49KB** (`/tutorials/teacher/`), **386KB → 52KB** (`/docs/overview/`), **382KB → 38KB** (`/lab/features/`). Largest single win: `23-act-videos` 1042KB → 38KB; `02-courses-catalog` 885KB → 87KB.
+- **PWA/offline:** build now emits `manifest.webmanifest`, a versioned `sw.js` (network-first HTML with cache fallback, cache-first assets, `skipWaiting`/`clientsClaim`) and an `/offline/` fallback page; `_headers` marks `sw.js` no-cache.
+- **Accessibility:** added a visually-hidden `h2` so lab widgets no longer jump h1→h3, explicit `alt` on the lightbox image, `aria-label` on image-only track links, `aria-expanded`/`aria-controls` on the drawer toggle, `aria-hidden` + focus trap + focus restore for the search dialog, 44px mobile controls, larger tour pins, and underlined in-prose links. Audit now reports **0 missing alt, 0 heading jumps, 0 unnamed controls, 0 sub-40px mobile controls, AA contrast on all sampled text**.
+- **UX:** reading-progress bar, back-to-top button, click-to-zoom lightbox for every screenshot, collapsible mobile table of contents, and a per-image `sizes` hint for the home thumbnails.
+- **SEO:** per-page JSON-LD (`WebSite` + `BreadcrumbList` + `TechArticle`), 1200×630 OG image with `og:image:width/height` and `og:locale`, `sitemap.xml` with `lastmod`, `color-scheme` and PWA manifest links.
+- **Content:** new [`/docs/glossary/`](https://lms-yemen-docs.pages.dev/docs/glossary/) page — 20+ Arabic definitions of platform, pedagogical and operations terms (page count 24 → 25, search 158 → 160).
+- **Verification:** `node verify.mjs` → 27 HTML files, **1062/1062 links OK**; `node tools/audit.cjs` (all green, mobile `scrollWidth` 390); interaction suites re-run after the changes (labs, tours, quizzes, progress) with **0 JS errors**; live deploy 213 files with `200` for `/`, `/docs/glossary/`, `/lab/features/`, `/sw.js`, `/manifest.webmanifest`, `/assets/img/og-cover.jpg`, WebP variants and `/offline/`, plus a real `404` page.
+
+---
+
+## 2026-12-10 — Interactive Lab, Guided Tours, Knowledge Checks & Tutorial Progress
+
+- **New interactive layer ([`marketing/docs-site/assets/js/interactive.js`](file:///E:/Books/lms_yemen/marketing/docs-site/assets/js/interactive.js), [`assets/js/lab.js`](file:///E:/Books/lms_yemen/marketing/docs-site/assets/js/lab.js), [`assets/css/interactive.css`](file:///E:/Books/lms_yemen/marketing/docs-site/assets/css/interactive.css)):** dependency-free vanilla widgets — no framework, no build tooling beyond `node build.mjs`.
+- **Four hands-on labs ([/lab/](https://lms-yemen-docs.pages.dev/lab/)):** `Feature Manager` (10 features × enabled/locked/hidden, live student nav preview + per-route `featureGate` status codes, core feature cannot be hidden), `Points calculator` (5 activity sliders, 324 → 612 points, grace-period toggle), `xAPI simulator` (start/heartbeat/offline-queue/reconnect-flush/complete with JSON statements), and a `3-phase lesson` (learn → 2 practice questions → apply) that scores, awards points and reports the resulting xAPI session.
+- **Guided screenshot tours:** 5 annotated hotspots on the student home screen and 6 on the teacher dashboard — numbered pins over the real screenshot, keyboard/arrow navigation, progress dots.
+- **Knowledge checks:** 3-question quizzes on all five tutorials with instant per-answer feedback, explanations, score and retry (15 questions authored).
+- **Tutorial progress:** auto-generated checklist from page `h2` step headings (10 student / 7 teacher / 5 parent / 6 admin / 9 developer steps), progress bar and "أكملت هذا الشرح" pill persisted in `localStorage` per path.
+- **Navigation:** new `lab` section in the sidebar and a "المختبر التفاعلي" block on the home page; page count 19 → **24**, search index 130 → **158** entries.
+- **Verification:** `node build.mjs` (24 pages, 28 images, 158 entries) · `node verify.mjs` (25 HTML files, **973/973 links OK**) · Playwright interaction suite: feature toggle hides nav item and returns 403, points total 324→612, offline queue 1→0 after sync, lesson completes with score, tour steps advance, quiz explanation renders, progress persists after reload, **0 JS errors**, mobile `scrollWidth` 390 on all four labs.
+- **Deployed:** Cloudflare Pages `lms-yemen-docs` → **https://lms-yemen-docs.pages.dev** (61 files; preview `https://e07ba3d8.lms-yemen-docs.pages.dev`); live checks `200` for `/`, `/lab/`, all four labs, `/tutorials/student/`, `interactive.js`, `lab.js`, `interactive.css` and `search-index.json` (158 entries).
+
+---
+
+## 2026-12-10 — Arabic Documentation & Tutorial Portal Published on Cloudflare Pages
+
+- **New static docs site ([`marketing/docs-site/`](file:///E:/Books/lms_yemen/marketing/docs-site/README.md), 19 pages):** Built a dependency-free Arabic RTL documentation portal — `content/**/*.md` + a compact Markdown renderer ([`lib/markdown.mjs`](file:///E:/Books/lms_yemen/marketing/docs-site/lib/markdown.mjs)) + generator ([`build.mjs`](file:///E:/Books/lms_yemen/marketing/docs-site/build.mjs)) that emits sidebar nav, per-page TOC, prev/next, Arabic search index, `sitemap.xml`, `robots.txt`, `_headers`, `_redirects` and a 404 page.
+- **Content:** 12 documentation pages (overview, quickstart, roles, feature manager, points economy & grace period, xAPI tracking, offline/PWA, integrations, deployment, API, troubleshooting, FAQ) and 6 step-by-step tutorials (student, teacher, parent, admin/super-admin, developer) using 24 real product screenshots from `marketing/images`.
+- **Front-end:** 20 KB CSS with light/dark themes, responsive RTL layout, off-canvas mobile drawer, scroll-spy TOC, code-copy buttons, and `Ctrl+K` Arabic search with hamza/diacritic normalization (130 index entries).
+- **Deployment:** Created Cloudflare Pages project `lms-yemen-docs` (production branch `main`) and deployed 53 files → **https://lms-yemen-docs.pages.dev**. Preview: `https://cd0f2143.lms-yemen-docs.pages.dev`.
+- **Verification:** `node build.mjs` (19 pages, 28 images, 130 search entries), `node verify.mjs` (20 HTML files, **625/625 internal links resolve**, all pages have `lang="ar"`/`dir="rtl"`, title, description and `h1`), Playwright desktop/mobile/dark-mode screenshots (no horizontal overflow at 390 px), and live HTTP checks returning `200` with correct Arabic titles for `/`, `/docs/overview/`, `/docs/quickstart/`, `/tutorials/student/`, `/tutorials/teacher/`, `/search-index.json` (130 entries), `/sitemap.xml`, `/assets/css/site.css` and `/assets/img/01-home.png`.
+- **Environment note:** this sandbox's DNS resolver returns NXDOMAIN for all `*.pages.dev` hosts (including the pre-existing `courseviewer-cf-pages`), so live verification was done with `curl --resolve` against the Cloudflare edge IPs `104.21.16.1` / `104.21.32.1` (both `200`).
+
+---
+
+## 2026-12-08 — Mobile Course Chips, Parent Dashboard Sync, Backend Error Middleware & Google Play Draft Cleanup
+
+- **Mobile Course Chips & Responsive Typography/Icons ([`CourseCard.tsx`](file:///E:/Books/lms_yemen/src/components/CourseCard.tsx), [`CourseListV2.tsx`](file:///E:/Books/lms_yemen/src/pages/CourseListV2.tsx), [`CourseOverview.tsx`](file:///E:/Books/lms_yemen/src/components/CourseOverview.tsx), [`index.css`](file:///E:/Books/lms_yemen/src/index.css), [`main.tsx`](file:///E:/Books/lms_yemen/src/main.tsx)):**
+  - Added compact `sm:hidden` mobile chips in `CourseCard.tsx` (automatically applied across `CourseListV2`, `TeacherDashboard`, and `AssignedCoursesTab`) with proportional `w-8 h-8` subject icons, `text-xs`/`text-[10px]` RTL typography, and grade/term/STEM/ministerial/guest indicators while keeping `hidden sm:flex` cards on tablet/desktop.
+  - Scaled `MasterBranchCard`, unit headers, and `LessonListRow` icons/typography in `CourseOverview.tsx` for mobile; added global `touch-action: manipulation`, `-webkit-tap-highlight-color: transparent`, and `user-select: none` on buttons/`[role="button"]` in `src/index.css` plus global `unhandledrejection` logging in `src/main.tsx`.
+- **Mobile Parent Dashboard & `file://` WebView API Parity ([`ParentDashboard.tsx`](file:///E:/Books/lms_yemen/src/components/ParentDashboard.tsx), [`LinkChildModal.tsx`](file:///E:/Books/lms_yemen/src/components/Parent/LinkChildModal.tsx), [`ManagedUsers.tsx`](file:///E:/Books/lms_yemen/src/components/ManagedUsers.tsx), [`api/index.ts`](file:///E:/Books/lms_yemen/api/index.ts), [`server.ts`](file:///E:/Books/lms_yemen/server.ts), plus `toApiUrl()` across `Settings.tsx`, `PointsGiftModal.tsx`, `TesterFeedbackModal.tsx`, `AuthPage.tsx`, `contentProtectionService.ts`, `eventService.ts`, `questionBankService.ts`, `EngyupViewer.tsx`, `PioneerBanner.tsx`, `r2.ts`):**
+  - Added always-on `parent_student` & `profiles` Realtime listeners, `childrenIdsKey` tracking, automatic selection recovery + manual Refresh button in `ParentDashboard.tsx`, and `student` payload in `/api/link-student`.
+- **Backend Error Handling Hardening ([`api/_lib/error_middleware.ts`](file:///E:/Books/lms_yemen/api/_lib/error_middleware.ts), [`tests/backend-error-handling.test.ts`](file:///E:/Books/lms_yemen/tests/backend-error-handling.test.ts)):**
+  - Added `/api/*` JSON 404 fallback, malformed-JSON `400` handler, `Sentry.setupExpressErrorHandler(app)`, final `500` JSON error middleware, and process-level `unhandledRejection` / `uncaughtException` handlers to both `api/index.ts` and `server.ts`.
+- **Google Play `alpha` Draft Cleanup & ADB Setup:**
+  - Removed the `{ "status": "draft" }` entry from `alpha` via Play Developer API (keeping `1.0.9` / `versionCode 15` `completed` intact).
+  - Installed `C:\platform-tools\adb.exe` (`1.0.41`), built EAS APK (`fa7941f5-c249-4a6f-9be6-6497308e20b9`), extracted `release\build\outputs\apk\release\app-arm64-v8a-release.apk`, and initiated `adb -s KBHYIR4D8P9DCYHY install -r`.
+- **Verification:** `npx tsc --noEmit` (pass), `tests/backend-error-handling.test.ts` (`4/4`), `tests/mobile-apps-multitest.test.ts` (`26/26`), `tests/mobile-offline-local-players.test.ts` (`22/22`), `npm run test:tracking` (pass), `npm run test:features` (`86/86`), `npm run test:google-play` (`8/8`), `npm run test:google-play:e2e` (`7/7`), `npm run test:mobile-edition` (`5/5`), `npm run test:yemen-privacy` (`26/26`), `npm run test:mobile-ui` (`5/5`), `npm run test:autotest` (`21/21`), and `lms-yemen-expo` `npm run check` (pass).
+
+---
+
+## 2026-12-08 — Mobile `CourseViewerV2` & `CourseOverview` Touch/Open Fix
+
+- **Root Cause & Fix ([`CourseViewerV2.tsx`](file:///E:/Books/lms_yemen/src/components/CourseViewerV2.tsx), [`CourseOverview.tsx`](file:///E:/Books/lms_yemen/src/components/CourseOverview.tsx), [`CourseSidebar.tsx`](file:///E:/Books/lms_yemen/src/components/CourseSidebar.tsx)):**
+  - In `CourseViewerV2`, `handleSelectLesson` and `handleSelectUnitQuiz` intentionally skipped `navigate(...)` when `isMobileNative` was `true` to keep mobile URLs clean, but `isLessonViewActive` was derived solely from `urlPathParts.length >= 2`, so tapping any lesson in `CourseOverview` on mobile native never opened the lesson viewer. Added `mobileLessonViewActive` state (`isLessonViewActive = mobileLessonViewActive || urlPathParts.length >= 2`) set on lesson/unit-quiz selection, cleared on `handleBackToOverview` / `handleSwitchSubcourse`, and wired into the tracking `useEffect`.
+  - Removed `contentVisibility: 'auto'` from `LessonListRow` in `CourseOverview.tsx` (which can cause hit-test/scroll freezes in Android WebView) and added `select-none touch-manipulation [-webkit-tap-highlight-color:transparent]` to `LessonListRow`, the unit accordion header, and `SidebarLessonRow` so mobile taps open cleanly without text-selection highlights.
+- **Verification:** `npx tsc --noEmit` (pass), `tests/mobile-offline-local-players.test.ts` (`22/22`), `npm run test:tracking` (pass), `npm run test:features` (`86/86`), and `npm run build:api` (`api/server.mjs` `573.7kb`).
+
+---
+
 ## 2026-12-08 — Session 11: White-Circle First-Boot Loader, Student Onboarding Gate Removal & `v1.0.9` (`versionCode 15`) Release
 
 - **White-Circle Loader Only (`loader.gif` -> `splash-anim.gif` / Android `splashscreen_logo.png`) & Splash Cleanup ([`index.html`](file:///E:/Books/lms_yemen/index.html), [`lms-yemen-expo/App.tsx`](file:///E:/Books/lms_yemen/lms-yemen-expo/App.tsx), [`public/splash-anim.gif`](file:///E:/Books/lms_yemen/public/splash-anim.gif), [`lms-yemen-expo/assets/splash-anim.gif`](file:///E:/Books/lms_yemen/lms-yemen-expo/assets/splash-anim.gif), [`lms-yemen-expo/assets/splash.png`](file:///E:/Books/lms_yemen/lms-yemen-expo/assets/splash.png)):**
