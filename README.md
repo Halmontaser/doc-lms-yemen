@@ -1,13 +1,12 @@
 # التوثيق والدليل التفاعلي — المدرسة الرقمية الذكية
 
-موقع توثيق ثابت (Static) مبني بلا أي اعتماديات خارجية، ومنشور على **Cloudflare Workers**.
+موقع توثيق ثابت (Static) مبني بلا أي اعتماديات خارجية، ومنشور على **Cloudflare Pages**.
 
 | | |
 | --- | --- |
-| **الرابط المباشر** | https://doc-lms-yemen.lms-yemen-class.workers.dev |
-| **اسم العامل (Worker)** | `doc-lms-yemen` (Production branch: `main`) |
-| **معرّف الحساب** | `09f74d058741265fb9765e2da6423ae5` |
-| **نطاق workers.dev** | `lms-yemen-class` |
+| **الرابط المباشر** | https://lms-yemen-docs.pages.dev |
+| **لوحة Cloudflare** | https://dash.cloudflare.com/656055b2b0eea86b43dd2fd4853c100f/pages/view/lms-yemen-docs |
+| **مشروع Pages** | `lms-yemen-docs` (Production branch: `main`) |
 | **اللغة** | العربية، RTL بالكامل |
 | **الصفحات** | 25 صفحة (13 توثيق + 5 مختبر تفاعلي + 6 شروحات + الرئيسية) |
 | **التفاعل** | 4 مختبرات عملية، جولتان مصوّرتان، 5 اختبارات فهم، وتتبّع تقدم محلي |
@@ -28,7 +27,7 @@ docs-site/
   assets/js/          site.js (بحث/مظهر/قراءة) + interactive.js (جولات/اختبارات/تقدم) + lab.js (4 مختبرات)
   assets/img/         صور WebP بثلاثة مقاسات + أيقونات PWA + غلاف OG + manifest.json
   tools/              optimize_images.py (توليد الصور) + audit.cjs (قياس الأداء والوصول)
-  dist/               مخرجات البناء (تُخدم كأصول Worker)
+  dist/               مخرجات البناء (تُرفع إلى Cloudflare Pages)
   verify.mjs          فحص الروابط والوسوم الوصفية
 ```
 
@@ -42,23 +41,31 @@ node verify.mjs                   # يتحقق من 1062 رابطًا داخلي
 node tools/audit.cjs              # قياس الوزن والوصول (يتطلب خادمًا محليًا)
 ```
 
-## النشر
+## النشر (Cloudflare Worker + Assets)
 
 ```bash
-cf auth login                  # مرة واحدة على كل جهاز
-node build.mjs && cf deploy    # أو: npm run deploy
+npm install     # wrangler + cf (مرة واحدة)
+npm run deploy  # يبني dist/ تلقائيًا ثم ينشر
 ```
 
-الإعداد في ملفين:
+`predeploy` يشغّل `node build.mjs` قبل `wrangler deploy`، لذلك لا يظهر خطأ
+`assets.directory does not exist` حتى لو لم يكن `dist/` موجودًا.
 
-| الملف | الدور |
+**إعداد Workers Builds (لوحة Cloudflare):**
+
+| الحقل | القيمة |
 | --- | --- |
-| `cloudflare.config.ts` | اسم العامل `doc-lms-yemen`، معرّف الحساب، وسلوك الأصول (`404-page`) |
-| `wrangler.config.ts` | مجلد الأصول المرفوع: `dist/` |
+| Build command | `node build.mjs` |
+| Deploy command | `npx wrangler deploy` (أو `npm run deploy`) |
 
-نسخة العامل تتطلب `compatibility_date` ثابتة، والأصول الثابتة تُخدم من `dist/` بعد البناء.
+> ⚠️ إن كان Deploy command هو `npx wrangler deploy` فقط، فيجب أن ينفّذ Build command أولًا؛
+> وإلا فسيفشل النشر لأن `dist/` غير موجود. استخدم `npm run deploy` لتجنب ذلك كليًا.
 
-المشروع مرتبط بالمستودع، لذا فإن كل دفع إلى `main` يعيد البناء والنشر تلقائيًا.
+### بديل: Cloudflare Pages
+
+```bash
+npx wrangler pages deploy dist --project-name=lms-yemen-docs --branch=main
+```
 
 ## إضافة صفحة
 

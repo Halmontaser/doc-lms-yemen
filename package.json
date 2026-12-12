@@ -1,7 +1,7 @@
 {
   "name": "lms-yemen-docs",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Arabic documentation, interactive labs and academy for LMS Yemen, deployed as a Cloudflare Worker.",
   "type": "module",
   "engines": {
@@ -10,10 +10,12 @@
   "scripts": {
     "images": "python tools/optimize_images.py",
     "build": "node build.mjs",
+    "predeploy": "node build.mjs",
     "verify": "node verify.mjs",
     "audit": "node tools/audit.cjs",
     "serve": "node tools/serve.mjs dist 4400",
-    "deploy": "node build.mjs && cf deploy"
+    "deploy": "wrangler deploy",
+    "deploy:cf": "cf deploy"
   },
   "devDependencies": {
     "cf": "^0.15.0",
