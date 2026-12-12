@@ -1,0 +1,130 @@
+/* ==========================================================================
+   Academy — full static interactive tutorial
+   ========================================================================== */
+
+.academy { display: grid; grid-template-columns: 312px minmax(0, 1fr); gap: 30px; align-items: start; margin-top: 8px; }
+@media (max-width: 1000px) { .academy { grid-template-columns: 1fr; } }
+
+/* ---------- header ---------- */
+.aca-head {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 16px; align-items: center;
+  padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--surface); box-shadow: var(--shadow); margin-bottom: 4px;
+}
+.aca-head__text { flex: 1 1 260px; }
+.aca-head h1 { margin: 0 0 4px; font-size: 1.35rem; font-weight: 800; }
+.aca-head p { margin: 0; color: var(--muted); font-size: 13.5px; }
+.aca-head__progress { flex: 1 1 220px; min-width: 200px; }
+.aca-head__bar { height: 9px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-bottom: 6px; }
+.aca-head__fill { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--brand), var(--brand-2)); transition: width .3s; }
+.aca-head__meta { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); }
+
+/* ---------- sidebar ---------- */
+.aca-side { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); overflow: hidden; position: sticky; top: 88px; }
+@media (max-width: 1000px) { .aca-side { position: static; } }
+.aca-side__title { padding: 14px 16px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 800; letter-spacing: .6px; color: var(--muted); text-transform: uppercase; }
+.aca-mod { border-bottom: 1px solid var(--line); }
+.aca-mod:last-child { border-bottom: 0; }
+.aca-mod__btn {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+  background: transparent; border: 0; font-family: inherit; font-size: 14px; font-weight: 700;
+  color: var(--text); cursor: pointer; text-align: start;
+}
+.aca-mod__btn:hover { background: var(--surface-2); }
+.aca-mod__icon { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--brand) 12%, transparent); color: var(--brand); font-size: 13px; flex: none; }
+.aca-mod__count { margin-inline-start: auto; font-size: 11.5px; font-weight: 700; color: var(--muted); background: var(--surface-2); padding: 2px 8px; border-radius: 99px; }
+.aca-mod__list { list-style: none; margin: 0; padding: 0 8px 10px; display: grid; gap: 2px; }
+.aca-mod__list[hidden] { display: none; }
+.aca-link {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 9px;
+  color: var(--text-soft); font-size: 13.5px; border-inline-start: 2px solid transparent;
+}
+.aca-link:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+.aca-link.is-active { background: color-mix(in srgb, var(--brand) 11%, transparent); color: var(--brand); font-weight: 700; border-inline-start-color: var(--brand); }
+.aca-link__dot { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--line-strong); display: grid; place-items: center; font-size: 10px; flex: none; color: transparent; }
+.aca-link.is-done .aca-link__dot { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+/* ---------- main ---------- */
+.aca-main { min-width: 0; }
+.aca-card { border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); padding: 26px; }
+@media (max-width: 560px) { .aca-card { padding: 18px; } }
+
+.aca-kicker { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+.aca-kicker strong { color: var(--brand); }
+.aca-title { margin: 0 0 10px; font-size: clamp(1.35rem, 1rem + 1vw, 1.75rem); font-weight: 800; line-height: 1.4; }
+.aca-intro { margin: 0 0 20px; color: var(--text-soft); font-size: 15.5px; line-height: 1.9; }
+
+.aca-figure { margin: 0 0 22px; }
+.aca-figure img {
+  display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line);
+  background: #0b1b33; cursor: zoom-in;
+}
+.aca-figure figcaption { margin-top: 8px; text-align: center; font-size: 12.5px; color: var(--muted); }
+
+.aca-steps { margin: 0 0 20px; padding: 0; list-style: none; counter-reset: aca; display: grid; gap: 10px; }
+.aca-steps li { counter-increment: aca; position: relative; padding-inline-start: 40px; color: var(--text-soft); font-size: 15px; line-height: 1.85; }
+.aca-steps li::before {
+  content: counter(aca); position: absolute; inset-inline-start: 0; top: 2px;
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--brand) 12%, transparent); color: var(--brand);
+  font-weight: 800; font-size: 12.5px;
+}
+
+.aca-code { margin: 0 0 20px; }
+.aca-code pre { margin: 0; padding: 16px 18px; border-radius: 12px; background: #0b1220; color: #dbe6f5; overflow-x: auto; direction: ltr; text-align: left; font-size: 13px; line-height: 1.7; }
+
+.aca-tip {
+  margin: 0 0 22px; padding: 14px 16px; border-radius: 12px; font-size: 14px; line-height: 1.8;
+  border: 1px solid var(--line); border-inline-start: 4px solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 8%, var(--surface)); color: var(--text-soft);
+}
+.aca-tip b { color: var(--text); }
+
+/* ---------- quiz ---------- */
+.aca-quiz { margin-top: 24px; padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+.aca-quiz__kicker { font-size: 11.5px; font-weight: 800; letter-spacing: .7px; color: var(--brand); text-transform: uppercase; }
+.aca-quiz h3 { margin: 6px 0 14px; font-size: 1.02rem; font-weight: 700; line-height: 1.7; }
+.aca-quiz__opts { display: grid; gap: 8px; }
+.aca-quiz__opt {
+  text-align: start; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--text); font-family: inherit; font-size: 14.5px; cursor: pointer;
+}
+.aca-quiz__opt:hover:not(:disabled) { border-color: var(--brand); }
+.aca-quiz__opt.is-correct { border-color: #0f9b8e; background: color-mix(in srgb, #0f9b8e 14%, transparent); font-weight: 700; }
+.aca-quiz__opt.is-wrong { border-color: #b42318; background: color-mix(in srgb, #b42318 12%, transparent); }
+.aca-quiz__explain { margin: 12px 0 0; padding-inline-start: 10px; border-inline-start: 2px solid var(--brand); font-size: 13.5px; color: var(--text-soft); }
+
+/* ---------- nav ---------- */
+.aca-nav { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 22px; }
+.aca-nav .btn { flex: 1 1 auto; }
+.aca-nav__spacer { flex: 1 1 auto; }
+.aca-done-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--brand); }
+
+/* ---------- certificate ---------- */
+.aca-cert { margin-top: 26px; padding: 30px; border: 2px solid var(--brand); border-radius: 18px; background: var(--surface); text-align: center; }
+.aca-cert__logo { width: 64px; height: 64px; object-fit: contain; }
+.aca-cert h2 { margin: 10px 0 4px; font-size: 1.5rem; }
+.aca-cert__sub { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+.aca-cert__name { font-size: 1.6rem; font-weight: 800; color: var(--brand); margin: 8px 0; }
+.aca-cert__body { color: var(--text-soft); font-size: 14.5px; line-height: 1.9; max-width: 46ch; margin: 0 auto 18px; }
+.aca-cert__meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; font-size: 12px; color: var(--muted); border-top: 1px dashed var(--line-strong); padding-top: 14px; margin-top: 8px; }
+.aca-cert__form { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 18px 0 6px; }
+.aca-cert__form input {
+  padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--text); font-family: inherit; font-size: 14px; min-width: 240px;
+}
+.aca-empty { padding: 40px 20px; text-align: center; color: var(--muted); }
+
+@media (max-width: 560px) {
+  .aca-actions .btn { width: 100%; }
+  .aca-cert { padding: 20px; }
+}
+
+@media print {
+  .topbar, .sidebar, .toc, .breadcrumbs, .site-footer, .aca-head, .aca-side, .aca-nav, .aca-quiz, .acc-nav, .lightbox { display: none !important; }
+  .shell { display: block; padding: 0; }
+  .academy { display: block; }
+  .aca-card, .aca-cert { border: 0; box-shadow: none; padding: 0; }
+  .aca-cert { border: 2px solid #0b6b63; padding: 24px; }
+  .aca-figure img { break-inside: avoid; }
+}

@@ -1,0 +1,4 @@
+﻿dist/
+.preview/
+.reasonix/
+node_modules/
