@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>شرح الحصة الذكية (ClassPlayer) | منصة LMS Yemen – المدرسة الرقمية الذكية</title>
+  <link rel="stylesheet" href="explain-slides.css" />
+  <style>
+    /* Scoped compact QR & CTA strip for Slide 6 inside .stage-col */
+    .stage-col--cta {
+      gap: 0.65rem;
+    }
+
+    .qr-cta-strip {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      background: linear-gradient(135deg, var(--sapphire) 0%, var(--sapphire-mid) 100%);
+      border: 1.5px solid var(--gold);
+      border-radius: 12px;
+      padding: 0.6rem 0.85rem;
+      color: var(--ivory);
+      box-shadow: 0 10px 26px rgba(5, 14, 30, 0.28);
+    }
+
+    .qr-cta-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-width: 0;
+    }
+
+    .qr-cta-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1.5px solid var(--gold-bright);
+      background: var(--ivory);
+      padding: 3px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .qr-cta-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.16rem;
+      min-width: 0;
+    }
+
+    .qr-cta-heading {
+      font-family: 'Fanan', 'Al-Mohanad', sans-serif;
+      font-size: 0.96rem;
+      color: var(--gold-bright);
+      line-height: 1.2;
+    }
+
+    .qr-cta-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.76rem;
+      color: var(--ivory);
+    }
+
+    .qr-cta-links a {
+      color: var(--gold-bright);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .qr-cta-links a:hover {
+      text-decoration: underline;
+    }
+
+    .qr-cta-code {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-shrink: 0;
+      background: var(--ivory);
+      border: 1.5px solid var(--gold);
+      border-radius: 9px;
+      padding: 0.28rem 0.45rem;
+      color: var(--sapphire);
+    }
+
+    .qr-cta-code img {
+      width: 54px;
+      height: 54px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .qr-cta-code span {
+      font-size: 0.7rem;
+      font-weight: 700;
+      line-height: 1.25;
+      max-width: 72px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== Top Control Bar ==================== -->
+  <header class="control-bar">
+    <div class="brand-mini">
+      <img src="assets/logo.png" alt="شعار منصة LMS Yemen" />
+      <span class="bar-title">✦ منصة <bdi class="font-latin">LMS Yemen</bdi> — شرح الحصة الذكية (<bdi class="font-latin">ClassPlayer</bdi>)</span>
+    </div>
+
+    <div class="bar-actions">
+      <button type="button" id="btnAutoPlay" class="ctrl-btn" aria-pressed="false" title="تشغيل تلقائي كل 7 ثوانٍ (Space)">
+        <span id="autoIcon">▶</span>
+        <span id="autoLabel">تشغيل تلقائي</span>
+      </button>
+
+      <button type="button" id="btnPrev" class="ctrl-btn" title="الشريحة السابقة (ArrowRight)">السابق ❯</button>
+      <span id="slideCounter" class="slide-counter">1 / 6</span>
+      <button type="button" id="btnNext" class="ctrl-btn" title="الشريحة التالية (ArrowLeft)">❮ التالي</button>
+    </div>
+  </header>
+
+  <div class="auto-progress-track" aria-hidden="true">
+    <div id="autoProgress" class="auto-progress-fill"></div>
+  </div>
+
+  <!-- ==================== 6-Slide Classroom Explainer Stage ==================== -->
+  <main class="deck-viewport">
+    <div class="deck-stage" id="deckStage">
+
+      <!-- SLIDE 1: نظرة شاملة على الحصة الذكية (ClassPlayer) -->
+      <section class="slide is-active" data-slide="1" aria-label="الشريحة 1 - نظرة شاملة على الحصة الذكية">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <header class="slide-header">
+          <div class="slide-header-right">
+            <span class="category-pill">🎓 الحصة الذكية • <bdi class="font-latin">ClassPlayer</bdi></span>
+            <h1 class="slide-title">نظرة شاملة على الحصة الذكية (<bdi class="font-latin">ClassPlayer</bdi>)</h1>
+          </div>
+          <span class="slide-num">01 / 06</span>
+        </header>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">1</span>
+                <h2 class="arc-card-title">الشرح</h2>
+              </div>
+              <p class="arc-card-body">
+                مشغّل حصص تفاعلي متكامل (<bdi class="font-latin">ClassPlayer</bdi>) يحوّل دروس المنهج اليمني إلى فصول رقمية حيّة تضم شرائح عرض متسلسلة، وشخصيات تعليمية ناطقة، وسبورة تفاعلية، وأنشطة صفية مدمجة داخل نافذة واحدة خفيفة وسلسة.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">2</span>
+                <h2 class="arc-card-title">المبرر</h2>
+              </div>
+              <p class="arc-card-body">
+                الاعتماد على ملفات <bdi class="font-latin">PDF</bdi> الجامدة أو مقاطع الفيديو الثقيلة يستهلك باقات <bdi class="font-latin">3G</bdi> ويفقد الطالب التركيز والتفاعل، خصوصاً عند انقطاع الكهرباء أو ضعف الشبكة في مختلف المحافظات.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">3</span>
+                <h2 class="arc-card-title">المزايا</h2>
+              </div>
+              <p class="arc-card-body">
+                استهلاك بيانات فائق الانخفاض، تشغيل فوري على الهواتف المتوسطة والأجهزة اللوحية، تفاعل بصري وسمعي متزامن، وتتبّع دقيق لتقدّم الطالب في كل خطوة من خطوات الدرس.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">4</span>
+                <h2 class="arc-card-title">الحالة العملية</h2>
+              </div>
+              <p class="arc-card-body">
+                يفتح طالب الصف التاسع درساً في العلوم عبر <bdi class="font-latin">ClassPlayer</bdi>، فيتابع الشرح الصوتي مع الشخصيات والرسوم المتحركة خلال 10 دقائق فقط بدلاً من ساعة قراءة صامتة، ثم يختبر فهمه مباشرة.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">5</span>
+                <h2 class="arc-card-title">الخلاصة</h2>
+              </div>
+              <p class="arc-card-body">
+                <strong>الحصة الذكية <bdi class="font-latin">ClassPlayer</bdi> تنقل تجربة الفصل الدراسي المتكامل إلى جيب كل طالب يمني بأعلى جودة وأقل استهلاك.</strong>
+              </p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-zoom-src="assets/gifs/classroom-explainer.gif" data-zoom-caption="نظرة شاملة على الحصة الذكية (ClassPlayer)">
+              <img class="stage-media" src="assets/gifs/classroom-explainer.gif" alt="معاينة شاملة لمشغّل الحصة الذكية ClassPlayer" />
+              <div class="spotlight-halo" style="--spot-x: 52%; --spot-y: 44%; --spot-size: 136px;"></div>
+              <div class="callout-pin" style="--pin-x: 24%; --pin-y: 22%;">
+                <span class="callout-dot">1</span>
+                <span class="callout-label">مسرح الحصة التفاعلي</span>
+              </div>
+              <div class="callout-pin" style="--pin-x: 74%; --pin-y: 74%;">
+                <span class="callout-dot">2</span>
+                <span class="callout-label">شريط التحكم والتقدّم</span>
+              </div>
+              <span class="zoom-hint">انقر للتكبير والتفحّص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير وتفحّص (<bdi class="font-latin">Zoom</bdi>)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: الشرائح المتسلسلة والشرح الصوتي والمرئي -->
+      <section class="slide" data-slide="2" aria-label="الشريحة 2 - الشرائح المتسلسلة والشرح الصوتي والمرئي">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <header class="slide-header">
+          <div class="slide-header-right">
+            <span class="category-pill">🎙️ العرض المتسلسل • <bdi class="font-latin">Audio &amp; Slides</bdi></span>
+            <h2 class="slide-title">الشرائح المتسلسلة والشرح الصوتي والمرئي</h2>
+          </div>
+          <span class="slide-num">02 / 06</span>
+        </header>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">1</span>
+                <h3 class="arc-card-title">الشرح</h3>
+              </div>
+              <p class="arc-card-body">
+                تُقدَّم الحصة عبر سلسلة منظمة من المشاهد والشرائح التعليمية المتدرجة، بحيث يقترن كل مفهوم بصوت واضح ومؤشرات بصرية متزامنة توضّح الفكرة خطوة بخطوة دون تشتيت.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">2</span>
+                <h3 class="arc-card-title">المبرر</h3>
+              </div>
+              <p class="arc-card-body">
+                تكديس الفقرات الطويلة في صفحة واحدة يربك الطالب ويصعّب الفهم الذاتي، كما أن غياب التدرج الصوتي والمرئي يحرم المتعلم من إيقاع الحصة الصفية المنظّمة.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">3</span>
+                <h3 class="arc-card-title">المزايا</h3>
+              </div>
+              <p class="arc-card-body">
+                تدرّج معرفي مريح للعين والأذن، إمكانية إعادة تشغيل أي مشهد أو التنقل السريع بين الشرائح، ومزامنة دقيقة بين الصوت والنص والصور التوضيحية.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">4</span>
+                <h3 class="arc-card-title">الحالة العملية</h3>
+              </div>
+              <p class="arc-card-body">
+                عند مراجعة درس القواعد أو الفيزياء ليلة الاختبار، ينتقل الطالب مباشرة إلى الشريحة الثالثة ليعيد سماع شرح القاعدة وتطبيقها في ثوانٍ دون البحث في فيديو طويل.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">5</span>
+                <h3 class="arc-card-title">الخلاصة</h3>
+              </div>
+              <p class="arc-card-body">
+                <strong>كل فكرة تعليمية تحصل على مساحتها الصوتية والبصرية المستقلة لضمان استيعاب أسرع وترسيخ أعمق.</strong>
+              </p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-zoom-src="assets/screens/captured/classroom-01-intro.png" data-zoom-caption="الشرائح المتسلسلة والشرح الصوتي والمرئي">
+              <img class="stage-media" src="assets/screens/captured/classroom-01-intro.png" alt="لقطة شاشة للشرائح المتسلسلة والشرح الصوتي والمرئي في الحصة الذكية" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 38%; --spot-size: 132px;"></div>
+              <div class="callout-pin" style="--pin-x: 22%; --pin-y: 18%;">
+                <span class="callout-dot">1</span>
+                <span class="callout-label">عنوان الدرس وتسلسل الشرائح</span>
+              </div>
+              <div class="callout-pin" style="--pin-x: 72%; --pin-y: 78%;">
+                <span class="callout-dot">2</span>
+                <span class="callout-label">مؤشر الصوت والتشغيل المتزامن</span>
+              </div>
+              <span class="zoom-hint">انقر للتكبير والتفحّص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير وتفحّص (<bdi class="font-latin">Zoom</bdi>)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: الشخصيات التعليمية التفاعلية والنصوص الحوارية -->
+      <section class="slide" data-slide="3" aria-label="الشريحة 3 - الشخصيات التعليمية التفاعلية والنصوص الحوارية">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <header class="slide-header">
+          <div class="slide-header-right">
+            <span class="category-pill">🎭 الحوار التعليمي • <bdi class="font-latin">AI Personas</bdi></span>
+            <h2 class="slide-title">الشخصيات التعليمية التفاعلية والنصوص الحوارية</h2>
+          </div>
+          <span class="slide-num">03 / 06</span>
+        </header>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">1</span>
+                <h3 class="arc-card-title">الشرح</h3>
+              </div>
+              <p class="arc-card-body">
+                أسلوب سرد حواري يجمع بين شخصية المعلم وشخصيات الطلبة الافتراضية لطرح الأسئلة الشائعة، ومناقشة المفاهيم الصعبة، وتقريب الفكرة بأسلوب قصصي شيّق مدعوم بنص حواري مقروء.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">2</span>
+                <h3 class="arc-card-title">المبرر</h3>
+              </div>
+              <p class="arc-card-body">
+                التلقين الأحادي في التعلّم عن بُعد يُشعر الطالب بالعزلة والملل السريع، بينما تثير الأسئلة المتبادلة فضول المتعلم وتجيب عن التساؤلات التي تدور في ذهنه فعلياً.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">3</span>
+                <h3 class="arc-card-title">المزايا</h3>
+              </div>
+              <p class="arc-card-body">
+                كسر رتابة الدروس النظرية، تبسيط المفاهيم المجردة عبر النقاش، تمكين القراءة والاستماع معاً، وتعزيز الارتباط العاطفي والذهني بمحتوى المادة.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">4</span>
+                <h3 class="arc-card-title">الحالة العملية</h3>
+              </div>
+              <p class="arc-card-body">
+                أثناء شرح معادلة كيميائية، تسأل إحدى الشخصيات عن سبب موازنة الذرات، فيجيب المعلم الافتراضي بمثال بصري فوري يزيل الالتباس لدى الطالب قبل الانتقال للتمرين.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">5</span>
+                <h3 class="arc-card-title">الخلاصة</h3>
+              </div>
+              <p class="arc-card-body">
+                <strong>الحوار التفاعلي بين الشخصيات يحوّل الدرس الصامت إلى نقاش صفي حي يشرك الطالب في رحلة الفهم.</strong>
+              </p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-zoom-src="assets/screens/captured/classroom-02-dialogue.png" data-zoom-caption="الشخصيات التعليمية التفاعلية والنصوص الحوارية">
+              <img class="stage-media" src="assets/screens/captured/classroom-02-dialogue.png" alt="لقطة شاشة للشخصيات التعليمية التفاعلية والنصوص الحوارية" />
+              <div class="spotlight-halo" style="--spot-x: 48%; --spot-y: 62%; --spot-size: 138px;"></div>
+              <div class="callout-pin" style="--pin-x: 26%; --pin-y: 34%;">
+                <span class="callout-dot">1</span>
+                <span class="callout-label">شخصيات المعلم والطلبة</span>
+              </div>
+              <div class="callout-pin" style="--pin-x: 70%; --pin-y: 72%;">
+                <span class="callout-dot">2</span>
+                <span class="callout-label">النص الحواري المتزامن</span>
+              </div>
+              <span class="zoom-hint">انقر للتكبير والتفحّص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير وتفحّص (<bdi class="font-latin">Zoom</bdi>)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: السبورة التفاعلية والأنشطة الصفية المدمجة -->
+      <section class="slide" data-slide="4" aria-label="الشريحة 4 - السبورة التفاعلية والأنشطة الصفية المدمجة">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <header class="slide-header">
+          <div class="slide-header-right">
+            <span class="category-pill">🧩 التطبيق المباشر • <bdi class="font-latin">Whiteboard &amp; Quiz</bdi></span>
+            <h2 class="slide-title">السبورة التفاعلية والأنشطة الصفية المدمجة</h2>
+          </div>
+          <span class="slide-num">04 / 06</span>
+        </header>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">1</span>
+                <h3 class="arc-card-title">الشرح</h3>
+              </div>
+              <p class="arc-card-body">
+                تضم الحصة سبورة ذكية لعرض الرسوم والمعادلات والمخططات، مع أنشطة تقييمية مدمجة (اختيار من متعدد، فرز، أو تحقق فوري) تظهر في التوقيت التربوي المناسب داخل الدرس.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">2</span>
+                <h3 class="arc-card-title">المبرر</h3>
+              </div>
+              <p class="arc-card-body">
+                فصل الشرح النظري عن التطبيق العملي يؤخر اكتشاف أخطاء الفهم، ويجعل الطالب يمر على الدرس دون التحقق الحقيقي من استيعابه لكل جزئية.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">3</span>
+                <h3 class="arc-card-title">المزايا</h3>
+              </div>
+              <p class="arc-card-body">
+                تصحيح فوري مع تغذية راجعة مشجعة، تثبيت المعلومة بالممارسة اللحظية، واحتساب نقاط الإنجاز (<bdi class="font-latin">XP</bdi>) تلقائياً لرفع الحافز الدراسي.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">4</span>
+                <h3 class="arc-card-title">الحالة العملية</h3>
+              </div>
+              <p class="arc-card-body">
+                بعد شرح نظرية في الرياضيات على السبورة، يظهر سؤال تفاعلي مباشر؛ يجيب الطالب فيحصل على تأكيد فوري وشرح مختصر للخطوة الصحيحة قبل متابعة الدرس.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">5</span>
+                <h3 class="arc-card-title">الخلاصة</h3>
+              </div>
+              <p class="arc-card-body">
+                <strong>السبورة والأنشطة المدمجة تحوّلان الطالب من مستمع سلبي إلى مشارك فاعل يقيس فهمه لحظة بلحظة.</strong>
+              </p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-zoom-src="assets/screens/captured/classroom-03-activity.png" data-zoom-caption="السبورة التفاعلية والأنشطة الصفية المدمجة">
+              <img class="stage-media" src="assets/screens/captured/classroom-03-activity.png" alt="لقطة شاشة للسبورة التفاعلية والأنشطة الصفية المدمجة" />
+              <div class="spotlight-halo" style="--spot-x: 54%; --spot-y: 48%; --spot-size: 136px;"></div>
+              <div class="callout-pin" style="--pin-x: 24%; --pin-y: 26%;">
+                <span class="callout-dot">1</span>
+                <span class="callout-label">السبورة التوضيحية التفاعلية</span>
+              </div>
+              <div class="callout-pin" style="--pin-x: 72%; --pin-y: 74%;">
+                <span class="callout-dot">2</span>
+                <span class="callout-label">نشاط التقييم والتحقق الفوري</span>
+              </div>
+              <span class="zoom-hint">انقر للتكبير والتفحّص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير وتفحّص (<bdi class="font-latin">Zoom</bdi>)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: التحميل للعمل دون إنترنت ووضع الشاشة العرضية (Offline & Landscape) -->
+      <section class="slide" data-slide="5" aria-label="الشريحة 5 - التحميل للعمل دون إنترنت ووضع الشاشة العرضية">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <header class="slide-header">
+          <div class="slide-header-right">
+            <span class="category-pill">📱 بلا إنترنت • <bdi class="font-latin">Offline &amp; Landscape</bdi></span>
+            <h2 class="slide-title">التحميل للعمل دون إنترنت ووضع الشاشة العرضية (<bdi class="font-latin">Offline &amp; Landscape</bdi>)</h2>
+          </div>
+          <span class="slide-num">05 / 06</span>
+        </header>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">1</span>
+                <h3 class="arc-card-title">الشرح</h3>
+              </div>
+              <p class="arc-card-body">
+                تتيح المنصة حفظ حزم الحصص الذكية محلياً على الجهاز لتعمل بكامل الصوتيات والأنشطة دون اتصال (<bdi class="font-latin">Offline</bdi>)، مع دعم تلقائي لوضع الشاشة العرضية (<bdi class="font-latin">Landscape</bdi>) على الهواتف الذكية.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">2</span>
+                <h3 class="arc-card-title">المبرر</h3>
+              </div>
+              <p class="arc-card-body">
+                في الريف والمناطق ذات التغطية المتقطعة قد ينقطع الإنترنت أثناء المذاكرة، كما أن الشاشات العمودية الضيقة تحدّ من وضوح السبورة والرسوم العلمية على الهاتف.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">3</span>
+                <h3 class="arc-card-title">المزايا</h3>
+              </div>
+              <p class="arc-card-body">
+                مذاكرة متواصلة في وضع الطيران أو السفر، مساحة عرض أفقية رحبة مريحة للعين، ومزامنة ذكية تلقائية للتقدّم والنقاط فور عودة الاتصال.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">4</span>
+                <h3 class="arc-card-title">الحالة العملية</h3>
+              </div>
+              <p class="arc-card-body">
+                يحمل الطالب دروس الأسبوع عبر شبكة <bdi class="font-latin">Wi‑Fi</bdi> أو <bdi class="font-latin">3G</bdi> صباحاً، ثم يدوّر هاتفه أفقياً في المنزل ليذاكر الحصص كاملة دون استهلاك نقطة بيانات إضافية.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">5</span>
+                <h3 class="arc-card-title">الخلاصة</h3>
+              </div>
+              <p class="arc-card-body">
+                <strong>الحصة الذكية لا تتوقف بانقطاع الشبكة، وتمنح شاشة الهاتف أقصى اتساع ووضوح للتعلّم المريح.</strong>
+              </p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-zoom-src="assets/screens/captured/classroom-04-landscape.png" data-zoom-caption="التحميل للعمل دون إنترنت ووضع الشاشة العرضية (Offline & Landscape)">
+              <img class="stage-media" src="assets/screens/captured/classroom-04-landscape.png" alt="لقطة شاشة لوضع الشاشة العرضية والعمل دون إنترنت في الحصة الذكية" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 50%; --spot-size: 138px;"></div>
+              <div class="callout-pin" style="--pin-x: 24%; --pin-y: 26%;">
+                <span class="callout-dot">1</span>
+                <span class="callout-label">وضع الشاشة العرضية الكامل</span>
+              </div>
+              <div class="callout-pin" style="--pin-x: 74%; --pin-y: 74%;">
+                <span class="callout-dot">2</span>
+                <span class="callout-label">تشغيل محلي بلا إنترنت</span>
+              </div>
+              <span class="zoom-hint">انقر للتكبير والتفحّص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير وتفحّص (<bdi class="font-latin">Zoom</bdi>)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: الحالة العملية المتكاملة والختام (QR & CTA) -->
+      <section class="slide" data-slide="6" aria-label="الشريحة 6 - الحالة العملية المتكاملة والختام">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <header class="slide-header">
+          <div class="slide-header-right">
+            <span class="category-pill">🚀 الختام والتطبيق • <bdi class="font-latin">QR &amp; CTA</bdi></span>
+            <h2 class="slide-title">الحالة العملية المتكاملة والختام (<bdi class="font-latin">QR &amp; CTA</bdi>)</h2>
+          </div>
+          <span class="slide-num">06 / 06</span>
+        </header>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">1</span>
+                <h3 class="arc-card-title">الشرح</h3>
+              </div>
+              <p class="arc-card-body">
+                منظومة مترابطة تبدأ باختيار الدرس، ثم متابعة الشرائح والشخصيات والسبورة والأنشطة داخل <bdi class="font-latin">ClassPlayer</bdi> متصلاً أو <bdi class="font-latin">Offline</bdi>، وتنتهي بمزامنة النتائج وإتاحتها لولي الأمر والمعلم.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">2</span>
+                <h3 class="arc-card-title">المبرر</h3>
+              </div>
+              <p class="arc-card-body">
+                تشتّت الطالب بين تطبيقات منفصلة للشرح والاختبارات والمتابعة يضعف الاستمرارية؛ لذلك توحّد الحصة الذكية كل مراحل التعلّم في مسار واحد سلس وموثوق.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">3</span>
+                <h3 class="arc-card-title">المزايا</h3>
+              </div>
+              <p class="arc-card-body">
+                تجربة مجانية وآمنة بالكامل، وصول فوري من الويب والهاتف عبر مسح رمز <bdi class="font-latin">QR</bdi>، ودعم فني مباشر للطلبة والمعلمين وأولياء الأمور في اليمن والمهجر.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">4</span>
+                <h3 class="arc-card-title">الحالة العملية</h3>
+              </div>
+              <p class="arc-card-body">
+                يمسح الطالب أو ولي الأمر رمز <bdi class="font-latin">QR</bdi> أو يزور <bdi class="font-latin">https://lms-yemen.com</bdi>، فيسجّل خلال دقيقة ويطلق أول حصة ذكية متكاملة في مادته الدراسية فوراً.
+              </p>
+            </article>
+
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header">
+                <span class="arc-card-badge">5</span>
+                <h3 class="arc-card-title">الخلاصة</h3>
+              </div>
+              <p class="arc-card-body">
+                <strong>ابدأ رحلتك الآن مع <bdi class="font-latin">LMS Yemen</bdi> — الحصة الذكية جاهزة لك في كل وقت ومكان.</strong>
+              </p>
+            </article>
+          </div>
+
+          <div class="stage-col stage-col--cta">
+            <div class="spotlight-stage" data-zoom-src="assets/gifs/classroom-explainer.gif" data-zoom-caption="الحالة العملية المتكاملة — الحصة الذكية (ClassPlayer)">
+              <img class="stage-media" src="assets/gifs/classroom-explainer.gif" alt="عرض متكامل للحصة الذكية ClassPlayer في منصة LMS Yemen" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 48%; --spot-size: 130px;"></div>
+              <div class="callout-pin" style="--pin-x: 24%; --pin-y: 22%;">
+                <span class="callout-dot">1</span>
+                <span class="callout-label">رحلة الدرس المتكاملة</span>
+              </div>
+              <div class="callout-pin" style="--pin-x: 74%; --pin-y: 72%;">
+                <span class="callout-dot">2</span>
+                <span class="callout-label">جاهز للويب والهاتف</span>
+              </div>
+              <span class="zoom-hint">انقر للتكبير والتفحّص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير وتفحّص (<bdi class="font-latin">Zoom</bdi>)</button>
+            </div>
+
+            <div class="qr-cta-strip">
+              <div class="qr-cta-brand">
+                <img class="qr-cta-logo" src="assets/logo.png" alt="شعار منصة LMS Yemen" />
+                <div class="qr-cta-meta">
+                  <div class="qr-cta-heading">جرّب الحصة الذكية مجاناً الآن</div>
+                  <div class="qr-cta-links">
+                    <a href="https://lms-yemen.com" target="_blank" rel="noopener noreferrer"><bdi class="font-latin">https://lms-yemen.com</bdi></a>
+                    <span>•</span>
+                    <a href="mailto:support@lms-yemen.com"><bdi class="font-latin">support@lms-yemen.com</bdi></a>
+                  </div>
+                </div>
+              </div>
+              <div class="qr-cta-code">
+                <img src="assets/qr-lms-yemen.svg" alt="رمز QR للوصول إلى منصة LMS Yemen" />
+                <span>امسح <bdi class="font-latin">QR</bdi> للدخول السريع</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ==================== Bottom Footer & Dot Navigation ==================== -->
+  <footer class="deck-footer">
+    <span>منصة <bdi class="font-latin">LMS Yemen</bdi> — المدرسة الرقمية الذكية</span>
+    <nav class="dot-nav" aria-label="التنقل بين الشرائح">
+      <button type="button" class="dot-btn active" data-slide-target="0" aria-label="الشريحة 1"></button>
+      <button type="button" class="dot-btn" data-slide-target="1" aria-label="الشريحة 2"></button>
+      <button type="button" class="dot-btn" data-slide-target="2" aria-label="الشريحة 3"></button>
+      <button type="button" class="dot-btn" data-slide-target="3" aria-label="الشريحة 4"></button>
+      <button type="button" class="dot-btn" data-slide-target="4" aria-label="الشريحة 5"></button>
+      <button type="button" class="dot-btn" data-slide-target="5" aria-label="الشريحة 6"></button>
+    </nav>
+    <span>الأسهم للتنقل • <bdi class="font-latin">Space</bdi> تلقائي • <bdi class="font-latin">M</bdi> صوت • <bdi class="font-latin">Esc</bdi> إغلاق التكبير</span>
+  </footer>
+
+  <!-- ==================== Zoom Lightbox Modal ==================== -->
+  <div id="zoomModal" class="zoom-lightbox" role="dialog" aria-modal="true" aria-labelledby="zoomCaption" aria-hidden="true">
+    <div class="zoom-lightbox-dialog">
+      <div class="zoom-lightbox-bar">
+        <span id="zoomCaption" class="zoom-caption">معاينة مكبّرة</span>
+        <div class="zoom-controls">
+          <button type="button" class="zoom-scale-btn active" data-scale="1"><bdi class="font-latin">1x</bdi></button>
+          <button type="button" class="zoom-scale-btn" data-scale="1.8"><bdi class="font-latin">1.8x</bdi></button>
+          <button type="button" class="zoom-scale-btn" data-scale="2.2"><bdi class="font-latin">2.2x</bdi></button>
+          <button type="button" id="zoomCloseBtn" class="zoom-close-btn">إغلاق ✕</button>
+        </div>
+      </div>
+      <div id="zoomViewport" class="zoom-viewport" data-zoom="1">
+        <img id="zoomImage" class="zoom-image" src="assets/gifs/classroom-explainer.gif" alt="معاينة مكبّرة" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const dots = Array.from(document.querySelectorAll('.dot-btn'));
+      const counter = document.getElementById('slideCounter');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+
+      const bgMusic = document.getElementById('bgMusic');
+      const btnMusic = document.getElementById('btnMusic');
+      const musicIcon = document.getElementById('musicIcon');
+      const musicLabel = document.getElementById('musicLabel');
+
+      const btnAutoPlay = document.getElementById('btnAutoPlay');
+      const autoIcon = document.getElementById('autoIcon');
+      const autoLabel = document.getElementById('autoLabel');
+      const autoProgress = document.getElementById('autoProgress');
+
+      const zoomModal = document.getElementById('zoomModal');
+      const zoomViewport = document.getElementById('zoomViewport');
+      const zoomImage = document.getElementById('zoomImage');
+      const zoomCaption = document.getElementById('zoomCaption');
+      const zoomCloseBtn = document.getElementById('zoomCloseBtn');
+      const zoomScaleBtns = Array.from(document.querySelectorAll('.zoom-scale-btn'));
+
+      let currentIndex = 0;
+      let autoPlayTimer = null;
+      let autoPlayStart = 0;
+      const AUTO_INTERVAL_MS = 7000;
+
+      function goToSlide(index) {
+        const total = slides.length;
+        currentIndex = ((index % total) + total) % total;
+
+        slides.forEach((slide, i) => {
+          const active = i === currentIndex;
+          slide.classList.toggle('is-active', active);
+          slide.classList.toggle('active', active);
+        });
+
+        dots.forEach((dot, i) => {
+          const active = i === currentIndex;
+          dot.classList.toggle('active', active);
+          dot.classList.toggle('is-active', active);
+          dot.setAttribute('aria-current', active ? 'true' : 'false');
+        });
+
+        if (counter) {
+          counter.textContent = `${currentIndex + 1} / ${total}`;
+        }
+
+        if (autoPlayTimer) {
+          autoPlayStart = Date.now();
+          autoProgress.style.width = '0%';
+        }
+      }
+
+      function nextSlide() {
+        goToSlide(currentIndex + 1);
+      }
+
+      function prevSlide() {
+        goToSlide(currentIndex - 1);
+      }
+
+      function stopAutoPlay() {
+        if (autoPlayTimer) {
+          clearInterval(autoPlayTimer);
+          autoPlayTimer = null;
+        }
+        btnAutoPlay.classList.remove('active');
+        btnAutoPlay.setAttribute('aria-pressed', 'false');
+        autoIcon.textContent = '▶';
+        autoLabel.textContent = 'تشغيل تلقائي';
+        autoProgress.style.width = '0%';
+      }
+
+      function startAutoPlay() {
+        stopAutoPlay();
+        autoPlayStart = Date.now();
+        btnAutoPlay.classList.add('active');
+        btnAutoPlay.setAttribute('aria-pressed', 'true');
+        autoIcon.textContent = '⏸';
+        autoLabel.textContent = 'إيقاف التلقائي';
+
+        autoPlayTimer = setInterval(() => {
+          const elapsed = Date.now() - autoPlayStart;
+          const pct = Math.min(100, (elapsed / AUTO_INTERVAL_MS) * 100);
+          autoProgress.style.width = `${pct}%`;
+          if (elapsed >= AUTO_INTERVAL_MS) {
+            nextSlide();
+            autoPlayStart = Date.now();
+            autoProgress.style.width = '0%';
+          }
+        }, 100);
+      }
+
+      function toggleAutoPlay() {
+        if (autoPlayTimer) {
+          stopAutoPlay();
+        } else {
+          startAutoPlay();
+        }
+      }
+
+      function setZoomScale(scale) {
+        const s = String(scale);
+        zoomViewport.setAttribute('data-zoom', s);
+        zoomImage.classList.remove('zoom-18x', 'zoom-22x');
+        if (s === '1.8') zoomImage.classList.add('zoom-18x');
+        if (s === '2.2') zoomImage.classList.add('zoom-22x');
+
+        zoomScaleBtns.forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.scale === s);
+        });
+      }
+
+      function openZoomModal(src, caption, initialScale) {
+        zoomImage.src = src;
+        zoomImage.alt = caption || 'معاينة مكبّرة';
+        zoomCaption.textContent = caption || 'معاينة مكبّرة';
+        setZoomScale(initialScale || '1.8');
+        zoomModal.classList.add('active', 'open');
+        zoomModal.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeZoomModal() {
+        zoomModal.classList.remove('active', 'open');
+        zoomModal.setAttribute('aria-hidden', 'true');
+        setZoomScale('1');
+      }
+
+      btnPrev.addEventListener('click', prevSlide);
+      btnNext.addEventListener('click', nextSlide);
+      btnAutoPlay.addEventListener('click', toggleAutoPlay);
+
+      dots.forEach((dot) => {
+        dot.addEventListener('click', () => {
+          const target = Number(dot.dataset.slideTarget);
+          if (!Number.isNaN(target)) goToSlide(target);
+        });
+      });
+
+      document.querySelectorAll('.spotlight-stage').forEach((stage) => {
+        const src = stage.dataset.zoomSrc || stage.querySelector('.stage-media')?.getAttribute('src') || '';
+        const caption = stage.dataset.zoomCaption || stage.querySelector('.stage-media')?.getAttribute('alt') || '';
+        const zoomBtn = stage.querySelector('.zoom-btn');
+
+        stage.addEventListener('click', (e) => {
+          if (e.target.closest('.callout-pin')) return;
+          openZoomModal(src, caption, '1.8');
+        });
+
+        if (zoomBtn) {
+          zoomBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openZoomModal(src, caption, '1.8');
+          });
+        }
+      });
+
+      zoomScaleBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setZoomScale(btn.dataset.scale || '1');
+        });
+      });
+
+      zoomCloseBtn.addEventListener('click', closeZoomModal);
+
+      zoomModal.addEventListener('click', (e) => {
+        if (e.target === zoomModal) {
+          closeZoomModal();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        const isModalOpen = zoomModal.classList.contains('active');
+        if (e.key === 'Escape' && isModalOpen) {
+          e.preventDefault();
+          closeZoomModal();
+          return;
+        }
+        if (isModalOpen) return;
+
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          nextSlide();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          prevSlide();
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          goToSlide(0);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          goToSlide(slides.length - 1);
+        } else if (e.key === ' ') {
+          e.preventDefault();
+          toggleAutoPlay();
+        }
+      });
+
+      goToSlide(0);
+    })();
+  </script>
+</body>
+</html>

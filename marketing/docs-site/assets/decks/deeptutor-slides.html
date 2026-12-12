@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>المعلم الذكي DeepTutor AI والدردشة الفورية المدمجة | LMS Yemen</title>
+  <link rel="stylesheet" href="explain-slides.css" />
+</head>
+<body>
+
+  <header class="control-bar">
+    <div class="brand-mini">
+      <img src="assets/logo.png" alt="شعار المدرسة الرقمية الذكية" />
+      <span class="bar-title">المعلم الذكي <bdi class="font-latin">DeepTutor AI</bdi> والدردشة المدمجة</span>
+    </div>
+
+    <div class="bar-actions">
+      <span id="slideCounter">1 / 7</span>
+      <button type="button" class="ctrl-btn" id="btnAutoPlay" aria-label="تشغيل تلقائي للشرائح">▶ تشغيل تلقائي</button>
+      <button type="button" class="ctrl-btn" id="btnPrev" aria-label="الشريحة السابقة">→ السابق</button>
+      <button type="button" class="ctrl-btn" id="btnNext" aria-label="الشريحة التالية">التالي ←</button>
+    </div>
+
+    <div class="auto-progress-track">
+      <div id="autoProgress"></div>
+    </div>
+  </header>
+
+  <main class="deck-viewport">
+    <div class="deck-stage">
+
+      <!-- ==================== Slide 1: Overview of DeepTutor AI ==================== -->
+      <section class="slide active" data-slide="1" aria-label="نظرة شاملة على المعلم الذكي DeepTutor AI">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">🤖 المعلم الذكي • <bdi class="font-latin">DeepTutor AI</bdi></span>
+            <h1 class="slide-title">نظرة شاملة على المعلم الذكي <bdi class="font-latin">DeepTutor AI</bdi></h1>
+          </div>
+          <span class="slide-num">01 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">مساعد تعليمي ذكي مدمج في المدرسة الرقمية الذكية يعمل على مدار الساعة، مهيّأ لفهم المنهج اليمني وتقديم شروحات مخصصة بالعربية الفصحى المبسطة.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div>
+              <p class="arc-card-body">توقّف الطالب أثناء المذاكرة المنزلية أو في ساعات متأخرة أمام مسألة غامضة يسبب إحباطاً وتراكماً للصعوبات دون وجود معلم متاح لحظياً.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">استجابة فورية <bdi class="font-latin">24/7</bdi>، تدرّج تربوي يراعي مستوى الطالب، وتكامل مباشر مع الدروس والاختبارات وبنك المعرفة.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">يفتح الطالب نافذة <bdi class="font-latin">DeepTutor AI</bdi> من القائمة الرئيسية ليطرح استفساراً عن درس الفيزياء ويحصل على شرح تفاعلي فوري.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">رفيق دراسي ذكي يرافق كل طالب يمني ليحول التحديات الدراسية إلى خطوات واثقة نحو التفوق.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="جولة تفاعلية في المعلم الذكي DeepTutor AI">
+              <img class="stage-media" src="assets/gifs/06-ai-tutor.gif" alt="جولة تفاعلية في المعلم الذكي DeepTutor AI" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 48%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 24%; --pin-y: 22%;"><span class="callout-dot">1</span><span class="callout-label">محادثة تعليمية فورية</span></div>
+              <div class="callout-pin" style="--pin-x: 74%; --pin-y: 78%;"><span class="callout-dot">2</span><span class="callout-label">مرتبط بالمنهج اليمني</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 2: Step-by-Step Problem Solving ==================== -->
+      <section class="slide" data-slide="2" aria-label="حل المسائل العلمية والرياضية خطوة بخطوة">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">📐 حل المسائل • <bdi class="font-latin">Step-by-Step Solver</bdi></span>
+            <h1 class="slide-title">حل المسائل العلمية والرياضية خطوة بخطوة</h1>
+          </div>
+          <span class="slide-num">02 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card"><div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div><p class="arc-card-body">محرك تحليل منطقي يفكك مسائل الرياضيات والفيزياء والكيمياء إلى خطوات متسلسلة واضحة مع تبيين القانون المستخدم في كل مرحلة.</p></article>
+            <article class="arc-card arc-card--rationale"><div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div><p class="arc-card-body">إعطاء الجواب النهائي مباشرة يضر بالتعلّم؛ لأن الطالب يحتاج فهم «كيف ولماذا» وصلنا إلى النتيجة ليتمكن من حل أسئلة الاختبارات الوزارية.</p></article>
+            <article class="arc-card arc-card--advantages"><div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div><p class="arc-card-body">عرض المعادلات والرموز العلمية بدقة، إمكانية السؤال عن أي خطوة غير مفهومة، واقتراح طرق بديلة للتحقق من الحل.</p></article>
+            <article class="arc-card arc-card--case"><div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div><p class="arc-card-body">يكتب طالب ثالث ثانوي معادلة تفاضلية أو مسألة مقاومات كهربائية، فيستعرض المعلم الذكي المعطيات، القانون، التعويض، والنتيجة بالوحدات.</p></article>
+            <article class="arc-card arc-card--conclusion"><div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div><p class="arc-card-body">منهجية حل منظمة تبني مهارة التفكير التحليلي وتزيل رهبة المسائل المعقدة.</p></article>
+          </div>
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="واجهة المعلم الذكي DeepTutor AI لحل المسائل خطوة بخطوة">
+              <img class="stage-media" src="assets/screens/existing/deeptutor-ai.png" alt="واجهة المعلم الذكي DeepTutor AI" />
+              <div class="spotlight-halo" style="--spot-x: 52%; --spot-y: 50%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 34%; --pin-y: 30%;"><span class="callout-dot">1</span><span class="callout-label">تفكيك المسألة إلى خطوات</span></div>
+              <div class="callout-pin" style="--pin-x: 70%; --pin-y: 72%;"><span class="callout-dot">2</span><span class="callout-label">عرض القوانين والمعادلات</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 3: Summarization & Custom Exercises ==================== -->
+      <section class="slide" data-slide="3" aria-label="تلخيص الدروس الطويلة وتوليد تمارين مخصصة">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">📝 التلخيص والتمارين • <bdi class="font-latin">Smart Summaries &amp; Quizzes</bdi></span>
+            <h1 class="slide-title">تلخيص الدروس الطويلة وتوليد تمارين مخصصة</h1>
+          </div>
+          <span class="slide-num">03 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card"><div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div><p class="arc-card-body">يحول المعلم الذكي النصوص والوحدات المطوّلة إلى خلاصات مركزة بنقاط رئيسية وجداول مقارنة، ثم يولّد أسئلة تدريبية متدرجة الصعوبة.</p></article>
+            <article class="arc-card arc-card--rationale"><div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div><p class="arc-card-body">قبل الامتحانات يضيع وقت الطالب في قراءة صفحات كثيفة دون معرفة مواضع التركيز، كما يفتقر لتمارين جديدة تختبر فهمه الحقيقي.</p></article>
+            <article class="arc-card arc-card--advantages"><div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div><p class="arc-card-body">مراجعة سريعة في دقائق، أسئلة اختيار من متعدد وصح/خطأ ومقالية مع تصحيح فوري وتفسير للإجابة الصحيحة.</p></article>
+            <article class="arc-card arc-card--case"><div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div><p class="arc-card-body">يطلب الطالب: «لخّص لي وحدة التكاثر في الأحياء وأنشئ 5 أسئلة وزارية»، فينفّذ <bdi class="font-latin">DeepTutor AI</bdi> المطلوب خلال ثوانٍ.</p></article>
+            <article class="arc-card arc-card--conclusion"><div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div><p class="arc-card-body">مذاكرة ذكية تختصر الوقت وتضاعف الجاهزية للاختبارات النهائية.</p></article>
+          </div>
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="تلخيص الدروس وتوليد التمارين الفورية عبر DeepTutor AI">
+              <img class="stage-media" src="assets/gifs/06-ai-tutor.gif" alt="تلخيص الدروس وتوليد التمارين" />
+              <div class="spotlight-halo" style="--spot-x: 48%; --spot-y: 52%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 28%; --pin-y: 26%;"><span class="callout-dot">1</span><span class="callout-label">خلاصات مركزة بنقاط واضحة</span></div>
+              <div class="callout-pin" style="--pin-x: 72%; --pin-y: 74%;"><span class="callout-dot">2</span><span class="callout-label">تمارين تفاعلية مخصصة</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 4: Mastery Index, Pomodoro & XP ==================== -->
+      <section class="slide" data-slide="4" aria-label="مؤشر الإتقان ومؤقت بومودورو ونقاط XP">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">🏆 التحفيز والتركيز • <bdi class="font-latin">Mastery 52% • Pomodoro • XP</bdi></span>
+            <h1 class="slide-title">مؤشر الإتقان (52%) ومؤقت بومودورو ونقاط <bdi class="font-latin">XP</bdi></h1>
+          </div>
+          <span class="slide-num">04 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card"><div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div><p class="arc-card-body">لوحة متابعة مدمجة تعرض نسبة الإتقان الفعلية (مثل <bdi class="font-latin">52%</bdi>)، ومؤقت بومودورو (<bdi class="font-latin">Pomodoro</bdi>) لتنظيم جلسات التركيز، مع منح نقاط <bdi class="font-latin">XP</bdi> على كل إنجاز.</p></article>
+            <article class="arc-card arc-card--rationale"><div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div><p class="arc-card-body">المذاكرة الطويلة العشوائية تصيب الطالب بالإرهاق والتشتت، بينما يفتقد الحافز المستمر دون قياس واضح لتقدمه اليومي.</p></article>
+            <article class="arc-card arc-card--advantages"><div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div><p class="arc-card-body">تقسيم الدراسة إلى فترات تركيز منتجة (25 دقيقة عمل + 5 دقائق راحة)، وتحويل المذاكرة إلى رحلة تلعيب (<bdi class="font-latin">Gamification</bdi>) مشوقة.</p></article>
+            <article class="arc-card arc-card--case"><div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div><p class="arc-card-body">يشغّل الطالب مؤقت بومودورو أثناء مراجعة الكيمياء، وبعد إنهاء 3 تمارين يرتفع مؤشر إتقانه من 52% إلى 65% ويكسب نقاط <bdi class="font-latin">XP</bdi>.</p></article>
+            <article class="arc-card arc-card--conclusion"><div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div><p class="arc-card-body">تنظيم الوقت وقياس الإتقان ومكافأة الجهد تصنع عادة مذاكرة يومية مستدامة.</p></article>
+          </div>
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="مؤشر الإتقان (52%) ومؤقت بومودورو ونقاط XP في DeepTutor AI">
+              <img class="stage-media" src="assets/screens/existing/deeptutor-ai.png" alt="مؤشر الإتقان ومؤقت بومودورو ونقاط XP" />
+              <div class="spotlight-halo" style="--spot-x: 48%; --spot-y: 44%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 24%; --pin-y: 24%;"><span class="callout-dot">1</span><span class="callout-label">مؤشر الإتقان 52%</span></div>
+              <div class="callout-pin" style="--pin-x: 72%; --pin-y: 72%;"><span class="callout-dot">2</span><span class="callout-label">مؤقت بومودورو + نقاط XP</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 5: DeepTutorDock inside Lesson Viewer ==================== -->
+      <section class="slide" data-slide="5" aria-label="المساعد الذكي المدمج داخل عارض الدروس DeepTutorDock">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">📖 المساعد السياقي • <bdi class="font-latin">DeepTutorDock</bdi></span>
+            <h1 class="slide-title">المساعد الذكي المدمج داخل عارض الدروس <bdi class="font-latin">DeepTutorDock</bdi></h1>
+          </div>
+          <span class="slide-num">05 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card"><div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div><p class="arc-card-body">لوحة ذكية عائمة (<bdi class="font-latin">DeepTutorDock</bdi>) مدمجة مباشرة داخل عارض الدروس التفاعلي <bdi class="font-latin">HTML</bdi>، تقرأ سياق الصفحة الحالية وتجيب دون مغادرة الدرس.</p></article>
+            <article class="arc-card arc-card--rationale"><div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div><p class="arc-card-body">التنقل بين صفحة الكتاب ونافذة أخرى يقطع تركيز الطالب ويجبره على إعادة كتابة عنوان الدرس أو نسخ الفقرات يدوياً.</p></article>
+            <article class="arc-card arc-card--advantages"><div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div><p class="arc-card-body">إدراك تلقائي للمادة والوحدة والفقرة المفتوحة، وصول بنقرة واحدة، وحفاظ كامل على تسلسل القراءة والتصفح.</p></article>
+            <article class="arc-card arc-card--case"><div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div><p class="arc-card-body">أثناء قراءة درس في عارض الدروس التفاعلي، يضغط الطالب زر <bdi class="font-latin">DeepTutorDock</bdi> الجانبي ويسأل: «اشرح هذه الفقرة بمثال من الواقع».</p></article>
+            <article class="arc-card arc-card--conclusion"><div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div><p class="arc-card-body">ذكاء اصطناعي حاضر في قلب الدرس تماماً، حيث ينشأ السؤال وتحتاج الإجابة.</p></article>
+          </div>
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="عارض الدروس التفاعلي مع المساعد الذكي المدمج DeepTutorDock">
+              <img class="stage-media" src="assets/screens/captured/html-lesson-viewer.png" alt="عارض الدروس التفاعلي مع DeepTutorDock" />
+              <div class="spotlight-halo" style="--spot-x: 56%; --spot-y: 52%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 26%; --pin-y: 28%;"><span class="callout-dot">1</span><span class="callout-label">عارض الدروس التفاعلي</span></div>
+              <div class="callout-pin" style="--pin-x: 76%; --pin-y: 74%;"><span class="callout-dot">2</span><span class="callout-label">مساعد سياقي مدمج</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 6: Built-In Real-Time Chat ==================== -->
+      <section class="slide" data-slide="6" aria-label="الدردشة الفورية المدمجة والتواصل مع المعلم والزملاء">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">💬 التواصل الفوري • <bdi class="font-latin">Built-In Real-Time Chat</bdi></span>
+            <h1 class="slide-title">الدردشة الفورية المدمجة (<bdi class="font-latin">Chat</bdi>) والتواصل مع المعلم والزملاء</h1>
+          </div>
+          <span class="slide-num">06 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card"><div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div><p class="arc-card-body">نظام مراسلة فوري وآمن مدمج داخل المنصة (<bdi class="font-latin">Chat</bdi>) يربط الطالب بمعلميه وزملائه في الصف لتبادل الأسئلة والملفات والملخصات.</p></article>
+            <article class="arc-card arc-card--rationale"><div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div><p class="arc-card-body">استخدام تطبيقات التواصل الخارجية يشتت انتباه الطالب بالرسائل غير التعليمية، وقد يعرّض خصوصيته وأرقام الهواتف للانتشار.</p></article>
+            <article class="arc-card arc-card--advantages"><div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div><p class="arc-card-body">بيئة تعليمية مغلقة وآمنة، إشعارات لحظية بالردود، وحفظ منظم للمحادثات الدراسية دون الحاجة لمشاركة أرقام شخصية.</p></article>
+            <article class="arc-card arc-card--case"><div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div><p class="arc-card-body">يرسل الطالب سؤالاً حول واجب الرياضيات عبر الدردشة المدمجة لمعلم المادة، فيتلقى التوجيه الصوتي أو النصي في ثوانٍ.</p></article>
+            <article class="arc-card arc-card--conclusion"><div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div><p class="arc-card-body">تواصل بشري دافئ ومنظم يكمّل دور الذكاء الاصطناعي داخل بيئة مدرسية آمنة.</p></article>
+          </div>
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="الدردشة الفورية المدمجة للتواصل مع المعلم والزملاء">
+              <img class="stage-media" src="assets/gifs/03-chat-messaging.gif" alt="عرض متحرك للدردشة الفورية المدمجة" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 50%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 26%; --pin-y: 25%;"><span class="callout-dot">1</span><span class="callout-label">مراسلة فورية وآمنة</span></div>
+              <div class="callout-pin" style="--pin-x: 72%; --pin-y: 75%;"><span class="callout-dot">2</span><span class="callout-label">تواصل مباشر مع المعلم</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 7: Integrated Case & Closing CTA ==================== -->
+      <section class="slide" data-slide="7" aria-label="الحالة العملية المتكاملة والختام">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">✦ التكامل الذكي والختام • <bdi class="font-latin">DeepTutor + Chat</bdi></span>
+            <h1 class="slide-title">الحالة العملية المتكاملة: المعلم الذكي + الدردشة الفورية</h1>
+          </div>
+          <span class="slide-num">07 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card"><div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div><p class="arc-card-body">تندمج قدرات <bdi class="font-latin">DeepTutor AI</bdi> و<bdi class="font-latin">DeepTutorDock</bdi> مع الدردشة الفورية (<bdi class="font-latin">Chat</bdi>) لتكوين منظومة دعم مزدوجة: ذكاء اصطناعي فوري + إشراف بشري مباشر.</p></article>
+            <article class="arc-card arc-card--rationale"><div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div><p class="arc-card-body">الطالب يحتاج سرعة الذكاء الاصطناعي في الشرح والتدريب، وفي الوقت نفسه يحتاج لمسة المعلم البشري وتعاون الزملاء لترسيخ الثقة.</p></article>
+            <article class="arc-card arc-card--advantages"><div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div><p class="arc-card-body">بيئة تعليمية عربية موثوقة، خالية من الإعلانات، متوافقة مع الهواتف والويب، ومحمية بتشفير <bdi class="font-latin">HTTPS/TLS</bdi>.</p></article>
+            <article class="arc-card arc-card--case"><div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div><p class="arc-card-body">يتدرب الطالب مع <bdi class="font-latin">DeepTutor AI</bdi> ويرفع إتقانه بنقاط <bdi class="font-latin">XP</bdi>، ثم يشارك خلاصته مع زملائه ومعلمه عبر <bdi class="font-latin">Chat</bdi>. الموقع: <bdi class="font-latin">https://lms-yemen.com</bdi> • الدعم: <bdi class="font-latin">support@lms-yemen.com</bdi></p></article>
+            <article class="arc-card arc-card--conclusion"><div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div><p class="arc-card-body">ابدأ اليوم رحلة تعلّم ذكية وتواصل بنّاء مع المدرسة الرقمية الذكية.</p></article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="التكامل بين المعلم الذكي DeepTutor AI والدردشة الفورية">
+              <img class="stage-media" src="assets/gifs/06-ai-tutor.gif" alt="التكامل بين المعلم الذكي والدردشة الفورية" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 50%; --spot-size: 160px;"></div>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:#050E1E;border:1.5px solid #C9972C;border-radius:10px;padding:10px 14px;color:#FAF6EE;margin-top:8px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <img src="assets/logo.png" alt="شعار المدرسة الرقمية الذكية" style="width:44px;height:44px;border-radius:50%;background:#FAF6EE;padding:3px;border:1.5px solid #C9972C;object-fit:contain;" />
+                <div>
+                  <div style="font-family:'Fanan','Al-Mohanad',sans-serif;font-size:1.05rem;color:#E6C365;">جرّب المعلم الذكي والدردشة اليوم!</div>
+                  <div style="font-size:0.78rem;"><bdi class="font-latin">https://lms-yemen.com</bdi> • <bdi class="font-latin">support@lms-yemen.com</bdi></div>
+                </div>
+              </div>
+              <img src="assets/qr-lms-yemen.svg" alt="رمز QR لمنصة LMS Yemen" style="width:68px;height:68px;background:#fff;padding:4px;border-radius:6px;border:1.5px solid #C9972C;" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="deck-footer">
+    <div class="dot-nav" id="dotNav"></div>
+    <span style="font-size:0.78rem;color:#4B5563;">اختصارات: الأسهم للتنقل • <bdi class="font-latin">Space</bdi> للتشغيل التلقائي • <bdi class="font-latin">Esc</bdi> لإغلاق التكبير</span>
+  </footer>
+
+  <!-- Zoom Lightbox Modal -->
+  <div id="zoomModal" class="zoom-lightbox" hidden>
+    <div class="zoom-lightbox-dialog" role="dialog" aria-modal="true" aria-labelledby="zoomCaption">
+      <div class="zoom-lightbox-bar">
+        <span id="zoomCaption" class="zoom-caption">معاينة مكبّرة</span>
+        <div class="zoom-controls">
+          <button type="button" class="zoom-scale-btn active" data-scale="1">1x</button>
+          <button type="button" class="zoom-scale-btn" data-scale="1.8">1.8x</button>
+          <button type="button" class="zoom-scale-btn" data-scale="2.2">2.2x</button>
+          <button type="button" id="zoomCloseBtn" class="zoom-close-btn">✕ إغلاق</button>
+        </div>
+      </div>
+      <div class="zoom-viewport">
+        <img id="zoomImage" class="zoom-image" src="" alt="معاينة مكبرة" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const slides = [...document.querySelectorAll('.slide')];
+      const counter = document.getElementById('slideCounter');
+      const dotNav = document.getElementById('dotNav');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnAuto = document.getElementById('btnAutoPlay');
+      const autoProgress = document.getElementById('autoProgress');
+      const zoomModal = document.getElementById('zoomModal');
+      const zoomImage = document.getElementById('zoomImage');
+      const zoomCaption = document.getElementById('zoomCaption');
+      const zoomCloseBtn = document.getElementById('zoomCloseBtn');
+      const scaleBtns = [...document.querySelectorAll('.zoom-scale-btn')];
+
+      let current = 0;
+      let autoTimer = null;
+
+      slides.forEach((_, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'dot-btn' + (idx === 0 ? ' active' : '');
+        b.setAttribute('aria-label', 'الشريحة ' + (idx + 1));
+        b.onclick = () => showSlide(idx);
+        dotNav.appendChild(b);
+      });
+      const dots = [...dotNav.querySelectorAll('.dot-btn')];
+
+      function showSlide(idx) {
+        current = (idx + slides.length) % slides.length;
+        slides.forEach((s, i) => s.classList.toggle('active', i === current));
+        dots.forEach((d, i) => d.classList.toggle('active', i === current));
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+      }
+
+      btnNext.onclick = () => showSlide(current + 1);
+      btnPrev.onclick = () => showSlide(current - 1);
+
+      function toggleAuto() {
+        if (autoTimer) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+          btnAuto.classList.remove('active');
+          btnAuto.textContent = '▶ تشغيل تلقائي';
+          autoProgress.style.width = '0%';
+        } else {
+          btnAuto.classList.add('active');
+          btnAuto.textContent = '⏸ إيقاف التلقائي';
+          let pct = 0;
+          autoTimer = setInterval(() => {
+            pct += 5;
+            autoProgress.style.width = pct + '%';
+            if (pct >= 100) { pct = 0; showSlide(current + 1); }
+          }, 300);
+        }
+      }
+      btnAuto.onclick = toggleAuto;
+
+      function setZoomScale(scale) {
+        zoomImage.classList.remove('zoom-18x', 'zoom-22x');
+        if (scale === '1.8') zoomImage.classList.add('zoom-18x');
+        if (scale === '2.2') zoomImage.classList.add('zoom-22x');
+        scaleBtns.forEach(b => b.classList.toggle('active', b.dataset.scale === scale));
+      }
+
+      function openZoom(stage) {
+        const img = stage.querySelector('.stage-media');
+        if (!img) return;
+        zoomImage.src = img.getAttribute('src');
+        zoomCaption.textContent = stage.dataset.caption || img.alt || 'معاينة مكبّرة';
+        setZoomScale('1.8');
+        zoomModal.hidden = false;
+        zoomModal.classList.add('active', 'open');
+      }
+
+      function closeZoom() {
+        zoomModal.classList.remove('active', 'open');
+        zoomModal.hidden = true;
+      }
+
+      document.querySelectorAll('.spotlight-stage').forEach(stage => {
+        stage.addEventListener('click', (e) => {
+          if (e.target.closest('.zoom-btn') || e.target.closest('.stage-media')) openZoom(stage);
+        });
+      });
+
+      scaleBtns.forEach(b => b.addEventListener('click', () => setZoomScale(b.dataset.scale)));
+      zoomCloseBtn.onclick = closeZoom;
+      zoomModal.addEventListener('click', (e) => { if (e.target === zoomModal) closeZoom(); });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && zoomModal.classList.contains('active')) { closeZoom(); return; }
+        if (zoomModal.classList.contains('active')) return;
+        if (e.key === 'ArrowLeft') showSlide(current + 1);
+        else if (e.key === 'ArrowRight') showSlide(current - 1);
+        else if (e.key === ' ') { e.preventDefault(); toggleAuto(); }
+      });
+    })();
+  </script>
+</body>
+</html>

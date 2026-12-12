@@ -1,0 +1,862 @@
+@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700&family=Tajawal:wght@400;500;700;800&display=swap');
+
+@font-face {
+  font-family: 'Fanan';
+  src: local('Fanan'),
+       url('assets/fonts/Fanan.woff2') format('woff2'),
+       url('assets/fonts/Fanan.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Fanan';
+  src: local('Fanan'),
+       url('assets/fonts/Fanan.woff2') format('woff2'),
+       url('assets/fonts/Fanan.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Al-Mohanad';
+  src: local('AL-Mohanad'), local('Al-Mohanad'),
+       url('assets/fonts/Al-Mohanad.woff2') format('woff2'),
+       url('assets/fonts/Al-Mohanad.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Al-Mohanad';
+  src: local('AL-Mohanad Bold'), local('Al-Mohanad Bold'),
+       url('assets/fonts/Al-Mohanad-Bold.woff2') format('woff2'),
+       url('assets/fonts/Al-Mohanad-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --sapphire: #050E1E;
+  --sapphire-mid: #0B1D38;
+  --sapphire-soft: #132C52;
+  --ivory: #FAF6EE;
+  --ivory-deep: #F3EBDC;
+  --white: #FFFFFF;
+  --gold: #C9972C;
+  --gold-bright: #E6C365;
+  --gold-muted: rgba(201, 151, 44, 0.28);
+  --ink: #111827;
+  --ink-soft: #374151;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Al-Mohanad', 'Amiri', 'Tajawal', system-ui, sans-serif;
+  background: radial-gradient(circle at 50% 35%, #0D1F3C 0%, #050E1E 75%, #020710 100%);
+  color: var(--ink);
+  direction: rtl;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .font-fanan {
+  font-family: 'Fanan', 'Amiri', 'Tajawal', 'Al-Mohanad', 'Amiri', 'Tajawal', sans-serif;
+}
+
+.font-latin {
+  font-family: 'Inter', system-ui, sans-serif;
+  direction: ltr;
+  unicode-bidi: embed;
+  display: inline-block;
+}
+
+/* ==================== Top Interactive Controls Bar ==================== */
+.controls-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 58px;
+  z-index: 100;
+  background: rgba(5, 14, 30, 0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(201, 151, 44, 0.4);
+  padding: 0 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--ivory);
+}
+
+.brand-mini {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.brand-mini img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold);
+  background: var(--ivory);
+  padding: 2px;
+  object-fit: contain;
+}
+
+.bar-title {
+  font-family: 'Fanan', 'Amiri', 'Tajawal', 'Al-Mohanad', 'Amiri', 'Tajawal', sans-serif;
+  font-size: 1.05rem;
+  color: var(--gold-bright);
+  white-space: nowrap;
+}
+
+.bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: nowrap;
+}
+
+.ctrl-btn {
+  font-family: 'Al-Mohanad', 'Amiri', 'Tajawal', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ivory);
+  background: rgba(19, 44, 82, 0.85);
+  border: 1px solid rgba(201, 151, 44, 0.45);
+  border-radius: 8px;
+  padding: 0.4rem 0.85rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.ctrl-btn:hover {
+  border-color: var(--gold-bright);
+  background: rgba(201, 151, 44, 0.2);
+}
+
+.ctrl-btn.active {
+  background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+  color: var(--sapphire);
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 14px rgba(230, 195, 101, 0.35);
+}
+
+.slide-counter {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  background: rgba(201, 151, 44, 0.14);
+  border: 1px solid rgba(201, 151, 44, 0.4);
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+  min-width: 72px;
+  text-align: center;
+  direction: ltr;
+}
+
+/* ==================== Deck Viewport & Stage ==================== */
+.deck-viewport {
+  position: fixed;
+  top: 58px;
+  bottom: 48px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem 1.5rem;
+}
+
+.deck-stage {
+  position: relative;
+  width: min(1240px, 95vw);
+  height: min(680px, calc(100vh - 124px));
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(201, 151, 44, 0.45);
+  background: var(--ivory);
+}
+
+/* Auto-play progress bar */
+.autoplay-progress-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: rgba(201, 151, 44, 0.18);
+  z-index: 40;
+}
+
+.autoplay-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--gold), var(--gold-bright));
+  transition: width 0.1s linear;
+}
+
+/* ==================== Slide Base & Transitions ==================== */
+.slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.985) translateY(6px);
+  transition: opacity 0.42s ease, transform 0.42s ease, visibility 0.42s ease;
+  display: flex;
+  flex-direction: column;
+  background: var(--ivory);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: scale(1) translateY(0);
+  z-index: 10;
+}
+
+.slide--sapphire {
+  background: linear-gradient(155deg, #050E1E 0%, #0B1D38 55%, #071429 100%);
+  color: var(--ivory);
+}
+
+/* Ceremonial Frame & Corner Ornaments */
+.ceremonial-frame {
+  position: absolute;
+  inset: 12px;
+  border: 1.5px solid var(--gold);
+  border-radius: 8px;
+  pointer-events: none;
+  z-index: 25;
+}
+
+.ceremonial-frame::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 0.75px solid rgba(201, 151, 44, 0.45);
+  border-radius: 5px;
+}
+
+.corner-ornament {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  z-index: 26;
+  pointer-events: none;
+}
+
+.corner-tr { top: 8px; right: 8px; }
+.corner-tl { top: 8px; left: 8px; transform: scaleX(-1); }
+.corner-br { bottom: 8px; right: 8px; transform: scaleY(-1); }
+.corner-bl { bottom: 8px; left: 8px; transform: scale(-1, -1); }
+
+/* ==================== Slide 1: Royal Cover ==================== */
+.cover-layout {
+  position: relative;
+  z-index: 5;
+  flex: 1;
+  padding: 2.4rem 3.2rem;
+  display: grid;
+  grid-template-columns: 1.25fr 0.9fr;
+  gap: 2rem;
+  align-items: center;
+}
+
+.cover-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 1rem;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: rgba(201, 151, 44, 0.14);
+  color: var(--gold-bright);
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+.cover-title {
+  font-size: clamp(1.9rem, 3.2vw, 2.75rem);
+  line-height: 1.25;
+  color: var(--gold-bright);
+  margin-bottom: 0.6rem;
+}
+
+.cover-claim {
+  font-family: 'Fanan', 'Amiri', 'Tajawal', 'Al-Mohanad', 'Amiri', 'Tajawal', sans-serif;
+  font-size: clamp(1.3rem, 2vw, 1.75rem);
+  color: var(--white);
+  margin-bottom: 1rem;
+}
+
+.cover-desc {
+  font-size: 1.02rem;
+  line-height: 1.75;
+  color: rgba(250, 246, 238, 0.9);
+  margin-bottom: 1.35rem;
+}
+
+.cover-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-bottom: 1.5rem;
+}
+
+.cover-pill {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(201, 151, 44, 0.45);
+  border-radius: 8px;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.88rem;
+  color: var(--ivory);
+}
+
+.btn-start-show {
+  font-family: 'Al-Mohanad', 'Amiri', 'Tajawal', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+  color: var(--sapphire);
+  border: none;
+  border-radius: 10px;
+  padding: 0.7rem 1.6rem;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(201, 151, 44, 0.35);
+  transition: transform 0.2s ease;
+}
+
+.btn-start-show:hover {
+  transform: translateY(-2px);
+}
+
+.cover-emblem-card {
+  background: radial-gradient(circle at center, rgba(201, 151, 44, 0.16) 0%, rgba(11, 29, 56, 0.8) 72%);
+  border: 1.5px solid rgba(201, 151, 44, 0.55);
+  border-radius: 16px;
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1rem;
+}
+
+.cover-logo-ring {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  border: 3px solid var(--gold-bright);
+  background: var(--ivory);
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 40px rgba(230, 195, 101, 0.28);
+}
+
+.cover-logo-ring img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.cover-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.65rem;
+  width: 100%;
+  margin-top: 0.4rem;
+}
+
+.cover-stat {
+  background: rgba(5, 14, 30, 0.72);
+  border: 1px solid rgba(201, 151, 44, 0.35);
+  border-radius: 8px;
+  padding: 0.55rem 0.35rem;
+}
+
+.cover-stat strong {
+  display: block;
+  font-size: 1.05rem;
+  color: var(--gold-bright);
+}
+
+.cover-stat span {
+  font-size: 0.76rem;
+  color: var(--ivory-deep);
+}
+
+/* ==================== Standard Feature Slide (Slides 2–18) ==================== */
+.slide-header {
+  background: linear-gradient(90deg, var(--sapphire-mid), var(--sapphire));
+  color: var(--ivory);
+  padding: 0.95rem 2.2rem;
+  border-bottom: 2px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  position: relative;
+  z-index: 6;
+}
+
+.slide-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.slide-badge {
+  background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+  color: var(--sapphire);
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 0.28rem 0.75rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.slide-section-label {
+  font-size: 0.88rem;
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+
+.slide-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: rgba(250, 246, 238, 0.85);
+}
+
+.slide-header-left img {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ivory);
+  padding: 2px;
+  border: 1px solid var(--gold);
+}
+
+.slide-body-split {
+  flex: 1;
+  padding: 1.5rem 2.3rem 2rem;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 1.8rem;
+  align-items: center;
+  position: relative;
+  z-index: 5;
+  min-height: 0;
+}
+
+.copy-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.feature-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  align-self: flex-start;
+  background: var(--ivory-deep);
+  border: 1px solid var(--gold);
+  color: var(--sapphire);
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 0.25rem 0.8rem;
+  border-radius: 999px;
+}
+
+.slide-title {
+  font-size: clamp(1.45rem, 2.3vw, 2rem);
+  line-height: 1.3;
+  color: var(--sapphire);
+}
+
+.slide-lead {
+  font-size: 1.02rem;
+  line-height: 1.75;
+  color: var(--ink);
+}
+
+.feature-bullets {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 0.2rem;
+}
+
+.feature-bullets li {
+  position: relative;
+  padding-right: 1.45rem;
+  font-size: 0.96rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.feature-bullets li::before {
+  content: '✦';
+  position: absolute;
+  right: 0;
+  top: 0.05rem;
+  color: var(--gold);
+  font-size: 0.9rem;
+}
+
+.feature-bullets li strong {
+  color: var(--sapphire);
+}
+
+/* Media Showcase Frame */
+.media-pane {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 0;
+}
+
+.media-frame {
+  width: 100%;
+  max-height: 440px;
+  background: var(--sapphire);
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  padding: 0.65rem;
+  box-shadow: 0 18px 40px rgba(5, 14, 30, 0.22);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.media-frame img {
+  width: 100%;
+  max-height: 380px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #081326;
+  display: block;
+}
+
+.media-caption {
+  margin-top: 0.45rem;
+  font-size: 0.8rem;
+  color: var(--gold-bright);
+  text-align: center;
+}
+
+/* ==================== Slides 19 & 20: Role Lists + GIF ==================== */
+.role-slide-body {
+  flex: 1;
+  padding: 1.15rem 2.1rem 1.8rem;
+  display: grid;
+  grid-template-columns: 1.35fr 0.85fr;
+  gap: 1.4rem;
+  align-items: center;
+  position: relative;
+  z-index: 5;
+  min-height: 0;
+}
+
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.55rem 0.75rem;
+}
+
+.role-card {
+  background: var(--white);
+  border: 1px solid rgba(201, 151, 44, 0.42);
+  border-right: 3.5px solid var(--gold);
+  border-radius: 8px;
+  padding: 0.5rem 0.7rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.role-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--sapphire);
+  color: var(--gold-bright);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.role-card strong {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--sapphire);
+  line-height: 1.3;
+  margin-bottom: 0.12rem;
+}
+
+.role-card span {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+  line-height: 1.42;
+}
+
+/* ==================== Slide 21: Privacy, Steps & QR Finale ==================== */
+.finale-body {
+  flex: 1;
+  padding: 1.35rem 2.4rem 1.9rem;
+  display: grid;
+  grid-template-columns: 1.25fr 0.85fr;
+  gap: 1.6rem;
+  align-items: center;
+  position: relative;
+  z-index: 5;
+}
+
+.finale-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(201, 151, 44, 0.45);
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin-bottom: 0.85rem;
+}
+
+.finale-card h3 {
+  color: var(--gold-bright);
+  font-size: 1.2rem;
+  margin-bottom: 0.45rem;
+}
+
+.finale-card p {
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: rgba(250, 246, 238, 0.92);
+}
+
+.trust-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.trust-pill {
+  background: rgba(5, 14, 30, 0.75);
+  border: 1px solid rgba(201, 151, 44, 0.4);
+  border-radius: 8px;
+  padding: 0.5rem 0.55rem;
+  text-align: center;
+}
+
+.trust-pill strong {
+  display: block;
+  font-size: 0.84rem;
+  color: var(--gold-bright);
+}
+
+.trust-pill span {
+  font-size: 0.73rem;
+  color: var(--ivory-deep);
+}
+
+.steps-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.65rem;
+}
+
+.step-box {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(201, 151, 44, 0.35);
+  border-radius: 10px;
+  padding: 0.65rem;
+  text-align: center;
+}
+
+.step-num {
+  width: 26px;
+  height: 26px;
+  margin: 0 auto 0.35rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+  color: var(--sapphire);
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.step-box strong {
+  display: block;
+  font-size: 0.84rem;
+  color: var(--white);
+  margin-bottom: 0.15rem;
+}
+
+.step-box span {
+  font-size: 0.74rem;
+  color: rgba(250, 246, 238, 0.82);
+  line-height: 1.4;
+}
+
+.qr-finale-panel {
+  background: var(--ivory);
+  color: var(--sapphire);
+  border: 2px solid var(--gold-bright);
+  border-radius: 16px;
+  padding: 1.4rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.75rem;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.qr-finale-panel img.qr-img {
+  width: 165px;
+  height: 165px;
+  border: 2px solid var(--gold);
+  border-radius: 12px;
+  padding: 6px;
+  background: var(--white);
+}
+
+.finale-links {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.86rem;
+}
+
+.finale-links a {
+  color: var(--sapphire);
+  font-weight: 700;
+  text-decoration: none;
+  background: var(--ivory-deep);
+  border: 1px solid rgba(201, 151, 44, 0.5);
+  border-radius: 8px;
+  padding: 0.38rem 0.65rem;
+}
+
+/* ==================== Bottom Slide Dots & Footer ==================== */
+.deck-footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 48px;
+  background: rgba(5, 14, 30, 0.94);
+  border-top: 1px solid rgba(201, 151, 44, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.4rem;
+  z-index: 100;
+  color: var(--ivory);
+}
+
+.dots-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.dot-btn {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 195, 101, 0.55);
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  padding: 0;
+}
+
+.dot-btn.active {
+  width: 26px;
+  background: linear-gradient(90deg, var(--gold), var(--gold-bright));
+  border-color: var(--gold-bright);
+}
+
+.kbd-hint {
+  font-size: 0.78rem;
+  color: rgba(250, 246, 238, 0.75);
+}
+
+.kbd-hint kbd {
+  font-family: 'Inter', sans-serif;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(201, 151, 44, 0.4);
+  border-radius: 4px;
+  padding: 0.08rem 0.38rem;
+  font-size: 0.72rem;
+  color: var(--gold-bright);
+  margin: 0 0.15rem;
+}
+
+/* ==================== Responsive Adjustments ==================== */
+@media (max-width: 960px) {
+  .cover-layout,
+  .slide-body-split,
+  .role-slide-body,
+  .finale-body {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+    padding: 1rem 1.3rem 1.5rem;
+  }
+
+  .media-frame img {
+    max-height: 220px;
+  }
+
+  .role-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .kbd-hint,
+  .bar-title {
+    display: none;
+  }
+}

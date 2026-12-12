@@ -7,7 +7,11 @@ function walk(dir) {
   const out = [];
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, e.name);
-    if (e.isDirectory()) out.push(...walk(full));
+    if (e.isDirectory()) {
+      if (full === path.join(DIST, 'assets')) continue;
+      out.push(...walk(full));
+      continue;
+    }
     else out.push(full);
   }
   return out;

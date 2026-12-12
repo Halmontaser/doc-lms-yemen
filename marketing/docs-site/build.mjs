@@ -26,6 +26,7 @@ const SECTIONS = [
   { id: 'ops', title: 'التشغيل والنشر' },
   { id: 'lab', title: 'المختبر التفاعلي' },
   { id: 'academy', title: 'الأكاديمية التفاعلية' },
+  { id: 'media', title: 'الكتيّب والعروض' },
   { id: 'tutorials', title: 'الشروحات خطوة بخطوة' },
 ];
 
@@ -35,6 +36,7 @@ const IMG_MANIFEST = fs.existsSync(path.join(IMG_DIR, 'manifest.json'))
   : {};
 const BUILD_ID = String(Date.now());
 const ACADEMY = JSON.parse(fs.readFileSync(path.join(HERE, 'assets', 'data', 'academy.json'), 'utf8'));
+const DECKS = JSON.parse(fs.readFileSync(path.join(HERE, 'assets', 'data', 'decks.json'), 'utf8'));
 
 const SW_JS = [
   "const CACHE = 'lmsdocs-__BUILD__';",
@@ -225,6 +227,7 @@ function head(o) {
     '<link rel="stylesheet" href="/assets/css/site.css">',
     '<link rel="stylesheet" href="/assets/css/interactive.css">',
     o.page.url === '/academy/' ? '<link rel="stylesheet" href="/assets/css/academy.css">' : '',
+    o.page.section === 'media' ? '<link rel="stylesheet" href="/assets/css/media.css">' : '',
     '<script type="application/ld+json">' + jsonLdFor(o) + '</script>',
     '<script>(function(){try{var t=localStorage.getItem("lmsdocs-theme");if(t==="dark"){document.documentElement.setAttribute("data-theme","dark");}}catch(e){}})();</script>',
     '</head>',
@@ -389,6 +392,7 @@ function shell(o, extraClass, inner) {
     '<script src="/assets/js/interactive.js" defer></script>',
     '<script src="/assets/js/lab.js" defer></script>',
     o.page && o.page.url === '/academy/' ? '<script src="/assets/js/academy.js" defer></script>' : '',
+    o.page && o.page.section === 'media' ? '<script src="/assets/js/media.js" defer></script>' : '',
     '<script src="/assets/js/site.js" defer></script>',
     '</body>',
     '</html>',
@@ -405,6 +409,8 @@ const HOME_CARDS = [
   { href: '/docs/deployment/', icon: '☁', title: 'النشر والتشغيل', desc: 'Vercel، Cloudflare Pages وR2، Supabase، والمتغيرات المطلوبة لكل بيئة.' },
   { href: '/docs/api/', icon: '⌘', title: 'واجهات API', desc: 'مجموعات المسارات، المصادقة، وحواجز الميزات في الخادم والواجهة.' },
   { href: '/docs/troubleshooting/', icon: '⚑', title: 'استكشاف الأخطاء', desc: 'أكثر المشكلات شيوعًا وحلولها: الصوت، الصور، تسجيل الدخول، والبناء.' },
+  { href: '/booklet/', icon: '▤', title: 'الكتيّب المصوّر', desc: 'ثماني صفحات A4 تُقلَّب تفاعليًا داخل الموقع، مع نسخ PDF جاهزة للطباعة.' },
+  { href: '/decks/', icon: '▶', title: 'مركز العروض', desc: 'تسعة عروض تدريبية جاهزة للمعلمين والإدارة وأولياء الأمور.' },
 ];
 
 const HOME_LABS = [
@@ -609,6 +615,10 @@ function main() {
         bodyHtml += '<script type="application/json" id="academy-data">' +
           JSON.stringify(ACADEMY) + '</script>';
       }
+      if (page.section === 'media') {
+        bodyHtml += '<script type="application/json" id="decks-data">' +
+          JSON.stringify(DECKS) + '</script>';
+      }
       inner = docPage({ page: page, pages: pages, html: bodyHtml, toc: toc, prev: prev, next: next, minutes: minutes });
     }
     const firstOfSection = ordered.find(function (p) { return p.section === page.section; });
@@ -699,6 +709,19 @@ function main() {
     '<p><a class="btn btn--primary" href="/">العودة للرئيسية</a></p>',
     '</div></main></body></html>',
   ].join('\n'));
+
+  const viewerPage = {
+    url: '/decks/view/', title: 'عارض العرض', navTitle: 'عارض العرض',
+    description: 'عارض شرائح مركز العروض — يفتح العرض المحدد داخل الموقع.',
+    section: 'media', layout: 'doc', order: 99,
+  };
+  writeFile(path.join(DIST, 'decks', 'view', 'index.html'), rewriteImages(shell({
+    page: viewerPage, isHome: false, sectionUrl: '/decks/',
+  }, 'page-doc', docPage({
+    page: viewerPage, pages: pages,
+    html: '<div data-deck-viewer></div><script type="application/json" id="decks-data">' + JSON.stringify(DECKS) + '</script>',
+    toc: [], prev: null, next: null, minutes: 1,
+  }))));
 
   copyDir(ASSETS_SRC, path.join(DIST, 'assets'));
 

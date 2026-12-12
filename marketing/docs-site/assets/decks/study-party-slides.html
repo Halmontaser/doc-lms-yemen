@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دليل حفلات المذاكرة الجماعية | المدرسة الرقمية الذكية - LMS Yemen</title>
+  <link rel="stylesheet" href="explain-slides.css" />
+</head>
+<body>
+
+  <header class="control-bar">
+    <div class="brand-mini">
+      <img src="assets/logo.png" alt="شعار المدرسة الرقمية الذكية" />
+      <span class="bar-title">حفلات المذاكرة الجماعية • <bdi class="font-latin">Study Party</bdi></span>
+    </div>
+
+    <div class="bar-actions">
+      <span id="slideCounter">1 / 6</span>
+      <button type="button" class="ctrl-btn" id="btnAutoPlay" aria-label="تشغيل تلقائي للشرائح">▶ تشغيل تلقائي</button>
+      <button type="button" class="ctrl-btn" id="btnPrev" aria-label="الشريحة السابقة">→ السابق</button>
+      <button type="button" class="ctrl-btn" id="btnNext" aria-label="الشريحة التالية">التالي ←</button>
+    </div>
+
+    <div class="auto-progress-track">
+      <div id="autoProgress"></div>
+    </div>
+  </header>
+
+  <main class="deck-viewport">
+    <div class="deck-stage">
+
+      <!-- ==================== Slide 1: Overview ==================== -->
+      <section class="slide active" data-slide="1" aria-label="نظرة شاملة على حفلات المذاكرة">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">🎉 حفلات المذاكرة • <bdi class="font-latin">Study Party Overview</bdi></span>
+            <h1 class="slide-title">نظرة شاملة على حفلات المذاكرة</h1>
+          </div>
+          <span class="slide-num">01 / 06</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">مساحة تفاعلية مدمجة في منصة المدرسة الرقمية الذكية تجمع الطلاب في غرف مذاكرة منظمة عبر الإنترنت، مع مؤقت تركيز جماعي وتنسيق للمهام اليومية.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div>
+              <p class="arc-card-body">المذاكرة الفردية الطويلة في المنزل تسبب الفتور والعزلة، بينما يعزز الحضور الجماعي المنضبط روح الالتزام ويبقي الطالب متصلاً بأهدافه الدراسية.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">غرف خفيفة ومصممة للبيئة اليمنية تتيح العمل مع زملاء الصف بتركيز عالٍ دون تشتيت تطبيقات التواصل الاجتماعي التقليدية.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">مجموعة من طلبة الصف الثالث الثانوي يفتتحون غرفة مذاكرة مسائية لمراجعة الفيزياء معاً على مدار ساعة متصلة.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">بيئة رقمية محفزة تحوّل المذاكرة الفردية الصامتة إلى تجربة جماعية ممتعة ومنتجة.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="نظرة شاملة على تجربة حفلات المذاكرة في المدرسة الرقمية الذكية">
+              <img class="stage-media" src="assets/gifs/01-study-party.gif" alt="نظرة شاملة على حفلات المذاكرة الجماعية" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 50%; --spot-size: 170px;"></div>
+              <div class="callout-pin" style="--pin-x: 24%; --pin-y: 24%;"><span class="callout-dot">1</span><span class="callout-label">غرف مذاكرة تفاعلية</span></div>
+              <div class="callout-pin" style="--pin-x: 75%; --pin-y: 74%;"><span class="callout-dot">2</span><span class="callout-label">تركيز جماعي ومؤقت موحد</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 2: Quick Start & Tasks ==================== -->
+      <section class="slide" data-slide="2" aria-label="دليل البدء السريع وتحديد المادة والمهام">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">🧭 البدء السريع • <bdi class="font-latin">Quick Start Guide</bdi></span>
+            <h1 class="slide-title">دليل البدء السريع وتحديد المادة والمهام</h1>
+          </div>
+          <span class="slide-num">02 / 06</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">يفتح الطالب صفحة دليل حفلات المذاكرة، يختار المادة الدراسية والوحدة، ويكتب قائمة مهام واضحة للجلسة قبل إنشاء الغرفة أو الانضمام إليها.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div>
+              <p class="arc-card-body">بدء جلسة مذاكرة دون هدف محدد يبدد الوقت؛ بينما يوجّه تحديد المادة والمهام جهد الطالب منذ الدقيقة الأولى نحو إنجاز ملموس.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">واجهة عربية واضحة خطوة بخطوة، قائمة مهام قابلة للتحديث أثناء الجلسة، وارتباط مباشر بمواد المنهج اليمني.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">طالب يختار مادة الكيمياء ويحدد ثلاث مهام: «مراجعة المعادلات»، «حل مسائل الوحدة»، و«اختبار قصير» قبل دعوة زملائه.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">تخطيط سريع في ثوانٍ يضمن جلسة مذاكرة مركزة وواضحة النتائج.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="دليل البدء السريع لحفلات المذاكرة وتحديد المادة والمهام">
+              <img class="stage-media" src="assets/screens/captured/study-party-guide-desktop.png" alt="شاشة دليل البدء السريع لحفلات المذاكرة" />
+              <div class="spotlight-halo" style="--spot-x: 48%; --spot-y: 38%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 26%; --pin-y: 26%;"><span class="callout-dot">1</span><span class="callout-label">اختيار المادة والغرفة</span></div>
+              <div class="callout-pin" style="--pin-x: 72%; --pin-y: 66%;"><span class="callout-dot">2</span><span class="callout-label">كتابة أهداف ومهام الجلسة</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 3: Three Room Modes ==================== -->
+      <section class="slide" data-slide="3" aria-label="أنماط الغرف الثلاث: تركيز فردي، صوتية بتوفير 95% نت، وفيديو">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">🎧 أنماط الغرف • <bdi class="font-latin">Solo / Audio / Video Modes</bdi></span>
+            <h1 class="slide-title">أنماط الغرف الثلاث: تركيز فردي، صوتية بتوفير 95% نت، وفيديو</h1>
+          </div>
+          <span class="slide-num">03 / 06</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">توفّر المنصة ثلاثة أنماط مرنة لغرف المذاكرة: وضع التركيز الفردي الصامت، الغرفة الصوتية الخفيفة، وغرفة الفيديو التفاعلية للمناقشة المباشرة.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div>
+              <p class="arc-card-body">تفاوت سرعات الإنترنت وتكلفة الباقات لدى الطلبة في اليمن يتطلب بديلاً ذكياً لا يفرض بث الفيديو الثقيل على الجميع.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">الغرفة الصوتية توفّر حتى 95% من استهلاك الإنترنت مقارنة بالفيديو، مع انتقال سلس بين الأنماط الثلاثة حسب الحاجة وجودة الشبكة.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">طالب يستخدم باقة بيانات محدودة ينضم لغرفة صوتية مع أربعة زملاء لمناقشة مسائل الرياضيات بنقاء صوتي وتكلفة بيانات شبه معدومة.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">مرونة كاملة تناسب كل طالب وكل سرعة اتصال دون استثناء.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="واجهة غرفة المذاكرة مع خيارات التركيز الفردي والصوت والفيديو">
+              <img class="stage-media" src="assets/screens/captured/study-party-desktop.png" alt="واجهة أنماط غرف المذاكرة الثلاث" />
+              <div class="spotlight-halo" style="--spot-x: 52%; --spot-y: 42%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 25%; --pin-y: 28%;"><span class="callout-dot">1</span><span class="callout-label">غرفة صوتية توفر 95% نت</span></div>
+              <div class="callout-pin" style="--pin-x: 74%; --pin-y: 68%;"><span class="callout-dot">2</span><span class="callout-label">تركيز فردي أو فيديو تفاعلي</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 4: Pomodoro, XP & Streaks ==================== -->
+      <section class="slide" data-slide="4" aria-label="مؤقت التركيز الجماعي ونقاط الخبرة وسلسلة الالتزام">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">⏱️ التحفيز والإنجاز • <bdi class="font-latin">Pomodoro, XP &amp; Streaks</bdi></span>
+            <h1 class="slide-title">مؤقت التركيز الجماعي ونقاط الخبرة وسلسلة الالتزام</h1>
+          </div>
+          <span class="slide-num">04 / 06</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">تعمل الغرفة بمؤقت تركيز جماعي متزامن (مثل دورات <bdi class="font-latin">Pomodoro</bdi>)، ويكسب الطالب نقاط خبرة <bdi class="font-latin">XP</bdi> تلقائياً مع تحديث سلسلة الالتزام اليومية <bdi class="font-latin">Streak</bdi>.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div>
+              <p class="arc-card-body">الاستمرارية في المذاكرة اليومية أهم من الساعات المتقطعة، وتحتاج لآلية تحفيز بصرية تكافئ الانضباط وتمنع الإرهاق الذهني.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">تزامن لحظي للمؤقت بين جميع الأعضاء، احتساب فوري لنقاط <bdi class="font-latin">XP</bdi> وربطها بلوحة الإنجازات، وتنبيهات ذكية لفترات الراحة القصيرة.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">إتمام 3 جلسات تركيز متتالية (25 دقيقة عمل + 5 دقائق راحة) يمنح المجموعة نقاط <bdi class="font-latin">XP</bdi> إضافية ويرفع سلسلة الالتزام إلى 7 أيام متواصلة.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">مؤقت موحّد ومكافآت تحفيزية تبني عادة المذاكرة المنتظمة دون ملل.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="مؤقت التركيز الجماعي المتزامن واحتساب نقاط الخبرة وسلسلة الالتزام">
+              <img class="stage-media" src="assets/screens/captured/study-party-desktop.png" alt="مؤقت التركيز ونقاط الخبرة وسلسلة الالتزام" />
+              <div class="spotlight-halo" style="--spot-x: 46%; --spot-y: 35%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 28%; --pin-y: 25%;"><span class="callout-dot">1</span><span class="callout-label">مؤقت تركيز جماعي متزامن</span></div>
+              <div class="callout-pin" style="--pin-x: 72%; --pin-y: 66%;"><span class="callout-dot">2</span><span class="callout-label">نقاط XP وسلسلة الالتزام</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 5: Safe Collaboration ==================== -->
+      <section class="slide" data-slide="5" aria-label="التعاون الآمن وكسر الملل قبل الامتحانات">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">🛡️ بيئة آمنة • <bdi class="font-latin">Safe Collaboration</bdi></span>
+            <h1 class="slide-title">التعاون الآمن وكسر الملل قبل الامتحانات</h1>
+          </div>
+          <span class="slide-num">05 / 06</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">تجري المذاكرة داخل غرف محمية ومغلقة عبر روابط دعوة خاصة لطلاب المنصة المسجلين، مع أدوات تحكم لمُنشئ الغرفة لإدارة الحضور والهدوء.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div>
+              <p class="arc-card-body">فترة ما قبل الامتحانات تشهد ضغطاً نفسياً وتشتتاً كبيراً، كما يحتاج أولياء الأمور إلى بيئة تعليمية موثوقة وآمنة لأبنائهم وبناتهم.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">خصوصية عالية، منع الدخلاء، تبادل فوري للملخصات والأسئلة الصعبة، ورفع المعنويات عبر التنافس الإيجابي بين الزملاء.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">قبل امتحان الأحياء بيومين، تجتمع طالبتان في غرفة خاصة لمراجعة الرسومات والمصطلحات بالتناوب وكسر رهبة الامتحان.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">تعاون تربوي آمن يزيل الملل والقلق ويضاعف الجاهزية للامتحانات.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="التعاون الآمن وكسر الملل قبل الامتحانات في غرف المذاكرة">
+              <img class="stage-media" src="assets/gifs/01-study-party.gif" alt="التعاون الآمن وكسر الملل قبل الامتحانات" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 48%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 25%; --pin-y: 26%;"><span class="callout-dot">1</span><span class="callout-label">غرف خاصة بدعوة موثوقة</span></div>
+              <div class="callout-pin" style="--pin-x: 74%; --pin-y: 72%;"><span class="callout-dot">2</span><span class="callout-label">مراجعة جماعية ترفع المعنويات</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 6: Integrated Case & Closing ==================== -->
+      <section class="slide" data-slide="6" aria-label="الحالة العملية المتكاملة والختام">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">🏆 الحالة المتكاملة والختام • <bdi class="font-latin">Ready to Study Together</bdi></span>
+            <h1 class="slide-title">الحالة العملية المتكاملة والختام</h1>
+          </div>
+          <span class="slide-num">06 / 06</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">تكتمل دورة حفلة المذاكرة من اختيار المادة وتحديد المهام، مروراً بضبط نمط الغرفة ومؤقت التركيز، وصولاً إلى إنهاء الأهداف وحصد نقاط الخبرة.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div>
+              <p class="arc-card-body">توحيد التخطيط والتنفيذ والتحفيز في مسار واحد يمنع التشتت بين تطبيقات متفرقة ويجعل كل ساعة مذاكرة قابلة للقياس والمتابعة.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">توفير 95% من البيانات في الوضع الصوتي، أمان كامل، وتكامل مباشر مع دروس واختبارات منصة المدرسة الرقمية الذكية.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">ينهي فريق المذاكرة مراجعة الوحدة بنجاح خلال 50 دقيقة، يوثّق إنجاز المهام، ويحافظ على سلسلة التزامه اليومية عبر <bdi class="font-latin">https://lms-yemen.com</bdi>.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">ابدأ حفلة المذاكرة الآن مع زملائك واجعل التفوق رحلة جماعية ممتعة في المدرسة الرقمية الذكية.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="دورة حفلة المذاكرة المتكاملة في منصة المدرسة الرقمية الذكية">
+              <img class="stage-media" src="assets/gifs/01-study-party.gif" alt="الحالة العملية المتكاملة لحفلات المذاكرة" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 50%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 24%; --pin-y: 26%;"><span class="callout-dot">1</span><span class="callout-label">إنجاز المهام المحددة</span></div>
+              <div class="callout-pin" style="--pin-x: 74%; --pin-y: 72%;"><span class="callout-dot">2</span><span class="callout-label">حصد نقاط XP والالتزام</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:#050E1E;border:1.5px solid #C9972C;border-radius:10px;padding:10px 14px;color:#FAF6EE;margin-top:8px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <img src="assets/logo.png" alt="شعار المدرسة الرقمية الذكية" style="width:44px;height:44px;object-fit:contain;border-radius:8px;background:#fff;padding:3px;" />
+                <div>
+                  <div style="font-family:'Fanan','Al-Mohanad',sans-serif;font-size:1.05rem;color:#E6C365;">ابدأ حفلة المذاكرة الآن!</div>
+                  <div style="font-size:0.8rem;">الموقع: <bdi class="font-latin">https://lms-yemen.com</bdi> • الدعم: <bdi class="font-latin">support@lms-yemen.com</bdi></div>
+                </div>
+              </div>
+              <img src="assets/qr-lms-yemen.svg" alt="QR رمز منصة المدرسة الرقمية الذكية" style="width:64px;height:64px;background:#fff;padding:4px;border-radius:6px;border:1.5px solid #C9972C;" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="deck-footer">
+    <div class="dot-nav" id="dotNav"></div>
+    <span style="font-size:0.78rem;color:#4B5563;">اختصارات: الأسهم للتنقل • <bdi class="font-latin">Space</bdi> للتشغيل التلقائي • <bdi class="font-latin">Esc</bdi> لإغلاق التكبير</span>
+  </footer>
+
+  <!-- Zoom Lightbox Modal -->
+  <div id="zoomModal" class="zoom-lightbox" hidden>
+    <div class="zoom-lightbox-dialog" role="dialog" aria-modal="true" aria-labelledby="zoomCaption">
+      <div class="zoom-lightbox-bar">
+        <span id="zoomCaption" class="zoom-caption">معاينة مكبّرة</span>
+        <div class="zoom-controls">
+          <button type="button" class="zoom-scale-btn active" data-scale="1">1x</button>
+          <button type="button" class="zoom-scale-btn" data-scale="1.8">1.8x</button>
+          <button type="button" class="zoom-scale-btn" data-scale="2.2">2.2x</button>
+          <button type="button" id="zoomCloseBtn" class="zoom-close-btn">✕ إغلاق</button>
+        </div>
+      </div>
+      <div class="zoom-viewport">
+        <img id="zoomImage" class="zoom-image" src="" alt="معاينة مكبرة" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const slides = [...document.querySelectorAll('.slide')];
+      const counter = document.getElementById('slideCounter');
+      const dotNav = document.getElementById('dotNav');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnAuto = document.getElementById('btnAutoPlay');
+      const autoProgress = document.getElementById('autoProgress');
+      const zoomModal = document.getElementById('zoomModal');
+      const zoomImage = document.getElementById('zoomImage');
+      const zoomCaption = document.getElementById('zoomCaption');
+      const zoomCloseBtn = document.getElementById('zoomCloseBtn');
+      const scaleBtns = [...document.querySelectorAll('.zoom-scale-btn')];
+
+      let current = 0;
+      let autoTimer = null;
+
+      slides.forEach((_, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'dot-btn' + (idx === 0 ? ' active' : '');
+        b.setAttribute('aria-label', 'الشريحة ' + (idx + 1));
+        b.onclick = () => showSlide(idx);
+        dotNav.appendChild(b);
+      });
+      const dots = [...dotNav.querySelectorAll('.dot-btn')];
+
+      function showSlide(idx) {
+        current = (idx + slides.length) % slides.length;
+        slides.forEach((s, i) => s.classList.toggle('active', i === current));
+        dots.forEach((d, i) => d.classList.toggle('active', i === current));
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+      }
+
+      btnNext.onclick = () => showSlide(current + 1);
+      btnPrev.onclick = () => showSlide(current - 1);
+
+      function toggleAuto() {
+        if (autoTimer) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+          btnAuto.classList.remove('active');
+          btnAuto.textContent = '▶ تشغيل تلقائي';
+          autoProgress.style.width = '0%';
+        } else {
+          btnAuto.classList.add('active');
+          btnAuto.textContent = '⏸ إيقاف التلقائي';
+          let pct = 0;
+          autoTimer = setInterval(() => {
+            pct += 5;
+            autoProgress.style.width = pct + '%';
+            if (pct >= 100) { pct = 0; showSlide(current + 1); }
+          }, 300);
+        }
+      }
+      btnAuto.onclick = toggleAuto;
+
+      function setZoomScale(scale) {
+        zoomImage.classList.remove('zoom-18x', 'zoom-22x');
+        if (scale === '1.8') zoomImage.classList.add('zoom-18x');
+        if (scale === '2.2') zoomImage.classList.add('zoom-22x');
+        scaleBtns.forEach(b => b.classList.toggle('active', b.dataset.scale === scale));
+      }
+
+      function openZoom(stage) {
+        const img = stage.querySelector('.stage-media');
+        if (!img) return;
+        zoomImage.src = img.getAttribute('src');
+        zoomCaption.textContent = stage.dataset.caption || img.alt || 'معاينة مكبّرة';
+        setZoomScale('1.8');
+        zoomModal.hidden = false;
+        zoomModal.classList.add('active', 'open');
+      }
+
+      function closeZoom() {
+        zoomModal.classList.remove('active', 'open');
+        zoomModal.hidden = true;
+      }
+
+      document.querySelectorAll('.spotlight-stage').forEach(stage => {
+        stage.addEventListener('click', (e) => {
+          if (e.target.closest('.zoom-btn') || e.target.closest('.stage-media')) openZoom(stage);
+        });
+      });
+
+      scaleBtns.forEach(b => b.addEventListener('click', () => setZoomScale(b.dataset.scale)));
+      zoomCloseBtn.onclick = closeZoom;
+      zoomModal.addEventListener('click', (e) => { if (e.target === zoomModal) closeZoom(); });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && zoomModal.classList.contains('active')) { closeZoom(); return; }
+        if (zoomModal.classList.contains('active')) return;
+        if (e.key === 'ArrowLeft') showSlide(current + 1);
+        else if (e.key === 'ArrowRight') showSlide(current - 1);
+        else if (e.key === ' ') { e.preventDefault(); toggleAuto(); }
+      });
+    })();
+  </script>
+</body>
+</html>

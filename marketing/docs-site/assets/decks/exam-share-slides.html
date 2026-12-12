@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دليل إنشاء الاختبار ومشاركته وتصديره PDF وزاري | LMS Yemen</title>
+  <link rel="stylesheet" href="explain-slides.css" />
+</head>
+<body>
+
+  <header class="control-bar">
+    <div class="brand-mini">
+      <img src="assets/logo.png" alt="شعار المدرسة الرقمية الذكية" />
+      <span class="bar-title">إنشاء الاختبارات ومشاركتها وتصدير <bdi class="font-latin">PDF</bdi> وزاري</span>
+    </div>
+
+    <div class="bar-actions">
+      <span id="slideCounter">1 / 7</span>
+      <button type="button" class="ctrl-btn" id="btnAutoPlay" aria-label="تشغيل تلقائي للشرائح">▶ تشغيل تلقائي</button>
+      <button type="button" class="ctrl-btn" id="btnPrev" aria-label="الشريحة السابقة">→ السابق</button>
+      <button type="button" class="ctrl-btn" id="btnNext" aria-label="الشريحة التالية">التالي ←</button>
+    </div>
+
+    <div class="auto-progress-track">
+      <div id="autoProgress"></div>
+    </div>
+  </header>
+
+  <main class="deck-viewport">
+    <div class="deck-stage">
+
+      <!-- ==================== Slide 1: Overview ==================== -->
+      <section class="slide active" data-slide="1" aria-label="نظرة شاملة: من فكرة الاختبار إلى الرابط وملف PDF">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">📝 استوديو الاختبارات • <bdi class="font-latin">Exam Studio &amp; Share Flow</bdi></span>
+            <h1 class="slide-title">نظرة شاملة: من فكرة الاختبار إلى الرابط وملف <bdi class="font-latin">PDF</bdi></h1>
+          </div>
+          <span class="slide-num">01 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">مسار عمل متكامل يمكّن المعلم من توليد اختبار إلكتروني متوافق مع المنهج، نشره عبر رابط عام <bdi class="font-latin">/quiz/:quizId</bdi>، وتصديره للطباعة بصيغة <bdi class="font-latin">PDF</bdi> وزارية رسمية في دقائق.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div>
+              <p class="arc-card-body">إعداد الاختبارات وتنسيقها في محررات النصوص ثم إعادة كتابتها للطباعة أو لنشرها إلكترونياً يستهلك ساعات طويلة من وقت المعلم ويسبب أخطاء تنسيق متكررة.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">بناء مرة واحدة وإخراج مزدوج: اختبار تفاعلي بتصحيح تلقائي للطلاب عبر الويب والهاتف، ونسخة ورقية <bdi class="font-latin">A4</bdi> جاهزة للطباعة الفورية.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">معلم فيزياء يجهّز اختبار الوحدة الثالثة خلال الاستراحة، ينشر الرابط في مجموعة الصف على واتساب، ويطبع نسخة احتياطية للفصل في الوقت نفسه.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">منصة واحدة تجمع بين سرعة الإنشاء وسهولة المشاركة الرقمية والالتزام بالمعيار الورقي الوزاري.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="دورة حياة الاختبار الكاملة: الإنشاء، المشاركة عبر الرابط، والتصدير الوزاري">
+              <img class="stage-media" src="assets/gifs/exam-share-flow.gif" alt="تدفق إنشاء الاختبار ومشاركته وتصديره" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 50%; --spot-size: 170px;"></div>
+              <div class="callout-pin" style="--pin-x: 24%; --pin-y: 24%;"><span class="callout-dot">1</span><span class="callout-label">إنشاء وتوليد الأسئلة</span></div>
+              <div class="callout-pin" style="--pin-x: 75%; --pin-y: 76%;"><span class="callout-dot">2</span><span class="callout-label">مشاركة رابط + PDF وزاري</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 2: Step 1 ==================== -->
+      <section class="slide" data-slide="2" aria-label="الخطوة 1: فتح استوديو الاختبارات وتحديد المنهج والزمن">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">🧭 الخطوة الأولى • <bdi class="font-latin">Step 1: Exam Studio Setup</bdi></span>
+            <h1 class="slide-title">الخطوة 1: فتح استوديو الاختبارات وتحديد المنهج والزمن</h1>
+          </div>
+          <span class="slide-num">02 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">من لوحة تحكم المعلم، يفتح المعلم قسم «استوديو الاختبارات» ليختار الصف الدراسي والمادة والوحدة المستهدفة، مع ضبط العنوان والمدة الزمنية والدرجة الكلية.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div>
+              <p class="arc-card-body">ربط الاختبار بالصف والمادة والوحدة منذ اللحظة الأولى يضمن دقة التوجيه التربوي ويؤسس لتقارير أداء منظمة لكل صف دراسي.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">ضبط مرن لمؤقت الاختبار، خيارات المحاولات المسموحة، وإعدادات ظهور النتيجة الفورية أو بعد إغلاق الجلسة.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">تحديد اختبار «الرياضيات — الصف التاسع — الوحدة الثانية» بزمن 30 دقيقة ودرجة نجاح 50% قبل الانتقال لبناء الأسئلة.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">إعدادات واضحة ومنظمة في أقل من دقيقة تضع الأساس السليم للاختبار.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="لوحة تحكم المعلم — نقطة الانطلاق لإنشاء وإدارة الاختبارات">
+              <img class="stage-media" src="assets/screens/captured/teacher-dashboard.png" alt="لوحة تحكم المعلم واستوديو الاختبارات" />
+              <div class="spotlight-halo" style="--spot-x: 48%; --spot-y: 36%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 28%; --pin-y: 26%;"><span class="callout-dot">1</span><span class="callout-label">اختيار الصف والمادة والوحدة</span></div>
+              <div class="callout-pin" style="--pin-x: 72%; --pin-y: 66%;"><span class="callout-dot">2</span><span class="callout-label">ضبط المؤقت والدرجة</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 3: Course Range Selector ==================== -->
+      <section class="slide" data-slide="3" aria-label="الخطوة 2: محدد نطاق المنهج والوحدات والدروس">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">🎯 الخطوة الثانية • <bdi class="font-latin">CourseRangeSelector.tsx</bdi></span>
+            <h1 class="slide-title">الخطوة 2: محدد نطاق المنهج والوحدات والدروس</h1>
+          </div>
+          <span class="slide-num">03 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">أداة <bdi class="font-latin">CourseRangeSelector</bdi> تتيح للمعلم اختيار المادة الدراسية ثم تحديد نطاق دقيق من الوحدات والدروس (مع نطاق الصفحات <bdi class="font-latin">start_page – end_page</bdi> وملخص النطاق <bdi class="font-latin">scopeSummary</bdi>) قبل توليد الأسئلة.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div>
+              <p class="arc-card-body">تجنب الأسئلة العشوائية خارج ما درّسه المعلم، وضمان مطابقة الاختبار لما تم شرحه فعلياً في الفصل.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">تحديد أو إلغاء تحديد الوحدات والدروس بضغطة واحدة، تصفية ذكية حسب مرحلة وتخصص المعلم، وربط مباشر باستوديو الاختبارات والذكاء الاصطناعي.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">يفتح المعلم قائمة الوحدات والدروس، يحدد دروس الوحدة المطلوبة فقط، ويتحقق من <bdi class="font-latin">start_page – end_page</bdi> و<bdi class="font-latin">scopeSummary</bdi> قبل بدء التوليد.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">اختبار دقيق ومحصور تماماً في النطاق الدراسي المطلوب.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="محدد نطاق المنهج والوحدات والدروس — فهرس الوحدة والدروس على اليمين">
+              <img class="stage-media" src="assets/screens/captured/html-lesson-viewer.png" alt="فهرس الوحدات والدروس لتحديد نطاق الاختبار" />
+              <div class="spotlight-halo" style="--spot-x: 84%; --spot-y: 50%; --spot-size: 175px;"></div>
+              <div class="callout-pin" style="--pin-x: 78%; --pin-y: 26%;"><span class="callout-dot">1</span><span class="callout-label">قائمة الوحدات والدروس</span></div>
+              <div class="callout-pin" style="--pin-x: 76%; --pin-y: 72%;"><span class="callout-dot">2</span><span class="callout-label">نطاق الصفحات وملخصه</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 4: Step 3 ==================== -->
+      <section class="slide" data-slide="4" aria-label="الخطوة 3: بناء الأسئلة يدوياً أو بالذكاء الاصطناعي">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">✨ الخطوة الثالثة • <bdi class="font-latin">Step 3: Manual &amp; AI Authoring</bdi></span>
+            <h1 class="slide-title">الخطوة 3: بناء الأسئلة يدوياً أو بالذكاء الاصطناعي</h1>
+          </div>
+          <span class="slide-num">04 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">يضيف المعلم أسئلة الاختيار من متعدد أو الصح والخطأ يدوياً، أو يستخدم التوليد الذكي (<bdi class="font-latin">AI</bdi>) لاقتراح أسئلة متدرجة الصعوبة مستخلصة مباشرة من محتوى الدرس.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div>
+              <p class="arc-card-body">صياغة مشتتات ذكية وتغطية جميع نواتج التعلم يدوياً تتطلب جهداً ذهنياً كبيراً، بينما يسرّع المساعد الذكي صياغة المسودة الأولى مع بقاء القرار للمعلم.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">دعم المعادلات الرياضية والرموز العلمية، تعديل فوري لنص السؤال والخيارات، وإضافة تفسير تعليمي يظهر للطالب بعد الإجابة.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">معلم الأحياء يولّد 10 أسئلة بالذكاء الاصطناعي حول «الانقسام الخلوي»، يراجعها في ثوانٍ، ويضيف سؤالين من بنك أسئلته الخاص.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">توازن مثالي بين سرعة الذكاء الاصطناعي ودقة الإشراف التربوي للمعلم.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="توليد ومراجعة الأسئلة والمفاهيم التفاعلية في المنصة">
+              <img class="stage-media" src="assets/screens/captured/flashcards-desktop.png" alt="بناء ومراجعة الأسئلة بالذكاء الاصطناعي ويدوياً" />
+              <div class="spotlight-halo" style="--spot-x: 52%; --spot-y: 48%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 30%; --pin-y: 28%;"><span class="callout-dot">1</span><span class="callout-label">توليد ذكي من المنهج</span></div>
+              <div class="callout-pin" style="--pin-x: 72%; --pin-y: 72%;"><span class="callout-dot">2</span><span class="callout-label">تحرير وتخصيص الخيارات</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 5: Step 4 ==================== -->
+      <section class="slide" data-slide="5" aria-label="الخطوة 4: النشر ومشاركة الاختبار كرابط عام عبر واتساب">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">🔗 الخطوة الرابعة • <bdi class="font-latin">Step 4: Public URL /quiz/:quizId</bdi></span>
+            <h1 class="slide-title">الخطوة 4: النشر ومشاركة الاختبار كرابط عام <bdi class="font-latin">/quiz/:quizId</bdi> عبر واتساب</h1>
+          </div>
+          <span class="slide-num">05 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">بضغطة زر «نشر ومشاركة»، يتولّد رابط عام فريد بصيغة <bdi class="font-latin">/quiz/:quizId</bdi> مع زر نسخ مباشر أو إرسال فوري إلى مجموعات الصف في واتساب (<bdi class="font-latin">WhatsApp</bdi>).</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div>
+              <p class="arc-card-body">الطلاب وأولياء الأمور في اليمن يعتمدون يومياً على واتساب؛ لذا فإن فتح الاختبار مباشرة من الرابط دون تعقيد تسجيل الدخول يرفع نسبة المشاركة إلى أقصى حد.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">واجهة خفيفة سريعة التحميل على شبكات الجوال البطيئة، متجاوبة مع الهواتف والأجهزة اللوحية، وتعرض المؤقت والتقدم بوضوح.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">يلصق المعلم رابط <bdi class="font-latin">/quiz/:quizId</bdi> في مجموعة الشعبة؛ يدخل الطالب اسمه الثلاثي ويبدأ الحل فوراً من متصفح هاتفه.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">رابط واحد يفتح قاعة اختبار رقمية متكاملة في جيب كل طالب.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="واجهة أداء الاختبار التفاعلية عبر الرابط العام /quiz/:quizId">
+              <img class="stage-media" src="assets/screens/captured/demo-quiz-desktop.png" alt="معاينة الاختبار التفاعلي للرابط العام" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 52%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 26%; --pin-y: 22%;"><span class="callout-dot">1</span><span class="callout-label">رابط عام /quiz/:quizId</span></div>
+              <div class="callout-pin" style="--pin-x: 74%; --pin-y: 74%;"><span class="callout-dot">2</span><span class="callout-label">تجربة حل متجاوبة وسريعة</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 6: Step 5 ==================== -->
+      <section class="slide" data-slide="6" aria-label="الخطوة 5: التصدير والطباعة كملف PDF وزاري رسمي">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">🖨️ الخطوة الخامسة • <bdi class="font-latin">Step 5: PrintableQuizPaper (MOE A4 PDF)</bdi></span>
+            <h1 class="slide-title">الخطوة 5: التصدير والطباعة كملف <bdi class="font-latin">PDF</bdi> وزاري رسمي</h1>
+          </div>
+          <span class="slide-num">06 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">يتكفل مكوّن <bdi class="font-latin">PrintableQuizPaper</bdi> بتحويل نفس الاختبار إلى ورقة امتحانية قياسية بمقاس <bdi class="font-latin">A4</bdi> متضمنة ترويسة شعار الجمهورية ووزارة التربية والتعليم وجدول بيانات الطالب والاعتماد.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div>
+              <p class="arc-card-body">الاختبارات الحضورية والأرشيف المدرسي يتطلبان أوراقاً رسمية مطبوعة بالهوية الوزارية المعتمدة دون إعادة تنسيق في برامج <bdi class="font-latin">Word</bdi> أو مشاكل تداخل الهوامش.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">ترويسة متناظرة بشعار الجمهورية والوزارة، توزيع تلقائي للأسئلة يمنع انقسام السؤال بين صفحتين، وإمكانية الحفظ كملف <bdi class="font-latin">PDF</bdi> أو الطباعة المباشرة.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">بنقرة واحدة على «تصدير <bdi class="font-latin">PDF</bdi> وزاري»، يخرج الاختبار جاهزاً لتوقيع مدير المدرسة وختم الشؤون التعليمية في نسخة <bdi class="font-latin">A4</bdi> أنيقة.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">ورقة اختبار وزارية متكاملة بمقاس <bdi class="font-latin">A4</bdi> في ثوانٍ ومن نفس المصدر الرقمي.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="التصدير والطباعة الرسمية A4 عبر PrintableQuizPaper بشعار الجمهورية ووزارة التربية">
+              <img class="stage-media" src="assets/screens/captured/teacher-dashboard.png" alt="تصدير الاختبار بصيغة PDF وزاري A4" />
+              <div class="spotlight-halo" style="--spot-x: 56%; --spot-y: 44%; --spot-size: 165px;"></div>
+              <div class="callout-pin" style="--pin-x: 32%; --pin-y: 26%;"><span class="callout-dot">1</span><span class="callout-label">ترويسة الجمهورية ووزارة التربية</span></div>
+              <div class="callout-pin" style="--pin-x: 70%; --pin-y: 70%;"><span class="callout-dot">2</span><span class="callout-label">تنسيق A4 نظيف للطباعة</span></div>
+              <span class="zoom-hint">انقر للتكبير والفحص</span>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== Slide 7: Step 6 & Closing ==================== -->
+      <section class="slide" data-slide="7" aria-label="الخطوة 6: متابعة النتائج الفورية والختام">
+        <div class="ceremonial-frame"></div>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none"><path d="M2 2 H28 M2 2 V28 M6 6 H20 M6 6 V20 M2 2 L14 14" stroke="#C9972C" stroke-width="1.4"/><circle cx="15" cy="15" r="2.2" fill="#E6C365"/></svg>
+
+        <div class="slide-header">
+          <div>
+            <span class="category-pill">📊 الخطوة السادسة والختام • <bdi class="font-latin">Live Results &amp; Launch</bdi></span>
+            <h1 class="slide-title">الخطوة 6: متابعة النتائج الفورية والختام</h1>
+          </div>
+          <span class="slide-num">07 / 07</span>
+        </div>
+
+        <div class="explain-grid">
+          <div class="narrative-col">
+            <article class="arc-card">
+              <div class="arc-card-header"><span class="arc-card-badge">1</span><h2 class="arc-card-title">الشرح</h2></div>
+              <p class="arc-card-body">تصل إجابات الطلاب لحظة بلحظة إلى لوحة المعلم مع تصحيح تلقائي فوري، كشف بالدرجات ونسب الإتقان، ورصد لنقاط الضعف على مستوى كل سؤال.</p>
+            </article>
+            <article class="arc-card arc-card--rationale">
+              <div class="arc-card-header"><span class="arc-card-badge">2</span><h2 class="arc-card-title">المبرر</h2></div>
+              <p class="arc-card-body">التغذية الراجعة المتأخرة تفقد الاختبار أثره التربوي؛ بينما تتيح النتائج الفورية للمعلم معالجة المفاهيم المتعثرة في الحصة التالية مباشرة.</p>
+            </article>
+            <article class="arc-card arc-card--advantages">
+              <div class="arc-card-header"><span class="arc-card-badge">3</span><h2 class="arc-card-title">المزايا</h2></div>
+              <p class="arc-card-body">توفير كامل لوقت التصحيح اليدوي، لوحة متصدرين تحفّز الطلبة، وحفظ آمن للسجلات عبر <bdi class="font-latin">HTTPS</bdi> في المدرسة الرقمية الذكية.</p>
+            </article>
+            <article class="arc-card arc-card--case">
+              <div class="arc-card-header"><span class="arc-card-badge">4</span><h2 class="arc-card-title">الحالة العملية</h2></div>
+              <p class="arc-card-body">عقب انتهاء المهلة، يراجع المعلم السؤال الذي أخطأ فيه 40% من الشعبة ويخصص له مراجعة مركزة، ثم يبدأ اختباره التالي عبر <bdi class="font-latin">https://lms-yemen.com</bdi>.</p>
+            </article>
+            <article class="arc-card arc-card--conclusion">
+              <div class="arc-card-header"><span class="arc-card-badge">5</span><h2 class="arc-card-title">الخلاصة</h2></div>
+              <p class="arc-card-body">إنشاء سريع، مشاركة فورية عبر <bdi class="font-latin">/quiz/:quizId</bdi>، وطباعة رسمية <bdi class="font-latin">PDF</bdi> — تجربة تقويم متكاملة للمعلم اليمني.</p>
+            </article>
+          </div>
+
+          <div class="stage-col">
+            <div class="spotlight-stage" data-caption="متابعة النتائج الفورية ودورة الاختبار المتكاملة">
+              <img class="stage-media" src="assets/gifs/exam-share-flow.gif" alt="متابعة النتائج الفورية وتدفق الاختبار" />
+              <div class="spotlight-halo" style="--spot-x: 50%; --spot-y: 50%; --spot-size: 160px;"></div>
+              <button type="button" class="zoom-btn">🔍 تكبير العرض</button>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:#050E1E;border:1.5px solid #C9972C;border-radius:10px;padding:10px 14px;color:#FAF6EE;margin-top:8px;">
+              <div>
+                <div style="font-family:'Fanan','Al-Mohanad',sans-serif;font-size:1.1rem;color:#E6C365;">جرّب استوديو الاختبارات الآن!</div>
+                <div style="font-size:0.82rem;">امسح رمز <bdi class="font-latin">QR</bdi> أو زر <bdi class="font-latin">https://lms-yemen.com</bdi></div>
+              </div>
+              <img src="assets/qr-lms-yemen.svg" alt="QR رمز منصة المدرسة الرقمية الذكية" style="width:68px;height:68px;background:#fff;padding:4px;border-radius:6px;border:1.5px solid #C9972C;" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="deck-footer">
+    <div class="dot-nav" id="dotNav"></div>
+    <span style="font-size:0.78rem;color:#4B5563;">اختصارات: الأسهم للتنقل • <bdi class="font-latin">Space</bdi> للتشغيل التلقائي • <bdi class="font-latin">Esc</bdi> لإغلاق التكبير</span>
+  </footer>
+
+  <!-- Zoom Lightbox Modal -->
+  <div id="zoomModal" class="zoom-lightbox" hidden>
+    <div class="zoom-lightbox-dialog" role="dialog" aria-modal="true" aria-labelledby="zoomCaption">
+      <div class="zoom-lightbox-bar">
+        <span id="zoomCaption" class="zoom-caption">معاينة مكبّرة</span>
+        <div class="zoom-controls">
+          <button type="button" class="zoom-scale-btn active" data-scale="1">1x</button>
+          <button type="button" class="zoom-scale-btn" data-scale="1.8">1.8x</button>
+          <button type="button" class="zoom-scale-btn" data-scale="2.2">2.2x</button>
+          <button type="button" id="zoomCloseBtn" class="zoom-close-btn">✕ إغلاق</button>
+        </div>
+      </div>
+      <div class="zoom-viewport">
+        <img id="zoomImage" class="zoom-image" src="" alt="معاينة مكبرة" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const slides = [...document.querySelectorAll('.slide')];
+      const counter = document.getElementById('slideCounter');
+      const dotNav = document.getElementById('dotNav');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnAuto = document.getElementById('btnAutoPlay');
+      const autoProgress = document.getElementById('autoProgress');
+      const zoomModal = document.getElementById('zoomModal');
+      const zoomImage = document.getElementById('zoomImage');
+      const zoomCaption = document.getElementById('zoomCaption');
+      const zoomCloseBtn = document.getElementById('zoomCloseBtn');
+      const scaleBtns = [...document.querySelectorAll('.zoom-scale-btn')];
+
+      let current = 0;
+      let autoTimer = null;
+
+      slides.forEach((_, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'dot-btn' + (idx === 0 ? ' active' : '');
+        b.setAttribute('aria-label', 'الشريحة ' + (idx + 1));
+        b.onclick = () => showSlide(idx);
+        dotNav.appendChild(b);
+      });
+      const dots = [...dotNav.querySelectorAll('.dot-btn')];
+
+      function showSlide(idx) {
+        current = (idx + slides.length) % slides.length;
+        slides.forEach((s, i) => s.classList.toggle('active', i === current));
+        dots.forEach((d, i) => d.classList.toggle('active', i === current));
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+      }
+
+      btnNext.onclick = () => showSlide(current + 1);
+      btnPrev.onclick = () => showSlide(current - 1);
+
+      function toggleAuto() {
+        if (autoTimer) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+          btnAuto.classList.remove('active');
+          btnAuto.textContent = '▶ تشغيل تلقائي';
+          autoProgress.style.width = '0%';
+        } else {
+          btnAuto.classList.add('active');
+          btnAuto.textContent = '⏸ إيقاف التلقائي';
+          let pct = 0;
+          autoTimer = setInterval(() => {
+            pct += 5;
+            autoProgress.style.width = pct + '%';
+            if (pct >= 100) { pct = 0; showSlide(current + 1); }
+          }, 300);
+        }
+      }
+      btnAuto.onclick = toggleAuto;
+
+      function setZoomScale(scale) {
+        zoomImage.classList.remove('zoom-18x', 'zoom-22x');
+        if (scale === '1.8') zoomImage.classList.add('zoom-18x');
+        if (scale === '2.2') zoomImage.classList.add('zoom-22x');
+        scaleBtns.forEach(b => b.classList.toggle('active', b.dataset.scale === scale));
+      }
+
+      function openZoom(stage) {
+        const img = stage.querySelector('.stage-media');
+        if (!img) return;
+        zoomImage.src = img.getAttribute('src');
+        zoomCaption.textContent = stage.dataset.caption || img.alt || 'معاينة مكبّرة';
+        setZoomScale('1.8');
+        zoomModal.hidden = false;
+        zoomModal.classList.add('active', 'open');
+      }
+
+      function closeZoom() {
+        zoomModal.classList.remove('active', 'open');
+        zoomModal.hidden = true;
+      }
+
+      document.querySelectorAll('.spotlight-stage').forEach(stage => {
+        stage.addEventListener('click', (e) => {
+          if (e.target.closest('.zoom-btn') || e.target.closest('.stage-media')) openZoom(stage);
+        });
+      });
+
+      scaleBtns.forEach(b => b.addEventListener('click', () => setZoomScale(b.dataset.scale)));
+      zoomCloseBtn.onclick = closeZoom;
+      zoomModal.addEventListener('click', (e) => { if (e.target === zoomModal) closeZoom(); });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && zoomModal.classList.contains('active')) { closeZoom(); return; }
+        if (zoomModal.classList.contains('active')) return;
+        if (e.key === 'ArrowLeft') showSlide(current + 1);
+        else if (e.key === 'ArrowRight') showSlide(current - 1);
+        else if (e.key === ' ') { e.preventDefault(); toggleAuto(); }
+      });
+    })();
+  </script>
+</body>
+</html>
