@@ -3,4 +3,8 @@
 .reasonix/
 node_modules/
 doc-lms-yemen/
+.env
+.env.*
+.env.txt
+
 
