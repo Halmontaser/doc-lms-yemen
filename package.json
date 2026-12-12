@@ -2,7 +2,7 @@
   "name": "lms-yemen-docs",
   "private": true,
   "version": "1.2.0",
-  "description": "Arabic documentation, interactive labs and academy for LMS Yemen, published on Cloudflare Pages.",
+  "description": "Arabic documentation, interactive labs and academy for LMS Yemen, deployed as a Cloudflare Worker.",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -13,6 +13,10 @@
     "verify": "node verify.mjs",
     "audit": "node tools/audit.cjs",
     "serve": "node tools/serve.mjs dist 4400",
-    "deploy": "node build.mjs && npx wrangler pages deploy dist --project-name=lms-yemen-docs --branch=main --commit-dirty=true"
+    "deploy": "node build.mjs && cf deploy"
+  },
+  "devDependencies": {
+    "cf": "^0.15.0",
+    "wrangler": "^4.87.0"
   }
 }

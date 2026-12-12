@@ -1,12 +1,13 @@
 # التوثيق والدليل التفاعلي — المدرسة الرقمية الذكية
 
-موقع توثيق ثابت (Static) مبني بلا أي اعتماديات خارجية، ومنشور على **Cloudflare Pages**.
+موقع توثيق ثابت (Static) مبني بلا أي اعتماديات خارجية، ومنشور على **Cloudflare Workers**.
 
 | | |
 | --- | --- |
-| **الرابط المباشر** | https://lms-yemen-docs.pages.dev |
-| **لوحة Cloudflare** | https://dash.cloudflare.com/656055b2b0eea86b43dd2fd4853c100f/pages/view/lms-yemen-docs |
-| **مشروع Pages** | `lms-yemen-docs` (Production branch: `main`) |
+| **الرابط المباشر** | https://doc-lms-yemen.lms-yemen-class.workers.dev |
+| **اسم العامل (Worker)** | `doc-lms-yemen` (Production branch: `main`) |
+| **معرّف الحساب** | `09f74d058741265fb9765e2da6423ae5` |
+| **نطاق workers.dev** | `lms-yemen-class` |
 | **اللغة** | العربية، RTL بالكامل |
 | **الصفحات** | 25 صفحة (13 توثيق + 5 مختبر تفاعلي + 6 شروحات + الرئيسية) |
 | **التفاعل** | 4 مختبرات عملية، جولتان مصوّرتان، 5 اختبارات فهم، وتتبّع تقدم محلي |
@@ -27,7 +28,7 @@ docs-site/
   assets/js/          site.js (بحث/مظهر/قراءة) + interactive.js (جولات/اختبارات/تقدم) + lab.js (4 مختبرات)
   assets/img/         صور WebP بثلاثة مقاسات + أيقونات PWA + غلاف OG + manifest.json
   tools/              optimize_images.py (توليد الصور) + audit.cjs (قياس الأداء والوصول)
-  dist/               مخرجات البناء (تُرفع إلى Cloudflare Pages)
+  dist/               مخرجات البناء (تُخدم كأصول Worker)
   verify.mjs          فحص الروابط والوسوم الوصفية
 ```
 
@@ -44,14 +45,20 @@ node tools/audit.cjs              # قياس الوزن والوصول (يتطل
 ## النشر
 
 ```bash
-npx wrangler pages deploy dist --project-name=lms-yemen-docs --branch=main --commit-dirty=true
+cf auth login                  # مرة واحدة على كل جهاز
+node build.mjs && cf deploy    # أو: npm run deploy
 ```
 
-أول مرة فقط (إن لم يكن المشروع موجودًا):
+الإعداد في ملفين:
 
-```bash
-npx wrangler pages project create lms-yemen-docs --production-branch=main
-```
+| الملف | الدور |
+| --- | --- |
+| `cloudflare.config.ts` | اسم العامل `doc-lms-yemen`، معرّف الحساب، وسلوك الأصول (`404-page`) |
+| `wrangler.config.ts` | مجلد الأصول المرفوع: `dist/` |
+
+نسخة العامل تتطلب `compatibility_date` ثابتة، والأصول الثابتة تُخدم من `dist/` بعد البناء.
+
+المشروع مرتبط بالمستودع، لذا فإن كل دفع إلى `main` يعيد البناء والنشر تلقائيًا.
 
 ## إضافة صفحة
 
