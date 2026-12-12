@@ -1,0 +1,18 @@
+{
+  "name": "lms-yemen-docs",
+  "private": true,
+  "version": "1.2.0",
+  "description": "Arabic documentation, interactive labs and academy for LMS Yemen, published on Cloudflare Pages.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "images": "python tools/optimize_images.py",
+    "build": "node build.mjs",
+    "verify": "node verify.mjs",
+    "audit": "node tools/audit.cjs",
+    "serve": "node tools/serve.mjs dist 4400",
+    "deploy": "node build.mjs && npx wrangler pages deploy dist --project-name=lms-yemen-docs --branch=main --commit-dirty=true"
+  }
+}
