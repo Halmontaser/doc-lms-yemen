@@ -1,41 +1,58 @@
-name: Deploy docs to Cloudflare Pages
+name: Build & Deploy docs
 
-# Optional fallback when the Pages Git integration is not enabled.
-# Enable by setting repository variable CF_PAGES_ENABLED=true and secrets
-# CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID. Without them the job is skipped.
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - 'content/**'
-      - 'assets/**'
-      - 'lib/**'
-      - 'tools/**'
-      - 'build.mjs'
-      - 'package.json'
-      - '.github/workflows/docs-pages.yml'
 
 permissions:
   contents: read
   deployments: write
 
+concurrency:
+  group: docs-build
+  cancel-in-progress: true
+
 jobs:
-  deploy:
-    if: ${{ vars.CF_PAGES_ENABLED == 'true' }}
+  build:
+    name: Build static site
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Build the static site
+      - name: Build
         run: node build.mjs
-      - name: Verify links
+      - name: Verify internal links
         run: node verify.mjs
-      - name: Publish to Cloudflare Pages
+      - name: Assert output exists
+        run: |
+          test -f dist/index.html || { echo "dist/index.html missing"; exit 1; }
+          echo "index.html files: $(find dist -name index.html | wc -l)"
+          du -sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 7
+
+  deploy:
+    name: Deploy to Cloudflare (Worker + assets)
+    needs: build
+    if: ${{ vars.CF_PAGES_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Assert dist present before deploy
+        run: test -f dist/index.html
+      - name: Deploy
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=lms-yemen-docs --branch=main
+          command: deploy
