@@ -7,9 +7,17 @@ import { cn, toApiUrl } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { AnimatedLogo } from '../components/AnimatedLogo';
 import { WhatsAppIcon } from '../components/ui';
-import { useSupportContact } from '../lib/supportContact';
+import {
+  useSupportContact,
+  OFFICIAL_WEBSITE_URL,
+  OFFICIAL_FACEBOOK_URL,
+  OFFICIAL_TELEGRAM_URL,
+  OFFICIAL_YOUTUBE_URL,
+  OFFICIAL_DOCS_URL,
+} from '../lib/supportContact';
 import { CopyrightPolicyModal } from '../components/Legal/CopyrightPolicyModal';
 import { GranularConsentModal } from '../components/Privacy/GranularConsentModal';
+import { PlatformInfoStrip } from '../components/common/PlatformInfoHub';
 import { COPYRIGHT_POLICY_VERSION } from '../docs/privacyPolicyContent';
 import {
   getMobilePlatform,
@@ -18,6 +26,8 @@ import {
   requestNativeAuthRestore,
   requestNativeGoogleSignIn,
   startNativeGoogleCustomTab,
+  saveCredentialToNative,
+  requestCredentialFromNative,
 } from '../lib/mobileBridge';
 import {
   RememberedAccount,
@@ -29,6 +39,16 @@ import {
   saveRememberedAccount,
   saveSignupDraft,
 } from '../lib/rememberedAccounts';
+
+/** Friendly, kid-safe label for a saved account: strips internal email domains. */
+export function formatAccountHandle(identifier?: string | null): string {
+  if (!identifier) return '';
+  const raw = String(identifier).trim();
+  if (raw.includes('@')) {
+    return raw.split('@')[0].replace(/^parent_/i, '').replace(/^sup_/i, '');
+  }
+  return raw;
+}
 
 export const AuthPage: React.FC = () => {
   const { user, profile, memberships, loading: authLoading, loginAsGuest, isGuest } = useAuth();
@@ -56,6 +76,30 @@ export const AuthPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const passwordInputRef = useRef<HTMLInputElement>(null);
+  const isMountedRef = useRef(true);
+  const googleAuthAttemptRef = useRef(0);
+  const googleFocusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const googleFocusListenerRef = useRef<(() => void) | null>(null);
+
+  const clearGoogleFocusGuard = () => {
+    if (googleFocusTimerRef.current !== null) {
+      clearTimeout(googleFocusTimerRef.current);
+      googleFocusTimerRef.current = null;
+    }
+    if (googleFocusListenerRef.current && typeof window !== 'undefined') {
+      window.removeEventListener('focus', googleFocusListenerRef.current);
+      googleFocusListenerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      googleAuthAttemptRef.current += 1;
+      clearGoogleFocusGuard();
+    };
+  }, []);
   const initialAccounts = useMemo(() => getRememberedAccounts(), []);
   const initialDraft = useMemo(() => loadSignupDraft(), []);
 
@@ -63,6 +107,7 @@ export const AuthPage: React.FC = () => {
   const [rememberedAccounts, setRememberedAccounts] = useState<RememberedAccount[]>(initialAccounts);
   const [loginIdentifier, setLoginIdentifier] = useState(initialAccounts[0]?.identifier || '');
   const [password, setPassword] = useState('');
+  const [autoLoginPending, setAutoLoginPending] = useState(false);
 
   // Signup fields (hydrated from local draft so user doesn't lose typed info)
   const [fullName, setFullName] = useState(initialDraft?.fullName || '');
@@ -137,6 +182,23 @@ export const AuthPage: React.FC = () => {
     });
   }, [isLogin, fullName, role, email, studentGrade, specialization, governorate, schoolName, whatsappNumber]);
 
+  // One-tap re-login: native vault returns the stored password for the tapped account.
+  useEffect(() => {
+    const unsub = onNativeMessage('NATIVE_CREDENTIAL_RESULT', (payload: any) => {
+      try {
+        const identifier = String(payload?.identifier || '').trim();
+        const storedPassword = String(payload?.password || '');
+        if (!identifier || !storedPassword) return;
+        setLoginIdentifier(identifier);
+        setPassword(storedPassword);
+        setAutoLoginPending(true);
+      } catch {}
+    });
+    return () => {
+      try { unsub?.(); } catch {}
+    };
+  }, []);
+
   // Receive remembered accounts and native Google Auth callbacks from Expo shell
   useEffect(() => {
     const unsubRestore = onNativeMessage('NATIVE_AUTH_RESTORE', (payload) => {
@@ -149,6 +211,8 @@ export const AuthPage: React.FC = () => {
 
     const unsubGoogleResult = onNativeMessage('NATIVE_GOOGLE_AUTH_RESULT', async (payload) => {
       if (payload?.cancelled) {
+        googleAuthAttemptRef.current += 1;
+        clearGoogleFocusGuard();
         setLoading(false);
         return;
       }
@@ -163,12 +227,16 @@ export const AuthPage: React.FC = () => {
             },
           });
           if (oauthErr || !data?.url) {
+            googleAuthAttemptRef.current += 1;
+            clearGoogleFocusGuard();
             setError(oauthErr?.message || 'تعذر بدء تسجيل الدخول عبر Google.');
             setLoading(false);
             return;
           }
           startNativeGoogleCustomTab(data.url);
         } catch (err: any) {
+          googleAuthAttemptRef.current += 1;
+          clearGoogleFocusGuard();
           setError(err?.message || 'تعذر بدء تسجيل الدخول عبر Google.');
           setLoading(false);
         }
@@ -176,12 +244,16 @@ export const AuthPage: React.FC = () => {
       }
 
       if (payload?.error) {
+        googleAuthAttemptRef.current += 1;
+        clearGoogleFocusGuard();
         setError(payload.error);
         setLoading(false);
         return;
       }
 
       if (payload?.idToken) {
+        googleAuthAttemptRef.current += 1;
+        clearGoogleFocusGuard();
         try {
           localStorage.removeItem('lms_guest_session');
           const { data: authData, error: idTokenErr } = await supabase.auth.signInWithIdToken({
@@ -208,6 +280,8 @@ export const AuthPage: React.FC = () => {
     });
 
     const unsubGoogleCode = onNativeMessage('NATIVE_GOOGLE_AUTH_CODE', async (payload) => {
+      googleAuthAttemptRef.current += 1;
+      clearGoogleFocusGuard();
       if (payload?.cancelled) {
         setLoading(false);
         return;
@@ -321,7 +395,10 @@ export const AuthPage: React.FC = () => {
               });
               if (setSessionErr) throw setSessionErr;
               loggedUser = sessionData?.user || loginJson.user;
-              rememberedIdentifier = loginJson.identifier || raw;
+              // MOBILE-ONLY: children type a name/code, so keep exactly that — never the
+              // server-resolved internal email (student11@nexus-internal.com). Web keeps
+              // its previous behaviour untouched.
+              rememberedIdentifier = isMobileApp() ? raw : loginJson.identifier || raw;
               usedApiLogin = true;
             }
           }
@@ -357,6 +434,14 @@ export const AuthPage: React.FC = () => {
               lastProvider: 'password',
             });
             setRememberedAccounts(updatedAccounts);
+            // Remember the password by default (native SecureStore) so tapping the saved
+            // name signs the child in again. Native honours the "remember password" setting.
+            if (isMobileApp()) {
+              // MOBILE-ONLY: password remembering lives in the native SecureStore vault.
+              try {
+                saveCredentialToNative({ identifier: rememberedIdentifier, password });
+              } catch {}
+            }
           } catch (_) {}
         }
 
@@ -418,7 +503,7 @@ export const AuthPage: React.FC = () => {
 
         if (referralCode && signUpData.user) {
           try {
-            await fetch('/api/referrals/claim', {
+            await fetch(toApiUrl('/api/referrals/claim'), {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -456,24 +541,46 @@ export const AuthPage: React.FC = () => {
     }
   };
 
+  // Fires after the vault fills identifier+password, so the saved-name tap signs in directly.
+  useEffect(() => {
+    if (!autoLoginPending || !password) return;
+    setAutoLoginPending(false);
+    try {
+      handleAuth({ preventDefault() {} } as any);
+    } catch {}
+  }, [autoLoginPending, password]);
+
   const handleGoogleLogin = async () => {
     setLoading(true);
     setError(null);
     try {
       if (isMobileApp()) {
         if (getMobilePlatform() === 'android') {
-      const sent = requestNativeGoogleSignIn();
-      if (sent) {
-        // Guard against stuck loading spinner if user backs out of Custom Tab without callback
-        const onReturnFocus = () => {
-          setTimeout(() => {
-            setLoading((prev) => (prev ? false : prev));
-          }, 1800);
-          window.removeEventListener('focus', onReturnFocus);
-        };
-        window.addEventListener('focus', onReturnFocus);
-        return;
-      }
+          const attemptId = ++googleAuthAttemptRef.current;
+          clearGoogleFocusGuard();
+          const sent = requestNativeGoogleSignIn();
+          if (sent) {
+            // Guard against stuck loading spinner if user backs out of Custom Tab without callback
+            const onReturnFocus = () => {
+              if (googleFocusListenerRef.current === onReturnFocus && typeof window !== 'undefined') {
+                window.removeEventListener('focus', onReturnFocus);
+                googleFocusListenerRef.current = null;
+              }
+              if (googleFocusTimerRef.current !== null) {
+                clearTimeout(googleFocusTimerRef.current);
+              }
+              googleFocusTimerRef.current = setTimeout(() => {
+                googleFocusTimerRef.current = null;
+                if (!isMountedRef.current || googleAuthAttemptRef.current !== attemptId) return;
+                setLoading((prev) => (prev ? false : prev));
+              }, 1800);
+            };
+            if (typeof window !== 'undefined') {
+              googleFocusListenerRef.current = onReturnFocus;
+              window.addEventListener('focus', onReturnFocus);
+            }
+            return;
+          }
         }
         setError('تسجيل الدخول عبر Google متاح في تطبيق أندرويد والويب.');
         setLoading(false);
@@ -664,15 +771,24 @@ export const AuthPage: React.FC = () => {
                           return;
                         }
                         setLoginIdentifier(acc.identifier);
+                        if (isMobileApp()) {
+                          // Ask the native vault for the remembered password -> one-tap login.
+                          requestCredentialFromNative(acc.identifier);
+                          return;
+                        }
                         setTimeout(() => passwordInputRef.current?.focus(), 30);
                       }}
                       className="flex items-center gap-1.5 text-right cursor-pointer"
                     >
-                      <span className="font-bold truncate max-w-[140px]">
-                        {acc.fullName || acc.identifier}
+                      <span className="font-bold truncate max-w-[160px]">
+                        {acc.fullName || (isMobileApp() ? formatAccountHandle(acc.identifier) : acc.identifier)}
                       </span>
                       <span className="text-[10px] text-slate-400 font-mono" dir="ltr">
-                        {acc.lastProvider === 'google' ? 'Google' : acc.identifier}
+                        {acc.lastProvider === 'google'
+                          ? 'Google'
+                          : isMobileApp()
+                            ? formatAccountHandle(acc.identifier)
+                            : acc.identifier}
                       </span>
                     </button>
                     <button
@@ -985,12 +1101,72 @@ export const AuthPage: React.FC = () => {
 
           <span className="text-slate-600">•</span>
 
+          <a
+            href={OFFICIAL_WEBSITE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 min-h-[36px] px-2 py-1.5 rounded-lg text-slate-400 hover:text-emerald-400 font-bold transition-colors"
+          >
+            <span>lms-yemen.com</span>
+          </a>
+
+          <span className="text-slate-600">•</span>
+
+          <a
+            href={OFFICIAL_FACEBOOK_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 min-h-[36px] px-2 py-1.5 rounded-lg text-slate-400 hover:text-blue-400 font-bold transition-colors"
+          >
+            <span>فيسبوك</span>
+          </a>
+
+          <span className="text-slate-600">•</span>
+
+          <a
+            href={OFFICIAL_TELEGRAM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 min-h-[36px] px-2 py-1.5 rounded-lg text-slate-400 hover:text-sky-400 font-bold transition-colors"
+          >
+            <span>تيليجرام</span>
+          </a>
+
+          <span className="text-slate-600">•</span>
+
+          <a
+            href={OFFICIAL_YOUTUBE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 min-h-[36px] px-2 py-1.5 rounded-lg text-slate-400 hover:text-rose-400 font-bold transition-colors"
+          >
+            <span>يوتيوب</span>
+          </a>
+
+          <span className="text-slate-600">•</span>
+
+          <a
+            href={OFFICIAL_DOCS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 min-h-[36px] px-2 py-1.5 rounded-lg text-slate-400 hover:text-amber-400 font-bold transition-colors"
+          >
+            <span>دليل الاستخدام</span>
+          </a>
+
+          <span className="text-slate-600">•</span>
+
           <Link
             to="/terms"
             className="inline-flex items-center gap-1 min-h-[36px] px-2 py-1.5 rounded-lg text-slate-400 hover:text-amber-400 font-bold transition-colors"
           >
             <span>شروط الاستخدام (EULA)</span>
           </Link>
+        </div>
+
+        {/* Subtle Platform Info & Community Strip */}
+        <div className="dark mt-3">
+          <PlatformInfoStrip className="bg-slate-950/55 border-white/10" />
         </div>
 
         {/* Legal Copyright & Privacy Modal */}

@@ -67,10 +67,9 @@ import { setNativeScreenOrientation } from './services/nativeOrientation';
 import { APP_VERSION_NAME, isNewerSemver } from './services/versionUtils';
 import {
   isAllowedExternalUrl,
-  isExternalSocialNavigationUrl,
-  isTrustedInAppNavigationUrl,
   isTrustedWebMessageOrigin,
   isWhatsAppExternalUrl,
+  shouldRouteOutOfWebView,
 } from './externalUrlGuard';
 
 const APP_URL = 'https://lms-yemen.com';
@@ -212,36 +211,6 @@ const INJECTED_COURSEVIEWER_INTERCEPTOR = `
   });
 
   // Global vertical scroll watcher for NativeHeader auto-hide / show
-  var lastScrollY = 0;
-  var lastHeaderVisible = true;
-  document.addEventListener('scroll', function(evt) {
-    try {
-      var target = evt && evt.target;
-      var el = (target === document || target === window)
-        ? (document.scrollingElement || document.documentElement)
-        : target;
-      if (!el || typeof el.scrollTop !== 'number') return;
-      if (el.scrollHeight <= el.clientHeight + 32) return;
-      var curr = Math.max(0, el.scrollTop);
-      if (curr <= 24) {
-        if (!lastHeaderVisible && window.ReactNativeWebView) {
-          lastHeaderVisible = true;
-          window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'HEADER_VISIBILITY', payload: { visible: true } }));
-        }
-        lastScrollY = curr;
-        return;
-      }
-      var delta = curr - lastScrollY;
-      if (Math.abs(delta) < 16) return;
-      var nextVisible = delta < 0;
-      lastScrollY = curr;
-      if (nextVisible !== lastHeaderVisible && window.ReactNativeWebView) {
-        lastHeaderVisible = nextVisible;
-        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'HEADER_VISIBILITY', payload: { visible: nextVisible } }));
-      }
-    } catch (e) {}
-  }, { capture: true, passive: true });
-
   // Wrap window.print so legacy callers inside Android WebView route via expo-print PRINT_HTML
   try {
     var originalWindowPrint = typeof window.print === 'function' ? window.print.bind(window) : null;
@@ -522,6 +491,24 @@ function MainApp() {
     return () => clearTimeout(timer);
   }, [hasInitialLoaded, dismissSplashSmoothly]);
 
+  const dispatchedGoogleAuthKeysRef = useRef<Set<string>>(new Set());
+
+  const dispatchGoogleAuthCodeOnce = useCallback(
+    (payload: { code?: string; accessToken?: string; refreshToken?: string }) => {
+      const dedupeKey = payload.code || payload.accessToken;
+      if (!dedupeKey) return;
+      if (dispatchedGoogleAuthKeysRef.current.has(dedupeKey)) {
+        return;
+      }
+      if (dispatchedGoogleAuthKeysRef.current.size > 20) {
+        dispatchedGoogleAuthKeysRef.current.clear();
+      }
+      dispatchedGoogleAuthKeysRef.current.add(dedupeKey);
+      postMessageToWeb('NATIVE_GOOGLE_AUTH_CODE', payload);
+    },
+    [postMessageToWeb]
+  );
+
   // Initialize Native Telemetry, WebView Health Check & Deep-Link Auth Callback
   useEffect(() => {
     nativeTelemetry.init({ apiBaseUrl: APP_URL });
@@ -533,7 +520,7 @@ function MainApp() {
       if (params.error) {
         postMessageToWeb('NATIVE_GOOGLE_AUTH_CODE', { error: params.error });
       } else if (params.code || (params.accessToken && params.refreshToken)) {
-        postMessageToWeb('NATIVE_GOOGLE_AUTH_CODE', {
+        dispatchGoogleAuthCodeOnce({
           code: params.code,
           accessToken: params.accessToken,
           refreshToken: params.refreshToken,
@@ -544,7 +531,7 @@ function MainApp() {
     Linking.getInitialURL().then(handleDeepLink).catch(() => {});
     const linkSub = Linking.addEventListener('url', ({ url }) => handleDeepLink(url));
     return () => linkSub.remove();
-  }, [postMessageToWeb, runWebViewHealthCheck]);
+  }, [dispatchGoogleAuthCodeOnce, postMessageToWeb, runWebViewHealthCheck]);
 
   // Google Play / YouTube ToS Compliance: Pause WebView media audio when app is backgrounded
   // Also re-check WebView version when returning from Play Store update screen
@@ -1067,13 +1054,19 @@ function MainApp() {
         case 'START_GOOGLE_CUSTOM_TAB': {
           if (!isTrustedWebMessageOrigin(event?.nativeEvent?.url)) break;
           const oauthUrl = typeof data.payload?.url === 'string' ? data.payload.url.trim() : '';
+          const configuredSupabaseOrigin = (
+            process.env.EXPO_PUBLIC_SUPABASE_URL ||
+            process.env.SUPABASE_URL ||
+            'https://okpruwomwojoshrbdewg.supabase.co'
+          ).replace(/\/+$/, '');
           const isAllowedOAuthHost =
-            oauthUrl.startsWith('https://okpruwomwojoshrbdewg.supabase.co/auth/') ||
+            oauthUrl.startsWith(`${configuredSupabaseOrigin}/auth/`) ||
+            /^https:\/\/[a-z0-9-]+\.supabase\.co\/auth\//i.test(oauthUrl) ||
             oauthUrl.startsWith('https://accounts.google.com/');
           if (oauthUrl && isAllowedOAuthHost) {
             openGoogleCustomTabAuth(oauthUrl).then(outcome => {
               if (outcome.status === 'success') {
-                postMessageToWeb('NATIVE_GOOGLE_AUTH_CODE', {
+                dispatchGoogleAuthCodeOnce({
                   code: outcome.code,
                   accessToken: outcome.accessToken,
                   refreshToken: outcome.refreshToken,
@@ -1204,51 +1197,14 @@ function MainApp() {
       return false;
     }
 
-    if (isTrustedInAppNavigationUrl(url)) {
-      return true;
-    }
-
-    const isSpecialScheme =
-      url.startsWith('tel:') ||
-      url.startsWith('sms:') ||
-      url.startsWith('mailto:') ||
-      url.startsWith('whatsapp:') ||
-      url.startsWith('tg:') ||
-      url.startsWith('intent:') ||
-      url.startsWith('market:');
-
-    const isEmbedVideo =
-      url.includes('youtube.com/embed') ||
-      url.includes('youtube-nocookie.com/embed') ||
-      url.includes('player.vimeo.com');
-
-    if (
-      isEmbedVideo ||
-      (!request.isTopFrame &&
-        (url.includes('youtube') ||
-          url.includes('youtube-nocookie') ||
-          url.includes('googlevideo.com') ||
-          url.includes('ytimg.com')))
-    ) {
-      return true;
-    }
-
-    const isExternalSocial = isExternalSocialNavigationUrl(url, request.isTopFrame);
-    const isPlayStoreWebUrl = url.startsWith('https://play.google.com/');
-
-    if (isSpecialScheme || isExternalSocial || isPlayStoreWebUrl) {
+    const decision = shouldRouteOutOfWebView(url, request.isTopFrame);
+    if (decision === 'external') {
       openExternalUrlSafe(url);
       return false;
     }
-
-    if (url.toLowerCase().startsWith('javascript:')) {
+    if (decision === 'block') {
       return false;
     }
-
-    if (!url.startsWith('http://') && !url.startsWith('https://')) {
-      return false;
-    }
-
     return true;
   };
 
@@ -1301,7 +1257,18 @@ function MainApp() {
           allowFileAccess={true}
           allowFileAccessFromFileURLs={true}
           allowUniversalAccessFromFileURLs={true}
-          originWhitelist={['*']}
+          originWhitelist={[
+            'file://*',
+            'https://lms-yemen.com*',
+            'https://*.lms-yemen.com*',
+            'https://*.supabase.co*',
+            'https://accounts.google.com*',
+            'https://youtube.com*',
+            'https://*.youtube.com*',
+            'https://youtube-nocookie.com*',
+            'https://player.vimeo.com*',
+            'about:blank',
+          ]}
           onNavigationStateChange={handleNavigationStateChange}
           onShouldStartLoadWithRequest={handleShouldStartLoadWithRequest}
           onLoadProgress={({ nativeEvent }) => {
@@ -1419,7 +1386,7 @@ function MainApp() {
           allowsFullscreenVideo={true}
           allowsInlineMediaPlayback={true}
           mediaPlaybackRequiresUserAction={false}
-          mixedContentMode="compatibility"
+          mixedContentMode="never"
           nestedScrollEnabled={true}
           pullToRefreshEnabled={false}
           cacheEnabled={true}
@@ -1541,7 +1508,9 @@ function MainApp() {
         visible={isMoreSheetOpen}
         onClose={() => setIsMoreSheetOpen(false)}
         onNavigateRoute={(route) => navigateWebRoute(route)}
-        appVersion="1.0.14"
+        appVersion={CURRENT_APP_VERSION}
+        userRole={userRole}
+        themeMode={themeMode}
       />
 
       {/* 5. Native Diagnostics & Telemetry Live Dashboard */}

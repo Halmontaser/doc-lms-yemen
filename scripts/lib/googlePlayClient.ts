@@ -399,6 +399,128 @@ export async function getListings(packageName: string, editId: string, token: st
   );
 }
 
+export async function updateAppDetails(params: {
+  packageName?: string;
+  editId: string;
+  token: string;
+  defaultLanguage?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  contactWebsite?: string;
+}) {
+  const pkg = params.packageName || DEFAULT_PACKAGE;
+  const website = (params.contactWebsite || 'https://lms-yemen.com').trim();
+  let parsed: URL;
+  try {
+    parsed = new URL(website);
+  } catch {
+    throw new Error(`Invalid contactWebsite URL: must use https://lms-yemen.com domain`);
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (parsed.protocol !== 'https:' || (host !== 'lms-yemen.com' && !host.endsWith('.lms-yemen.com'))) {
+    throw new Error(`Invalid contactWebsite "${website}": must belong to https://lms-yemen.com`);
+  }
+
+  const body: Record<string, string> = {
+    contactWebsite: website,
+  };
+  if (params.defaultLanguage) body.defaultLanguage = params.defaultLanguage;
+  if (params.contactEmail) body.contactEmail = params.contactEmail;
+  if (params.contactPhone) body.contactPhone = params.contactPhone;
+
+  const res = await playApiRequest(
+    `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${pkg}/edits/${params.editId}/details`,
+    'PUT',
+    params.token,
+    body
+  );
+  if (res.status && res.status >= 400) {
+    throw new Error(`Failed to update app details (${res.status}): ${JSON.stringify(res.data || res.raw)}`);
+  }
+  return res.data;
+}
+
+export async function listListingImages(
+  packageName: string,
+  editId: string,
+  language: string,
+  imageType: string,
+  token: string
+) {
+  return playApiRequest(
+    `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${packageName}/edits/${editId}/listings/${encodeURIComponent(language)}/${encodeURIComponent(imageType)}`,
+    'GET',
+    token
+  );
+}
+
+export async function deleteListingImages(
+  packageName: string,
+  editId: string,
+  language: string,
+  imageType: string,
+  token: string
+) {
+  return playApiRequest(
+    `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${packageName}/edits/${editId}/listings/${encodeURIComponent(language)}/${encodeURIComponent(imageType)}`,
+    'DELETE',
+    token
+  );
+}
+
+export async function uploadListingImage(
+  packageName: string,
+  editId: string,
+  language: string,
+  imageType: string,
+  filePath: string,
+  token: string
+) {
+  const absPath = path.resolve(filePath);
+  if (!fs.existsSync(absPath)) {
+    throw new Error(`Listing image file not found: ${absPath}`);
+  }
+  const stat = fs.statSync(absPath);
+  const contentType = absPath.toLowerCase().endsWith('.jpg') || absPath.toLowerCase().endsWith('.jpeg')
+    ? 'image/jpeg'
+    : 'image/png';
+  const url = `https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/${packageName}/edits/${editId}/listings/${encodeURIComponent(language)}/${encodeURIComponent(imageType)}?uploadType=media`;
+
+  return new Promise<{ status: number | undefined; data?: any; raw?: string }>((resolve, reject) => {
+    const req = https.request(
+      url,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': contentType,
+          'Content-Length': stat.size,
+        },
+      },
+      res => {
+        let resBody = '';
+        res.on('data', chunk => (resBody += chunk));
+        res.on('end', () => {
+          try {
+            const parsed = resBody ? JSON.parse(resBody) : {};
+            if (res.statusCode && res.statusCode >= 400) {
+              reject(new Error(`Failed to upload listing image (${res.statusCode}): ${resBody}`));
+              return;
+            }
+            resolve({ status: res.statusCode, data: parsed });
+          } catch {
+            resolve({ status: res.statusCode, raw: resBody });
+          }
+        });
+      }
+    );
+    req.on('error', reject);
+    const stream = fs.createReadStream(absPath);
+    stream.on('error', reject);
+    stream.pipe(req);
+  });
+}
+
 export async function promotePlayTrack(params: {
   packageName?: string;
   fromTrack: PlayTrack;
