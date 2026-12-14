@@ -14,7 +14,16 @@ import {
   Loader2
 } from 'lucide-react';
 import { superAdminService, InfrastructureHealth } from '../../services/superAdminService';
-import { useSupportContact, setCachedSupportContact } from '../../lib/supportContact';
+import {
+  useSupportContact,
+  setCachedSupportContact,
+  useSocialLinks,
+  setCachedSocialLinks,
+  SOCIAL_CHANNEL_KEYS,
+  SOCIAL_CHANNEL_META,
+  type SocialChannelKey,
+  type SocialLinksConfig,
+} from '../../lib/supportContact';
 
 export const SystemHealthTab: React.FC = () => {
   const [health, setHealth] = useState<InfrastructureHealth | null>(null);
@@ -25,9 +34,18 @@ export const SystemHealthTab: React.FC = () => {
   const [savingContact, setSavingContact] = useState(false);
   const [contactFeedback, setContactFeedback] = useState<string | null>(null);
 
+  const { socialLinks, refreshSocialLinks } = useSocialLinks();
+  const [socialDraft, setSocialDraft] = useState<SocialLinksConfig>(socialLinks);
+  const [savingSocial, setSavingSocial] = useState(false);
+  const [socialFeedback, setSocialFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
   useEffect(() => {
     setWhatsappInput(whatsappLocal);
   }, [whatsappLocal]);
+
+  useEffect(() => {
+    setSocialDraft(socialLinks);
+  }, [socialLinks]);
 
   useEffect(() => {
     loadHealth();
@@ -233,6 +251,125 @@ export const SystemHealthTab: React.FC = () => {
             className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-black cursor-pointer"
           >
             {savingContact ? 'جاري الحفظ...' : 'حفظ رقم الدعم'}
+          </button>
+        </div>
+      </div>
+
+      {/* Dynamic Social Links & Docs JSON Configuration */}
+      <div className="p-6 bg-slate-900/80 border border-sky-500/20 rounded-3xl space-y-5" dir="rtl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h4 className="font-black text-white text-sm">إدارة روابط التواصل الاجتماعي والتوثيق (JSON)</h4>
+            <p className="text-xs text-slate-400 mt-0.5">
+              يتم إخفاء أي قناة معطّلة أو ذات رابط فارغ تلقائياً من جميع واجهات المنصة والتطبيق بدون إعادة نشر.
+            </p>
+          </div>
+          {socialFeedback && (
+            <span
+              className={`text-xs font-bold px-3 py-1 rounded-xl border ${
+                socialFeedback.ok
+                  ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30'
+                  : 'text-rose-300 bg-rose-500/10 border-rose-500/30'
+              }`}
+            >
+              {socialFeedback.text}
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {SOCIAL_CHANNEL_KEYS.map((channelKey: SocialChannelKey) => {
+            const meta = SOCIAL_CHANNEL_META[channelKey];
+            const entry = socialDraft[channelKey] || { enabled: false, url: '' };
+            const isVisible = entry.enabled && /^https?:\/\//i.test(entry.url.trim());
+
+            return (
+              <div
+                key={channelKey}
+                className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="w-7 h-7 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-200">
+                      <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5" aria-hidden="true">
+                        <path d={meta.svgPath} />
+                      </svg>
+                    </span>
+                    <span className="text-xs font-black text-white">{meta.label}</span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                        isVisible
+                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                          : 'bg-slate-800 text-slate-400 border-slate-700'
+                      }`}
+                    >
+                      {isVisible ? 'ظاهر ✓' : 'مخفي (معطّل أو فارغ)'}
+                    </span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={entry.enabled}
+                      aria-label={`تفعيل ${meta.label}`}
+                      onClick={() =>
+                        setSocialDraft((prev) => ({
+                          ...prev,
+                          [channelKey]: { ...entry, enabled: !entry.enabled },
+                        }))
+                      }
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
+                        entry.enabled ? 'bg-sky-500' : 'bg-slate-700'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                          entry.enabled ? '-translate-x-6' : '-translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+
+                <input
+                  type="url"
+                  dir="ltr"
+                  value={entry.url}
+                  onChange={(e) =>
+                    setSocialDraft((prev) => ({
+                      ...prev,
+                      [channelKey]: { ...entry, url: e.target.value },
+                    }))
+                  }
+                  placeholder={meta.placeholder}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700/80 text-white text-xs font-mono focus:outline-none focus:border-sky-500"
+                />
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex justify-end pt-1">
+          <button
+            type="button"
+            disabled={savingSocial}
+            onClick={async () => {
+              setSavingSocial(true);
+              setSocialFeedback(null);
+              const res = await superAdminService.updateSocialLinks(socialDraft);
+              if (res.success && res.data) {
+                setCachedSocialLinks(res.data);
+                await refreshSocialLinks();
+                setSocialFeedback({ ok: true, text: 'تم حفظ روابط التواصل والتوثيق وتحديث جميع الواجهات ✓' });
+              } else {
+                setSocialFeedback({ ok: false, text: res.error || 'تعذر حفظ الروابط' });
+              }
+              setSavingSocial(false);
+            }}
+            className="px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-xs font-black cursor-pointer"
+          >
+            {savingSocial ? 'جاري الحفظ...' : 'حفظ روابط التواصل والتوثيق'}
           </button>
         </div>
       </div>

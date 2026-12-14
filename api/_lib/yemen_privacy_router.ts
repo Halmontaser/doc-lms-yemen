@@ -19,6 +19,71 @@ const DEFAULT_SUPPORT_CONTACT = {
   support_email: 'support@lms-yemen.com',
 };
 
+export const SOCIAL_CHANNEL_KEYS = [
+  'x',
+  'facebook',
+  'telegram',
+  'youtube',
+  'instagram',
+  'tiktok',
+  'whatsapp',
+  'docs',
+  'website',
+] as const;
+
+export type SocialChannelKey = (typeof SOCIAL_CHANNEL_KEYS)[number];
+
+export interface SocialChannelConfig {
+  enabled: boolean;
+  url: string;
+}
+
+export type SocialLinksConfig = Record<SocialChannelKey, SocialChannelConfig>;
+
+export const DEFAULT_SOCIAL_LINKS: SocialLinksConfig = {
+  x: { enabled: false, url: '' },
+  facebook: { enabled: false, url: '' },
+  telegram: { enabled: false, url: '' },
+  youtube: { enabled: false, url: '' },
+  instagram: { enabled: false, url: '' },
+  tiktok: { enabled: false, url: '' },
+  whatsapp: { enabled: true, url: 'https://wa.me/967777490306' },
+  docs: { enabled: true, url: 'https://docs.lms-yemen.com' },
+  website: { enabled: true, url: 'https://lms-yemen.com' },
+};
+
+export function isValidHttpUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (!/^https?:\/\//i.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export function normalizeSocialLinksConfig(raw: any): SocialLinksConfig {
+  const out = {} as SocialLinksConfig;
+  const source = raw && typeof raw === 'object' ? raw : {};
+  for (const key of SOCIAL_CHANNEL_KEYS) {
+    const fallback = DEFAULT_SOCIAL_LINKS[key];
+    const entry = source[key];
+    if (entry && typeof entry === 'object') {
+      const rawUrl = typeof entry.url === 'string' ? entry.url.trim() : '';
+      const safeUrl = rawUrl === '' ? '' : (isValidHttpUrl(rawUrl) ? rawUrl : '');
+      out[key] = {
+        enabled: Boolean(entry.enabled),
+        url: safeUrl,
+      };
+    } else {
+      out[key] = { ...fallback };
+    }
+  }
+  return out;
+}
+
 export function computeDeviceHash(req: Request, clientFingerprint?: string): string {
   const ip = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1';
   const userAgent = req.headers['user-agent'] || 'unknown-client';
@@ -59,6 +124,9 @@ export function registerYemenPrivacyAndConfigRoutes(app: any, getSupabaseAdmin: 
         if (key === 'support_contact') {
           return res.json({ success: true, cached: false, data: DEFAULT_SUPPORT_CONTACT });
         }
+        if (key === 'social_links') {
+          return res.json({ success: true, cached: false, data: DEFAULT_SOCIAL_LINKS });
+        }
         console.warn(`[system_app_config] Error fetching key "${key}":`, error.message);
         return res.status(500).json({ error: 'Failed to fetch configuration', details: error.message });
       }
@@ -67,19 +135,32 @@ export function registerYemenPrivacyAndConfigRoutes(app: any, getSupabaseAdmin: 
         if (key === 'support_contact') {
           return res.json({ success: true, cached: false, data: DEFAULT_SUPPORT_CONTACT });
         }
+        if (key === 'social_links') {
+          return res.json({ success: true, cached: false, data: DEFAULT_SOCIAL_LINKS });
+        }
         return res.status(404).json({ error: `Configuration key "${key}" not found` });
       }
 
+      const resolvedValue = key === 'social_links'
+        ? normalizeSocialLinksConfig(data.value)
+        : data.value;
+
       // Populate in-memory cache
-      configCache.set(key, { data: data.value, expiry: now + CACHE_TTL_MS });
+      configCache.set(key, { data: resolvedValue, expiry: now + CACHE_TTL_MS });
 
       return res.json({
         success: true,
         cached: false,
-        data: data.value,
+        data: resolvedValue,
         updated_at: data.updated_at
       });
     } catch (err: any) {
+      if (req.params?.key === 'social_links') {
+        return res.json({ success: true, cached: false, data: DEFAULT_SOCIAL_LINKS });
+      }
+      if (req.params?.key === 'support_contact') {
+        return res.json({ success: true, cached: false, data: DEFAULT_SUPPORT_CONTACT });
+      }
       return res.status(500).json({ error: err.message || 'Internal server error' });
     }
   });

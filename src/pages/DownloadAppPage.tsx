@@ -27,12 +27,18 @@ import {
   GraduationCap,
   Users,
   CalendarCheck,
-  AlertCircle
+  AlertCircle,
+  Globe
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { WhatsAppIcon } from '../components/ui';
-import { useSupportContact } from '../lib/supportContact';
+import {
+  useSupportContact,
+  useSocialLinks,
+  getVisibleSocialLinks,
+} from '../lib/supportContact';
+import { ContactUsCard } from '../components/common/PlatformInfoHub';
 import { TesterFeedbackModal } from '../components/PlayTesting/TesterFeedbackModal';
 import { copyTextToClipboard } from '../lib/clipboard';
 import { isMobileApp } from '../lib/mobileBridge';
@@ -63,6 +69,8 @@ const DEFAULT_PLAY_VERSION = '1.0.7';
 
 export const DownloadAppPage: React.FC = () => {
   const { getWhatsappUrl } = useSupportContact();
+  const { socialLinks } = useSocialLinks();
+  const visibleSocialLinks = getVisibleSocialLinks(socialLinks);
   const [activePlatform, setActivePlatform] = useState<'both' | 'ios' | 'android'>('both');
   const [copiedLink, setCopiedLink] = useState(false);
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
@@ -183,7 +191,7 @@ export const DownloadAppPage: React.FC = () => {
     }
   };
 
-  const whatsAppInviteText = `انضم كـ مختبر رسمي لتطبيق المدرسة الرقمية اليمنية على Google Play (الإصدار التجريبي المغلق v${appControl.latest_version || DEFAULT_PLAY_VERSION}):\n1️⃣ سجّل بريدك هنا: https://lms-yem.com/download\n2️⃣ اضغط قبول المشاركة (Become a Tester) وثبّت التطبيق من المتجر.`;
+  const whatsAppInviteText = `انضم كـ مختبر رسمي لتطبيق المدرسة الرقمية اليمنية على Google Play (الإصدار التجريبي المغلق v${appControl.latest_version || DEFAULT_PLAY_VERSION}):\n1️⃣ سجّل بريدك هنا: https://lms-yemen.com/download\n2️⃣ اضغط قبول المشاركة (Become a Tester) وثبّت التطبيق من المتجر.`;
   const whatsAppInviteUrl = getWhatsappUrl(whatsAppInviteText);
 
   // Official Expo Store / Expo Go Links
@@ -195,9 +203,6 @@ export const DownloadAppPage: React.FC = () => {
   // Official App Stores to download Expo Go client first
   const APP_STORE_EXPO_GO = 'https://apps.apple.com/app/expo-go/id982107779';
   const GOOGLE_PLAY_EXPO_GO = 'https://play.google.com/store/apps/details?id=host.exp.exponent';
-  
-  // Direct Android Standalone APK build
-  const ANDROID_APK_DOWNLOAD = '/lms-yemen-expo.apk';
 
   // Dynamic QR Code for Expo Direct Launch
   const qrExpoProject = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(EXPO_PROJECT_URL)}&bgcolor=0a1628&color=38bdf8&margin=1`;
@@ -793,36 +798,6 @@ export const DownloadAppPage: React.FC = () => {
                       </div>
                     </div>
                   </div>
-
-                  {/* Minimized Direct Standalone APK Fallback (Hidden inside Google Play Mobile App for Policy Compliance) */}
-                  {!isMobileApp() && (
-                  <details className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800/80 group">
-                    <summary className="cursor-pointer list-none flex items-center justify-between text-xs font-bold text-slate-300 hover:text-white">
-                      <span className="flex items-center gap-2">
-                        <Download className="w-3.5 h-3.5 text-slate-400" />
-                        <span>خيار احتياطي: تحميل ملف APK المباشر (للمناطق محدودة الاتصال)</span>
-                      </span>
-                      <span className="text-[10px] text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
-                        تثبيت يدوي 61MB
-                      </span>
-                    </summary>
-                    <div className="mt-3 pt-3 border-t border-slate-800/70 space-y-2.5">
-                      {!isProductionStage && (
-                        <p className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">
-                          ملاحظة للمختبرين: يُفضّل التثبيت عبر رابط Google Play أعلاه حتى يُحتسب جهازك ضمن اختبار الـ 14 يوماً المطلوب لاعتماد المتجر الرسمي.
-                        </p>
-                      )}
-                      <a
-                        href={ANDROID_APK_DOWNLOAD}
-                        download="lms-yemen-expo.apk"
-                        className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-xs flex items-center justify-center gap-2 transition-all"
-                      >
-                        <Download className="w-4 h-4 text-emerald-400" />
-                        <span>تنزيل ملف APK المباشر (lms-yemen-expo.apk)</span>
-                      </a>
-                    </div>
-                  </details>
-                  )}
                 </div>
               </div>
 
@@ -883,136 +858,55 @@ export const DownloadAppPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Official Community & Social Apps Channels */}
-        <div className="mt-12 bg-gradient-to-b from-slate-900/90 to-slate-950/90 rounded-3xl border border-slate-800/80 p-6 sm:p-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-sky-500/10 text-sky-400 text-xs font-bold mb-2">
-                <Share2 className="w-3.5 h-3.5" />
-                <span>مجتمع المدرسة الرقمية</span>
+        {/* Dynamic Official Community & Contact Hub (renders ONLY enabled + non-empty links) */}
+        <div className="mt-12 space-y-6">
+          {visibleSocialLinks.length > 0 && (
+            <div className="bg-gradient-to-b from-slate-900/90 to-slate-950/90 rounded-3xl border border-slate-800/80 p-6 sm:p-8">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div>
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-sky-500/10 text-sky-400 text-xs font-bold mb-2">
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>مجتمع المدرسة الرقمية</span>
+                  </div>
+                  <h4 className="text-lg sm:text-xl font-black text-white">قنوات المنصة التفاعلية والتوثيق الرسمي</h4>
+                  <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                    الروابط المفعّلة والمعتمدة من إدارة المنصة للتواصل ومتابعة الدروس والتوثيق
+                  </p>
+                </div>
               </div>
-              <h4 className="text-lg sm:text-xl font-black text-white">تابعنا وانضم لقنوات المنصة التفاعلية</h4>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                تحديثات الدروس، شروحات الفيديو، نماذج الاختبارات الوزارية، والتواصل المباشر مع الأساتذة
-              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {visibleSocialLinks.map((channel) => (
+                  <a
+                    key={channel.key}
+                    href={channel.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80 hover:border-sky-500/40 transition-all flex items-center justify-between group hover:bg-slate-900/60"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-11 h-11 rounded-xl bg-slate-900 text-sky-400 flex items-center justify-center border border-slate-700 group-hover:scale-105 transition-transform shrink-0">
+                        <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5" aria-hidden="true">
+                          <path d={channel.svgPath} />
+                        </svg>
+                      </div>
+                      <div className="min-w-0">
+                        <h5 className="font-bold text-sm text-white group-hover:text-sky-300 transition-colors">
+                          {channel.label}
+                        </h5>
+                        <p className="text-[11px] text-slate-400 truncate" dir="ltr">
+                          {channel.url.replace(/^https?:\/\//i, '')}
+                        </p>
+                      </div>
+                    </div>
+                    <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-sky-400 transition-colors shrink-0" />
+                  </a>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {/* Telegram Channel */}
-            <a
-              href="https://t.me/lms_yemen"
-              target="_blank"
-              rel="noreferrer"
-              className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80 hover:border-sky-500/40 transition-all flex items-center justify-between group hover:bg-slate-900/60"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-[#229ED9]/15 text-[#229ED9] flex items-center justify-center border border-[#229ED9]/30 group-hover:scale-105 transition-transform">
-                  <Send className="w-5 h-5" />
-                </div>
-                <div>
-                  <h5 className="font-bold text-sm text-white group-hover:text-sky-300 transition-colors">قناة التيليجرام</h5>
-                  <p className="text-[11px] text-slate-400">ملفات PDF ومناقشات الطلاب</p>
-                </div>
-              </div>
-              <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-sky-400 transition-colors" />
-            </a>
-
-            {/* YouTube Channel */}
-            <a
-              href="https://youtube.com/@lms_yemen"
-              target="_blank"
-              rel="noreferrer"
-              className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80 hover:border-rose-500/40 transition-all flex items-center justify-between group hover:bg-slate-900/60"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center border border-rose-500/30 group-hover:scale-105 transition-transform">
-                  <Play className="w-5 h-5 fill-current" />
-                </div>
-                <div>
-                  <h5 className="font-bold text-sm text-white group-hover:text-rose-300 transition-colors">قناة اليوتيوب</h5>
-                  <p className="text-[11px] text-slate-400">شروحات مرئية وحل نماذج</p>
-                </div>
-              </div>
-              <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-rose-400 transition-colors" />
-            </a>
-
-            {/* Facebook Page */}
-            <a
-              href="https://facebook.com/lms.yemen"
-              target="_blank"
-              rel="noreferrer"
-              className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80 hover:border-blue-500/40 transition-all flex items-center justify-between group hover:bg-slate-900/60"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-blue-600/15 text-blue-400 flex items-center justify-center border border-blue-500/30 group-hover:scale-105 transition-transform">
-                  <Share2 className="w-5 h-5" />
-                </div>
-                <div>
-                  <h5 className="font-bold text-sm text-white group-hover:text-blue-300 transition-colors">صفحة الفيسبوك</h5>
-                  <p className="text-[11px] text-slate-400">الأخبار والفعاليات التعليمية</p>
-                </div>
-              </div>
-              <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-blue-400 transition-colors" />
-            </a>
-
-            {/* TikTok Channel */}
-            <a
-              href="https://tiktok.com/@lms_yemen"
-              target="_blank"
-              rel="noreferrer"
-              className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80 hover:border-cyan-500/40 transition-all flex items-center justify-between group hover:bg-slate-900/60"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center border border-cyan-500/30 group-hover:scale-105 transition-transform">
-                  <Sparkles className="w-5 h-5" />
-                </div>
-                <div>
-                  <h5 className="font-bold text-sm text-white group-hover:text-cyan-300 transition-colors">تيك توك (TikTok)</h5>
-                  <p className="text-[11px] text-slate-400">كبسولات علمية وملخصات سريعة</p>
-                </div>
-              </div>
-              <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-cyan-400 transition-colors" />
-            </a>
-
-            {/* Instagram */}
-            <a
-              href="https://instagram.com/lms_yemen"
-              target="_blank"
-              rel="noreferrer"
-              className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80 hover:border-fuchsia-500/40 transition-all flex items-center justify-between group hover:bg-slate-900/60"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-fuchsia-500/15 text-fuchsia-400 flex items-center justify-center border border-fuchsia-500/30 group-hover:scale-105 transition-transform">
-                  <Smartphone className="w-5 h-5" />
-                </div>
-                <div>
-                  <h5 className="font-bold text-sm text-white group-hover:text-fuchsia-300 transition-colors">إنستغرام (Instagram)</h5>
-                  <p className="text-[11px] text-slate-400">انفوجرافيك وتنبيهات الأوائل</p>
-                </div>
-              </div>
-              <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-fuchsia-400 transition-colors" />
-            </a>
-
-            {/* WhatsApp Support & Community */}
-            <a
-              href={getWhatsappUrl('مرحباً، أرغب في الاستفسار عن تطبيق المدرسة الذكية')}
-              target="_blank"
-              rel="noreferrer"
-              className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80 hover:border-emerald-500/40 transition-all flex items-center justify-between group hover:bg-slate-900/60"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center border border-emerald-500/30 group-hover:scale-105 transition-transform">
-                  <WhatsAppIcon className="w-5 h-5 shrink-0" />
-                </div>
-                <div>
-                  <h5 className="font-bold text-sm text-white group-hover:text-emerald-300 transition-colors">مجتمع ومساعدة واتساب</h5>
-                  <p className="text-[11px] text-slate-400">الدعم الفني والمجموعات الدراسية</p>
-                </div>
-              </div>
-              <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-emerald-400 transition-colors" />
-            </a>
-          </div>
+          <ContactUsCard socialLinks={socialLinks} className="dark:bg-slate-900/90" />
         </div>
 
         {/* Ecosystem & Related Learning Applications */}

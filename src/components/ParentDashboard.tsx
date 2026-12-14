@@ -80,6 +80,7 @@ export const ParentDashboard: React.FC = () => {
   const { isEnabled: isStudentTrackingEnabled } = useFeature('student-tracking');
   const [children, setChildren] = useState<EnrichedChild[]>([]);
   const [selectedChildId, setSelectedChildId] = useState<string>('all');
+  const [activeChildTab, setActiveChildTab] = useState<'overview' | 'courses' | 'activity' | 'sessions'>('overview');
   const [parentGems, setParentGems] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [schoolAnnouncements, setSchoolAnnouncements] = useState<SchoolAnnouncement[]>([]);
@@ -164,10 +165,37 @@ export const ParentDashboard: React.FC = () => {
     }
   }, [user, activeTenant]);
 
-  // Real-time Parent Sync: auto-refresh when linked child starts/completes study sessions or xAPI statements
+  // Real-time Parent Children Links Sync: auto-refresh whenever parent_student or profiles.parent_id changes
   useEffect(() => {
-    if (!user || children.length === 0 || !isStudentTrackingEnabled) return;
-    const childIdSet = new Set(children.map((c) => c.student.id));
+    if (!user?.id) return;
+    const linksChannel = supabase
+      .channel(`parent_children_links_${user.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'parent_student', filter: `parent_id=eq.${user.id}` },
+        () => {
+          void loadAllDashboardData(true);
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'profiles', filter: `parent_id=eq.${user.id}` },
+        () => {
+          void loadAllDashboardData(true);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(linksChannel);
+    };
+  }, [user?.id]);
+
+  // Real-time Parent Sync: auto-refresh when linked child starts/completes study sessions or xAPI statements
+  const childrenIdsKey = children.map((c) => c.student.id).sort().join(',');
+  useEffect(() => {
+    if (!user || !childrenIdsKey || !isStudentTrackingEnabled) return;
+    const childIdSet = new Set(childrenIdsKey.split(',').filter(Boolean));
     const channel = supabase
       .channel(`parent_tracking_${user.id}`)
       .on(
@@ -195,7 +223,7 @@ export const ParentDashboard: React.FC = () => {
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [user?.id, children.length, isStudentTrackingEnabled]);
+  }, [user?.id, childrenIdsKey, isStudentTrackingEnabled]);
 
   useEffect(() => {
     if (profile) {
@@ -452,8 +480,8 @@ export const ParentDashboard: React.FC = () => {
         }
       }
 
-      // Default selected child
-      if (enrichedList.length > 0 && selectedChildId === 'all') {
+      // Default selected child (or recover if previously selected child was removed)
+      if (enrichedList.length > 0 && (selectedChildId === 'all' || !enrichedList.some((c) => c.student.id === selectedChildId))) {
         setSelectedChildId(enrichedList[0].student.id);
       }
     } catch (err: any) {
@@ -528,6 +556,7 @@ export const ParentDashboard: React.FC = () => {
         city: '',
         schoolName: ''
       });
+      setSearchQuery('');
       setStatus({ type: 'success', message: `تم إنشاء وربط حساب الطالب (${issuedCode}) بنجاح! 🎉` });
       if (data.studentId) {
         setSelectedChildId(data.studentId);
@@ -793,6 +822,16 @@ https://lms-yemen.com/dashboard
             >
               <Plus className="w-4 h-4 text-emerald-400" />
               <span>إنشاء حساب جديد</span>
+            </button>
+
+            <button
+              onClick={() => { void loadAllDashboardData(); }}
+              disabled={loading}
+              className="p-2.5 rounded-2xl bg-white/10 hover:bg-white/15 text-slate-300 hover:text-white border border-white/15 transition-all disabled:opacity-50"
+              title="تحديث قائمة الأبناء"
+              aria-label="تحديث قائمة الأبناء"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
 
             <button
@@ -1164,7 +1203,37 @@ https://lms-yemen.com/dashboard
                 </div>
               </div>
 
+              {/* ── Child Subtabs Bar (Lazy-mounts heavy analytics/activity views for fast mobile performance) ── */}
+              <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-1 border-b border-slate-200 dark:border-slate-800">
+                {[
+                  { id: 'overview' as const, label: 'الإحصائيات والتقدم', shortLabel: 'الإحصائيات', icon: Sparkles },
+                  { id: 'courses' as const, label: `المواد (${activeChild.courses.length})`, shortLabel: `المواد (${activeChild.courses.length})`, icon: BookOpen },
+                  { id: 'activity' as const, label: 'سجل النشاط المباشر', shortLabel: 'النشاط', icon: Zap },
+                  { id: 'sessions' as const, label: 'الحصص والإعلانات', shortLabel: 'الحصص', icon: Calendar },
+                ].map((tab) => {
+                  const TabIcon = tab.icon;
+                  const isActive = activeChildTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveChildTab(tab.id)}
+                      className={`min-h-[40px] px-3 sm:px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shrink-0 ${
+                        isActive
+                          ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/25'
+                          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      <TabIcon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="sm:hidden">{tab.shortLabel}</span>
+                      <span className="hidden sm:inline">{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
               {/* ── B. Real Academic KPIs & Subject Mastery (ParentChildAnalytics) ── */}
+              {activeChildTab === 'overview' && (
               <ParentChildAnalytics
                 studentId={activeChild.student.id}
                 studentName={activeChild.student.full_name}
@@ -1186,9 +1255,10 @@ https://lms-yemen.com/dashboard
                 courseviewerAssets={activeChild.courseviewerAssets}
                 subjectMastery={activeChild.subjectMastery}
               />
+              )}
 
               {/* ── Official School Announcements & Notices ── */}
-              {schoolAnnouncements.length > 0 && (
+              {activeChildTab === 'sessions' && schoolAnnouncements.length > 0 && (
                 <div className="bg-sky-900/15 p-6 sm:p-7 rounded-3xl border border-sky-500/30 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-sky-500/20 pb-3">
                     <div className="flex items-center gap-2.5">
@@ -1250,7 +1320,8 @@ https://lms-yemen.com/dashboard
               )}
 
               {/* ── C. Enrolled Curriculum & Subjects Progress Breakdown ── */}
-              <div className="bg-white dark:bg-slate-900 p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+              {activeChildTab === 'courses' && (
+              <div className="bg-white dark:bg-slate-900 p-4 sm:p-7 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 sm:space-y-5">
                 <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3.5">
                   <div className="space-y-0.5">
                     <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
@@ -1331,9 +1402,11 @@ https://lms-yemen.com/dashboard
                   </div>
                 )}
               </div>
+              )}
 
               {/* ── D. Private Tutoring & Interactive Sessions ── */}
-              <div className="bg-white dark:bg-slate-900 p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+              {activeChildTab === 'sessions' && (
+              <div className="bg-white dark:bg-slate-900 p-4 sm:p-7 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 sm:space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
                   <div className="space-y-0.5">
                     <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
@@ -1491,14 +1564,17 @@ https://lms-yemen.com/dashboard
                   );
                 })()}
               </div>
+              )}
 
               {/* ── E. Live Activity Stream ── */}
-              <div className="bg-white dark:bg-slate-900 p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
+              {activeChildTab === 'activity' && (
+              <div className="bg-white dark:bg-slate-900 p-4 sm:p-7 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
                 <ParentActivityStream
                   studentId={activeChild.student.id}
                   studentName={activeChild.student.full_name}
                 />
               </div>
+              )}
             </div>
           )}
         </div>
@@ -1549,9 +1625,13 @@ https://lms-yemen.com/dashboard
         isOpen={isLinkModalOpen}
         onClose={() => setIsLinkModalOpen(false)}
         tenantId={activeTenant?.id}
-        onSuccess={() => {
+        onSuccess={(linkedStudentId) => {
+          setSearchQuery('');
+          if (linkedStudentId) {
+            setSelectedChildId(linkedStudentId);
+          }
           setStatus({ type: 'success', message: 'تم ربط حساب الابن بنجاح! يمكنك الآن متابعة تفوقه.' });
-          loadAllDashboardData();
+          void loadAllDashboardData();
         }}
       />
 

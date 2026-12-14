@@ -231,7 +231,13 @@ const inMemoryBroadcasts: any[] = [
   }
 ];
 
-import { invalidateSystemConfigCache } from './yemen_privacy_router';
+import {
+  invalidateSystemConfigCache,
+  SOCIAL_CHANNEL_KEYS,
+  DEFAULT_SOCIAL_LINKS,
+  isValidHttpUrl,
+  type SocialLinksConfig,
+} from './yemen_privacy_router';
 
 export function createRequireSuperAdmin(getSupabaseAdmin?: () => any) {
   return async (req: any, res: any, next: any) => {
@@ -1135,6 +1141,58 @@ export function registerSuperAdminRoutes(app: any, getSupabaseAdmin?: () => any,
       }
 
       invalidateSystemConfigCache('support_contact');
+      return res.json({ success: true, data: value });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  router.put('/api/super-admin/config/social-links', auth, requireSuperAdmin, async (req: any, res: any) => {
+    try {
+      const payload = req.body?.socialLinks && typeof req.body.socialLinks === 'object'
+        ? req.body.socialLinks
+        : req.body;
+
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        return res.status(400).json({ error: 'بيانات روابط التواصل الاجتماعي غير صالحة' });
+      }
+
+      const value = {} as SocialLinksConfig;
+      for (const key of SOCIAL_CHANNEL_KEYS) {
+        const entry = payload[key];
+        if (entry && typeof entry === 'object') {
+          const rawUrl = typeof entry.url === 'string' ? entry.url.trim() : '';
+          if (rawUrl && !isValidHttpUrl(rawUrl)) {
+            return res.status(400).json({
+              error: `الرابط الخاص بـ (${key}) غير صالح؛ يجب أن يبدأ بـ http:// أو https://`,
+            });
+          }
+          value[key] = {
+            enabled: Boolean(entry.enabled),
+            url: rawUrl,
+          };
+        } else {
+          value[key] = { ...DEFAULT_SOCIAL_LINKS[key] };
+        }
+      }
+
+      const admin = getSupabaseAdmin ? getSupabaseAdmin() : null;
+      if (admin) {
+        const { error } = await admin
+          .from('system_app_config')
+          .upsert({
+            key: 'social_links',
+            value,
+            description: 'روابط التواصل الاجتماعي والتوثيق الديناميكية',
+            is_public: true,
+            updated_at: new Date().toISOString(),
+          }, { onConflict: 'key' });
+        if (error) {
+          return res.status(500).json({ error: error.message });
+        }
+      }
+
+      invalidateSystemConfigCache('social_links');
       return res.json({ success: true, data: value });
     } catch (err: any) {
       return res.status(500).json({ error: err.message });

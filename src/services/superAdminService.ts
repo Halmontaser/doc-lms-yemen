@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import type { SocialLinksConfig } from '../lib/supportContact';
 
 export interface NationalGovernorateStat {
   name: string;
@@ -1100,6 +1101,27 @@ export const superAdminService = {
         return { success: true, data: json.data };
       }
       return { success: false, error: json.error || 'فشل حفظ رقم الواتساب' };
+    } catch (e: any) {
+      return { success: false, error: e.message || 'تعذر الاتصال بالخادم' };
+    }
+  },
+
+  async updateSocialLinks(socialLinks: SocialLinksConfig): Promise<{ success: boolean; data?: SocialLinksConfig; error?: string }> {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${getApiBase()}/api/super-admin/config/social-links`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token || ''}`
+        },
+        body: JSON.stringify(socialLinks)
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success) {
+        return { success: true, data: json.data };
+      }
+      return { success: false, error: json.error || 'فشل حفظ روابط التواصل الاجتماعي' };
     } catch (e: any) {
       return { success: false, error: e.message || 'تعذر الاتصال بالخادم' };
     }

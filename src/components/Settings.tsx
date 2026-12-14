@@ -17,6 +17,7 @@ import { subjectCategories } from '../lib/subjectIcons';
 import { ShieldCheck } from 'lucide-react';
 import { PrivacySettingsTab } from './Privacy/PrivacySettingsTab';
 import { UserUiPreferencesCard } from './UserUiPreferencesCard';
+import { toApiUrl } from '../lib/apiConfig';
 
 
 export const Settings: React.FC = () => {
@@ -200,7 +201,7 @@ export const Settings: React.FC = () => {
 
   const fetchNotificationPrefs = async () => {
     try {
-      const response = await fetch('/api/notification-preferences', {
+      const response = await fetch(toApiUrl('/api/notification-preferences'), {
         headers: {
           'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`
         }
@@ -225,7 +226,7 @@ export const Settings: React.FC = () => {
 
     setNotifLoading(true);
     try {
-      const response = await fetch('/api/notification-preferences', {
+      const response = await fetch(toApiUrl('/api/notification-preferences'), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -317,7 +318,7 @@ export const Settings: React.FC = () => {
       // If parentId is provided and role is student
       if (profile?.role === 'student' && formData.parentId.trim() && activeTenant) {
         const { data: { session } } = await supabase.auth.getSession();
-        const response = await fetch('/api/link-parent', {
+        const response = await fetch(toApiUrl('/api/link-parent'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

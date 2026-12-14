@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { isMobileApp } from '../lib/mobileBridge';
 import { resolvePublicLegalUrl } from '../lib/apiOrigin';
 import { DPO_CONTACT_EMAIL, SUPPORT_CONTACT_EMAIL } from '../docs/privacyPolicyContent';
+import { PlatformInfoStrip } from '../components/common/PlatformInfoHub';
 
 export const PublicAccountDeletionPage: React.FC = () => {
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
@@ -134,6 +135,8 @@ export const PublicAccountDeletionPage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        <PlatformInfoStrip />
 
         <div className="text-center pt-2">
           <Link to="/" className="text-xs text-cyan-400 hover:text-cyan-300 font-semibold inline-flex items-center gap-1.5">

@@ -62,6 +62,7 @@ import { FeatureGuard, useFeaturesMap } from '../features';
 import { isMobileApp, notifyImmersiveMode } from '../lib/mobileBridge';
 import { toSafeAssetUrl } from '../lib/apiConfig';
 import { useAutoHideHeader } from '../hooks/useAutoHideHeader';
+import { PlatformInfoStrip } from '../components/common/PlatformInfoHub';
 
 // Lazy loaded route modules for high performance & ultra-fast initial bundle
 const CourseList = lazy(() => import('../components/CourseList').then(m => ({ default: m.CourseList })));
@@ -921,7 +922,8 @@ export const Dashboard: React.FC = () => {
           </div>
         )}
 
-        <div className="p-4 border-t border-slate-100 dark:border-slate-900">
+        <div className="p-4 border-t border-slate-100 dark:border-slate-900 space-y-2">
+          <PlatformInfoStrip />
           <button 
             onClick={handleSignOut}
             className="flex items-center gap-3 w-full p-3 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-xl transition-all duration-200 font-bold cursor-pointer"

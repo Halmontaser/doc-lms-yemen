@@ -8,6 +8,11 @@ import {
   Sparkles, Globe
 } from 'lucide-react';
 import {
+  OFFICIAL_WEBSITE_URL,
+  OFFICIAL_DOCS_URL,
+} from '../lib/supportContact';
+import { DynamicSocialIcons } from '../components/common/PlatformInfoHub';
+import {
   POLICY_SECTIONS,
   SUB_PROCESSORS_LIST,
   COPYRIGHT_POLICY_VERSION,
@@ -396,8 +401,18 @@ export const PrivacyPolicyPage: React.FC<{ defaultTab?: string }> = ({ defaultTa
                   <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-white hover:underline">{LEGAL_CONTACT_EMAIL}</a>
                 </span>
               </div>
-              <div className="text-[11px] font-mono text-slate-500">
-                Ref: LMS-YEMEN-2026-STORE-v3
+              <div className="flex items-center gap-3 flex-wrap">
+                <a href={OFFICIAL_WEBSITE_URL} target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">
+                  lms-yemen.com
+                </a>
+                <span>•</span>
+                <a href={OFFICIAL_DOCS_URL} target="_blank" rel="noopener noreferrer" className="text-amber-400 hover:underline">
+                  {isEn ? 'User Guide' : 'دليل الاستخدام'}
+                </a>
+                <DynamicSocialIcons size="sm" />
+                <span className="text-[11px] font-mono text-slate-500">
+                  Ref: LMS-YEMEN-2026-STORE-v3
+                </span>
               </div>
             </div>
 
