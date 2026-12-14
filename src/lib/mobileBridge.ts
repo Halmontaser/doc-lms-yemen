@@ -375,6 +375,36 @@ export function requestNativeAuthRestore(): boolean {
 }
 
 /**
+ * Hands the typed identifier + password to the native SecureStore vault so the
+ * child can sign in again by tapping their saved name (password never shown).
+ * Respects the native "remember password" setting; native ignores it when off.
+ */
+export function saveCredentialToNative(payload: {
+  identifier: string;
+  password: string;
+}): boolean {
+  if (!payload?.identifier || !payload?.password) return false;
+  return postMessageToNative({
+    type: 'SAVE_CREDENTIAL',
+    payload,
+  });
+}
+
+/** Asks the native vault for the stored password of a saved account (mobile only). */
+export function requestCredentialFromNative(identifier: string): boolean {
+  if (!identifier) return false;
+  return postMessageToNative({
+    type: 'REQUEST_CREDENTIAL',
+    payload: { identifier },
+  });
+}
+
+/** Wipes all remembered passwords from the native vault. */
+export function clearNativeCredentials(): boolean {
+  return postMessageToNative({ type: 'CLEAR_CREDENTIALS' });
+}
+
+/**
  * Triggers native Android Google Sign-In (with Chrome Custom Tabs PKCE fallback).
  */
 export function requestNativeGoogleSignIn(): boolean {
@@ -391,6 +421,17 @@ export function startNativeGoogleCustomTab(oauthUrl: string): boolean {
   return postMessageToNative({
     type: 'START_GOOGLE_CUSTOM_TAB',
     payload: { url: oauthUrl },
+  });
+}
+
+/**
+ * Requests the native Expo container to print standalone A4 HTML via expo-print.
+ */
+export function requestNativePrint(html: string, title?: string): boolean {
+  if (typeof html !== 'string' || !html.trim()) return false;
+  return postMessageToNative({
+    type: 'PRINT_HTML',
+    payload: { html, title },
   });
 }
 

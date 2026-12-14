@@ -1,6 +1,8 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { Printer, X, ShieldCheck } from 'lucide-react';
+import { toSafeAssetUrl } from '../../../lib/apiConfig';
+import { printMoeDocument } from '../../../lib/printHelper';
 
 export interface PrintableMoeInspectionReportProps {
   data: {
@@ -40,7 +42,11 @@ export const PrintableMoeInspectionReport: React.FC<PrintableMoeInspectionReport
   }, []);
 
   const handlePrint = () => {
-    window.print();
+    void printMoeDocument({
+      elementId: 'moe-printable-inspection-report',
+      title: `استمارة التوجيه الفني: ${reportCode}`,
+      bodyClass: 'printing-moe-inspection',
+    });
   };
 
   const content = (
@@ -86,7 +92,7 @@ export const PrintableMoeInspectionReport: React.FC<PrintableMoeInspectionReport
       <div id="moe-printable-inspection-report" className="w-full max-w-[210mm] min-h-[272mm] mx-auto p-[8mm] sm:p-[10mm] bg-white text-slate-950 flex flex-col justify-between border-2 border-slate-900 rounded-xl print:rounded-none shadow-2xl print:shadow-none box-border font-sans print:p-[10mm] print:border-2 print:border-slate-900 print:w-full print:max-w-none relative overflow-hidden">
         {/* Subtle Platform Watermark */}
         <img 
-          src="/logo.png" 
+          src={toSafeAssetUrl('/logo.png')} 
           alt="" 
           className="absolute inset-0 m-auto w-64 h-64 object-contain opacity-[0.035] pointer-events-none select-none -rotate-12 print:opacity-[0.035]" 
         />
@@ -97,7 +103,7 @@ export const PrintableMoeInspectionReport: React.FC<PrintableMoeInspectionReport
             {/* Top Right: Republic Emblem */}
             <div className="flex flex-col items-center">
               <img
-                src="/yemen-emblem.svg"
+                src={toSafeAssetUrl('/yemen-emblem.svg')}
                 alt="شعار الجمهورية اليمنية"
                 className="h-11 w-auto object-contain mx-auto"
                 onError={(e) => {
@@ -121,7 +127,7 @@ export const PrintableMoeInspectionReport: React.FC<PrintableMoeInspectionReport
             {/* Top Left: Ministry of Education Seal */}
             <div className="flex flex-col items-center">
               <img
-                src="/moe-yemen-logo.png"
+                src={toSafeAssetUrl('/moe-yemen-logo.png')}
                 alt="شعار وزارة التربية والتعليم"
                 className="h-11 w-auto object-contain mx-auto"
                 onError={(e) => {
@@ -259,7 +265,7 @@ export const PrintableMoeInspectionReport: React.FC<PrintableMoeInspectionReport
               <span>© وثيقة تفتيش وتوجيه رسمية • جميع الحقوق محفوظة لوزارة التربية والتعليم - الجمهورية اليمنية</span>
             </div>
             <div className="flex items-center gap-2">
-              <img src="/logo.png" alt="LMS Yemen" className="h-3 w-3 object-contain inline" />
+              <img src={toSafeAssetUrl('/logo.png')} alt="LMS Yemen" className="h-3 w-3 object-contain inline" />
               <span className="text-[7.5px] text-slate-600">منظومة مدرستي الذكية LMS Yemen</span>
               <span>•</span>
               <span>رمز الاعتماد: MOE-YE-2026-CR</span>

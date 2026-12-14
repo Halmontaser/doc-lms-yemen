@@ -1,6 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import type { LessonPlan } from '../../services/teacherService';
+import { toSafeAssetUrl } from '../../lib/apiConfig';
 
 interface PrintableLessonPlanProps {
   plan: LessonPlan | null;
@@ -10,10 +11,21 @@ export const PrintableLessonPlan: React.FC<PrintableLessonPlanProps> = ({ plan }
   if (!plan) return null;
   if (typeof document === 'undefined') return null;
 
+  const isTraditional = plan.teaching_mode === 'traditional';
+  const schoolName = plan.school_name?.trim() || 'المدرسة الرقمية الذكية';
   const objectives = plan.learning_objectives || [];
-  const teachingAids = plan.teaching_aids && plan.teaching_aids.length > 0 
-    ? plan.teaching_aids.join('، ') 
+  const defaultTeachingAids = isTraditional
+    ? 'الكتاب المدرسي، السبورة، الطباشير / أقلام السبورة، الوسائل التعليمية الصفية'
     : 'الكتاب المدرسي، السبورة، شاشة العرض، محاكاة PhET الرقمية';
+  const teachingAids = plan.teaching_aids && plan.teaching_aids.length > 0
+    ? plan.teaching_aids.join('، ')
+    : defaultTeachingAids;
+  const defaultActivities = isTraditional
+    ? 'شرح الدرس على السبورة، المناقشة الصفية التفاعلية، وتنفيذ أنشطة المجموعات والتمارين الصفية.'
+    : 'استخدام المحاكاة الرقمية، شرح القوانين، تنفيذ أنشطة المجموعات الطلابية وعروض الفيديو.';
+  const defaultSummary = isTraditional
+    ? 'حل تمارين الكتاب المدرسي ومراجعة المفاهيم الأساسية مع تكليف الطلاب بواجب منزلي في الدفتر.'
+    : 'حل تمارين الكتاب المدرسي وتكليف الطلاب بحل نموذج الأتمتة الوزاري في المنصة.';
   const strategies = plan.teaching_strategies || [];
 
   return createPortal(
@@ -25,7 +37,7 @@ export const PrintableLessonPlan: React.FC<PrintableLessonPlanProps> = ({ plan }
       <div className="w-full max-w-[210mm] min-h-[272mm] mx-auto border-2 border-slate-950 p-3 sm:p-4 rounded-none bg-white text-slate-950 shadow-none moe-page-container flex flex-col justify-between relative overflow-hidden">
         {/* Subtle Platform Logo Watermark */}
         <div className="absolute inset-0 pointer-events-none flex items-center justify-center opacity-[0.035] select-none -rotate-12 z-0">
-          <img src="/logo.png" alt="" className="w-80 h-80 object-contain grayscale" />
+          <img src={toSafeAssetUrl('/logo.png')} alt="" className="w-80 h-80 object-contain grayscale" />
         </div>
 
         {/* TOP TIER: Official Header & Metadata */}
@@ -36,7 +48,7 @@ export const PrintableLessonPlan: React.FC<PrintableLessonPlanProps> = ({ plan }
               {/* Right: Yemen Emblem & Republic */}
               <div className="flex flex-col items-center w-24 shrink-0 text-center">
                 <img
-                  src="/yemen-emblem.svg"
+                  src={toSafeAssetUrl('/yemen-emblem.svg')}
                   alt="شعار الجمهورية اليمنية"
                   className="h-9 w-auto max-w-[60px] object-contain mb-0.5 mx-auto"
                   loading="eager"
@@ -58,7 +70,7 @@ export const PrintableLessonPlan: React.FC<PrintableLessonPlanProps> = ({ plan }
               {/* Left: Ministry of Education Logo & Ministry Name */}
               <div className="flex flex-col items-center w-24 shrink-0 text-center">
                 <img
-                  src="/moe-yemen-logo.png"
+                  src={toSafeAssetUrl('/moe-yemen-logo.png')}
                   alt="شعار وزارة التربية والتعليم"
                   className="h-9 w-9 object-contain mb-0.5 mx-auto"
                   loading="eager"
@@ -71,6 +83,12 @@ export const PrintableLessonPlan: React.FC<PrintableLessonPlanProps> = ({ plan }
           {/* Administrative Metadata Grid */}
           <table className="w-full border-collapse border border-slate-950 text-[11px] break-inside-avoid">
             <tbody>
+              <tr>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100 w-24">المدرسة / المجمع التربوي:</td>
+                <td className="border border-slate-950 p-1.5 font-bold" colSpan={3}>{schoolName}</td>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100 w-20">نمط التحضير:</td>
+                <td className="border border-slate-950 p-1.5 font-bold">{isTraditional ? 'التحضير الصفي التقليدي' : 'التعليم التفاعلي الذكي'}</td>
+              </tr>
               <tr>
                 <td className="border border-slate-950 p-1.5 font-bold bg-slate-100 w-20">المادة:</td>
                 <td className="border border-slate-950 p-1.5">{plan.subject || 'المنهاج الوزاري'}</td>
@@ -121,9 +139,11 @@ export const PrintableLessonPlan: React.FC<PrintableLessonPlanProps> = ({ plan }
 
           <div className="border border-slate-950 p-2 break-inside-avoid">
             <span className="font-black block text-xs border-b border-slate-300 pb-0.5 mb-1 text-slate-900">
-              2. العرض والأنشطة والتدريس التفاعلي (25 د):
+              {isTraditional
+                ? '2. العرض والأنشطة والتدريس الصفي (25 د):'
+                : '2. العرض والأنشطة والتدريس التفاعلي (25 د):'}
             </span>
-            <p className="pr-1.5">{plan.lesson_flow?.activities || 'استخدام المحاكاة الرقمية، شرح القوانين، تنفيذ أنشطة المجموعات الطلابية وعروض الفيديو.'}</p>
+            <p className="pr-1.5">{plan.lesson_flow?.activities || defaultActivities}</p>
             {strategies.length > 0 && (
               <div className="mt-1 text-[10px] font-bold text-slate-700">
                 استراتيجيات التدريس: {strategies.join(' • ')}
@@ -135,7 +155,7 @@ export const PrintableLessonPlan: React.FC<PrintableLessonPlanProps> = ({ plan }
             <span className="font-black block text-xs border-b border-slate-300 pb-0.5 mb-1 text-slate-900">
               3. التقويم التكويني والختامي والواجب المنزلي (10 د):
             </span>
-            <p className="pr-1.5">{plan.lesson_flow?.summary || plan.homework || 'حل تمارين الكتاب المدرسي وتكليف الطلاب بحل نموذج الأتمتة الوزاري في المنصة.'}</p>
+            <p className="pr-1.5">{plan.lesson_flow?.summary || plan.homework || defaultSummary}</p>
           </div>
 
           {/* Remedial & Self-Reflection Box for MoE Supervisors */}
@@ -231,8 +251,12 @@ export const PrintableLessonPlan: React.FC<PrintableLessonPlanProps> = ({ plan }
               <span>© جميع حقوق المناهج والوثائق التعليمية محفوظة لوزارة التربية والتعليم - الجمهورية اليمنية</span>
             </div>
             <div className="flex items-center gap-1.5 text-slate-700">
-              <img src="/logo.png" alt="LMS Yemen" className="h-3.5 w-3.5 object-contain" />
-              <span>مؤتمت عبر منصة مدرستي الذكية (LMS Yemen) • رمز الاعتماد: MOE-YE-2026-CR</span>
+              <img src={toSafeAssetUrl('/logo.png')} alt="LMS Yemen" className="h-3.5 w-3.5 object-contain" />
+              <span>
+                {isTraditional
+                  ? 'وثيقة تحضير صفي معتمدة • رمز الاعتماد: MOE-YE-2026-CR'
+                  : 'مؤتمت عبر منصة مدرستي الذكية (LMS Yemen) • رمز الاعتماد: MOE-YE-2026-CR'}
+              </span>
             </div>
           </div>
         </div>

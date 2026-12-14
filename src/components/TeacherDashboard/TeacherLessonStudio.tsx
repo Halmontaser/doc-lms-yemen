@@ -46,6 +46,7 @@ import type {
 import { extractYouTubeVideoId, sanitizeCustomAssets } from '../../services/lessonPlanGenerator';
 import { PrintableQuizPaper } from './PrintableQuizPaper';
 import type { LessonActivityData } from '../LessonActivityViewer';
+import { printMoeDocument } from '../../lib/printHelper';
 
 interface TeacherLessonStudioProps {
   data: LessonActivityData;
@@ -195,14 +196,14 @@ export const TeacherLessonStudio: React.FC<TeacherLessonStudioProps> = ({
       return;
     }
     setIsPrintingQuiz(true);
-    document.body.classList.add('printing-moe-quiz');
-    setTimeout(() => {
-      window.print();
-      setTimeout(() => {
-        document.body.classList.remove('printing-moe-quiz');
+    void printMoeDocument({
+      elementId: 'moe-printable-quiz-paper',
+      title: `ورقة اختبار وتقويم: ${data.lesson_name || title || 'الدرس'}`,
+      bodyClass: 'printing-moe-quiz',
+      onAfterPrint: () => {
         setIsPrintingQuiz(false);
-      }, 1000);
-    }, 300);
+      },
+    });
   };
 
   // Activity definition list with readiness flags

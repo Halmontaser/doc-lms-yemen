@@ -3,6 +3,8 @@ import QRCode from 'qrcode';
 import { createPortal } from 'react-dom';
 import { Printer, X, Download, QrCode } from 'lucide-react';
 import type { ClassCourse, ClassStudent } from '../../services/teacherService';
+import { toSafeAssetUrl } from '../../lib/apiConfig';
+import { printMoeDocument } from '../../lib/printHelper';
 
 interface PrintableStudentCardsProps {
   classCourse: ClassCourse | null;
@@ -44,11 +46,11 @@ export const PrintableStudentCards: React.FC<PrintableStudentCardsProps> = ({
   if (typeof document === 'undefined') return null;
 
   const handlePrint = () => {
-    document.body.classList.add('printing-moe-cards');
-    window.print();
-    setTimeout(() => {
-      document.body.classList.remove('printing-moe-cards');
-    }, 1000);
+    void printMoeDocument({
+      elementId: 'moe-printable-student-cards',
+      title: `بطاقات دخول الطلاب: ${classCourse.title}`,
+      bodyClass: 'printing-moe-cards',
+    });
   };
 
   return (
@@ -114,7 +116,7 @@ export const PrintableStudentCards: React.FC<PrintableStudentCardsProps> = ({
                     <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
                       <div className="flex items-center gap-1.5">
                         <img 
-                          src="/yemen-emblem.svg" 
+                          src={toSafeAssetUrl('/yemen-emblem.svg')} 
                           alt="شعار الجمهورية اليمنية" 
                           className="h-6 w-auto object-contain"
                         />
@@ -194,7 +196,7 @@ export const PrintableStudentCards: React.FC<PrintableStudentCardsProps> = ({
                   <div className="flex items-center justify-between border-b border-slate-950 pb-1.5">
                     <div className="flex items-center gap-1.5">
                       <img 
-                        src="/yemen-emblem.svg" 
+                        src={toSafeAssetUrl('/yemen-emblem.svg')} 
                         alt="شعار اليمن" 
                         className="h-5 w-auto object-contain"
                       />
@@ -234,7 +236,7 @@ export const PrintableStudentCards: React.FC<PrintableStudentCardsProps> = ({
 
                   <div className="text-[7.5px] text-slate-700 border-t border-slate-400 pt-1 flex items-center justify-between font-bold">
                     <div className="flex items-center gap-1">
-                      <img src="/logo.png" alt="" className="h-3 w-3 object-contain inline-block" />
+                      <img src={toSafeAssetUrl('/logo.png')} alt="" className="h-3 w-3 object-contain inline-block" />
                       <span>منصة مدرستي الذكية LMS Yemen</span>
                     </div>
                     <span>© وزارة التربية والتعليم 🇾🇪 • خط القص ✂️</span>

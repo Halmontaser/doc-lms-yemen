@@ -2,6 +2,8 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { Printer, Download, X, FileSpreadsheet, Users } from 'lucide-react';
 import type { ClassCourse, ClassStudent } from '../../services/teacherService';
+import { toSafeAssetUrl } from '../../lib/apiConfig';
+import { printMoeDocument } from '../../lib/printHelper';
 
 interface PrintableClassRosterProps {
   classCourse: ClassCourse | null;
@@ -20,11 +22,11 @@ export const PrintableClassRoster: React.FC<PrintableClassRosterProps> = ({
   if (typeof document === 'undefined') return null;
 
   const handlePrint = () => {
-    document.body.classList.add('printing-moe-roster');
-    window.print();
-    setTimeout(() => {
-      document.body.classList.remove('printing-moe-roster');
-    }, 1000);
+    void printMoeDocument({
+      elementId: 'moe-printable-class-roster',
+      title: `كشف حضور وتقويم الطلاب: ${classCourse.title}`,
+      bodyClass: 'printing-moe-roster',
+    });
   };
 
   const handleExportCSV = () => {
@@ -123,7 +125,7 @@ export const PrintableClassRoster: React.FC<PrintableClassRosterProps> = ({
                 </div>
 
                 <div className="text-center space-y-1">
-                  <img src="/yemen-emblem.svg" alt="شعار اليمن" className="h-9 w-auto mx-auto object-contain" />
+                  <img src={toSafeAssetUrl('/yemen-emblem.svg')} alt="شعار اليمن" className="h-9 w-auto mx-auto object-contain" />
                   <h2 className="text-base font-black tracking-wide">كشف حضور وتقويم الطلاب الفصلي</h2>
                   <div className="text-[10px] font-bold text-slate-500">العام الدراسي: 2026-2027 م</div>
                 </div>
@@ -202,7 +204,7 @@ export const PrintableClassRoster: React.FC<PrintableClassRosterProps> = ({
           <div className="w-full max-w-[210mm] mx-auto border-2 border-slate-950 p-4 space-y-3 relative overflow-hidden">
             {/* Subtle Platform Watermark */}
             <img 
-              src="/logo.png" 
+              src={toSafeAssetUrl('/logo.png')} 
               alt="" 
               className="absolute inset-0 m-auto w-64 h-64 object-contain opacity-[0.035] pointer-events-none select-none -rotate-12 print:opacity-[0.035]" 
             />
@@ -216,13 +218,13 @@ export const PrintableClassRoster: React.FC<PrintableClassRosterProps> = ({
               </div>
 
               <div className="text-center space-y-0.5">
-                <img src="/yemen-emblem.svg" alt="شعار اليمن" className="h-10 w-auto mx-auto object-contain" />
+                <img src={toSafeAssetUrl('/yemen-emblem.svg')} alt="شعار اليمن" className="h-10 w-auto mx-auto object-contain" />
                 <h2 className="text-base font-black">كشف حضور وتقويم الطلاب الفصلي</h2>
                 <div className="text-[10px] font-bold">العام الدراسي 2026-2027 م</div>
               </div>
 
               <div className="text-left space-y-0.5 flex flex-col items-end">
-                <img src="/moe-yemen-logo.png" alt="شعار وزارة التربية والتعليم" className="h-8 w-auto object-contain" onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
+                <img src={toSafeAssetUrl('/moe-yemen-logo.png')} alt="شعار وزارة التربية والتعليم" className="h-8 w-auto object-contain" onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
                 <div className="text-[10px] font-bold">منصة مدرستي الذكية 🇾🇪</div>
                 <div className="text-[9px] font-mono">{new Date().toLocaleDateString('ar-YE')}</div>
               </div>
@@ -292,7 +294,7 @@ export const PrintableClassRoster: React.FC<PrintableClassRosterProps> = ({
                 <span>© سجل رسمي معتمد • جميع الحقوق محفوظة لوزارة التربية والتعليم - الجمهورية اليمنية</span>
               </div>
               <div className="flex items-center gap-1.5 text-slate-700">
-                <img src="/logo.png" alt="LMS Yemen" className="h-3.5 w-3.5 object-contain" />
+                <img src={toSafeAssetUrl('/logo.png')} alt="LMS Yemen" className="h-3.5 w-3.5 object-contain" />
                 <span>أتمتة ورصد رقمي عبر منصة مدرستي الذكية LMS Yemen • رمز الاعتماد: MOE-YE-2026-CR</span>
               </div>
             </div>

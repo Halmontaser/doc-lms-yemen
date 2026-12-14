@@ -28,6 +28,7 @@ import {
   resolveVerbFromInteraction,
   studentTrackingAgent,
 } from '../features/student-tracking';
+import { printMoeDocument } from '../lib/printHelper';
 
 // On-demand lazy renderers (avoids bundling heavy video/quiz/classroom/sim viewers upfront)
 const PrintedPagesViewer = React.lazy(() =>
@@ -448,14 +449,14 @@ export function LessonActivityViewer({
     const target = planToPrint || plan;
     if (!target) return;
     setSelectedPlanForPrint(target);
-    document.body.classList.add('printing-moe-plan');
-    setTimeout(() => {
-      window.print();
-      setTimeout(() => {
-        document.body.classList.remove('printing-moe-plan');
+    void printMoeDocument({
+      elementId: 'moe-printable-lesson-plan',
+      title: `دفتر تحضير الدرس: ${target.title}`,
+      bodyClass: 'printing-moe-plan',
+      onAfterPrint: () => {
         setSelectedPlanForPrint(null);
-      }, 1000);
-    }, 350);
+      },
+    });
   }, [plan]);
 
   useEffect(() => {

@@ -129,6 +129,7 @@ export interface LessonPlan {
   homework: string;
   is_public: boolean;
   is_master?: boolean;
+  teaching_mode?: 'lms_yemen' | 'traditional';
   custom_activities?: CustomActivityAssets;
   school_name?: string;
   created_at?: string;
@@ -198,6 +199,7 @@ export interface TeacherQuiz {
   time_limit_minutes?: number;
   difficulty?: 'easy' | 'medium' | 'hard';
   is_ministerial_style?: boolean;
+  exam_type?: string;
   is_public?: boolean;
   questions?: TeacherQuizQuestion[];
   school_name?: string;

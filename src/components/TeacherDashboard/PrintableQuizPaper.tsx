@@ -1,10 +1,29 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import type { TeacherQuiz, TeacherQuizQuestion } from '../../services/teacherService';
+import { toSafeAssetUrl } from '../../lib/apiConfig';
 
 export interface PrintableQuizPaperProps {
   quiz: TeacherQuiz | null;
   questions?: TeacherQuizQuestion[];
+}
+
+function formatExamTypeLabel(examType?: string): string {
+  const normalized = (examType || '').trim().toLowerCase();
+  const map: Record<string, string> = {
+    monthly: 'اختبار شهري',
+    midterm: 'اختبار نصفي',
+    semester_final: 'نهائي فصل دراسي',
+    final_semester: 'نهائي فصل دراسي',
+    annual_final: 'نهائي عام دراسي',
+    final_year: 'نهائي عام دراسي',
+    short: 'اختبار قصير / تشخيصي',
+    diagnostic: 'اختبار قصير / تشخيصي',
+    quiz: 'اختبار قصير / تشخيصي',
+  };
+  if (map[normalized]) return map[normalized];
+  if (examType && examType.trim()) return examType.trim();
+  return 'اختبار قصير / تشخيصي';
 }
 
 export const PrintableQuizPaper: React.FC<PrintableQuizPaperProps> = ({ quiz, questions }) => {
@@ -12,6 +31,9 @@ export const PrintableQuizPaper: React.FC<PrintableQuizPaperProps> = ({ quiz, qu
   const quizQuestions = questions && questions.length > 0 ? questions : (quiz.questions || []);
   const totalScore = quizQuestions.reduce((acc, q) => acc + (q.points || 1), 0);
   const arabicLetters = ['أ', 'ب', 'ج', 'د'];
+  const schoolName = quiz.school_name?.trim() || 'المدرسة الرقمية الذكية';
+  const examTypeLabel = formatExamTypeLabel(quiz.exam_type);
+  const passingScore = typeof quiz.passing_score === 'number' ? quiz.passing_score : 50;
 
   const paperContent = (
     <div
@@ -22,7 +44,7 @@ export const PrintableQuizPaper: React.FC<PrintableQuizPaperProps> = ({ quiz, qu
       <div className="w-full max-w-[210mm] min-h-[272mm] mx-auto border-2 border-slate-950 p-3 sm:p-4 rounded-none bg-white text-slate-950 shadow-none moe-page-container flex flex-col justify-between relative overflow-hidden">
         {/* Subtle Platform Logo Watermark */}
         <div className="absolute inset-0 pointer-events-none flex items-center justify-center opacity-[0.035] select-none -rotate-12 z-0">
-          <img src="/logo.png" alt="" className="w-80 h-80 object-contain grayscale" />
+          <img src={toSafeAssetUrl('/logo.png')} alt="" className="w-80 h-80 object-contain grayscale" />
         </div>
 
         {/* TOP TIER: MoE Dual-Logo Header */}
@@ -32,7 +54,7 @@ export const PrintableQuizPaper: React.FC<PrintableQuizPaperProps> = ({ quiz, qu
               {/* Right: Yemen Coat of Arms */}
               <div className="flex flex-col items-center w-24 shrink-0 text-center">
                 <img
-                  src="/yemen-emblem.svg"
+                  src={toSafeAssetUrl('/yemen-emblem.svg')}
                   alt="شعار الجمهورية اليمنية"
                   className="h-9 w-auto max-w-[60px] object-contain mb-0.5 mx-auto"
                   loading="eager"
@@ -49,12 +71,23 @@ export const PrintableQuizPaper: React.FC<PrintableQuizPaperProps> = ({ quiz, qu
                 <div className="text-[10px] font-semibold text-slate-700 leading-tight">
                   وفق معايير وضوابط الأتمتة الوزارية 🇾🇪
                 </div>
+                <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5 text-[9.5px] font-black text-slate-900">
+                  <span className="px-2 py-0.5 border border-slate-900 rounded bg-slate-100">
+                    {examTypeLabel}
+                  </span>
+                  <span className="px-2 py-0.5 border border-slate-400 rounded bg-white">
+                    الزمن: {quiz.time_limit_minutes || 20} دقيقة
+                  </span>
+                  <span className="px-2 py-0.5 border border-slate-400 rounded bg-white">
+                    درجة النجاح: {passingScore}%
+                  </span>
+                </div>
               </div>
 
               {/* Left: Ministry of Education Logo */}
               <div className="flex flex-col items-center w-24 shrink-0 text-center">
                 <img
-                  src="/moe-yemen-logo.png"
+                  src={toSafeAssetUrl('/moe-yemen-logo.png')}
                   alt="شعار وزارة التربية والتعليم"
                   className="h-9 w-9 object-contain mb-0.5 mx-auto"
                   loading="eager"
@@ -68,12 +101,18 @@ export const PrintableQuizPaper: React.FC<PrintableQuizPaperProps> = ({ quiz, qu
           <table className="w-full border-collapse border border-slate-950 text-[11px] break-inside-avoid">
             <tbody>
               <tr>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100 w-24">المدرسة / المجمع التربوي:</td>
+                <td className="border border-slate-950 p-1.5 font-bold" colSpan={3}>{schoolName}</td>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100 w-20">نوع الاختبار:</td>
+                <td className="border border-slate-950 p-1.5 font-bold text-center">{examTypeLabel}</td>
+              </tr>
+              <tr>
                 <td className="border border-slate-950 p-1.5 font-bold bg-slate-100 w-20">المادة:</td>
                 <td className="border border-slate-950 p-1.5">{quiz.subject || 'المنهاج الوزاري'}</td>
                 <td className="border border-slate-950 p-1.5 font-bold bg-slate-100 w-24">الصف:</td>
                 <td className="border border-slate-950 p-1.5">الصف {quiz.grade || '—'}</td>
-                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100 w-20">الزمن:</td>
-                <td className="border border-slate-950 p-1.5">{quiz.time_limit_minutes || 20} دقيقة</td>
+                <td className="border border-slate-950 p-1.5 font-bold bg-slate-100 w-20">الزمن / النجاح:</td>
+                <td className="border border-slate-950 p-1.5">{quiz.time_limit_minutes || 20} د • {passingScore}%</td>
               </tr>
               <tr>
                 <td className="border border-slate-950 p-1.5 font-bold bg-slate-100">عنوان الاختبار:</td>
@@ -186,7 +225,7 @@ export const PrintableQuizPaper: React.FC<PrintableQuizPaperProps> = ({ quiz, qu
               <span>© أسئلة وتقويم المناهج معتمدة وزارياً • وزارة التربية والتعليم - الجمهورية اليمنية</span>
             </div>
             <div className="flex items-center gap-1.5 text-slate-700">
-              <img src="/logo.png" alt="LMS Yemen" className="h-3.5 w-3.5 object-contain" />
+              <img src={toSafeAssetUrl('/logo.png')} alt="LMS Yemen" className="h-3.5 w-3.5 object-contain" />
               <span>أتمتة وتنسيق الاختبار عبر منصة مدرستي الذكية (LMS Yemen)</span>
             </div>
           </div>

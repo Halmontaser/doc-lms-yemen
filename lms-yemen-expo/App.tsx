@@ -16,7 +16,9 @@ import {
   AppStateStatus,
   Image,
   Animated,
+  Alert,
 } from 'react-native';
+import * as Print from 'expo-print';
 import {
   StatusBar,
   setStatusBarBackgroundColor,
@@ -31,12 +33,25 @@ import NetInfo from '@react-native-community/netinfo';
 import { NativeHeader } from './components/NativeHeader';
 import { NativeBottomTabs, type UserRole, type TabConfig } from './components/NativeBottomTabs';
 import { NativeOfflineSheet } from './components/NativeOfflineSheet';
+import { NativeMoreSheet } from './components/NativeMoreSheet';
 import { NativeDiagnosticsSheet } from './components/NativeDiagnosticsSheet';
 import { NativeEmbeddedViewerModal, type EmbeddedViewerPayload } from './components/NativeEmbeddedViewerModal';
 import { nativeSyncQueue } from './services/nativeSyncQueue';
 import { nativeOfflineStorage } from './services/nativeOfflineStorage';
 import { nativeTelemetry } from './services/nativeTelemetry';
 import { nativeAuthStorage } from './services/nativeAuthStorage';
+import {
+  saveCredential,
+  getCredential,
+  clearAllCredentials,
+} from './services/nativeCredentialVault';
+import {
+  loadWebStorageSnapshot,
+  saveWebStorageSnapshot,
+  clearWebStorageSnapshot,
+  buildRestoreScript,
+  COLLECT_STORAGE_SCRIPT,
+} from './services/nativeStorageSnapshot';
 import {
   extractAuthParamsFromCallbackUrl,
   openGoogleCustomTabAuth,
@@ -226,6 +241,152 @@ const INJECTED_COURSEVIEWER_INTERCEPTOR = `
       }
     } catch (e) {}
   }, { capture: true, passive: true });
+
+  // Wrap window.print so legacy callers inside Android WebView route via expo-print PRINT_HTML
+  try {
+    var originalWindowPrint = typeof window.print === 'function' ? window.print.bind(window) : null;
+    window.print = function() {
+      try {
+        var rnWebView = window.ReactNativeWebView;
+        if (!rnWebView || typeof rnWebView.postMessage !== 'function') {
+          if (originalWindowPrint) originalWindowPrint();
+          return;
+        }
+
+        var printableSelectors = [
+          '#moe-printable-quiz-paper',
+          '#moe-printable-quiz',
+          '#moe-printable-lesson-plan',
+          '#moe-printable-plan',
+          '#moe-printable-class-roster',
+          '#moe-printable-roster',
+          '#moe-printable-student-cards',
+          '#moe-printable-cards',
+          '#moe-printable-vouchers-sheet',
+          '#moe-printable-vouchers',
+          '#moe-printable-inspection-report',
+          '#moe-printable-inspection',
+          '#printable-flyer'
+        ];
+
+        var activeEl = null;
+        var allMoe = document.querySelectorAll('[id^="moe-printable"]');
+        for (var k = 0; k < allMoe.length; k++) {
+          var cand = allMoe[k];
+          try {
+            var cs = window.getComputedStyle ? window.getComputedStyle(cand) : null;
+            if (cs && cs.display !== 'none' && cs.visibility !== 'hidden') {
+              activeEl = cand;
+              break;
+            }
+          } catch (errStyle) {}
+        }
+
+        if (!activeEl) {
+          for (var s = 0; s < printableSelectors.length; s++) {
+            var el = document.querySelector(printableSelectors[s]);
+            if (el) {
+              activeEl = el;
+              break;
+            }
+          }
+        }
+
+        if (!activeEl && allMoe.length > 0) {
+          activeEl = allMoe[0];
+        }
+
+        if (!activeEl) {
+          if (originalWindowPrint) originalWindowPrint();
+          return;
+        }
+
+        var assetBase = (window.__LMS_ASSET_BASE__ || 'https://lms-yemen.com').replace(/\\/+$/, '');
+        var resolveAsset = function(rawUrl) {
+          if (!rawUrl || typeof rawUrl !== 'string') return rawUrl;
+          var trimmed = rawUrl.trim();
+          if (!trimmed || trimmed.indexOf('data:') === 0 || trimmed.indexOf('blob:') === 0) return trimmed;
+          if (trimmed.indexOf('http://') === 0 || trimmed.indexOf('https://') === 0) return trimmed;
+          if (trimmed.indexOf('file:///') === 0) {
+            var cleanedFile = trimmed.replace(/^file:\\/\\/\\/(?:android_asset\\/web\\/)?/, '');
+            return assetBase + '/' + cleanedFile.replace(/^\\/+/, '');
+          }
+          var cleaned = trimmed.replace(/^\\.\\//, '').replace(/^\\/+/, '');
+          return assetBase + '/' + cleaned;
+        };
+
+        var clone = activeEl.cloneNode(true);
+        if (clone.classList && typeof clone.classList.remove === 'function') {
+          clone.classList.remove('hidden');
+        }
+        if (clone.style) {
+          clone.style.display = 'block';
+          clone.style.position = 'static';
+        }
+
+        var hiddenNodes = clone.querySelectorAll('.no-print, .print\\\\:hidden');
+        for (var h = 0; h < hiddenNodes.length; h++) {
+          if (hiddenNodes[h] && hiddenNodes[h].parentNode) {
+            hiddenNodes[h].parentNode.removeChild(hiddenNodes[h]);
+          }
+        }
+
+        var imgs = clone.querySelectorAll('img');
+        for (var im = 0; im < imgs.length; im++) {
+          var rawSrc = imgs[im].getAttribute('src');
+          if (rawSrc) {
+            imgs[im].setAttribute('src', resolveAsset(rawSrc));
+          }
+        }
+
+        var styleChunks = [];
+        var styleEls = document.querySelectorAll('style');
+        for (var st = 0; st < styleEls.length; st++) {
+          if (styleEls[st].textContent) styleChunks.push(styleEls[st].textContent);
+        }
+        try {
+          for (var ss = 0; ss < document.styleSheets.length; ss++) {
+            try {
+              var rules = document.styleSheets[ss].cssRules;
+              if (!rules) continue;
+              var rTexts = [];
+              for (var r = 0; r < rules.length; r++) {
+                rTexts.push(rules[r].cssText);
+              }
+              if (rTexts.length) styleChunks.push(rTexts.join('\\n'));
+            } catch (eSheet) {}
+          }
+        } catch (eSheets) {}
+
+        var rawTitle = String(document.title || 'وثيقة وزارة التربية والتعليم');
+        var safeTitle = rawTitle
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+
+        var basePrintCss = '@page { size: A4 portrait; margin: 6mm 8mm; } ' +
+          'html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; color: #000 !important; direction: rtl; } ' +
+          '.no-print, .print\\\\:hidden { display: none !important; } ' +
+          '.hidden.print\\\\:block, [id^="moe-printable"] { display: block !important; position: static !important; width: 100% !important; max-width: 100% !important; } ' +
+          '* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }';
+
+        var html = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8" />' +
+          '<title>' + safeTitle + '</title>' +
+          '<style>' + styleChunks.join('\\n') + '</style>' +
+          '<style>' + basePrintCss + '</style>' +
+          '</head><body dir="rtl">' + clone.outerHTML + '</body></html>';
+
+        rnWebView.postMessage(JSON.stringify({
+          type: 'PRINT_HTML',
+          payload: { html: html, title: rawTitle }
+        }));
+      } catch (e) {
+        if (originalWindowPrint) originalWindowPrint();
+      }
+    };
+  } catch (e) {}
 })();
 true;
 `;
@@ -243,6 +404,8 @@ interface UpdateNotice {
 
 function MainApp() {
   const webViewRef = useRef<WebView>(null);
+
+  
   const [canGoBack, setCanGoBack] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [hasInitialLoaded, setHasInitialLoaded] = useState(false);
@@ -267,6 +430,12 @@ function MainApp() {
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [isOfflineSheetOpen, setIsOfflineSheetOpen] = useState<boolean>(false);
   const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState<boolean>(false);
+  const [isMoreSheetOpen, setIsMoreSheetOpen] = useState<boolean>(false);
+  // Auth page must own the full viewport: on /auth the native bottom tabs used to cover the
+  // web submit button, so sign-in looked broken on phones.
+  const [isAuthRoute, setIsAuthRoute] = useState<boolean>(false);
+  const [storageRestoreScript, setStorageRestoreScript] = useState<string>('');
+  const [storageReady, setStorageReady] = useState<boolean>(false);
   const [activeDownload, setActiveDownload] = useState<{ unitName: string; percent: number } | null>(null);
   const [activeTabKey, setActiveTabKey] = useState<string>('home');
   const [embeddedViewer, setEmbeddedViewer] = useState<EmbeddedViewerPayload | null>(null);
@@ -411,6 +580,24 @@ function MainApp() {
     const sub = AppState.addEventListener('change', handleAppStateChange);
     return () => sub.remove();
   }, [postMessageToWeb, runWebViewHealthCheck]);
+
+  // Restore persisted WebView localStorage (Supabase session + saved accounts) BEFORE the shell boots,
+  // so a returning user is signed in automatically instead of re-typing credentials.
+  useEffect(() => {
+    let cancelled = false;
+    loadWebStorageSnapshot()
+      .then(snapshot => {
+        if (cancelled) return;
+        setStorageRestoreScript(buildRestoreScript(snapshot));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setStorageReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Subscribe to native offline sync queue & provide Supabase Bearer token for authenticated xAPI/session sync
   useEffect(() => {
@@ -559,6 +746,9 @@ function MainApp() {
   }, [canGoBack, embeddedViewer, closeEmbeddedViewer, isClassPlayerLandscape, postMessageToWeb, restoreStatusBarAppearance]);
 
   const handleNavigationStateChange = (navState: WebViewNavigation) => {
+    try {
+      setIsAuthRoute(/\/auth(\?|$|\/)/.test(String(navState?.url || '')));
+    } catch {}
     setCanGoBack(navState.canGoBack);
   };
 
@@ -754,6 +944,25 @@ function MainApp() {
           closeEmbeddedViewer();
           break;
 
+        case 'PRINT_HTML': {
+          if (!isTrustedWebMessageOrigin(event?.nativeEvent?.url)) break;
+          const html = data.payload?.html;
+          if (typeof html !== 'string' || !html.trim()) break;
+          void (async () => {
+            try {
+              await Print.printAsync({ html });
+            } catch (err) {
+              console.warn('[NativePrint] Print.printAsync failed:', err);
+              if (Platform.OS === 'android') {
+                ToastAndroid.show('تعذر فتح نافذة الطباعة. يرجى المحاولة مرة أخرى.', ToastAndroid.LONG);
+              } else {
+                Alert.alert('تعذر الطباعة', 'حدث خطأ أثناء تحضير المستند للطباعة.');
+              }
+            }
+          })();
+          break;
+        }
+
         case 'OPEN_EXTERNAL_URL':
           if (
             isTrustedWebMessageOrigin(event?.nativeEvent?.url) &&
@@ -777,7 +986,35 @@ function MainApp() {
         case 'CLEAR_AUTH_SESSION':
           if (isTrustedWebMessageOrigin(event?.nativeEvent?.url)) {
             nativeAuthStorage.clearSessionTokens();
+            clearWebStorageSnapshot();
+            setStorageRestoreScript('');
             signOutGoogleNative();
+          }
+          break;
+
+        case 'SAVE_CREDENTIAL':
+          if (
+            isTrustedWebMessageOrigin(event?.nativeEvent?.url) &&
+            data.payload?.identifier &&
+            data.payload?.password
+          ) {
+            saveCredential(String(data.payload.identifier), String(data.payload.password));
+          }
+          break;
+
+        case 'REQUEST_CREDENTIAL':
+          if (isTrustedWebMessageOrigin(event?.nativeEvent?.url) && data.payload?.identifier) {
+            getCredential(String(data.payload.identifier)).then(cred => {
+              if (cred) {
+                postMessageToWeb('NATIVE_CREDENTIAL_RESULT', cred);
+              }
+            });
+          }
+          break;
+
+        case 'CLEAR_CREDENTIALS':
+          if (isTrustedWebMessageOrigin(event?.nativeEvent?.url)) {
+            clearAllCredentials();
           }
           break;
 
@@ -790,6 +1027,12 @@ function MainApp() {
         case 'REMOVE_REMEMBERED_ACCOUNT':
           if (isTrustedWebMessageOrigin(event?.nativeEvent?.url) && data.payload?.identifier) {
             nativeAuthStorage.removeRememberedAccount(data.payload.identifier);
+          }
+          break;
+
+        case 'LMS_STORAGE_SNAPSHOT':
+          if (isTrustedWebMessageOrigin(event?.nativeEvent?.url) && data.payload?.entries) {
+            saveWebStorageSnapshot(data.payload.entries);
           }
           break;
 
@@ -1031,6 +1274,7 @@ function MainApp() {
           onOpenPrivacySettings={() => navigateWebRoute('/settings?tab=privacy')}
           onSyncPress={() => nativeSyncQueue.flushQueue()}
           onOpenDiagnostics={() => setIsDiagnosticsOpen(true)}
+          onOpenInfo={() => setIsMoreSheetOpen(true)}
         />
       )}
 
@@ -1045,6 +1289,7 @@ function MainApp() {
 
       {/* Main WebView */}
       <View style={styles.webviewWrapper}>
+        {storageReady && (
         <WebView
           ref={webViewRef}
           source={
@@ -1085,6 +1330,9 @@ function MainApp() {
               `);
             } catch {}
             pushNativeAuthRestore();
+            try {
+              webViewRef.current?.injectJavaScript(COLLECT_STORAGE_SCRIPT);
+            } catch {}
             if (!coldStartRecordedRef.current) {
               coldStartRecordedRef.current = true;
               nativeTelemetry.captureEvent({
@@ -1180,8 +1428,10 @@ function MainApp() {
           scalesPageToFit={true}
           applicationNameForUserAgent="LMSYemenApp/1.0"
           injectedJavaScript={INJECTED_COURSEVIEWER_INTERCEPTOR}
+          injectedJavaScriptBeforeContentLoaded={storageRestoreScript || undefined}
           onMessage={handleWebMessage}
         />
+        )}
 
         {/* Animated White-Circle Loader Overlay - Cold launch only, smooth fade without splash text clutter */}
         {showSplashOverlay && (
@@ -1217,7 +1467,7 @@ function MainApp() {
       </View>
 
       {/* 2. Native Animated Bottom Navigation Bar - hidden during immersive learning & exams */}
-      {!isImmersiveMode && !isClassPlayerLandscape && (
+      {!isImmersiveMode && !isClassPlayerLandscape && !isAuthRoute && (
         <NativeBottomTabs
           role={userRole}
           activeTabKey={activeTabKey}
@@ -1286,7 +1536,15 @@ function MainApp() {
         }}
       />
 
-      {/* 4. Native Diagnostics & Telemetry Live Dashboard */}
+      {/* 4. Native Rating / Social / Info Sheet (Play-policy compliant review entry point) */}
+      <NativeMoreSheet
+        visible={isMoreSheetOpen}
+        onClose={() => setIsMoreSheetOpen(false)}
+        onNavigateRoute={(route) => navigateWebRoute(route)}
+        appVersion="1.0.14"
+      />
+
+      {/* 5. Native Diagnostics & Telemetry Live Dashboard */}
       <NativeDiagnosticsSheet
         visible={isDiagnosticsOpen}
         onClose={() => setIsDiagnosticsOpen(false)}

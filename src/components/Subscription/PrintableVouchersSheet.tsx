@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Printer, X, Sparkles, CheckCircle2 } from 'lucide-react';
 import QRCode from 'qrcode';
+import { toSafeAssetUrl } from '../../lib/apiConfig';
+import { printMoeDocument } from '../../lib/printHelper';
 
 export interface PrintableVoucherItem {
   code: string;
@@ -91,7 +93,11 @@ export const PrintableVouchersSheet: React.FC<PrintableVouchersSheetProps> = ({
   if (typeof document === 'undefined') return null;
 
   const handlePrint = () => {
-    window.print();
+    void printMoeDocument({
+      elementId: 'moe-printable-vouchers-sheet',
+      title: `كروت شحن واشتراكات: ${schoolName}`,
+      bodyClass: 'printing-moe-vouchers',
+    });
   };
 
   // Group vouchers into pages of 6 cards each (3 rows x 2 cols)
@@ -178,7 +184,7 @@ export const PrintableVouchersSheet: React.FC<PrintableVouchersSheetProps> = ({
                 <div className="flex justify-between items-center gap-3">
                   <div className="flex flex-col items-center w-24 shrink-0 text-center">
                     <img
-                      src="/yemen-emblem.svg"
+                      src={toSafeAssetUrl('/yemen-emblem.svg')}
                       alt="شعار الجمهورية اليمنية"
                       className="h-8 w-auto max-w-[50px] object-contain mb-0.5 mx-auto"
                       loading="eager"
@@ -198,7 +204,7 @@ export const PrintableVouchersSheet: React.FC<PrintableVouchersSheetProps> = ({
 
                   <div className="flex flex-col items-center w-24 shrink-0 text-center">
                     <img
-                      src="/moe-yemen-logo.png"
+                      src={toSafeAssetUrl('/moe-yemen-logo.png')}
                       alt="شعار وزارة التربية والتعليم"
                       className="h-8 w-8 object-contain mb-0.5 mx-auto"
                       loading="eager"
@@ -229,7 +235,7 @@ export const PrintableVouchersSheet: React.FC<PrintableVouchersSheetProps> = ({
                       {/* CARD MINI HEADER */}
                       <div className="flex items-center justify-between border-b border-slate-300 pb-1.5">
                         <div className="flex items-center gap-1.5">
-                          <img src="/yemen-emblem.svg" alt="شعار" className="h-5 w-auto object-contain" />
+                          <img src={toSafeAssetUrl('/yemen-emblem.svg')} alt="شعار" className="h-5 w-auto object-contain" />
                           <div className="leading-tight">
                             <span className="text-[8px] font-bold text-slate-600 block">منصة اليمن التعليمية</span>
                             <span className="text-[9px] font-black text-slate-950 block">{cardSchool}</span>
@@ -284,7 +290,7 @@ export const PrintableVouchersSheet: React.FC<PrintableVouchersSheetProps> = ({
                   <span>© وثيقة بطاقات شحن معتمدة من وزارة التربية والتعليم - قطاع المناهج والتوجيه والتقويم</span>
                 </div>
                 <div className="flex items-center gap-1.5 text-slate-700">
-                  <img src="/logo.png" alt="" className="h-3.5 w-3.5 object-contain" />
+                  <img src={toSafeAssetUrl('/logo.png')} alt="" className="h-3.5 w-3.5 object-contain" />
                   <span>أتمتة وتوليد رقمي عبر منصة مدرستي الذكية (LMS Yemen)</span>
                 </div>
               </div>
