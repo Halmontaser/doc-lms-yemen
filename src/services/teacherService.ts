@@ -132,6 +132,7 @@ export interface LessonPlan {
   teaching_mode?: 'lms_yemen' | 'traditional';
   custom_activities?: CustomActivityAssets;
   school_name?: string;
+  metadata?: Record<string, any>;
   created_at?: string;
   updated_at?: string;
 }
@@ -203,6 +204,7 @@ export interface TeacherQuiz {
   is_public?: boolean;
   questions?: TeacherQuizQuestion[];
   school_name?: string;
+  metadata?: Record<string, any>;
   created_at?: string;
   attempts_count?: number;
   average_score?: number;
@@ -1265,7 +1267,19 @@ export const teacherService = {
         .order('created_at', { ascending: false });
 
       if (!error && data && data.length > 0) {
-        return data;
+        return data.map((row: any) => {
+          const meta = row.metadata && typeof row.metadata === 'object' ? row.metadata : {};
+          return {
+            ...row,
+            metadata: meta,
+            school_name: row.school_name || meta.school_name,
+            teaching_mode: row.teaching_mode || meta.teaching_mode || 'lms_yemen',
+            course_slug: row.course_slug || meta.course_slug,
+            unit_code: row.unit_code || meta.unit_code,
+            lesson_code: row.lesson_code || meta.lesson_code,
+            custom_activities: row.custom_activities || meta.custom_activities || { flashcards: [], questions: [], youtube_resources: [] },
+          } as LessonPlan;
+        });
       }
     } catch (e) {
       console.warn('DB lesson plans error:', e);
@@ -1332,6 +1346,15 @@ export const teacherService = {
   async saveLessonPlan(plan: Partial<LessonPlan>): Promise<LessonPlan> {
     const isIdUuid = plan.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(plan.id);
     const id = isIdUuid ? plan.id! : crypto.randomUUID();
+    const planMeta = {
+      ...(plan.metadata || {}),
+      ...(plan.school_name ? { school_name: plan.school_name } : {}),
+      teaching_mode: plan.teaching_mode || 'lms_yemen',
+      ...(plan.course_slug ? { course_slug: plan.course_slug } : {}),
+      ...(plan.unit_code ? { unit_code: plan.unit_code } : {}),
+      ...(plan.lesson_code ? { lesson_code: plan.lesson_code } : {}),
+      ...(plan.custom_activities ? { custom_activities: plan.custom_activities } : {}),
+    };
     const newPlan: LessonPlan = {
       id,
       teacher_id: plan.teacher_id || 'teacher',
@@ -1355,12 +1378,43 @@ export const teacherService = {
       lesson_id: plan.lesson_id,
       lesson_code: plan.lesson_code,
       custom_activities: plan.custom_activities || { flashcards: [], questions: [], youtube_resources: [] },
+      school_name: plan.school_name || undefined,
+      teaching_mode: plan.teaching_mode || 'lms_yemen',
+      metadata: planMeta,
       created_at: plan.created_at || new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
 
+    const isUuid = (v?: string) => Boolean(v && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v));
+    const dbLessonPlanRow = {
+      id: newPlan.id,
+      teacher_id: newPlan.teacher_id,
+      ...(isUuid(newPlan.course_id) ? { course_id: newPlan.course_id } : {}),
+      ...(isUuid(newPlan.unit_id) ? { unit_id: newPlan.unit_id } : {}),
+      ...(isUuid(newPlan.lesson_id) ? { lesson_id: newPlan.lesson_id } : {}),
+      title: newPlan.title,
+      grade: newPlan.grade,
+      subject: newPlan.subject,
+      term: newPlan.term,
+      duration_minutes: newPlan.duration_minutes,
+      learning_objectives: newPlan.learning_objectives,
+      teaching_strategies: newPlan.teaching_strategies,
+      teaching_aids: newPlan.teaching_aids,
+      lesson_flow: newPlan.lesson_flow,
+      evaluation: newPlan.evaluation,
+      homework: newPlan.homework,
+      is_public: newPlan.is_public,
+      metadata: planMeta,
+      created_at: newPlan.created_at,
+      updated_at: newPlan.updated_at,
+    };
+
     try {
-      await supabase.from('lesson_plans').upsert(newPlan);
+      const { error: upsertErr } = await supabase.from('lesson_plans').upsert(dbLessonPlanRow);
+      if (upsertErr && /metadata|column|PGRST204|42703/i.test(`${upsertErr.code || ''} ${upsertErr.message || ''}`)) {
+        const { metadata: _meta, ...legacyRow } = dbLessonPlanRow;
+        await supabase.from('lesson_plans').upsert(legacyRow);
+      }
     } catch (e) {
       console.warn('DB upsert lesson plan fallback:', e);
     }
@@ -1624,6 +1678,7 @@ export const teacherService = {
             is_template: qq.is_template ?? false
           }));
 
+          const meta = q.metadata && typeof q.metadata === 'object' ? q.metadata : {};
           return {
             id: q.quiz_id,
             teacher_id: q.teacher_id,
@@ -1638,7 +1693,12 @@ export const teacherService = {
             unit_name: q.unit_name,
             lesson_code: q.lesson_code,
             lesson_name: q.lesson_name,
+            selected_unit_codes: q.selected_unit_codes || meta.selected_unit_codes,
+            selected_lesson_codes: q.selected_lesson_codes || meta.selected_lesson_codes,
             scope_summary: q.scope_summary,
+            school_name: q.school_name || meta.school_name || undefined,
+            exam_type: q.exam_type || meta.exam_type || undefined,
+            metadata: meta,
             passing_score: q.passing_score || 70,
             time_limit_minutes: q.time_limit_minutes || undefined,
             difficulty: q.difficulty || 'medium',
@@ -1714,6 +1774,13 @@ export const teacherService = {
   async createQuiz(teacherId: string, quizData: Partial<TeacherQuiz>): Promise<TeacherQuiz> {
     const isIdUuid = quizData.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(quizData.id);
     const id = isIdUuid ? quizData.id! : crypto.randomUUID();
+    const quizMeta = {
+      ...(quizData.metadata || {}),
+      ...(quizData.school_name ? { school_name: quizData.school_name } : {}),
+      exam_type: quizData.exam_type || 'monthly',
+      ...(quizData.selected_unit_codes?.length ? { selected_unit_codes: quizData.selected_unit_codes } : {}),
+      ...(quizData.selected_lesson_codes?.length ? { selected_lesson_codes: quizData.selected_lesson_codes } : {}),
+    };
     const newQuiz: TeacherQuiz = {
       id,
       teacher_id: teacherId,
@@ -1732,6 +1799,9 @@ export const teacherService = {
       selected_unit_codes: quizData.selected_unit_codes,
       selected_lesson_codes: quizData.selected_lesson_codes,
       scope_summary: quizData.scope_summary,
+      school_name: quizData.school_name || undefined,
+      exam_type: quizData.exam_type || 'monthly',
+      metadata: quizMeta,
       passing_score: quizData.passing_score || 70,
       time_limit_minutes: quizData.time_limit_minutes || 20,
       difficulty: quizData.difficulty || 'medium',
@@ -1743,8 +1813,8 @@ export const teacherService = {
       average_score: 0
     };
 
-    // 1. Insert the quiz row using the canonical column names.
-    const { error: quizError } = await supabase.from('quizzes').insert({
+    // 1. Insert the quiz row storing school_name/exam_type inside JSONB metadata (no extra top-level columns required).
+    const baseQuizInsert = {
       quiz_id: id,
       quiz_title: newQuiz.title,
       description: newQuiz.description,
@@ -1765,7 +1835,17 @@ export const teacherService = {
       lesson_code: newQuiz.lesson_code,
       lesson_name: newQuiz.lesson_name,
       time_limit_minutes: newQuiz.time_limit_minutes
+    };
+
+    let { error: quizError } = await supabase.from('quizzes').insert({
+      ...baseQuizInsert,
+      metadata: quizMeta
     });
+
+    if (quizError && /metadata|column|PGRST204|42703/i.test(`${quizError.code || ''} ${quizError.message || ''}`)) {
+      const retryRes = await supabase.from('quizzes').insert(baseQuizInsert);
+      quizError = retryRes.error;
+    }
 
     if (quizError) {
       console.error('Failed to persist quiz:', quizError);

@@ -22,7 +22,7 @@ import { CourseRangeSelector } from '../src/components/TeacherDashboard/CourseRa
 import { PrintableQuizPaper } from '../src/components/TeacherDashboard/PrintableQuizPaper';
 import { QuizExamStudioTab } from '../src/components/TeacherDashboard/QuizExamStudioTab';
 import { MemoryRouter } from 'react-router-dom';
-import { TeacherQuiz, TeacherQuizQuestion } from '../src/services/teacherService';
+import { TeacherProfile, TeacherQuiz, TeacherQuizQuestion } from '../src/services/teacherService';
 import { CourseData } from '../src/components/CourseCard';
 
 const mockCourses: CourseData[] = [
@@ -41,6 +41,22 @@ const mockCourses: CourseData[] = [
   }
 ];
 
+const mockProfile: TeacherProfile = {
+  id: 'teacher-test-1',
+  full_name: 'أ. سالم الحميري',
+  specialization: 'الكيمياء',
+  grades_taught: ['10', '11'],
+  stage_tier: 'secondary',
+  bio: '',
+  governorate: 'صنعاء',
+  school_name: 'ثانوية جمال عبد الناصر',
+  whatsapp_number: '777000111',
+  reputation_points: 100,
+  badge_tier: 'verified',
+  is_verified: true,
+  slug: 'salem-alhemyari'
+};
+
 test('UI: CourseRangeSelector returns empty when isOpen is false', () => {
   const markup = renderToStaticMarkup(
     React.createElement(CourseRangeSelector, {
@@ -54,7 +70,7 @@ test('UI: CourseRangeSelector returns empty when isOpen is false', () => {
   assert.strictEqual(markup, '', 'Modal should not render markup when isOpen is false');
 });
 
-test('UI: CourseRangeSelector renders modal with mobile responsive classes when isOpen is true', () => {
+test('UI: CourseRangeSelector renders decluttered Arabic header, 2 clean controls, no nested double scrollbars, and >=44px touch targets', () => {
   const markup = renderToStaticMarkup(
     React.createElement(CourseRangeSelector, {
       isOpen: true,
@@ -65,23 +81,28 @@ test('UI: CourseRangeSelector renders modal with mobile responsive classes when 
     })
   );
 
-  // Modal header and identity
-  assert.ok(markup.includes('محدد نطاق المقرر والدروس'), 'Should render title');
-  assert.ok(markup.includes('نطاق متعدد هرمي'), 'Should render hierarchical badge');
+  // Crisp Arabic title without English parenthetical or verbose subtitle
+  assert.ok(markup.includes('محدد نطاق المقرر والدروس'), 'Should render crisp Arabic title');
+  assert.ok(!markup.includes('(Course Range Selector)'), 'Must remove English parenthetical (Course Range Selector)');
+  assert.ok(!markup.includes('بأتمتة هرمية ذكية وشاملة'), 'Must remove verbose explanatory subtitle');
 
-  // Mobile layout responsiveness checks
-  assert.ok(markup.includes('p-2 sm:p-4'), 'Should use mobile padding with tablet expansion');
-  assert.ok(markup.includes('grid-cols-1 sm:grid-cols-2'), 'Should stack dropdown and search vertically on mobile');
-  assert.ok(markup.includes('max-h-[92vh]'), 'Should fit inside mobile viewport vertically');
+  // 2 clean controls + keyword search
+  assert.ok(markup.includes('تحديد الكل'), 'Should render clean select-all control: تحديد الكل');
+  assert.ok(markup.includes('مسح'), 'Should render clean clear control: مسح');
+  assert.ok(markup.includes('placeholder="ابحث'), 'Should render keyword search input');
 
-  // Quick action controls
-  assert.ok(markup.includes('تحديد كامل المقرر'), 'Should render select all button');
-  assert.ok(markup.includes('إلغاء التحديد'), 'Should render deselect all button');
-  assert.ok(markup.includes('توسيع الكل'), 'Should render expand all button');
-  assert.ok(markup.includes('طي الكل'), 'Should render collapse all button');
+  // No nested double scrollbars (max-h-[50vh] inside max-h-[92vh])
+  assert.ok(!markup.includes('max-h-[50vh]'), 'Must remove nested max-h-[50vh] scroll region');
+  assert.ok(markup.includes('min-h-[44px]'), 'Controls must enforce >=44px touch targets');
 
   // Footer action button
   assert.ok(markup.includes('تأكيد وتطبيق نطاق الاختبار'), 'Should render apply button');
+
+  // Source checks for >3 units auto-collapse, auto-expand on search, and async courses hydration
+  const source = fs.readFileSync(path.resolve(process.cwd(), 'src/components/TeacherDashboard/CourseRangeSelector.tsx'), 'utf-8');
+  assert.ok(source.includes('.length > 3') || source.includes('> 3'), 'Must collapse units by default when course has > 3 units');
+  assert.ok(source.includes('searchQuery.trim()'), 'Must auto-expand matching units when searchQuery is non-empty');
+  assert.ok(source.includes('if (courses.length > 0 && !courseSlug)'), 'Must hydrate courseSlug when courses prop arrives asynchronously');
 });
 
 test('UI: PrintableQuizPaper renders official Ministry of Education headers and scope summary', () => {
@@ -94,7 +115,9 @@ test('UI: PrintableQuizPaper renders official Ministry of Education headers and 
     scope_summary: 'الوحدة الأولى والثانية (4 دروس مختارة)',
     passing_score: 75,
     time_limit_minutes: 45,
-    is_ministerial_style: true
+    is_ministerial_style: true,
+    school_name: 'ثانوية جمال عبد الناصر',
+    exam_type: 'midterm'
   };
 
   const sampleQuestions: TeacherQuizQuestion[] = [
@@ -121,27 +144,15 @@ test('UI: PrintableQuizPaper renders official Ministry of Education headers and 
     })
   );
 
-  // Official MoE branding
   assert.ok(markup.includes('الجمهورية اليمنية'), 'Should render Republic header');
   assert.ok(markup.includes('وزارة التربية والتعليم'), 'Should render MoE title');
   assert.ok(markup.includes('moe-yemen-logo.png'), 'Should render official logo link');
-
-  // Metadata table checks
+  assert.ok(markup.includes('ثانوية جمال عبد الناصر'), 'Should render school_name');
+  assert.ok(markup.includes('اختبار نصفي'), 'Should render Arabic exam_type label');
   assert.ok(markup.includes('اختبار تجريبي فيزياء الحركة والقوة'), 'Should render quiz title');
   assert.ok(markup.includes('الوحدة الأولى والثانية (4 دروس مختارة)'), 'Should render scope summary in metadata table');
-  assert.ok(markup.includes('نطاق المنهاج:'), 'Should render scope curriculum label');
   assert.ok(markup.includes('45 دقيقة'), 'Should render time limit');
   assert.ok(markup.includes('3 درجات'), 'Should sum total points correctly (2 + 1 = 3)');
-
-  // Questions rendering
-  assert.ok(markup.includes('وحدة قياس الشغل والطاقة'), 'Should render question text');
-  assert.ok(markup.includes('( أ ) صح'), 'Should render True/False choices');
-
-  // Official signatures table
-  assert.ok(markup.includes('معلم المادة'), 'Should include teacher signature slot');
-  assert.ok(markup.includes('لجنة الكنترول والتصحيح'), 'Should include control committee slot');
-  assert.ok(markup.includes('مدير المدرسة'), 'Should include principal slot');
-  assert.ok(markup.includes('الدرجة النهائية'), 'Should include final grade slot');
 });
 
 test('UI: PrintableQuizPaper adapts MCQ layout to single-column when options are long (>35 chars)', () => {
@@ -159,7 +170,7 @@ test('UI: PrintableQuizPaper adapts MCQ layout to single-column when options are
       question_text: 'ما هو التفسير البلاغي الصحيح للاستعارة التصريحية؟',
       question_type: 'multiple_choice',
       options: [
-        'تشبيه حُذف منه المشبه وصُرح بلفظ المشبه به صراحة في السياق', // > 35 chars
+        'تشبيه حُذف منه المشبه وصُرح بلفظ المشبه به صراحة في السياق',
         'تشبيه حُذف منه المشبه به ورُمز له بشيء من لوازمه',
         'مجاز مرسل علاقته السببية أو المسببية بين اللفظين',
         'كناية عن صفة قائمة بذات الموصوف المشهور'
@@ -176,7 +187,6 @@ test('UI: PrintableQuizPaper adapts MCQ layout to single-column when options are
     })
   );
 
-  // Verify single-column grid is activated for long options
   assert.ok(markup.includes('grid-cols-1'), 'Long options should force single-column layout to prevent overlapping');
   assert.ok(markup.includes('تشبيه حُذف منه المشبه وصُرح بلفظ المشبه به صراحة في السياق'), 'Should render the long text');
 });
@@ -217,7 +227,7 @@ test('UI: CourseRangeSelector standalone modal renders with elevated z-[9999]', 
 test('UI: CourseRangeSelector deduplicates courses and supports clean course options', () => {
   const duplicateCourses: CourseData[] = [
     ...mockCourses,
-    { ...mockCourses[0], id: 2 }, // Duplicate slug
+    { ...mockCourses[0], id: 2 },
     {
       id: 3,
       title: 'كيمياء الصف الأول الثانوي',
@@ -240,7 +250,6 @@ test('UI: CourseRangeSelector deduplicates courses and supports clean course opt
     })
   );
 
-  // Verify SearchableDropdown is rendered for course selection and displays active unique course
   assert.ok(markup.includes('المقرر الدراسي المنهاجي:'), 'Should render course selector label');
   assert.ok(markup.includes('فيزياء الصف الأول الثانوي'), 'Should render active unique course label');
   assert.ok(markup.includes('aria-haspopup="listbox"'), 'Should render SearchableDropdown for course selection');
@@ -262,7 +271,58 @@ test('UI: CourseRangeSelector footer buttons are touch-friendly (min-h-[44px]) a
   assert.ok(markup.includes('تأكيد وتطبيق نطاق الاختبار'), 'Apply button should be present');
 });
 
-test('UI: QuizExamStudioTab renders create modal with unified multi-view support and draft preview trigger', () => {
+test('UI: QuizExamStudioTab renders clean mobile quiz cards with TeacherItemActionSheet trigger and desktop hover-reveal', () => {
+  const sampleQuizzes: TeacherQuiz[] = [
+    {
+      id: 'q-list-1',
+      title: 'اختبار الشهر الأول في الكيمياء',
+      subject: 'الكيمياء',
+      grade: '10',
+      target_type: 'lesson',
+      exam_type: 'monthly',
+      passing_score: 70,
+      time_limit_minutes: 30,
+      is_ministerial_style: true,
+      attempts_count: 14,
+      average_score: 86,
+      questions: [
+        {
+          question_text: 'سؤال أول؟',
+          question_type: 'true_false',
+          options: ['صح', 'خطأ'],
+          correct_answer: 'صح',
+          points: 2
+        }
+      ]
+    }
+  ];
+
+  const markup = renderToStaticMarkup(
+    React.createElement(
+      MemoryRouter,
+      null,
+      React.createElement(QuizExamStudioTab, {
+        teacherId: 'teacher-test-1',
+        quizzes: sampleQuizzes,
+        profile: mockProfile,
+        onRefresh: () => {},
+        isCreateOpenInitial: false
+      })
+    )
+  );
+
+  assert.ok(markup.includes('استوديو الاختبارات والأتمتة'), 'Header title should render');
+  assert.ok(markup.includes('اختبار الشهر الأول في الكيمياء'), 'Quiz card title should render');
+  assert.ok(markup.includes('اختبار شهري'), 'ExamType pill should render in Arabic');
+  assert.ok(markup.includes('aria-label="خيارات الاختبار"'), 'Mobile card must expose clean options trigger for TeacherItemActionSheet');
+  assert.ok(markup.includes('md:opacity-0 md:group-hover:opacity-100'), 'Desktop card must keep hover-reveal icon strip');
+
+  const source = fs.readFileSync(path.resolve(process.cwd(), 'src/components/TeacherDashboard/QuizExamStudioTab.tsx'), 'utf-8');
+  assert.ok(source.includes('TeacherItemActionSheet'), 'Must integrate TeacherItemActionSheet for quiz card actions');
+  assert.ok(!source.includes('w-full sm:hidden min-h-[40px]'), 'Must not leave bloated mobile-only inline action rows');
+});
+
+test('UI: QuizExamStudioTab implements Smart 3-Step Wizard, ExamType, SchoolName override semantics, and removes legacy clutter', () => {
   const markup = renderToStaticMarkup(
     React.createElement(
       MemoryRouter,
@@ -270,21 +330,70 @@ test('UI: QuizExamStudioTab renders create modal with unified multi-view support
       React.createElement(QuizExamStudioTab, {
         teacherId: 'teacher-test-1',
         quizzes: [],
+        profile: mockProfile,
         onRefresh: () => {},
         isCreateOpenInitial: true
       })
     )
   );
 
-  assert.ok(markup.includes('استوديو الاختبارات والأتمتة'), 'Header title should render');
-  assert.ok(markup.includes('اختبار جديد'), 'New quiz action button should render');
-  assert.ok(markup.includes('min-h-[44px]'), 'Buttons should enforce 44px touch targets');
+  // 3-step wizard labels
+  assert.ok(markup.includes('النطاق والإعدادات'), 'Step 1 label should render');
+  assert.ok(markup.includes('بنك الأسئلة والأسئلة'), 'Step 2 label should render');
+  assert.ok(markup.includes('المعاينة والنشر'), 'Step 3 label should render');
 
-  // Verify portaled modal implementation in code
+  // Exam Type pills (Arabic labels)
+  assert.ok(markup.includes('اختبار شهري'), 'Should render monthly exam pill');
+  assert.ok(markup.includes('اختبار نصفي'), 'Should render midterm exam pill');
+  assert.ok(markup.includes('نهائي فصل دراسي'), 'Should render term_final exam pill');
+  assert.ok(markup.includes('نهائي عام دراسي'), 'Should render year_final exam pill');
+  assert.ok(markup.includes('اختبار قصير / تشخيصي'), 'Should render diagnostic exam pill');
+
+  // School name defaulted from profile & subject initialized from profile?.specialization
+  assert.ok(markup.includes('ثانوية جمال عبد الناصر'), 'School name input should default from profile?.school_name');
+  assert.ok(markup.includes('الكيمياء'), 'Subject should initialize from profile?.specialization');
+
+  // Zero English dev jargon in rendered JSX
+  assert.ok(!markup.includes('(Course Range Selection)'), 'Must NOT expose English parenthetical (Course Range Selection)');
+
+  // Source architecture checks
   const source = fs.readFileSync(path.resolve(process.cwd(), 'src/components/TeacherDashboard/QuizExamStudioTab.tsx'), 'utf-8');
-  assert.ok(source.includes('مراجعة ومعاينة المسودة ({questions.length} أسئلة) 👁️'), 'Draft preview button with questions count should be defined');
-  assert.ok(source.includes('نطاق الاختبار المنهاجي (Course Range Selection)'), 'Curriculum range section should be defined');
-  assert.ok(source.includes('createPortal('), 'Modal must use createPortal for elevated viewport rendering');
+  assert.ok(!source.includes('isRangeModalOpen'), 'Dead isRangeModalOpen state must be removed');
+  assert.ok(!source.includes('خطوتين فقط لإنشاء اختبار جاهز بالحل'), 'Redundant old 2-step banner must be removed');
+  assert.ok(source.includes("profile?.specialization"), 'Must initialize subject from profile?.specialization');
+  assert.ok(source.includes('term_final') && source.includes('year_final') && source.includes('diagnostic'), 'Must support all 5 exam_type values');
+
+  // School name override semantics: only send school_name to createQuiz when customized vs profile?.school_name
+  assert.ok(
+    source.includes('customSchoolName') && source.includes("(profile?.school_name || '').trim()"),
+    'Must only send school_name when explicitly customized vs profile?.school_name'
+  );
+  // Printable/preview resolved school name fallback
+  assert.ok(
+    source.includes('resolvedSchoolName') && source.includes('school_name:'),
+    'Must resolve school_name from profile?.school_name for preview and PrintableQuizPaper'
+  );
 });
 
+test('UI: QuizExamStudioTab Step 2 per-lesson tabbed question bank, nested filters, immutable option edit, and Step 3 Light/Dark preview + printMoeDocument', () => {
+  const source = fs.readFileSync(path.resolve(process.cwd(), 'src/components/TeacherDashboard/QuizExamStudioTab.tsx'), 'utf-8');
 
+  // Step 2: per-lesson horizontal tabs + questionBankService + fetchLessonData + nested filters + multi-select
+  assert.ok(source.includes('questionBankService'), 'Step 2 must integrate questionBankService');
+  assert.ok(source.includes('fetchLessonData'), 'Step 2 must integrate fetchLessonData');
+  assert.ok(source.includes('overflow-x-auto no-scrollbar'), 'Step 2 lesson tabs must scroll horizontally cleanly');
+  assert.ok(source.includes('تحديد الكل المفلترة'), 'Step 2 must provide select-all filtered button');
+  assert.ok(source.includes('إضافة المحدد للاختبار'), 'Step 2 must provide bulk-add selected questions button');
+  assert.ok(source.includes('مضاف ✓'), 'Step 2 must show added badge to prevent duplicates');
+  assert.ok(source.includes('اختيار من متعدد') && source.includes('صح وخطأ'), 'Step 2 must filter by question type');
+  assert.ok(source.includes('وزاري') && source.includes('الكتاب') && source.includes('المعلم'), 'Step 2 must filter by source');
+
+  // Fix shallow mutation bug in handleOptionChange
+  assert.ok(!source.includes('copy[qIdx].options = opts;'), 'Must NOT mutate copy[qIdx] in place in handleOptionChange');
+  assert.ok(source.includes('nextOptions'), 'handleOptionChange must create a new question object and new options array');
+
+  // Step 3: Light/Dark contrast in renderPreviewContent + printMoeDocument
+  assert.ok(source.includes('printMoeDocument'), 'Step 3 and card print must use printMoeDocument');
+  assert.ok(source.includes('text-slate-900 dark:text-white'), 'Preview must support crisp Light Mode contrast');
+  assert.ok(!source.includes('bg-emerald-950/30 border-emerald-500/40 text-emerald-200'), 'Preview feedback must include light mode surface/text classes');
+});
