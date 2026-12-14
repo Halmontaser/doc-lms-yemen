@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { toApiUrl } from '../lib/apiConfig';
 import { fetchCourseStructure, CourseStructureData } from './courseApi';
 import { 
   LessonPlan, 
@@ -102,23 +103,50 @@ export function sanitizeCustomAssets(
   };
 }
 
+export interface LessonPlanGenerationOptions {
+  teachingMode?: 'lms_yemen' | 'traditional';
+  schoolName?: string;
+  durationMinutes?: number;
+  grade?: string;
+  subject?: string;
+  title?: string;
+  courseSlug?: string;
+  unitCode?: string;
+  lessonCode?: string;
+}
+
 /**
  * Pedagogical domain heuristics for Yemen Ministry of Education (MoE) curriculum
  */
-function getSubjectPedagogy(subject: string, title: string, startPage?: number, endPage?: number) {
+function getSubjectPedagogy(
+  subject: string,
+  title: string,
+  startPage?: number,
+  endPage?: number,
+  teachingMode: 'lms_yemen' | 'traditional' = 'lms_yemen'
+) {
   const pageRangeStr = (startPage && endPage) ? `صفحة ${startPage} إلى ${endPage}` : 'الكتاب المدرسي المقرّر';
   const subLower = subject.toLowerCase();
+  const isTrad = teachingMode === 'traditional';
 
   if (subLower.includes('فيزياء') || subLower.includes('كيمياء') || subLower.includes('علوم') || subLower.includes('science')) {
     return {
       objectives: [
         `أن يفسر الطالب الظواهر والمفاهيم العلمية الواردة في درس "${title}" (${pageRangeStr}) بدقة علمية.`,
-        `أن يستنتج الطالب القوانين والعلاقات الفيزيائية والكيميائية بتطبيق المحاكاة والتجارب المعملية.`,
-        `أن يحل الطالب المسائل الحسابية والنماذج الوزارية المؤتمتة الخاصة بالدرس بإتقان.`,
-        `أن يثمّن الطالب دور الاكتشافات العلمية في تطوير التكنولوجيا وحل مشكلات الطاقة والبيئة.`
+        isTrad
+          ? `أن يستنتج الطالب القوانين والعلاقات العلمية من خلال التجارب الصفية والأمثلة المحلولة على السبورة.`
+          : `أن يستنتج الطالب القوانين والعلاقات الفيزيائية والكيميائية بتطبيق المحاكاة والتجارب المعملية.`,
+        isTrad
+          ? `أن يحل الطالب المسائل الحسابية والتمارين المنهجية في دفتر الصف بإتقان.`
+          : `أن يحل الطالب المسائل الحسابية والنماذج الوزارية المؤتمتة الخاصة بالدرس بإتقان.`,
+        `أن يثمّن الطالب دور الاكتشافات العلمية في تطوير العلوم وخدمة المجتمع.`
       ],
-      strategies: ['التعلم بالاكتشاف', 'العصف الذهني', 'المحاكاة المعملية الرقمية PhET', 'حل المشكلات'],
-      aids: ['الكتاب المدرسي المطبوع', 'المعمل الافتراضي والمحاكاة التفاعلية', 'بنك الأسئلة المؤتمتة', 'السبورة الذكية']
+      strategies: isTrad
+        ? ['الحوار والمناقشة الصفية', 'العصف الذهني', 'البيان العملي والتجربة الصفية', 'حل المشكلات']
+        : ['التعلم بالاكتشاف', 'العصف الذهني', 'المحاكاة المعملية الرقمية PhET', 'حل المشكلات'],
+      aids: isTrad
+        ? ['الكتاب المدرسي المطبوع', 'السبورة والأقلام الملونة', 'الأدوات المخبرية والوسائل الإيضاحية المتاحة', 'البطاقات الورقية']
+        : ['الكتاب المدرسي المطبوع', 'المعمل الافتراضي والمحاكاة التفاعلية', 'بنك الأسئلة المؤتمتة', 'السبورة الذكية']
     };
   }
 
@@ -127,11 +155,15 @@ function getSubjectPedagogy(subject: string, title: string, startPage?: number, 
       objectives: [
         `أن يوضح الطالب التعريفات والنظريات الرياضية الخاصة بدرس "${title}" (${pageRangeStr}).`,
         `أن يبرهن الطالب صحة المتطابقات الرياضية ويحل التمارين والمسائل المتنوعة بخطوات منطقية سليمة.`,
-        `أن يحل مسائل نماذج الاختبارات الوزارية المؤتمتة الخاصة بالدرس بدقة وسرعة.`,
+        isTrad
+          ? `أن يطبق الطالب خطوات الحل الرياضي على أمثلة السبورة وتدريبات الكتاب المدرسي بدقة وسرعة.`
+          : `أن يحل مسائل نماذج الاختبارات الوزارية المؤتمتة الخاصة بالدرس بدقة وسرعة.`,
         `أن يدرك الطالب أهمية التفكير الرياضي المنطقي والتجريدي في الحياة اليومية.`
       ],
       strategies: ['الاستنتاج الرياضي', 'النمذجة الرياضية', 'التعلم التعاوني الموجه', 'التدريب التكراري'],
-      aids: ['كتاب الرياضيات المدرسي', 'الرسومات والأشكال الهندسية البيانية', 'بنك المسائل والأنشطة', 'الشاشة التفاعلية']
+      aids: isTrad
+        ? ['كتاب الرياضيات المدرسي', 'السبورة والأدوات الهندسية', 'أوراق العمل المطبوعة', 'كراسة التدريبات الصفية']
+        : ['كتاب الرياضيات المدرسي', 'الرسومات والأشكال الهندسية البيانية', 'بنك المسائل والأنشطة', 'الشاشة التفاعلية']
     };
   }
 
@@ -143,8 +175,12 @@ function getSubjectPedagogy(subject: string, title: string, startPage?: number, 
         `أن يربط الطالب بين المفاهيم البيولوجية والأنماط الصحية وتطبيقات الطب والزراعة.`,
         `أن يستشعر الطالب عظمة الخالق سبحانه وتعالى ودقة الصنع في الكائنات الحية.`
       ],
-      strategies: ['الملاحظة والاستقصاء', 'الخرائط المفاهيمية', 'التعلم المرئي والمجسمات', 'العصف الذهني'],
-      aids: ['كتاب الأحياء الوزاري', 'المجسمات والمحاكاة ثلاثية الأبعاد', 'البطاقات التعليمية', 'بنك الأسئلة']
+      strategies: isTrad
+        ? ['الملاحظة والاستقصاء', 'الخرائط المفاهيمية على السبورة', 'الشرح المصور بالمجسمات', 'العصف الذهني']
+        : ['الملاحظة والاستقصاء', 'الخرائط المفاهيمية', 'التعلم المرئي والمجسمات', 'العصف الذهني'],
+      aids: isTrad
+        ? ['كتاب الأحياء الوزاري', 'السبورة واللوحات الحائطية', 'المجسمات الورقية والمخبرية', 'بطاقات الأسئلة الصفية']
+        : ['كتاب الأحياء الوزاري', 'المجسمات والمحاكاة ثلاثية الأبعاد', 'البطاقات التعليمية', 'بنك الأسئلة']
     };
   }
 
@@ -157,7 +193,9 @@ function getSubjectPedagogy(subject: string, title: string, startPage?: number, 
         `أن يعتز الطالب باللغة العربية لغة القرآن الكريم والتراث الحضاري العربي الأصيل.`
       ],
       strategies: ['الحوار والمناقشة', 'تحليل النصوص اللغوية', 'التعلم التعاوني', 'استراتيجية فكر-زاوج-شارك'],
-      aids: ['كتاب اللغة العربية المقرر', 'البطاقات اللغوية والقواميس', 'المعاجم والبطاقات التفاعلية', 'بنك الاختبارات']
+      aids: isTrad
+        ? ['كتاب اللغة العربية المقرر', 'السبورة والطباشير الملون', 'المعاجم اللغوية المطبوعة', 'أوراق العمل الصفية']
+        : ['كتاب اللغة العربية المقرر', 'البطاقات اللغوية والقواميس', 'المعاجم والبطاقات التفاعلية', 'بنك الاختبارات']
     };
   }
 
@@ -166,24 +204,31 @@ function getSubjectPedagogy(subject: string, title: string, startPage?: number, 
       objectives: [
         `To comprehend key vocabulary and grammatical structures in "${title}" (${pageRangeStr}).`,
         `To practice active listening, reading comprehension, and communicative language tasks.`,
-        `To solve automated ministerial question items accurately.`,
+        isTrad
+          ? `To complete workbook exercises and oral classroom dialogues accurately.`
+          : `To solve automated ministerial question items accurately.`,
         `To appreciate learning international languages for global communication and academic growth.`
       ],
-      strategies: ['Communicative Language Teaching', 'Task-Based Learning', 'Pair Work & Dialogue', 'Interactive Games'],
-      aids: ['Official English Textbook & Workbook', 'Engyup Interactive Player', 'Flashcard Decks', 'Interactive Audio/Video']
+      strategies: isTrad
+        ? ['Communicative Language Teaching', 'Choral & Individual Reading', 'Pair Work & Dialogue', 'Board Drills']
+        : ['Communicative Language Teaching', 'Task-Based Learning', 'Pair Work & Dialogue', 'Interactive Games'],
+      aids: isTrad
+        ? ['Official English Textbook & Workbook', 'Whiteboard & Markers', 'Printed Flashcards', 'Classroom Worksheets']
+        : ['Official English Textbook & Workbook', 'Engyup Interactive Player', 'Flashcard Decks', 'Interactive Audio/Video']
     };
   }
 
-  // Default General MoE Pedagogy
   return {
     objectives: [
       `أن يستوعب الطالب المفاهيم الأساسية والأفكار الرئيسية في درس "${title}" (${pageRangeStr}).`,
-      `أن يطبق الطالب المهارات المكتسبة في حل الأنشطة والتطبيقات والمسائل الوزارية النموذجية.`,
+      `أن يطبق الطالب المهارات المكتسبة في حل الأنشطة والتطبيقات والأسئلة الصفية بدقة.`,
       `أن ينمي الطالب مهارات التفكير الناقد وحل المشكلات بالتعاون مع زملائه.`,
       `أن يقدر الطالب قيمة العلم والتعلم في بناء الوطن والمستقبل.`
     ],
     strategies: ['التعلم النشط', 'العصف الذهني', 'الحوار والمناقشة', 'الاستقصاء الموجه'],
-    aids: ['الكتاب المدرسي المقرر', 'الأنشطة التفاعلية بالمنصة', 'بنك الأسئلة والتقويم', 'الوسائل الإيضاحية']
+    aids: isTrad
+      ? ['الكتاب المدرسي المقرر', 'السبورة والأقلام الملونة', 'أوراق العمل والبطاقات الصفية', 'الوسائل الإيضاحية']
+      : ['الكتاب المدرسي المقرر', 'الأنشطة التفاعلية بالمنصة', 'بنك الأسئلة والتقويم', 'الوسائل الإيضاحية']
   };
 }
 
@@ -191,30 +236,34 @@ function getSubjectPedagogy(subject: string, title: string, startPage?: number, 
  * Generate a complete, ready-made master lesson plan from lesson activity data.
  */
 export function generatePlanFromLessonActivity(
-  data: LessonActivityData, 
+  data: LessonActivityData,
   teacherId: string = 'master_admin',
-  isMaster: boolean = true
+  isMaster: boolean = true,
+  options: LessonPlanGenerationOptions = {}
 ): LessonPlan {
-  const title = data.lesson_name || 'درس نموذجي';
-  const subject = data.subject_name || data.subject_code || 'عام';
+  const teachingMode: 'lms_yemen' | 'traditional' = options.teachingMode || 'lms_yemen';
+  const isTrad = teachingMode === 'traditional';
+
+  const title = options.title || data.lesson_name || 'درس نموذجي';
+  const subject = options.subject || data.subject_name || data.subject_code || 'عام';
   const startPage = data.start_page;
   const endPage = data.end_page;
   const pageRangeStr = (startPage && endPage) ? `صفحة ${startPage} إلى ${endPage}` : 'الكتاب المدرسي';
-  const pedagogy = getSubjectPedagogy(subject, title, startPage, endPage);
+  const pedagogy = getSubjectPedagogy(subject, title, startPage, endPage, teachingMode);
 
-  // If PhET simulations exist, append specific simulator procedure
+  // Append simulation aid only in LMS Yemen digital classroom mode
   const hasSims = !!((data.simulations && data.simulations.length > 0) || data.simulation);
-  if (hasSims) {
+  if (hasSims && !isTrad) {
     pedagogy.aids.push('معمل محاكاة PhET الافتراضي');
   }
 
-  const courseSlug = data.course_slug || (data.subject_code ? data.subject_code.toLowerCase() : '');
-  const lessonCode = data.lesson_code || (data.lesson_id || 'l1');
-  const unitCode = data.unit_code || 'u1';
-  
-  // Extract grade from slug e.g. "nhw10p1" -> "10"
+  const courseSlug = options.courseSlug || data.course_slug || (data.subject_code ? data.subject_code.toLowerCase() : '');
+  const lessonCode = options.lessonCode || data.lesson_code || (data.lesson_id || 'l1');
+  const unitCode = options.unitCode || data.unit_code || 'u1';
+
   const gradeMatch = courseSlug.match(/(\d{1,2})/);
-  const grade = gradeMatch ? gradeMatch[1] : '10';
+  const grade = options.grade || (gradeMatch ? gradeMatch[1] : '10');
+  const durationMinutes = options.durationMinutes || 45;
 
   const defaultCustomActivities = sanitizeCustomAssets({
     flashcards: data.flashcards || [],
@@ -223,6 +272,18 @@ export function generatePlanFromLessonActivity(
   }, isMaster ? 'فريق المنهاج الوزاري' : undefined);
 
   const planId = isMaster ? `master_${courseSlug}_${lessonCode}` : (typeof crypto !== 'undefined' ? crypto.randomUUID() : `plan-${Date.now()}`);
+
+  const lessonFlow = isTrad
+    ? {
+        intro: `التهيئة والتمهيد (5 دقائق): مراجعة سريعة للدرس السابق على السبورة وطرح سؤال شفهي تحفيزي يربط موضوع "${title}" بواقع الطالب.`,
+        activities: `العرض والأنشطة الصفية (${Math.max(15, durationMinutes - 15)} دقيقة): قراءة فقرات الدرس في ${pageRangeStr}، وشرح المفاهيم والأمثلة على السبورة بمشاركة مجموعات العمل الصفية والسبورة الورقية.`,
+        summary: `الخاتمة والتثبيت (10 دقائق): استخلاص أهم أفكار "${title}" وتدوين القاعدة والملخص على السبورة لينقله الطلاب في دفاترهم.`
+      }
+    : {
+        intro: `التهيئة والتمهيد (5 دقائق): طرح سؤال استثاري وربط بالمفاهيم السابقة حول موضوع "${title}" لتحفيز الدافعية ولفت انتباه الطلاب.`,
+        activities: `أنشطة العرض والاستكشاف (${Math.max(15, durationMinutes - 15)} دقيقة): قراءة وتحليل محتوى الدرس في ${pageRangeStr}، وإشراك الطلاب في مناقشة الأفكار وتطبيق المحاكاة والأنشطة العملية خطوة بخطوة.`,
+        summary: `الخاتمة والتثبيت (10 دقائق): تلخيص القاعدة الرئيسية للدرس، وتوجيه أسئلة تقويمية من بنك الأسئلة للتحقق من بلوغ الأهداف السلوكية.`
+      };
 
   return {
     id: planId,
@@ -235,23 +296,138 @@ export function generatePlanFromLessonActivity(
     grade,
     subject,
     term: '1',
-    duration_minutes: 45,
+    duration_minutes: durationMinutes,
     learning_objectives: pedagogy.objectives,
     teaching_strategies: pedagogy.strategies,
     teaching_aids: pedagogy.aids,
-    lesson_flow: {
-      intro: `التهيئة والتمهيد (5 دقائق): طرح سؤال استثاري وربط بالمفاهيم السابقة حول موضوع "${title}" لتحفيز الدافعية ولفت انتباه الطلاب.`,
-      activities: `أنشطة العرض والاستكشاف (25 دقيقة): قراءة وتحليل محتوى الدرس في ${pageRangeStr}، وإشراك الطلاب في مناقشة الأفكار وتطبيق المحاكاة والأنشطة العملية خطوة بخطوة.`,
-      summary: `الخاتمة والتثبيت (10 دقائق): تلخيص القاعدة الرئيسية للدرس، وتوجيه أسئلة تقويمية من بنك الأسئلة للتحقق من بلوغ الأهداف السلوكية.`
-    },
-    evaluation: `حل أسئلة التقويم التكويني والمسائل النموذجية في بنك الأسئلة المتوافق مع نمط الاختبارات الوزارية المؤتمتة.`,
-    homework: `حل أنشطة الدرس المخصصة في كراسة الأنشطة والتطبيقات المنزلية (${pageRangeStr}).`,
+    lesson_flow: lessonFlow,
+    evaluation: isTrad
+      ? `توجيه أسئلة شفهية مباشرة على السبورة ومتابعة حل الطلاب لتدريب الكتاب داخل دفاتر الصف.`
+      : `حل أسئلة التقويم التكويني والمسائل النموذجية في بنك الأسئلة المتوافق مع نمط الاختبارات الوزارية المؤتمتة.`,
+    homework: `حل أنشطة الدرس المخصصة في كراسة الأنشطة والكتاب المدرسي (${pageRangeStr}).`,
     is_public: true,
     is_master: isMaster,
+    teaching_mode: teachingMode,
+    ...(options.schoolName ? { school_name: options.schoolName } : {}),
     custom_activities: defaultCustomActivities,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString()
   };
+}
+
+/**
+ * AI-assisted Smart Lesson Plan Generator:
+ * Queries DeepTutor / backend endpoint when available and cleanly falls back to deterministic MoE heuristics,
+ * strictly enforcing Traditional Classroom hygiene (zero LMS/PhET/digital mentions) when requested.
+ */
+export async function generateSmartLessonPlanWithAI(input: {
+  lessonName: string;
+  subject: string;
+  grade: string;
+  durationMinutes?: number;
+  teachingMode?: 'lms_yemen' | 'traditional';
+  schoolName?: string;
+  courseSlug?: string;
+  unitCode?: string;
+  lessonCode?: string;
+  startPage?: number;
+  endPage?: number;
+  teacherId?: string;
+}): Promise<{ plan: LessonPlan; usedAI: boolean }> {
+  const teachingMode: 'lms_yemen' | 'traditional' = input.teachingMode || 'lms_yemen';
+  const basePlan = generatePlanFromLessonActivity(
+    {
+      lesson_name: input.lessonName || 'درس منهجي',
+      lesson_code: input.lessonCode || 'l1',
+      unit_code: input.unitCode || 'u1',
+      course_slug: input.courseSlug || '',
+      subject_name: input.subject || 'عام',
+      start_page: input.startPage,
+      end_page: input.endPage,
+    } as LessonActivityData,
+    input.teacherId || 'teacher',
+    false,
+    {
+      teachingMode,
+      schoolName: input.schoolName,
+      durationMinutes: input.durationMinutes || 45,
+      grade: input.grade || '10',
+      subject: input.subject || 'عام',
+      title: input.lessonName,
+      courseSlug: input.courseSlug,
+      unitCode: input.unitCode,
+      lessonCode: input.lessonCode,
+    }
+  );
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const sessionRes = await supabase.auth.getSession();
+    const token = sessionRes?.data?.session?.access_token;
+
+    const promptText =
+      teachingMode === 'traditional'
+        ? `أعد تحضير درس صفي تقليدي (بدون منصة إلكترونية أو أجهزة أو محاكاة رقمية، باستخدام الكتاب والسبورة والأوراق فقط) لدرس "${input.lessonName}" مادة "${input.subject}" الصف ${input.grade} زمن ${input.durationMinutes || 45} دقيقة بصيغة JSON يحتوي: objectives[], strategies[], aids[], intro, activities, summary, evaluation, homework.`
+        : `أعد تحضير درس تفاعلي حديث وفق منصة المدرسة الرقمية LMS Yemen لدرس "${input.lessonName}" مادة "${input.subject}" الصف ${input.grade} زمن ${input.durationMinutes || 45} دقيقة بصيغة JSON يحتوي: objectives[], strategies[], aids[], intro, activities, summary, evaluation, homework.`;
+
+    const res = await fetch(toApiUrl('/api/deeptutor/chat'), {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        message: promptText,
+        context: {
+          subject: input.subject,
+          grade: input.grade,
+          lesson: input.lessonName,
+          teaching_mode: teachingMode,
+        },
+      }),
+    });
+    clearTimeout(timer);
+
+    if (res.ok) {
+      const json = await res.json();
+      const rawText = typeof json?.reply === 'string' ? json.reply : typeof json?.answer === 'string' ? json.answer : '';
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        const scrubTraditional = (s: string) =>
+          teachingMode === 'traditional'
+            ? s.replace(/منصة مدرستي الذكية|LMS Yemen|PhET|محاكاة رقمية|QR|إلكتروني/gi, 'الكتاب المدرسي والسبورة').trim()
+            : s.trim();
+
+        const nextPlan: LessonPlan = {
+          ...basePlan,
+          learning_objectives: Array.isArray(parsed.objectives) && parsed.objectives.length > 0
+            ? parsed.objectives.map((o: any) => scrubTraditional(String(o)))
+            : basePlan.learning_objectives,
+          teaching_strategies: Array.isArray(parsed.strategies) && parsed.strategies.length > 0
+            ? parsed.strategies.map((o: any) => scrubTraditional(String(o)))
+            : basePlan.teaching_strategies,
+          teaching_aids: Array.isArray(parsed.aids) && parsed.aids.length > 0
+            ? parsed.aids.map((o: any) => scrubTraditional(String(o)))
+            : basePlan.teaching_aids,
+          lesson_flow: {
+            intro: parsed.intro ? scrubTraditional(String(parsed.intro)) : basePlan.lesson_flow.intro,
+            activities: parsed.activities ? scrubTraditional(String(parsed.activities)) : basePlan.lesson_flow.activities,
+            summary: parsed.summary ? scrubTraditional(String(parsed.summary)) : basePlan.lesson_flow.summary,
+          },
+          evaluation: parsed.evaluation ? scrubTraditional(String(parsed.evaluation)) : basePlan.evaluation,
+          homework: parsed.homework ? scrubTraditional(String(parsed.homework)) : basePlan.homework,
+        };
+        return { plan: nextPlan, usedAI: true };
+      }
+    }
+  } catch {
+    // Graceful fallback to deterministic MoE curriculum generation
+  }
+
+  return { plan: basePlan, usedAI: false };
 }
 
 /**

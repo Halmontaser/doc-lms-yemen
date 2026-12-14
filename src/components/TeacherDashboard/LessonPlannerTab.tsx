@@ -1,36 +1,47 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { 
-  FileText, 
-  Plus, 
-  Trash2, 
-  Printer, 
-  Sparkles, 
-  CheckCircle2, 
-  Clock, 
-  Calendar, 
-  X, 
-  Eye, 
-  BookOpen, 
-  Layers, 
-  Check, 
+import {
+  FileText,
+  Plus,
+  Trash2,
+  Printer,
+  Sparkles,
+  CheckCircle2,
+  Clock,
+  X,
+  BookOpen,
   Download,
-  Share2,
-  GraduationCap,
+  MoreVertical,
+  ChevronRight,
+  ChevronLeft,
+  Monitor,
+  Building2,
+  RotateCcw,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../context/AuthContext';
 import { LessonPlan, TeacherProfile, teacherService } from '../../services/teacherService';
-import { bulkGenerateCourseLessonPlans } from '../../services/lessonPlanGenerator';
+import {
+  bulkGenerateCourseLessonPlans,
+  generateSmartLessonPlanWithAI,
+} from '../../services/lessonPlanGenerator';
 import { PrintableLessonPlan } from './PrintableLessonPlan';
 import { CourseData } from '../CourseCard';
 import { WhatsAppIcon } from '../ui';
 import { loadCsvCache, getCsvCacheSync } from '../../data/courses-cache';
-import { fetchCourseStructure, CourseStructureData, UnitStructureSummary, LessonStructureSummary } from '../../services/courseApi';
+import {
+  fetchCourseStructure,
+  CourseStructureData,
+  UnitStructureSummary,
+  LessonStructureSummary,
+} from '../../services/courseApi';
 import { CurriculumCoursePicker } from './CurriculumCoursePicker';
 import { SearchableDropdown, DropdownOption } from '../common/SearchableDropdown';
+import { TeacherItemActionSheet } from './TeacherItemActionSheet';
 import { filterCoursesByStageAndSpecialization, detectStageFromGrades } from '../../utils/curriculumTaxonomy';
 import { isMobileApp } from '../../lib/mobileBridge';
+import { printMoeDocument } from '../../lib/printHelper';
+import { useAutoHideHeader } from '../../hooks/useAutoHideHeader';
 
 interface LessonPlannerTabProps {
   teacherId: string;
@@ -45,6 +56,8 @@ interface LessonPlannerTabProps {
   onCloseCreate?: () => void;
 }
 
+type PlanWizardStep = 1 | 2 | 3;
+
 export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
   teacherId,
   plans,
@@ -55,31 +68,44 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
   initialUnitCode,
   initialLessonCode,
   initialLessonTitle,
-  onCloseCreate
+  onCloseCreate,
 }) => {
   const { profile, memberships } = useAuth();
-  const isSuperAdmin = profile?.role === 'super_admin' || memberships?.some(m => m.role === 'super_admin');
+  const isSuperAdmin =
+    profile?.role === 'super_admin' || memberships?.some((m) => m.role === 'super_admin');
 
   const [isCreating, setIsCreating] = useState(isCreateOpenInitial);
+  const [wizardStep, setWizardStep] = useState<PlanWizardStep>(1);
 
-  // Synchronize dynamic open trigger from parent or quick actions
   useEffect(() => {
     if (isCreateOpenInitial) {
       setIsCreating(true);
+      setWizardStep(1);
     }
   }, [isCreateOpenInitial]);
 
   const [selectedPlanForPrint, setSelectedPlanForPrint] = useState<LessonPlan | null>(null);
+  const [activePlanSheet, setActivePlanSheet] = useState<LessonPlan | null>(null);
   const [planToDelete, setPlanToDelete] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
+  const [generatingAI, setGeneratingAI] = useState(false);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(
+    null
+  );
 
   const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
     setToast({ message, type });
     setTimeout(() => {
-      setToast(prev => (prev?.message === message ? null : prev));
+      setToast((prev) => (prev?.message === message ? null : prev));
     }, 3200);
   };
+
+  // Smart Mobile Autohide Bar Hook (collapses sub-header/action strip when scrolling down)
+  const {
+    isHeaderVisible: isWizardBarVisible,
+    handleScroll: handlePlannerScroll,
+    resetHeader: resetPlannerBar,
+  } = useAutoHideHeader(true, false);
 
   // Curriculum Linkage State
   const [courses, setCourses] = useState<CourseData[]>([]);
@@ -87,27 +113,100 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
   const [selectedUnitCode, setSelectedUnitCode] = useState<string>(initialUnitCode || '');
   const [selectedLessonCode, setSelectedLessonCode] = useState<string>(initialLessonCode || '');
 
-  // Synchronize initial linkages if updated by parent or context
   useEffect(() => {
     if (initialCourseSlug) setSelectedCourseSlug(initialCourseSlug);
     if (initialUnitCode) setSelectedUnitCode(initialUnitCode);
     if (initialLessonCode) setSelectedLessonCode(initialLessonCode);
   }, [initialCourseSlug, initialUnitCode, initialLessonCode]);
+
   const [courseStructure, setCourseStructure] = useState<CourseStructureData | null>(null);
   const [loadingStructure, setLoadingStructure] = useState(false);
 
-  // Bulk Course Generation State (SuperAdmin Only)
+  // Bulk Generation State (SuperAdmin Only)
   const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [bulkCourseSlug, setBulkCourseSlug] = useState('ph10p1');
   const [bulkProgress, setBulkProgress] = useState<{ current: number; total: number } | null>(null);
   const [bulkGenerating, setBulkGenerating] = useState(false);
   const [bulkResult, setBulkResult] = useState<string | null>(null);
 
-  // Helper to determine the best default course matching teacher's specialization
+  const defaultProfileSchool = (teacherProfile?.school_name || '').trim();
+  const [schoolName, setSchoolName] = useState<string>(defaultProfileSchool);
+  const [teachingMode, setTeachingMode] = useState<'lms_yemen' | 'traditional'>('lms_yemen');
+
+  useEffect(() => {
+    if (!schoolName && teacherProfile?.school_name) {
+      setSchoolName(teacherProfile.school_name);
+    }
+  }, [teacherProfile?.school_name]);
+
+  // Store school_name inside metadata ONLY when teacher customizes it away from profile default
+  const customSchoolName =
+    schoolName.trim() && schoolName.trim() !== defaultProfileSchool ? schoolName.trim() : undefined;
+  const resolvedSchoolName = schoolName.trim() || defaultProfileSchool || undefined;
+
+  const [title, setTitle] = useState(initialLessonTitle || '');
+  const [subject, setSubject] = useState(teacherProfile?.specialization || 'الفيزياء');
+  const [grade, setGrade] = useState('10');
+  const [term, setTerm] = useState('1');
+  const [duration, setDuration] = useState(45);
+  const [objectives, setObjectives] = useState<string[]>([
+    'أن يستنتج الطالب المفهوم الأساسي للدرس وتطبيقاته.',
+    'أن يحل الطالب التمارين المنهجية بدقة.',
+  ]);
+  const [strategies, setStrategies] = useState<string[]>([
+    'التعلم النشط',
+    'العصف الذهني',
+    'الحوار والمناقشة',
+  ]);
+  const [aids, setAids] = useState<string[]>([
+    'الكتاب المدرسي المقرر',
+    'السبورة والأقلام الملونة',
+  ]);
+  const [intro, setIntro] = useState('');
+  const [activities, setActivities] = useState('');
+  const [summary, setSummary] = useState('');
+  const [evaluation, setEvaluation] = useState('');
+  const [homework, setHomework] = useState('');
+
+  // Draft & Dirty Tracking (prevent false isDirty on contextual open)
+  const DRAFT_STORAGE_KEY = 'lms_teacher_lesson_plan_draft';
+  const [hasDraft, setHasDraft] = useState(false);
+  const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null);
+  const [isDirty, setIsDirty] = useState(false);
+  const userEditedRef = useRef(false);
+
+  const markUserEdited = () => {
+    userEditedRef.current = true;
+    setIsDirty(true);
+  };
+
+  // All Yemeni Grades 1-12 Options
+  const gradeDropdownOptions: DropdownOption[] = useMemo(
+    () => [
+      { value: '12', label: 'الصف الثاني عشر (الثالث ثانوي)', badge: 'ثانوي', badgeColor: 'rose' as const },
+      { value: '11', label: 'الصف الحادي عشر (الثاني ثانوي)', badge: 'ثانوي', badgeColor: 'purple' as const },
+      { value: '10', label: 'الصف العاشر (الأول ثانوي)', badge: 'ثانوي', badgeColor: 'purple' as const },
+      { value: '9', label: 'الصف التاسع الأساسي', badge: 'أساسي', badgeColor: 'amber' as const },
+      { value: '8', label: 'الصف الثامن', badge: 'أساسي', badgeColor: 'emerald' as const },
+      { value: '7', label: 'الصف السابع', badge: 'أساسي', badgeColor: 'blue' as const },
+      { value: '6', label: 'الصف السادس الابتدائي', badge: 'ابتدائي', badgeColor: 'blue' as const },
+      { value: '5', label: 'الصف الخامس الابتدائي', badge: 'ابتدائي', badgeColor: 'blue' as const },
+      { value: '4', label: 'الصف الرابع الابتدائي', badge: 'ابتدائي', badgeColor: 'blue' as const },
+      { value: '3', label: 'الصف الثالث الابتدائي', badge: 'ابتدائي', badgeColor: 'blue' as const },
+      { value: '2', label: 'الصف الثاني الابتدائي', badge: 'ابتدائي', badgeColor: 'blue' as const },
+      { value: '1', label: 'الصف الأول الابتدائي', badge: 'ابتدائي', badgeColor: 'blue' as const },
+    ],
+    []
+  );
+
   const resolveDefaultCourseSlug = (availableCourses: CourseData[]) => {
     if (initialCourseSlug) return initialCourseSlug;
     if (teacherProfile?.specialization && availableCourses.length > 0) {
-      const stage = teacherProfile.stage_tier || (teacherProfile.grades_taught?.length ? detectStageFromGrades(teacherProfile.grades_taught) : 'secondary');
+      const stage =
+        teacherProfile.stage_tier ||
+        (teacherProfile.grades_taught?.length
+          ? detectStageFromGrades(teacherProfile.grades_taught)
+          : 'secondary');
       const assigned = filterCoursesByStageAndSpecialization(
         availableCourses,
         teacherProfile.specialization,
@@ -120,7 +219,6 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
     return availableCourses[0]?.subject_code || availableCourses[0]?.filename || '';
   };
 
-  // Load Courses
   useEffect(() => {
     async function initCourses() {
       try {
@@ -148,28 +246,12 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
     initCourses();
   }, [teacherProfile]);
 
-  // Keep course selection aligned with teacher's specialization when not overridden by initialCourseSlug
   useEffect(() => {
-    if (!initialCourseSlug && teacherProfile?.specialization && courses.length > 0) {
-      const stage = teacherProfile.stage_tier || (teacherProfile.grades_taught?.length ? detectStageFromGrades(teacherProfile.grades_taught) : 'secondary');
-      const assigned = filterCoursesByStageAndSpecialization(
-        courses,
-        teacherProfile.specialization,
-        stage
-      );
-      if (assigned.length > 0) {
-        const isCurrentInAssigned = assigned.some(
-          c => (c.subject_code || c.filename || '').toLowerCase() === selectedCourseSlug.toLowerCase()
-        );
-        if (!selectedCourseSlug || !isCurrentInAssigned) {
-          const firstAssigned = assigned[0].subject_code || assigned[0].filename;
-          if (firstAssigned) setSelectedCourseSlug(firstAssigned);
-        }
-      }
+    if (teacherProfile?.specialization && !selectedCourseSlug) {
+      setSubject(teacherProfile.specialization);
     }
-  }, [teacherProfile, courses, initialCourseSlug]);
+  }, [teacherProfile?.specialization, selectedCourseSlug]);
 
-  // Load Course Structure when selectedCourseSlug changes
   useEffect(() => {
     if (!selectedCourseSlug) return;
     let isMounted = true;
@@ -179,9 +261,10 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
         const structure = await fetchCourseStructure(selectedCourseSlug);
         if (isMounted) {
           setCourseStructure(structure);
-          const matchedCourse = courses.find(c => 
-            c.subject_code?.toLowerCase() === selectedCourseSlug.toLowerCase() ||
-            c.filename?.toLowerCase() === selectedCourseSlug.toLowerCase()
+          const matchedCourse = courses.find(
+            (c) =>
+              c.subject_code?.toLowerCase() === selectedCourseSlug.toLowerCase() ||
+              c.filename?.toLowerCase() === selectedCourseSlug.toLowerCase()
           );
           if (matchedCourse) {
             if (matchedCourse.subject) setSubject(matchedCourse.subject);
@@ -197,133 +280,41 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
       }
     }
     loadStructure();
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+    };
   }, [selectedCourseSlug, courses]);
 
-  const availableUnits: UnitStructureSummary[] = useMemo(() => {
-    return courseStructure?.units || [];
-  }, [courseStructure]);
+  const availableUnits: UnitStructureSummary[] = useMemo(() => courseStructure?.units || [], [courseStructure]);
 
   const availableLessons: LessonStructureSummary[] = useMemo(() => {
-    if (!selectedUnitCode) {
-      return availableUnits.flatMap(u => u.lessons || []);
-    }
-    const targetUnit = availableUnits.find(u => u.unit_code === selectedUnitCode);
-    return targetUnit?.lessons || [];
+    if (!selectedUnitCode) return availableUnits.flatMap((u) => u.lessons || []);
+    const u = availableUnits.find((unit) => unit.unit_code === selectedUnitCode);
+    return u?.lessons || [];
   }, [availableUnits, selectedUnitCode]);
 
-  const selectedLesson = useMemo(() => {
-    return availableLessons.find(l => l.lesson_code === selectedLessonCode || l.id === selectedLessonCode);
-  }, [availableLessons, selectedLessonCode]);
+  const selectedLesson = useMemo(
+    () => availableLessons.find((l) => l.lesson_code === selectedLessonCode || l.id === selectedLessonCode),
+    [availableLessons, selectedLessonCode]
+  );
 
-  const handleBulkGenerate = async () => {
-    if (!isSuperAdmin) {
-      showToast('عذراً، ميزة توليد خطط الدروس بالجملة مخصصة لمدراء النظام العام فقط.', 'error');
-      return;
-    }
-    if (!bulkCourseSlug.trim()) {
-      showToast('يرجى اختيار أو إدخال معرف المقرر.', 'error');
-      return;
-    }
-    setBulkGenerating(true);
-    setBulkResult(null);
-    try {
-      const res = await bulkGenerateCourseLessonPlans(teacherId, bulkCourseSlug, (curr, tot) => {
-        setBulkProgress({ current: curr, total: tot });
-      });
-      setBulkResult(`تم توليد ${res.created} خطة درس بنجاح لمقرر "${bulkCourseSlug}"!`);
-      showToast(`تم توليد ${res.created} خطة درس بنجاح!`, 'success');
-      onRefresh();
-      setTimeout(() => {
-        setIsBulkOpen(false);
-        setBulkProgress(null);
-      }, 1800);
-    } catch (err: any) {
-      console.error('Bulk generate error:', err);
-      showToast(`تعذر توليد خطط المقرر: ${err.message || 'خطأ غير متوقع'}`, 'error');
-    } finally {
-      setBulkGenerating(false);
-    }
-  };
-
-  // Form State
-  const [title, setTitle] = useState('');
-  const [subject, setSubject] = useState('الفيزياء');
-  const [grade, setGrade] = useState('10');
-  const [term, setTerm] = useState('1');
-  const [duration, setDuration] = useState(45);
-  const [objectives, setObjectives] = useState<string[]>([
-    'أن يستنتج الطالب نص القانون وتطبيقاته.',
-    'أن يستخدم المحاكاة التفاعلية لحساب المتغيرات.',
-    'أن يحل الطالب المسائل الوزارية بدقة.'
-  ]);
-  const [strategies, setStrategies] = useState<string[]>([
-    'التعلم بالاكتشاف',
-    'العصف الذهني',
-    'المحاكاة الرقمية'
-  ]);
-  const [aids, setAids] = useState<string[]>([
-    'منصة مدرستي الذكية',
-    'شاشة العرض التفاعلية',
-    'محاكاة PhET'
-  ]);
-  const [intro, setIntro] = useState('');
-  const [activities, setActivities] = useState('');
-  const [summary, setSummary] = useState('');
-  const [evaluation, setEvaluation] = useState('');
-  const [homework, setHomework] = useState('');
-
-  // Offline Draft Persistence (R4)
-  const DRAFT_STORAGE_KEY = 'lms_teacher_lesson_plan_draft';
-  const [hasDraft, setHasDraft] = useState(false);
-  const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null);
-  const [isDirty, setIsDirty] = useState(false);
-
-  // Check for saved draft on initial mount
+  // Check draft on mount
   useEffect(() => {
     try {
       const saved = localStorage.getItem(DRAFT_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (
-          parsed &&
-          (parsed.title ||
-            parsed.selectedCourseSlug ||
-            parsed.selectedUnitCode ||
-            parsed.selectedLessonCode ||
-            parsed.intro ||
-            parsed.activities ||
-            parsed.summary ||
-            (Array.isArray(parsed.objectives) && parsed.objectives.some((o: string) => o && o.trim())))
-        ) {
+        if (parsed && (parsed.title || parsed.intro || parsed.activities)) {
           setHasDraft(true);
           if (parsed.timestamp) setDraftSavedAt(parsed.timestamp);
         }
       }
-    } catch (e) {
-      console.warn('Error reading lesson plan draft:', e);
-    }
+    } catch {}
   }, []);
 
-  // Debounced auto-save effect (500ms)
+  // Auto-save draft strictly after actual user edit
   useEffect(() => {
-    if (!isCreating) return;
-
-    const hasContent = Boolean(
-      title.trim() ||
-      intro.trim() ||
-      activities.trim() ||
-      summary.trim() ||
-      evaluation.trim() ||
-      homework.trim() ||
-      selectedUnitCode ||
-      selectedLessonCode
-    );
-
-    if (!hasContent) return;
-
-    setIsDirty(true);
-
+    if (!isCreating || !userEditedRef.current) return;
     const timer = setTimeout(() => {
       try {
         const draftData = {
@@ -332,6 +323,8 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
           grade,
           term,
           duration,
+          schoolName,
+          teachingMode,
           selectedCourseSlug,
           selectedUnitCode,
           selectedLessonCode,
@@ -343,16 +336,13 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
           summary,
           evaluation,
           homework,
-          timestamp: Date.now()
+          timestamp: Date.now(),
         };
         localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draftData));
         setHasDraft(true);
         setDraftSavedAt(draftData.timestamp);
-      } catch (e) {
-        console.warn('Error saving lesson plan draft:', e);
-      }
+      } catch {}
     }, 500);
-
     return () => clearTimeout(timer);
   }, [
     isCreating,
@@ -361,6 +351,8 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
     grade,
     term,
     duration,
+    schoolName,
+    teachingMode,
     selectedCourseSlug,
     selectedUnitCode,
     selectedLessonCode,
@@ -371,31 +363,35 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
     activities,
     summary,
     evaluation,
-    homework
+    homework,
   ]);
-
-  // Dirty exit guard beforeunload
-  useEffect(() => {
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (isCreating && isDirty) {
-        e.preventDefault();
-        e.returnValue = '';
-      }
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isCreating, isDirty]);
 
   const handleCloseCreateModal = () => {
     if (isDirty) {
       const confirmExit = window.confirm(
-        'لديك تغييرات غير محفوظة في خطة الدرس. هل أنت متأكد من رغبتك في الإغلاق؟ سيتم الاحتفاظ بالمسودة في جهازك تلقائياً.'
+        'لديك تغييرات غير محفوظة في خطة الدرس. هل أنت متأكد من الإغلاق؟'
       );
       if (!confirmExit) return;
     }
     setIsCreating(false);
+    setWizardStep(1);
+    setIsDirty(false);
+    userEditedRef.current = false;
     onCloseCreate?.();
   };
+
+  useEffect(() => {
+    if (!isCreating && !planToDelete && !isBulkOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (planToDelete) setPlanToDelete(null);
+        else if (isBulkOpen) setIsBulkOpen(false);
+        else if (isCreating) handleCloseCreateModal();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isCreating, isDirty, planToDelete, isBulkOpen]);
 
   const handleRestoreDraft = () => {
     try {
@@ -407,6 +403,8 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
       if (d.grade) setGrade(d.grade);
       if (d.term) setTerm(d.term);
       if (d.duration) setDuration(d.duration);
+      if (d.schoolName !== undefined) setSchoolName(d.schoolName);
+      if (d.teachingMode) setTeachingMode(d.teachingMode);
       if (d.selectedCourseSlug) setSelectedCourseSlug(d.selectedCourseSlug);
       if (d.selectedUnitCode) setSelectedUnitCode(d.selectedUnitCode);
       if (d.selectedLessonCode) setSelectedLessonCode(d.selectedLessonCode);
@@ -419,12 +417,13 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
       if (d.evaluation !== undefined) setEvaluation(d.evaluation);
       if (d.homework !== undefined) setHomework(d.homework);
 
-      setIsCreating(true);
+      userEditedRef.current = true;
       setIsDirty(true);
-      showToast('تمت استعادة مسودة الخطة غير المحفوظة بنجاح!', 'success');
-    } catch (e) {
-      console.error('Failed to restore draft:', e);
-      showToast('تعذر استعادة مسودة الخطة.', 'error');
+      setIsCreating(true);
+      setWizardStep(1);
+      showToast('تمت استعادة مسودة التحضير بنجاح!', 'success');
+    } catch {
+      showToast('تعذر استعادة المسودة.', 'error');
     }
   };
 
@@ -433,98 +432,118 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
       localStorage.removeItem(DRAFT_STORAGE_KEY);
       setHasDraft(false);
       setDraftSavedAt(null);
-      showToast('تم تجاهل وحذف مسودة الخطة.', 'info');
-    } catch (e) {
-      console.error('Failed to discard draft:', e);
+      showToast('تم تجاهل وحذف المسودة.', 'info');
+    } catch {}
+  };
+
+  const unitDropdownOptions: DropdownOption[] = useMemo(
+    () =>
+      availableUnits.map((u, idx) => ({
+        value: u.unit_code,
+        label: u.unit_name,
+        badge: u.lessons ? `${u.lessons.length} دروس` : undefined,
+        badgeColor: 'blue' as const,
+        description: `الوحدة ${idx + 1}`,
+      })),
+    [availableUnits]
+  );
+
+  const lessonDropdownOptions: DropdownOption[] = useMemo(
+    () =>
+      availableLessons.map((l, idx) => ({
+        value: l.lesson_code || l.id || '',
+        label: l.lesson_name,
+        badge: l.order_index ? `الدرس ${l.order_index}` : undefined,
+        badgeColor: 'emerald' as const,
+        description: `الدرس ${l.order_index || idx + 1}`,
+      })),
+    [availableLessons]
+  );
+
+  // Smart AI / Curriculum Plan Generation (honors teachingMode)
+  const handleSmartAIGenerate = async () => {
+    const lessonName = title.trim() || selectedLesson?.lesson_name || 'الدرس المنهجي';
+    setGeneratingAI(true);
+    try {
+      const { plan: generated, usedAI } = await generateSmartLessonPlanWithAI({
+        lessonName,
+        subject,
+        grade,
+        durationMinutes: duration,
+        teachingMode,
+        schoolName: customSchoolName,
+        courseSlug: selectedCourseSlug || undefined,
+        unitCode: selectedUnitCode || undefined,
+        lessonCode: selectedLessonCode || undefined,
+        startPage: selectedLesson?.start_page,
+        endPage: selectedLesson?.end_page,
+        teacherId,
+      });
+
+      setTitle(generated.title);
+      setObjectives(generated.learning_objectives);
+      setStrategies(generated.teaching_strategies);
+      setAids(generated.teaching_aids);
+      setIntro(generated.lesson_flow.intro || '');
+      setActivities(generated.lesson_flow.activities || '');
+      setSummary(generated.lesson_flow.summary || '');
+      setEvaluation(generated.evaluation || '');
+      setHomework(generated.homework || '');
+      markUserEdited();
+
+      showToast(
+        usedAI
+          ? 'تم توليد التحضير الذكي بالذكاء الاصطناعي بنجاح ✨'
+          : teachingMode === 'traditional'
+          ? 'تم إعداد تحضير صف تقليدي متكامل (بدون المنصة) ✨'
+          : 'تم إعداد التحضير الرقمي المتكامل مع منصة المدرسة الرقمية ✨',
+        'success'
+      );
+      setWizardStep(2);
+    } finally {
+      setGeneratingAI(false);
     }
   };
 
-  // SearchableDropdown options for Unit and Lesson
-  const unitDropdownOptions: DropdownOption[] = useMemo(() => {
-    return availableUnits.map((u, idx) => ({
-      value: u.unit_code,
-      label: u.unit_name,
-      badge: u.lessons ? `${u.lessons.length} دروس` : undefined,
-      badgeColor: 'blue' as const,
-      description: `الوحدة ${idx + 1}`
-    }));
-  }, [availableUnits]);
-
-  const lessonDropdownOptions: DropdownOption[] = useMemo(() => {
-    return availableLessons.map((l, idx) => ({
-      value: l.lesson_code || l.id || '',
-      label: l.lesson_name,
-      badge: l.order_index ? `الدرس ${l.order_index}` : undefined,
-      badgeColor: 'emerald' as const,
-      description: `الدرس ${l.order_index || idx + 1}`
-    }));
-  }, [availableLessons]);
-
-  const handleAddObjective = () => {
-    setObjectives(prev => [...prev, '']);
-  };
-
-  // Smart prefill from syllabus or AI
-  const handleSmartPrefill = () => {
-    const lessonName = selectedLesson?.lesson_name || title || 'الدرس المنهجي';
-    setTitle(lessonName);
-    setObjectives([
-      `أن يوضح الطالب المفاهيم والمصطلحات الأساسية الخاصة بـ (${lessonName}) بدقة.`,
-      `أن يستنتج الطالب العلاقات والقوانين والربط العملي والتطبيقي لعناصر الدرس.`,
-      `أن يحل الطالب أسئلة وتطبيقات الأتمتة الوزارية النموذجية بثقة وإتقان.`
-    ]);
-    setStrategies(['الاستقصاء الموجه والتعلم النشط', 'العصف الذهني والنمذجة الرياضية', 'المحاكاة الحاسوبية والأنشطة الرقمية']);
-    setAids(['منصة مدرستي الذكية التفاعلية', 'الكتاب المدرسي الإلكتروني', 'شاشة العرض الذكية ومحاكاة PhET']);
-    setIntro(`تهيئة استكشافية مشوقة لربط موضوع (${lessonName}) بالحياة العملية وتوجيه سؤال تحفيزي ذكي.`);
-    setActivities(`أنشطة تفاعلية فردية ومجموعات عمل صفية لاستيعاب مفاهيم الدرس ومناقشة التمارين المنهجية.`);
-    setSummary(`تلخيص القواعد والقوانين الرئيسية لـ (${lessonName}) وتدوين الخلاصات في دفاتر الطلاب.`);
-    setEvaluation(`تطبيق أتمتة إلكتروني فوري عبر المنصة وتقييم مدى تحقق الأهداف السلوكية.`);
-    setHomework(`حل تدريبات نهاية الدرس في كراسة الأنشطة والتطبيقات المنزلية.`);
-  };
-
-  const handleSavePlan = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) {
-      showToast('يرجى إدخال عنوان الدرس.', 'error');
-      return;
-    }
+  const handleSavePlan = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const effectiveTitle = title.trim() || selectedLesson?.lesson_name || 'خطة درس بدون عنوان';
+    if (!title.trim()) setTitle(effectiveTitle);
 
     setSaving(true);
     try {
       await teacherService.saveLessonPlan({
         teacher_id: teacherId,
-        title: title.trim(),
+        title: effectiveTitle,
         subject,
         grade,
         term,
         duration_minutes: duration,
+        teaching_mode: teachingMode,
+        ...(customSchoolName ? { school_name: customSchoolName } : {}),
         course_slug: selectedCourseSlug || undefined,
         unit_code: selectedUnitCode || undefined,
         lesson_code: selectedLessonCode || undefined,
         lesson_id: selectedLessonCode || undefined,
-        learning_objectives: objectives.filter(o => o.trim()),
-        teaching_strategies: strategies.filter(s => s.trim()),
-        teaching_aids: aids.filter(a => a.trim()),
-        lesson_flow: {
-          intro,
-          activities,
-          summary
-        },
+        learning_objectives: objectives.filter((o) => o.trim()),
+        teaching_strategies: strategies.filter((s) => s.trim()),
+        teaching_aids: aids.filter((a) => a.trim()),
+        lesson_flow: { intro, activities, summary },
         evaluation,
         homework,
-        is_public: true
+        is_public: true,
       });
 
-      // Clear draft upon successful save
       try {
         localStorage.removeItem(DRAFT_STORAGE_KEY);
         setHasDraft(false);
         setDraftSavedAt(null);
-        setIsDirty(false);
-      } catch (e) {}
-
+      } catch {}
+      setIsDirty(false);
+      userEditedRef.current = false;
       showToast('تم حفظ خطة الدرس في دفتر التحضير بنجاح!', 'success');
       setIsCreating(false);
+      setWizardStep(1);
       onCloseCreate?.();
       onRefresh();
     } catch (err) {
@@ -550,634 +569,1072 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
   };
 
   const handleWhatsAppSharePlan = (plan: LessonPlan) => {
-    const objectives = (plan.learning_objectives || []).slice(0, 3).map((obj, i) => `${i + 1}. ${obj}`).join('\n');
+    const objs = (plan.learning_objectives || [])
+      .slice(0, 3)
+      .map((obj, i) => `${i + 1}. ${obj}`)
+      .join('\n');
     const teacherHeader = teacherProfile?.full_name ? `👨‍🏫 *المعلم:* ${teacherProfile.full_name}\n` : '';
-    const text = `🇾🇪 *خطة تحضير درس: ${plan.title}*\n${teacherHeader}
-📚 *المادة:* ${plan.subject || 'الفيزياء والعلوم'}
-🏫 *الصف:* ${plan.grade || 'العام'}
-⏱️ *الزمن:* ${plan.duration_minutes || 45} دقيقة
-🎯 *أبرز الأهداف التعليمية:*
-${objectives || '- استيعاب المفاهيم الأساسية'}
-${plan.teaching_strategies?.length ? `💡 *طرق التدريس:* ${plan.teaching_strategies.join('، ')}` : ''}
-
-🔗 تم الإعداد عبر منصة LMS Yemen التعليمية`;
-
+    const isTraditional = plan.teaching_mode === 'traditional';
+    const text = `🇾🇪 *خطة تحضير درس: ${plan.title}*\n${teacherHeader}📚 *المادة:* ${plan.subject} • الصف ${plan.grade}\n⏱️ *الزمن:* ${plan.duration_minutes || 45} دقيقة\n🎯 *الأهداف:*\n${objs}${isTraditional ? '' : '\n🔗 تم الإعداد عبر LMS Yemen'}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
-  const handlePrint = (plan: LessonPlan) => {
-    setSelectedPlanForPrint(plan);
-    document.body.classList.add('printing-moe-plan');
-    setTimeout(() => {
-      window.print();
-      setTimeout(() => {
-        document.body.classList.remove('printing-moe-plan');
-        setSelectedPlanForPrint(null);
-      }, 1000);
-    }, 400);
+  const handlePrint = async (plan: LessonPlan) => {
+    const resolvedPlan: LessonPlan = {
+      ...plan,
+      school_name: plan.school_name || resolvedSchoolName,
+      teaching_mode: plan.teaching_mode || teachingMode,
+    };
+    setSelectedPlanForPrint(resolvedPlan);
+    try {
+      await printMoeDocument({
+        elementId: 'moe-printable-plan',
+        title: resolvedPlan.title || 'خطة تحضير درس A4',
+        bodyClass: 'printing-moe-plan',
+      });
+    } finally {
+      setSelectedPlanForPrint(null);
+    }
+  };
+
+  const draftPreviewPlan: LessonPlan = {
+    id: 'draft-preview-plan',
+    teacher_id: teacherId,
+    title: title.trim() || selectedLesson?.lesson_name || 'خطة درس جديدة',
+    subject,
+    grade,
+    term,
+    duration_minutes: duration,
+    school_name: resolvedSchoolName,
+    teaching_mode: teachingMode,
+    learning_objectives: objectives.filter((o) => o.trim()),
+    teaching_strategies: strategies.filter((s) => s.trim()),
+    teaching_aids: aids.filter((a) => a.trim()),
+    lesson_flow: { intro, activities, summary },
+    evaluation,
+    homework,
+    is_public: true,
   };
 
   return (
-    <div className={`space-y-4 sm:space-y-6 ${isMobileApp() ? 'pb-6 md:pb-12' : 'pb-28 md:pb-12'}`} dir="rtl">
+    <div
+      className={`space-y-4 sm:space-y-6 ${isMobileApp() ? 'pb-6 md:pb-12' : 'pb-28 md:pb-12'}`}
+      dir="rtl"
+      onScroll={handlePlannerScroll}
+    >
       {/* MoE Official Printable Portal */}
       <PrintableLessonPlan plan={selectedPlanForPrint} />
 
-      {/* Top Banner */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 md:p-6 shadow-sm flex flex-row items-center justify-between gap-2.5 sm:gap-4">
-        <div className="min-w-0">
-          <h2 className="text-base sm:text-lg md:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2 truncate">
-            <FileText className="w-5 h-5 text-blue-500 dark:text-blue-400 shrink-0" />
-            <span>دفتر التحضير الإلكتروني</span>
-          </h2>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0 justify-end">
-          {/* BULK GENERATE BUTTON: RESTRICTED STRICTLY TO SUPERADMIN */}
-          {isSuperAdmin && (
-            <button
-              onClick={() => setIsBulkOpen(true)}
-              className="px-3 sm:px-4 py-2 sm:py-2.5 min-h-[40px] sm:min-h-[44px] bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
-              title="خاص بمدير النظام Super Admin فقط"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span className="hidden sm:inline">توليد خطط مقرر بالكامل (مدير النظام)</span>
-              <span className="sm:hidden">توليد</span>
-            </button>
-          )}
-
-          <button
-            onClick={() => setIsCreating(true)}
-            className="px-3.5 sm:px-5 py-2 sm:py-2.5 min-h-[40px] sm:min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs md:text-sm font-bold transition-all shadow-lg shadow-blue-600/30 flex items-center gap-1.5 sm:gap-2 cursor-pointer shrink-0"
+      {/* ========================================================================= */}
+      {/* SMART 3-STEP LESSON PLAN WIZARD (WEB & MOBILE)                           */}
+      {/* ========================================================================= */}
+      {isCreating ? (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-6 shadow-sm space-y-5 text-slate-900 dark:text-white">
+          {/* Smart Mobile Autohide Header / Stepper Bar */}
+          <div
+            className={`transition-all duration-200 overflow-hidden ${
+              !isWizardBarVisible ? 'sm:max-h-40 max-h-0 opacity-0 sm:opacity-100 pointer-events-none sm:pointer-events-auto' : 'max-h-60 opacity-100'
+            }`}
           >
-            <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline">تحضير درس جديد</span>
-            <span className="sm:hidden">درس جديد</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Draft Restoration Banner (R4) */}
-      {hasDraft && !isCreating && (
-        <div className="bg-amber-500/10 dark:bg-amber-950/40 border border-amber-500/30 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30">
-              <Clock className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-200">
-                تم العثور على مسودة خطة غير محفوظة - استعادة / تجاهل
-              </h4>
-              <p className="text-xs text-slate-700 dark:text-slate-300 mt-0.5">
-                توجد مسودة خطة درس سابقة تم حفظها تلقائياً على هذا الجهاز {draftSavedAt ? `(${new Date(draftSavedAt).toLocaleTimeString('ar-YE', { hour: '2-digit', minute: '2-digit' })})` : ''}. يمكنك استعادتها بضغطة واحدة لمتابعة إعدادها.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
-            <button
-              type="button"
-              onClick={handleRestoreDraft}
-              className="px-4 py-2 min-h-[44px] bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
-            >
-              <Check className="w-4 h-4" />
-              <span>استعادة الخطة</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleDiscardDraft}
-              className="px-3.5 py-2 min-h-[44px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white rounded-xl text-xs font-bold transition-all cursor-pointer border border-slate-300 dark:border-slate-700"
-            >
-              تجاهل
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Plans Grid */}
-      {plans.length === 0 ? (
-        <div className="text-center py-16 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 space-y-3 shadow-sm">
-          <FileText className="w-12 h-12 text-slate-400 dark:text-slate-500 mx-auto" />
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">دفتر التحضير فارغ حالياً</h3>
-          <p className="text-xs text-slate-600 dark:text-slate-300 max-w-sm mx-auto font-medium">
-            ابدأ بتحضير درسك القادم، واربطه بالمنهاج والوحدة والدرس بضغطة واحدة باستخدام المنهاج الوزاري.
-          </p>
-          <div className="flex items-center justify-center gap-3 pt-2">
-            {isSuperAdmin && (
-              <button
-                onClick={() => setIsBulkOpen(true)}
-                className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs transition-all flex items-center gap-1.5 cursor-pointer min-h-[44px]"
-              >
-                <Sparkles className="w-4 h-4" />
-                توليد خطط مقرر كامل (مدير النظام)
-              </button>
-            )}
-            <button
-              onClick={() => setIsCreating(true)}
-              className="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-500 transition-colors shadow-md min-h-[44px]"
-            >
-              تحضير درس فردي
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5">
-          {plans.map(plan => (
-            <div
-              key={plan.id}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-sm transition-all flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3 mb-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-300 border border-blue-500/20">
-                      {plan.subject} • الصف {plan.grade} • {plan.duration_minutes} دقيقة
-                    </span>
-                    {plan.is_master && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-300 border border-purple-500/20">
-                        ✨ نموذج وزاري
-                      </span>
-                    )}
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                      plan.is_public ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/5'
-                    }`}>
-                      {plan.is_public ? 'عامة' : 'خاصة'}
-                    </span>
-                  </div>
-
-                  <button
-                    onClick={() => setPlanToDelete(plan.id)}
-                    className="p-1.5 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
-                    title="حذف الخطة"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-
-                <h3 className="font-bold text-slate-900 dark:text-white text-sm mb-2 leading-snug">{plan.title}</h3>
-              </div>
-
-              <div className="flex items-center gap-2 border-t border-slate-100 dark:border-slate-800/80 pt-3">
-                <button
-                  onClick={() => handlePrint(plan)}
-                  title="معاينة وطباعة A4"
-                  className="order-2 sm:order-1 w-11 sm:w-auto sm:flex-1 px-0 sm:px-3 py-2.5 min-h-[40px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-slate-300 dark:border-slate-700"
-                >
-                  <Printer className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                  <span className="hidden sm:inline">معاينة وطباعة A4</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleWhatsAppSharePlan(plan)}
-                  className="order-1 sm:order-2 flex-1 sm:flex-initial py-2.5 px-3 min-h-[40px] bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-emerald-500/20"
-                  title="مشاركة الخطة مع الموجه التربوي عبر واتساب"
-                >
-                  <WhatsAppIcon className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span>واتساب</span>
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* CREATE LESSON PLAN MODAL */}
-      {typeof document !== 'undefined' && createPortal(
-        <AnimatePresence>
-          {isCreating && (
-            <div className="fixed inset-0 z-[9999] flex items-center justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="w-full max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-6 pb-20 sm:pb-6 shadow-2xl text-right my-6 max-h-[92vh] overflow-y-auto text-slate-900 dark:text-white"
-              >
-              <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800 mb-5 gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <button
                   type="button"
                   onClick={handleCloseCreateModal}
-                  className="px-2.5 sm:px-3 py-2 min-h-[44px] flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer text-xs font-bold shrink-0"
-                  title="إغلاق نافذة التحضير والعودة للقائمة"
+                  aria-label="العودة لقائمة الخطط"
+                  className="p-2 min-h-[44px] min-w-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer"
                 >
-                  <X className="w-4 h-4 sm:w-5 sm:h-5" />
-                  <span className="hidden sm:inline">عودة</span>
+                  <ChevronRight className="w-5 h-5" />
                 </button>
-                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                  <button
-                    type="button"
-                    onClick={handleSmartPrefill}
-                    className="px-3 sm:px-4 py-2 min-h-[44px] bg-blue-500/10 hover:bg-blue-500/20 text-blue-700 dark:text-blue-300 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 border border-blue-500/30 cursor-pointer shrink-0"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
-                    <span className="hidden sm:inline">توليد الخطة الذكية من المنهاج ✨</span>
-                    <span className="sm:hidden">تعبئة ذكية ✨</span>
-                  </button>
-                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">تحضير درس جديد</h3>
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-lg font-black text-slate-900 dark:text-white truncate">
+                    معالج تحضير الدرس الذكي
+                  </h2>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    {teachingMode === 'traditional' ? 'صف تقليدي (بدون المنصة)' : 'منصة المدرسة الرقمية'} • {duration} دقيقة
+                  </p>
                 </div>
               </div>
 
-              {/* Draft Restoration Banner inside Modal */}
-              {hasDraft && (
-                <div className="bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-500/30 rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 mb-5">
-                  <div className="flex items-center gap-2.5">
-                    <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                    <span className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                      تم العثور على مسودة خطة غير محفوظة (الحفظ التلقائي مفعّل ✓)
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
+              {/* 3-Step Horizontal Wizard Progress Pills */}
+              <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto no-scrollbar pb-0.5">
+                {[
+                  { step: 1 as PlanWizardStep, label: '١. الدرس والمنهاج' },
+                  { step: 2 as PlanWizardStep, label: '٢. الأهداف وسير الحصة' },
+                  { step: 3 as PlanWizardStep, label: '٣. المراجعة والحفظ' },
+                ].map((tab) => {
+                  const isActive = wizardStep === tab.step;
+                  const isPassed = wizardStep > tab.step;
+                  return (
                     <button
+                      key={tab.step}
                       type="button"
-                      onClick={handleRestoreDraft}
-                      className="px-3.5 py-1.5 min-h-[36px] bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-all cursor-pointer"
+                      onClick={() => setWizardStep(tab.step)}
+                      className={`px-3.5 py-2 min-h-[44px] rounded-xl text-xs font-black whitespace-nowrap border transition-all cursor-pointer flex items-center gap-1.5 ${
+                        isActive
+                          ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-600/20'
+                          : isPassed
+                          ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                      }`}
                     >
-                      استعادة
+                      {isPassed && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
+                      <span>{tab.label}</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={handleDiscardDraft}
-                      className="px-3 py-1.5 min-h-[36px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer"
-                    >
-                      تجاهل
-                    </button>
-                  </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Reveal Pill when Wizard Bar is Autohidden */}
+          {!isWizardBarVisible && (
+            <button
+              type="button"
+              onClick={resetPlannerBar}
+              className="sm:hidden w-full py-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-black border border-blue-200 dark:border-blue-500/30"
+            >
+              إظهار شريط الخطوات (خطوة {wizardStep} من ٣) ↑
+            </button>
+          )}
+
+          {/* STEP 1: الدرس والمنهاج */}
+          {wizardStep === 1 && (
+            <div className="space-y-5">
+              {/* Teaching Mode Selector Cards */}
+              <div className="space-y-2">
+                <label className="block text-xs font-black text-slate-800 dark:text-slate-200">
+                  نمط التدريس وإعداد التحضير
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTeachingMode('lms_yemen');
+                      markUserEdited();
+                    }}
+                    className={`p-4 min-h-[76px] rounded-2xl border-2 text-right flex items-start gap-3 transition-all cursor-pointer ${
+                      teachingMode === 'lms_yemen'
+                        ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/35 text-slate-900 dark:text-white ring-2 ring-blue-500/20'
+                        : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-blue-600/15 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                      <Monitor className="w-5 h-5" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <div className="text-xs font-black">منصة المدرسة الرقمية (LMS Yemen)</div>
+                      <p className="text-[11px] opacity-80 leading-relaxed">
+                        يدمج الأنشطة الرقمية ومحاكاة PhET وبنك الأسئلة المؤتمت
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTeachingMode('traditional');
+                      markUserEdited();
+                    }}
+                    className={`p-4 min-h-[76px] rounded-2xl border-2 text-right flex items-start gap-3 transition-all cursor-pointer ${
+                      teachingMode === 'traditional'
+                        ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/35 text-slate-900 dark:text-white ring-2 ring-emerald-500/20'
+                        : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-emerald-600/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      <BookOpen className="w-5 h-5" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <div className="text-xs font-black">صف تقليدي (بدون المنصة)</div>
+                      <p className="text-[11px] opacity-80 leading-relaxed">
+                        كتاب مدرسي وسبورة ودفاتر وأنشطة صفية تقليدية خالصة
+                      </p>
+                    </div>
+                  </button>
                 </div>
-              )}
+              </div>
 
-              <form onSubmit={handleSavePlan} className="space-y-5">
-                {/* 1. CURRICULUM LINKAGE (Course -> Unit -> Lesson Dropdowns) */}
-                <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-blue-500/20 rounded-2xl p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-blue-700 dark:text-blue-300 bg-blue-500/10 px-2 py-0.5 rounded-full border border-blue-500/20 font-bold">
-                      ربط منهاجي
-                    </span>
-                    <h4 className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <GraduationCap className="w-4 h-4 text-blue-500 dark:text-blue-400" />
-                      ربط خطة الدرس بالمنهاج والوحدة والدرس
-                    </h4>
-                  </div>
+              {/* Curriculum Picker */}
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-3">
+                <CurriculumCoursePicker
+                  courses={courses}
+                  selectedCourseSlug={selectedCourseSlug}
+                  onSelectCourse={(val, matchedCourse) => {
+                    setSelectedCourseSlug(val);
+                    setSelectedUnitCode('');
+                    setSelectedLessonCode('');
+                    if (matchedCourse?.subject) setSubject(matchedCourse.subject);
+                    if (matchedCourse?.grade) setGrade(String(matchedCourse.grade));
+                  }}
+                  teacherProfile={teacherProfile}
+                  label="المقرر الدراسي المنهاجي"
+                  showQuickFilters={true}
+                />
 
-                  <CurriculumCoursePicker
-                    courses={courses}
-                    selectedCourseSlug={selectedCourseSlug}
-                    onSelectCourse={(slug, matchedCourse) => {
-                      setSelectedCourseSlug(slug);
-                      setSelectedUnitCode('');
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <SearchableDropdown
+                    label={`الوحدة الدراسية ${loadingStructure ? '...' : ''}`}
+                    options={unitDropdownOptions}
+                    value={selectedUnitCode}
+                    onChange={(val) => {
+                      setSelectedUnitCode(val);
                       setSelectedLessonCode('');
-                      if (matchedCourse) {
-                        if (matchedCourse.subject) setSubject(matchedCourse.subject);
-                        if (matchedCourse.grade) setGrade(String(matchedCourse.grade));
+                    }}
+                    disabled={loadingStructure || availableUnits.length === 0}
+                    placeholder="اختر الوحدة..."
+                    searchPlaceholder="ابحث باسم الوحدة..."
+                    size="sm"
+                    allowClear={true}
+                  />
+                  <SearchableDropdown
+                    label="الدرس المنهاجي"
+                    options={lessonDropdownOptions}
+                    value={selectedLessonCode}
+                    onChange={(val, opt) => {
+                      setSelectedLessonCode(val);
+                      if (opt && !title.trim()) {
+                        setTitle(opt.label);
                       }
                     }}
-                    teacherProfile={teacherProfile}
-                    label="المقرر الدراسي المنهاجي *"
-                    required
-                    showQuickFilters={true}
+                    disabled={loadingStructure || availableLessons.length === 0}
+                    placeholder="اختر الدرس..."
+                    searchPlaceholder="ابحث باسم الدرس..."
+                    size="sm"
+                    allowClear={true}
                   />
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200 dark:border-slate-800/60">
-                    <div>
-                      <SearchableDropdown
-                        label={`الوحدة الدراسية ${loadingStructure ? '(جاري التحميل...)' : ''}`}
-                        options={unitDropdownOptions}
-                        value={selectedUnitCode}
-                        onChange={(code) => {
-                          setSelectedUnitCode(code);
-                          setSelectedLessonCode('');
-                        }}
-                        placeholder={
-                          loadingStructure
-                            ? 'جاري تحميل الوحدات...'
-                            : availableUnits.length === 0
-                            ? 'لا توجد وحدات متاحة لهذا المقرر'
-                            : 'اختر أو ابحث عن الوحدة الدراسية...'
-                        }
-                        searchPlaceholder="ابحث باسم الوحدة أو الرمز..."
-                        disabled={loadingStructure || availableUnits.length === 0}
-                        allowClear={true}
-                        size="sm"
-                      />
-                    </div>
-
-                    <div>
-                      <SearchableDropdown
-                        label="الدرس المنهاجي"
-                        options={lessonDropdownOptions}
-                        value={selectedLessonCode}
-                        onChange={(code) => {
-                          setSelectedLessonCode(code);
-                          const l = availableLessons.find(item => item.lesson_code === code || item.id === code);
-                          if (l) setTitle(l.lesson_name);
-                        }}
-                        placeholder={
-                          loadingStructure
-                            ? 'جاري التحميل...'
-                            : availableLessons.length === 0
-                            ? selectedUnitCode ? 'لا توجد دروس في هذه الوحدة' : 'اختر الوحدة أولاً'
-                            : 'اختر أو ابحث عن الدرس المنهاجي...'
-                        }
-                        searchPlaceholder="ابحث باسم الدرس..."
-                        disabled={loadingStructure || availableLessons.length === 0}
-                        allowClear={true}
-                        size="sm"
-                      />
-                    </div>
-                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="sm:col-span-3">
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">عنوان الدرس *</label>
-                    <input
-                      type="text"
-                      required
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      placeholder="مثال: قوانين نيوتن للحركة والجاذبية"
-                      className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-medium focus:ring-2 focus:ring-blue-500/30 outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">المادة</label>
-                    <input
-                      type="text"
-                      value={subject}
-                      onChange={(e) => setSubject(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">الصف</label>
-                    <select
-                      value={grade}
-                      onChange={(e) => setGrade(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none"
-                    >
-                      <option value="12">الصف الثاني عشر</option>
-                      <option value="11">الصف الحادي عشر</option>
-                      <option value="10">الصف العاشر</option>
-                      <option value="9">الصف التاسع</option>
-                      <option value="8">الصف الثامن</option>
-                      <option value="7">الصف السابع</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">زمن الحصة</label>
-                    <select
-                      value={duration}
-                      onChange={(e) => setDuration(Number(e.target.value))}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-bold outline-none"
-                    >
-                      <option value="45">45 دقيقة</option>
-                      <option value="90">90 دقيقة (حصتان)</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Objectives */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <button
-                      type="button"
-                      onClick={handleAddObjective}
-                      className="text-xs text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300 font-bold cursor-pointer"
-                    >
-                      + إضافة هدف سلوكي
-                    </button>
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300">الأهداف السلوكية (أن يكون الطالب قادراً على...)</label>
-                  </div>
-
-                  {objectives.map((obj, i) => (
-                    <input
-                      key={i}
-                      type="text"
-                      value={obj}
-                      onChange={(e) => {
-                        const copy = [...objectives];
-                        copy[i] = e.target.value;
-                        setObjectives(copy);
-                      }}
-                      placeholder={`الهدف السلوكي ${i + 1}`}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs outline-none focus:ring-1 focus:ring-blue-500"
-                    />
-                  ))}
-                </div>
-
-                {/* Lesson Flow */}
-                <div className="space-y-3 border-t border-slate-200 dark:border-slate-800 pt-4">
-                  <h4 className="text-xs font-black text-slate-900 dark:text-white">سير الحصة وإجراءات التدريس</h4>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">التهيئة والمقدمة</label>
-                    <textarea
-                      rows={2}
-                      value={intro}
-                      onChange={(e) => setIntro(e.target.value)}
-                      placeholder="سؤال استكشافي أو فيديو قصير..."
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 text-xs font-medium outline-none resize-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">الأنشطة والتعلم النشط</label>
-                    <textarea
-                      rows={2}
-                      value={activities}
-                      onChange={(e) => setActivities(e.target.value)}
-                      placeholder="إجراءات المعلم وأنشطة الطلاب..."
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 text-xs font-medium outline-none resize-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">التقويم والواجب المنزلي</label>
-                    <textarea
-                      rows={2}
-                      value={evaluation}
-                      onChange={(e) => setEvaluation(e.target.value)}
-                      placeholder="التقويم الختامي والتطبيقات..."
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 text-xs font-medium outline-none resize-none"
-                    />
-                  </div>
-                </div>
-
-                {/* Submit Actions */}
-                <div className="flex items-center justify-end gap-3 pt-5 border-t border-slate-200 dark:border-slate-800">
+                {/* AI Smart Generation CTA */}
+                <div className="pt-1 flex justify-end">
                   <button
                     type="button"
-                    onClick={handleCloseCreateModal}
-                    className="px-5 py-2.5 min-h-[44px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                    onClick={handleSmartAIGenerate}
+                    disabled={generatingAI}
+                    className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] rounded-xl bg-gradient-to-l from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-xs font-black flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-blue-600/20 disabled:opacity-60"
                   >
-                    إلغاء
+                    <Sparkles className="w-4 h-4" />
+                    <span>
+                      {generatingAI ? 'جاري التوليد الذكي...' : 'توليد ذكي بالذكاء الاصطناعي ✨'}
+                    </span>
                   </button>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="px-7 py-2.5 min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-blue-600/30 flex items-center gap-2 cursor-pointer disabled:opacity-50"
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    {saving ? 'جاري الحفظ...' : 'حفظ الخطة في دفتر التحضير'}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>,
-      document.body
-    )}
-
-      {/* BULK GENERATION MODAL (SUPERADMIN ONLY) */}
-      {typeof document !== 'undefined' && createPortal(
-        <AnimatePresence>
-          {isBulkOpen && isSuperAdmin && (
-            <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="w-full max-w-lg bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-500/40 rounded-3xl p-6 pb-20 sm:pb-6 shadow-2xl text-right space-y-5 text-slate-900 dark:text-white"
-              >
-              <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-                <button
-                  onClick={() => setIsBulkOpen(false)}
-                  disabled={bulkGenerating}
-                  className="p-2 text-slate-500 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white rounded-lg transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">توليد خطط مقرر كامل (مدير النظام)</h3>
-                  <Sparkles className="w-5 h-5 text-amber-500 dark:text-amber-400" />
                 </div>
               </div>
 
-              <div className="space-y-4">
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
-                  هذه الأداة مخصصة لمدير النظام العام لتوليد خطط الدروس لجميع دروس المقرر دفعة واحدة وفق المنهاج الوزاري اليمني.
-                </p>
+              {/* Lesson Title, School Name, Grade 1-12, Subject, Duration */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-black text-slate-800 dark:text-slate-200 mb-1.5">
+                    عنوان الدرس *
+                  </label>
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => {
+                      setTitle(e.target.value);
+                      markUserEdited();
+                    }}
+                    placeholder="مثال: قوانين نيوتن للحركة"
+                    className="w-full min-h-[44px] px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-bold outline-none focus:border-blue-500"
+                  />
+                </div>
 
                 <div>
-                  <CurriculumCoursePicker
-                    courses={courses}
-                    selectedCourseSlug={bulkCourseSlug}
-                    onSelectCourse={(slug) => setBulkCourseSlug(slug)}
-                    teacherProfile={teacherProfile}
-                    label="اختر المقرر الدراسي المراد توليد خططه بالكامل:"
-                    disabled={bulkGenerating}
-                    showQuickFilters={true}
+                  <label className="block text-xs font-black text-slate-800 dark:text-slate-200 mb-1.5 flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-blue-500" />
+                    <span>اسم المدرسة (افتراضياً من ملفك الشخصي — عدّله عند التخصيص)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={schoolName}
+                    onChange={(e) => {
+                      setSchoolName(e.target.value);
+                      markUserEdited();
+                    }}
+                    placeholder={defaultProfileSchool || 'المدرسة (اختياري)'}
+                    className="w-full min-h-[44px] px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold outline-none focus:border-blue-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">المادة</label>
+                  <input
+                    type="text"
+                    value={subject}
+                    onChange={(e) => {
+                      setSubject(e.target.value);
+                      markUserEdited();
+                    }}
+                    className="w-full min-h-[44px] px-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold"
                   />
                 </div>
 
-                {bulkProgress && (
-                  <div className="p-3 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1 text-center">
-                    <div className="text-xs font-bold text-amber-800 dark:text-amber-300">
-                      جاري التوليد: درس {bulkProgress.current} من {bulkProgress.total}...
-                    </div>
-                    <div className="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
-                      <div
-                        className="bg-amber-500 h-full transition-all duration-200"
-                        style={{ width: `${(bulkProgress.current / bulkProgress.total) * 100}%` }}
-                      />
-                    </div>
-                  </div>
-                )}
+                <div>
+                  <SearchableDropdown
+                    label="الصف (١–١٢)"
+                    options={gradeDropdownOptions}
+                    value={grade}
+                    onChange={(val) => {
+                      setGrade(val || '10');
+                      markUserEdited();
+                    }}
+                    placeholder="الصف..."
+                    size="sm"
+                  />
+                </div>
 
-                {bulkResult && (
-                  <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-500/40 rounded-xl text-xs font-bold text-emerald-800 dark:text-emerald-300 text-center">
-                    {bulkResult}
-                  </div>
-                )}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">الفصل</label>
+                  <select
+                    value={term}
+                    onChange={(e) => {
+                      setTerm(e.target.value);
+                      markUserEdited();
+                    }}
+                    className="w-full min-h-[44px] px-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold"
+                  >
+                    <option value="1">الأول</option>
+                    <option value="2">الثاني</option>
+                  </select>
+                </div>
 
-                <div className="flex items-center justify-end gap-2 pt-2">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">المدة (د)</label>
+                  <select
+                    value={duration}
+                    onChange={(e) => {
+                      setDuration(Number(e.target.value));
+                      markUserEdited();
+                    }}
+                    className="w-full min-h-[44px] px-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold"
+                  >
+                    <option value={45}>45 دقيقة (حصة)</option>
+                    <option value={90}>90 دقيقة (حصتان)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={handleCloseCreateModal}
+                  className="px-4 py-2.5 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer"
+                >
+                  إلغاء
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWizardStep(2)}
+                  className="px-6 py-2.5 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-black flex items-center gap-2 cursor-pointer"
+                >
+                  <span>التالي: الأهداف وسير الحصة</span>
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 2: الأهداف وسير الحصة (with all restored pedagogy fields) */}
+          {wizardStep === 2 && (
+            <div className="space-y-5">
+              {/* Objectives Editor */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-black text-slate-900 dark:text-white">
+                    الأهداف السلوكية الإجرائية
+                  </label>
                   <button
                     type="button"
-                    onClick={() => setIsBulkOpen(false)}
-                    disabled={bulkGenerating}
-                    className="px-4 py-2 min-h-[40px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                    onClick={() => {
+                      setObjectives((prev) => [...prev, '']);
+                      markUserEdited();
+                    }}
+                    className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 min-h-[36px] cursor-pointer"
                   >
-                    إلغاء
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>إضافة هدف</span>
                   </button>
+                </div>
+                <div className="space-y-2">
+                  {objectives.map((obj, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <span className="w-7 h-7 rounded-xl bg-blue-600/15 text-blue-700 dark:text-blue-300 text-xs font-black flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                      <input
+                        type="text"
+                        value={obj}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setObjectives((prev) => prev.map((item, i) => (i === idx ? val : item)));
+                          markUserEdited();
+                        }}
+                        className="flex-1 min-h-[44px] px-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs"
+                      />
+                      {objectives.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setObjectives((prev) => prev.filter((_, i) => i !== idx));
+                            markUserEdited();
+                          }}
+                          className="p-2 min-h-[44px] min-w-[44px] text-slate-400 hover:text-rose-600 flex items-center justify-center cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Strategies & Aids */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-black text-slate-800 dark:text-slate-200 mb-1.5">
+                    استراتيجيات التدريس (افصل بفاصلة ،)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={strategies.join('، ')}
+                    onChange={(e) => {
+                      setStrategies(e.target.value.split('،').map((s) => s.trim()));
+                      markUserEdited();
+                    }}
+                    className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-black text-slate-800 dark:text-slate-200 mb-1.5">
+                    الوسائل التعليمية (افصل بفاصلة ،)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={aids.join('، ')}
+                    onChange={(e) => {
+                      setAids(e.target.value.split('،').map((s) => s.trim()));
+                      markUserEdited();
+                    }}
+                    className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* Flow: Intro, Activities, Summary */}
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-black text-slate-800 dark:text-slate-200 mb-1">
+                    ١. التهيئة والتمهيد
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={intro}
+                    onChange={(e) => {
+                      setIntro(e.target.value);
+                      markUserEdited();
+                    }}
+                    className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-black text-slate-800 dark:text-slate-200 mb-1">
+                    ٢. العرض والأنشطة الصفية
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={activities}
+                    onChange={(e) => {
+                      setActivities(e.target.value);
+                      markUserEdited();
+                    }}
+                    className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-black text-slate-800 dark:text-slate-200 mb-1">
+                    ٣. الملخص وغلق الدرس
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={summary}
+                    onChange={(e) => {
+                      setSummary(e.target.value);
+                      markUserEdited();
+                    }}
+                    className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* Evaluation & Homework */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-black text-slate-800 dark:text-slate-200 mb-1">
+                    التقويم التكويني والختامي
+                  </label>
+                  <input
+                    type="text"
+                    value={evaluation}
+                    onChange={(e) => {
+                      setEvaluation(e.target.value);
+                      markUserEdited();
+                    }}
+                    className="w-full min-h-[44px] px-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-black text-slate-800 dark:text-slate-200 mb-1">
+                    الواجب المنزلي
+                  </label>
+                  <input
+                    type="text"
+                    value={homework}
+                    onChange={(e) => {
+                      setHomework(e.target.value);
+                      markUserEdited();
+                    }}
+                    className="w-full min-h-[44px] px-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setWizardStep(1)}
+                  className="px-4 py-2.5 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                  <span>السابق</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWizardStep(3)}
+                  className="px-6 py-2.5 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-black flex items-center gap-2 cursor-pointer"
+                >
+                  <span>التالي: المراجعة والحفظ</span>
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3: المراجعة والحفظ */}
+          {wizardStep === 3 && (
+            <div className="space-y-5">
+              <div className="p-5 rounded-3xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+                  <div>
+                    <h3 className="text-base font-black text-slate-900 dark:text-white">
+                      {draftPreviewPlan.title}
+                    </h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      {subject} • الصف {grade} • {duration} دقيقة
+                      {resolvedSchoolName ? ` • ${resolvedSchoolName}` : ''}
+                    </p>
+                  </div>
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                      teachingMode === 'traditional'
+                        ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
+                        : 'bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/30'
+                    }`}
+                  >
+                    {teachingMode === 'traditional' ? 'صف تقليدي' : 'منصة المدرسة الرقمية'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                  <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                    <span className="font-black text-blue-600 dark:text-blue-400 block">الأهداف السلوكية</span>
+                    <ul className="list-disc list-inside space-y-1 text-slate-700 dark:text-slate-300">
+                      {draftPreviewPlan.learning_objectives.map((o, i) => (
+                        <li key={i}>{o}</li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+                    <div>
+                      <span className="font-black text-emerald-600 dark:text-emerald-400 block">الاستراتيجيات والوسائل</span>
+                      <p className="text-slate-700 dark:text-slate-300 mt-0.5">
+                        {draftPreviewPlan.teaching_strategies.join('، ')} — {draftPreviewPlan.teaching_aids.join('، ')}
+                      </p>
+                    </div>
+                    {homework && (
+                      <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <span className="font-black text-amber-600 dark:text-amber-400 block">الواجب المنزلي</span>
+                        <p className="text-slate-700 dark:text-slate-300 mt-0.5">{homework}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setWizardStep(2)}
+                  className="px-4 py-2.5 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                  <span>السابق</span>
+                </button>
+
+                <div className="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
                   <button
                     type="button"
-                    onClick={handleBulkGenerate}
-                    disabled={bulkGenerating}
-                    className="px-6 py-2 min-h-[40px] bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs transition-all disabled:opacity-50"
+                    onClick={() => handlePrint(draftPreviewPlan)}
+                    className="px-4 py-2.5 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 cursor-pointer"
                   >
-                    {bulkGenerating ? 'جاري التوليد...' : 'بدء التوليد الآن 🚀'}
+                    <Printer className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                    <span>طباعة A4</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => handleSavePlan()}
+                    className="px-6 py-2.5 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-black flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>{saving ? 'جاري الحفظ...' : 'حفظ الخطة'}</span>
                   </button>
                 </div>
               </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>,
-      document.body
-    )}
-
-      {/* Delete Confirmation Modal */}
-      {typeof document !== 'undefined' && createPortal(
-        <AnimatePresence>
-          {planToDelete && (
-            <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-3xl max-w-sm w-full text-center space-y-4 shadow-2xl text-slate-900 dark:text-white"
-              >
-                <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-500 dark:text-rose-400 mx-auto flex items-center justify-center border border-rose-500/20">
-                  <Trash2 className="w-6 h-6" />
-                </div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">تأكيد حذف الخطة</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
-                  هل أنت متأكد من رغبتك في حذف خطة هذا الدرس من دفتر التحضير؟ لا يمكن التراجع عن هذا الإجراء.
-                </p>
-                <div className="flex gap-2 justify-center pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setPlanToDelete(null)}
-                    className="px-4 py-2 min-h-[40px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                  >
-                    إلغاء
-                  </button>
-                  <button
-                    type="button"
-                    onClick={confirmDeletePlan}
-                    className="px-4 py-2 min-h-[40px] bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-rose-600/20 cursor-pointer"
-                  >
-                    تأكيد الحذف
-                  </button>
-                </div>
-              </motion.div>
             </div>
           )}
-        </AnimatePresence>,
-        document.body
+        </div>
+      ) : (
+        <>
+          {/* Top Smart Autohide Header Banner */}
+          <div
+            className={`transition-all duration-200 overflow-hidden ${
+              !isWizardBarVisible ? 'sm:max-h-40 max-h-0 opacity-0 sm:opacity-100' : 'max-h-40 opacity-100'
+            }`}
+          >
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 md:p-6 shadow-sm flex flex-row items-center justify-between gap-2.5 sm:gap-4">
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg md:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2 truncate">
+                  <FileText className="w-5 h-5 text-blue-500 dark:text-blue-400 shrink-0" />
+                  <span>دفتر التحضير الإلكتروني</span>
+                </h2>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0 justify-end">
+                {isSuperAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setIsBulkOpen(true)}
+                    className="px-3 sm:px-4 py-2 min-h-[44px] bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    <span className="hidden sm:inline">توليد خطط مقرر بالكامل</span>
+                    <span className="sm:hidden">توليد</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWizardStep(1);
+                    setIsCreating(true);
+                  }}
+                  className="px-3.5 sm:px-5 py-2 sm:py-2.5 min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs md:text-sm font-bold transition-all shadow-md shadow-blue-600/20 flex items-center gap-1.5 sm:gap-2 cursor-pointer shrink-0"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span className="hidden sm:inline">تحضير درس جديد</span>
+                  <span className="sm:hidden">درس جديد</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Draft Restoration Banner */}
+          {hasDraft && (
+            <div className="bg-amber-500/10 dark:bg-amber-950/40 border border-amber-500/30 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30">
+                  <Clock className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-black text-slate-900 dark:text-white">
+                    مسودة تحضير غير محفوظة{draftSavedAt ? ` (${new Date(draftSavedAt).toLocaleTimeString('ar-YE')})` : ''}
+                  </h4>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300">يمكنك استكمالها أو حذفها.</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <button
+                  type="button"
+                  onClick={handleRestoreDraft}
+                  className="px-4 py-2 min-h-[40px] bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-black cursor-pointer flex items-center gap-1.5"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>استكمال</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDiscardDraft}
+                  className="px-3 py-2 min-h-[40px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-bold cursor-pointer"
+                >
+                  حذف
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Clean Lesson Plans Grid */}
+          {plans.length === 0 ? (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-10 text-center space-y-3">
+              <FileText className="w-12 h-12 text-slate-400 mx-auto" />
+              <h3 className="font-black text-slate-900 dark:text-white text-sm">لا توجد خطط تحضير مسجلة بعد</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+                أنشئ خطة تحضير ذكية متوافقة مع المعايير الوزارية بـ 3 خطوات واضحة.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setWizardStep(1);
+                  setIsCreating(true);
+                }}
+                className="px-5 py-2.5 min-h-[44px] bg-blue-600 text-white rounded-xl text-xs font-black cursor-pointer"
+              >
+                تحضير أول درس الآن
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
+              {plans.map((plan) => (
+                <div
+                  key={plan.id}
+                  className="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-sm transition-all flex flex-col justify-between gap-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setActivePlanSheet(plan)}
+                      className="min-w-0 flex-1 text-right space-y-2 cursor-pointer"
+                    >
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20">
+                          {plan.subject} • الصف {plan.grade}
+                        </span>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                            plan.teaching_mode === 'traditional'
+                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20'
+                              : 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/20'
+                          }`}
+                        >
+                          {plan.teaching_mode === 'traditional' ? 'صف تقليدي' : 'منصة ذكية'}
+                        </span>
+                      </div>
+
+                      <h3 className="font-black text-slate-900 dark:text-white text-sm leading-snug line-clamp-2">
+                        {plan.title}
+                      </h3>
+
+                      <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        {plan.duration_minutes || 45} دقيقة • {plan.learning_objectives?.length || 0} أهداف سلوكية
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-label="خيارات خطة التحضير"
+                      onClick={() => setActivePlanSheet(plan)}
+                      className="md:hidden min-h-[44px] min-w-[44px] rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center shrink-0 cursor-pointer"
+                    >
+                      <MoreVertical className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {/* Desktop Hover-Reveal Strip */}
+                  <div className="hidden md:flex items-center justify-between gap-1.5 pt-3 border-t border-slate-100 dark:border-slate-800/80 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handlePrint(plan)}
+                        title="طباعة A4"
+                        className="p-2 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 hover:bg-blue-600 hover:text-white transition-colors cursor-pointer"
+                      >
+                        <Printer className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleWhatsAppSharePlan(plan)}
+                        title="مشاركة واتساب"
+                        className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer"
+                      >
+                        <WhatsAppIcon className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTitle(plan.title);
+                          setSubject(plan.subject);
+                          setGrade(plan.grade);
+                          setDuration(plan.duration_minutes || 45);
+                          setSchoolName(plan.school_name || defaultProfileSchool);
+                          setTeachingMode(plan.teaching_mode || 'lms_yemen');
+                          setObjectives(plan.learning_objectives || []);
+                          setStrategies(plan.teaching_strategies || []);
+                          setAids(plan.teaching_aids || []);
+                          setIntro(plan.lesson_flow?.intro || '');
+                          setActivities(plan.lesson_flow?.activities || '');
+                          setSummary(plan.lesson_flow?.summary || '');
+                          setEvaluation(plan.evaluation || '');
+                          setHomework(plan.homework || '');
+                          setWizardStep(2);
+                          setIsCreating(true);
+                        }}
+                        title="تحرير في المعالج"
+                        className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                      >
+                        <Download className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPlanToDelete(plan.id)}
+                      title="حذف الخطة"
+                      className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
       )}
 
-      {/* Floating Toast Notification */}
+      {/* TeacherItemActionSheet for Clean Mobile Plan Actions */}
+      <TeacherItemActionSheet
+        isOpen={Boolean(activePlanSheet)}
+        onClose={() => setActivePlanSheet(null)}
+        title={activePlanSheet?.title || ''}
+        subtitle={
+          activePlanSheet
+            ? `${activePlanSheet.subject} • الصف ${activePlanSheet.grade}`
+            : undefined
+        }
+        badges={
+          activePlanSheet
+            ? [
+                {
+                  label: activePlanSheet.teaching_mode === 'traditional' ? 'صف تقليدي' : 'منصة المدرسة الرقمية',
+                  tone: activePlanSheet.teaching_mode === 'traditional' ? 'emerald' : 'sky',
+                },
+              ]
+            : undefined
+        }
+        metadata={
+          activePlanSheet
+            ? [
+                { label: 'المدة', value: `${activePlanSheet.duration_minutes || 45} دقيقة` },
+                { label: 'الأهداف', value: `${activePlanSheet.learning_objectives?.length || 0}` },
+                ...(activePlanSheet.school_name ? [{ label: 'المدرسة', value: activePlanSheet.school_name }] : []),
+              ]
+            : undefined
+        }
+        actions={
+          activePlanSheet
+            ? [
+                {
+                  id: 'print',
+                  label: 'طباعة خطة التحضير A4',
+                  icon: <Printer className="w-4 h-4" />,
+                  variant: 'primary',
+                  onClick: () => handlePrint(activePlanSheet),
+                },
+                {
+                  id: 'whatsapp',
+                  label: 'مشاركة الخطة عبر واتساب',
+                  icon: <WhatsAppIcon className="w-4 h-4" />,
+                  variant: 'emerald',
+                  onClick: () => handleWhatsAppSharePlan(activePlanSheet),
+                },
+                {
+                  id: 'edit',
+                  label: 'فتح وتعديل في المعالج',
+                  icon: <FileText className="w-4 h-4" />,
+                  onClick: () => {
+                    setTitle(activePlanSheet.title);
+                    setSubject(activePlanSheet.subject);
+                    setGrade(activePlanSheet.grade);
+                    setDuration(activePlanSheet.duration_minutes || 45);
+                    setSchoolName(activePlanSheet.school_name || defaultProfileSchool);
+                    setTeachingMode(activePlanSheet.teaching_mode || 'lms_yemen');
+                    setObjectives(activePlanSheet.learning_objectives || []);
+                    setStrategies(activePlanSheet.teaching_strategies || []);
+                    setAids(activePlanSheet.teaching_aids || []);
+                    setIntro(activePlanSheet.lesson_flow?.intro || '');
+                    setActivities(activePlanSheet.lesson_flow?.activities || '');
+                    setSummary(activePlanSheet.lesson_flow?.summary || '');
+                    setEvaluation(activePlanSheet.evaluation || '');
+                    setHomework(activePlanSheet.homework || '');
+                    setWizardStep(2);
+                    setIsCreating(true);
+                  },
+                },
+                {
+                  id: 'delete',
+                  label: 'حذف خطة الدرس',
+                  icon: <Trash2 className="w-4 h-4" />,
+                  variant: 'danger',
+                  onClick: () => setPlanToDelete(activePlanSheet.id),
+                },
+              ]
+            : []
+        }
+      />
+
+      {/* Bulk Generate Modal (SuperAdmin Only) */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {isBulkOpen && (
+              <div
+                onClick={(e) => {
+                  if (e.target === e.currentTarget && !bulkGenerating) setIsBulkOpen(false);
+                }}
+                className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md"
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 shadow-2xl space-y-4 text-right"
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                      توليد خطط مقرر بالكامل
+                    </h3>
+                    <button
+                      type="button"
+                      disabled={bulkGenerating}
+                      onClick={() => setIsBulkOpen(false)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={bulkCourseSlug}
+                    onChange={(e) => setBulkCourseSlug(e.target.value)}
+                    placeholder="ph10p1"
+                    className="w-full min-h-[44px] px-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono"
+                    dir="ltr"
+                  />
+                  {bulkProgress && (
+                    <p className="text-xs font-bold text-blue-600">
+                      {bulkProgress.current} / {bulkProgress.total}
+                    </p>
+                  )}
+                  {bulkResult && <p className="text-xs font-bold text-emerald-600">{bulkResult}</p>}
+                  <button
+                    type="button"
+                    disabled={bulkGenerating}
+                    onClick={async () => {
+                      setBulkGenerating(true);
+                      setBulkResult(null);
+                      try {
+                        const res = await bulkGenerateCourseLessonPlans(
+                          teacherId,
+                          bulkCourseSlug.trim(),
+                          (current, total) => setBulkProgress({ current, total })
+                        );
+                        setBulkResult(`تم توليد ${res.created} خطة درس بنجاح ✓`);
+                        onRefresh();
+                      } catch {
+                        setBulkResult('تعذر توليد الخطط لهذا المقرر.');
+                      } finally {
+                        setBulkGenerating(false);
+                      }
+                    }}
+                    className="w-full min-h-[44px] bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs cursor-pointer"
+                  >
+                    {bulkGenerating ? 'جاري التوليد...' : 'بدء التوليد'}
+                  </button>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
+
+      {/* Confirm Delete Modal */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {planToDelete && (
+              <div
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setPlanToDelete(null);
+                }}
+                className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm"
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  className="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4 text-right"
+                >
+                  <h4 className="text-sm font-black text-slate-900 dark:text-white">
+                    تأكيد حذف خطة الدرس
+                  </h4>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    هل أنت متأكد من رغبتك في حذف هذه الخطة؟ لا يمكن التراجع عن هذا الإجراء.
+                  </p>
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPlanToDelete(null)}
+                      className="px-4 py-2 min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold cursor-pointer"
+                    >
+                      إلغاء
+                    </button>
+                    <button
+                      type="button"
+                      onClick={confirmDeletePlan}
+                      className="px-4 py-2 min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black cursor-pointer"
+                    >
+                      حذف نهائي
+                    </button>
+                  </div>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
+
+      {/* Floating Toast Above Modals (z-[10001]) */}
       <AnimatePresence>
         {toast && (
           <motion.div
-            initial={{ opacity: 0, y: 15, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 15, scale: 0.95 }}
-            className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2.5 rounded-2xl shadow-2xl text-xs font-bold backdrop-blur-md border ${
-              toast.type === 'error'
-                ? 'bg-rose-950/90 text-rose-200 border-rose-500/40'
-                : toast.type === 'info'
-                  ? 'bg-slate-900/90 text-cyan-200 border-cyan-500/40'
-                  : 'bg-slate-900/90 text-emerald-300 border-emerald-500/40'
-            }`}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            className="fixed bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-[10001] pointer-events-none flex justify-center sm:justify-start"
           >
-            {toast.type === 'error' ? (
-              <X className="w-4 h-4 text-rose-400" />
-            ) : (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            )}
-            <span>{toast.message}</span>
+            <div
+              className={`px-4 py-3 rounded-2xl shadow-xl border text-xs font-black pointer-events-auto flex items-center gap-2 ${
+                toast.type === 'error'
+                  ? 'bg-rose-600 text-white border-rose-500'
+                  : toast.type === 'info'
+                  ? 'bg-slate-800 text-white border-slate-700'
+                  : 'bg-emerald-600 text-white border-emerald-500'
+              }`}
+            >
+              <span>{toast.message}</span>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
