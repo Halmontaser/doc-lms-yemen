@@ -1189,13 +1189,19 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
     const printQuestions = qs || resolvedQuiz.questions || [];
     setSelectedQuizForPrint({ quiz: resolvedQuiz, questions: printQuestions });
     try {
-      await printMoeDocument({
-        elementId: 'moe-printable-quiz',
+      const ok = await printMoeDocument({
+        elementId: 'moe-printable-quiz-paper',
         title: resolvedQuiz.title || 'ورقة اختبار A4',
         bodyClass: 'printing-moe-quiz',
+        onAfterPrint: () => setSelectedQuizForPrint(null),
       });
-    } finally {
+      if (!ok) {
+        setSelectedQuizForPrint(null);
+        showBanner('error', 'تعذر تحضير ورقة الاختبار للطباعة.');
+      }
+    } catch {
       setSelectedQuizForPrint(null);
+      showBanner('error', 'حدث خطأ أثناء تحضير ورقة الاختبار للطباعة.');
     }
   };
 

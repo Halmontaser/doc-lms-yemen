@@ -292,12 +292,12 @@ describe('Teacher Dashboard Clean UI & Fluent Architecture Audit Suite', () => {
       assert.ok(pageContent.includes('activeRole === \'teacher\' && (') && pageContent.includes('md:hidden space-y-1'), 'Teacher secondary shortcuts appear inside mobile avatar menu only');
 
       const plannerContent = fs.readFileSync(lessonPlannerPath, 'utf-8');
-      assert.ok(plannerContent.includes('hidden sm:inline">معاينة وطباعة A4</span>'), 'Lesson plan cards tuck A4 print label on mobile while prioritizing WhatsApp share');
+      assert.ok(plannerContent.includes('TeacherItemActionSheet') && plannerContent.includes('handlePrint'), 'LessonPlannerTab moves secondary actions to TeacherItemActionSheet on mobile and supports A4 print');
       assert.ok(plannerContent.includes("isMobileApp() ? 'pb-6 md:pb-12' : 'pb-28 md:pb-12'"), 'LessonPlannerTab trims dead native bottom padding');
 
       const quizContent = fs.readFileSync(quizStudioPath, 'utf-8');
-      assert.ok(quizContent.includes('<span className="sm:hidden">معاينة</span>'), 'Quiz cards use concise Preview label on small screens');
-      assert.ok(quizContent.includes('hidden sm:flex min-w-[44px]'), 'Quiz cards keep prominent desktop Print while tucking mobile print');
+      assert.ok(quizContent.includes('TeacherItemActionSheet') && quizContent.includes('handleOpenSavedQuizPreview'), 'Quiz cards move mobile actions into TeacherItemActionSheet while preserving desktop actions');
+      assert.ok(quizContent.includes('hidden sm:flex') || quizContent.includes('sm:inline'), 'Quiz cards reveal inline action strips on desktop screens');
 
       const profContent = fs.readFileSync(profilePath, 'utf-8');
       assert.ok(profContent.includes('grid grid-cols-2 sm:flex sm:flex-row'), 'PublicTeacherProfile uses compact 2-col CTAs on mobile');
@@ -325,8 +325,8 @@ describe('Teacher Dashboard Clean UI & Fluent Architecture Audit Suite', () => {
 
       const plannerContent = fs.readFileSync(lessonPlannerPath, 'utf-8');
       assert.ok(
-        plannerContent.includes('max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'),
-        'LessonPlannerTab create modal must support daylight / Light Mode cleanly'
+        plannerContent.includes('bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'),
+        'LessonPlannerTab wizard surfaces must support daylight / Light Mode cleanly'
       );
     });
 
@@ -355,10 +355,10 @@ describe('Teacher Dashboard Clean UI & Fluent Architecture Audit Suite', () => {
       assert.ok(dashContent.includes('ابدأ البث مع طلابك الآن'), 'Primary broadcast CTA must be plain and direct');
     });
 
-    test('QuizExamStudioTab presents 2-step quick import banner and collapses grading settings', () => {
+    test('QuizExamStudioTab presents 3-step smart wizard and collapses grading settings', () => {
       const quizContent = fs.readFileSync(quizStudioPath, 'utf-8');
-      assert.ok(quizContent.includes('خطوتين فقط لإنشاء اختبار جاهز بالحل'), 'Quiz modal must show 2-step quick guide banner');
-      assert.ok(quizContent.includes('اجلب أسئلة جاهزة'), 'Quiz modal must provide 1-tap question fetch button');
+      assert.ok(quizContent.includes('١. النطاق والإعدادات') && quizContent.includes('٢. بنك الأسئلة والأسئلة'), 'Quiz studio must present crisp 3-step Wizard');
+      assert.ok(quizContent.includes('بنك الأسئلة الذكي حسب الدروس المختارة'), 'Quiz studio must provide smart per-lesson Question Bank tabs');
       assert.ok(quizContent.includes('showAdvancedQuiz'), 'Secondary quiz settings must be collapsed by default');
     });
 

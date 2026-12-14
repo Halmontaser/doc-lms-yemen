@@ -88,12 +88,12 @@ test('React Hooks & MoE Print: TeacherDashboard obeys hook call order and integr
 
   // 2. MoE A4 printable preview modals & portals
   assert.ok(
-    content.includes('selectedPrintQuiz') && content.includes('<PrintableQuizPaper quiz={selectedPrintQuiz} />'),
+    content.includes('selectedPrintQuiz') && content.includes('<PrintableQuizPaper'),
     'Expected TeacherDashboard to include printable quiz paper preview modal and portal'
   );
 
   assert.ok(
-    content.includes('selectedPrintPlan') && content.includes('<PrintableLessonPlan plan={selectedPrintPlan} />'),
+    content.includes('selectedPrintPlan') && content.includes('<PrintableLessonPlan'),
     'Expected TeacherDashboard to include printable lesson plan preview modal and portal'
   );
 

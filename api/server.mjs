@@ -4481,6 +4481,58 @@ var DEFAULT_SUPPORT_CONTACT = {
   whatsapp_local: "785662525",
   support_email: "support@lms-yemen.com"
 };
+var SOCIAL_CHANNEL_KEYS = [
+  "x",
+  "facebook",
+  "telegram",
+  "youtube",
+  "instagram",
+  "tiktok",
+  "whatsapp",
+  "docs",
+  "website"
+];
+var DEFAULT_SOCIAL_LINKS = {
+  x: { enabled: false, url: "" },
+  facebook: { enabled: false, url: "" },
+  telegram: { enabled: false, url: "" },
+  youtube: { enabled: false, url: "" },
+  instagram: { enabled: false, url: "" },
+  tiktok: { enabled: false, url: "" },
+  whatsapp: { enabled: true, url: "https://wa.me/967785662525" },
+  docs: { enabled: true, url: "https://docs.lms-yemen.com" },
+  website: { enabled: true, url: "https://lms-yemen.com" }
+};
+function isValidHttpUrl(url) {
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (!/^https?:\/\//i.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+function normalizeSocialLinksConfig(raw) {
+  const out = {};
+  const source = raw && typeof raw === "object" ? raw : {};
+  for (const key of SOCIAL_CHANNEL_KEYS) {
+    const fallback = DEFAULT_SOCIAL_LINKS[key];
+    const entry = source[key];
+    if (entry && typeof entry === "object") {
+      const rawUrl = typeof entry.url === "string" ? entry.url.trim() : "";
+      const safeUrl = rawUrl === "" ? "" : isValidHttpUrl(rawUrl) ? rawUrl : "";
+      out[key] = {
+        enabled: Boolean(entry.enabled),
+        url: safeUrl
+      };
+    } else {
+      out[key] = { ...fallback };
+    }
+  }
+  return out;
+}
 function computeDeviceHash(req, clientFingerprint) {
   const ip = req.headers["x-forwarded-for"] || req.socket.remoteAddress || "127.0.0.1";
   const userAgent = req.headers["user-agent"] || "unknown-client";
@@ -4502,6 +4554,9 @@ function registerYemenPrivacyAndConfigRoutes(app2, getSupabaseAdmin2, authentica
         if (key === "support_contact") {
           return res.json({ success: true, cached: false, data: DEFAULT_SUPPORT_CONTACT });
         }
+        if (key === "social_links") {
+          return res.json({ success: true, cached: false, data: DEFAULT_SOCIAL_LINKS });
+        }
         console.warn(`[system_app_config] Error fetching key "${key}":`, error.message);
         return res.status(500).json({ error: "Failed to fetch configuration", details: error.message });
       }
@@ -4509,16 +4564,26 @@ function registerYemenPrivacyAndConfigRoutes(app2, getSupabaseAdmin2, authentica
         if (key === "support_contact") {
           return res.json({ success: true, cached: false, data: DEFAULT_SUPPORT_CONTACT });
         }
+        if (key === "social_links") {
+          return res.json({ success: true, cached: false, data: DEFAULT_SOCIAL_LINKS });
+        }
         return res.status(404).json({ error: `Configuration key "${key}" not found` });
       }
-      configCache.set(key, { data: data.value, expiry: now + CACHE_TTL_MS2 });
+      const resolvedValue = key === "social_links" ? normalizeSocialLinksConfig(data.value) : data.value;
+      configCache.set(key, { data: resolvedValue, expiry: now + CACHE_TTL_MS2 });
       return res.json({
         success: true,
         cached: false,
-        data: data.value,
+        data: resolvedValue,
         updated_at: data.updated_at
       });
     } catch (err) {
+      if (req.params?.key === "social_links") {
+        return res.json({ success: true, cached: false, data: DEFAULT_SOCIAL_LINKS });
+      }
+      if (req.params?.key === "support_contact") {
+        return res.json({ success: true, cached: false, data: DEFAULT_SUPPORT_CONTACT });
+      }
       return res.status(500).json({ error: err.message || "Internal server error" });
     }
   });
@@ -7317,6 +7382,49 @@ function registerSuperAdminRoutes(app2, getSupabaseAdmin2, authenticateUser2) {
       return res.status(500).json({ error: err.message });
     }
   });
+  router.put("/api/super-admin/config/social-links", auth, requireSuperAdmin, async (req, res) => {
+    try {
+      const payload = req.body?.socialLinks && typeof req.body.socialLinks === "object" ? req.body.socialLinks : req.body;
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        return res.status(400).json({ error: "\u0628\u064A\u0627\u0646\u0627\u062A \u0631\u0648\u0627\u0628\u0637 \u0627\u0644\u062A\u0648\u0627\u0635\u0644 \u0627\u0644\u0627\u062C\u062A\u0645\u0627\u0639\u064A \u063A\u064A\u0631 \u0635\u0627\u0644\u062D\u0629" });
+      }
+      const value = {};
+      for (const key of SOCIAL_CHANNEL_KEYS) {
+        const entry = payload[key];
+        if (entry && typeof entry === "object") {
+          const rawUrl = typeof entry.url === "string" ? entry.url.trim() : "";
+          if (rawUrl && !isValidHttpUrl(rawUrl)) {
+            return res.status(400).json({
+              error: `\u0627\u0644\u0631\u0627\u0628\u0637 \u0627\u0644\u062E\u0627\u0635 \u0628\u0640 (${key}) \u063A\u064A\u0631 \u0635\u0627\u0644\u062D\u061B \u064A\u062C\u0628 \u0623\u0646 \u064A\u0628\u062F\u0623 \u0628\u0640 http:// \u0623\u0648 https://`
+            });
+          }
+          value[key] = {
+            enabled: Boolean(entry.enabled),
+            url: rawUrl
+          };
+        } else {
+          value[key] = { ...DEFAULT_SOCIAL_LINKS[key] };
+        }
+      }
+      const admin = getSupabaseAdmin2 ? getSupabaseAdmin2() : null;
+      if (admin) {
+        const { error } = await admin.from("system_app_config").upsert({
+          key: "social_links",
+          value,
+          description: "\u0631\u0648\u0627\u0628\u0637 \u0627\u0644\u062A\u0648\u0627\u0635\u0644 \u0627\u0644\u0627\u062C\u062A\u0645\u0627\u0639\u064A \u0648\u0627\u0644\u062A\u0648\u062B\u064A\u0642 \u0627\u0644\u062F\u064A\u0646\u0627\u0645\u064A\u0643\u064A\u0629",
+          is_public: true,
+          updated_at: (/* @__PURE__ */ new Date()).toISOString()
+        }, { onConflict: "key" });
+        if (error) {
+          return res.status(500).json({ error: error.message });
+        }
+      }
+      invalidateSystemConfigCache("social_links");
+      return res.json({ success: true, data: value });
+    } catch (err) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
   router.put("/api/super-admin/config/app-update-control", auth, requireSuperAdmin, async (req, res) => {
     try {
       const admin = getSupabaseAdmin2 ? getSupabaseAdmin2() : null;
@@ -8342,6 +8450,14 @@ function initServerSentry() {
     console.warn("[Server Sentry] init skipped:", err instanceof Error ? err.message : err);
   }
 }
+function captureServerException(error, context) {
+  try {
+    return Sentry.captureException(error, context ? { extra: context } : void 0);
+  } catch (err) {
+    console.error("[Server Sentry] captureServerException error:", err);
+    return null;
+  }
+}
 function captureServerMessage(message, level = "info", context) {
   try {
     return Sentry.captureMessage(message, {
@@ -8363,7 +8479,9 @@ var stats = {
   infoCount: 0,
   lastReceivedAt: null,
   avgColdStartMs: 0,
-  coldStartSamples: 0
+  coldStartSamples: 0,
+  persistErrors: 0,
+  lastPersistError: null
 };
 function scrubEventPII(event) {
   const sanitized = { ...event };
@@ -8437,10 +8555,22 @@ function registerTelemetryRoutes(app2, getSupabaseAdmin2) {
         if (client && rowsToPersist.length > 0) {
           Promise.resolve(
             client.from("mobile_telemetry_events").upsert(rowsToPersist, { onConflict: "id" })
-          ).catch(() => {
+          ).then((result) => {
+            if (result?.error) {
+              stats.persistErrors += 1;
+              stats.lastPersistError = result.error.message || "Supabase upsert error";
+              console.warn("[Telemetry Persist Warning]:", stats.lastPersistError);
+            }
+          }).catch((err) => {
+            stats.persistErrors += 1;
+            stats.lastPersistError = err?.message || "Supabase upsert failed";
+            console.warn("[Telemetry Persist Error]:", stats.lastPersistError);
           });
         }
-      } catch {
+      } catch (err) {
+        stats.persistErrors += 1;
+        stats.lastPersistError = err?.message || "Telemetry persist setup failed";
+        console.warn("[Telemetry Persist Exception]:", stats.lastPersistError);
       }
       return res.status(202).json({
         success: true,
@@ -8478,6 +8608,46 @@ function registerTelemetryRoutes(app2, getSupabaseAdmin2) {
       service: "lms-yemen-telemetry",
       metrics: stats
     });
+  });
+  app2.get("/api/v1/telemetry/events", async (req, res) => {
+    try {
+      const client = getSupabaseAdmin2 ? getSupabaseAdmin2() : null;
+      if (!client) {
+        return res.json({ success: true, events: [], summary: { byLevel: {}, topNames: [] } });
+      }
+      const requestedLimit = Math.min(Math.max(parseInt(String(req.query.limit || "50"), 10) || 50, 1), 100);
+      const { data, error } = await client.from("mobile_telemetry_events").select("id, event_type, name, level, app_version, os, duration_ms, latency_ms, payload, created_at").order("created_at", { ascending: false }).limit(requestedLimit);
+      if (error) {
+        return res.status(500).json({ success: false, error: error.message });
+      }
+      const events = (data || []).map(
+        (row) => scrubEventPII({
+          id: row.id,
+          type: row.event_type,
+          name: row.name,
+          timestamp: row.created_at ? Date.parse(row.created_at) : Date.now(),
+          level: row.level,
+          payload: row.payload || {},
+          appVersion: row.app_version,
+          os: row.os,
+          osVersion: ""
+        })
+      );
+      const byLevel = {};
+      const byName = {};
+      for (const ev of events) {
+        byLevel[ev.level] = (byLevel[ev.level] || 0) + 1;
+        byName[ev.name] = (byName[ev.name] || 0) + 1;
+      }
+      const topNames = Object.entries(byName).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([name, count]) => ({ name, count }));
+      return res.json({
+        success: true,
+        events,
+        summary: { byLevel, topNames, persistErrors: stats.persistErrors }
+      });
+    } catch (err) {
+      return res.status(500).json({ success: false, error: err?.message || "Failed to read telemetry events" });
+    }
   });
 }
 
@@ -9181,7 +9351,7 @@ function validateEnvelopeHeader(headerJsonString) {
     if (!isHostAllowed) {
       return { isValid: false, host, reason: `Unauthorized Sentry host: ${host}` };
     }
-    const projectId = dsnUrl.pathname.replace(/^\//, "");
+    const projectId = dsnUrl.pathname.replace(/^\/|\/$/g, "");
     if (!ALLOWED_PROJECT_IDS.has(projectId)) {
       return { isValid: false, projectId, reason: `Unauthorized Sentry project ID: ${projectId}` };
     }
@@ -9191,7 +9361,7 @@ function validateEnvelopeHeader(headerJsonString) {
   }
 }
 function registerSentryTunnelRoutes(app2) {
-  const rawParser = express.raw({ type: () => true, limit: "2mb" });
+  const rawParser = express.raw({ type: () => true, limit: "5mb" });
   app2.get("/api/sentry-tunnel", (_req, res) => {
     res.json({
       status: "healthy",
@@ -9202,12 +9372,12 @@ function registerSentryTunnelRoutes(app2) {
   });
   app2.post("/api/sentry-tunnel", rawParser, async (req, res) => {
     try {
-      const rawBody = Buffer.isBuffer(req.body) ? req.body.toString("utf-8") : typeof req.body === "string" ? req.body : "";
-      if (!rawBody || rawBody.trim().length === 0) {
+      const bodyBuffer = Buffer.isBuffer(req.body) ? req.body : typeof req.body === "string" ? Buffer.from(req.body, "utf-8") : null;
+      if (!bodyBuffer || bodyBuffer.length === 0) {
         return res.status(400).json({ error: "Empty envelope body" });
       }
-      const firstNewlineIndex = rawBody.indexOf("\n");
-      const headerLine = firstNewlineIndex === -1 ? rawBody : rawBody.substring(0, firstNewlineIndex);
+      const firstNewlineIndex = bodyBuffer.indexOf(10);
+      const headerLine = (firstNewlineIndex === -1 ? bodyBuffer : bodyBuffer.subarray(0, firstNewlineIndex)).toString("utf-8").trim();
       const validation = validateEnvelopeHeader(headerLine);
       if (!validation.isValid) {
         console.warn("[sentry-tunnel] Rejected envelope:", validation.reason);
@@ -9219,14 +9389,18 @@ function registerSentryTunnelRoutes(app2) {
       try {
         const upstreamResponse = await fetch(upstreamUrl, {
           method: "POST",
-          body: rawBody,
+          body: new Uint8Array(bodyBuffer),
           headers: {
-            "Content-Type": "application/x-sentry-envelope",
+            "Content-Type": req.headers["content-type"] || "application/x-sentry-envelope",
             "User-Agent": "LMS-Yemen-Sentry-Tunnel/1.0"
           },
           signal: controller.signal
         });
         clearTimeout(timeoutId);
+        const upstreamContentType = upstreamResponse.headers.get("content-type");
+        const upstreamRetryAfter = upstreamResponse.headers.get("retry-after");
+        if (upstreamContentType) res.setHeader("Content-Type", upstreamContentType);
+        if (upstreamRetryAfter) res.setHeader("Retry-After", upstreamRetryAfter);
         const responseText = await upstreamResponse.text();
         return res.status(upstreamResponse.status).send(responseText);
       } catch (forwardErr) {
@@ -9244,10 +9418,78 @@ function registerSentryTunnelRoutes(app2) {
   });
 }
 
-// api/index.ts
+// api/_lib/error_middleware.ts
 import * as Sentry2 from "@sentry/node";
+var processHandlersRegistered = false;
+function registerProcessErrorHandlers() {
+  if (processHandlersRegistered) return;
+  processHandlersRegistered = true;
+  process.on("unhandledRejection", (reason) => {
+    console.error("[Backend] Unhandled Promise Rejection:", reason);
+    try {
+      captureServerException(reason, { source: "unhandledRejection" });
+    } catch {
+    }
+  });
+  process.on("uncaughtException", (err) => {
+    console.error("[Backend] Uncaught Exception:", err);
+    try {
+      captureServerException(err, { source: "uncaughtException" });
+    } catch {
+    }
+  });
+}
+function registerApiErrorHandlers(app2) {
+  app2.use("/api", (req, res, next) => {
+    if (res.headersSent) return next();
+    return res.status(404).json({
+      error: "\u0646\u0642\u0637\u0629 \u0627\u0644\u0646\u0647\u0627\u064A\u0629 \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F\u0629",
+      code: "API_NOT_FOUND",
+      path: req.originalUrl
+    });
+  });
+  try {
+    Sentry2.setupExpressErrorHandler(app2);
+  } catch (err) {
+    console.warn("[Server Sentry] setupExpressErrorHandler skipped:", err instanceof Error ? err.message : err);
+  }
+  app2.use((err, req, res, next) => {
+    if (res.headersSent) {
+      return next(err);
+    }
+    const isMalformedJson = err?.type === "entity.parse.failed" || err instanceof SyntaxError && err?.status === 400 && "body" in err;
+    if (isMalformedJson) {
+      return res.status(400).json({
+        error: "\u062A\u0646\u0633\u064A\u0642 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0645\u0631\u0633\u0644\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D (JSON)",
+        code: "INVALID_JSON"
+      });
+    }
+    const rawStatus = Number(err?.status || err?.statusCode || 500);
+    const statusCode = Number.isFinite(rawStatus) && rawStatus >= 400 && rawStatus < 600 ? rawStatus : 500;
+    if (statusCode >= 500) {
+      console.error(`[Backend Error] ${req.method} ${req.originalUrl}:`, err);
+      try {
+        captureServerException(err, {
+          method: req.method,
+          path: req.originalUrl,
+          statusCode
+        });
+      } catch {
+      }
+    }
+    const isProd = process.env.NODE_ENV === "production";
+    const message = statusCode >= 500 && isProd ? "\u062D\u062F\u062B \u062E\u0637\u0623 \u062F\u0627\u062E\u0644\u064A \u0641\u064A \u0627\u0644\u062E\u0627\u062F\u0645\u060C \u064A\u0631\u062C\u0649 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u0644\u0627\u062D\u0642\u0627\u064B" : String(err?.message || "\u062D\u062F\u062B \u062E\u0637\u0623 \u062F\u0627\u062E\u0644\u064A \u0641\u064A \u0627\u0644\u062E\u0627\u062F\u0645");
+    return res.status(statusCode).json({
+      error: message,
+      code: err?.code || (statusCode >= 500 ? "INTERNAL_SERVER_ERROR" : "REQUEST_ERROR")
+    });
+  });
+}
+
+// api/index.ts
 dotenv.config();
 initServerSentry();
+registerProcessErrorHandlers();
 var app = express2();
 app.use((req, res, next) => {
   const origin = req.headers.origin;
@@ -11940,7 +12182,14 @@ app.post("/api/link-student", authenticateUser, async (req, res) => {
       message: `\u062A\u0645 \u0631\u0628\u0637 \u062D\u0633\u0627\u0628 ${parentName} \u0628\u062D\u0633\u0627\u0628\u0643 \u0644\u0645\u062A\u0627\u0628\u0639\u0629 \u0625\u0646\u062C\u0627\u0632\u0643 \u0627\u0644\u062F\u0631\u0627\u0633\u064A.`,
       type: "info"
     });
-    res.json({ success: true });
+    res.json({
+      success: true,
+      student: {
+        id: student.id,
+        full_name: student.full_name,
+        username: student.username
+      }
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -12363,11 +12612,7 @@ var getFileUrl = async (key, expiresIn = 3600) => {
   });
   return await getSignedUrl(s3, command, { expiresIn });
 };
-try {
-  Sentry2.setupExpressErrorHandler(app);
-} catch (err) {
-  console.warn("[Server Sentry] setupExpressErrorHandler skipped:", err instanceof Error ? err.message : err);
-}
+registerApiErrorHandlers(app);
 var handler = (req, res) => app(req, res);
 var index_default = handler;
 export {

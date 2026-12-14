@@ -27,6 +27,9 @@ describe('Google Play Store Automated E2E Readiness & Data Integrity Suite', () 
   });
 
   after(async () => {
+    try {
+      (server as any).closeAllConnections?.();
+    } catch {}
     await new Promise<void>((resolve) => {
       server.close(() => resolve());
     });
@@ -35,7 +38,9 @@ describe('Google Play Store Automated E2E Readiness & Data Integrity Suite', () 
   it('1. Reviewer & Test Credentials: All 3 multi-task user roles authenticate cleanly without OTP', async () => {
     assert.ok(supabaseUrl, 'Supabase URL must be configured');
     assert.ok(supabaseAnonKey, 'Supabase Anon Key must be configured');
-    const supabase = createClient(supabaseUrl, supabaseAnonKey);
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
 
     // Test Student Role
     const studentRes = await supabase.auth.signInWithPassword({

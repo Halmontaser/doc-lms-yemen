@@ -561,6 +561,7 @@ function MainApp() {
             })();
             true;
           `);
+          webViewRef.current?.injectJavaScript(COLLECT_STORAGE_SCRIPT);
         } catch {}
       }
     };
@@ -963,6 +964,9 @@ function MainApp() {
         case 'SYNC_AUTH_SESSION':
           if (isTrustedWebMessageOrigin(event?.nativeEvent?.url) && data.payload?.accessToken && data.payload?.refreshToken) {
             nativeAuthStorage.saveSessionTokens(data.payload).then(() => {
+              try {
+                webViewRef.current?.injectJavaScript(COLLECT_STORAGE_SCRIPT);
+              } catch {}
               if (isConnected !== false) {
                 nativeSyncQueue.flushQueue();
               }
@@ -991,10 +995,12 @@ function MainApp() {
 
         case 'REQUEST_CREDENTIAL':
           if (isTrustedWebMessageOrigin(event?.nativeEvent?.url) && data.payload?.identifier) {
-            getCredential(String(data.payload.identifier)).then(cred => {
-              if (cred) {
-                postMessageToWeb('NATIVE_CREDENTIAL_RESULT', cred);
-              }
+            const targetId = String(data.payload.identifier);
+            getCredential(targetId).then(cred => {
+              postMessageToWeb(
+                'NATIVE_CREDENTIAL_RESULT',
+                cred ? { ...cred, found: true } : { identifier: targetId, password: '', found: false }
+              );
             });
           }
           break;

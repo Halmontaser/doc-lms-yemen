@@ -182,14 +182,20 @@ export const AuthPage: React.FC = () => {
     });
   }, [isLogin, fullName, role, email, studentGrade, specialization, governorate, schoolName, whatsappNumber]);
 
-  // One-tap re-login: native vault returns the stored password for the tapped account.
+  // One-tap re-login: native vault returns the stored password for the tapped account (or falls back to focusing password).
   useEffect(() => {
     const unsub = onNativeMessage('NATIVE_CREDENTIAL_RESULT', (payload: any) => {
       try {
         const identifier = String(payload?.identifier || '').trim();
         const storedPassword = String(payload?.password || '');
-        if (!identifier || !storedPassword) return;
+        if (!identifier) return;
         setLoginIdentifier(identifier);
+        if (!storedPassword || payload?.found === false) {
+          setAutoLoginPending(false);
+          setTimeout(() => passwordInputRef.current?.focus(), 30);
+          return;
+        }
+        setError(null);
         setPassword(storedPassword);
         setAutoLoginPending(true);
       } catch {}
@@ -422,10 +428,14 @@ export const AuthPage: React.FC = () => {
         let roleToRedirect = userMetaRole;
         let fullNameFromProfile: string | null = loggedUser?.user_metadata?.full_name || null;
         if (loggedUser) {
+          let prof: { role?: string | null; full_name?: string | null; grade?: string | null } | null = null;
           try {
-            const { data: prof } = await supabase.from('profiles').select('role, full_name, grade').eq('id', loggedUser.id).maybeSingle();
-            if (prof?.role) roleToRedirect = prof.role;
-            if (prof?.full_name) fullNameFromProfile = prof.full_name;
+            const { data } = await supabase.from('profiles').select('role, full_name, grade').eq('id', loggedUser.id).maybeSingle();
+            prof = data;
+          } catch (_) {}
+          if (prof?.role) roleToRedirect = prof.role;
+          if (prof?.full_name) fullNameFromProfile = prof.full_name;
+          try {
             const updatedAccounts = saveRememberedAccount({
               identifier: rememberedIdentifier,
               fullName: fullNameFromProfile,
@@ -438,9 +448,10 @@ export const AuthPage: React.FC = () => {
             // name signs the child in again. Native honours the "remember password" setting.
             if (isMobileApp()) {
               // MOBILE-ONLY: password remembering lives in the native SecureStore vault.
-              try {
-                saveCredentialToNative({ identifier: rememberedIdentifier, password });
-              } catch {}
+              saveCredentialToNative({ identifier: rememberedIdentifier, password });
+              if (loggedUser.email && loggedUser.email.toLowerCase() !== rememberedIdentifier.toLowerCase()) {
+                saveCredentialToNative({ identifier: loggedUser.email, password });
+              }
             }
           } catch (_) {}
         }
@@ -523,6 +534,11 @@ export const AuthPage: React.FC = () => {
           lastProvider: 'password',
         });
         setRememberedAccounts(updatedAccounts);
+        if (isMobileApp() && password) {
+          try {
+            saveCredentialToNative({ identifier: trimmedEmail, password });
+          } catch {}
+        }
         alert('تم إنشاء الحساب بنجاح! يرجى تسجيل الدخول.');
         setIsLogin(true);
         setLoginIdentifier(trimmedEmail);

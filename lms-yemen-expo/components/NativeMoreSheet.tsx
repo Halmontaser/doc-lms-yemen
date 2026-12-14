@@ -154,7 +154,7 @@ export const NativeMoreSheet: React.FC<NativeMoreSheetProps> = ({
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        const incoming = data?.links || data?.social_links || data;
+        const incoming = data?.data || data?.links || data?.social_links || data;
         if (incoming && typeof incoming === 'object' && !Array.isArray(incoming)) {
           setSocialLinks((prev) => ({ ...prev, ...incoming }));
         }

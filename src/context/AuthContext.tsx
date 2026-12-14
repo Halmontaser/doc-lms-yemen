@@ -10,7 +10,7 @@ import {
   requestNativeAuthRestore,
   syncAuthSessionToNative,
 } from '../lib/mobileBridge';
-import { mergeRememberedAccounts, saveRememberedAccount } from '../lib/rememberedAccounts';
+import { getRememberedAccounts, mergeRememberedAccounts, saveRememberedAccount } from '../lib/rememberedAccounts';
 
 interface AuthContextType {
   user: User | null;
@@ -630,13 +630,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       saveCachedAuthState(user, finalProfile, userMemberships, preferredTenant || null);
       if (user?.email) {
         const provider = user.app_metadata?.provider === 'google' ? 'google' : 'password';
-        saveRememberedAccount({
-          identifier: user.email,
-          fullName: finalProfile?.full_name || user.user_metadata?.full_name || null,
-          role: finalProfile?.role || initialRole,
-          grade: finalProfile?.grade || null,
-          lastProvider: provider,
-        });
+        const hasRecentAliasChip =
+          user.email.endsWith('@lms.yemen') &&
+          getRememberedAccounts().some((acc) => Date.now() - (acc.updatedAt || 0) < 30_000);
+        if (!hasRecentAliasChip) {
+          saveRememberedAccount({
+            identifier: user.email,
+            fullName: finalProfile?.full_name || user.user_metadata?.full_name || null,
+            role: finalProfile?.role || initialRole,
+            grade: finalProfile?.grade || null,
+            lastProvider: provider,
+          });
+        }
       }
     } catch (error) {
       console.warn('Network issue in fetchUserData, attempting offline cache recovery:', error);

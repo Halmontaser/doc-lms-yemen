@@ -587,13 +587,19 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
     };
     setSelectedPlanForPrint(resolvedPlan);
     try {
-      await printMoeDocument({
-        elementId: 'moe-printable-plan',
+      const ok = await printMoeDocument({
+        elementId: 'moe-printable-lesson-plan',
         title: resolvedPlan.title || 'خطة تحضير درس A4',
         bodyClass: 'printing-moe-plan',
+        onAfterPrint: () => setSelectedPlanForPrint(null),
       });
-    } finally {
+      if (!ok) {
+        setSelectedPlanForPrint(null);
+        showToast('تعذر تحضير خطة الدرس للطباعة.', 'error');
+      }
+    } catch {
       setSelectedPlanForPrint(null);
+      showToast('حدث خطأ أثناء تحضير خطة الدرس للطباعة.', 'error');
     }
   };
 

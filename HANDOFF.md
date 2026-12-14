@@ -1,9 +1,9 @@
 # Agent Session Handoff (`lms_yemen`)
 
-> **Last Updated:** 2026-12-10 (Arabic Documentation & Tutorial Portal live on Cloudflare Pages) + 2026-12-08 (Mobile Course Chips, Parent Dashboard Sync, Backend JSON Error Middleware, `toApiUrl` Parity & ADB Phone APK Setup)  
-> **Active Branch:** `main` (Unified Web, API, DB & Mobile Shell)  
+> **Last Updated:** 2026-12-14 (`feat/teacher-mobile-play-v15` — Teacher Mobile UI/Print/Wizards, No-Blink & Telemetry, `docs.lms-yemen.com` + Dynamic Social/Info Hub, Mobile Save-Login Parity & Play `v1.0.15` `versionCode 21`)  
+> **Active Branch:** `feat/teacher-mobile-play-v15` (cut from `main` `8ba8c1b`)  
 > **Production Web & API:** `https://lms-yemen.com` (Vercel single-project **`lms_yemen`**)  
-> **Android Release Live:** `v1.0.9` (`versionCode: 15`, release `"15 (1.0.9)"`, `status: "completed"`) on Google Play **`alpha`** (Closed Testing); **`internal`** remains on `v1.0.7` (`13`)  
+> **Android Release Prepared:** `v1.0.15` (`versionCode: 21`, `9.29 MB` embedded web bundle verified) ready for EAS `.aab` + Play Store `alpha` / `production` upload  
 > **Full Chronological History:** See [`PROGRESS_LOG.md`](file:///E:/Books/lms_yemen/PROGRESS_LOG.md)
 
 ---
@@ -23,6 +23,8 @@
 - **Interactive layer:** `assets/js/lab.js` (Feature Manager playground, points calculator, xAPI simulator, 3-phase lesson) + `assets/js/interactive.js` (screenshot tours with numbered pins, 3-question knowledge checks, auto-generated tutorial progress persisted in `localStorage` under `lmsdocs-progress:<path>`). Authored with `<div data-lab="...">`, `<div class="tour" data-tour ...>` and `<div data-quiz>` + one-line JSON — see the docs-site README before editing.
 - **Content source of truth:** feature IDs/costs come from `src/features/core/features.config.ts`; screenshots come from `marketing/images/`. Update those first, then rebuild.
 - **Verification:** `node verify.mjs` → 25 HTML files, **973/973 internal links resolve**, all pages have `lang="ar"`/`dir="rtl"`, title, description, `h1`. Playwright interaction suite passes with 0 JS errors (feature toggle → nav 9 + 403, points 324→612, offline queue 1→0 on sync, lesson scoring, tour stepping, quiz feedback, progress persisted on reload). Live checks return `200` for `/`, `/lab/`, the four labs, `/tutorials/student/`, `/search-index.json` (158 entries), `interactive.js`, `lab.js`, `interactive.css`, `/sitemap.xml` and images.
+- **Media section (2026-12-12):** `/booklet/` renders the 8 illustrated A4 pages as a WebP flipbook (`tools/add_booklet.py` regenerates `booklet-{n}-{480,full}.webp` after changing source pages); `/decks/` lists 9 decks vendored under `assets/decks/` (HTML + `explain-slides.css` + fonts/logos), opened inside `/decks/view/?d=<id>`; PDFs live in `assets/pdf/`. Deck HTML is served through Cloudflare's pretty-URL redirect — harmless, relative CSS/font paths still resolve.
+- **Fixed 2026-12-12:** angle-bracketed Markdown link targets used to produce encoded `&lt;...&gt;` hrefs (all PDF links 404). The renderer strips `<>`, and `verify.mjs` now rejects encoded angle brackets in hrefs. Slides mode is focus-trapped and `aria-hidden`-safe; deck viewer bar shows the slide count, not a duplicate title.
 - **Quality gates:** `node verify.mjs` (1062 links, 27 HTML files) and `node tools/audit.cjs` (cold-load weight, alt text, heading order, contrast, JSON-LD, mobile targets). Last run: 41–119KB per page, 0 a11y findings, mobile `scrollWidth` 390.
 - **Images:** never commit raw PNGs into the site — `tools/optimize_images.py` generates `assets/img/*-{480,960,1440}.webp` + `manifest.json`, and `build.mjs` rewrites every `<img>` to a responsive `srcset` with intrinsic dimensions.
 - **Offline:** `manifest.webmanifest`, versioned `sw.js` and `/offline/` are generated at build time; bumping the build id invalidates old caches.

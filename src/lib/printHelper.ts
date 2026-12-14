@@ -152,7 +152,15 @@ async function tryInlineAssetAsDataUri(rawSrc: string): Promise<string> {
     return resolved;
   }
 
-  const fetchTarget = toSafeAssetUrl(rawSrc);
+  const isFileShell =
+    typeof window !== 'undefined' && window.location?.protocol === 'file:';
+  const fetchTarget = isFileShell
+    ? rawSrc.startsWith('./')
+      ? rawSrc
+      : rawSrc.startsWith('/')
+      ? `.${rawSrc}`
+      : toSafeAssetUrl(rawSrc)
+    : toSafeAssetUrl(rawSrc);
   if (!fetchTarget) return resolved;
 
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;

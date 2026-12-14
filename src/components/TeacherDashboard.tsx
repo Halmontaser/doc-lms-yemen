@@ -2370,7 +2370,7 @@ export const TeacherDashboard: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      printMoeDocument({ elementId: 'moe-printable-quiz', title: selectedPrintQuiz?.title || 'ورقة اختبار A4' });
+                      printMoeDocument({ elementId: 'moe-printable-quiz-paper', title: selectedPrintQuiz?.title || 'ورقة اختبار A4' });
                     }}
                     className="flex-1 py-3 rounded-2xl bg-cyan-600 hover:bg-cyan-500 text-white font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-cyan-600/30 transition-all"
                   >
@@ -2390,7 +2390,7 @@ export const TeacherDashboard: React.FC = () => {
           )}
         </AnimatePresence>
         <React.Suspense fallback={null}>
-          <PrintableQuizPaper quiz={selectedPrintQuiz} />
+          <PrintableQuizPaper quiz={selectedPrintQuiz ? { ...selectedPrintQuiz, school_name: selectedPrintQuiz.school_name || teacherProfile.school_name } : null} />
         </React.Suspense>
 
         {/* نافذة معاينة وطباعة خطة الدرس الرسمية A4 */}
@@ -2453,7 +2453,7 @@ export const TeacherDashboard: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      printMoeDocument({ elementId: 'moe-printable-plan', title: selectedPrintPlan?.title || 'خطة تحضير درس A4' });
+                      printMoeDocument({ elementId: 'moe-printable-lesson-plan', title: selectedPrintPlan?.title || 'خطة تحضير درس A4' });
                     }}
                     className="flex-1 py-3 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-violet-600/30 transition-all"
                   >
@@ -2473,7 +2473,7 @@ export const TeacherDashboard: React.FC = () => {
           )}
         </AnimatePresence>
         <React.Suspense fallback={null}>
-          <PrintableLessonPlan plan={selectedPrintPlan} />
+          <PrintableLessonPlan plan={selectedPrintPlan ? { ...selectedPrintPlan, school_name: selectedPrintPlan.school_name || teacherProfile.school_name } : null} />
         </React.Suspense>
 
         {/* لوحات تفاصيل وإجراءات المقررات والاختبارات والحجوزات للموبايل */}

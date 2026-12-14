@@ -47,7 +47,7 @@ export const DEFAULT_SOCIAL_LINKS: SocialLinksConfig = {
   youtube: { enabled: false, url: '' },
   instagram: { enabled: false, url: '' },
   tiktok: { enabled: false, url: '' },
-  whatsapp: { enabled: true, url: 'https://wa.me/967777490306' },
+  whatsapp: { enabled: true, url: 'https://wa.me/967785662525' },
   docs: { enabled: true, url: 'https://docs.lms-yemen.com' },
   website: { enabled: true, url: 'https://lms-yemen.com' },
 };
