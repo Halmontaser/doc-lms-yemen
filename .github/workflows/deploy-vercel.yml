@@ -41,6 +41,7 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
+          set -o pipefail
           TARGET_PROJECT="${{ github.event.inputs.project_name }}"
           if [ -z "$TARGET_PROJECT" ] || [ "$TARGET_PROJECT" = "all" ]; then
             TARGET_PROJECT="lms_yemen"
@@ -48,6 +49,10 @@ jobs:
 
           echo "Deploying to project: $TARGET_PROJECT"
           LAST_DEPLOY_URL=$(vercel deploy --prod --yes --create-if-missing --project="$TARGET_PROJECT" --token=${{ secrets.VERCEL_TOKEN }} -b APP_URL=https://lms-yemen.com -e APP_URL=https://lms-yemen.com | tail -n 1 | tr -d '[:space:]')
+          if [ -z "$LAST_DEPLOY_URL" ]; then
+            echo "Deployment returned empty URL"
+            exit 1
+          fi
           echo "Deployed URL ($TARGET_PROJECT): $LAST_DEPLOY_URL"
           echo "TARGET_PROJECT=$TARGET_PROJECT" >> "$GITHUB_ENV"
           echo "LAST_DEPLOY_URL=$LAST_DEPLOY_URL" >> "$GITHUB_ENV"
