@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useState, useRef, useMemo, useCallback } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase, Profile, Membership, Tenant } from '../lib/supabase';
 import { toApiUrl } from '../lib/apiConfig';
@@ -165,6 +165,14 @@ function getStoredGuestSession(): { isGuest: boolean; grade: string } {
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+function sameJsonRef<T>(prev: T, next: T): T {
+  try {
+    return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
+  } catch {
+    return next;
+  }
+}
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const initialGuest = getStoredGuestSession();
@@ -413,10 +421,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { cachedUser, cachedProfile, cachedMemberships, cachedTenant } = getCachedAuthState();
       if (cachedUser && payload?.accessToken) {
         setIsGuest(false);
-        setUser(cachedUser);
-        if (cachedProfile) setProfile(cachedProfile);
-        if (cachedMemberships?.length) setMemberships(cachedMemberships);
-        if (cachedTenant) setActiveTenant(cachedTenant);
+        setUser(prev => (prev?.id === cachedUser.id ? prev : cachedUser));
+        if (cachedProfile) setProfile(prev => sameJsonRef(prev, cachedProfile));
+        if (cachedMemberships?.length) setMemberships(prev => sameJsonRef(prev, cachedMemberships));
+        if (cachedTenant) setActiveTenant(prev => sameJsonRef(prev, cachedTenant));
         setLoading(false);
       }
     });
@@ -460,10 +468,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (shouldPreserveCached && cachedUser) {
           console.log('[AuthContext] Maintaining cached user session (offline or transient refresh)');
           setIsGuest(false);
-          setUser(cachedUser);
-          if (cachedProfile) setProfile(cachedProfile);
-          if (cachedMemberships && cachedMemberships.length > 0) setMemberships(cachedMemberships);
-          if (cachedTenant) setActiveTenant(cachedTenant);
+          setUser(prev => (prev?.id === cachedUser.id ? prev : cachedUser));
+          if (cachedProfile) setProfile(prev => sameJsonRef(prev, cachedProfile));
+          if (cachedMemberships && cachedMemberships.length > 0) setMemberships(prev => sameJsonRef(prev, cachedMemberships));
+          if (cachedTenant) setActiveTenant(prev => sameJsonRef(prev, cachedTenant));
           setLoading(false);
           return;
         }
@@ -535,7 +543,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ...profileRes.data,
           role: profileRes.data.role || initialRole
         };
-        setProfile(finalProfile);
+        setProfile(prev => sameJsonRef(prev, finalProfile));
       } else if (user) {
         finalProfile = {
           id: userId,
@@ -551,7 +559,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           school_name: null,
           parent_id: null,
         };
-        setProfile(finalProfile);
+        setProfile(prev => sameJsonRef(prev, finalProfile));
       }
       let userMemberships = membershipRes.data || [];
 
@@ -608,12 +616,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
 
-      setMemberships(userMemberships);
+      setMemberships(prev => sameJsonRef(prev, userMemberships));
       
       // Prefer General tenant as active if available
       const preferredTenant = userMemberships.find(m => m.tenants?.slug === 'general')?.tenants || userMemberships[0]?.tenants;
       if (preferredTenant) {
-        setActiveTenant(preferredTenant);
+        setActiveTenant(prev => sameJsonRef(prev, preferredTenant));
         // Fetch enrollments in the background without blocking the initial UI load
         fetchEnrollments(userId, preferredTenant.id);
       }
@@ -682,26 +690,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const contextValue = useMemo<AuthContextType>(() => ({
+    user,
+    session,
+    profile,
+    memberships,
+    activeTenant,
+    setActiveTenant,
+    enrollments,
+    setEnrollments,
+    progress,
+    setProgress,
+    fetchEnrollments,
+    loading,
+    isGuest,
+    loginAsGuest,
+    exitGuestMode,
+    signOut,
+    refreshData,
+  }), [
+    user,
+    session,
+    profile,
+    memberships,
+    activeTenant,
+    enrollments,
+    progress,
+    loading,
+    isGuest,
+  ]);
+
   return (
-    <AuthContext.Provider value={{ 
-      user, 
-      session, 
-      profile, 
-      memberships, 
-      activeTenant, 
-      setActiveTenant, 
-      enrollments,
-      setEnrollments,
-      progress,
-      setProgress,
-      fetchEnrollments,
-      loading,
-      isGuest,
-      loginAsGuest,
-      exitGuestMode,
-      signOut, 
-      refreshData 
-    }}>
+    <AuthContext.Provider value={contextValue}>
       {children}
     </AuthContext.Provider>
   );

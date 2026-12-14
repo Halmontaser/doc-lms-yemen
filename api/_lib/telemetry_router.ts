@@ -29,6 +29,8 @@ interface TelemetryStats {
   lastReceivedAt: string | null;
   avgColdStartMs: number;
   coldStartSamples: number;
+  persistErrors: number;
+  lastPersistError: string | null;
 }
 
 const stats: TelemetryStats = {
@@ -40,6 +42,8 @@ const stats: TelemetryStats = {
   lastReceivedAt: null,
   avgColdStartMs: 0,
   coldStartSamples: 0,
+  persistErrors: 0,
+  lastPersistError: null,
 };
 
 // Yemen MoE Student Privacy Sanitizer
@@ -134,9 +138,25 @@ export function registerTelemetryRoutes(app: any, getSupabaseAdmin?: () => any) 
         if (client && rowsToPersist.length > 0) {
           Promise.resolve(
             client.from('mobile_telemetry_events').upsert(rowsToPersist, { onConflict: 'id' })
-          ).catch(() => {});
+          )
+            .then((result: any) => {
+              if (result?.error) {
+                stats.persistErrors += 1;
+                stats.lastPersistError = result.error.message || 'Supabase upsert error';
+                console.warn('[Telemetry Persist Warning]:', stats.lastPersistError);
+              }
+            })
+            .catch((err: any) => {
+              stats.persistErrors += 1;
+              stats.lastPersistError = err?.message || 'Supabase upsert failed';
+              console.warn('[Telemetry Persist Error]:', stats.lastPersistError);
+            });
         }
-      } catch {}
+      } catch (err: any) {
+        stats.persistErrors += 1;
+        stats.lastPersistError = err?.message || 'Telemetry persist setup failed';
+        console.warn('[Telemetry Persist Exception]:', stats.lastPersistError);
+      }
 
       return res.status(202).json({
         success: true,
@@ -182,5 +202,61 @@ export function registerTelemetryRoutes(app: any, getSupabaseAdmin?: () => any) 
       service: 'lms-yemen-telemetry',
       metrics: stats,
     });
+  });
+
+  /**
+   * GET /api/v1/telemetry/events
+   * Latest sanitized mobile telemetry events from Supabase with level/name summary
+   */
+  app.get('/api/v1/telemetry/events', async (req: Request, res: Response) => {
+    try {
+      const client = getSupabaseAdmin ? getSupabaseAdmin() : null;
+      if (!client) {
+        return res.json({ success: true, events: [], summary: { byLevel: {}, topNames: [] } });
+      }
+      const requestedLimit = Math.min(Math.max(parseInt(String(req.query.limit || '50'), 10) || 50, 1), 100);
+      const { data, error } = await client
+        .from('mobile_telemetry_events')
+        .select('id, event_type, name, level, app_version, os, duration_ms, latency_ms, payload, created_at')
+        .order('created_at', { ascending: false })
+        .limit(requestedLimit);
+
+      if (error) {
+        return res.status(500).json({ success: false, error: error.message });
+      }
+
+      const events = (data || []).map((row: any) =>
+        scrubEventPII({
+          id: row.id,
+          type: row.event_type,
+          name: row.name,
+          timestamp: row.created_at ? Date.parse(row.created_at) : Date.now(),
+          level: row.level,
+          payload: row.payload || {},
+          appVersion: row.app_version,
+          os: row.os,
+          osVersion: '',
+        })
+      );
+
+      const byLevel: Record<string, number> = {};
+      const byName: Record<string, number> = {};
+      for (const ev of events) {
+        byLevel[ev.level] = (byLevel[ev.level] || 0) + 1;
+        byName[ev.name] = (byName[ev.name] || 0) + 1;
+      }
+      const topNames = Object.entries(byName)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10)
+        .map(([name, count]) => ({ name, count }));
+
+      return res.json({
+        success: true,
+        events,
+        summary: { byLevel, topNames, persistErrors: stats.persistErrors },
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || 'Failed to read telemetry events' });
+    }
   });
 }

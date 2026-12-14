@@ -334,8 +334,9 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
 
 
   // 1. Load Classes, Batches, Curriculum Courses, and Students
-  const loadData = async () => {
-    setLoading(true);
+  const handledUrlSlugRef = React.useRef<string | null>(null);
+  const loadData = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const [classList, batchList, dirStudents] = await Promise.all([
         teacherService.getClassCourses(teacherId),
@@ -356,12 +357,12 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
     } catch (err) {
       console.warn('Failed to load classes or courses:', err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadData();
+    loadData(classes.length > 0);
   }, [teacherId]);
 
   // Teacher's Assigned Courses filtered by specialization and stage
@@ -373,11 +374,12 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
     );
   }, [allCourses, specialization, stageTier]);
 
-  // Handle URL courseSlug deep-link (from "حصة" button in TeacherAssignedCoursesTable)
+  // Handle URL courseSlug deep-link (from "حصة" button in TeacherAssignedCoursesTable) — fire once per slug
   useEffect(() => {
-    if (urlCourseSlug && allCourses.length > 0) {
+    if (urlCourseSlug && allCourses.length > 0 && handledUrlSlugRef.current !== urlCourseSlug) {
       const matched = allCourses.find(c => c.subject_code === urlCourseSlug);
       if (matched) {
+        handledUrlSlugRef.current = urlCourseSlug;
         setSelectedCourseSlug(matched.subject_code);
         setSubject(matched.subject || specialization);
         setGrade(String(matched.grade || '10'));
@@ -1090,15 +1092,15 @@ ${link}
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-5">
           {displayedClasses.map(cls => (
             <div
               key={cls.id}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-sm transition-all flex flex-col justify-between"
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-sm transition-all flex flex-col justify-between"
             >
               <div>
                 {/* Badges */}
-                <div className="flex items-start justify-between gap-3 mb-3">
+                <div className="flex items-start justify-between gap-2 sm:gap-3 mb-2 sm:mb-3">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-300 border border-blue-500/20">
                       {cls.subject} • الصف {cls.grade}
@@ -1150,14 +1152,14 @@ ${link}
                   </button>
                 </div>
 
-                <h3 className="font-bold text-slate-900 dark:text-white text-base mb-1.5">{cls.title}</h3>
+                <h3 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base mb-1 sm:mb-1.5">{cls.title}</h3>
                 {cls.description && (
-                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 mb-3 leading-relaxed">{cls.description}</p>
+                  <p className="hidden sm:block text-xs text-slate-600 dark:text-slate-300 line-clamp-2 mb-3 leading-relaxed">{cls.description}</p>
                 )}
 
                 {/* Class Stats, Start Date & Code Bar */}
-                <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl my-3 space-y-2 text-xs border border-slate-200 dark:border-slate-800/60">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
+                <div className="p-2.5 sm:p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl sm:rounded-2xl my-2 sm:my-3 space-y-2 text-[11px] sm:text-xs border border-slate-200 dark:border-slate-800/60">
+                  <div className="hidden sm:flex items-center justify-between flex-wrap gap-2">
                     <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium">
                       <Calendar className="w-3.5 h-3.5 text-blue-500" />
                       <span>البداية:</span>
@@ -1171,7 +1173,7 @@ ${link}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800/80">
+                  <div className="flex items-center justify-between sm:pt-1 sm:border-t border-slate-100 dark:border-slate-800/80">
                     <div className="flex items-center gap-4">
                       <span className="text-slate-700 dark:text-slate-300 font-medium">
                         الطلاب: <strong className="text-slate-900 dark:text-white font-bold">{cls.students_count ?? 0} / {cls.max_students}</strong>

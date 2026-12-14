@@ -22,7 +22,7 @@ export function validateEnvelopeHeader(headerJsonString: string): { isValid: boo
       return { isValid: false, host, reason: `Unauthorized Sentry host: ${host}` };
     }
 
-    const projectId = dsnUrl.pathname.replace(/^\//, '');
+    const projectId = dsnUrl.pathname.replace(/^\/|\/$/g, '');
     if (!ALLOWED_PROJECT_IDS.has(projectId)) {
       return { isValid: false, projectId, reason: `Unauthorized Sentry project ID: ${projectId}` };
     }
@@ -38,8 +38,8 @@ export function validateEnvelopeHeader(headerJsonString: string): { isValid: boo
  * Routes client error envelopes through the LMS backend to prevent ad-blocker drops & ISP filtering.
  */
 export function registerSentryTunnelRoutes(app: any) {
-  // Use raw body parsing for the tunnel route specifically to handle multi-line envelope payloads
-  const rawParser = express.raw({ type: () => true, limit: '2mb' });
+  // Use raw body parsing for the tunnel route specifically to handle multi-line / binary replay envelopes
+  const rawParser = express.raw({ type: () => true, limit: '5mb' });
 
   // 1. Health check & diagnostic status
   app.get('/api/sentry-tunnel', (_req: Request, res: Response) => {
@@ -54,19 +54,24 @@ export function registerSentryTunnelRoutes(app: any) {
   // 2. Ingest envelope proxy
   app.post('/api/sentry-tunnel', rawParser, async (req: Request, res: Response) => {
     try {
-      const rawBody = Buffer.isBuffer(req.body)
-        ? req.body.toString('utf-8')
-        : typeof req.body === 'string'
+      const bodyBuffer: Buffer | null = Buffer.isBuffer(req.body)
         ? req.body
-        : '';
+        : typeof req.body === 'string'
+        ? Buffer.from(req.body, 'utf-8')
+        : null;
 
-      if (!rawBody || rawBody.trim().length === 0) {
+      if (!bodyBuffer || bodyBuffer.length === 0) {
         return res.status(400).json({ error: 'Empty envelope body' });
       }
 
-      // First line of Sentry envelope contains the JSON header
-      const firstNewlineIndex = rawBody.indexOf('\n');
-      const headerLine = firstNewlineIndex === -1 ? rawBody : rawBody.substring(0, firstNewlineIndex);
+      // First line of Sentry envelope contains the UTF-8 JSON header; remaining payload may contain binary replay bytes
+      const firstNewlineIndex = bodyBuffer.indexOf(0x0a);
+      const headerLine = (firstNewlineIndex === -1
+        ? bodyBuffer
+        : bodyBuffer.subarray(0, firstNewlineIndex)
+      )
+        .toString('utf-8')
+        .trim();
 
       const validation = validateEnvelopeHeader(headerLine);
       if (!validation.isValid) {
@@ -83,15 +88,20 @@ export function registerSentryTunnelRoutes(app: any) {
       try {
         const upstreamResponse = await fetch(upstreamUrl, {
           method: 'POST',
-          body: rawBody,
+          body: new Uint8Array(bodyBuffer),
           headers: {
-            'Content-Type': 'application/x-sentry-envelope',
+            'Content-Type': (req.headers['content-type'] as string) || 'application/x-sentry-envelope',
             'User-Agent': 'LMS-Yemen-Sentry-Tunnel/1.0',
           },
           signal: controller.signal,
         });
 
         clearTimeout(timeoutId);
+
+        const upstreamContentType = upstreamResponse.headers.get('content-type');
+        const upstreamRetryAfter = upstreamResponse.headers.get('retry-after');
+        if (upstreamContentType) res.setHeader('Content-Type', upstreamContentType);
+        if (upstreamRetryAfter) res.setHeader('Retry-After', upstreamRetryAfter);
 
         const responseText = await upstreamResponse.text();
         return res.status(upstreamResponse.status).send(responseText);

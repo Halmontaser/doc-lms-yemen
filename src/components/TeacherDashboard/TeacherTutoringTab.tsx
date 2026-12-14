@@ -103,8 +103,8 @@ export const TeacherTutoringTab: React.FC<TeacherTutoringTabProps> = ({ teacherP
     }, 3200);
   }, []);
 
-  const loadAllTutoringData = useCallback(async () => {
-    setLoading(true);
+  const loadAllTutoringData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const [ords, offs, avails] = await Promise.all([
         teacherService.getTeacherBookingOrders(teacherProfile.id),
@@ -117,7 +117,7 @@ export const TeacherTutoringTab: React.FC<TeacherTutoringTabProps> = ({ teacherP
     } catch (err) {
       console.warn('TeacherTutoringTab load error:', err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [teacherProfile.id]);
 
@@ -562,7 +562,7 @@ export const TeacherTutoringTab: React.FC<TeacherTutoringTabProps> = ({ teacherP
           </div>
 
           {/* Orders List */}
-          {loading ? (
+          {loading && orders.length === 0 ? (
             <div className="py-16 text-center text-xs font-bold text-slate-400 flex flex-col items-center gap-2">
               <RefreshCw className="w-6 h-6 animate-spin text-blue-500" />
               <span>جاري تحميل طلبات الحجز...</span>

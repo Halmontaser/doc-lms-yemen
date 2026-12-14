@@ -35,7 +35,8 @@ export function useAutoHideHeader(enabled: boolean = true, syncNative: boolean =
       return;
     }
 
-    if (Math.abs(delta) < 16) return;
+    if (Math.abs(delta) < 24) return;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 12 && delta > 0) return;
     updateVisibility(delta < 0);
     lastScrollTopRef.current = currentTop;
   }, [enabled, updateVisibility]);

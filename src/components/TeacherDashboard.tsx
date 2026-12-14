@@ -126,6 +126,15 @@ export const TeacherDashboard: React.FC = () => {
   }, [rawTab]);
 
   const [loading, setLoading] = useState(true);
+  const [visitedViews, setVisitedViews] = useState<Set<TeacherPortalView>>(() => new Set([activeView]));
+  useEffect(() => {
+    setVisitedViews(prev => {
+      if (prev.has(activeView)) return prev;
+      const next = new Set(prev);
+      next.add(activeView);
+      return next;
+    });
+  }, [activeView]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [teacherProfile, setTeacherProfile] = useState<TeacherProfile | null>(null);
   const [courses, setCourses] = useState<CourseData[]>(() => getCsvCacheSync());
@@ -283,8 +292,8 @@ export const TeacherDashboard: React.FC = () => {
     }, 2400);
   };
 
-  const loadAllTeacherData = async () => {
-    setLoading(true);
+  const loadAllTeacherData = async (silent = false) => {
+    if (!silent) setLoading(true);
     setLoadError(null);
     try {
       const teacherId = user?.id || 'demo-teacher';
@@ -326,13 +335,15 @@ export const TeacherDashboard: React.FC = () => {
       console.error('Teacher dashboard load error:', err);
       setLoadError('تعذّر تحميل بيانات المعلم. تحقق من اتصال الإنترنت.');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadAllTeacherData();
+    loadAllTeacherData(Boolean(teacherProfile));
+  }, [user?.id]);
 
+  useEffect(() => {
     const currentTeacherId = teacherProfile?.id || user?.id || 'demo-teacher';
     const unsubscribe = teacherService.subscribeToBookingOrders({
       teacherId: currentTeacherId,
@@ -362,7 +373,7 @@ export const TeacherDashboard: React.FC = () => {
     return () => {
       unsubscribe();
     };
-  }, [user, teacherProfile?.id]);
+  }, [teacherProfile?.id, user?.id]);
 
   const handleQuickConfirmBooking = async (order: TeacherBookingOrder) => {
     setConfirmingOrderId(order.id);
@@ -629,7 +640,7 @@ export const TeacherDashboard: React.FC = () => {
           {loadError || 'لم يتم العثور على ملف المعلم. حاول مرة أخرى أو تواصل مع إدارة المدرسة.'}
         </p>
         <button
-          onClick={loadAllTeacherData}
+          onClick={() => loadAllTeacherData(false)}
           className="mt-1 px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-black transition-all flex items-center gap-2 cursor-pointer"
         >
           <RefreshCw className="w-4 h-4" />
@@ -654,8 +665,8 @@ export const TeacherDashboard: React.FC = () => {
       <div className="space-y-6">
 
             {/* ================= 1. قسم: لوحة المعلم ================= */}
-            {activeView === 'dashboard' && (
-              <section className="flex flex-col gap-4 sm:gap-6">
+            {visitedViews.has('dashboard') && (
+              <section className={activeView === 'dashboard' ? 'flex flex-col gap-4 sm:gap-6' : 'hidden'}>
                 {/* كرت المعلم الرئيسي العريض */}
                 <div className="order-1 relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-5 md:p-7 bg-blue-900 text-white border border-blue-400/20">
                   <div className="hidden sm:block absolute -top-12 -left-12 w-48 h-48 bg-cyan-400/20 rounded-full blur-3xl pointer-events-none" />
@@ -1321,8 +1332,8 @@ export const TeacherDashboard: React.FC = () => {
             )}
 
             {/* ================= 2. قسم: المقررات ================= */}
-            {activeView === 'courses' && (
-              <section className="space-y-4">
+            {visitedViews.has('courses') && (
+              <section className={activeView === 'courses' ? 'space-y-4' : 'hidden'}>
                 {/* Header & New Course Action */}
                 <div className="flex flex-row items-center justify-between gap-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-sm">
                   <div>
@@ -1471,8 +1482,8 @@ export const TeacherDashboard: React.FC = () => {
             )}
 
             {/* ================= 3. قسم: التحضير ================= */}
-            {activeView === 'preparation' && (
-              <section className="space-y-4">
+            {visitedViews.has('preparation') && (
+              <section className={activeView === 'preparation' ? 'space-y-4' : 'hidden'}>
                 <React.Suspense fallback={
                   <div className="flex flex-col items-center justify-center p-12 text-slate-400">
                     <Loader2 className="w-8 h-8 text-sky-500 animate-spin mb-2" />
@@ -1482,7 +1493,7 @@ export const TeacherDashboard: React.FC = () => {
                   <LessonPlannerTab
                     teacherId={teacherProfile.id}
                     plans={plans}
-                    onRefresh={loadAllTeacherData}
+                    onRefresh={() => loadAllTeacherData(true)}
                     isCreateOpenInitial={openCreatePlan}
                     teacherProfile={teacherProfile}
                     initialCourseSlug={newPlanCourse}
@@ -1493,8 +1504,8 @@ export const TeacherDashboard: React.FC = () => {
             )}
 
             {/* ================= 4. قسم: الاختبارات ================= */}
-            {activeView === 'exams' && (
-              <section className="space-y-4">
+            {visitedViews.has('exams') && (
+              <section className={activeView === 'exams' ? 'space-y-4' : 'hidden'}>
                 <React.Suspense fallback={
                   <div className="flex flex-col items-center justify-center p-12 text-slate-400">
                     <Loader2 className="w-8 h-8 text-indigo-500 animate-spin mb-2" />
@@ -1504,7 +1515,7 @@ export const TeacherDashboard: React.FC = () => {
                   <QuizExamStudioTab
                     teacherId={teacherProfile.id}
                     quizzes={quizzes}
-                    onRefresh={loadAllTeacherData}
+                    onRefresh={() => loadAllTeacherData(true)}
                     isCreateOpenInitial={openCreateQuiz}
                     profile={teacherProfile}
                     initialCourseSlug={newQuizCourse}
@@ -1515,8 +1526,8 @@ export const TeacherDashboard: React.FC = () => {
             )}
 
             {/* ================= 5. قسم: الفصول والطلاب (Unified Classroom Hub) ================= */}
-            {activeView === 'classes' && (
-              <section className="space-y-4">
+            {visitedViews.has('classes') && (
+              <section className={activeView === 'classes' ? 'space-y-4' : 'hidden'}>
                 <React.Suspense fallback={
                   <div className="flex flex-col items-center justify-center p-12 text-slate-400">
                     <Loader2 className="w-8 h-8 text-blue-500 animate-spin mb-2" />
@@ -1537,8 +1548,8 @@ export const TeacherDashboard: React.FC = () => {
 
 
             {/* ================= 7. قسم: الملف التعريفي والملف الشخصي (ترويجي وخاص) ================= */}
-            {activeView === 'profile' && (
-              <section className="space-y-4">
+            {visitedViews.has('profile') && (
+              <section className={activeView === 'profile' ? 'space-y-4' : 'hidden'}>
                 {/* Profile Sub-navigation Tabs */}
                 <div className="flex items-center justify-between gap-2.5 flex-wrap p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
                   <div className="flex items-center gap-2 flex-1 sm:flex-initial">
@@ -1762,8 +1773,8 @@ export const TeacherDashboard: React.FC = () => {
             )}
 
             {/* ================= 8. قسم: التدريس الخصوصي والحجوزات والمدفوعات ================= */}
-            {activeView === 'tutoring' && (
-              <section className="space-y-4">
+            {visitedViews.has('tutoring') && (
+              <section className={activeView === 'tutoring' ? 'space-y-4' : 'hidden'}>
                 <React.Suspense fallback={
                   <div className="flex flex-col items-center justify-center p-12 text-slate-400">
                     <Loader2 className="w-8 h-8 text-blue-500 animate-spin mb-2" />

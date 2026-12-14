@@ -18,6 +18,11 @@ import { createFeatureGate, registerFeatureControllerRoutes } from './api/_lib/f
 import { registerFeatureConfigSyncRoutes } from './api/_lib/feature_config_sync';
 import { registerStudentTrackingRoutes, resolveSessionUuid } from './api/_lib/student_tracking_router';
 import { registerOfflineSyncRoutes } from './api/_lib/offline_sync_router';
+import { registerTelemetryRoutes } from './api/_lib/telemetry_router';
+import { registerYemenPrivacyAndConfigRoutes } from './api/_lib/yemen_privacy_router';
+import { initServerSentry } from './api/_lib/sentry';
+import { registerSentryTunnelRoutes } from './api/_lib/sentry_tunnel_router';
+import { registerApiErrorHandlers, registerProcessErrorHandlers } from './api/_lib/error_middleware';
 import { createParentStudentAccount, isAuthorizedParentUser, normalizeLoginIdentifier, signInWithIdentifier } from './api/_lib/student_auth_helper';
 import { SLIM_STRUCTURE_MODULES_SELECT, mapStructureLesson } from './src/lib/courseStructureMapper';
 import { createRateLimiter } from './src/services/contentProtection';
@@ -33,6 +38,8 @@ import {
 } from './src/lib/academicYear';
 
 dotenv.config();
+initServerSentry();
+registerProcessErrorHandlers();
 
 // Course folder mapping — subject_code → actual folder name (from reference project)
 const COURSE_FOLDERS: Record<string, string> = {
@@ -66,6 +73,9 @@ export const app = express();
 async function startServer() {
   const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
   const HOST = process.env.HOST || '0.0.0.0';
+
+  // First-party Sentry tunnel must be registered before express.json() so binary/raw envelopes stay intact
+  registerSentryTunnelRoutes(app);
 
   app.use(express.json());
 
@@ -219,6 +229,8 @@ async function startServer() {
   const requireTracking = featureGate.require('student-tracking');
   registerStudentTrackingRoutes(app, () => supabaseAdmin, authenticateUser, featureGate);
   registerOfflineSyncRoutes(app, () => supabaseAdmin, { featureGate });
+  registerTelemetryRoutes(app, () => supabaseAdmin);
+  registerYemenPrivacyAndConfigRoutes(app, () => supabaseAdmin, authenticateUser);
 
   // --- LMS Partner Integration Endpoints ---
   app.get('/api/lms/lessons', async (req, res) => {
@@ -3685,7 +3697,14 @@ async function startServer() {
         type: 'info'
       });
 
-      res.json({ success: true });
+      res.json({
+        success: true,
+        student: {
+          id: student.id,
+          full_name: student.full_name,
+          username: student.username,
+        },
+      });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
@@ -4443,6 +4462,9 @@ async function startServer() {
       res.status(500).json({ error: err.message });
     }
   });
+
+  // Attach API 404 JSON fallback, Sentry Express error handler, and final JSON error middleware
+  registerApiErrorHandlers(app);
 
   // Vite middleware for development
   if (process.env.NODE_ENV !== 'production') {

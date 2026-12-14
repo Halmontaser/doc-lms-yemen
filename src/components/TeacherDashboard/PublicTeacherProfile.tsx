@@ -466,7 +466,7 @@ export const PublicTeacherProfile: React.FC<PublicTeacherProfileProps> = ({
       }
     }
     loadData();
-  }, [slug, initialProfile, user?.id]);
+  }, [slug, initialProfile?.id, user?.id]);
 
   if (loading && !profile) {
     return (

@@ -123,7 +123,7 @@ const getGreetingFirstName = (name?: string | null): string => {
 };
 
 export const Dashboard: React.FC = () => {
-  const { user, profile, activeTenant, memberships, setActiveTenant, signOut, isGuest, exitGuestMode } = useAuth();
+  const { user, profile, activeTenant, memberships, setActiveTenant, signOut, isGuest, exitGuestMode, loading: authLoading } = useAuth();
   const { themeMode, toggleTheme } = useAppContext();
   const navigate = useNavigate();
   const location = useLocation();
@@ -167,8 +167,9 @@ export const Dashboard: React.FC = () => {
 
   const isParentOrAdmin = activeRole === 'parent' || (!isMobile && (isSuperAdmin || activeRole === 'school_admin' || isSupervisor));
 
-  // Ensure user with school_admin, parent or teacher role is automatically redirected
+  // Ensure user with school_admin, parent or teacher role is automatically redirected after auth hydration
   useEffect(() => {
+    if (authLoading) return;
     if (isMobile && isExcludedAdminRoute(location.pathname)) {
       navigate(activeRole === 'teacher' ? '/teacher-dashboard' : activeRole === 'parent' ? '/dashboard' : '/courses-v2', { replace: true });
       return;
@@ -214,7 +215,7 @@ export const Dashboard: React.FC = () => {
         navigate('/teacher-dashboard', { replace: true });
       }
     }
-  }, [activeRole, isSuperAdmin, isSupervisor, isMobile, location.pathname, location.search, navigate]);
+  }, [authLoading, activeRole, isSuperAdmin, isSupervisor, isMobile, location.pathname, location.search, navigate]);
 
   // Determine active tab from URL (for school_admin default is school-admin, supervisor default is moe-inspection, teacher default is teacher-dashboard, parent/admin default is dashboard, student default is courses-v2)
   const getActiveTab = (): string => {
@@ -275,9 +276,11 @@ export const Dashboard: React.FC = () => {
   const isLearningMode = ((activeTab === 'courses' || activeTab === 'my-courses' || activeTab === 'courses-v2') && pathParts.length > 1) || activeTab === 'deeptutor';
   const isStudioOrExamMode =
     location.search.includes('tab=quiz-studio') ||
+    location.search.includes('tab=lesson-planner') ||
     location.search.includes('tab=lesson-plans') ||
     location.search.includes('tab=preparation') ||
     location.search.includes('tab=exams') ||
+    location.search.includes('tab=sessions') ||
     location.pathname.includes('/exam') ||
     location.pathname.includes('/quiz');
   const isInsideNativeApp = isMobileApp();
@@ -297,7 +300,6 @@ export const Dashboard: React.FC = () => {
   const [dashboardStats, setDashboardStats] = useState({ courses: 0, members: 0, progress: 0, enrolledCourses: 0, completedLessons: 0 });
   const [recentCourses, setRecentCourses] = useState<any[]>([]);
   const [recentNews, setRecentNews] = useState<any[]>([]);
-  const [isLoadingStats, setIsLoadingStats] = useState(true);
 
   const handleSignOut = async () => {
     try {
@@ -313,7 +315,6 @@ export const Dashboard: React.FC = () => {
   useEffect(() => {
     async function loadDashboardData() {
       if (!activeTenant) return;
-      setIsLoadingStats(true);
 
       try {
         // Fetch courses count
@@ -392,8 +393,6 @@ export const Dashboard: React.FC = () => {
         setRecentNews(news || []);
       } catch (error) {
         console.error("Error loading dashboard data:", error);
-      } finally {
-        setIsLoadingStats(false);
       }
     }
 
@@ -942,9 +941,12 @@ export const Dashboard: React.FC = () => {
         {!isLearningMode && (
           <header
             className={cn(
-              "bg-white/95 dark:bg-slate-900/90 backdrop-blur-xl border-b border-slate-200 dark:border-white/10 flex items-center justify-between sticky top-0 z-30 shadow-xs dark:shadow-2xl transition-transform duration-200",
-              isInsideNativeApp ? "px-3 py-2" : "p-4 md:p-5",
-              isInsideNativeApp && !isHeaderVisible && "-translate-y-full pointer-events-none"
+              "bg-white/95 dark:bg-slate-900/90 backdrop-blur-xl border-b border-slate-200 dark:border-white/10 flex items-center justify-between sticky top-0 z-30 shadow-xs dark:shadow-2xl overflow-hidden transition-[max-height,opacity,padding,border-width] duration-200",
+              isInsideNativeApp && !isHeaderVisible
+                ? "max-h-0 py-0 px-3 border-b-0 opacity-0 pointer-events-none"
+                : isInsideNativeApp
+                  ? "max-h-20 px-3 py-2 opacity-100"
+                  : "p-4 md:p-5 opacity-100"
             )}
           >
           <div className="flex items-center gap-2.5">
@@ -1382,7 +1384,28 @@ export const Dashboard: React.FC = () => {
             />
           }>
             <Routes>
-              <Route path="/" element={<Navigate to={activeRole === 'school_admin' ? "/school-admin" : isParentOrAdmin ? "/dashboard" : "/courses-v2"} replace />} />
+              <Route path="/" element={
+                authLoading ? (
+                  <GifLoader size="lg" dark label="جاري تحميل المسار المناسب..." className="min-h-[50vh]" />
+                ) : (
+                  <Navigate
+                    to={
+                      !isMobile && isSuperAdmin
+                        ? "/super-admin"
+                        : !isMobile && isSupervisor
+                          ? "/moe-inspection"
+                          : !isMobile && activeRole === 'school_admin'
+                            ? "/school-admin"
+                            : activeRole === 'teacher'
+                              ? "/teacher-dashboard"
+                              : activeRole === 'parent'
+                                ? "/dashboard"
+                                : "/courses-v2"
+                    }
+                    replace
+                  />
+                )
+              } />
               <Route path="/dashboard" element={
                 activeRole === 'parent' ? <ParentDashboard /> : (
                   activeRole === 'student' ? <Navigate to="/courses-v2" replace /> : (
