@@ -1,15 +1,16 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
   BookOpen, 
-  ExternalLink, 
   FileText, 
   Sparkles, 
   Video, 
   Eye, 
   GraduationCap,
-  Filter
+  Filter,
+  MoreVertical
 } from 'lucide-react';
-import { CourseData } from '../CourseCard';
+import { CourseData, cleanCourseTitle } from '../CourseCard';
+import { TeacherItemActionSheet } from './TeacherItemActionSheet';
 import { loadCsvCache, getCsvCacheSync } from '../../data/courses-cache';
 import { getSubjectMeta } from '../../lib/subjectIcons';
 import { useNavigate } from 'react-router-dom';
@@ -35,6 +36,7 @@ export interface TeacherAssignedCoursesTableProps {
   onSelectCourseForQuiz?: (course: CourseData) => void;
   onSelectCourseForSession?: (course: CourseData) => void;
   onOpenFilterModal?: () => void;
+  onOpenDetails?: (course: CourseData) => void;
 }
 
 export const TeacherAssignedCoursesTable: React.FC<TeacherAssignedCoursesTableProps> = ({
@@ -47,11 +49,21 @@ export const TeacherAssignedCoursesTable: React.FC<TeacherAssignedCoursesTablePr
   onSelectCourseForPlan,
   onSelectCourseForQuiz,
   onSelectCourseForSession,
-  onOpenFilterModal
+  onOpenFilterModal,
+  onOpenDetails
 }) => {
   const navigate = useNavigate();
   const [internalCourses, setInternalCourses] = useState<CourseData[]>([]);
   const [loading, setLoading] = useState(false);
+  const [sheetCourse, setSheetCourse] = useState<CourseData | null>(null);
+
+  const openCourseDetails = (course: CourseData) => {
+    if (onOpenDetails) {
+      onOpenDetails(course);
+    } else {
+      setSheetCourse(course);
+    }
+  };
 
   const activeStage: StageTier = externalSelectedStage || profile.stage_tier || detectStageFromGrades(profile.grades_taught) || 'secondary';
   const activeSpecialization = selectedSpecialization || profile.specialization || 'الفيزياء';
@@ -233,62 +245,70 @@ export const TeacherAssignedCoursesTable: React.FC<TeacherAssignedCoursesTablePr
                       {/* Action Links */}
                       <td className="py-3.5 px-4">
                         <div className="flex items-center justify-center gap-1.5">
+                          <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/courses-v2/${course.subject_code || course.id}`)}
+                              className="w-9 h-9 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-600 text-sky-700 dark:text-sky-300 hover:text-white rounded-xl flex items-center justify-center transition-colors cursor-pointer border border-sky-200 dark:border-sky-800"
+                              title="تصفح المقرر"
+                              aria-label="تصفح المقرر"
+                            >
+                              <Eye className="w-4 h-4" />
+                            </button>
+
+                            {hasTeacherTools && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (onSelectCourseForPlan) onSelectCourseForPlan(course);
+                                    else navigate(`/teacher-dashboard?tab=lesson-planner&courseSlug=${course.subject_code}`);
+                                  }}
+                                  className="w-9 h-9 bg-violet-50 dark:bg-violet-950/60 hover:bg-violet-600 text-violet-700 dark:text-violet-300 hover:text-white rounded-xl flex items-center justify-center transition-colors cursor-pointer border border-violet-200 dark:border-violet-800"
+                                  title="تحضير درس"
+                                  aria-label="تحضير درس"
+                                >
+                                  <FileText className="w-4 h-4" />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (onSelectCourseForQuiz) onSelectCourseForQuiz(course);
+                                    else navigate(`/teacher-dashboard?tab=quiz-studio&courseSlug=${course.subject_code}`);
+                                  }}
+                                  className="w-9 h-9 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-600 text-amber-700 dark:text-amber-300 hover:text-white rounded-xl flex items-center justify-center transition-colors cursor-pointer border border-amber-200 dark:border-amber-800"
+                                  title="إنشاء اختبار"
+                                  aria-label="إنشاء اختبار"
+                                >
+                                  <Sparkles className="w-4 h-4" />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (onSelectCourseForSession) onSelectCourseForSession(course);
+                                    else navigate(`/teacher-dashboard?tab=classes&courseSlug=${course.subject_code}`);
+                                  }}
+                                  className="w-9 h-9 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-300 hover:text-white rounded-xl flex items-center justify-center transition-colors cursor-pointer border border-emerald-200 dark:border-emerald-800"
+                                  title="بدء حصة"
+                                  aria-label="بدء حصة"
+                                >
+                                  <Video className="w-4 h-4" />
+                                </button>
+                              </>
+                            )}
+                          </div>
+
                           <button
                             type="button"
-                            onClick={() => navigate(`/courses-v2/${course.subject_code || course.id}`)}
-                            className={`min-h-[38px] font-bold rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 ${
-                              hasTeacherTools
-                                ? 'px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700'
-                                : 'px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white shadow-sm shadow-sky-600/20'
-                            }`}
-                            title="تصفح المقرر والدروس"
+                            onClick={() => openCourseDetails(course)}
+                            className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+                            title="خيارات المقرر"
+                            aria-label="خيارات المقرر"
                           >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>تصفح المقرر</span>
+                            <MoreVertical className="w-4 h-4" />
                           </button>
-
-                          {hasTeacherTools && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (onSelectCourseForPlan) onSelectCourseForPlan(course);
-                                  else navigate(`/teacher-dashboard?tab=lesson-planner&courseSlug=${course.subject_code}`);
-                                }}
-                                className="px-3 py-2 min-h-[38px] bg-violet-50 dark:bg-violet-950/60 hover:bg-violet-100 dark:hover:bg-violet-900/60 text-violet-800 dark:text-violet-200 font-black rounded-xl text-xs transition-all flex items-center gap-1 cursor-pointer border border-violet-300 dark:border-violet-700 active:scale-95"
-                                title="تحضير درس لهذا المقرر"
-                              >
-                                <FileText className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
-                                <span>تحضير</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (onSelectCourseForQuiz) onSelectCourseForQuiz(course);
-                                  else navigate(`/teacher-dashboard?tab=quiz-studio&courseSlug=${course.subject_code}`);
-                                }}
-                                className="px-3 py-2 min-h-[38px] bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-sky-800 dark:text-sky-200 font-black rounded-xl text-xs transition-all flex items-center gap-1 cursor-pointer border border-sky-300 dark:border-sky-700 active:scale-95"
-                                title="إنشاء اختبار لهذا المقرر"
-                              >
-                                <Sparkles className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-                                <span>اختبار</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (onSelectCourseForSession) onSelectCourseForSession(course);
-                                  else navigate(`/teacher-dashboard?tab=classes&courseSlug=${course.subject_code}`);
-                                }}
-                                className="px-3 py-2 min-h-[38px] bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 font-black rounded-xl text-xs transition-all flex items-center gap-1 cursor-pointer border border-emerald-300 dark:border-emerald-700 active:scale-95"
-                                title="فتح حصة مباشرة"
-                              >
-                                <Video className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                                <span>حصة</span>
-                              </button>
-                            </>
-                          )}
                         </div>
                       </td>
                     </tr>
@@ -298,88 +318,119 @@ export const TeacherAssignedCoursesTable: React.FC<TeacherAssignedCoursesTablePr
             </table>
           </div>
 
-          {/* Mobile Cards View */}
-          <div className="grid grid-cols-1 gap-3 md:hidden">
+          {/* Mobile Cards View (Crisp 2-line chip + Action Sheet) */}
+          <div className="grid grid-cols-1 gap-2.5 md:hidden">
             {assignedCourses.map(course => {
               const meta = getSubjectMeta(course.subject || course.subject_code || '', course.title || '');
               const Icon = meta.icon;
+              const displayTitle = cleanCourseTitle(course.title, meta.name, course.subject_code);
 
               return (
                 <div
                   key={course.id || `${course.subject_code}-${course.part || 1}`}
-                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-sm"
+                  onClick={() => openCourseDetails(course)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openCourseDetails(course);
+                    }
+                  }}
+                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-sky-500/40 rounded-2xl px-3.5 py-2.5 shadow-xs flex items-center justify-between gap-2.5 cursor-pointer active:scale-[0.99] transition-all"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm ${meta.gradient} ${meta.textColor}`}>
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <h4 className="font-black text-slate-900 dark:text-white text-xs sm:text-sm">{course.title}</h4>
-                        <span className="text-xs text-sky-700 dark:text-sky-300 font-black">
-                          الصف {course.grade} {course.part ? `• الفصل ${course.part}` : ''}
-                        </span>
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${meta.gradient} ${meta.textColor}`}>
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h4 className="font-black text-slate-900 dark:text-white text-xs sm:text-sm truncate leading-snug">
+                        {displayTitle}
+                      </h4>
+                      <div className="flex items-center gap-1.5 flex-wrap mt-0.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        <span className="text-sky-700 dark:text-sky-300">الصف {course.grade || '10'}</span>
+                        <span>•</span>
+                        <span>{course.subject || meta.name}</span>
+                        <span>•</span>
+                        <span>{course.part ? `الفصل ${course.part}` : 'منهج كامل'}</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                    {hasTeacherTools ? (
-                      <div className="grid grid-cols-4 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/courses-v2/${course.subject_code || course.id}`)}
-                          className="py-2.5 min-h-[40px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-bold text-center border border-slate-300 dark:border-slate-700 transition-colors cursor-pointer"
-                        >
-                          تصفح
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (onSelectCourseForPlan) onSelectCourseForPlan(course);
-                            else navigate(`/teacher-dashboard?tab=lesson-planner&courseSlug=${course.subject_code}`);
-                          }}
-                          className="py-2.5 min-h-[40px] bg-violet-50 dark:bg-violet-950/60 hover:bg-violet-100 text-violet-800 dark:text-violet-200 rounded-xl text-xs font-black text-center border border-violet-300 dark:border-violet-700 transition-colors cursor-pointer"
-                        >
-                          تحضير
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (onSelectCourseForQuiz) onSelectCourseForQuiz(course);
-                            else navigate(`/teacher-dashboard?tab=quiz-studio&courseSlug=${course.subject_code}`);
-                          }}
-                          className="py-2.5 min-h-[40px] bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-800 dark:text-sky-200 rounded-xl text-xs font-black text-center border border-sky-300 dark:border-sky-700 transition-colors cursor-pointer"
-                        >
-                          اختبار
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (onSelectCourseForSession) onSelectCourseForSession(course);
-                            else navigate(`/teacher-dashboard?tab=classes&courseSlug=${course.subject_code}`);
-                          }}
-                          className="py-2.5 min-h-[40px] bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-200 rounded-xl text-xs font-black text-center border border-emerald-300 dark:border-emerald-700 transition-colors cursor-pointer"
-                        >
-                          حصة
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/courses-v2/${course.subject_code || course.id}`)}
-                        className="w-full py-2.5 min-h-[40px] bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm shadow-sky-600/20 active:scale-95"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>تصفح المقرر والدروس</span>
-                      </button>
-                    )}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openCourseDetails(course);
+                    }}
+                    aria-label="خيارات المقرر"
+                    title="خيارات المقرر"
+                    className="min-h-[44px] min-w-[44px] -ml-1 rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                  >
+                    <MoreVertical className="w-4 h-4" />
+                  </button>
                 </div>
               );
             })}
           </div>
         </div>
+      )}
+
+      {/* Standalone TeacherItemActionSheet fallback when parent does not provide onOpenDetails */}
+      {!onOpenDetails && (
+        <TeacherItemActionSheet
+          isOpen={Boolean(sheetCourse)}
+          onClose={() => setSheetCourse(null)}
+          title={sheetCourse ? cleanCourseTitle(sheetCourse.title, getSubjectMeta(sheetCourse.subject || '', sheetCourse.title).name, sheetCourse.subject_code) : ''}
+          subtitle={sheetCourse?.subject || 'المناهج اليمنية المعتمدة'}
+          badges={sheetCourse ? [
+            { label: `الصف ${sheetCourse.grade || '10'}`, tone: 'sky' },
+            { label: sheetCourse.part ? `الفصل ${sheetCourse.part}` : 'منهج كامل', tone: 'emerald' },
+          ] : []}
+          metadata={sheetCourse ? [
+            { label: 'الوحدات', value: `${sheetCourse.units_count || 6} وحدات` },
+            { label: 'الدروس', value: `${sheetCourse.lessons_count || 32} درساً` },
+          ] : []}
+          actions={sheetCourse ? [
+            {
+              id: 'browse',
+              label: 'تصفح المقرر',
+              icon: <BookOpen className="w-4 h-4" />,
+              variant: 'primary',
+              onClick: () => navigate(`/courses-v2/${sheetCourse.subject_code || sheetCourse.id}`),
+            },
+            {
+              id: 'plan',
+              label: 'تحضير درس',
+              icon: <FileText className="w-4 h-4 text-violet-600 dark:text-violet-400" />,
+              variant: 'secondary',
+              onClick: () => {
+                if (onSelectCourseForPlan) onSelectCourseForPlan(sheetCourse);
+                else navigate(`/teacher-dashboard?tab=lesson-planner&courseSlug=${sheetCourse.subject_code}`);
+              },
+            },
+            {
+              id: 'quiz',
+              label: 'إنشاء اختبار',
+              icon: <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-400" />,
+              variant: 'secondary',
+              onClick: () => {
+                if (onSelectCourseForQuiz) onSelectCourseForQuiz(sheetCourse);
+                else navigate(`/teacher-dashboard?tab=quiz-studio&courseSlug=${sheetCourse.subject_code}`);
+              },
+            },
+            {
+              id: 'session',
+              label: 'بدء حصة',
+              icon: <Video className="w-4 h-4" />,
+              variant: 'emerald',
+              onClick: () => {
+                if (onSelectCourseForSession) onSelectCourseForSession(sheetCourse);
+                else navigate(`/teacher-dashboard?tab=classes&courseSlug=${sheetCourse.subject_code}`);
+              },
+            },
+          ] : []}
+        />
       )}
     </div>
   );

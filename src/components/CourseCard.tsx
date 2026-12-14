@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { ChevronLeft, Layers, Settings, FlaskConical, Sparkles, GraduationCap, Video, FileText } from 'lucide-react';
+import { ChevronLeft, Layers, Settings, FlaskConical, Sparkles, GraduationCap, Video, FileText, MoreVertical, Eye } from 'lucide-react';
 import { generateImageUrl } from '../lib/utils';
 import { getSubjectMeta, formatTerm } from '../lib/subjectIcons';
 import { useAuth } from '../context/AuthContext';
@@ -39,6 +39,7 @@ interface CourseCardProps {
   userRole: 'student' | 'teacher';
   onSelect: (courseUrl: string) => void;
   onOpenSettings?: (course: CourseData) => void;
+  onOpenDetails?: (course: CourseData) => void;
   teacherActions?: {
     onPlan?: (course: CourseData) => void;
     onQuiz?: (course: CourseData) => void;
@@ -95,7 +96,7 @@ export function cleanCourseTitle(title: string, subjectMetaName: string = '', su
 }
 
 // ─── Component ────────────────────────────────────────────────────
-export function CourseCard({ course, userRole, onSelect, onOpenSettings, teacherActions }: CourseCardProps) {
+export function CourseCard({ course, userRole, onSelect, onOpenSettings, onOpenDetails, teacherActions }: CourseCardProps) {
   const { isGuest } = useAuth();
   const [imgError, setImgError] = useState(false);
   
@@ -130,7 +131,85 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings, teacher
       onClick={() => onSelect(`/api/courses/${course.filename}`)}
       className="group cursor-pointer active:scale-[0.98] transition-transform h-full"
     >
-      <div className="glass-surface rounded-2xl sm:rounded-3xl overflow-hidden h-full flex flex-col relative border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 dark:hover:border-emerald-400/50 transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-emerald-950/15 dark:hover:shadow-emerald-950/30 bg-white dark:bg-slate-900/70 backdrop-blur-md">
+      {/* ── Mobile Compact Chip (< sm) ── */}
+      <div
+        onClick={(e) => {
+          if (onOpenDetails) {
+            e.stopPropagation();
+            onOpenDetails(course);
+          }
+        }}
+        className="sm:hidden w-full min-h-[58px] px-3.5 py-2.5 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white/95 dark:bg-slate-900/90 hover:border-emerald-500/40 active:border-emerald-500/50 flex items-center justify-between gap-2.5 shadow-xs transition-colors duration-150"
+      >
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${subjectMeta.gradient} flex items-center justify-center shrink-0 shadow-xs`}>
+            <SubjectIcon className="w-[18px] h-[18px] text-white" strokeWidth={2.2} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <h3 className="text-[13px] font-black text-slate-900 dark:text-slate-100 truncate leading-tight" title={course.title}>
+                {displayTitle}
+              </h3>
+              {course.parent_subject_code && (
+                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/30 shrink-0">
+                  فرع
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+              {course.grade && <span>الصف {course.grade}</span>}
+              {course.grade && <span>•</span>}
+              <span>{termInfo.label}</span>
+              {isSTEM && (
+                <>
+                  <span>•</span>
+                  <FlaskConical className="w-2.5 h-2.5 text-cyan-500 shrink-0" />
+                </>
+              )}
+              {isMinisterialExamGrade && (
+                <GraduationCap className="w-2.5 h-2.5 text-amber-500 shrink-0" />
+              )}
+              {isGuest && (
+                <span className="text-[9px] font-black text-emerald-600 dark:text-emerald-400 mr-1">• مجاني</span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0 -ml-1">
+          {onOpenDetails ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenDetails(course);
+              }}
+              aria-label="خيارات المقرر"
+              title="خيارات المقرر"
+              className="min-h-[44px] min-w-[44px] rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <MoreVertical className="w-4 h-4" />
+            </button>
+          ) : !teacherActions && userRole === 'teacher' && onOpenSettings ? (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onOpenSettings(course); }}
+              className="min-h-[44px] min-w-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/10 flex items-center justify-center"
+              title="إعدادات المقرر"
+              aria-label="إعدادات المقرر"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+          ) : (
+            <div className="w-7 h-7 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ── Desktop / Tablet Full Card (sm+) ── */}
+      <div className="hidden sm:flex group glass-surface rounded-2xl sm:rounded-3xl overflow-hidden h-full flex-col relative border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 dark:hover:border-emerald-400/50 transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-emerald-950/15 dark:hover:shadow-emerald-950/30 bg-white dark:bg-slate-900/70 backdrop-blur-md">
 
         {/* Cover Section with Badges */}
         <div className="h-32 sm:h-36 lg:h-40 bg-slate-100 dark:bg-slate-950 relative overflow-hidden flex items-center justify-center border-b border-slate-200 dark:border-white/5">
@@ -243,52 +322,74 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings, teacher
 
           {/* Footer Action Row */}
           {teacherActions ? (
-            <div className="pt-2.5 border-t border-slate-100 dark:border-white/5 mt-auto space-y-2" onClick={(e) => e.stopPropagation()}>
-              <div className="grid grid-cols-3 sm:flex items-center gap-1.5 sm:flex-wrap">
+            <div className="pt-2.5 border-t border-slate-100 dark:border-white/5 mt-auto flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity">
                 {teacherActions.onPlan && (
                   <button
                     type="button"
                     onClick={() => teacherActions.onPlan!(course)}
-                    className="flex-1 min-h-[38px] sm:min-h-[36px] px-2 py-1 bg-violet-500/10 hover:bg-violet-600 text-violet-700 dark:text-violet-300 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer border border-violet-500/20 active:scale-95"
-                    title="تحضير خطة درس"
+                    className="w-9 h-9 rounded-xl bg-violet-500/10 hover:bg-violet-600 text-violet-700 dark:text-violet-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer border border-violet-500/20"
+                    title="تحضير درس"
+                    aria-label="تحضير درس"
                   >
-                    <FileText className="w-3.5 h-3.5" />
-                    <span>تحضير</span>
+                    <FileText className="w-4 h-4" />
                   </button>
                 )}
                 {teacherActions.onQuiz && (
                   <button
                     type="button"
                     onClick={() => teacherActions.onQuiz!(course)}
-                    className="flex-1 min-h-[38px] sm:min-h-[36px] px-2 py-1 bg-sky-500/10 hover:bg-sky-600 text-sky-700 dark:text-sky-300 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer border border-sky-500/20 active:scale-95"
-                    title="إنشاء اختبار مؤتمت"
+                    className="w-9 h-9 rounded-xl bg-sky-500/10 hover:bg-sky-600 text-sky-700 dark:text-sky-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer border border-sky-500/20"
+                    title="إنشاء اختبار"
+                    aria-label="إنشاء اختبار"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>اختبار</span>
+                    <Sparkles className="w-4 h-4" />
                   </button>
                 )}
                 {teacherActions.onSession && (
                   <button
                     type="button"
                     onClick={() => teacherActions.onSession!(course)}
-                    className="flex-1 min-h-[38px] sm:min-h-[36px] px-2 py-1 bg-emerald-500/10 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-300 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer border border-emerald-500/20 active:scale-95"
-                    title="بدء حصة تفاعلية"
+                    className="w-9 h-9 rounded-xl bg-emerald-500/10 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer border border-emerald-500/20"
+                    title="بدء حصة"
+                    aria-label="بدء حصة"
                   >
-                    <Video className="w-3.5 h-3.5" />
-                    <span>حصة</span>
+                    <Video className="w-4 h-4" />
                   </button>
                 )}
-              </div>
-
-              <div className="flex items-center justify-end pt-1">
                 <button
                   type="button"
                   onClick={() => onSelect(`/api/courses/${course.filename}`)}
-                  className="min-h-[38px] sm:min-h-[34px] px-3 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 text-emerald-700 dark:text-emerald-300 hover:text-white text-xs font-bold flex items-center gap-1 border border-emerald-500/25 transition-all cursor-pointer active:scale-95"
+                  className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-emerald-600 dark:bg-slate-800 dark:hover:bg-emerald-600 text-slate-700 dark:text-slate-200 hover:text-white flex items-center justify-center transition-colors cursor-pointer border border-slate-200 dark:border-slate-700"
+                  title="تصفح المقرر"
+                  aria-label="تصفح المقرر"
                 >
-                  <span>فتح</span>
-                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <Eye className="w-4 h-4" />
                 </button>
+              </div>
+
+              <div className="flex items-center gap-1 mr-auto">
+                {onOpenDetails ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenDetails(course)}
+                    className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 flex items-center justify-center transition-colors cursor-pointer"
+                    title="المزيد من الخيارات"
+                    aria-label="المزيد من الخيارات"
+                  >
+                    <MoreVertical className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onSelect(`/api/courses/${course.filename}`)}
+                    className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:bg-emerald-500 group-hover:text-white dark:group-hover:text-slate-950 transition-all shadow-xs cursor-pointer"
+                    title="تصفح المقرر"
+                    aria-label="تصفح المقرر"
+                  >
+                    <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
+                  </button>
+                )}
               </div>
             </div>
           ) : (

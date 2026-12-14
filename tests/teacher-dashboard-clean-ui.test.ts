@@ -158,15 +158,22 @@ describe('Teacher Dashboard Clean UI & Fluent Architecture Audit Suite', () => {
       assert.ok(content.includes('الشُعب والدفع'), 'Switcher must have الشُعب والدفع');
     });
 
-    test('Class cards and actions maintain >=44px touch targets and short labels', () => {
+    test('Class cards declutter mobile chips via TeacherItemActionSheet while keeping desktop hover-reveal actions', () => {
       const content = fs.readFileSync(classCoursesPath, 'utf-8');
 
-      assert.ok(content.includes('الطلاب والشُعب ('), 'Must have short label: الطلاب والشُعب');
-      assert.ok(content.includes('حصة تفاعلية'), 'Must have short label: حصة تفاعلية');
-      assert.ok(content.includes('<span>واتساب</span>'), 'Must have short label: واتساب');
-      assert.ok(content.includes('<span>تيليجرام</span>'), 'Must have short label: تيليجرام');
-      assert.ok(content.includes('<span>الملصق</span>'), 'Must have short label: الملصق');
-      assert.ok(content.includes('<span>الرابط</span>'), 'Must have short label: الرابط');
+      assert.ok(content.includes('TeacherItemActionSheet'), 'ClassCoursesTab must integrate TeacherItemActionSheet');
+      assert.ok(content.includes('aria-label="خيارات الفصل"'), 'Class card mobile trigger must provide accessible label');
+      assert.ok(content.includes('min-h-[44px] min-w-[44px]'), 'Class card trigger must enforce >=44px touch target');
+      assert.ok(
+        content.includes('sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity'),
+        'Desktop class card must reveal action bar cleanly on hover/focus'
+      );
+      assert.ok(content.includes('الطلاب والشُعب'), 'Action sheet / desktop bar must include الطلاب والشُعب');
+      assert.ok(content.includes('حصة تفاعلية') || content.includes('بدء حصة تفاعلية'), 'Action sheet must include interactive session');
+      assert.ok(content.includes('مشاركة واتساب'), 'Action sheet must include WhatsApp share');
+      assert.ok(content.includes('نسخ رابط الانضمام'), 'Action sheet must include join link copy');
+      assert.ok(content.includes('ملصق التسجيل QR'), 'Action sheet must include QR poster');
+      assert.ok(content.includes('حذف الفصل'), 'Action sheet must include delete class');
     });
 
     test('ClassCoursesTab safely handles phone/grade strings and syncs subtab with URL query', () => {
@@ -265,11 +272,18 @@ describe('Teacher Dashboard Clean UI & Fluent Architecture Audit Suite', () => {
       assert.ok(content.includes('setOpenCreateQuiz(true)'), 'Mobile + New Quiz enters real QuizExamStudioTab');
     });
 
-    test('CourseCard unlocks 1-tap Prep/Quiz/Session quick actions on mobile viewports', () => {
+    test('CourseCard keeps mobile chips lightweight with onOpenDetails and reveals desktop hover/focus actions', () => {
       const cardContent = fs.readFileSync(courseCardPath, 'utf-8');
+      assert.ok(cardContent.includes('onOpenDetails?: (course: CourseData) => void'), 'CourseCard must accept optional onOpenDetails prop');
+      assert.ok(cardContent.includes('aria-label="خيارات المقرر"'), 'CourseCard mobile chip must expose accessible options trigger');
+      assert.ok(cardContent.includes('min-h-[44px] min-w-[44px]'), 'CourseCard mobile trigger must satisfy >=44px touch target');
       assert.ok(
-        cardContent.includes('grid grid-cols-3 sm:flex items-center gap-1.5 sm:flex-wrap'),
-        'Teacher CourseCard quick actions must be visible on mobile viewports'
+        !cardContent.includes('grid grid-cols-3 sm:flex items-center gap-1.5 sm:flex-wrap'),
+        'CourseCard must remove bloated multi-row inline teacher action buttons'
+      );
+      assert.ok(
+        cardContent.includes('md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity'),
+        'CourseCard desktop card must reveal secondary actions on hover/focus'
       );
     });
 
@@ -324,7 +338,7 @@ describe('Teacher Dashboard Clean UI & Fluent Architecture Audit Suite', () => {
       assert.ok(dashContent.includes('بداية سريعة ومريحة'), 'New/empty overview includes gentle guided quick-start card');
 
       const classContent = fs.readFileSync(classCoursesPath, 'utf-8');
-      assert.ok(classContent.includes('grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1'), 'Classroom share row uses comfortable 2x2 grid on phones');
+      assert.ok(classContent.includes('hidden sm:flex'), 'Desktop class card action strip stays hidden on mobile viewports');
       assert.ok(classContent.includes('buildSupportWhatsappUrl(String(st.phone)'), 'Student roster links normalize Yemen country prefix');
     });
   });
@@ -365,6 +379,52 @@ describe('Teacher Dashboard Clean UI & Fluent Architecture Audit Suite', () => {
       assert.ok(barContent.includes('أدوات المعلم لهذا الدرس'), 'Lesson toolbar must have plain teacher header');
       assert.ok(barContent.includes('اشرح الدرس لطلابك'), 'Lesson toolbar must have direct broadcast CTA');
       assert.ok(barContent.includes('تحضير وتعديل'), 'Lesson toolbar must have direct prep edit CTA');
+    });
+  });
+
+  describe('9. TeacherItemActionSheet & Clean Mobile Course/Overview Cards Audit', () => {
+    const sheetPath = path.resolve(process.cwd(), 'src/components/TeacherDashboard/TeacherItemActionSheet.tsx');
+    const assignedTablePath = path.resolve(process.cwd(), 'src/components/TeacherDashboard/TeacherAssignedCoursesTable.tsx');
+    const assignedTabPath = path.resolve(process.cwd(), 'src/components/TeacherDashboard/AssignedCoursesTab.tsx');
+
+    test('TeacherItemActionSheet implements RTL portal bottom-sheet + desktop modal with >=44px targets and Light/Dark polish', () => {
+      assert.ok(fs.existsSync(sheetPath), 'TeacherItemActionSheet.tsx must exist');
+      const content = fs.readFileSync(sheetPath, 'utf-8');
+
+      assert.ok(content.includes('dir="rtl"'), 'Sheet must enforce Arabic RTL');
+      assert.ok(content.includes('createPortal'), 'Sheet must portal to document.body');
+      assert.ok(content.includes('z-[10000]'), 'Sheet must use z-[10000]');
+      assert.ok(content.includes('rounded-t-3xl'), 'Sheet must use rounded-t-3xl bottom sheet on mobile');
+      assert.ok(content.includes('pb-safe'), 'Sheet must include pb-safe padding on mobile');
+      assert.ok(content.includes('sm:rounded-3xl') && content.includes('sm:max-w-md'), 'Sheet must adapt to centered modal on desktop');
+      assert.ok(content.includes('bg-white text-slate-900 border-slate-200') || (content.includes('bg-white') && content.includes('dark:bg-slate-900')), 'Sheet must support Light and Dark modes');
+      assert.ok(content.includes('min-h-[44px]'), 'Sheet action buttons must maintain >=44px touch targets');
+      assert.ok(content.includes("key === 'Escape'"), 'Sheet must close on Escape key');
+    });
+
+    test('TeacherAssignedCoursesTable & AssignedCoursesTab declutter mobile cards and wire TeacherItemActionSheet', () => {
+      const tableContent = fs.readFileSync(assignedTablePath, 'utf-8');
+      const tabContent = fs.readFileSync(assignedTabPath, 'utf-8');
+
+      assert.ok(tableContent.includes('onOpenDetails?: (course: CourseData) => void'), 'Table must support onOpenDetails prop');
+      assert.ok(tableContent.includes('TeacherItemActionSheet'), 'Table must integrate TeacherItemActionSheet fallback');
+      assert.ok(tableContent.includes('aria-label="خيارات المقرر"'), 'Mobile course row must expose options trigger');
+      assert.ok(!tableContent.includes('grid grid-cols-4 gap-2'), 'Mobile course row must NOT embed 4 inline buttons');
+      assert.ok(
+        tableContent.includes('md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity'),
+        'Desktop table must reveal secondary actions cleanly on hover/focus'
+      );
+
+      assert.ok(tabContent.includes('TeacherItemActionSheet'), 'AssignedCoursesTab must wire TeacherItemActionSheet');
+      assert.ok(tabContent.includes('onOpenDetails='), 'AssignedCoursesTab must pass onOpenDetails to table and CourseCard');
+    });
+
+    test('TeacherDashboard wires TeacherItemActionSheet for CourseCard and cleans mobile Overview cards', () => {
+      const dashContent = fs.readFileSync(dashboardPath, 'utf-8');
+      assert.ok(dashContent.includes('TeacherItemActionSheet'), 'TeacherDashboard must integrate TeacherItemActionSheet');
+      assert.ok(dashContent.includes('onOpenDetails={(course) =>'), 'TeacherDashboard Courses tab must pass onOpenDetails to CourseCard');
+      assert.ok(dashContent.includes('aria-label="خيارات الاختبار"'), 'Mobile Overview quiz card must use compact action sheet trigger');
+      assert.ok(dashContent.includes('aria-label="خيارات طلب الحجز"'), 'Mobile Overview booking card must use compact action sheet trigger');
     });
   });
 });

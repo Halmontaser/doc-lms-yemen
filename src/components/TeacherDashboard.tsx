@@ -49,7 +49,8 @@ import {
   Wifi,
   Menu,
   Smartphone,
-  Copy
+  Copy,
+  MoreVertical
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -66,6 +67,9 @@ import { CourseCard, CourseData } from './CourseCard';
 import { isCourseInTerm } from '../pages/CourseListV2';
 import { CurriculumCoursePicker } from './TeacherDashboard/CurriculumCoursePicker';
 import { copyTextToClipboard } from '../lib/clipboard';
+import { printMoeDocument } from '../lib/printHelper';
+import { TeacherItemActionSheet } from './TeacherDashboard/TeacherItemActionSheet';
+import { PlatformInfoStrip } from './common/PlatformInfoHub';
 const PrintableQuizPaper = React.lazy(() => 
   import('./TeacherDashboard/PrintableQuizPaper').then(m => ({ default: m.PrintableQuizPaper }))
 );
@@ -180,9 +184,12 @@ export const TeacherDashboard: React.FC = () => {
   const [isLaunchingSession, setIsLaunchingSession] = useState(false);
   const [showAdvancedSession, setShowAdvancedSession] = useState(false);
 
-  // Print Preview Modals
+  // Print Preview & Clean Mobile Action Sheets
   const [selectedPrintQuiz, setSelectedPrintQuiz] = useState<TeacherQuiz | null>(null);
   const [selectedPrintPlan, setSelectedPrintPlan] = useState<LessonPlan | null>(null);
+  const [activeCourseSheet, setActiveCourseSheet] = useState<CourseData | null>(null);
+  const [activeQuizSheet, setActiveQuizSheet] = useState<TeacherQuiz | null>(null);
+  const [activeOrderSheet, setActiveOrderSheet] = useState<TeacherBookingOrder | null>(null);
 
   // Profile Sub-View (Showcase vs My Account Settings)
   const [profileSubView, setProfileSubView] = useState<'promotion' | 'account'>('promotion');
@@ -1046,7 +1053,20 @@ export const TeacherDashboard: React.FC = () => {
                               )}
                             </div>
 
-                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 flex-wrap">
+                            <div className="flex sm:hidden items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                              <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300">بانتظار تأكيدك</span>
+                              <button
+                                type="button"
+                                aria-label="خيارات طلب الحجز"
+                                onClick={() => setActiveOrderSheet(order)}
+                                className="min-h-[44px] px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-200 text-xs font-black flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <MoreVertical className="w-4 h-4" />
+                                <span>إدارة الطلب</span>
+                              </button>
+                            </div>
+
+                            <div className="hidden sm:flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 flex-wrap">
                               <a
                                 href={`https://wa.me/${waPhone}?text=${encodeURIComponent(`السلام عليكم ${order.student_name}، بخصوص طلب حجز الجلسة (${order.offering_title}) عبر LMS Yemen...`)}`}
                                 target="_blank"
@@ -1215,15 +1235,27 @@ export const TeacherDashboard: React.FC = () => {
                       ) : (
                         <div className="space-y-3">
                           {quizzes.slice(0, 3).map((q) => (
-                            <div key={q.id} className="p-3 sm:p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
-                              <div className="min-w-0 flex-1">
+                            <div key={q.id} className="group p-3 sm:p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setActiveQuizSheet(q)}
+                                className="min-w-0 flex-1 text-right cursor-pointer"
+                              >
                                 <Badge variant={q.is_public ? "emerald" : "gold"} size="sm">
                                   {q.is_public ? 'منشور للطلاب' : 'مسودة'}
                                 </Badge>
                                 <h4 className="font-black text-xs text-slate-900 dark:text-white mt-1.5 truncate">{q.title}</h4>
                                 <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">{q.questions?.length || 15} سؤالاً • {q.time_limit_minutes || 30} دقيقة</p>
-                              </div>
-                              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="خيارات الاختبار"
+                                onClick={() => setActiveQuizSheet(q)}
+                                className="sm:hidden min-h-[44px] min-w-[44px] rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/60 flex items-center justify-center shrink-0 cursor-pointer"
+                              >
+                                <MoreVertical className="w-4 h-4" />
+                              </button>
+                              <div className="hidden sm:flex items-center gap-1.5 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity shrink-0">
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -1241,7 +1273,7 @@ export const TeacherDashboard: React.FC = () => {
                                   title="معاينة وطباعة A4"
                                 >
                                   <Printer className="w-3.5 h-3.5" />
-                                  <span className="hidden sm:inline">طباعة</span>
+                                  <span>طباعة</span>
                                 </button>
                               </div>
                             </div>
@@ -1327,6 +1359,10 @@ export const TeacherDashboard: React.FC = () => {
                     <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
                     <span>تواصل دعم واتساب</span>
                   </a>
+                </div>
+
+                <div className="order-7">
+                  <PlatformInfoStrip />
                 </div>
               </section>
             )}
@@ -1458,6 +1494,7 @@ export const TeacherDashboard: React.FC = () => {
                         course={c}
                         userRole="teacher"
                         onSelect={() => navigate(`/courses-v2/${c.subject_code || c.filename}`)}
+                        onOpenDetails={(course) => setActiveCourseSheet(course)}
                         teacherActions={{
                           onPlan: (course) => {
                             setNewPlanCourse(course.subject_code || course.filename);
@@ -2333,7 +2370,7 @@ export const TeacherDashboard: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      window.print();
+                      printMoeDocument({ elementId: 'moe-printable-quiz', title: selectedPrintQuiz?.title || 'ورقة اختبار A4' });
                     }}
                     className="flex-1 py-3 rounded-2xl bg-cyan-600 hover:bg-cyan-500 text-white font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-cyan-600/30 transition-all"
                   >
@@ -2416,7 +2453,7 @@ export const TeacherDashboard: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      window.print();
+                      printMoeDocument({ elementId: 'moe-printable-plan', title: selectedPrintPlan?.title || 'خطة تحضير درس A4' });
                     }}
                     className="flex-1 py-3 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-violet-600/30 transition-all"
                   >
@@ -2438,6 +2475,128 @@ export const TeacherDashboard: React.FC = () => {
         <React.Suspense fallback={null}>
           <PrintableLessonPlan plan={selectedPrintPlan} />
         </React.Suspense>
+
+        {/* لوحات تفاصيل وإجراءات المقررات والاختبارات والحجوزات للموبايل */}
+        <TeacherItemActionSheet
+          isOpen={Boolean(activeCourseSheet)}
+          onClose={() => setActiveCourseSheet(null)}
+          title={activeCourseSheet?.title || ''}
+          subtitle={activeCourseSheet ? `${activeCourseSheet.subject || ''} • الصف ${activeCourseSheet.grade || ''}` : undefined}
+          badges={activeCourseSheet ? [
+            { label: activeCourseSheet.part === 2 ? 'الفصل الثاني' : 'الفصل الأول', tone: activeCourseSheet.part === 2 ? 'amber' : 'emerald' },
+            ...(activeCourseSheet.subject ? [{ label: activeCourseSheet.subject, tone: 'sky' as const }] : []),
+          ] : undefined}
+          actions={activeCourseSheet ? [
+            {
+              id: 'browse',
+              label: 'تصفح المقرر والمحتوى',
+              icon: <BookOpen className="w-4 h-4" />,
+              variant: 'primary',
+              onClick: () => navigate(`/courses-v2/${activeCourseSheet.subject_code || activeCourseSheet.filename}`),
+            },
+            {
+              id: 'plan',
+              label: 'تحضير درس جديد',
+              icon: <FileEdit className="w-4 h-4" />,
+              onClick: () => {
+                setNewPlanCourse(activeCourseSheet.subject_code || activeCourseSheet.filename);
+                setOpenCreatePlan(true);
+                handleSwitchView('preparation');
+              },
+            },
+            {
+              id: 'quiz',
+              label: 'إنشاء اختبار ذكي',
+              icon: <FileCheck2 className="w-4 h-4" />,
+              onClick: () => {
+                setNewQuizCourse(activeCourseSheet.subject_code || activeCourseSheet.filename);
+                setOpenCreateQuiz(true);
+                handleSwitchView('exams');
+              },
+            },
+            {
+              id: 'session',
+              label: 'بدء حصة تفاعلية',
+              icon: <Video className="w-4 h-4" />,
+              variant: 'emerald',
+              onClick: () => {
+                setNewSessionCourseSlug(activeCourseSheet.subject_code || activeCourseSheet.filename);
+                setIsSessionModalOpen(true);
+              },
+            },
+          ] : []}
+        />
+
+        <TeacherItemActionSheet
+          isOpen={Boolean(activeQuizSheet)}
+          onClose={() => setActiveQuizSheet(null)}
+          title={activeQuizSheet?.title || ''}
+          metadata={activeQuizSheet ? [
+            { label: 'الأسئلة', value: `${activeQuizSheet.questions?.length || 15} سؤالاً` },
+            { label: 'المدة', value: `${activeQuizSheet.time_limit_minutes || 30} دقيقة` },
+          ] : undefined}
+          actions={activeQuizSheet ? [
+            {
+              id: 'copy-link',
+              label: 'نسخ رابط الاختبار للطلاب',
+              icon: <Copy className="w-4 h-4" />,
+              variant: 'primary',
+              onClick: () => {
+                copyTextToClipboard(`${window.location.origin}/quiz/${activeQuizSheet.id}`);
+                showToast('تم نسخ رابط الاختبار 📋 يمكنك لصقه في قروب طلابك على واتساب');
+              },
+            },
+            {
+              id: 'print-quiz',
+              label: 'معاينة وطباعة ورقة A4',
+              icon: <Printer className="w-4 h-4" />,
+              onClick: () => setSelectedPrintQuiz(activeQuizSheet),
+            },
+            {
+              id: 'open-studio',
+              label: 'فتح في استوديو الاختبارات',
+              icon: <Sparkles className="w-4 h-4" />,
+              onClick: () => handleSwitchView('exams'),
+            },
+          ] : []}
+        />
+
+        <TeacherItemActionSheet
+          isOpen={Boolean(activeOrderSheet)}
+          onClose={() => setActiveOrderSheet(null)}
+          title={activeOrderSheet?.student_name || ''}
+          subtitle={activeOrderSheet ? `${activeOrderSheet.offering_title} • ${activeOrderSheet.subject} (الصف ${activeOrderSheet.grade || '12'})` : undefined}
+          metadata={activeOrderSheet ? [
+            { label: 'الموعد', value: `${activeOrderSheet.booking_date} • ${activeOrderSheet.booking_time}` },
+            { label: 'الهاتف', value: activeOrderSheet.student_phone || 'غير مسجل' },
+          ] : undefined}
+          actions={activeOrderSheet ? [
+            {
+              id: 'confirm',
+              label: 'تأكيد الموعد وتجهيز القاعة ✓',
+              icon: <Check className="w-4 h-4" />,
+              variant: 'emerald',
+              onClick: () => handleQuickConfirmBooking(activeOrderSheet),
+            },
+            {
+              id: 'whatsapp',
+              label: 'مراسلة الطالب عبر واتساب',
+              icon: <WhatsAppIcon className="w-4 h-4" />,
+              onClick: () => {
+                const rawPhone = (activeOrderSheet.student_phone || '').replace(/[^\d]/g, '');
+                const waPhone = rawPhone.startsWith('967') ? rawPhone : `967${rawPhone.replace(/^0+/, '')}`;
+                window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(`السلام عليكم ${activeOrderSheet.student_name}، بخصوص طلب حجز الجلسة (${activeOrderSheet.offering_title}) عبر LMS Yemen...`)}`, '_blank', 'noopener,noreferrer');
+              },
+            },
+            {
+              id: 'decline',
+              label: 'الاعتذار عن الموعد',
+              icon: <X className="w-4 h-4" />,
+              variant: 'danger',
+              onClick: () => setDecliningOrder(activeOrderSheet),
+            },
+          ] : []}
+        />
 
         {/* نافذة تأكيد الاعتذار لحماية الأستاذ من النقرات غير المقصودة */}
         {decliningOrder && (

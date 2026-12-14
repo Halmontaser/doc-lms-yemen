@@ -37,10 +37,14 @@ import {
   ToggleRight,
   ArrowRightLeft,
   ChevronDown,
-  Settings
+  Settings,
+  MoreVertical
 } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
+import { TeacherItemActionSheet } from './TeacherItemActionSheet';
 import { PrintableStudentCards } from './PrintableStudentCards';
 import { PrintableClassRoster } from './PrintableClassRoster';
+import { printMoeDocument } from '../../lib/printHelper';
 import { EditClassModal } from './ClassCourses/EditClassModal';
 import { MoveCopyStudentModal } from './ClassCourses/MoveCopyStudentModal';
 import { GifLoader } from '../GifLoader';
@@ -132,6 +136,7 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
   const [managingClass, setManagingClass] = useState<ClassCourse | null>(null);
   const [isManagingBatchesModal, setIsManagingBatchesModal] = useState(false);
   const [flyerClass, setFlyerClass] = useState<ClassCourse | null>(null);
+  const [actionSheetClass, setActionSheetClass] = useState<ClassCourse | null>(null);
   const [saving, setSaving] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
@@ -646,6 +651,29 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
     }
   };
 
+  // Delete Class
+  const handleDeleteClass = async (cls: ClassCourse) => {
+    if (typeof window !== 'undefined' && !window.confirm(`هل أنت متأكد من حذف الفصل "${cls.title}"؟`)) {
+      return;
+    }
+    try {
+      await supabase.from('class_courses').delete().eq('id', cls.id);
+    } catch (err) {
+      console.warn('DB delete class_course fallback:', err);
+    }
+    setClasses(prev => {
+      const remaining = prev.filter(c => c.id !== cls.id);
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem(`lms_teacher_class_courses_${teacherId}`, JSON.stringify(remaining));
+        }
+      } catch {}
+      return remaining;
+    });
+    if (managingClass?.id === cls.id) setManagingClass(null);
+    showToast('تم حذف الفصل الدراسي بنجاح', 'info');
+  };
+
   // Parse CSV Lines
   const parseCsvContent = (content: string) => {
     const lines = content.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -1096,157 +1124,221 @@ ${link}
           {displayedClasses.map(cls => (
             <div
               key={cls.id}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-sm transition-all flex flex-col justify-between"
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.innerWidth < 640) {
+                  setActionSheetClass(cls);
+                }
+              }}
+              className="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-sm transition-all flex flex-col justify-between cursor-pointer sm:cursor-default"
             >
-              <div>
-                {/* Badges */}
-                <div className="flex items-start justify-between gap-2 sm:gap-3 mb-2 sm:mb-3">
+              {/* ── Mobile Ultra-Clean Card (< sm) ── */}
+              <div className="sm:hidden flex items-center justify-between gap-2.5">
+                <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-300 border border-blue-500/20">
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border inline-flex items-center gap-1 ${
+                      cls.is_active !== false
+                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20'
+                        : 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20'
+                    }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${cls.is_active !== false ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                      <span>{cls.is_active !== false ? 'نشط' : 'متوقف'}</span>
+                    </span>
+
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                      cls.is_published !== false
+                        ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/20'
+                        : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20'
+                    }`}>
+                      {cls.is_published !== false ? 'منشور' : 'مسودة'}
+                    </span>
+
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20">
                       {cls.subject} • الصف {cls.grade}
                     </span>
-                    {cls.course_title && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-300 border border-purple-500/20 truncate max-w-[150px]">
-                        {cls.course_title}
-                      </span>
-                    )}
-
-                    {/* Active Property Badge & Toggle */}
-                    <button
-                      type="button"
-                      onClick={(e) => handleToggleClassActive(cls, e)}
-                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border flex items-center gap-1 transition-all cursor-pointer ${
-                        cls.is_active !== false
-                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20 hover:bg-emerald-500/20'
-                          : 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20 hover:bg-rose-500/20'
-                      }`}
-                      title="انقر لتبديل حالة تفعيل الفصل"
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full ${cls.is_active !== false ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
-                      <span>{cls.is_active !== false ? 'نشط' : 'متوقف'}</span>
-                    </button>
-
-                    {/* Publish Property Badge & Toggle */}
-                    <button
-                      type="button"
-                      onClick={(e) => handleToggleClassPublished(cls, e)}
-                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border flex items-center gap-1 transition-all cursor-pointer ${
-                        cls.is_published !== false
-                          ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/20 hover:bg-sky-500/20'
-                          : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20 hover:bg-amber-500/20'
-                      }`}
-                      title="انقر لتبديل حالة نشر الفصل"
-                    >
-                      <span>{cls.is_published !== false ? '🌐 منشور' : '🔒 مسودة'}</span>
-                    </button>
                   </div>
 
-                  {/* Edit Class Button */}
-                  <button
-                    type="button"
-                    onClick={() => handleStartEditClass(cls)}
-                    className="p-1.5 text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 hover:bg-blue-500/10 rounded-xl transition-colors cursor-pointer shrink-0"
-                    title="تعديل بيانات الفصل"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                  </button>
+                  <h3 className="font-black text-slate-900 dark:text-white text-sm leading-snug truncate">
+                    {cls.title}
+                  </h3>
+
+                  <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 truncate">
+                    <span>👥 {cls.students_count ?? 0} طالب</span>
+                    <span>•</span>
+                    <span className="font-mono text-blue-600 dark:text-blue-300">كود: {cls.invite_code}</span>
+                  </p>
                 </div>
 
-                <h3 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base mb-1 sm:mb-1.5">{cls.title}</h3>
-                {cls.description && (
-                  <p className="hidden sm:block text-xs text-slate-600 dark:text-slate-300 line-clamp-2 mb-3 leading-relaxed">{cls.description}</p>
-                )}
-
-                {/* Class Stats, Start Date & Code Bar */}
-                <div className="p-2.5 sm:p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl sm:rounded-2xl my-2 sm:my-3 space-y-2 text-[11px] sm:text-xs border border-slate-200 dark:border-slate-800/60">
-                  <div className="hidden sm:flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium">
-                      <Calendar className="w-3.5 h-3.5 text-blue-500" />
-                      <span>البداية:</span>
-                      <strong className="text-slate-900 dark:text-white font-bold">{cls.start_date || 'اليوم'}</strong>
-                      {cls.end_date && (
-                        <span className="text-slate-400 text-[11px] mr-1">(النهاية: {cls.end_date})</span>
-                      )}
-                    </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
-                      متبقي {cls.days_remaining ?? 60} يوماً
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between sm:pt-1 sm:border-t border-slate-100 dark:border-slate-800/80">
-                    <div className="flex items-center gap-4">
-                      <span className="text-slate-700 dark:text-slate-300 font-medium">
-                        الطلاب: <strong className="text-slate-900 dark:text-white font-bold">{cls.students_count ?? 0} / {cls.max_students}</strong>
-                      </span>
-                      <span className="text-slate-700 dark:text-slate-300 font-medium">
-                        الحصص: <strong className="text-emerald-700 dark:text-emerald-400 font-bold">{cls.sessions_count ?? 0}</strong>
-                      </span>
-                    </div>
-
-                  <div className="flex items-center gap-1 font-mono text-xs bg-slate-100 dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-slate-300 dark:border-slate-700">
-                    <span className="text-slate-700 dark:text-slate-300 font-medium">كود:</span>
-                    <span className="text-blue-600 dark:text-blue-300 font-bold">{cls.invite_code}</span>
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActionSheetClass(cls);
+                  }}
+                  aria-label="خيارات الفصل"
+                  title="خيارات الفصل"
+                  className="min-h-[44px] min-w-[44px] -ml-1 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                >
+                  <MoreVertical className="w-4 h-4" />
+                </button>
               </div>
 
-            </div>
+              {/* ── Desktop Rich Card (sm+) ── */}
+              <div className="hidden sm:flex flex-col justify-between h-full">
+                <div>
+                  {/* Badges */}
+                  <div className="flex items-start justify-between gap-3 mb-3">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-300 border border-blue-500/20">
+                        {cls.subject} • الصف {cls.grade}
+                      </span>
+                      {cls.course_title && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-300 border border-purple-500/20 truncate max-w-[150px]">
+                          {cls.course_title}
+                        </span>
+                      )}
 
-              {/* Action Suite */}
-              <div className="space-y-2 border-t border-slate-100 dark:border-slate-800/80 pt-3">
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => handleOpenStudentsModal(cls)}
-                    className="min-h-[44px] py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-blue-500/20 dark:border-blue-500/30"
-                  >
-                    <Users className="w-4 h-4 text-blue-400" />
-                    <span>الطلاب والشُعب ({cls.students_count ?? 0})</span>
-                  </button>
+                      {/* Active Property Badge & Toggle */}
+                      <button
+                        type="button"
+                        onClick={(e) => handleToggleClassActive(cls, e)}
+                        className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border flex items-center gap-1 transition-all cursor-pointer ${
+                          cls.is_active !== false
+                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20 hover:bg-emerald-500/20'
+                            : 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20 hover:bg-rose-500/20'
+                        }`}
+                        title="انقر لتبديل حالة تفعيل الفصل"
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${cls.is_active !== false ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
+                        <span>{cls.is_active !== false ? 'نشط' : 'متوقف'}</span>
+                      </button>
 
-                  <button
-                    onClick={() => setIsCreatingSession(cls)}
-                    className="min-h-[44px] py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Radio className="w-4 h-4 animate-pulse" />
-                    <span>حصة تفاعلية</span>
-                  </button>
+                      {/* Publish Property Badge & Toggle */}
+                      <button
+                        type="button"
+                        onClick={(e) => handleToggleClassPublished(cls, e)}
+                        className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border flex items-center gap-1 transition-all cursor-pointer ${
+                          cls.is_published !== false
+                            ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/20 hover:bg-sky-500/20'
+                            : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20 hover:bg-amber-500/20'
+                        }`}
+                        title="انقر لتبديل حالة نشر الفصل"
+                      >
+                        <span>{cls.is_published !== false ? '🌐 منشور' : '🔒 مسودة'}</span>
+                      </button>
+                    </div>
+
+                    {/* Edit Class Button */}
+                    <button
+                      type="button"
+                      onClick={() => handleStartEditClass(cls)}
+                      className="p-2 min-h-[36px] min-w-[36px] text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 hover:bg-blue-500/10 rounded-xl transition-colors cursor-pointer shrink-0 flex items-center justify-center"
+                      title="تعديل بيانات الفصل"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <h3 className="font-bold text-slate-900 dark:text-white text-base mb-1.5">{cls.title}</h3>
+                  {cls.description && (
+                    <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 mb-3 leading-relaxed">{cls.description}</p>
+                  )}
+
+                  {/* Class Stats, Start Date & Code Bar */}
+                  <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl my-3 space-y-2 text-xs border border-slate-200 dark:border-slate-800/60">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium">
+                        <Calendar className="w-3.5 h-3.5 text-blue-500" />
+                        <span>البداية:</span>
+                        <strong className="text-slate-900 dark:text-white font-bold">{cls.start_date || 'اليوم'}</strong>
+                        {cls.end_date && (
+                          <span className="text-slate-400 text-[11px] mr-1">(النهاية: {cls.end_date})</span>
+                        )}
+                      </div>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                        متبقي {cls.days_remaining ?? 60} يوماً
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800/80">
+                      <div className="flex items-center gap-4">
+                        <span className="text-slate-700 dark:text-slate-300 font-medium">
+                          الطلاب: <strong className="text-slate-900 dark:text-white font-bold">{cls.students_count ?? 0} / {cls.max_students}</strong>
+                        </span>
+                        <span className="text-slate-700 dark:text-slate-300 font-medium">
+                          الحصص: <strong className="text-emerald-700 dark:text-emerald-400 font-bold">{cls.sessions_count ?? 0}</strong>
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1 font-mono text-xs bg-slate-100 dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-slate-300 dark:border-slate-700">
+                        <span className="text-slate-700 dark:text-slate-300 font-medium">كود:</span>
+                        <span className="text-blue-600 dark:text-blue-300 font-bold">{cls.invite_code}</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-                  <button
-                    onClick={() => handleWhatsAppClassInvite(cls)}
-                    className="min-h-[44px] py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer border border-emerald-500/20"
-                    title="مشاركة عبر واتساب"
-                  >
-                    <WhatsAppIcon className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span>واتساب</span>
-                  </button>
+                {/* Desktop Hover-Reveal Action Strip + Quick Sheet Trigger */}
+                <div className="hidden sm:flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800/80">
+                  <div className="flex items-center gap-1.5 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenStudentsModal(cls)}
+                      className="min-h-[38px] px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-blue-600 dark:text-blue-300 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer border border-blue-500/20"
+                      title="الطلاب والشُعب"
+                    >
+                      <Users className="w-3.5 h-3.5" />
+                      <span>الطلاب ({cls.students_count ?? 0})</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsCreatingSession(cls)}
+                      className="min-h-[38px] px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+                      title="بدء حصة تفاعلية"
+                    >
+                      <Radio className="w-3.5 h-3.5" />
+                      <span>حصة تفاعلية</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleWhatsAppClassInvite(cls)}
+                      className="w-9 h-9 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 rounded-xl flex items-center justify-center transition-colors cursor-pointer border border-emerald-500/20"
+                      title="مشاركة واتساب"
+                      aria-label="مشاركة واتساب"
+                    >
+                      <WhatsAppIcon className="w-4 h-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleCopyInviteCode(cls)}
+                      className="w-9 h-9 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl flex items-center justify-center transition-colors cursor-pointer border border-slate-200 dark:border-slate-700"
+                      title="نسخ رابط الانضمام"
+                      aria-label="نسخ رابط الانضمام"
+                    >
+                      {copiedCode === cls.id ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setFlyerClass(cls)}
+                      className="w-9 h-9 bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 rounded-xl flex items-center justify-center transition-colors cursor-pointer border border-purple-500/20"
+                      title="ملصق التسجيل"
+                      aria-label="ملصق التسجيل"
+                    >
+                      <QrCode className="w-4 h-4" />
+                    </button>
+                  </div>
 
                   <button
-                    onClick={() => handleTelegramClassInvite(cls)}
-                    className="min-h-[44px] py-1.5 bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer border border-sky-500/20"
-                    title="مشاركة عبر تيليجرام"
+                    type="button"
+                    onClick={() => setActionSheetClass(cls)}
+                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer mr-auto shrink-0"
+                    title="المزيد من الخيارات"
                   >
-                    <Share2 className="w-3.5 h-3.5" />
-                    <span>تيليجرام</span>
-                  </button>
-
-                  <button
-                    onClick={() => setFlyerClass(cls)}
-                    className="min-h-[44px] py-1.5 bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer border border-purple-500/20"
-                    title="بطاقة إعلان الفصل للطباعة والنشر"
-                  >
-                    <QrCode className="w-3.5 h-3.5" />
-                    <span>الملصق</span>
-                  </button>
-
-                  <button
-                    onClick={() => handleCopyInviteCode(cls)}
-                    className="min-h-[44px] py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer border border-slate-200 dark:border-slate-700"
-                    title="نسخ رابط الفصل"
-                  >
-                    {copiedCode === cls.id ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>الرابط</span>
+                    <MoreVertical className="w-3.5 h-3.5" />
+                    <span>المزيد</span>
                   </button>
                 </div>
               </div>
@@ -3013,7 +3105,7 @@ ${link}
               {/* Action Buttons */}
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <button
-                  onClick={() => window.print()}
+                  onClick={() => printMoeDocument({ elementId: 'printable-flyer', title: flyerClass?.title || 'ملصق الفصل الدراسي' })}
                   className="py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-slate-700"
                 >
                   <Printer className="w-4 h-4" />
@@ -3160,6 +3252,89 @@ ${link}
         )}
       </AnimatePresence>
 
+
+      {/* CLASS ACTION SHEET */}
+      <TeacherItemActionSheet
+        isOpen={Boolean(actionSheetClass)}
+        onClose={() => setActionSheetClass(null)}
+        title={actionSheetClass?.title || ''}
+        subtitle={actionSheetClass ? `${actionSheetClass.subject} • الصف ${actionSheetClass.grade}` : ''}
+        badges={actionSheetClass ? [
+          {
+            label: actionSheetClass.is_active !== false ? 'نشط' : 'متوقف',
+            tone: actionSheetClass.is_active !== false ? 'emerald' : 'rose',
+          },
+          {
+            label: actionSheetClass.is_published !== false ? 'منشور للطلاب' : 'مسودة خاصة',
+            tone: actionSheetClass.is_published !== false ? 'sky' : 'amber',
+          },
+        ] : []}
+        metadata={actionSheetClass ? [
+          { label: 'عدد الطلاب', value: `${actionSheetClass.students_count ?? 0} / ${actionSheetClass.max_students} طالب` },
+          { label: 'كود الانضمام', value: actionSheetClass.invite_code || '---' },
+        ] : []}
+        actions={actionSheetClass ? [
+          {
+            id: 'students',
+            label: `الطلاب والشُعب (${actionSheetClass.students_count ?? 0})`,
+            icon: <Users className="w-4 h-4 text-sky-600 dark:text-sky-400" />,
+            variant: 'primary',
+            onClick: () => handleOpenStudentsModal(actionSheetClass),
+          },
+          {
+            id: 'session',
+            label: 'بدء حصة تفاعلية',
+            icon: <Radio className="w-4 h-4" />,
+            variant: 'emerald',
+            onClick: () => setIsCreatingSession(actionSheetClass),
+          },
+          {
+            id: 'whatsapp',
+            label: 'مشاركة واتساب',
+            icon: <WhatsAppIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />,
+            variant: 'secondary',
+            onClick: () => handleWhatsAppClassInvite(actionSheetClass),
+          },
+          {
+            id: 'telegram',
+            label: 'مشاركة تيليجرام',
+            icon: <Send className="w-4 h-4 text-sky-600 dark:text-sky-400" />,
+            variant: 'secondary',
+            onClick: () => handleTelegramClassInvite(actionSheetClass),
+          },
+          {
+            id: 'copy-link',
+            label: 'نسخ رابط الانضمام',
+            icon: <Copy className="w-4 h-4 text-slate-600 dark:text-slate-300" />,
+            variant: 'secondary',
+            onClick: () => {
+              handleCopyInviteCode(actionSheetClass);
+              showToast('تم نسخ رابط الانضمام للفصل بنجاح!', 'success');
+            },
+          },
+          {
+            id: 'qr-flyer',
+            label: 'ملصق التسجيل QR',
+            icon: <QrCode className="w-4 h-4 text-purple-600 dark:text-purple-400" />,
+            variant: 'secondary',
+            onClick: () => setFlyerClass(actionSheetClass),
+          },
+          {
+            id: 'edit',
+            label: 'تعديل الفصل',
+            icon: <Edit3 className="w-4 h-4 text-amber-600 dark:text-amber-400" />,
+            variant: 'secondary',
+            onClick: () => handleStartEditClass(actionSheetClass),
+          },
+          {
+            id: 'delete',
+            label: 'حذف الفصل',
+            icon: <Trash2 className="w-4 h-4" />,
+            variant: 'danger',
+            onClick: () => handleDeleteClass(actionSheetClass),
+          },
+        ] : []}
+      />
 
       {/* Floating Toast Notification (inspired by code_artifact #toastBox) */}
       <AnimatePresence>

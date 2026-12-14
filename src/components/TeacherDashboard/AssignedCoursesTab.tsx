@@ -13,7 +13,7 @@ import {
   Filter,
   CheckCircle2
 } from 'lucide-react';
-import { CourseCard, CourseData } from '../CourseCard';
+import { CourseCard, CourseData, cleanCourseTitle } from '../CourseCard';
 import { GifLoader } from '../GifLoader';
 import { loadCsvCache, getCsvCacheSync } from '../../data/courses-cache';
 import { getSubjectMeta } from '../../lib/subjectIcons';
@@ -28,6 +28,7 @@ import {
 import { TeacherProfile } from '../../services/teacherService';
 import { TeacherAssignedCoursesTable } from './TeacherAssignedCoursesTable';
 import { CourseFilterModal } from './CourseFilterModal';
+import { TeacherItemActionSheet } from './TeacherItemActionSheet';
 
 interface AssignedCoursesTabProps {
   profile: TeacherProfile;
@@ -52,6 +53,7 @@ export const AssignedCoursesTab: React.FC<AssignedCoursesTabProps> = ({
 
   // Filter Modal State
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [sheetCourse, setSheetCourse] = useState<CourseData | null>(null);
   const initialStage: StageTier = profile.stage_tier || detectStageFromGrades(profile.grades_taught) || 'secondary';
   const [selectedStage, setSelectedStage] = useState<StageTier>(initialStage);
   const [selectedSpecialization, setSelectedSpecialization] = useState<string>(profile.specialization || 'الفيزياء');
@@ -208,6 +210,7 @@ export const AssignedCoursesTab: React.FC<AssignedCoursesTabProps> = ({
           onSelectCourseForQuiz={onSelectCourseForQuiz}
           onSelectCourseForSession={onSelectCourseForSession}
           onOpenFilterModal={() => setIsFilterModalOpen(true)}
+          onOpenDetails={(course) => setSheetCourse(course)}
         />
       ) : (
         /* Cards Grid View */
@@ -235,6 +238,7 @@ export const AssignedCoursesTab: React.FC<AssignedCoursesTabProps> = ({
                 course={course}
                 userRole="teacher"
                 onSelect={() => navigate(`/courses-v2/${course.filename || course.subject_code || course.id}`)}
+                onOpenDetails={(selected) => setSheetCourse(selected)}
                 teacherActions={{
                   onPlan: onSelectCourseForPlan,
                   onQuiz: onSelectCourseForQuiz,
@@ -256,6 +260,61 @@ export const AssignedCoursesTab: React.FC<AssignedCoursesTabProps> = ({
         onSelectSpecialization={setSelectedSpecialization}
         scopeMode={scopeMode}
         onSelectScopeMode={setScopeMode}
+      />
+
+      {/* Course Details & Quick Actions Sheet */}
+      <TeacherItemActionSheet
+        isOpen={Boolean(sheetCourse)}
+        onClose={() => setSheetCourse(null)}
+        title={sheetCourse ? cleanCourseTitle(sheetCourse.title, getSubjectMeta(sheetCourse.subject || '', sheetCourse.title).name, sheetCourse.subject_code) : ''}
+        subtitle={sheetCourse?.subject || 'المناهج اليمنية المعتمدة'}
+        badges={sheetCourse ? [
+          { label: `الصف ${sheetCourse.grade || '10'}`, tone: 'sky' },
+          { label: sheetCourse.part ? `الفصل ${sheetCourse.part}` : 'منهج كامل', tone: 'emerald' },
+        ] : []}
+        metadata={sheetCourse ? [
+          { label: 'الوحدات', value: `${sheetCourse.units_count || 6} وحدات` },
+          { label: 'الدروس', value: `${sheetCourse.lessons_count || 32} درساً` },
+        ] : []}
+        actions={sheetCourse ? [
+          {
+            id: 'browse',
+            label: 'تصفح المقرر',
+            icon: <BookOpen className="w-4 h-4" />,
+            variant: 'primary',
+            onClick: () => navigate(`/courses-v2/${sheetCourse.filename || sheetCourse.subject_code || sheetCourse.id}`),
+          },
+          {
+            id: 'plan',
+            label: 'تحضير درس',
+            icon: <FileText className="w-4 h-4 text-violet-600 dark:text-violet-400" />,
+            variant: 'secondary',
+            onClick: () => {
+              if (onSelectCourseForPlan) onSelectCourseForPlan(sheetCourse);
+              else navigate(`/teacher-dashboard?tab=lesson-planner&courseSlug=${sheetCourse.subject_code}`);
+            },
+          },
+          {
+            id: 'quiz',
+            label: 'إنشاء اختبار',
+            icon: <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-400" />,
+            variant: 'secondary',
+            onClick: () => {
+              if (onSelectCourseForQuiz) onSelectCourseForQuiz(sheetCourse);
+              else navigate(`/teacher-dashboard?tab=quiz-studio&courseSlug=${sheetCourse.subject_code}`);
+            },
+          },
+          {
+            id: 'session',
+            label: 'بدء حصة',
+            icon: <Video className="w-4 h-4" />,
+            variant: 'emerald',
+            onClick: () => {
+              if (onSelectCourseForSession) onSelectCourseForSession(sheetCourse);
+              else navigate(`/teacher-dashboard?tab=classes&courseSlug=${sheetCourse.subject_code}`);
+            },
+          },
+        ] : []}
       />
     </div>
   );
