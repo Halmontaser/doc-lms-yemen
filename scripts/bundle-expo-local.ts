@@ -10,6 +10,8 @@ try {
     stdio: 'inherit',
     env: {
       ...process.env,
+      VITE_APP_EDITION: process.env.VITE_APP_EDITION || 'mobile_client',
+      VITE_EXCLUDE_ADMIN_DASHBOARDS: process.env.VITE_EXCLUDE_ADMIN_DASHBOARDS || 'true',
       TEMP: localTempDir,
       TMP: localTempDir,
     },

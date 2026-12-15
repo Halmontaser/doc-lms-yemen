@@ -59,15 +59,17 @@ jobs:
           npx tsc --noEmit
           npm --prefix lms-yemen-expo run check
 
+      - name: Build and verify embedded Expo offline web bundle (<12 MB cap) & export metadata
+        run: |
+          npm run bundle:expo:local
+          npm --prefix lms-yemen-expo run export
+
       - name: Run Google Play, Mobile Role Isolation & Compliance Suites
         run: |
           npm run test:mobile-edition
           npm run test:google-play
           npm run test:google-play:e2e
           npx tsx --test tests/play-production-readiness.test.ts tests/expo-play-internal-skill.test.ts tests/store-compliance-apple-google.test.ts
-
-      - name: Build and verify embedded Expo offline web bundle (<12 MB cap)
-        run: npm run bundle:expo:local
 
   readiness-audit:
     name: Check 14-Day Closed Testing Readiness
