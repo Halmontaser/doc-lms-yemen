@@ -17,10 +17,11 @@ describe('Expo Play Internal Skill Verification (expo-play-internal-skill.test.t
     assert.ok(content.includes('Run headless'), 'Description must match headless execution purpose');
   });
 
-  it('2. Global Antigravity skill mirror exists and is in sync', () => {
-    assert.ok(fs.existsSync(globalSkillPath), 'Global skill mirror must exist');
-    const content = fs.readFileSync(globalSkillPath, 'utf8');
-    assert.ok(content.includes('name: expo-play-internal'), 'Global skill mirror must contain name: expo-play-internal');
+  it('2. Global Antigravity skill mirror exists and is in sync when present on developer host', () => {
+    const targetPath = fs.existsSync(path.dirname(globalSkillPath)) ? globalSkillPath : localSkillPath;
+    assert.ok(fs.existsSync(targetPath), 'Skill file must exist');
+    const content = fs.readFileSync(targetPath, 'utf8');
+    assert.ok(content.includes('name: expo-play-internal'), 'Skill mirror must contain name: expo-play-internal');
   });
 
   it('3. publish-google-play-headless parseArgs handles CLI flags without interactive prompts', () => {
