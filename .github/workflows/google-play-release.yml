@@ -122,6 +122,12 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
+      - name: Setup Java 17 (for free --local Gradle AAB build)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
       - name: Setup Expo and EAS CLI
         uses: expo/expo-github-action@v8
         with:
@@ -145,18 +151,25 @@ jobs:
           mkdir -p lms-yemen-expo/secrets
           printf '%s' "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" > lms-yemen-expo/secrets/google-play-api-key.json
 
-      - name: Run non-interactive EAS Android build and submit
+      - name: Build signed AAB locally (quota-free) and upload to Google Play
         env:
-          TARGET_TRACK: ${{ github.event.inputs.track || 'alpha' }}
+          TARGET_TRACK: ${{ github.event.inputs.track || 'production' }}
         run: |
+          set -o pipefail
           cd lms-yemen-expo
-          PROFILE="closed"
-          if [ "$TARGET_TRACK" = "internal" ]; then
-            PROFILE="production"
-          elif [ "$TARGET_TRACK" = "production" ]; then
-            PROFILE="production_store"
-          fi
-          eas build --platform android --profile "$PROFILE" --non-interactive --auto-submit
+          eas build --platform android --profile production --local --non-interactive --output=/tmp/lms-yemen-release.aab
+          ls -lh /tmp/lms-yemen-release.aab
+          cd ..
+          npx tsx scripts/publish-google-play-headless.ts --track="$TARGET_TRACK" --aab=/tmp/lms-yemen-release.aab
+
+      - name: Upload Signed AAB Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lms-yemen-play-aab
+          path: /tmp/lms-yemen-release.aab
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Clean up service account credential file
         if: always()

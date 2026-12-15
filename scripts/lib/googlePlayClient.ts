@@ -225,11 +225,21 @@ export async function commitPlayEdit(
   editId: string,
   token: string
 ): Promise<{ id: string }> {
-  const res = await playApiRequest(
+  let res = await playApiRequest(
     `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${packageName}/edits/${editId}:commit`,
     'POST',
     token
   );
+  if (
+    res.status === 400 &&
+    String(res.data?.error?.message || res.raw || '').includes('changesNotSentForReview')
+  ) {
+    res = await playApiRequest(
+      `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${packageName}/edits/${editId}:commit?changesNotSentForReview=true`,
+      'POST',
+      token
+    );
+  }
   if (res.status !== 200) {
     throw new Error(`Failed to commit Play edit (${res.status}): ${JSON.stringify(res.data || res.raw)}`);
   }
