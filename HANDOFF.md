@@ -3,7 +3,7 @@
 > **Last Updated:** 2026-12-15 (Google Play Misleading Claims Fix `Tasks 10–12` + Bug Fixes `Task 13` + APK Removal / Production Play `/download` `Task 14`)  
 > **Active Branch:** `feat/teacher-mobile-play-v15` (syncing to `https://github.com/harbypeace/lms_yemen.git` `main`)  
 > **Production Web & API:** `https://lms-yemen.com` (Vercel single-project **`lms_yemen`**)  
-> **Android Release Prepared:** `v1.0.15` (`versionCode: 21`, R8/ProGuard + Resource Shrinking enabled, compressed embedded web bundle in `lms-yemen-expo/android/app/src/main/assets/web` verified); Play Console app details (`https://lms-yemen.com`) & store listings (`ar` + `en-US`) committed via edit `09995384924068979316` (`production` track currently holds EAS-signed `v1.0.14` code `20`)  
+> **Android Release Prepared:** `v1.0.15` (`versionCode: 21`, R8/ProGuard + Resource Shrinking enabled, CI APK shrunk `30.94 MB` → `24.39 MB` & verified on `KBHYIR4D8P9DCYHY`, offline bundle `8.90 MB`); Play Console app details (`https://lms-yemen.com`) & store listings (`ar` + `en-US`) committed via edit `09995384924068979316`; live Supabase `system_app_config` synced to `production` & non-government organization copy (`production` Play track currently holds EAS-signed `v1.0.14` code `20` pending EAS quota/keystore `.aab` upload)  
 > **Full Chronological History:** See [`PROGRESS_LOG.md`](file:///E:/Books/lms_yemen/PROGRESS_LOG.md)
 
 ---
