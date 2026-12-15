@@ -231,7 +231,7 @@ export function registerQuestionBankRoutes(
     }
 
     const check = validateQuestionPayload(req.body);
-    if (!check.ok) {
+    if ('reason' in check) {
       return res.status(400).json({ error: check.reason });
     }
 

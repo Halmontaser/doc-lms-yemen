@@ -251,6 +251,24 @@ async function main() {
   const editId = createEditRes.body.id;
   console.log(`✅ Edit session created: ${editId}`);
 
+  // Ensure Play Console app details use https://lms-yemen.com
+  console.log('🔄 Updating Play Console app details (https://lms-yemen.com)...');
+  const detailsRes = await makeApiRequest(
+    `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${pkg}/edits/${editId}/details`,
+    'PUT',
+    token,
+    {
+      defaultLanguage: 'ar',
+      contactWebsite: 'https://lms-yemen.com',
+      contactEmail: 'support@lms-yemen.com',
+    }
+  );
+  if (detailsRes.statusCode === 200) {
+    console.log('  ✔ App details (https://lms-yemen.com) updated successfully.');
+  } else {
+    console.error('  ❌ Failed to update app details:', detailsRes.body);
+  }
+
   // Update listings for each language
   for (const [lang, listing] of Object.entries(STORE_LISTINGS)) {
     console.log(`🔄 Updating store listing for [${lang}]...`);

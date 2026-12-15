@@ -34,6 +34,12 @@ if (fs.existsSync(targetAssetsWebDir)) {
 }
 fs.mkdirSync(targetAssetsWebDir, { recursive: true });
 
+const EXCLUDED_MOBILE_ASSET_NAMES = new Set([
+  'lesson-simulations-manager.html',
+  'engyup-logo.png',
+  'almotahib-logo.png',
+]);
+
 // 3. Helper to copy files recursively
 function copyDir(src: string, dest: string) {
   fs.mkdirSync(dest, { recursive: true });
@@ -47,7 +53,16 @@ function copyDir(src: string, dest: string) {
       if (entry.name === 'courses') continue; // Extra safety guard
       copyDir(srcPath, destPath);
     } else {
-      if (entry.name.endsWith('.apk') || entry.name.endsWith('.aab') || entry.name.endsWith('.map')) continue;
+      if (
+        entry.name.endsWith('.apk') ||
+        entry.name.endsWith('.aab') ||
+        entry.name.endsWith('.map') ||
+        entry.name.endsWith('.csv') ||
+        entry.name.endsWith('.txt') ||
+        EXCLUDED_MOBILE_ASSET_NAMES.has(entry.name)
+      ) {
+        continue;
+      }
       fs.copyFileSync(srcPath, destPath);
     }
   }
