@@ -1,8 +1,9 @@
 import React, { useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { X, ChevronLeft } from 'lucide-react';
+import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { useModalBackHandler } from '../../lib/modalBackStack';
 
 export type TeacherItemSheetBadgeTone = 'sky' | 'emerald' | 'amber' | 'purple' | 'rose' | 'slate';
 export type TeacherItemSheetActionVariant = 'primary' | 'secondary' | 'emerald' | 'amber' | 'danger';
@@ -69,6 +70,8 @@ export const TeacherItemActionSheet: React.FC<TeacherItemActionSheetProps> = ({
   actions,
 }) => {
   const titleId = useId();
+
+  useModalBackHandler(isOpen, onClose, 'teacher-action-sheet');
 
   useEffect(() => {
     if (!isOpen) return;
@@ -197,41 +200,56 @@ export const TeacherItemActionSheet: React.FC<TeacherItemActionSheetProps> = ({
                 </div>
               )}
 
-              {/* Actions List */}
-              <div className="space-y-2 pb-2 sm:pb-1">
-                {actions.map((action) => {
-                  const variant = action.variant || 'secondary';
-                  return (
-                    <button
-                      key={action.id}
-                      type="button"
-                      disabled={action.disabled}
-                      onClick={() => {
-                        action.onClick();
-                        if (action.closeOnClick !== false) {
-                          onClose();
-                        }
-                      }}
-                      className={cn(
-                        'w-full min-h-[44px] px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-between gap-3 transition-all cursor-pointer active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed text-right',
-                        ACTION_VARIANT_CLASSES[variant]
-                      )}
-                    >
-                      <span className="flex items-center gap-2.5 min-w-0">
-                        {action.icon && <span className="shrink-0 flex items-center">{action.icon}</span>}
-                        <span className="truncate">{action.label}</span>
-                      </span>
-                      <ChevronLeft
-                        className={cn(
-                          'w-4 h-4 shrink-0 opacity-70',
-                          variant === 'primary' || variant === 'emerald'
-                            ? 'text-white'
-                            : 'text-slate-400 dark:text-slate-500'
-                        )}
-                      />
-                    </button>
-                  );
-                })}
+              {/* Actions Icon Toolbar */}
+              <div className="space-y-2.5 pb-2 sm:pb-1">
+                <div
+                  role="toolbar"
+                  aria-label="إجراءات العنصر"
+                  className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 pt-6 pb-1"
+                >
+                  {actions.map((action) => {
+                    const variant = action.variant || 'secondary';
+                    return (
+                      <div key={action.id} className="relative group">
+                        <button
+                          type="button"
+                          disabled={action.disabled}
+                          onClick={() => {
+                            action.onClick();
+                            if (action.closeOnClick !== false) {
+                              onClose();
+                            }
+                          }}
+                          aria-label={action.label}
+                          title={action.label}
+                          className={cn(
+                            'peer min-h-[48px] min-w-[48px] p-3 rounded-2xl flex items-center justify-center transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:opacity-50 disabled:cursor-not-allowed',
+                            ACTION_VARIANT_CLASSES[variant]
+                          )}
+                        >
+                          {action.icon ? (
+                            <span className="flex items-center justify-center [&_svg]:w-5 [&_svg]:h-5">
+                              {action.icon}
+                            </span>
+                          ) : (
+                            <span className="text-xs font-black leading-none">
+                              {action.label.slice(0, 2)}
+                            </span>
+                          )}
+                        </button>
+                        <span
+                          role="tooltip"
+                          className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-900 dark:bg-slate-800 text-white text-[11px] font-bold px-2.5 py-1 shadow-lg border border-slate-700/60 dark:border-white/10 opacity-0 group-hover:opacity-100 peer-focus-visible:opacity-100 group-focus-visible:opacity-100 transition-opacity z-20"
+                        >
+                          {action.label}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="text-center text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  انقر على الأيقونة لتنفيذ الإجراء • مرّر المؤشر لعرض التسمية
+                </p>
               </div>
             </div>
           </motion.div>

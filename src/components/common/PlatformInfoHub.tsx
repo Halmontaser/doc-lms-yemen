@@ -19,15 +19,23 @@ import {
 import { resolveApiUrl } from '../../lib/apiOrigin';
 import {
   DEFAULT_SUPPORT_EMAIL,
+  NON_AFFILIATION_DISCLAIMER_AR,
+  NON_AFFILIATION_DISCLAIMER_EN,
   OFFICIAL_DOCS_URL,
+  OFFICIAL_MOE_ELEARNING_URL,
+  OFFICIAL_MOE_INFO_URL,
+  OFFICIAL_MOE_PORTAL_URL,
   OFFICIAL_WEBSITE_URL,
   PLAY_STORE_URL,
+  STUDENT_OVERVIEW_VIDEO_URL,
+  TEACHER_OVERVIEW_VIDEO_URL,
   getVisibleSocialLinks,
   useSocialLinks,
   useSupportContact,
   type SocialLinksConfig,
 } from '../../lib/supportContact';
 import { WhatsAppIcon } from '../ui';
+import { useModalBackHandler } from '../../lib/modalBackStack';
 
 export interface DynamicSocialIconsProps {
   links?: SocialLinksConfig | null;
@@ -96,6 +104,8 @@ export const AboutUsDialog: React.FC<AboutUsDialogProps> = ({
   onClose,
   socialLinks,
 }) => {
+  useModalBackHandler(isOpen, onClose, 'about-us-dialog');
+
   if (!isOpen) return null;
 
   return (
@@ -135,19 +145,83 @@ export const AboutUsDialog: React.FC<AboutUsDialogProps> = ({
         </div>
 
         <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-          تهدف <strong>المدرسة الرقمية الذكية (LMS Yemen)</strong> إلى تمكين الطلاب والمعلمين وأولياء الأمور في مختلف المحافظات اليمنية من الوصول السلس إلى المناهج الدراسية المعتمدة، والدروس التفاعلية، وبنوك الأسئلة الوزارية، مع دعم الدراسة دون اتصال بالإنترنت وبأقل استهلاك للبيانات.
+          تهدف <strong>المدرسة الرقمية الذكية</strong> إلى تمكين الطلاب والمعلمين وأولياء الأمور في مختلف المحافظات اليمنية من الوصول السلس إلى المناهج الدراسية، والدروس التفاعلية، والتدريبات الامتحانية، مع دعم الدراسة دون اتصال بالإنترنت وبأقل استهلاك للبيانات.
         </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-          <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-1">
-            <BookOpen className="w-4 h-4 text-sky-500" />
-            <div className="font-black text-slate-900 dark:text-white">للطلاب (1–12)</div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">دروس تفاعلية واختبارات وزارية وتعلّم أوفلاين.</p>
+        {/* Clear Non-Government Entity Disclaimer + Verified Original Curriculum Sources (Play Compliance) */}
+        <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2 text-[11px] leading-relaxed">
+          <p className="font-bold text-amber-900 dark:text-amber-200">
+            {NON_AFFILIATION_DISCLAIMER_AR}
+          </p>
+          <p className="text-[10px] text-amber-800/90 dark:text-amber-300/90" dir="ltr">
+            {NON_AFFILIATION_DISCLAIMER_EN}
+          </p>
+          <div className="flex flex-wrap items-center gap-2 pt-0.5 text-slate-700 dark:text-slate-300">
+            <span className="font-black text-slate-800 dark:text-slate-100">مصادر المواد الدراسية:</span>
+            <a
+              href={OFFICIAL_MOE_ELEARNING_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 underline font-bold text-sky-700 dark:text-sky-300 hover:text-sky-500"
+            >
+              <span>بوابة التعليم الإلكتروني (e-learning-moe.edu.ye — نطاق اليمن)</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+            <span>•</span>
+            <a
+              href={OFFICIAL_MOE_PORTAL_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 underline font-bold text-sky-700 dark:text-sky-300 hover:text-sky-500"
+            >
+              <span>وزارة التربية والتعليم (moe-ye.net)</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+            <span>•</span>
+            <a
+              href={OFFICIAL_MOE_INFO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 underline font-bold text-sky-700 dark:text-sky-300 hover:text-sky-500"
+            >
+              <span>بوابة المعلومات التربوية (moe-ye.org)</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
           </div>
-          <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-1">
-            <Users className="w-4 h-4 text-emerald-500" />
-            <div className="font-black text-slate-900 dark:text-white">للمعلمين</div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">استوديو الدروس والاختبارات وحصص التدريس.</p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-1.5 flex flex-col justify-between">
+            <div className="space-y-1">
+              <BookOpen className="w-4 h-4 text-sky-500" />
+              <div className="font-black text-slate-900 dark:text-white">للطلاب (1–12)</div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">دروس تفاعلية وتدريبات وتعلّم أوفلاين.</p>
+            </div>
+            <a
+              href={STUDENT_OVERVIEW_VIDEO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-black text-rose-600 dark:text-rose-400 hover:underline pt-1"
+            >
+              <span>▶ شاهد جولة الطالب</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
+          <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-1.5 flex flex-col justify-between">
+            <div className="space-y-1">
+              <Users className="w-4 h-4 text-emerald-500" />
+              <div className="font-black text-slate-900 dark:text-white">للمعلمين</div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">استوديو الدروس والاختبارات وحصص التدريس.</p>
+            </div>
+            <a
+              href={TEACHER_OVERVIEW_VIDEO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-black text-rose-600 dark:text-rose-400 hover:underline pt-1"
+            >
+              <span>▶ شاهد جولة المعلم</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
           </div>
           <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-1">
             <ShieldCheck className="w-4 h-4 text-indigo-500" />
@@ -208,6 +282,14 @@ export const RateUsDialog: React.FC<RateUsDialogProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const handleClose = () => {
+    setSubmitted(false);
+    setErrorMsg(null);
+    onClose();
+  };
+
+  useModalBackHandler(isOpen, handleClose, 'rate-us-dialog');
 
   if (!isOpen) return null;
 

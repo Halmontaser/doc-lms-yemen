@@ -44,7 +44,6 @@ import {
 } from '../services/unitOfflineManager';
 import { QuotaExceededError } from '../services/contentProtectionService';
 import { isMobileApp } from '../lib/mobileBridge';
-import { useAutoHideHeader } from '../hooks/useAutoHideHeader';
 
 const StudyParty = lazy(() =>
   import('./StudyParty').then(m => ({ default: m.StudyParty }))
@@ -92,14 +91,14 @@ const MasterBranchCard: React.FC<MasterBranchCardProps> = ({
   return (
     <button
       onClick={onSelect}
-      className={`rounded-2xl border text-right transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer group relative flex-1 min-w-[135px] sm:min-w-[160px] lg:min-w-0 shrink-0 lg:shrink snap-start ${
+      className={`rounded-xl sm:rounded-2xl border text-right transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer group relative flex-1 min-w-[120px] sm:min-w-[160px] lg:min-w-0 shrink-0 lg:shrink snap-start ${
         isActive
           ? 'bg-emerald-950/20 border-emerald-400 shadow-lg shadow-emerald-500/15 ring-2 ring-emerald-400/40 -translate-y-0.5'
           : 'bg-slate-900/80 border-white/10 hover:border-emerald-500/40 hover:bg-slate-800 hover:-translate-y-0.5 hover:shadow-md'
       }`}
     >
       {/* ─── Card Thumbnail / Banner ─── */}
-      <div className="h-20 sm:h-24 w-full bg-slate-950 relative overflow-hidden flex items-center justify-center border-b border-white/5 shrink-0">
+      <div className="h-12 sm:h-24 w-full bg-slate-950 relative overflow-hidden flex items-center justify-center border-b border-white/5 shrink-0">
         {!imgError ? (
           <img
             src={initialThumbSrc}
@@ -119,8 +118,8 @@ const MasterBranchCard: React.FC<MasterBranchCardProps> = ({
           <div className={`w-full h-full bg-gradient-to-br ${scMeta.gradient} flex items-center justify-center relative p-3 group-hover:scale-105 transition-transform duration-500`}>
             <div className="absolute -right-4 -bottom-4 w-20 h-20 rounded-full bg-white/5 blur-sm pointer-events-none" />
             <div className="absolute -left-4 -top-4 w-16 h-16 rounded-full bg-black/10 blur-xs pointer-events-none" />
-        <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center text-white shadow-md">
-              <BranchIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+        <div className="w-7 h-7 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center text-white shadow-md">
+              <BranchIcon className="w-4 h-4 sm:w-6 sm:h-6 text-white" />
             </div>
           </div>
         )}
@@ -150,9 +149,9 @@ const MasterBranchCard: React.FC<MasterBranchCardProps> = ({
       </div>
 
       {/* ─── Card Info Body ─── */}
-      <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-1.5 bg-slate-900/30 w-full">
+      <div className="p-2 sm:p-3 flex-1 flex flex-col justify-between gap-1 sm:gap-1.5 bg-slate-900/30 w-full">
         <div>
-          <h4 className={`text-xs sm:text-sm font-black truncate transition-colors leading-tight ${
+          <h4 className={`text-[11px] sm:text-sm font-black truncate transition-colors leading-tight ${
             isActive ? 'text-white' : 'text-slate-200 group-hover:text-emerald-300'
           }`}>
             {branchTitle}
@@ -275,17 +274,7 @@ const LessonListRow = React.memo<LessonListRowProps>(({
   onRemoveDownload,
 }) => (
   <div
-    role="button"
-    tabIndex={0}
-    onClick={() => onOpen(uIdx, lIdx, unit, lesson, isGuestLessonLocked, isDownloaded)}
-    onKeyDown={(e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        onOpen(uIdx, lIdx, unit, lesson, isGuestLessonLocked, isDownloaded);
-      }
-    }}
-    style={{ contentVisibility: 'auto', containIntrinsicSize: density === 'detailed' ? '64px' : '52px' }}
-    className={`${density === 'detailed' ? 'min-h-[58px] py-3' : 'min-h-[48px] py-2'} px-3 sm:px-3.5 rounded-xl border transition-colors flex items-center justify-between gap-2.5 cursor-pointer group ${
+    className={`rounded-xl border transition-colors flex items-center justify-between gap-1.5 ${
       isGuestLessonLocked
         ? 'border-amber-500/20 bg-slate-900/50 hover:bg-slate-900/80'
         : isDone
@@ -295,50 +284,56 @@ const LessonListRow = React.memo<LessonListRowProps>(({
         : 'border-white/5 bg-slate-900/60 hover:bg-slate-800/80 hover:border-white/15'
     }`}
   >
-    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-      <div
-        className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${
-          isGuestLessonLocked
-            ? 'bg-amber-500/15 text-amber-400'
-            : downloadState === 'downloading'
-            ? 'bg-sky-500/20 text-sky-300'
-            : isDone
-            ? 'bg-emerald-500/20 text-emerald-300'
-            : isDownloaded
-            ? 'bg-teal-500/20 text-teal-300'
-            : 'bg-white/5 text-slate-300 group-hover:text-white'
-        }`}
-      >
-        {isGuestLessonLocked ? (
-          <Lock className="w-3.5 h-3.5" />
-        ) : downloadState === 'downloading' ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-        ) : isDone ? (
-          <CheckCircle2 className="w-4 h-4" />
-        ) : (
-          <span>{lIdx + 1}</span>
-        )}
-      </div>
+    <button
+      type="button"
+      onClick={() => onOpen(uIdx, lIdx, unit, lesson, isGuestLessonLocked, isDownloaded)}
+      className={`flex-1 min-w-0 ${density === 'detailed' ? 'min-h-[58px] py-3' : 'min-h-[48px] py-2'} px-3 sm:px-3.5 rounded-xl flex items-center justify-between gap-2.5 text-right cursor-pointer select-none touch-manipulation active:bg-emerald-500/20 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 transition-colors group`}
+    >
+      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+        <div
+          className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-[11px] sm:text-xs font-black shrink-0 ${
+            isGuestLessonLocked
+              ? 'bg-amber-500/15 text-amber-400'
+              : downloadState === 'downloading'
+              ? 'bg-sky-500/20 text-sky-300'
+              : isDone
+              ? 'bg-emerald-500/20 text-emerald-300'
+              : isDownloaded
+              ? 'bg-teal-500/20 text-teal-300'
+              : 'bg-white/5 text-slate-300 group-hover:text-white'
+          }`}
+        >
+          {isGuestLessonLocked ? (
+            <Lock className="w-3.5 h-3.5" />
+          ) : downloadState === 'downloading' ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : isDone ? (
+            <CheckCircle2 className="w-4 h-4" />
+          ) : (
+            <span>{lIdx + 1}</span>
+          )}
+        </div>
 
-      <div className={`min-w-0 flex-1 ${density === 'detailed' ? 'flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2' : 'flex items-center gap-2'}`}>
-        <span className="text-xs sm:text-sm font-bold text-slate-100 group-hover:text-white truncate">
-          {lesson.lesson_name}
-        </span>
-        {lesson.start_page && lesson.end_page && (
-          <span className={`${density === 'detailed' ? 'inline' : 'hidden sm:inline'} text-[10px] font-semibold text-slate-500 shrink-0`}>
-            ص {lesson.start_page}-{lesson.end_page}
+        <div className={`min-w-0 flex-1 ${density === 'detailed' ? 'flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2' : 'flex items-center gap-2'}`}>
+          <span className="text-xs sm:text-sm font-bold text-slate-100 group-hover:text-white truncate">
+            {lesson.lesson_name}
           </span>
-        )}
-        {isDownloaded && (
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-teal-400 shrink-0" title="متاح بدون اتصال">
-            <span className="w-1.5 h-1.5 rounded-full bg-teal-400" />
-            <span className="hidden sm:inline">أوفلاين</span>
-          </span>
-        )}
+          {lesson.start_page && lesson.end_page && (
+            <span className={`${density === 'detailed' ? 'inline' : 'hidden sm:inline'} text-[10px] font-semibold text-slate-500 shrink-0`}>
+              ص {lesson.start_page}-{lesson.end_page}
+            </span>
+          )}
+          {isDownloaded && (
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-teal-400 shrink-0" title="متاح بدون اتصال">
+              <span className="w-1.5 h-1.5 rounded-full bg-teal-400" />
+              <span className="hidden sm:inline">أوفلاين</span>
+            </span>
+          )}
+        </div>
       </div>
-    </div>
+    </button>
 
-    <div className="flex items-center gap-1.5 shrink-0">
+    <div className="flex items-center gap-1.5 shrink-0 pl-2">
       {!isGuestLessonLocked && (
         downloadState === 'downloading' ? (
           <span
@@ -399,7 +394,7 @@ const LessonListRow = React.memo<LessonListRowProps>(({
           </button>
         )
       )}
-      <ChevronLeft className="w-4 h-4 text-slate-500 group-hover:text-slate-300 transition-colors" />
+      <ChevronLeft className="w-4 h-4 text-slate-500 transition-colors pointer-events-none" />
     </div>
   </div>
 ));
@@ -434,7 +429,6 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
   const [activeTab, setActiveTab] = useState<OverviewTab>('units');
   const [expandedUnitIdxs, setExpandedUnitIdxs] = useState<Set<number>>(() => new Set([0]));
   const isMobileNative = isMobileApp();
-  const { isHeaderVisible, handleScroll: handleOverviewScroll } = useAutoHideHeader(isMobileNative, true);
   const [lessonDownloadProgress, setLessonDownloadProgress] = useState<Record<string, LessonDownloadProgress>>(() =>
     getCourseLessonDownloadStates(activeSubcourseSlug || courseData.slug || courseData.id || '')
   );
@@ -1249,7 +1243,6 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
 
   return (
     <div
-      onScroll={isMobileNative ? handleOverviewScroll : undefined}
       className="h-full min-h-screen overflow-y-auto bg-slate-950 text-slate-100 flex flex-col"
       dir="rtl"
     >
@@ -1266,11 +1259,11 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
         </div>
       )}
 
-      {/* ═══ Header Bar (Auto-hide on downward scroll in mobile app) ═══ */}
+      {/* ═══ Header Bar (Height-stable on mobile scroll) ═══ */}
       <header
-        className={`sticky top-0 z-30 bg-slate-900/95 border-b border-white/5 transition-transform duration-200 ${
+        className={`sticky top-0 z-30 bg-slate-900/95 border-b border-white/5 ${
           isMobileNative ? 'px-3 py-2' : 'px-4 sm:px-6 py-3'
-        } ${isMobileNative && !isHeaderVisible ? '-translate-y-full pointer-events-none' : 'translate-y-0'}`}
+        }`}
       >
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -1539,10 +1532,10 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                           toggleUnitExpand(uIdx);
                         }
                       }}
-                      className="p-3.5 sm:p-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/[0.03] transition-colors"
+                      className="p-3.5 sm:p-4 flex items-center justify-between gap-3 cursor-pointer select-none touch-manipulation [-webkit-tap-highlight-color:transparent] hover:bg-white/[0.03] active:bg-white/[0.05] transition-colors"
                     >
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className={`w-10 h-10 rounded-xl border flex items-center justify-center font-black text-sm shrink-0 ${theme.iconBg}`}>
+                      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                        <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center font-black text-xs sm:text-sm shrink-0 ${theme.iconBg}`}>
                           {isUnitFinished ? (
                             <CheckCircle2 className="w-5 h-5 text-slate-950" />
                           ) : (
@@ -1563,7 +1556,7 @@ export const CourseOverview: React.FC<CourseOverviewProps> = ({
                             )}
                           </div>
 
-                          <h4 className="text-sm sm:text-base font-black text-white truncate">
+                          <h4 className="text-xs sm:text-base font-black text-white truncate">
                             {unit.unit_name}
                           </h4>
 

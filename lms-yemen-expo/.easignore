@@ -15,6 +15,9 @@ android/app/build/
 android/.gradle/
 android/build/
 android/app/.cxx/
+**/*.aab
+**/*.apk
+**/*.tar.gz
 
 # Credentials and secrets
 secrets/
@@ -25,3 +28,18 @@ google-play-api-key.json
 *.txt
 build-apk-windows.bat
 .git/
+# DSH agent scratch (build logs, cached tools)
+scratch
+scratch/
+scratch/**
+*/scratch/**
+docs/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.p8
+*.jks
+service-account*.json
+credentials.json

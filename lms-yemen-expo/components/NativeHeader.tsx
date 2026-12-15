@@ -11,6 +11,7 @@ interface NativeHeaderProps {
   onOpenPrivacySettings?: () => void;
   onSyncPress?: () => void;
   onOpenDiagnostics?: () => void;
+  onOpenInfo?: () => void;
 }
 
 export const NativeHeader: React.FC<NativeHeaderProps> = ({
@@ -22,6 +23,7 @@ export const NativeHeader: React.FC<NativeHeaderProps> = ({
   onOpenPrivacySettings,
   onSyncPress,
   onOpenDiagnostics,
+  onOpenInfo,
 }) => {
   const tapCountRef = useRef(0);
   const lastTapTimeRef = useRef(0);
@@ -85,6 +87,22 @@ export const NativeHeader: React.FC<NativeHeaderProps> = ({
             accessibilityLabel="الخصوصية وحذف الحساب"
           >
             <Text style={styles.buttonIcon}>🛡️</Text>
+          </TouchableOpacity>
+        )}
+        {onOpenInfo && (
+          <TouchableOpacity
+            style={styles.iconButton}
+            onPress={() => {
+              try {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              } catch {}
+              onOpenInfo();
+            }}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityLabel="التقييم والمعلومات والتواصل"
+          >
+            <Text style={styles.buttonIcon}>⭐</Text>
           </TouchableOpacity>
         )}
       </View>

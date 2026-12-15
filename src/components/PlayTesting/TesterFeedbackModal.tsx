@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Send, Star, CheckCircle2, AlertCircle, Smartphone } from 'lucide-react';
 import { useSupportContact } from '../../lib/supportContact';
 import { WhatsAppIcon } from '../ui';
+import { toApiUrl } from '../../lib/apiConfig';
 
 interface TesterFeedbackModalProps {
   isOpen: boolean;
@@ -45,7 +46,7 @@ export const TesterFeedbackModal: React.FC<TesterFeedbackModalProps> = ({
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/v1/play-testing/feedback', {
+      const res = await fetch(toApiUrl('/api/v1/play-testing/feedback'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

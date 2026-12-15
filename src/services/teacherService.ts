@@ -1,6 +1,8 @@
 import { supabase } from '../lib/supabase';
 import type { StageTier } from '../utils/curriculumTaxonomy';
 
+let lessonPlansExtendedSchemaUnavailable = false;
+
 export interface TeacherProfile {
   id: string;
   user_id?: string;
@@ -1450,15 +1452,26 @@ export const teacherService = {
     }
 
     // 2. Query Supabase
+    if (lessonPlansExtendedSchemaUnavailable) {
+      return null;
+    }
+
     try {
       if (teacherId) {
-        const { data: ownPlan } = await supabase
+        const { data: ownPlan, error: ownErr } = await supabase
           .from('lesson_plans')
           .select('*')
           .eq('teacher_id', teacherId)
           .eq('course_slug', courseSlug)
           .eq('lesson_code', lessonCode)
           .maybeSingle();
+
+        if (ownErr) {
+          if (ownErr.code === '42703' || ownErr.code === 'PGRST204' || /course_slug|lesson_code|is_master/i.test(ownErr.message || '')) {
+            lessonPlansExtendedSchemaUnavailable = true;
+            return null;
+          }
+        }
 
         if (ownPlan) {
           setLocal(`plan_${courseSlug}_${lessonCode}_${teacherId}`, ownPlan);
@@ -1467,7 +1480,7 @@ export const teacherService = {
       }
 
       // Check for master or public plan
-      const { data: masterOrPublic } = await supabase
+      const { data: masterOrPublic, error: masterErr } = await supabase
         .from('lesson_plans')
         .select('*')
         .eq('course_slug', courseSlug)
@@ -1476,6 +1489,13 @@ export const teacherService = {
         .order('is_master', { ascending: false })
         .limit(1)
         .maybeSingle();
+
+      if (masterErr) {
+        if (masterErr.code === '42703' || masterErr.code === 'PGRST204' || /course_slug|lesson_code|is_master/i.test(masterErr.message || '')) {
+          lessonPlansExtendedSchemaUnavailable = true;
+          return null;
+        }
+      }
 
       if (masterOrPublic) {
         return masterOrPublic;

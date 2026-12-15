@@ -9,114 +9,112 @@ interface ServiceAccountKey {
   token_uri: string;
 }
 
-const STORE_LISTINGS: Record<string, { title: string; shortDescription: string; fullDescription: string }> = {
+const STORE_LISTINGS: Record<string, { title: string; shortDescription: string; fullDescription: string; video?: string }> = {
   ar: {
-    title: 'LMS Yemen - المدرسة الذكية',
-    shortDescription: 'منصة اليمن التعليمية للمناهج والمعامل والاختبارات التفاعلية دون إنترنت.',
-    fullDescription: `منصة "LMS Yemen - المدرسة الرقمية الذكية" هي التطبيق التعليمي التفاعلي الشامل والرائد، المصمم خصيصاً لخدمة طلاب ومعلمي وأولياء أمور الجمهورية اليمنية، لمواكبة المناهج الدراسية الوطنية بأحدث التقنيات الرقمية وأعلى كفاءة في الأداء وخفة الحجم.
+    title: 'المدرسة الرقمية الذكية',
+    shortDescription: 'تطبيق تعليمي مستقل لمناهج اليمن والمعامل والاختبارات التفاعلية دون إنترنت.',
+    video: 'https://www.youtube.com/watch?v=-J3NUxvFmq0',
+    fullDescription: `⚠️ إخلاء مسؤولية مهم (تطبيق غير حكومي):
+تطبيق «المدرسة الرقمية الذكية» منصة تعليمية تقنية مستقلة ومطورة بشكل خاص لخدمة الطلاب والمعلمين وأولياء الأمور، ولا يمثل وزارة التربية والتعليم أو أي جهة حكومية في الجمهورية اليمنية، ولا يقدم أو يسهّل خدمات حكومية رسمية.
 
-تم بناء التطبيق وفق معمارية متطورة تضع في أولوياتها توفير تجربة تعليمية متكاملة وسلسة تعمل بكفاءة على كافة شبكات الاتصال وفي البيئات ذات الاتصال المتقطع أو المنعدم بالإنترنت.
+📚 مصادر المواد الدراسية والمناهج التعليمية:
+تستند المواد والموضوعات الدراسية المعروضة في التطبيق إلى المصادر التعليمية المتاحة من وزارة التربية والتعليم في الجمهورية اليمنية:
+• بوابة الإدارة العامة للتعليم الإلكتروني (متاحة من داخل نطاقات الإنترنت في اليمن فقط): https://e-learning-moe.edu.ye/
+• البوابة العامة لوزارة التربية والتعليم اليمنية (متاحة عالمياً): https://moe-ye.net
+• بوابة نظام المعلومات والخدمات التربوية بالوزارة: https://moe-ye.org
 
-🌟 أبرز الميزات والوظائف التعليمية المتاحة في التطبيق:
+---
 
-1. 📚 تصفح ودراسة المناهج الدراسية دون إنترنت (Offline Mode):
-• إمكانية تنزيل الفصول والوحدات والدروس الدراسية مسبقاً وحفظها محلياً على الجهاز.
-• تصفح محتوى الدروس والكتب والأنشطة في وضع عدم الاتصال (وضع الطيران) دون الحاجة لأي اتصال بالإنترنت.
-• تجربة قراءة تفاعلية سريعة وخفيفة تدعم عرض النصوص والرسوم والوسائط التعليمية.
+منصة «المدرسة الرقمية الذكية» هي تطبيق تعليمي تفاعلي يساعد طلاب ومعلمي وأولياء أمور الجمهورية اليمنية على مذاكرة المناهج الدراسية بأحدث التقنيات الرقمية وخفة الحجم، مع أولوية قصوى للعمل في البيئات ذات الاتصال المتقطع أو المنعدم بالإنترنت.
 
-2. 📝 بنك الأسئلة والاختبارات التفاعلية والوزارية:
-• آلاف الأسئلة والتمارين الوزارية المعتمدة لصفوف الشهادة الأساسية (تاسع) والثانوية العامة (علمي وأدبي).
-• نمط "التدريب الحر": يمنح الطالب تغذية راجعة فورية وإيضاحات تعليمية لكل إجابة.
-• نمط "الاختبار المحاكي": اختبار زمني يحاكي ظروف الامتحانات الوزارية لتقييم الجاهزية والسرعة.
-• تصحيح إلكتروني فوري وحساب دقيق للدرجات مع تحليل نقاط القوة وفرص التحسين.
+🎬 جولة مرئية داخل التطبيق (أوضح من الصور):
+• فيديو تعريفي للطالب: https://www.youtube.com/shorts/-J3NUxvFmq0
+• فيديو تعريفي للمعلم: https://www.youtube.com/shorts/Goe7SBu4Lvc
 
-3. 🔬 مكتبة المعامل والمحاكيات العلمية ثلاثية الأبعاد (PhET Labs):
-• بيئة محاكاة تفاعلية متطورة لمواد العلوم، الفيزياء، الكيمياء، والأحياء.
-• تمكين الطلاب من إجراء التجارب المعملية الرقمية المعقدة واختبار النظريات العلمية بلمسة واحدة.
-• تحويل المفاهيم العلمية المجردة إلى تجارب بصرية تفاعلية تفيد الفهم والاستيعاب.
+🌟 أبرز الميزات التعليمية المتاحة في التطبيق:
 
-4. 🔄 محرك المزامنة الخلفية التلقائية (Offline-First Sync Engine):
-• إنجاز الواجبات وحل الاختبارات ومتابعة الدروس في أي وقت حتى بدون شبكة.
-• يقوم التطبيق تلقائياً بجدولة ومزامنة كافة النتائج، النقاط، ومعدلات الإنجاز فور استعادة الاتصال دون مقاطعة الطالب.
+1. 📚 تصفح ومذاكرة المناهج الدراسية دون إنترنت (Offline Mode):
+• تنزيل الفصول والوحدات والدروس الدراسية وحفظها محلياً على الجهاز.
+• تصفح الدروس والأنشطة والرسوم التوضيحية في وضع الطيران دون الحاجة لاتصال دائم.
 
-5. 🏆 نظام النقاط ولوحة شرف المتفوقين (Gamification):
-• تحفيز الطلاب على التعلم المستمر من خلال اكتساب النقاط والأوسمة التعليمية مع إتمام كل درس ونشاط.
-• لوحة صدارة تنافسية تبرز المتميزين وتنمي روح الاجتهاد والمثابرة الأكاديمية.
+2. 📝 بنوك الأسئلة والتدريبات الامتحانية:
+• آلاف الأسئلة التدريبية المتوافقة مع موضوعات المنهج للصفوف الأساسية والثانوية.
+• نمط "التدريب الحر" مع تغذية راجعة وشروحات فورية، ونمط "الاختبار المحاكي" الزمني لتقييم الجاهزية.
+• تصحيح إلكتروني فوري وحساب الدرجات وتحليل نقاط القوة.
 
-6. 👨‍🏫 بوابة المعلم المتكاملة:
-• أدوات رقمية متقدمة للمعلمين لإدارة الحصص والخطط الدراسية.
-• استوديو إنشاء الاختبارات والواجبات المخصصة ومشاركتها مع الفصول.
-• متابعة دقيقة لنتائج الطلاب وتقييم مستويات الفهم وتحديد الطلاب المحتاجين لدعم أكاديمي.
-• إمكانية جدولة وتقديم حصص التقوية والتوجيه التعليمي.
+3. 🔬 مكتبة المعامل والمحاكيات العلمية (PhET Labs):
+• بيئة محاكاة تفاعلية لمواد العلوم والفيزياء والكيمياء والأحياء لإجراء التجارب الافتراضية بلمسة واحدة.
 
-7. 👨‍👩‍👧 لوحة متابعة التحصيل الدراسي لولي الأمر:
-• نافذة مخصصة لأولياء الأمور للاطلاع على المسار الأكاديمي للأبناء وتحصيلهم الدراسي أولاً بأول.
-• تقارير شاملة عن ساعات الاستذكار، الاختبارات المنجزة، ونسب التحصيل الأسبوعية.
+4. 🔄 المزامنة التلقائية (Offline-First Sync):
+• حفظ التقدم والإجابات محلياً عند انقطاع الشبكة ومزامنتها تلقائياً عند توفر الاتصال.
 
-8. ⚡ خفة الحجم والتحسين للأجهزة وشبكات 3G:
-• تطبيق فائق السرعة بزمن استجابة قياسي واستهلاك منخفض جداً للذاكرة والبطارية.
-• مُحسّن للعمل على مختلف أجهزة الأندرويد والهواتف الاقتصادية وتوفير حزم بيانات الإنترنت.
+5. 👨‍🏫 أدوات المعلم ومتابعة ولي الأمر:
+• إنشاء الخطط الدرسية والاختبارات القصيرة وإدارة الفصول ومتابعة مستوى الطلاب والأبناء.
+
+6. ⚡ خفيف ومُحسّن لشبكات 3G والأجهزة الاقتصادية.
 
 🔒 الخصوصية وأمان البيانات:
-يلتزم تطبيق LMS Yemen بأعلى معايير حماية خصوصية بيانات الطلاب والمعلمين؛ لا يحتوي التطبيق على أي إعلانات تجارية، ويتم تشفير كافة البيانات أثناء النقل عبر بروتوكولات HTTPS/TLS الآمنة.
+التطبيق خالٍ تماماً من الإعلانات التجارية، ويتم تشفير كافة البيانات عبر HTTPS/TLS.
+سياسة الخصوصية: https://lms-yemen.com/privacy-policy
 
-لأي استفسارات أو دعم فني:
+للتواصل والدعم الفني:
 البريد الإلكتروني: support@lms-yemen.com
-الموقع الرسمي: https://lms-yemen.com`
+دليل الاستخدام: https://docs.lms-yemen.com
+موقع المطور: https://lms-yemen.com
+
+إخلاء مسؤولية مجدد: هذا التطبيق مستقل تماماً ولا يتبع أي وزارة أو هيئة حكومية.`
   },
   'en-US': {
-    title: 'LMS Yemen - Smart School',
-    shortDescription: 'Yemen interactive curriculum, labs, and exams with full offline study support.',
-    fullDescription: `LMS Yemen (Smart Digital School) is the premier comprehensive interactive learning platform specifically engineered for students, teachers, and parents in the Republic of Yemen. Designed to align with national educational curriculum standards, it delivers state-of-the-art digital tools with lightning-fast performance and ultra-low data consumption.
+    title: 'Smart Digital School',
+    shortDescription: 'Independent study app for curriculum lessons, science labs & offline quizzes.',
+    video: 'https://www.youtube.com/watch?v=-J3NUxvFmq0',
+    fullDescription: `⚠️ IMPORTANT DISCLAIMER (NON-GOVERNMENT APP):
+"Smart Digital School" is a privately developed, independent educational technology application. It is NOT affiliated with or endorsed by, and does NOT represent the Ministry of Education or any government entity in the Republic of Yemen, and does not provide or facilitate official government services.
 
-The application features a robust offline-first architecture, ensuring an uninterrupted and high-quality educational experience across all network conditions and low-connectivity environments.
+📚 Sources of Educational Material & Curriculum Information:
+Textbook topics and study material referenced in this app come from public Ministry of Education portals in Yemen:
+• E-Learning Curriculum Portal (accessible from Yemen IP addresses only): https://e-learning-moe.edu.ye/
+• Ministry of Education Portal (globally accessible): https://moe-ye.net
+• Ministry Educational Information System: https://moe-ye.org
 
-🌟 Key Features & Educational Capabilities:
+---
 
-1. 📚 Complete Offline Curriculum Browsing & Study (Offline Mode):
-• Pre-download textbook units, lessons, and multimedia study materials directly to your device.
-• Read and study lesson content in complete Airplane Mode with zero internet dependency.
-• Smooth and responsive digital reading experience with local storage of all diagrams and learning activities.
+Smart Digital School helps students, teachers, and parents study curriculum lessons, interactive science simulations, and practice quizzes with an offline-first architecture designed for low-bandwidth and intermittent connections.
 
-2. 📝 Official Question Banks & Interactive Exam Simulations:
-• Thousands of verified ministerial past-paper questions for 9th Grade (Basic Certificate) and Secondary School (Scientific & Literary tracks).
-• "Practice Mode": Offers instant feedback, score breakdown, and explanatory notes for each question.
-• "Mock Exam Mode": Timed exam simulator replicating official ministerial exam conditions to test speed and readiness.
-• Instant automated grading and progress diagnostics highlighting areas of strength and revision targets.
+🎬 App Video Walkthroughs:
+• Student Overview Video: https://www.youtube.com/shorts/-J3NUxvFmq0
+• Teacher Overview Video: https://www.youtube.com/shorts/Goe7SBu4Lvc
 
-3. 🔬 3D Interactive Virtual Science Labs (PhET Simulations):
-• Advanced digital laboratory environment for Physics, Chemistry, and Biology.
-• Conduct complex virtual laboratory experiments and test scientific theories with hands-on touch controls.
-• Transforms abstract concepts into intuitive, interactive visual experiments.
+🌟 Key Educational Features:
 
-4. 🔄 Intelligent Background Sync Engine:
-• Complete assignments, exercises, and quizzes offline anytime, anywhere.
-• The app automatically enqueues and synchronizes study progress, scores, and points the moment an internet connection is re-established.
+1. 📚 Offline Curriculum Study (Offline Mode):
+• Download chapters, lessons, and multimedia study units for full offline access in Airplane Mode.
 
-5. 🏆 Gamified Learning & Honor Roll:
-• Encourages self-paced learning through an engaging points and badges reward system.
-• Celebrate milestones and climb academic leaderboards to foster healthy motivation.
+2. 📝 Interactive Question Banks & Exam Simulations:
+• Practice questions aligned with primary through secondary school curriculum topics.
+• "Practice Mode" with instant explanations and "Timed Mock Exam Mode" with automated scoring and diagnostics.
 
-6. 👨‍🏫 Integrated Teacher Portal:
-• Comprehensive management tools for educators to organize lesson schedules and curriculum timelines.
-• Built-in Exam Studio to create, customize, and assign homework and quizzes to classes.
-• Real-time analytics to evaluate academic progress, identify learning gaps, and deliver targeted guidance.
-• Scheduling and coordination tools for tutoring and support sessions.
+3. 🔬 Interactive Science Labs (PhET Simulations):
+• Touch-friendly virtual Physics, Chemistry, Biology, and Science simulations.
 
-7. 👨‍👩‍👧 Parent Academic Progress Dashboard:
-• Dedicated parent view to follow students' academic trajectory and study milestones.
-• Detailed analytics on study time, completed assessments, and weekly progress summaries.
+4. 🔄 Offline-First Background Sync:
+• Complete lessons and exercises without internet connectivity and automatically synchronize progress once back online.
 
-8. ⚡ Lightweight, Fast, and Optimized for 3G Networks:
-• Rapid cold-start startup and minimal battery and memory footprint.
-• Fully optimized for budget-friendly Android devices and low-bandwidth mobile data networks.
+5. 👨‍🏫 Teacher Studio & Parent Progress View:
+• Tools for educators to organize lesson plans, quizzes, and classes, and for parents to monitor student progress.
 
-🔒 Privacy and Data Safety:
-LMS Yemen adheres to rigorous data protection standards. The platform is completely free of third-party advertisements, and all data transmissions are secured using enterprise-grade HTTPS/TLS encryption.
+6. ⚡ Lightweight & Optimized for 3G Networks and budget Android devices.
 
-Support & Inquiries:
+🔒 Privacy & Data Safety:
+100% ad-free educational environment using HTTPS/TLS encryption.
+Privacy Policy: https://lms-yemen.com/privacy-policy
+
+Developer Support & Guides:
 Email: support@lms-yemen.com
-Official Website: https://lms-yemen.com`
+User Guide: https://docs.lms-yemen.com
+Developer Website: https://lms-yemen.com
+
+Disclaimer Reminder: This app is independently operated and does not represent any government institution.`
   }
 };
 
@@ -271,11 +269,23 @@ async function main() {
   }
 
   console.log('🔄 Attempting to commit Edit session to Google Play...');
-  const commitRes = await makeApiRequest(
+  let commitRes = await makeApiRequest(
     `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${pkg}/edits/${editId}:commit`,
     'POST',
     token
   );
+
+  if (
+    commitRes.statusCode === 400 &&
+    String(commitRes.body?.error?.message || '').includes('changesNotSentForReview')
+  ) {
+    console.log('ℹ️ Retrying commit with changesNotSentForReview=true so changes are saved to Publishing overview...');
+    commitRes = await makeApiRequest(
+      `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${pkg}/edits/${editId}:commit?changesNotSentForReview=true`,
+      'POST',
+      token
+    );
+  }
 
   console.log(`\nCommit HTTP Status: ${commitRes.statusCode}`);
   if (commitRes.statusCode === 200) {
@@ -287,6 +297,7 @@ async function main() {
       console.log('\n⚠️ Notice: Google Play is still waiting for the Advertising ID declaration in Play Console UI.');
       console.log('   Go to: https://play.google.com/console/ -> App content -> Advertising ID -> Choose No -> Save.');
     }
+    process.exit(1);
   }
 }
 

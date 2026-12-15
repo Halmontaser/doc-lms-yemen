@@ -16,6 +16,12 @@ if (typeof window !== 'undefined' && typeof (window as any).requestIdleCallback 
   setTimeout(scheduleSentryInit, 1200);
 }
 
+if (typeof window !== 'undefined') {
+  window.addEventListener('unhandledrejection', (event) => {
+    console.warn('[App] Unhandled async rejection:', event.reason);
+  });
+}
+
 // Register service worker for offline support
 registerSW({
   onNeedRefresh() {},

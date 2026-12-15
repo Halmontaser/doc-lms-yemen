@@ -10,6 +10,11 @@ import {
 import {
   OFFICIAL_WEBSITE_URL,
   OFFICIAL_DOCS_URL,
+  OFFICIAL_MOE_ELEARNING_URL,
+  OFFICIAL_MOE_PORTAL_URL,
+  OFFICIAL_MOE_INFO_URL,
+  NON_AFFILIATION_DISCLAIMER_AR,
+  NON_AFFILIATION_DISCLAIMER_EN,
 } from '../lib/supportContact';
 import { DynamicSocialIcons } from '../components/common/PlatformInfoHub';
 import {
@@ -413,6 +418,26 @@ export const PrivacyPolicyPage: React.FC<{ defaultTab?: string }> = ({ defaultTa
                 <span className="text-[11px] font-mono text-slate-500">
                   Ref: LMS-YEMEN-2026-STORE-v3
                 </span>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 print:text-slate-800 space-y-1.5">
+              <p className="font-bold leading-relaxed">
+                {isEn ? NON_AFFILIATION_DISCLAIMER_EN : NON_AFFILIATION_DISCLAIMER_AR}
+              </p>
+              <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-300 print:text-slate-700">
+                <span className="font-bold">{isEn ? 'Material Sources:' : 'مصادر المواد الدراسية:'}</span>
+                <a href={OFFICIAL_MOE_ELEARNING_URL} target="_blank" rel="noopener noreferrer" className="text-sky-400 print:text-sky-700 underline">
+                  https://e-learning-moe.edu.ye/ ({isEn ? 'Yemen IPs only' : 'نطاق اليمن فقط'})
+                </a>
+                <span>•</span>
+                <a href={OFFICIAL_MOE_PORTAL_URL} target="_blank" rel="noopener noreferrer" className="text-sky-400 print:text-sky-700 underline">
+                  https://moe-ye.net
+                </a>
+                <span>•</span>
+                <a href={OFFICIAL_MOE_INFO_URL} target="_blank" rel="noopener noreferrer" className="text-sky-400 print:text-sky-700 underline">
+                  https://moe-ye.org
+                </a>
               </div>
             </div>
 

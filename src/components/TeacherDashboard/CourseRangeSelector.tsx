@@ -32,6 +32,7 @@ import { SearchableDropdown, DropdownOption } from '../common/SearchableDropdown
 import { TeacherProfile } from '../../services/teacherService';
 import { CurriculumCoursePicker } from './CurriculumCoursePicker';
 import { filterCoursesByStageAndSpecialization, detectStageFromGrades } from '../../utils/curriculumTaxonomy';
+import { useModalBackHandler } from '../../lib/modalBackStack';
 
 export interface SelectedLessonDetail {
   unit_code: string;
@@ -147,6 +148,8 @@ export const CourseRangeSelector: React.FC<CourseRangeSelectorProps> = ({
   }, [teacherProfile, courses, initialCourseSlug]);
 
   // Keyboard Escape Handler
+  useModalBackHandler(Boolean(isOpen || embedded), onClose, 'course-range-selector');
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {

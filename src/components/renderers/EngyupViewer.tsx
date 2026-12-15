@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { toApiUrl } from '../../lib/apiConfig';
 import {
   Dices,
   HelpCircle,
@@ -50,7 +51,7 @@ export function EngyupLesson({
       try {
         setLoading(true);
         // Calls the backend which holds the API key securely and resolves the lesson mapping
-        const res = await fetch('/api/engyup/embed-token', {
+        const res = await fetch(toApiUrl('/api/engyup/embed-token'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

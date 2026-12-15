@@ -42,6 +42,7 @@ import { filterCoursesByStageAndSpecialization, detectStageFromGrades } from '..
 import { isMobileApp } from '../../lib/mobileBridge';
 import { printMoeDocument } from '../../lib/printHelper';
 import { useAutoHideHeader } from '../../hooks/useAutoHideHeader';
+import { useModalBackHandler } from '../../lib/modalBackStack';
 
 interface LessonPlannerTabProps {
   teacherId: string;
@@ -379,6 +380,16 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
     userEditedRef.current = false;
     onCloseCreate?.();
   };
+
+  useModalBackHandler(isCreating, handleCloseCreateModal, 'lesson-planner-create');
+  useModalBackHandler(
+    isBulkOpen,
+    () => {
+      if (!bulkGenerating) setIsBulkOpen(false);
+    },
+    'lesson-planner-bulk'
+  );
+  useModalBackHandler(Boolean(planToDelete), () => setPlanToDelete(null), 'lesson-planner-delete');
 
   useEffect(() => {
     if (!isCreating && !planToDelete && !isBulkOpen) return;

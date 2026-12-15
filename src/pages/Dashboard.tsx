@@ -61,7 +61,6 @@ import { formatRelativeTime } from '../lib/utils';
 import { FeatureGuard, useFeaturesMap } from '../features';
 import { isMobileApp, notifyImmersiveMode } from '../lib/mobileBridge';
 import { toSafeAssetUrl } from '../lib/apiConfig';
-import { useAutoHideHeader } from '../hooks/useAutoHideHeader';
 import { PlatformInfoStrip } from '../components/common/PlatformInfoHub';
 
 // Lazy loaded route modules for high performance & ultra-fast initial bundle
@@ -286,17 +285,12 @@ export const Dashboard: React.FC = () => {
     location.pathname.includes('/quiz');
   const isInsideNativeApp = isMobileApp();
   const shouldHideBottomNav = isLearningMode || isStudioOrExamMode || isInsideNativeApp;
-  const { isHeaderVisible, handleScroll: handleDashboardScroll, resetHeader: resetDashboardHeader } = useAutoHideHeader(
-    isInsideNativeApp && !isLearningMode,
-    true
-  );
 
   // Synchronize immersive mode with native Expo shell
   useEffect(() => {
     const isImmersive = isLearningMode || isStudioOrExamMode;
     notifyImmersiveMode(isImmersive);
-    resetDashboardHeader();
-  }, [isLearningMode, isStudioOrExamMode, location.pathname, resetDashboardHeader]);
+  }, [isLearningMode, isStudioOrExamMode, location.pathname]);
 
   const [dashboardStats, setDashboardStats] = useState({ courses: 0, members: 0, progress: 0, enrolledCourses: 0, completedLessons: 0 });
   const [recentCourses, setRecentCourses] = useState<any[]>([]);
@@ -923,7 +917,7 @@ export const Dashboard: React.FC = () => {
         )}
 
         <div className="p-4 border-t border-slate-100 dark:border-slate-900 space-y-2">
-          <PlatformInfoStrip />
+          {!isInsideNativeApp && <PlatformInfoStrip />}
           <button 
             onClick={handleSignOut}
             className="flex items-center gap-3 w-full p-3 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-xl transition-all duration-200 font-bold cursor-pointer"
@@ -937,18 +931,13 @@ export const Dashboard: React.FC = () => {
 
       {/* Main Content */}
       <main
-        onScroll={isInsideNativeApp && !isLearningMode ? handleDashboardScroll : undefined}
         className={cn("w-full flex-1", isLearningMode ? "h-screen overflow-hidden p-0 m-0" : "overflow-y-auto")}
       >
         {!isLearningMode && (
           <header
             className={cn(
-              "bg-white/95 dark:bg-slate-900/90 backdrop-blur-xl border-b border-slate-200 dark:border-white/10 flex items-center justify-between sticky top-0 z-30 shadow-xs dark:shadow-2xl overflow-hidden transition-[max-height,opacity,padding,border-width] duration-200",
-              isInsideNativeApp && !isHeaderVisible
-                ? "max-h-0 py-0 px-3 border-b-0 opacity-0 pointer-events-none"
-                : isInsideNativeApp
-                  ? "max-h-20 px-3 py-2 opacity-100"
-                  : "p-4 md:p-5 opacity-100"
+              "bg-white dark:bg-slate-900 sm:bg-white/95 sm:dark:bg-slate-900/90 sm:backdrop-blur-xl border-b border-slate-200 dark:border-white/10 flex items-center justify-between sticky top-0 z-30 shadow-xs dark:shadow-2xl",
+              isInsideNativeApp ? "px-3 py-2" : "p-4 md:p-5"
             )}
           >
           <div className="flex items-center gap-2.5">
@@ -1294,21 +1283,23 @@ export const Dashboard: React.FC = () => {
                           </button>
                         )}
 
-                        <button
-                          onClick={() => {
-                            setIsUserMenuOpen(false);
-                            navigate('/download');
-                          }}
-                          className="w-full p-2.5 rounded-xl transition-all flex items-center gap-3 hover:bg-white/5 text-slate-200 hover:text-white group"
-                        >
-                          <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center group-hover:bg-sky-500/20 transition-colors shrink-0">
-                            <Smartphone className="w-4 h-4" />
-                          </div>
-                          <div className="flex-1">
-                            <div className="text-xs font-bold text-slate-200 group-hover:text-white">تطبيق الهواتف الذكية</div>
-                            <div className="text-[10px] text-slate-400">تنزيل تطبيق iOS & Android</div>
-                          </div>
-                        </button>
+                        {!isInsideNativeApp && (
+                          <button
+                            onClick={() => {
+                              setIsUserMenuOpen(false);
+                              navigate('/download');
+                            }}
+                            className="w-full p-2.5 rounded-xl transition-all flex items-center gap-3 hover:bg-white/5 text-slate-200 hover:text-white group"
+                          >
+                            <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center group-hover:bg-sky-500/20 transition-colors shrink-0">
+                              <Smartphone className="w-4 h-4" />
+                            </div>
+                            <div className="flex-1">
+                              <div className="text-xs font-bold text-slate-200 group-hover:text-white">تطبيق الهواتف الذكية</div>
+                              <div className="text-[10px] text-slate-400">تحميل عبر Google Play و iOS</div>
+                            </div>
+                          </button>
+                        )}
 
                         {/* Theme Mode Toggle inside User Dropdown */}
                         <button

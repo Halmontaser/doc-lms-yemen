@@ -68,6 +68,7 @@ import { BatchManagementModal } from './BatchManagementModal';
 import { WhatsAppIcon } from '../ui';
 import { buildSupportWhatsappUrl } from '../../lib/supportContact';
 import { copyTextToClipboard } from '../../lib/clipboard';
+import { useModalBackHandler } from '../../lib/modalBackStack';
 
 export type ClassroomSubView = 'classes' | 'students' | 'batches';
 
@@ -336,6 +337,18 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
   const [sessionTitle, setSessionTitle] = useState('');
   const [sessionDesc, setSessionDesc] = useState('');
   const [sessionDuration, setSessionDuration] = useState(60);
+
+  useModalBackHandler(showQrInviteModal, () => setShowQrInviteModal(false), 'class-qr-invite');
+  useModalBackHandler(isCreatingClass, () => setIsCreatingClass(false), 'class-create');
+  useModalBackHandler(Boolean(editingClass), () => setEditingClass(null), 'class-edit');
+  useModalBackHandler(Boolean(managingClass), () => setManagingClass(null), 'class-manage-students');
+  useModalBackHandler(Boolean(isCreatingSession), () => setIsCreatingSession(null), 'class-create-session');
+  useModalBackHandler(Boolean(flyerClass), () => setFlyerClass(null), 'class-flyer');
+  useModalBackHandler(isManagingBatchesModal, () => setIsManagingBatchesModal(false), 'class-manage-batches');
+  useModalBackHandler(isPrintCardsOpen, () => setIsPrintCardsOpen(false), 'class-print-cards');
+  useModalBackHandler(isPrintRosterOpen, () => setIsPrintRosterOpen(false), 'class-print-roster');
+  useModalBackHandler(isMoveModalOpen, () => setIsMoveModalOpen(false), 'class-move-student');
+  useModalBackHandler(isWhatsAppBroadcastOpen, () => setIsWhatsAppBroadcastOpen(false), 'class-whatsapp-broadcast');
 
 
   // 1. Load Classes, Batches, Curriculum Courses, and Students

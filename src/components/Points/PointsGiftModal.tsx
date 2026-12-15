@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { WhatsAppIcon } from '../ui';
 import confetti from 'canvas-confetti';
 import { copyTextToClipboard } from '../../lib/clipboard';
+import { toApiUrl } from '../../lib/apiConfig';
 
 interface PointsGiftModalProps {
   isOpen: boolean;
@@ -49,7 +50,7 @@ export const PointsGiftModal: React.FC<PointsGiftModalProps> = ({
     }
     setSearching(true);
     try {
-      const res = await fetch(`/api/search/users?q=${encodeURIComponent(q.trim())}`);
+      const res = await fetch(toApiUrl(`/api/search/users?q=${encodeURIComponent(q.trim())}`));
       if (res.ok) {
         const json = await res.json();
         setSearchResults(json.users || []);

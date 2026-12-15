@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Sparkles, Users, Clock, Award, CheckCircle2, ArrowRight } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
+import { toApiUrl } from '../../lib/apiConfig';
 
 interface PioneerBannerProps {
   isPioneer?: boolean;
@@ -25,7 +26,7 @@ export const PioneerBanner: React.FC<PioneerBannerProps> = ({ isPioneer, pioneer
   });
 
   useEffect(() => {
-    fetch('/api/pioneer-status')
+    fetch(toApiUrl('/api/pioneer-status'))
       .then(res => res.json())
       .then(data => {
         if (data.success) {

@@ -12,6 +12,16 @@ export const OFFICIAL_TELEGRAM_URL = 'https://t.me/lms_yemen';
 export const OFFICIAL_YOUTUBE_URL = 'https://youtube.com/@lms-yemen';
 export const OFFICIAL_DOCS_URL = 'https://docs.lms-yemen.com';
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.lmsyemen.expo';
+export const OFFICIAL_MOE_PORTAL_URL = 'https://moe-ye.net';
+export const OFFICIAL_MOE_INFO_URL = 'https://moe-ye.org';
+export const OFFICIAL_MOE_ELEARNING_URL = 'https://e-learning-moe.edu.ye/';
+export const TEACHER_OVERVIEW_VIDEO_URL = 'https://www.youtube.com/shorts/Goe7SBu4Lvc';
+export const STUDENT_OVERVIEW_VIDEO_URL = 'https://www.youtube.com/shorts/-J3NUxvFmq0';
+export const PLAY_PROMO_WATCH_URL = 'https://www.youtube.com/watch?v=-J3NUxvFmq0';
+export const NON_AFFILIATION_DISCLAIMER_AR =
+  'إخلاء مسؤولية: تطبيق «المدرسة الرقمية الذكية» منصة تعليمية تقنية مستقلة ومطورة بشكل خاص، ولا يمثل وزارة التربية والتعليم أو أي جهة حكومية في الجمهورية اليمنية.';
+export const NON_AFFILIATION_DISCLAIMER_EN =
+  'Disclaimer: "Smart Digital School" is a privately developed, independent educational platform and does NOT represent the Ministry of Education or any government entity in the Republic of Yemen.';
 
 export const SOCIAL_CHANNEL_KEYS = [
   'x',

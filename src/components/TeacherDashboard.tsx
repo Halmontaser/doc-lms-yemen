@@ -94,6 +94,7 @@ const ClassCoursesTab = React.lazy(() =>
 import { cn } from '../lib/utils';
 import { resolveUrl } from '../lib/r2';
 import { isMobileApp } from '../lib/mobileBridge';
+import { useModalBackHandler } from '../lib/modalBackStack';
 import { useSupportContact } from '../lib/supportContact';
 import { Card, CardHeader, CardTitle, CardContent, Badge, Button, Input, WhatsAppIcon, Skeleton, Modal } from './ui';
 import { filterCoursesByStageAndSpecialization, detectStageFromGrades, type StageTier, STAGE_TIERS } from '../utils/curriculumTaxonomy';
@@ -190,6 +191,14 @@ export const TeacherDashboard: React.FC = () => {
   const [activeCourseSheet, setActiveCourseSheet] = useState<CourseData | null>(null);
   const [activeQuizSheet, setActiveQuizSheet] = useState<TeacherQuiz | null>(null);
   const [activeOrderSheet, setActiveOrderSheet] = useState<TeacherBookingOrder | null>(null);
+
+  useModalBackHandler(isPremiumModalOpen, () => setIsPremiumModalOpen(false), 'teacher-premium-modal');
+  useModalBackHandler(isSessionModalOpen, () => setIsSessionModalOpen(false), 'teacher-session-modal');
+  useModalBackHandler(isPlanModalOpen, () => setIsPlanModalOpen(false), 'teacher-quick-plan-modal');
+  useModalBackHandler(isQuizModalOpen, () => setIsQuizModalOpen(false), 'teacher-quick-quiz-modal');
+  useModalBackHandler(isAddCourseModalOpen, () => setIsAddCourseModalOpen(false), 'teacher-add-course-modal');
+  useModalBackHandler(Boolean(selectedPrintQuiz), () => setSelectedPrintQuiz(null), 'teacher-print-quiz-modal');
+  useModalBackHandler(Boolean(selectedPrintPlan), () => setSelectedPrintPlan(null), 'teacher-print-plan-modal');
 
   // Profile Sub-View (Showcase vs My Account Settings)
   const [profileSubView, setProfileSubView] = useState<'promotion' | 'account'>('promotion');
@@ -1059,7 +1068,7 @@ export const TeacherDashboard: React.FC = () => {
                                 type="button"
                                 aria-label="خيارات طلب الحجز"
                                 onClick={() => setActiveOrderSheet(order)}
-                                className="min-h-[44px] px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-200 text-xs font-black flex items-center gap-1.5 cursor-pointer"
+                                className="min-h-[44px] px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 active:bg-amber-500/30 active:scale-[0.98] transition-colors text-amber-800 dark:text-amber-200 text-xs font-black flex items-center gap-1.5 cursor-pointer"
                               >
                                 <MoreVertical className="w-4 h-4" />
                                 <span>إدارة الطلب</span>
@@ -1239,7 +1248,7 @@ export const TeacherDashboard: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setActiveQuizSheet(q)}
-                                className="min-w-0 flex-1 text-right cursor-pointer"
+                                className="min-w-0 flex-1 text-right cursor-pointer active:bg-sky-500/15 active:scale-[0.99] rounded-lg transition-colors"
                               >
                                 <Badge variant={q.is_public ? "emerald" : "gold"} size="sm">
                                   {q.is_public ? 'منشور للطلاب' : 'مسودة'}
@@ -1251,7 +1260,7 @@ export const TeacherDashboard: React.FC = () => {
                                 type="button"
                                 aria-label="خيارات الاختبار"
                                 onClick={() => setActiveQuizSheet(q)}
-                                className="sm:hidden min-h-[44px] min-w-[44px] rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/60 flex items-center justify-center shrink-0 cursor-pointer"
+                                className="sm:hidden min-h-[44px] min-w-[44px] rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/60 active:bg-sky-500/15 active:scale-[0.97] transition-colors flex items-center justify-center shrink-0 cursor-pointer"
                               >
                                 <MoreVertical className="w-4 h-4" />
                               </button>
@@ -1359,10 +1368,6 @@ export const TeacherDashboard: React.FC = () => {
                     <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
                     <span>تواصل دعم واتساب</span>
                   </a>
-                </div>
-
-                <div className="order-7">
-                  <PlatformInfoStrip />
                 </div>
               </section>
             )}
@@ -1674,7 +1679,8 @@ export const TeacherDashboard: React.FC = () => {
                   </React.Suspense>
                 ) : (
                   /* ================= إعدادات الحساب والبيانات الشخصية (My Profile) ================= */
-                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+                  <div className="space-y-4">
+                    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800">
                       <div>
                         <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
@@ -1804,6 +1810,8 @@ export const TeacherDashboard: React.FC = () => {
                         </button>
                       </div>
                     </form>
+                    </div>
+                    <PlatformInfoStrip />
                   </div>
                 )}
               </section>
@@ -2369,8 +2377,14 @@ export const TeacherDashboard: React.FC = () => {
                 <div className="pt-2 flex items-center gap-3 shrink-0">
                   <button
                     type="button"
-                    onClick={() => {
-                      printMoeDocument({ elementId: 'moe-printable-quiz-paper', title: selectedPrintQuiz?.title || 'ورقة اختبار A4' });
+                    onClick={async () => {
+                      const ok = await printMoeDocument({
+                        elementId: 'moe-printable-quiz-paper',
+                        title: selectedPrintQuiz?.title || 'ورقة اختبار A4',
+                      });
+                      if (!ok) {
+                        showToast('تعذر فتح نافذة الطباعة. يرجى المحاولة مرة أخرى.');
+                      }
                     }}
                     className="flex-1 py-3 rounded-2xl bg-cyan-600 hover:bg-cyan-500 text-white font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-cyan-600/30 transition-all"
                   >
@@ -2452,8 +2466,14 @@ export const TeacherDashboard: React.FC = () => {
                 <div className="pt-2 flex items-center gap-3 shrink-0">
                   <button
                     type="button"
-                    onClick={() => {
-                      printMoeDocument({ elementId: 'moe-printable-lesson-plan', title: selectedPrintPlan?.title || 'خطة تحضير درس A4' });
+                    onClick={async () => {
+                      const ok = await printMoeDocument({
+                        elementId: 'moe-printable-lesson-plan',
+                        title: selectedPrintPlan?.title || 'خطة تحضير درس A4',
+                      });
+                      if (!ok) {
+                        showToast('تعذر فتح نافذة الطباعة. يرجى المحاولة مرة أخرى.');
+                      }
                     }}
                     className="flex-1 py-3 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-violet-600/30 transition-all"
                   >

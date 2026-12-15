@@ -136,7 +136,7 @@ export const PublicAccountDeletionPage: React.FC = () => {
           </div>
         </div>
 
-        <PlatformInfoStrip />
+        {!isMobileApp() && <PlatformInfoStrip />}
 
         <div className="text-center pt-2">
           <Link to="/" className="text-xs text-cyan-400 hover:text-cyan-300 font-semibold inline-flex items-center gap-1.5">

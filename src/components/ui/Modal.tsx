@@ -1,6 +1,7 @@
 import React, { useEffect, useId } from 'react';
 import { cn } from '../../lib/utils';
 import { X } from 'lucide-react';
+import { useModalBackHandler } from '../../lib/modalBackStack';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -25,6 +26,8 @@ export const Modal: React.FC<ModalProps> = ({
 }) => {
   const titleId = useId();
   const descId = useId();
+
+  useModalBackHandler(isOpen, onClose, 'ui-modal');
 
   // Handle escape key
   useEffect(() => {

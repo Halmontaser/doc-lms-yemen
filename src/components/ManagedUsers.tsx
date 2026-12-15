@@ -13,6 +13,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { formatGrade } from '../lib/subjectIcons';
+import { toApiUrl } from '../lib/apiConfig';
 
 export const ManagedUsers: React.FC = () => {
   const { user, activeTenant } = useAuth();
@@ -30,7 +31,7 @@ export const ManagedUsers: React.FC = () => {
     setLoading(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch('/api/parent/children-detailed-analytics', {
+      const res = await fetch(toApiUrl('/api/parent/children-detailed-analytics'), {
         headers: {
           'Authorization': `Bearer ${session?.access_token}`
         }

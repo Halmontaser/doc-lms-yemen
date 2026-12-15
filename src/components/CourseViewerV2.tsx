@@ -42,7 +42,8 @@ const StudyParty = React.lazy(() =>
 import { cleanUnitCode, cleanLessonCode } from '../lib/utils';
 import { GuestLockModal } from './Subscription/GuestLockModal';
 import { GuestBanner } from './GuestBanner';
-import { isMobileApp } from '../lib/mobileBridge';
+import { isMobileApp, notifyCourseLessonViewToNative } from '../lib/mobileBridge';
+import { useModalBackHandler } from '../lib/modalBackStack';
 
 export const CourseViewerV2: React.FC = () => {
   const navigate = useNavigate();
@@ -85,6 +86,7 @@ export const CourseViewerV2: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => 
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : false
   );
+  const [mobileLessonViewActive, setMobileLessonViewActive] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isStudyPartyOpen, setIsStudyPartyOpen] = useState(false);
   const { isEnabled: isStudyPartyEnabled } = useFeature('study-party');
@@ -109,7 +111,7 @@ export const CourseViewerV2: React.FC = () => {
     const rest = location.pathname.replace(regex, '').replace(/^\/+|\/+$/g, '');
     return rest ? rest.split('/') : [];
   }, [location.pathname, courseSlug]);
-  const isLessonViewActive = urlPathParts.length >= 2;
+  const isLessonViewActive = mobileLessonViewActive || urlPathParts.length >= 2;
 
   // Course settings from localStorage (buckets for printed pages, HTML, classrooms)
   const customBuckets = useMemo(() => {
@@ -331,6 +333,7 @@ export const CourseViewerV2: React.FC = () => {
     setSelectedUnitIdx(uIdx);
     setSelectedLessonIdx(lIdx);
     setShowingUnitQuiz(false);
+    setMobileLessonViewActive(true);
     const activeSlug = activeSubcourseSlug || courseSlug || '';
     const unitCode = units[uIdx]?.unit_code || `u${uIdx + 1}`;
     const lessonCode = units[uIdx]?.lessons?.[lIdx]?.lesson_code || `l${lIdx + 1}`;
@@ -358,6 +361,7 @@ export const CourseViewerV2: React.FC = () => {
   const handleSelectUnitQuiz = useCallback((uIdx: number) => {
     setSelectedUnitIdx(uIdx);
     setShowingUnitQuiz(true);
+    setMobileLessonViewActive(true);
     const activeSlug = activeSubcourseSlug || courseSlug || '';
     const cleanU = cleanUnitCode(units[uIdx]?.unit_code || `u${uIdx + 1}`);
 
@@ -381,15 +385,38 @@ export const CourseViewerV2: React.FC = () => {
   const handleNavigateHome = useCallback(() => navigate('/courses-v2'), [navigate]);
 
   const handleBackToOverview = useCallback(() => {
+    setMobileLessonViewActive(false);
     const activeSlug = activeSubcourseSlug || courseSlug;
     navigate(`/courses-v2/${activeSlug}`);
   }, [navigate, courseSlug, activeSubcourseSlug]);
+
+  const isMobileDrawerSidebar =
+    isSidebarOpen && (isMobileNative || (typeof window !== 'undefined' && window.innerWidth < 1024));
+
+  useEffect(() => {
+    notifyCourseLessonViewToNative(Boolean(isLessonViewActive));
+    return () => {
+      notifyCourseLessonViewToNative(false);
+    };
+  }, [isLessonViewActive]);
+
+  useModalBackHandler(
+    mobileLessonViewActive || (isMobileNative && isLessonViewActive),
+    handleBackToOverview,
+    'course-lesson-view',
+    { closeOnEscape: false }
+  );
+  useModalBackHandler(isMobileDrawerSidebar, () => setIsSidebarOpen(false), 'course-sidebar');
+  useModalBackHandler(isShareModalOpen, () => setIsShareModalOpen(false), 'course-share-modal');
+  useModalBackHandler(isStudyPartyOpen, () => setIsStudyPartyOpen(false), 'course-study-party');
+  useModalBackHandler(Boolean(guestLockModal?.isOpen), () => setGuestLockModal(null), 'course-guest-lock');
 
   const handleSwitchSubcourse = useCallback((slug: string) => {
     setActiveSubcourseSlug(slug);
     setSelectedUnitIdx(0);
     setSelectedLessonIdx(0);
     setShowingUnitQuiz(false);
+    setMobileLessonViewActive(false);
     navigate(`/courses-v2/${slug}`);
   }, [navigate]);
 
@@ -399,8 +426,7 @@ export const CourseViewerV2: React.FC = () => {
 
   useEffect(() => {
     if (isGuest || !currentLessonSummary?.lesson_code) return;
-    const isLessonRoute = urlPathParts.length >= 2;
-    if (!isLessonRoute) return;
+    if (!isLessonViewActive) return;
 
     const cSlug = currentSub?.slug || activeSubcourseSlug || courseData?.slug || courseSlug;
     const uCode = cleanUnitCode(currentUnit?.unit_code);
@@ -422,7 +448,7 @@ export const CourseViewerV2: React.FC = () => {
     };
   }, [
     isGuest,
-    urlPathParts.length,
+    isLessonViewActive,
     currentLessonSummary?.id,
     currentLessonSummary?.lesson_code,
     currentLessonSummary?.lesson_name,

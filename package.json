@@ -22,6 +22,7 @@
     "test:mobile-edition": "tsx --test tests/mobile-client-edition.test.ts",
     "test:mobile:multitest": "cd lms-yemen-expo && npx tsc --noEmit && cd .. && npx tsc --noEmit && tsx --test tests/mobile-apps-multitest.test.ts tests/mobile-client-edition.test.ts tests/unit-offline-sync.test.ts",
     "test:mobile-ui": "node scripts/test-mobile-interface-playwright.cjs",
+    "test:mobile-qa": "node scripts/test-mobile-qa-e2e.cjs",
     "test:yemen-privacy": "tsx --test tests/yemen-privacy-and-config.test.ts tests/unit-offline-sync.test.ts tests/arabic-ui-completeness.test.ts",
     "test:google-play": "tsx --test tests/google-play-prelaunch.test.ts",
     "test:google-play:e2e": "tsx --test tests/google-play-e2e-readiness.test.ts",

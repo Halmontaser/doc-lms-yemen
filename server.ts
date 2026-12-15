@@ -20,6 +20,7 @@ import { registerStudentTrackingRoutes, resolveSessionUuid } from './api/_lib/st
 import { registerOfflineSyncRoutes } from './api/_lib/offline_sync_router';
 import { registerTelemetryRoutes } from './api/_lib/telemetry_router';
 import { registerYemenPrivacyAndConfigRoutes } from './api/_lib/yemen_privacy_router';
+import { registerQuestionBankRoutes } from './api/_lib/question_bank_router';
 import { initServerSentry } from './api/_lib/sentry';
 import { registerSentryTunnelRoutes } from './api/_lib/sentry_tunnel_router';
 import { registerApiErrorHandlers, registerProcessErrorHandlers } from './api/_lib/error_middleware';
@@ -231,6 +232,7 @@ async function startServer() {
   registerOfflineSyncRoutes(app, () => supabaseAdmin, { featureGate });
   registerTelemetryRoutes(app, () => supabaseAdmin);
   registerYemenPrivacyAndConfigRoutes(app, () => supabaseAdmin, authenticateUser);
+  registerQuestionBankRoutes(app, () => supabaseAdmin, authenticateUser);
 
   // --- LMS Partner Integration Endpoints ---
   app.get('/api/lms/lessons', async (req, res) => {

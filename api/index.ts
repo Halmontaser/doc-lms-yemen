@@ -34,16 +34,18 @@ import { registerOfflineSyncRoutes } from './_lib/offline_sync_router';
 import { registerStudentTrackingRoutes, resolveSessionUuid } from './_lib/student_tracking_router';
 import { registerTelemetryRoutes } from './_lib/telemetry_router';
 import { registerPlayReleaseRoutes } from './_lib/play_release_router';
+import { registerQuestionBankRoutes } from './_lib/question_bank_router';
 import { createParentStudentAccount, isAuthorizedParentUser, normalizeLoginIdentifier, signInWithIdentifier } from './_lib/student_auth_helper';
 import { SLIM_STRUCTURE_MODULES_SELECT, mapStructureLesson } from '../src/lib/courseStructureMapper';
 import { initServerSentry } from './_lib/sentry';
 import { registerSentryTunnelRoutes } from './_lib/sentry_tunnel_router';
-import * as Sentry from '@sentry/node';
+import { registerApiErrorHandlers, registerProcessErrorHandlers } from './_lib/error_middleware';
 export { registerSchoolAdminRoutes, registerSuperAdminRoutes, registerMoeSupervisionRoutes, registerSubscriptionAndParentRoutes, registerYemenPrivacyAndConfigRoutes };
 import { createRateLimiter } from '../src/services/contentProtection';
 
 dotenv.config();
 initServerSentry();
+registerProcessErrorHandlers();
 
 
 
@@ -305,6 +307,7 @@ registerStudentTrackingRoutes(app, getSupabaseAdmin, authenticateUser, featureGa
 registerOfflineSyncRoutes(app, getSupabaseAdmin, { featureGate });
 registerTelemetryRoutes(app, getSupabaseAdmin);
 registerYemenPrivacyAndConfigRoutes(app, getSupabaseAdmin, authenticateUser);
+registerQuestionBankRoutes(app, getSupabaseAdmin, authenticateUser);
 registerPlayReleaseRoutes(app, getSupabaseAdmin, authenticateUser, createRequireSuperAdmin(getSupabaseAdmin));
 registerModerationRoutes(app, getSupabaseAdmin, authenticateUser);
 registerAssetLinksRoutes(app, getSupabaseAdmin);
@@ -3879,7 +3882,14 @@ app.post('/api/link-student', authenticateUser, async (req: any, res: any) => {
       type: 'info'
     });
 
-    res.json({ success: true });
+    res.json({
+      success: true,
+      student: {
+        id: student.id,
+        full_name: student.full_name,
+        username: student.username,
+      },
+    });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -4444,12 +4454,8 @@ export const getFileUrl = async (key: string, expiresIn: number = 3600) => {
     return await getSignedUrl(s3, command, { expiresIn });
 };
 
-// Attach Sentry Express error handling middleware (non-fatal on serverless cold start)
-try {
-  Sentry.setupExpressErrorHandler(app);
-} catch (err) {
-  console.warn('[Server Sentry] setupExpressErrorHandler skipped:', err instanceof Error ? err.message : err);
-}
+// Attach API 404 JSON fallback, Sentry Express error handler, and final JSON error middleware
+registerApiErrorHandlers(app);
 
 const handler = (req: any, res: any) => app(req, res);
 export default handler;

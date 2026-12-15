@@ -210,7 +210,6 @@ const INJECTED_COURSEVIEWER_INTERCEPTOR = `
     attributeFilter: ['src']
   });
 
-  // Global vertical scroll watcher for NativeHeader auto-hide / show
   // Wrap window.print so legacy callers inside Android WebView route via expo-print PRINT_HTML
   try {
     var originalWindowPrint = typeof window.print === 'function' ? window.print.bind(window) : null;
@@ -414,13 +413,14 @@ function MainApp() {
   const [isClassPlayerLandscape, setIsClassPlayerLandscape] = useState<boolean>(false);
   const isClassPlayerLandscapeRef = useRef<boolean>(false);
   isClassPlayerLandscapeRef.current = isClassPlayerLandscape;
-  const [isHeaderVisible, setIsHeaderVisible] = useState<boolean>(true);
   const coldStartRef = useRef<number>(Date.now());
   const coldStartRecordedRef = useRef<boolean>(false);
   const [showSplashOverlay, setShowSplashOverlay] = useState<boolean>(true);
   const splashOpacity = useRef(new Animated.Value(1)).current;
   const splashFadingRef = useRef<boolean>(false);
   const webViewNeedsUpdateRef = useRef<boolean>(false);
+  const openWebModalCountRef = useRef<number>(0);
+  const isCourseLessonViewRef = useRef<boolean>(false);
 
   const postMessageToWeb = useCallback((type: string, payload?: any) => {
     try {
@@ -693,7 +693,7 @@ function MainApp() {
     } catch {}
   }, [restoreStatusBarAppearance]);
 
-  // 3. Android hardware back button
+  // 3. Android hardware back button (strict LIFO priority)
   useEffect(() => {
     const onBackPress = () => {
       if (isClassPlayerLandscape) {
@@ -707,6 +707,37 @@ function MainApp() {
 
       if (embeddedViewer) {
         closeEmbeddedViewer();
+        return true;
+      }
+
+      if (isMoreSheetOpen) {
+        setIsMoreSheetOpen(false);
+        return true;
+      }
+
+      if (isOfflineSheetOpen) {
+        setIsOfflineSheetOpen(false);
+        return true;
+      }
+
+      if (isDiagnosticsOpen) {
+        setIsDiagnosticsOpen(false);
+        return true;
+      }
+
+      if (showWebViewUpdateModal) {
+        webViewUpdateDismissedRef.current = true;
+        setShowWebViewUpdateModal(false);
+        return true;
+      }
+
+      if (showUpdateModal && updateInfo && !updateInfo.force_update) {
+        setShowUpdateModal(false);
+        return true;
+      }
+
+      if (openWebModalCountRef.current > 0 || isCourseLessonViewRef.current) {
+        postMessageToWeb('NATIVE_BACK_PRESSED', { timestamp: Date.now() });
         return true;
       }
 
@@ -731,7 +762,20 @@ function MainApp() {
 
     const backHandler = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => backHandler.remove();
-  }, [canGoBack, embeddedViewer, closeEmbeddedViewer, isClassPlayerLandscape, postMessageToWeb, restoreStatusBarAppearance]);
+  }, [
+    canGoBack,
+    embeddedViewer,
+    closeEmbeddedViewer,
+    isClassPlayerLandscape,
+    isMoreSheetOpen,
+    isOfflineSheetOpen,
+    isDiagnosticsOpen,
+    showWebViewUpdateModal,
+    showUpdateModal,
+    updateInfo,
+    postMessageToWeb,
+    restoreStatusBarAppearance,
+  ]);
 
   const handleNavigationStateChange = (navState: WebViewNavigation) => {
     try {
@@ -831,7 +875,6 @@ function MainApp() {
         case 'SET_IMMERSIVE_MODE':
           if (typeof data.payload?.isImmersive === 'boolean') {
             setIsImmersiveMode(data.payload.isImmersive);
-            setIsHeaderVisible(true);
           }
           break;
 
@@ -855,16 +898,28 @@ function MainApp() {
         }
 
         case 'HEADER_VISIBILITY':
-          if (typeof data.payload?.visible === 'boolean') {
-            setIsHeaderVisible(data.payload.visible);
+          break;
+
+        case 'MODAL_STATE':
+          if (typeof data.payload?.openCount === 'number') {
+            openWebModalCountRef.current = Math.max(0, data.payload.openCount);
+          }
+          break;
+
+        case 'COURSE_LESSON_VIEW':
+          if (typeof data.payload?.active === 'boolean') {
+            isCourseLessonViewRef.current = data.payload.active;
           }
           break;
 
         case 'NAVIGATION_STATE_CHANGE':
-          setIsHeaderVisible(true);
           if (data.payload?.pathname) {
             const p = data.payload.pathname.toLowerCase();
             const search = (data.payload.search || '').toLowerCase();
+
+            if (!p.includes('/course')) {
+              isCourseLessonViewRef.current = false;
+            }
 
             // Auto-detect immersive routes (classroom, lessons, quiz studio, exams)
             const isImmersive =
@@ -936,6 +991,11 @@ function MainApp() {
           if (!isTrustedWebMessageOrigin(event?.nativeEvent?.url)) break;
           const html = data.payload?.html;
           if (typeof html !== 'string' || !html.trim()) break;
+          if (html.length > 250_000) {
+            console.warn('[NativePrint] Large PRINT_HTML payload received:', html.length, 'chars');
+          } else {
+            console.info('[NativePrint] Dispatching Print.printAsync, html chars:', html.length);
+          }
           void (async () => {
             try {
               await Print.printAsync({ html });
@@ -1225,8 +1285,8 @@ function MainApp() {
         backgroundColor={statusBg}
       />
 
-      {/* 1. Native Header — Hidden on immersive/ClassPlayer pages & auto-hides on downward scroll */}
-      {!isImmersiveMode && !isClassPlayerLandscape && isHeaderVisible && (
+      {/* 1. Native Header — Hidden on immersive/ClassPlayer pages; height-stable on normal scroll */}
+      {!isImmersiveMode && !isClassPlayerLandscape && (
         <NativeHeader
           isConnected={isConnected}
           isSyncing={isSyncing}
@@ -1285,6 +1345,8 @@ function MainApp() {
             }
           }}
           onLoadStart={() => {
+            openWebModalCountRef.current = 0;
+            isCourseLessonViewRef.current = false;
             setIsLoading(true);
             setLoadProgress(0.15);
           }}

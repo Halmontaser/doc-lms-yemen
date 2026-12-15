@@ -139,7 +139,7 @@ describe('Mobile Auth Persistence, LMS Logo, Native Google Auth & WebView Health
     assert.strictEqual(nativeAuthSrc.toLowerCase().includes('password:'), false, 'Native storage must not store plaintext passwords');
   });
 
-  it('5. Android System WebView Version Check & Google Play Policy Compliance', () => {
+  it('5. Android System WebView Version Check & Google Play Policy Compliance', async () => {
     const kotlinModPath = path.resolve('lms-yemen-expo/android/app/src/main/java/com/lmsyemen/expo/WebViewCheckerModule.kt');
     const kotlinPkgPath = path.resolve('lms-yemen-expo/android/app/src/main/java/com/lmsyemen/expo/WebViewCheckerPackage.kt');
     assert.ok(fs.existsSync(kotlinModPath), 'WebViewCheckerModule.kt must exist');
@@ -163,13 +163,21 @@ describe('Mobile Auth Persistence, LMS Logo, Native Google Auth & WebView Health
     assert.ok(expoAppSrc.includes('showWebViewUpdateModal'), 'Expo App.tsx must show WebView update modal when outdated');
     assert.ok(expoAppSrc.includes('المتابعة على أي حال'), 'WebView update modal must be dismissible for Play review & non-GMS safety');
     assert.ok(expoAppSrc.includes("isTrustedWebMessageOrigin(event?.nativeEvent?.url)"), 'Auth/Google bridge must validate WebView message origin');
-    assert.ok(expoAppSrc.includes("url.startsWith('https://play.google.com/')"), 'Play Store URLs must open native Play Store externally');
+    const guard = await import('../lms-yemen-expo/externalUrlGuard');
+    assert.strictEqual(
+      guard.shouldRouteOutOfWebView('https://play.google.com/store/apps/details?id=com.google.android.webview', true),
+      'external',
+      'Play Store URLs must open native Play Store externally via externalUrlGuard'
+    );
 
     const bottomTabsSrc = fs.readFileSync('lms-yemen-expo/components/NativeBottomTabs.tsx', 'utf8');
     assert.ok(bottomTabsSrc.includes('useSafeAreaInsets'), 'NativeBottomTabs must respect Android 15/16 Edge-to-Edge bottom inset');
 
     const downloadPageSrc = fs.readFileSync('src/pages/DownloadAppPage.tsx', 'utf8');
+    const authPageSrcForDownload = fs.readFileSync('src/pages/AuthPage.tsx', 'utf8');
     assert.ok(downloadPageSrc.includes('https://play.google.com/store/apps/details?id=com.google.android.webview'), 'Download page must check/guide Android System WebView update before install');
-    assert.ok(downloadPageSrc.includes('!isMobileApp()'), 'Direct APK fallback must be hidden inside Play Store mobile container');
+    assert.ok(downloadPageSrc.includes('PLAY_STORE_URL'), 'Download page must reference official production PLAY_STORE_URL');
+    assert.ok(!downloadPageSrc.includes('Google Play & APK') && !downloadPageSrc.includes('حزمة التثبيت المباشرة'), 'Download page must remove standalone APK sideloading copy');
+    assert.ok(!authPageSrcForDownload.includes('تحميل التطبيق (APK)'), 'AuthPage footer must advertise Google Play instead of APK');
   });
 });

@@ -63,17 +63,15 @@ describe('LMS Yemen Mobile App Multi-Test Suite', () => {
       assert.ok(appTsxSource.includes('lms:connectivity-change'));
     });
 
-    it('1.5 handleShouldStartLoadWithRequest allows YouTube embed URLs and subframes', () => {
+    it('1.5 handleShouldStartLoadWithRequest allows YouTube embed URLs and subframes', async () => {
       assert.ok(
-        appTsxSource.includes("url.includes('youtube.com/embed') ||") ||
-        appTsxSource.includes("url.includes('youtube-nocookie.com/embed')"),
-        'Must whitelist YouTube embed URLs'
+        appTsxSource.includes('shouldRouteOutOfWebView(url, request.isTopFrame)'),
+        'App.tsx handleShouldStartLoadWithRequest must delegate URL classification to shouldRouteOutOfWebView'
       );
-      assert.ok(
-        appTsxSource.includes('!request.isTopFrame') ||
-        appTsxSource.includes('request.isTopFrame === false'),
-        'Must allow subframe requests through'
-      );
+      const guard = await import('../lms-yemen-expo/externalUrlGuard');
+      assert.strictEqual(guard.shouldRouteOutOfWebView('https://www.youtube.com/embed/dQw4w9WgXcQ', true), 'allow');
+      assert.strictEqual(guard.shouldRouteOutOfWebView('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', true), 'allow');
+      assert.strictEqual(guard.shouldRouteOutOfWebView('https://r1---sn.googlevideo.com/videoplayback', false), 'allow');
     });
 
     it('1.6 Enforces YouTube ToS background-pause lifecycle and modern /courses-v2 guard', () => {
@@ -314,26 +312,30 @@ describe('LMS Yemen Mobile App Multi-Test Suite', () => {
   });
 
   // ─────────────────────────────────────────────────────────────
-  // Suite 6: Mobile Declutter, Auto-Hide Header & Smart Icons
+  // Suite 6: Mobile Declutter, Height-Stable Header & Smart Icons
   // ─────────────────────────────────────────────────────────────
-  describe('6. Mobile Declutter, Auto-Hide Header & Smart Offline Icons', () => {
-    it('6.1 Expo NativeHeader hides on immersive routes and auto-hides on scroll', () => {
+  describe('6. Mobile Declutter, Height-Stable Header & Smart Offline Icons', () => {
+    it('6.1 Expo NativeHeader hides on immersive routes and stays height-stable on scroll', () => {
       const appSource = fs.readFileSync('lms-yemen-expo/App.tsx', 'utf8');
-      assert.ok(appSource.includes('!isImmersiveMode && isHeaderVisible'), 'NativeHeader must hide in immersive routes and scroll-down');
-      assert.ok(appSource.includes("case 'HEADER_VISIBILITY':"), 'App.tsx must handle HEADER_VISIBILITY bridge messages');
+      assert.ok(
+        appSource.includes('!isImmersiveMode && !isClassPlayerLandscape && (') && appSource.includes('<NativeHeader'),
+        'NativeHeader must hide in immersive routes and stay height-stable on normal scroll'
+      );
+      assert.ok(appSource.includes("case 'HEADER_VISIBILITY':"), 'App.tsx must preserve HEADER_VISIBILITY bridge compatibility');
       assert.ok(appSource.includes('closeEmbeddedViewer'), 'Closing fullscreen viewer must clean up active web modal');
     });
 
-    it('6.2 CourseOverview & LessonActivityViewer declutter toolbars and offline text behind isMobileApp()', () => {
+    it('6.2 CourseOverview & LessonActivityViewer declutter toolbars and keep headers height-stable behind isMobileApp()', () => {
       const overviewSource = fs.readFileSync('src/components/CourseOverview.tsx', 'utf8');
-      assert.ok(overviewSource.includes('useAutoHideHeader'), 'CourseOverview must use shared useAutoHideHeader hook');
+      assert.ok(!overviewSource.includes('-translate-y-full pointer-events-none'), 'CourseOverview header must not toggle -translate-y-full on mobile scroll');
       assert.ok(overviewSource.includes('isMobileNative'), 'CourseOverview must gate mobile smart-icon rows behind isMobileNative');
 
       const lessonViewerSource = fs.readFileSync('src/components/LessonActivityViewer.tsx', 'utf8');
       assert.ok(lessonViewerSource.includes('!isMobileNative'), 'LessonActivityViewer must collapse duplicate utilities and banners on mobile native');
 
       const dashboardSource = fs.readFileSync('src/pages/Dashboard.tsx', 'utf8');
-      assert.ok(dashboardSource.includes('useAutoHideHeader'), 'Dashboard header must auto-hide on downward scroll in mobile app');
+      assert.ok(!dashboardSource.includes('max-h-0 py-0 px-3'), 'Dashboard header must not collapse height via max-h-0 on mobile scroll');
+      assert.ok(dashboardSource.includes('sm:backdrop-blur-xl'), 'Dashboard header must use solid mobile surface and desktop sm:backdrop-blur-xl');
     });
   });
 

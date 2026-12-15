@@ -17,6 +17,7 @@ import { subjectCategories } from '../lib/subjectIcons';
 import { ShieldCheck } from 'lucide-react';
 import { PrivacySettingsTab } from './Privacy/PrivacySettingsTab';
 import { UserUiPreferencesCard } from './UserUiPreferencesCard';
+import { PlatformInfoStrip } from './common/PlatformInfoHub';
 import { toApiUrl } from '../lib/apiConfig';
 
 
@@ -1400,6 +1401,10 @@ export const Settings: React.FC = () => {
             </motion.div>
           )}
         </AnimatePresence>
+
+        <div className="dark pt-2">
+          <PlatformInfoStrip className="bg-slate-900/90 border-slate-800" />
+        </div>
       </div>
     </div>
   );

@@ -139,7 +139,7 @@ export function CourseCard({ course, userRole, onSelect, onOpenSettings, onOpenD
             onOpenDetails(course);
           }
         }}
-        className="sm:hidden w-full min-h-[58px] px-3.5 py-2.5 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white/95 dark:bg-slate-900/90 hover:border-emerald-500/40 active:border-emerald-500/50 flex items-center justify-between gap-2.5 shadow-xs transition-colors duration-150"
+        className="sm:hidden w-full min-h-[58px] px-3.5 py-2.5 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white/95 dark:bg-slate-900/90 hover:border-emerald-500/40 active:bg-sky-50 dark:active:bg-slate-800 active:border-emerald-500 flex items-center justify-between gap-2.5 shadow-xs transition-colors duration-150"
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${subjectMeta.gradient} flex items-center justify-center shrink-0 shadow-xs`}>

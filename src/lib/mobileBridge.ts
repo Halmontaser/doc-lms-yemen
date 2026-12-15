@@ -196,6 +196,27 @@ export function notifyImmersiveMode(isImmersive: boolean): boolean {
   });
 }
 
+/**
+ * Notifies the native shell of the open web modal/dialog/sheet stack depth.
+ */
+export function notifyModalStateToNative(openCount: number): boolean {
+  const safeCount = Number.isFinite(openCount) ? Math.max(0, Math.floor(openCount)) : 0;
+  return postMessageToNative({
+    type: 'MODAL_STATE',
+    payload: { openCount: safeCount }
+  });
+}
+
+/**
+ * Notifies the native shell whether a course lesson view is currently active on mobile.
+ */
+export function notifyCourseLessonViewToNative(active: boolean): boolean {
+  return postMessageToNative({
+    type: 'COURSE_LESSON_VIEW',
+    payload: { active: Boolean(active) }
+  });
+}
+
 export type ScreenOrientationLockMode = 'landscape' | 'portrait' | 'unspecified';
 
 /**

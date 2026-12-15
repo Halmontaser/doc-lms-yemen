@@ -349,7 +349,7 @@ var init_legacy_endpoints = __esm({
 });
 
 // api/index.ts
-import crypto9 from "crypto";
+import crypto10 from "crypto";
 import { S3Client, PutObjectCommand, GetObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import express2 from "express";
@@ -8974,6 +8974,210 @@ function registerPlayReleaseRoutes(app2, getSupabaseAdmin2, authenticateUser2, r
   });
 }
 
+// api/_lib/question_bank_router.ts
+import crypto9 from "crypto";
+var VALID_DIFFICULTIES = /* @__PURE__ */ new Set(["easy", "medium", "hard"]);
+var VALID_SOURCES = /* @__PURE__ */ new Set(["official", "book", "teacher", "deeptutor"]);
+var VALID_TYPES = /* @__PURE__ */ new Set(["mcq", "true_false", "short_answer"]);
+var TEACHER_OR_ADMIN_ROLES = /* @__PURE__ */ new Set(["teacher", "school_admin", "super_admin", "admin"]);
+function validateQuestionPayload(body) {
+  if (!body || typeof body !== "object") {
+    return { ok: false, reason: "\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0633\u0624\u0627\u0644 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D\u0629." };
+  }
+  const questionText = typeof body.question_text === "string" ? body.question_text.trim() : "";
+  const subjectCode = typeof body.subject_code === "string" ? body.subject_code.trim() : "";
+  const correctAnswer = typeof body.correct_answer === "string" ? body.correct_answer.trim() : "";
+  if (!questionText || questionText.length > 2e3) {
+    return { ok: false, reason: "\u0646\u0635 \u0627\u0644\u0633\u0624\u0627\u0644 \u0645\u0637\u0644\u0648\u0628 \u0648\u064A\u062C\u0628 \u0623\u0644\u0627 \u064A\u062A\u062C\u0627\u0648\u0632 2000 \u062D\u0631\u0641." };
+  }
+  if (!subjectCode || subjectCode.length > 64) {
+    return { ok: false, reason: "\u0631\u0645\u0632 \u0627\u0644\u0645\u0627\u062F\u0629 (subject_code) \u0645\u0637\u0644\u0648\u0628." };
+  }
+  if (!correctAnswer || correctAnswer.length > 1e3) {
+    return { ok: false, reason: "\u0627\u0644\u0625\u062C\u0627\u0628\u0629 \u0627\u0644\u0635\u062D\u064A\u062D\u0629 \u0645\u0637\u0644\u0648\u0628\u0629." };
+  }
+  const questionType = VALID_TYPES.has(body.question_type) ? body.question_type : "mcq";
+  const difficulty = VALID_DIFFICULTIES.has(body.difficulty) ? body.difficulty : "medium";
+  const source = VALID_SOURCES.has(body.source) ? body.source : "teacher";
+  const options = Array.isArray(body.options) ? body.options.map((o) => String(o).trim()).filter(Boolean).slice(0, 8) : [];
+  if (questionType === "mcq" && options.length < 2) {
+    return { ok: false, reason: "\u0623\u0633\u0626\u0644\u0629 \u0627\u0644\u0627\u062E\u062A\u064A\u0627\u0631 \u0645\u0646 \u0645\u062A\u0639\u062F\u062F \u062A\u062A\u0637\u0644\u0628 \u062E\u064A\u0627\u0631\u064A\u0646 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644." };
+  }
+  const grade = body.grade !== void 0 && body.grade !== null && body.grade !== "" ? Number(body.grade) : null;
+  if (grade !== null && (!Number.isInteger(grade) || grade < 1 || grade > 12)) {
+    return { ok: false, reason: "\u0627\u0644\u0635\u0641 \u0627\u0644\u062F\u0631\u0627\u0633\u064A \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0628\u064A\u0646 1 \u0648 12." };
+  }
+  return {
+    ok: true,
+    value: {
+      grade,
+      subject_code: subjectCode,
+      subject_name: body.subject_name ? String(body.subject_name).trim() : null,
+      unit_code: body.unit_code ? String(body.unit_code).trim() : null,
+      unit_name: body.unit_name ? String(body.unit_name).trim() : null,
+      lesson_code: body.lesson_code ? String(body.lesson_code).trim() : null,
+      lesson_name: body.lesson_name ? String(body.lesson_name).trim() : null,
+      question_text: questionText,
+      question_type: questionType,
+      options,
+      correct_answer: correctAnswer,
+      explanation: body.explanation ? String(body.explanation).trim() : null,
+      hint: body.hint ? String(body.hint).trim() : null,
+      difficulty,
+      source,
+      is_published: body.is_published !== false
+    }
+  };
+}
+function scoreQuestionAttempt(items, answers) {
+  const total = items.length;
+  if (total === 0) return { total: 0, correct: 0, scorePercent: 0, xpEarned: 0 };
+  let correct = 0;
+  for (const item of items) {
+    const userAns = String(answers[item.id] ?? "").trim();
+    const expected = String(item.correct_answer ?? "").trim();
+    if (userAns && expected && userAns.toLowerCase() === expected.toLowerCase()) {
+      correct += 1;
+    }
+  }
+  const scorePercent = Math.round(correct / total * 100);
+  const xpEarned = correct * 10 + (scorePercent >= 80 ? 20 : 0);
+  return { total, correct, scorePercent, xpEarned };
+}
+function registerQuestionBankRoutes(app2, getSupabaseAdmin2, authenticateUser2, options = {}) {
+  const fetchFn = options.fetchImpl || fetch;
+  app2.get("/api/question-bank", async (req, res) => {
+    const admin = getSupabaseAdmin2();
+    const subjectCode = String(req.query?.subjectCode || "").trim();
+    const unitCode = String(req.query?.unitCode || "").trim();
+    const lessonCode = String(req.query?.lessonCode || "").trim();
+    const difficulty = String(req.query?.difficulty || "").trim();
+    const source = String(req.query?.source || "").trim();
+    const search = String(req.query?.search || "").trim();
+    const gradeRaw = req.query?.grade;
+    const grade = gradeRaw !== void 0 && gradeRaw !== "" ? Number(gradeRaw) : null;
+    const limit = Math.min(Math.max(Number(req.query?.limit || 30), 1), 100);
+    const offset = Math.max(Number(req.query?.offset || 0), 0);
+    const items = [];
+    try {
+      let query = admin.from("question_bank").select("*").eq("is_published", true).order("created_at", { ascending: false }).range(offset, offset + limit - 1);
+      if (subjectCode) query = query.eq("subject_code", subjectCode);
+      if (unitCode) query = query.eq("unit_code", unitCode);
+      if (lessonCode) query = query.eq("lesson_code", lessonCode);
+      if (grade !== null && Number.isInteger(grade)) query = query.eq("grade", grade);
+      if (VALID_DIFFICULTIES.has(difficulty)) query = query.eq("difficulty", difficulty);
+      if (VALID_SOURCES.has(source)) query = query.eq("source", source);
+      if (search) query = query.ilike("question_text", `%${search}%`);
+      const { data, error } = await query;
+      if (!error && Array.isArray(data)) {
+        for (const row of data) {
+          items.push({
+            ...row,
+            options: Array.isArray(row.options) ? row.options : []
+          });
+        }
+      }
+    } catch {
+    }
+    if ((!source || source === "deeptutor") && items.length < limit) {
+      try {
+        const dtUrl = resolveDeepTutorServerUrl(req.query?.serverUrl, options.defaultDeepTutorUrl);
+        const qs = new URLSearchParams({ limit: String(Math.min(10, limit - items.length)) });
+        if (subjectCode) qs.set("book_id", subjectCode);
+        if (lessonCode) qs.set("module_id", lessonCode);
+        const dtRes = await fetchFn(`${dtUrl}/api/v1/questions?${qs.toString()}`);
+        if (dtRes.ok) {
+          const dtJson = await dtRes.json();
+          if (Array.isArray(dtJson.questions)) {
+            for (const q of dtJson.questions) {
+              const qText = String(q.question || q.question_text || "").trim();
+              if (!qText) continue;
+              if (search && !qText.toLowerCase().includes(search.toLowerCase())) continue;
+              const opts = Array.isArray(q.options) ? q.options.map((o) => String(o)) : [];
+              items.push({
+                id: String(q.id || `dt-${crypto9.randomUUID()}`),
+                grade: grade ?? null,
+                subject_code: subjectCode || String(q.book_id || "general"),
+                unit_code: unitCode || null,
+                lesson_code: lessonCode || String(q.module_id || ""),
+                question_text: qText,
+                question_type: opts.length > 0 ? "mcq" : "short_answer",
+                options: opts,
+                correct_answer: String(q.expected_answer || q.correct_answer || opts[0] || ""),
+                explanation: q.explanation || null,
+                hint: q.hint || null,
+                difficulty: VALID_DIFFICULTIES.has(q.difficulty) ? q.difficulty : "medium",
+                source: "deeptutor",
+                is_published: true
+              });
+            }
+          }
+        }
+      } catch {
+      }
+    }
+    return res.json({
+      items: items.slice(0, limit),
+      total: items.length,
+      limit,
+      offset
+    });
+  });
+  app2.post("/api/question-bank", authenticateUser2, async (req, res) => {
+    const role = String(req.user?.role || req.user?.user_metadata?.role || "student").toLowerCase();
+    if (!TEACHER_OR_ADMIN_ROLES.has(role)) {
+      return res.status(403).json({ error: "\u0625\u0636\u0627\u0641\u0629 \u0627\u0644\u0623\u0633\u0626\u0644\u0629 \u0645\u062A\u0627\u062D\u0629 \u0644\u0644\u0645\u0639\u0644\u0645\u064A\u0646 \u0648\u0627\u0644\u0645\u0634\u0631\u0641\u064A\u0646 \u0641\u0642\u0637." });
+    }
+    const check = validateQuestionPayload(req.body);
+    if (!check.ok) {
+      return res.status(400).json({ error: check.reason });
+    }
+    const admin = getSupabaseAdmin2();
+    try {
+      const payload = {
+        ...check.value,
+        author_id: req.user.id
+      };
+      const { data, error } = await admin.from("question_bank").insert(payload).select().single();
+      if (error) {
+        return res.status(500).json({ error: error.message || "\u062A\u0639\u0630\u0631 \u062D\u0641\u0638 \u0627\u0644\u0633\u0624\u0627\u0644." });
+      }
+      return res.status(201).json({ item: data });
+    } catch (err) {
+      return res.status(500).json({ error: err?.message || "\u062E\u0637\u0623 \u063A\u064A\u0631 \u0645\u062A\u0648\u0642\u0639 \u0623\u062B\u0646\u0627\u0621 \u0627\u0644\u062D\u0641\u0638." });
+    }
+  });
+  app2.delete("/api/question-bank/:id", authenticateUser2, async (req, res) => {
+    const id = String(req.params?.id || "").trim();
+    if (!id) return res.status(400).json({ error: "\u0645\u0639\u0631\u0641 \u0627\u0644\u0633\u0624\u0627\u0644 \u0645\u0637\u0644\u0648\u0628." });
+    const role = String(req.user?.role || req.user?.user_metadata?.role || "student").toLowerCase();
+    if (!TEACHER_OR_ADMIN_ROLES.has(role)) {
+      return res.status(403).json({ error: "\u062D\u0630\u0641 \u0627\u0644\u0623\u0633\u0626\u0644\u0629 \u0645\u062A\u0627\u062D \u0644\u0644\u0645\u0639\u0644\u0645\u064A\u0646 \u0648\u0627\u0644\u0645\u0634\u0631\u0641\u064A\u0646 \u0641\u0642\u0637." });
+    }
+    const admin = getSupabaseAdmin2();
+    try {
+      let query = admin.from("question_bank").delete().eq("id", id);
+      if (!["super_admin", "admin"].includes(role)) {
+        query = query.eq("author_id", req.user.id);
+      }
+      const { error } = await query;
+      if (error) return res.status(500).json({ error: error.message });
+      return res.json({ deleted: true, id });
+    } catch (err) {
+      return res.status(500).json({ error: err?.message || "\u062A\u0639\u0630\u0631 \u062D\u0630\u0641 \u0627\u0644\u0633\u0624\u0627\u0644." });
+    }
+  });
+  app2.post("/api/question-bank/attempt", authenticateUser2, async (req, res) => {
+    const items = Array.isArray(req.body?.items) ? req.body.items : [];
+    const answers = req.body?.answers && typeof req.body.answers === "object" ? req.body.answers : {};
+    if (items.length === 0) {
+      return res.status(400).json({ error: "\u064A\u062C\u0628 \u0625\u0631\u0633\u0627\u0644 \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0623\u0633\u0626\u0644\u0629 \u0644\u062A\u0642\u064A\u064A\u0645 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629." });
+    }
+    const result = scoreQuestionAttempt(items, answers);
+    return res.json(result);
+  });
+}
+
 // api/_lib/student_auth_helper.ts
 import { createClient as createClient2 } from "@supabase/supabase-js";
 var UUID_RE2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -9692,6 +9896,7 @@ registerStudentTrackingRoutes(app, getSupabaseAdmin, authenticateUser, featureGa
 registerOfflineSyncRoutes(app, getSupabaseAdmin, { featureGate });
 registerTelemetryRoutes(app, getSupabaseAdmin);
 registerYemenPrivacyAndConfigRoutes(app, getSupabaseAdmin, authenticateUser);
+registerQuestionBankRoutes(app, getSupabaseAdmin, authenticateUser);
 registerPlayReleaseRoutes(app, getSupabaseAdmin, authenticateUser, createRequireSuperAdmin(getSupabaseAdmin));
 registerModerationRoutes(app, getSupabaseAdmin, authenticateUser);
 registerAssetLinksRoutes(app, getSupabaseAdmin);
@@ -10376,7 +10581,7 @@ app.post("/api/admin/bulk-import", authenticateUser, async (req, res) => {
       try {
         const { email, password, fullName, role, grade } = user;
         const safeRole = role === "teacher" || role === "parent" ? role : "student";
-        const securePassword = password || crypto9.randomBytes(6).toString("hex") + "!Aa1";
+        const securePassword = password || crypto10.randomBytes(6).toString("hex") + "!Aa1";
         const { data: authData, error: authError } = await getSupabaseAdmin().auth.admin.createUser({
           email: email.toLowerCase(),
           password: securePassword,

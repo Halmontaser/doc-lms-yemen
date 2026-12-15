@@ -342,4 +342,80 @@ describe('Apple App Store & Google Play Full Compliance Suite', () => {
       /lms-yemen\.com/
     );
   });
+
+  it('13. Google Play Misleading Claims Compliance: non-government disclaimer + functional MoE source URLs in Store Listings & App UI', () => {
+    const storeScript = fs.readFileSync(path.resolve('scripts/update-store-listings.ts'), 'utf8');
+    assert.ok(
+      storeScript.includes("title: 'المدرسة الرقمية الذكية'") &&
+        storeScript.includes("title: 'Smart Digital School'"),
+      'Store titles must be المدرسة الرقمية الذكية (ar) and Smart Digital School (en-US)'
+    );
+    assert.ok(
+      !storeScript.includes("title: 'LMS Yemen"),
+      'Store titles must not use LMS Yemen prefix'
+    );
+    assert.ok(
+      storeScript.includes('لا يمثل وزارة التربية والتعليم أو أي جهة حكومية') &&
+        storeScript.includes('does NOT represent the Ministry of Education or any government entity'),
+      'Store listings (ar & en-US) must include clear non-government disclaimer'
+    );
+    assert.ok(
+      storeScript.includes('https://e-learning-moe.edu.ye/') &&
+        storeScript.includes('https://moe-ye.net') &&
+        storeScript.includes('https://moe-ye.org'),
+      'Store listings must cite e-learning-moe.edu.ye (Yemen IPs) + global MoE source URLs'
+    );
+    assert.ok(
+      storeScript.includes('video: \'https://www.youtube.com/watch?v=-J3NUxvFmq0\'') &&
+        storeScript.includes('https://www.youtube.com/shorts/-J3NUxvFmq0') &&
+        storeScript.includes('https://www.youtube.com/shorts/Goe7SBu4Lvc'),
+      'Store listings must wire Student (-J3NUxvFmq0) & Teacher (Goe7SBu4Lvc) walkthrough videos'
+    );
+
+    const enStrings = fs.readFileSync(
+      path.resolve('lms-yemen-expo/android/app/src/main/res/values-en/strings.xml'),
+      'utf8'
+    );
+    assert.ok(
+      enStrings.includes('<string name="app_name">Smart Digital School</string>'),
+      'Android English locale app_name must be Smart Digital School'
+    );
+
+    const moreSheet = fs.readFileSync(path.resolve('lms-yemen-expo/components/NativeMoreSheet.tsx'), 'utf8');
+    assert.ok(
+      moreSheet.includes('https://e-learning-moe.edu.ye/') &&
+        moreSheet.includes('https://moe-ye.net') &&
+        moreSheet.includes('https://www.youtube.com/shorts/-J3NUxvFmq0') &&
+        moreSheet.includes('https://www.youtube.com/shorts/Goe7SBu4Lvc') &&
+        moreSheet.includes('لا يمثل وزارة التربية والتعليم أو أي جهة حكومية') &&
+        moreSheet.includes('Smart Digital School is an independent educational app'),
+      'NativeMoreSheet must surface bilingual disclaimer, material source links, and overview video rows'
+    );
+
+    const infoHub = fs.readFileSync(path.resolve('src/components/common/PlatformInfoHub.tsx'), 'utf8');
+    assert.ok(
+      infoHub.includes('NON_AFFILIATION_DISCLAIMER_AR') &&
+        infoHub.includes('NON_AFFILIATION_DISCLAIMER_EN') &&
+        infoHub.includes('OFFICIAL_MOE_ELEARNING_URL') &&
+        infoHub.includes('OFFICIAL_MOE_PORTAL_URL') &&
+        infoHub.includes('OFFICIAL_MOE_INFO_URL') &&
+        infoHub.includes('STUDENT_OVERVIEW_VIDEO_URL') &&
+        infoHub.includes('TEACHER_OVERVIEW_VIDEO_URL'),
+      'PlatformInfoHub AboutUsDialog must surface bilingual disclaimer, material source links, and walkthrough videos'
+    );
+
+    const downloadPage = fs.readFileSync(path.resolve('src/pages/DownloadAppPage.tsx'), 'utf8');
+    assert.ok(
+      downloadPage.includes('STUDENT_OVERVIEW_VIDEO_URL') && downloadPage.includes('TEACHER_OVERVIEW_VIDEO_URL'),
+      'DownloadAppPage app showcase card must expose Student & Teacher overview videos'
+    );
+
+    const privacyPage = fs.readFileSync(path.resolve('src/pages/PrivacyPolicyPage.tsx'), 'utf8');
+    assert.ok(
+      privacyPage.includes('NON_AFFILIATION_DISCLAIMER_AR') &&
+        privacyPage.includes('OFFICIAL_MOE_ELEARNING_URL') &&
+        privacyPage.includes('https://moe-ye.net'),
+      'PrivacyPolicyPage must display non-affiliation disclaimer and material source URLs'
+    );
+  });
 });

@@ -87,8 +87,8 @@ describe('Mobile Interface Enhancement, Duplicate Bottom Bar Removal & Inline Pl
       'Expo App must expose native container flag'
     );
     assert.ok(
-      expoAppSource.includes('function isCourseViewerUrl(url)'),
-      'Expo App must detect Cloudflare CourseViewer iframes'
+      expoAppSource.includes('function isYouTubeEmbedUrl(url)'),
+      'Expo App must detect compliant YouTube embed iframes'
     );
     assert.ok(
       expoAppSource.includes('interceptIframe'),
@@ -123,7 +123,7 @@ describe('Mobile Interface Enhancement, Duplicate Bottom Bar Removal & Inline Pl
 
     // Conditional rendering of NativeBottomTabs
     assert.ok(
-      expoAppSource.includes('{!isImmersiveMode && ('),
+      expoAppSource.includes('{!isImmersiveMode && !isClassPlayerLandscape && !isAuthRoute && ('),
       'NativeBottomTabs must be hidden when isImmersiveMode is true'
     );
 
@@ -144,9 +144,10 @@ describe('Mobile Interface Enhancement, Duplicate Bottom Bar Removal & Inline Pl
     );
 
     // Student tabs
+    assert.ok(tabsSource.includes("{ key: 'home', label: 'الرئيسية', icon: '🏠', route: '/' }"));
     assert.ok(tabsSource.includes("{ key: 'courses', label: 'المناهج', icon: '📚', route: '/courses-v2' }"));
-    assert.ok(tabsSource.includes("{ key: 'tutor', label: 'المعلم الذكي', icon: '⚡', route: '/deeptutor' }"));
     assert.ok(tabsSource.includes("{ key: 'progress', label: 'إنجازاتي', icon: '🏆', route: '/progress' }"));
+    assert.ok(tabsSource.includes("{ key: 'profile', label: 'حسابي', icon: '👤', route: '/settings' }"));
 
     // Teacher tabs
     assert.ok(tabsSource.includes("{ key: 'courses', label: 'المقررات', icon: '📚', route: '/teacher-dashboard?tab=courses' }"));
@@ -154,8 +155,9 @@ describe('Mobile Interface Enhancement, Duplicate Bottom Bar Removal & Inline Pl
     assert.ok(tabsSource.includes("{ key: 'quizzes', label: 'الاختبارات', icon: '📝', route: '/teacher-dashboard?tab=quiz-studio' }"));
 
     // Parent tabs
-    assert.ok(tabsSource.includes("{ key: 'study', label: 'جلسة المذاكرة', icon: '👥', route: '/study-party' }"));
+    assert.ok(tabsSource.includes("{ key: 'overview', label: 'لوحة الأبناء', icon: '👨‍👩‍👧‍👦', route: '/dashboard' }"));
     assert.ok(tabsSource.includes("{ key: 'vouchers', label: 'الكوبونات', icon: '🎟️', route: '/vouchers' }"));
+    assert.ok(tabsSource.includes("{ key: 'settings', label: 'الإعدادات', icon: '⚙️', route: '/settings' }"));
   });
 
   // =========================================================================

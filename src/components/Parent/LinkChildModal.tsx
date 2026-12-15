@@ -8,7 +8,7 @@ interface LinkChildModalProps {
   isOpen: boolean;
   onClose: () => void;
   tenantId?: string;
-  onSuccess: () => void;
+  onSuccess: (linkedStudentId?: string) => void;
 }
 
 export const LinkChildModal: React.FC<LinkChildModalProps> = ({
@@ -50,7 +50,7 @@ export const LinkChildModal: React.FC<LinkChildModalProps> = ({
       const json = await res.json();
       if (json.success) {
         setSuccess(true);
-        onSuccess();
+        onSuccess(json.student?.id);
         setTimeout(() => {
           onClose();
           setSuccess(false);

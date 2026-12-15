@@ -22,6 +22,15 @@ const MARKET_URL = `market://details?id=${ANDROID_PACKAGE_ID}&showAllReviews=tru
 const SUPPORT_EMAIL = 'support@lms-yemen.com';
 const WEBSITE_URL = 'https://lms-yemen.com';
 const DOCS_URL = 'https://docs.lms-yemen.com';
+const OFFICIAL_MOE_ELEARNING_URL = 'https://e-learning-moe.edu.ye/';
+const OFFICIAL_MOE_PORTAL_URL = 'https://moe-ye.net';
+const OFFICIAL_MOE_INFO_URL = 'https://moe-ye.org';
+const STUDENT_OVERVIEW_VIDEO_URL = 'https://www.youtube.com/shorts/-J3NUxvFmq0';
+const TEACHER_OVERVIEW_VIDEO_URL = 'https://www.youtube.com/shorts/Goe7SBu4Lvc';
+const NON_AFFILIATION_DISCLAIMER_AR =
+  'إخلاء مسؤولية: تطبيق «المدرسة الرقمية الذكية» منصة تعليمية تقنية مستقلة ومطورة بشكل خاص، لا يمثل وزارة التربية والتعليم أو أي جهة حكومية في الجمهورية اليمنية.';
+const NON_AFFILIATION_DISCLAIMER_EN =
+  'Smart Digital School is an independent educational app and does NOT represent the Ministry of Education or any government entity.';
 const DEFAULT_WHATSAPP_URL =
   'https://wa.me/967785662525?text=' +
   encodeURIComponent('مرحباً، لدي استفسار بخصوص منصة المدرسة الرقمية الذكية');
@@ -268,7 +277,7 @@ export const NativeMoreSheet: React.FC<NativeMoreSheetProps> = ({
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-            {/* 1. About Us (Role-Aware: student / teacher / parent) */}
+            {/* 1. About Us (Role-Aware: student / teacher / parent) + Non-Government Disclaimer & Official Sources */}
             <View style={[styles.card, { backgroundColor: palette.cardBg, borderColor: palette.border }]}>
               <View style={styles.cardHeaderRow}>
                 <View style={[styles.roleBadge, { backgroundColor: palette.chipBg }]}>
@@ -277,6 +286,95 @@ export const NativeMoreSheet: React.FC<NativeMoreSheetProps> = ({
                 <Text style={[styles.cardTitle, { color: palette.title }]}>عن المنصة</Text>
               </View>
               <Text style={[styles.cardBody, { color: palette.text }]}>{roleCopy.summary}</Text>
+
+              <View
+                style={[
+                  styles.row,
+                  {
+                    backgroundColor: 'rgba(245, 158, 11, 0.10)',
+                    borderColor: 'rgba(245, 158, 11, 0.35)',
+                    marginTop: 10,
+                    paddingVertical: 10,
+                    flexDirection: 'column',
+                    alignItems: 'flex-end',
+                    gap: 4,
+                  },
+                ]}
+              >
+                <Text style={[styles.policyNote, { color: palette.text, textAlign: 'right' }]}>
+                  {NON_AFFILIATION_DISCLAIMER_AR}
+                </Text>
+                <Text style={[styles.policyNote, { color: palette.muted, textAlign: 'left', alignSelf: 'stretch' }]}>
+                  {NON_AFFILIATION_DISCLAIMER_EN}
+                </Text>
+              </View>
+
+              {/* App Walkthrough Overview Videos (separate from material sources) */}
+              <TouchableOpacity
+                style={[styles.row, { backgroundColor: palette.rowBg, borderColor: palette.border, marginTop: 10 }]}
+                onPress={() => openUrl(STUDENT_OVERVIEW_VIDEO_URL)}
+                activeOpacity={0.75}
+              >
+                <Text style={[styles.rowChevron, { color: palette.muted }]}>‹</Text>
+                <View style={styles.rowTextWrap}>
+                  <Text style={[styles.rowLabel, { color: palette.text }]}>جولة الفيديو التعريفي للطالب</Text>
+                  <Text style={[styles.rowHint, { color: palette.muted }]}>youtube.com/shorts/-J3NUxvFmq0</Text>
+                </View>
+                <Text style={styles.rowIcon}>🎬</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.row, { backgroundColor: palette.rowBg, borderColor: palette.border, marginTop: 6 }]}
+                onPress={() => openUrl(TEACHER_OVERVIEW_VIDEO_URL)}
+                activeOpacity={0.75}
+              >
+                <Text style={[styles.rowChevron, { color: palette.muted }]}>‹</Text>
+                <View style={styles.rowTextWrap}>
+                  <Text style={[styles.rowLabel, { color: palette.text }]}>جولة الفيديو التعريفي للمعلم</Text>
+                  <Text style={[styles.rowHint, { color: palette.muted }]}>youtube.com/shorts/Goe7SBu4Lvc</Text>
+                </View>
+                <Text style={styles.rowIcon}>🎥</Text>
+              </TouchableOpacity>
+
+              {/* Material Sources Attribution ONLY */}
+              <TouchableOpacity
+                style={[styles.row, { backgroundColor: palette.rowBg, borderColor: palette.border, marginTop: 10 }]}
+                onPress={() => openUrl(OFFICIAL_MOE_ELEARNING_URL)}
+                activeOpacity={0.75}
+              >
+                <Text style={[styles.rowChevron, { color: palette.muted }]}>‹</Text>
+                <View style={styles.rowTextWrap}>
+                  <Text style={[styles.rowLabel, { color: palette.text }]}>مصدر المواد: التعليم الإلكتروني (نطاق اليمن فقط)</Text>
+                  <Text style={[styles.rowHint, { color: palette.muted }]}>https://e-learning-moe.edu.ye/</Text>
+                </View>
+                <Text style={styles.rowIcon}>🌐</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.row, { backgroundColor: palette.rowBg, borderColor: palette.border, marginTop: 6 }]}
+                onPress={() => openUrl(OFFICIAL_MOE_PORTAL_URL)}
+                activeOpacity={0.75}
+              >
+                <Text style={[styles.rowChevron, { color: palette.muted }]}>‹</Text>
+                <View style={styles.rowTextWrap}>
+                  <Text style={[styles.rowLabel, { color: palette.text }]}>مصدر المناهج: وزارة التربية والتعليم اليمنية</Text>
+                  <Text style={[styles.rowHint, { color: palette.muted }]}>https://moe-ye.net</Text>
+                </View>
+                <Text style={styles.rowIcon}>🏛️</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.row, { backgroundColor: palette.rowBg, borderColor: palette.border, marginTop: 6 }]}
+                onPress={() => openUrl(OFFICIAL_MOE_INFO_URL)}
+                activeOpacity={0.75}
+              >
+                <Text style={[styles.rowChevron, { color: palette.muted }]}>‹</Text>
+                <View style={styles.rowTextWrap}>
+                  <Text style={[styles.rowLabel, { color: palette.text }]}>مصدر المعلومات والخدمات التربوية</Text>
+                  <Text style={[styles.rowHint, { color: palette.muted }]}>https://moe-ye.org</Text>
+                </View>
+                <Text style={styles.rowIcon}>📖</Text>
+              </TouchableOpacity>
             </View>
 
             {/* 2. Rate Us (5-Star Dialog Card — Play-policy compliant: no star gating, no rewards) */}

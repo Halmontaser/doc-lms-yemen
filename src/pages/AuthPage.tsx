@@ -1078,7 +1078,7 @@ export const AuthPage: React.FC = () => {
                 className="inline-flex items-center gap-1 min-h-[36px] px-2 py-1.5 rounded-lg text-slate-400 hover:text-sky-400 font-bold transition-colors"
               >
                 <Smartphone className="w-3.5 h-3.5" />
-                <span>تحميل التطبيق (APK)</span>
+                <span>تحميل التطبيق (Google Play)</span>
               </Link>
 
               <span className="text-slate-600">•</span>
@@ -1181,9 +1181,11 @@ export const AuthPage: React.FC = () => {
         </div>
 
         {/* Subtle Platform Info & Community Strip */}
-        <div className="dark mt-3">
-          <PlatformInfoStrip className="bg-slate-950/55 border-white/10" />
-        </div>
+        {!isMobileApp() && (
+          <div className="dark mt-3">
+            <PlatformInfoStrip className="bg-slate-950/55 border-white/10" />
+          </div>
+        )}
 
         {/* Legal Copyright & Privacy Modal */}
         <GranularConsentModal

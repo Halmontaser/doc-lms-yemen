@@ -34,6 +34,8 @@ import {
   CheckSquare,
   ListChecks,
   Building2,
+  Filter,
+  Layers,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { WhatsAppIcon } from '../ui';
@@ -59,6 +61,8 @@ import { filterCoursesByStageAndSpecialization, detectStageFromGrades } from '..
 import { isMobileApp } from '../../lib/mobileBridge';
 import { copyTextToClipboard } from '../../lib/clipboard';
 import { printMoeDocument } from '../../lib/printHelper';
+import { cleanLessonCode } from '../../lib/utils';
+import { useModalBackHandler } from '../../lib/modalBackStack';
 
 interface QuizExamStudioTabProps {
   teacherId: string;
@@ -184,6 +188,8 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
   const [bankDiffFilter, setBankDiffFilter] = useState<'all' | 'easy' | 'medium' | 'hard'>('all');
   const [bankSourceFilter, setBankSourceFilter] = useState<'all' | BankSource>('all');
   const [bankSearchQuery, setBankSearchQuery] = useState('');
+  const [showFilterBar, setShowFilterBar] = useState(true);
+  const [activeFilterModal, setActiveFilterModal] = useState<'lesson' | 'type' | 'difficulty' | 'source' | null>(null);
   const [selectedBankKeys, setSelectedBankKeys] = useState<string[]>([]);
   const [expandedQuestionIdx, setExpandedQuestionIdx] = useState<number | null>(0);
   const [showQuestionDetailsIdx, setShowQuestionDetailsIdx] = useState<Record<number, boolean>>({});
@@ -432,6 +438,11 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
     setWizardStep(1);
     onCloseCreate?.();
   };
+
+  useModalBackHandler(isCreating, handleSafelyCloseCreate, 'quiz-studio-create');
+  useModalBackHandler(Boolean(isPreviewOpen && previewQuiz), () => setIsPreviewOpen(false), 'quiz-studio-preview');
+  useModalBackHandler(Boolean(activeFilterModal), () => setActiveFilterModal(null), 'quiz-studio-filter');
+  useModalBackHandler(Boolean(analyticsQuiz), () => setAnalyticsQuiz(null), 'quiz-studio-analytics');
 
   useEffect(() => {
     if (!isCreating && !isPreviewOpen) return;
@@ -711,8 +722,13 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
     if (selectedLessonsDetails.length > 0) return selectedLessonsDetails;
     if (selectedLessonCodes.length > 0) {
       return selectedLessonCodes.map((lCode) => {
-        const matchedU = availableUnits.find((u) => (u.lessons || []).some((l) => l.lesson_code === lCode));
-        const matchedL = (matchedU?.lessons || []).find((l) => l.lesson_code === lCode);
+        const cleaned = cleanLessonCode(lCode);
+        const matchedU = availableUnits.find((u) =>
+          (u.lessons || []).some((l) => l.lesson_code === lCode || cleanLessonCode(l.lesson_code) === cleaned)
+        );
+        const matchedL =
+          (matchedU?.lessons || []).find((l) => l.lesson_code === lCode) ||
+          (matchedU?.lessons || []).find((l) => cleanLessonCode(l.lesson_code) === cleaned);
         return {
           lesson_code: lCode,
           lesson_name: matchedL?.lesson_name || lCode,
@@ -723,6 +739,17 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
     }
     return [];
   }, [selectedLessonsDetails, selectedLessonCodes, availableUnits]);
+
+  const findMatchingLessonTab = useCallback(
+    (tabs: SelectedLessonDetail[], rawCode?: string | null) => {
+      if (!rawCode) return undefined;
+      const exact = tabs.find((t) => t.lesson_code === rawCode);
+      if (exact) return exact;
+      const cleaned = cleanLessonCode(rawCode);
+      return tabs.find((t) => cleanLessonCode(t.lesson_code) === cleaned);
+    },
+    []
+  );
 
   // Load questions per selected lesson into Smart Bank (Course JSON + questionBankService + Teacher quizzes)
   const loadSmartBankQuestions = useCallback(async () => {
@@ -753,9 +780,10 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
           }
         }
 
+        const rawType = rawQ.question_type || rawQ.type;
+        const normalizedRawType = rawType === 'mcq' ? 'multiple_choice' : rawType;
         const isTF =
-          rawQ.question_type === 'true_false' ||
-          rawQ.type === 'true_false' ||
+          normalizedRawType === 'true_false' ||
           (qOpts.length === 2 && (qOpts.includes('صح') || qOpts.includes('صحيح') || qOpts.includes('خطأ')));
 
         let finalOpts: string[];
@@ -836,14 +864,14 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
         });
         for (const item of bankRes.items || []) {
           const itemLesson = item.lesson_code || targetLessons[0]?.lesson_code;
-          const matchedTab = targetLessons.find((t) => t.lesson_code === itemLesson);
+          const matchedTab = findMatchingLessonTab(targetLessons, itemLesson);
           if (targetLessons.length > 0 && item.lesson_code && !matchedTab) continue;
           const mappedSrc: BankSource =
             item.source === 'book' ? 'book' : item.source === 'teacher' ? 'teacher' : 'official';
           pushCandidate(
             item,
             mappedSrc,
-            item.lesson_code || matchedTab?.lesson_code,
+            matchedTab?.lesson_code || item.lesson_code,
             item.lesson_name || matchedTab?.lesson_name,
             item.unit_code || matchedTab?.unit_code,
             item.unit_name || matchedTab?.unit_name
@@ -858,12 +886,12 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
         if (selectedCourseSlug && qz.course_slug && qz.course_slug !== selectedCourseSlug) continue;
         for (const qq of qz.questions || []) {
           const targetLesson = qq.lesson_code || qz.lesson_code;
-          const matchedTab = targetLessons.find((t) => t.lesson_code === targetLesson);
+          const matchedTab = findMatchingLessonTab(targetLessons, targetLesson);
           if (targetLessons.length > 0 && targetLesson && !matchedTab) continue;
           pushCandidate(
             qq,
             qz.teacher_id === teacherId ? 'teacher' : 'official',
-            targetLesson || targetLessons[0]?.lesson_code,
+            matchedTab?.lesson_code || targetLesson || targetLessons[0]?.lesson_code,
             qq.lesson_name || qz.lesson_name || matchedTab?.lesson_name,
             qq.unit_code || qz.unit_code || matchedTab?.unit_code,
             qq.unit_name || qz.unit_name || matchedTab?.unit_name
@@ -882,12 +910,12 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
           for (const qz of dbQuizzes || []) {
             for (const qq of (qz.quiz_questions as any[]) || []) {
               const lc = qq.lesson_code || qz.lesson_code;
-              const matchedTab = targetLessons.find((t) => t.lesson_code === lc);
+              const matchedTab = findMatchingLessonTab(targetLessons, lc);
               if (targetLessons.length > 0 && lc && !matchedTab) continue;
               pushCandidate(
                 { ...qq, quiz_title: qz.quiz_title },
                 'official',
-                lc || targetLessons[0]?.lesson_code,
+                matchedTab?.lesson_code || lc || targetLessons[0]?.lesson_code,
                 matchedTab?.lesson_name,
                 qq.unit_code || qz.unit_code || matchedTab?.unit_code,
                 matchedTab?.unit_name
@@ -899,28 +927,45 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
 
       setBankQuestions(candidates);
       if (targetLessons.length > 0 && activeBankLessonTab !== 'all') {
-        const stillExists = targetLessons.some((t) => t.lesson_code === activeBankLessonTab);
+        const stillExists = !!findMatchingLessonTab(targetLessons, activeBankLessonTab);
         if (!stillExists) setActiveBankLessonTab('all');
       }
     } finally {
       setLoadingBank(false);
     }
-  }, [selectedLessonTabs, selectedCourseSlug, grade, quizzes, teacherId, activeBankLessonTab]);
+  }, [selectedLessonTabs, selectedCourseSlug, grade, quizzes, teacherId, activeBankLessonTab, findMatchingLessonTab]);
 
   // Trigger smart bank load when entering Step 2 or changing range
   useEffect(() => {
     if (isCreating && wizardStep === 2) {
       loadSmartBankQuestions();
     }
-  }, [isCreating, wizardStep, selectedLessonCodes.length, selectedCourseSlug]);
+  }, [isCreating, wizardStep, selectedLessonCodes.join(','), selectedCourseSlug]);
 
-  // Nested filtered bank items inside active Lesson Tab
-  const filteredBankItems = useMemo(() => {
-    return bankQuestions.filter((item) => {
-      if (activeBankLessonTab !== 'all' && item.lesson_code !== activeBankLessonTab) return false;
-      if (bankTypeFilter !== 'all' && item.question_type !== bankTypeFilter) return false;
-      if (bankDiffFilter !== 'all' && (item.difficulty || 'medium') !== bankDiffFilter) return false;
-      if (bankSourceFilter !== 'all' && item._source !== bankSourceFilter) return false;
+  useEffect(() => {
+    if (!activeFilterModal) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveFilterModal(null);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [activeFilterModal]);
+
+  const matchesBankFilters = useCallback(
+    (item: BankQuestionCandidate, exclude?: 'lesson' | 'type' | 'difficulty' | 'source') => {
+      if (
+        exclude !== 'lesson' &&
+        activeBankLessonTab !== 'all' &&
+        item.lesson_code !== activeBankLessonTab &&
+        cleanLessonCode(item.lesson_code) !== cleanLessonCode(activeBankLessonTab)
+      ) {
+        return false;
+      }
+      if (exclude !== 'type' && bankTypeFilter !== 'all' && item.question_type !== bankTypeFilter) return false;
+      if (exclude !== 'difficulty' && bankDiffFilter !== 'all' && (item.difficulty || 'medium') !== bankDiffFilter) {
+        return false;
+      }
+      if (exclude !== 'source' && bankSourceFilter !== 'all' && item._source !== bankSourceFilter) return false;
       if (bankSearchQuery.trim()) {
         const q = bankSearchQuery.trim().toLowerCase();
         if (
@@ -931,8 +976,222 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
         }
       }
       return true;
-    });
-  }, [bankQuestions, activeBankLessonTab, bankTypeFilter, bankDiffFilter, bankSourceFilter, bankSearchQuery]);
+    },
+    [activeBankLessonTab, bankTypeFilter, bankDiffFilter, bankSourceFilter, bankSearchQuery]
+  );
+
+  // Nested filtered bank items inside active Lesson Tab
+  const filteredBankItems = useMemo(() => {
+    return bankQuestions.filter((item) => matchesBankFilters(item));
+  }, [bankQuestions, matchesBankFilters]);
+
+  const activeBankFilterCount =
+    (activeBankLessonTab !== 'all' ? 1 : 0) +
+    (bankTypeFilter !== 'all' ? 1 : 0) +
+    (bankDiffFilter !== 'all' ? 1 : 0) +
+    (bankSourceFilter !== 'all' ? 1 : 0) +
+    (bankSearchQuery.trim() ? 1 : 0);
+
+  const handleResetBankFilters = () => {
+    setActiveBankLessonTab('all');
+    setBankTypeFilter('all');
+    setBankDiffFilter('all');
+    setBankSourceFilter('all');
+    setBankSearchQuery('');
+  };
+
+  const activeLessonLabel = useMemo(() => {
+    if (activeBankLessonTab === 'all') return 'الكل';
+    const matched = findMatchingLessonTab(selectedLessonTabs, activeBankLessonTab);
+    return matched?.lesson_name || activeBankLessonTab;
+  }, [activeBankLessonTab, selectedLessonTabs, findMatchingLessonTab]);
+
+  const activeTypeLabel =
+    bankTypeFilter === 'multiple_choice'
+      ? 'اختيار من متعدد'
+      : bankTypeFilter === 'true_false'
+      ? 'صح وخطأ'
+      : 'الكل';
+
+  const activeDifficultyLabel =
+    bankDiffFilter === 'easy'
+      ? 'سهل'
+      : bankDiffFilter === 'medium'
+      ? 'متوسط'
+      : bankDiffFilter === 'hard'
+      ? 'صعب'
+      : 'الكل';
+
+  const activeSourceLabel =
+    bankSourceFilter === 'official'
+      ? 'وزاري'
+      : bankSourceFilter === 'book'
+      ? 'الكتاب'
+      : bankSourceFilter === 'teacher'
+      ? 'أسئلتي'
+      : 'الكل';
+
+  const filterModalData = useMemo(() => {
+    if (!activeFilterModal) return null;
+
+    if (activeFilterModal === 'lesson') {
+      const baseItems = bankQuestions.filter((item) => matchesBankFilters(item, 'lesson'));
+      return {
+        title: 'اختر الدرس',
+        subtitle: 'اضغط على بطاقة الدرس لتصفية الأسئلة فوراً',
+        cards: [
+          {
+            id: 'all',
+            label: 'كل الدروس',
+            count: baseItems.length,
+            selected: activeBankLessonTab === 'all',
+            icon: <Layers className="w-6 h-6" />,
+            onSelect: () => setActiveBankLessonTab('all'),
+          },
+          ...selectedLessonTabs.map((les) => ({
+            id: les.lesson_code,
+            label: les.lesson_name,
+            count: baseItems.filter(
+              (item) =>
+                item.lesson_code === les.lesson_code ||
+                cleanLessonCode(item.lesson_code) === cleanLessonCode(les.lesson_code)
+            ).length,
+            selected:
+              activeBankLessonTab === les.lesson_code ||
+              (activeBankLessonTab !== 'all' &&
+                cleanLessonCode(activeBankLessonTab) === cleanLessonCode(les.lesson_code)),
+            icon: <BookOpen className="w-6 h-6" />,
+            onSelect: () => setActiveBankLessonTab(les.lesson_code),
+          })),
+        ],
+      };
+    }
+
+    if (activeFilterModal === 'type') {
+      const baseItems = bankQuestions.filter((item) => matchesBankFilters(item, 'type'));
+      return {
+        title: 'اختر نوع السؤال',
+        subtitle: 'اضغط على البطاقة لتحديد نوع الأسئلة المطلوبة',
+        cards: [
+          {
+            id: 'all',
+            label: 'كل الأنواع',
+            count: baseItems.length,
+            selected: bankTypeFilter === 'all',
+            icon: <ListChecks className="w-6 h-6" />,
+            onSelect: () => setBankTypeFilter('all'),
+          },
+          {
+            id: 'multiple_choice',
+            label: 'اختيار من متعدد',
+            count: baseItems.filter((item) => item.question_type === 'multiple_choice').length,
+            selected: bankTypeFilter === 'multiple_choice',
+            icon: <CheckSquare className="w-6 h-6" />,
+            onSelect: () => setBankTypeFilter('multiple_choice'),
+          },
+          {
+            id: 'true_false',
+            label: 'صح وخطأ',
+            count: baseItems.filter((item) => item.question_type === 'true_false').length,
+            selected: bankTypeFilter === 'true_false',
+            icon: <CheckCircle2 className="w-6 h-6" />,
+            onSelect: () => setBankTypeFilter('true_false'),
+          },
+        ],
+      };
+    }
+
+    if (activeFilterModal === 'difficulty') {
+      const baseItems = bankQuestions.filter((item) => matchesBankFilters(item, 'difficulty'));
+      return {
+        title: 'اختر مستوى الصعوبة',
+        subtitle: 'اضغط على البطاقة لاختيار مستوى صعوبة الأسئلة',
+        cards: [
+          {
+            id: 'all',
+            label: 'كل المستويات',
+            count: baseItems.length,
+            selected: bankDiffFilter === 'all',
+            icon: <Sparkles className="w-6 h-6" />,
+            onSelect: () => setBankDiffFilter('all'),
+          },
+          {
+            id: 'easy',
+            label: 'سهل',
+            count: baseItems.filter((item) => (item.difficulty || 'medium') === 'easy').length,
+            selected: bankDiffFilter === 'easy',
+            icon: <CheckCircle className="w-6 h-6" />,
+            onSelect: () => setBankDiffFilter('easy'),
+          },
+          {
+            id: 'medium',
+            label: 'متوسط',
+            count: baseItems.filter((item) => (item.difficulty || 'medium') === 'medium').length,
+            selected: bankDiffFilter === 'medium',
+            icon: <Clock className="w-6 h-6" />,
+            onSelect: () => setBankDiffFilter('medium'),
+          },
+          {
+            id: 'hard',
+            label: 'صعب',
+            count: baseItems.filter((item) => (item.difficulty || 'medium') === 'hard').length,
+            selected: bankDiffFilter === 'hard',
+            icon: <GraduationCap className="w-6 h-6" />,
+            onSelect: () => setBankDiffFilter('hard'),
+          },
+        ],
+      };
+    }
+
+    const baseItems = bankQuestions.filter((item) => matchesBankFilters(item, 'source'));
+    return {
+      title: 'اختر مصدر السؤال',
+      subtitle: 'اضغط على البطاقة لاختيار مصدر الأسئلة',
+      cards: [
+        {
+          id: 'all',
+          label: 'كل المصادر',
+          count: baseItems.length,
+          selected: bankSourceFilter === 'all',
+          icon: <Layers className="w-6 h-6" />,
+          onSelect: () => setBankSourceFilter('all'),
+        },
+        {
+          id: 'official',
+          label: 'وزاري',
+          count: baseItems.filter((item) => item._source === 'official').length,
+          selected: bankSourceFilter === 'official',
+          icon: <Building2 className="w-6 h-6" />,
+          onSelect: () => setBankSourceFilter('official'),
+        },
+        {
+          id: 'book',
+          label: 'الكتاب',
+          count: baseItems.filter((item) => item._source === 'book').length,
+          selected: bankSourceFilter === 'book',
+          icon: <BookOpen className="w-6 h-6" />,
+          onSelect: () => setBankSourceFilter('book'),
+        },
+        {
+          id: 'teacher',
+          label: 'أسئلتي',
+          count: baseItems.filter((item) => item._source === 'teacher').length,
+          selected: bankSourceFilter === 'teacher',
+          icon: <GraduationCap className="w-6 h-6" />,
+          onSelect: () => setBankSourceFilter('teacher'),
+        },
+      ],
+    };
+  }, [
+    activeFilterModal,
+    bankQuestions,
+    matchesBankFilters,
+    activeBankLessonTab,
+    selectedLessonTabs,
+    bankTypeFilter,
+    bankDiffFilter,
+    bankSourceFilter,
+  ]);
 
   const existingQuestionTextSet = useMemo(() => {
     return new Set(
@@ -2372,8 +2631,15 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                       </button>
 
                       {selectedLessonTabs.map((les) => {
-                        const count = bankQuestions.filter((b) => b.lesson_code === les.lesson_code).length;
-                        const active = activeBankLessonTab === les.lesson_code;
+                        const count = bankQuestions.filter(
+                          (b) =>
+                            b.lesson_code === les.lesson_code ||
+                            cleanLessonCode(b.lesson_code) === cleanLessonCode(les.lesson_code)
+                        ).length;
+                        const active =
+                          activeBankLessonTab === les.lesson_code ||
+                          (activeBankLessonTab !== 'all' &&
+                            cleanLessonCode(activeBankLessonTab) === cleanLessonCode(les.lesson_code));
                         return (
                           <button
                             key={les.lesson_code}
@@ -2398,88 +2664,141 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                       })}
                     </div>
 
-                    {/* Nested Multi-Dimensional Filters inside Active Lesson Tab */}
-                    <div className="space-y-2.5 bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
-                      <div className="relative">
-                        <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                          type="text"
-                          value={bankSearchQuery}
-                          onChange={(e) => setBankSearchQuery(e.target.value)}
-                          placeholder="ابحث داخل أسئلة التبويب الحالي..."
-                          className="w-full min-h-[44px] pr-9 pl-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:border-purple-500"
-                        />
+                    {/* Collapsible / Auto-Hide Filter Header + 4 Large Arabic Filter Buttons */}
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowFilterBar((prev) => !prev)}
+                          aria-expanded={showFilterBar}
+                          className="px-3.5 py-2 min-h-[44px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-black text-slate-800 dark:text-slate-100 flex items-center gap-2 cursor-pointer hover:border-purple-400 dark:hover:border-purple-500 transition-colors"
+                        >
+                          <Filter className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
+                          <span>إظهار / إخفاء أدوات التصفية</span>
+                          {activeBankFilterCount > 0 && (
+                            <span className="px-2 py-0.5 rounded-full bg-purple-600 text-white text-[10px] font-black">
+                              {activeBankFilterCount} نشط
+                            </span>
+                          )}
+                          {showFilterBar ? (
+                            <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                          )}
+                        </button>
+
+                        {activeBankFilterCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={handleResetBankFilters}
+                            className="px-3 py-2 min-h-[40px] rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30 text-xs font-bold flex items-center gap-1.5 cursor-pointer hover:bg-rose-100 dark:hover:bg-rose-500/25 transition-colors"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>مسح التصفية</span>
+                          </button>
+                        )}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
-                        {/* Type filter */}
-                        <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-                          {[
-                            { id: 'all', label: 'كل الأنواع' },
-                            { id: 'multiple_choice', label: 'اختيار من متعدد' },
-                            { id: 'true_false', label: 'صح وخطأ' },
-                          ].map((f) => (
-                            <button
-                              key={f.id}
-                              type="button"
-                              onClick={() => setBankTypeFilter(f.id as any)}
-                              className={`px-2.5 py-1 min-h-[34px] rounded-lg cursor-pointer transition-colors ${
-                                bankTypeFilter === f.id
-                                  ? 'bg-purple-600 text-white'
-                                  : 'text-slate-600 dark:text-slate-300'
-                              }`}
-                            >
-                              {f.label}
-                            </button>
-                          ))}
-                        </div>
+                      {showFilterBar && (
+                        <div className="space-y-3 bg-white dark:bg-slate-900 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+                          <div className="relative">
+                            <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                              type="text"
+                              value={bankSearchQuery}
+                              onChange={(e) => setBankSearchQuery(e.target.value)}
+                              placeholder="ابحث داخل أسئلة التبويب الحالي..."
+                              className="w-full min-h-[44px] pr-9 pl-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:border-purple-500"
+                            />
+                          </div>
 
-                        {/* Difficulty filter */}
-                        <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-                          {[
-                            { id: 'all', label: 'كل الصعوبات' },
-                            { id: 'easy', label: 'سهل' },
-                            { id: 'medium', label: 'متوسط' },
-                            { id: 'hard', label: 'صعب' },
-                          ].map((f) => (
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                             <button
-                              key={f.id}
                               type="button"
-                              onClick={() => setBankDiffFilter(f.id as any)}
-                              className={`px-2.5 py-1 min-h-[34px] rounded-lg cursor-pointer transition-colors ${
-                                bankDiffFilter === f.id
-                                  ? 'bg-amber-600 text-white'
-                                  : 'text-slate-600 dark:text-slate-300'
+                              onClick={() => setActiveFilterModal('lesson')}
+                              className={`min-h-[60px] p-2.5 sm:p-3 rounded-2xl border text-right flex flex-col justify-between gap-1.5 transition-all cursor-pointer ${
+                                activeBankLessonTab !== 'all'
+                                  ? 'bg-purple-50 dark:bg-purple-950/30 border-purple-400 dark:border-purple-500 text-purple-900 dark:text-purple-100'
+                                  : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-purple-300 dark:hover:border-purple-600'
                               }`}
                             >
-                              {f.label}
+                              <div className="flex items-center justify-between gap-1.5 w-full">
+                                <span className="text-[11px] font-black flex items-center gap-1.5">
+                                  <BookOpen className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0" />
+                                  <span>اختيار الدرس</span>
+                                </span>
+                                <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              </div>
+                              <span className="text-xs font-bold truncate w-full text-slate-600 dark:text-slate-300">
+                                {activeLessonLabel}
+                              </span>
                             </button>
-                          ))}
-                        </div>
 
-                        {/* Source filter */}
-                        <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-                          {[
-                            { id: 'all', label: 'كل المصادر' },
-                            { id: 'official', label: 'وزاري' },
-                            { id: 'book', label: 'الكتاب' },
-                            { id: 'teacher', label: 'المعلم' },
-                          ].map((f) => (
                             <button
-                              key={f.id}
                               type="button"
-                              onClick={() => setBankSourceFilter(f.id as any)}
-                              className={`px-2.5 py-1 min-h-[34px] rounded-lg cursor-pointer transition-colors ${
-                                bankSourceFilter === f.id
-                                  ? 'bg-emerald-600 text-white'
-                                  : 'text-slate-600 dark:text-slate-300'
+                              onClick={() => setActiveFilterModal('type')}
+                              className={`min-h-[60px] p-2.5 sm:p-3 rounded-2xl border text-right flex flex-col justify-between gap-1.5 transition-all cursor-pointer ${
+                                bankTypeFilter !== 'all'
+                                  ? 'bg-purple-50 dark:bg-purple-950/30 border-purple-400 dark:border-purple-500 text-purple-900 dark:text-purple-100'
+                                  : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-purple-300 dark:hover:border-purple-600'
                               }`}
                             >
-                              {f.label}
+                              <div className="flex items-center justify-between gap-1.5 w-full">
+                                <span className="text-[11px] font-black flex items-center gap-1.5">
+                                  <ListChecks className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0" />
+                                  <span>نوع السؤال</span>
+                                </span>
+                                <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              </div>
+                              <span className="text-xs font-bold truncate w-full text-slate-600 dark:text-slate-300">
+                                {activeTypeLabel}
+                              </span>
                             </button>
-                          ))}
+
+                            <button
+                              type="button"
+                              onClick={() => setActiveFilterModal('difficulty')}
+                              className={`min-h-[60px] p-2.5 sm:p-3 rounded-2xl border text-right flex flex-col justify-between gap-1.5 transition-all cursor-pointer ${
+                                bankDiffFilter !== 'all'
+                                  ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-400 dark:border-amber-500 text-amber-900 dark:text-amber-100'
+                                  : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-amber-300 dark:hover:border-amber-600'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-1.5 w-full">
+                                <span className="text-[11px] font-black flex items-center gap-1.5">
+                                  <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                                  <span>مستوى الصعوبة</span>
+                                </span>
+                                <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              </div>
+                              <span className="text-xs font-bold truncate w-full text-slate-600 dark:text-slate-300">
+                                {activeDifficultyLabel}
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setActiveFilterModal('source')}
+                              className={`min-h-[60px] p-2.5 sm:p-3 rounded-2xl border text-right flex flex-col justify-between gap-1.5 transition-all cursor-pointer ${
+                                bankSourceFilter !== 'all'
+                                  ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-400 dark:border-emerald-500 text-emerald-900 dark:text-emerald-100'
+                                  : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-emerald-300 dark:hover:border-emerald-600'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-1.5 w-full">
+                                <span className="text-[11px] font-black flex items-center gap-1.5">
+                                  <Building2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                  <span>مصدر السؤال</span>
+                                </span>
+                                <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              </div>
+                              <span className="text-xs font-bold truncate w-full text-slate-600 dark:text-slate-300">
+                                {activeSourceLabel}
+                              </span>
+                            </button>
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </div>
 
                     {/* Batch Add Toolbar */}
@@ -3216,6 +3535,95 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                   className="w-full max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-purple-500/30 rounded-3xl p-4 sm:p-6 pb-8 shadow-2xl text-right my-4 sm:my-8 max-h-[94vh] flex flex-col justify-between overflow-hidden text-slate-900 dark:text-white"
                 >
                   {renderPreviewContent(() => setIsPreviewOpen(false), false)}
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
+
+      {/* Question Bank Square-Card Filter Sheet / Modal (RTL) */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {activeFilterModal && filterModalData && (
+              <div
+                dir="rtl"
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setActiveFilterModal(null);
+                }}
+                className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/80 backdrop-blur-sm"
+              >
+                <motion.div
+                  initial={{ opacity: 0, y: 24, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 24, scale: 0.98 }}
+                  transition={{ duration: 0.18 }}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={filterModalData.title}
+                  className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-t-3xl sm:rounded-3xl p-4 sm:p-6 shadow-2xl text-right max-h-[85vh] flex flex-col gap-4 text-slate-900 dark:text-white"
+                >
+                  <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+                    <div>
+                      <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                        {filterModalData.title}
+                      </h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        {filterModalData.subtitle}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveFilterModal(null)}
+                      aria-label="إغلاق نافذة التصفية"
+                      className="p-2 min-h-[44px] min-w-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer transition-colors shrink-0"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <div className="overflow-y-auto pr-1 pb-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      {filterModalData.cards.map((card) => (
+                        <button
+                          key={card.id}
+                          type="button"
+                          onClick={() => {
+                            card.onSelect();
+                            setActiveFilterModal(null);
+                          }}
+                          className={`aspect-square rounded-2xl p-3 sm:p-4 border-2 flex flex-col items-center justify-center text-center gap-2 transition-all cursor-pointer active:scale-95 ${
+                            card.selected
+                              ? 'bg-purple-600 text-white border-purple-600 shadow-lg shadow-purple-600/25'
+                              : 'bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white border-slate-200 dark:border-slate-700 hover:border-purple-400 dark:hover:border-purple-500 hover:bg-purple-50/50 dark:hover:bg-purple-950/30'
+                          }`}
+                        >
+                          <div
+                            className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
+                              card.selected
+                                ? 'bg-white/20 text-white'
+                                : 'bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-xs'
+                            }`}
+                          >
+                            {card.icon}
+                          </div>
+                          <span className="text-xs sm:text-sm font-black leading-snug line-clamp-2">
+                            {card.label}
+                          </span>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-black ${
+                              card.selected
+                                ? 'bg-white/20 text-white'
+                                : 'bg-purple-100 dark:bg-purple-500/20 text-purple-800 dark:text-purple-200'
+                            }`}
+                          >
+                            {card.count} سؤال
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </motion.div>
               </div>
             )}

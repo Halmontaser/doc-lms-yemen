@@ -3,7 +3,6 @@ import {
   Smartphone, 
   Apple, 
   Download, 
-  QrCode, 
   ExternalLink, 
   CheckCircle2, 
   Sparkles, 
@@ -37,6 +36,9 @@ import {
   useSupportContact,
   useSocialLinks,
   getVisibleSocialLinks,
+  PLAY_STORE_URL,
+  TEACHER_OVERVIEW_VIDEO_URL,
+  STUDENT_OVERVIEW_VIDEO_URL,
 } from '../lib/supportContact';
 import { ContactUsCard } from '../components/common/PlatformInfoHub';
 import { TesterFeedbackModal } from '../components/PlayTesting/TesterFeedbackModal';
@@ -65,7 +67,7 @@ interface PlayTestingSummary {
   googleGroupEmail: string;
 }
 
-const DEFAULT_PLAY_VERSION = '1.0.7';
+const DEFAULT_PLAY_VERSION = '1.0.15';
 
 export const DownloadAppPage: React.FC = () => {
   const { getWhatsappUrl } = useSupportContact();
@@ -89,10 +91,10 @@ export const DownloadAppPage: React.FC = () => {
   }, []);
 
   const [appControl, setAppControl] = useState<AppUpdateControlConfig>({
-    release_stage: 'closed_testing',
+    release_stage: 'production',
     latest_version: DEFAULT_PLAY_VERSION,
     testing_opt_in_url: 'https://play.google.com/apps/testing/com.lmsyemen.expo',
-    store_url: 'https://play.google.com/store/apps/details?id=com.lmsyemen.expo',
+    store_url: PLAY_STORE_URL,
     google_group_email: 'lms-yemen-testers@googlegroups.com',
   });
   const [testingSummary, setTestingSummary] = useState<PlayTestingSummary | null>(null);
@@ -130,7 +132,7 @@ export const DownloadAppPage: React.FC = () => {
     };
   }, []);
 
-  const releaseStage = testingSummary?.releaseStage || appControl.release_stage || 'closed_testing';
+  const releaseStage = testingSummary?.releaseStage || appControl.release_stage || 'production';
   const isProductionStage = releaseStage === 'production';
   const officialPlayOptInUrl =
     testingSummary?.optInUrl ||
@@ -139,7 +141,7 @@ export const DownloadAppPage: React.FC = () => {
   const officialPlayStoreUrl =
     testingSummary?.storeUrl ||
     appControl.store_url ||
-    'https://play.google.com/store/apps/details?id=com.lmsyemen.expo';
+    PLAY_STORE_URL;
   const googleGroupEmail =
     testingSummary?.googleGroupEmail ||
     appControl.google_group_email ||
@@ -200,9 +202,8 @@ export const DownloadAppPage: React.FC = () => {
   const EXPO_PROJECT_URL = `https://expo.dev/@${EXPO_USERNAME}/${EXPO_SLUG}`;
   const EXPO_SCHEME_DIRECT = `exp://expo.dev/@${EXPO_USERNAME}/${EXPO_SLUG}`;
   
-  // Official App Stores to download Expo Go client first
+  // Official App Stores to download Expo Go client for Apple iOS
   const APP_STORE_EXPO_GO = 'https://apps.apple.com/app/expo-go/id982107779';
-  const GOOGLE_PLAY_EXPO_GO = 'https://play.google.com/store/apps/details?id=host.exp.exponent';
 
   // Dynamic QR Code for Expo Direct Launch
   const qrExpoProject = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(EXPO_PROJECT_URL)}&bgcolor=0a1628&color=38bdf8&margin=1`;
@@ -230,7 +231,7 @@ export const DownloadAppPage: React.FC = () => {
               </div>
               <div>
                 <h1 className="text-base sm:text-lg font-black text-white tracking-tight">المدرسة الرقمية الذكية</h1>
-                <p className="text-[11px] text-sky-400 font-medium">تطبيق Expo الرسمي لأجهزة Apple و Android</p>
+                <p className="text-[11px] text-sky-400 font-medium">التطبيق الرسمي على Google Play لأجهزة أندرويد و Expo لآيفون</p>
               </div>
             </Link>
           </div>
@@ -297,26 +298,24 @@ export const DownloadAppPage: React.FC = () => {
             )}
           </p>
 
-          {isProductionStage && (
-            <div className="pt-2 flex justify-center">
-              <a
-                href={officialPlayStoreUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2.5 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-lg shadow-emerald-600/30 transition-all"
-              >
-                <Download className="w-4 h-4" />
-                <span>التحميل الرسمي من Google Play Store</span>
-                <ExternalLink className="w-4 h-4" />
-              </a>
-            </div>
-          )}
+          <div className="pt-2 flex justify-center">
+            <a
+              href={officialPlayStoreUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2.5 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-lg shadow-emerald-600/30 transition-all"
+            >
+              <Download className="w-4 h-4" />
+              <span>التحميل الرسمي من Google Play Store</span>
+              <ExternalLink className="w-4 h-4" />
+            </a>
+          </div>
 
           {/* Quick Feature Pills */}
           <div className="pt-2 flex flex-wrap justify-center gap-3 text-xs text-slate-300">
             <span className="inline-flex items-center gap-1.5 bg-slate-900/90 border border-slate-800 px-3.5 py-1.5 rounded-xl">
               <Zap className="w-3.5 h-3.5 text-amber-400" />
-              تشغيل فوري عبر Expo Go
+              تحميل مباشر من Google Play
             </span>
             <span className="inline-flex items-center gap-1.5 bg-slate-900/90 border border-slate-800 px-3.5 py-1.5 rounded-xl">
               <WifiOff className="w-3.5 h-3.5 text-cyan-400" />
@@ -636,7 +635,7 @@ export const DownloadAppPage: React.FC = () => {
             </motion.div>
           )}
 
-          {/* Card 2: Android (Expo Store + Standalone APK) */}
+          {/* Card 2: Android (Official Google Play Production Store) */}
           {(activePlatform === 'both' || activePlatform === 'android') && (
             <motion.div
               layout
@@ -658,16 +657,16 @@ export const DownloadAppPage: React.FC = () => {
                       <span className="text-[10px] font-black tracking-wider uppercase text-emerald-400 bg-emerald-950/60 px-2.5 py-0.5 rounded-md border border-emerald-800/50">
                         Android Devices
                       </span>
-                      <h3 className="text-xl font-black text-white mt-1">تطبيق أندرويد عبر Expo</h3>
+                      <h3 className="text-xl font-black text-white mt-1">تطبيق أندرويد (المدرسة الرقمية الذكية)</h3>
                     </div>
                   </div>
                   <span className="text-xs bg-emerald-950 text-emerald-300 font-bold px-3 py-1 rounded-full border border-emerald-800/60">
-                    Expo & APK
+                    Google Play
                   </span>
                 </div>
 
                 <p className="text-slate-300 text-xs sm:text-sm leading-relaxed mb-4">
-                  يمكنك تشغيل التطبيق فـوراً عبر <strong>Expo Store / Expo Go</strong>، أو تحميل وتثبيت ملف الـ APK الأصيل المباشر.
+                  تثبيت وتحديث رسمي وآمن ومباشر عبر متجر <strong>Google Play</strong> الرسمي، مع دعم العمل بدون إنترنت ومزامنة المناهج.
                 </p>
 
                 {/* Pre-Install Android System WebView Compatibility Check */}
@@ -716,102 +715,45 @@ export const DownloadAppPage: React.FC = () => {
 
                 {/* Android Options Box */}
                 <div className="space-y-4 mb-6">
-                  {/* Primary Official Google Play Option */}
+                  {/* Primary Official Google Play Production Option */}
                   <div className="bg-emerald-950/35 p-4 rounded-2xl border border-emerald-500/40 relative">
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2 text-emerald-300 font-black text-xs sm:text-sm">
                         <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                        <span>
-                          {isProductionStage
-                            ? 'الخيار الموصى به: متجر Google Play الرسمي'
-                            : 'الخيار الموصى به: Google Play (قناة الاختبار المغلق)'}
-                        </span>
+                        <span>متجر Google Play الرسمي (الإنتاج العام)</span>
                       </div>
                       <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-bold">
                         معتمد v{appControl.latest_version || DEFAULT_PLAY_VERSION}
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-300 leading-relaxed mb-3">
-                      {isProductionStage
-                        ? 'تثبيت آمن وتحديثات تلقائية مباشرة من متجر Google Play بحجم خفيف وأداء فائق بدون إنترنت.'
-                        : 'بعد تسجيل بريد Gmail أعلاه، فعّل المشاركة عبر الرابط التالي ثم ثبّت التطبيق من Google Play مباشرة.'}
+                      تثبيت آمن وتحديثات تلقائية مباشرة من متجر Google Play الرسمي بحجم خفيف وأداء فائق بدون إنترنت.
                     </p>
                     <div className="flex flex-col sm:flex-row gap-2">
                       <a
-                        href={isProductionStage ? officialPlayStoreUrl : officialPlayOptInUrl}
+                        href={officialPlayStoreUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-600/20"
+                        className="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-600/20"
                       >
                         <Download className="w-4 h-4" />
-                        <span>
-                          {isProductionStage ? 'التنزيل من Google Play' : 'فتح رابط قبول الاختبار (Google Play)'}
-                        </span>
+                        <span>التنزيل من Google Play الرسمي</span>
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>
-                      {!isProductionStage && (
+                      {!isProductionStage && !isMobileApp() && (
                         <a
-                          href={officialPlayStoreUrl}
+                          href={officialPlayOptInUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
+                          className="py-3 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
                         >
-                          <span>صفحة المتجر</span>
+                          <span>انضمام المختبرين</span>
                           <ExternalLink className="w-3 h-3" />
                         </a>
                       )}
                     </div>
                   </div>
-
-                  {/* Expo Store Option */}
-                  <div className="bg-slate-950/70 p-4 rounded-2xl border border-slate-800/80">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2 text-sky-300 font-black text-xs sm:text-sm">
-                        <QrCode className="w-4 h-4 text-sky-400" />
-                        <span>الخيار البديل: عبر مشغّل Expo Go</span>
-                      </div>
-                    </div>
-                    <p className="text-[11px] text-slate-300 leading-relaxed mb-3">
-                      ثبّت <strong>Expo Go</strong> من متجر جوجل بلاي، ثم امسح الرمز لفتح تطبيق المنصة مباشرة.
-                    </p>
-
-                    <div className="flex items-center gap-4 bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
-                      <img 
-                        src={qrExpoProject} 
-                        alt="Android Expo QR Code" 
-                        className="w-20 h-20 rounded-lg object-contain bg-slate-950 p-1 shrink-0"
-                        loading="lazy"
-                      />
-                      <div className="space-y-1.5 text-right text-xs">
-                        <a 
-                          href={GOOGLE_PLAY_EXPO_GO}
-                          target="_blank" 
-                          rel="noreferrer"
-                          className="text-sky-400 hover:text-sky-300 font-bold flex items-center gap-1 underline"
-                        >
-                          تثبيت تطبيق Expo Go من Google Play
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                        <p className="text-[11px] text-slate-400">
-                          من داخل Expo Go، انقر "Scan QR code" ومسح هذا الرمز.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
                 </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="space-y-2 pt-2">
-                <a
-                  href={EXPO_PROJECT_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all"
-                >
-                  <ExternalLink className="w-4 h-4 text-sky-400" />
-                  <span>فتح مشروع المنصة على متجر Expo.dev</span>
-                </a>
               </div>
             </motion.div>
           )}
@@ -905,6 +847,98 @@ export const DownloadAppPage: React.FC = () => {
               </div>
             </div>
           )}
+
+          {/* App Showcase Profile Card — Video Overviews for Teacher & Student (better than static screenshots) */}
+          <div className="bg-slate-900/75 border border-slate-800/80 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-rose-500/15 text-rose-300 text-xs font-bold mb-2">
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>بطاقة تعريف التطبيق بالفيديو</span>
+                </div>
+                <h4 className="text-lg sm:text-xl font-black text-white">
+                  شاهد جولة سريعة داخل تطبيق «المدرسة الرقمية الذكية»
+                </h4>
+                <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                  مقاطع تعريفية مرئية توضح تجربة الطالب والمعلم خطوة بخطوة بوضوح أعلى من اللقطات الثابتة
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <a
+                href={STUDENT_OVERVIEW_VIDEO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group rounded-2xl border border-sky-500/30 bg-slate-950/80 hover:border-sky-400 overflow-hidden transition-all flex items-center gap-4 p-4"
+              >
+                <div className="relative w-20 h-32 rounded-xl overflow-hidden bg-slate-900 border border-white/10 shrink-0">
+                  <img
+                    src="https://i.ytimg.com/vi/-J3NUxvFmq0/hqdefault.jpg"
+                    alt="جولة الطالب داخل تطبيق المدرسة الرقمية الذكية"
+                    className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform"
+                    loading="lazy"
+                  />
+                  <div className="absolute inset-0 bg-slate-950/35 flex items-center justify-center">
+                    <span className="w-9 h-9 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-lg">
+                      <Play className="w-4 h-4 fill-current" />
+                    </span>
+                  </div>
+                </div>
+                <div className="min-w-0 flex-1 space-y-1.5 text-right">
+                  <span className="inline-block text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                    واجهة الطالب (1–12)
+                  </span>
+                  <h5 className="text-sm sm:text-base font-black text-white group-hover:text-sky-300 transition-colors">
+                    فيديو تعريفي لتجربة الطالب
+                  </h5>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    استعراض المناهج، الدروس التفاعلية، والوضع بدون إنترنت.
+                  </p>
+                  <span className="inline-flex items-center gap-1 text-xs font-black text-rose-400">
+                    <span>مشاهدة على يوتيوب</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </a>
+
+              <a
+                href={TEACHER_OVERVIEW_VIDEO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group rounded-2xl border border-emerald-500/30 bg-slate-950/80 hover:border-emerald-400 overflow-hidden transition-all flex items-center gap-4 p-4"
+              >
+                <div className="relative w-20 h-32 rounded-xl overflow-hidden bg-slate-900 border border-white/10 shrink-0">
+                  <img
+                    src="https://i.ytimg.com/vi/Goe7SBu4Lvc/hqdefault.jpg"
+                    alt="جولة المعلم في تطبيق المدرسة الرقمية الذكية"
+                    className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform"
+                    loading="lazy"
+                  />
+                  <div className="absolute inset-0 bg-slate-950/35 flex items-center justify-center">
+                    <span className="w-9 h-9 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-lg">
+                      <Play className="w-4 h-4 fill-current" />
+                    </span>
+                  </div>
+                </div>
+                <div className="min-w-0 flex-1 space-y-1.5 text-right">
+                  <span className="inline-block text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    بوابة المعلم
+                  </span>
+                  <h5 className="text-sm sm:text-base font-black text-white group-hover:text-emerald-300 transition-colors">
+                    فيديو تعريفي لبوابة المعلم
+                  </h5>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    تحضير الدروس، استوديو الاختبارات، وإدارة الفصول والطلاب.
+                  </p>
+                  <span className="inline-flex items-center gap-1 text-xs font-black text-rose-400">
+                    <span>مشاهدة على يوتيوب</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </a>
+            </div>
+          </div>
 
           <ContactUsCard socialLinks={socialLinks} className="dark:bg-slate-900/90" />
         </div>

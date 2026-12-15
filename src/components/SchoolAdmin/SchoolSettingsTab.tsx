@@ -16,6 +16,7 @@ import {
 import { SchoolProfile, schoolAdminService } from '../../services/schoolAdminService';
 import { cn } from '../../lib/utils';
 import { WhatsAppIcon } from '../ui';
+import { PlatformInfoStrip } from '../common/PlatformInfoHub';
 
 interface SchoolSettingsTabProps {
   tenantId: string;
@@ -319,6 +320,10 @@ export const SchoolSettingsTab: React.FC<SchoolSettingsTabProps> = ({
           </button>
         </div>
       </form>
+
+      <div className="dark pt-2">
+        <PlatformInfoStrip className="bg-slate-900/80 border-slate-800" />
+      </div>
     </div>
   );
 };

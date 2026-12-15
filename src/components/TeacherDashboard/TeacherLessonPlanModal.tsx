@@ -29,6 +29,7 @@ import {
   CustomActivityAssets,
 } from '../../services/teacherService';
 import { extractYouTubeVideoId, sanitizeCustomAssets } from '../../services/lessonPlanGenerator';
+import { useModalBackHandler } from '../../lib/modalBackStack';
 
 interface TeacherLessonPlanModalProps {
   plan: LessonPlan;
@@ -138,6 +139,8 @@ export const TeacherLessonPlanModal: React.FC<TeacherLessonPlanModalProps> = ({
     }
     onClose();
   }, [isDirty, onClose]);
+
+  useModalBackHandler(isOpen, handleCloseModal, 'teacher-lesson-plan-modal');
 
   useEffect(() => {
     if (!isOpen) return;

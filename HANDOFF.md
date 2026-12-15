@@ -1,10 +1,19 @@
 # Agent Session Handoff (`lms_yemen`)
 
-> **Last Updated:** 2026-12-14 (`feat/teacher-mobile-play-v15` — Teacher Mobile UI/Print/Wizards, No-Blink & Telemetry, `docs.lms-yemen.com` + Dynamic Social/Info Hub, Mobile Save-Login Parity & Play `v1.0.15` `versionCode 21`)  
-> **Active Branch:** `feat/teacher-mobile-play-v15` (cut from `main` `8ba8c1b`)  
+> **Last Updated:** 2026-12-15 (Google Play Misleading Claims Fix `Tasks 10–12` + Bug Fixes `Task 13` + APK Removal / Production Play `/download` `Task 14`)  
+> **Active Branch:** `feat/teacher-mobile-play-v15` (syncing to `https://github.com/harbypeace/lms_yemen.git` `main`)  
 > **Production Web & API:** `https://lms-yemen.com` (Vercel single-project **`lms_yemen`**)  
-> **Android Release Prepared:** `v1.0.15` (`versionCode: 21`, `9.29 MB` embedded web bundle verified) ready for EAS `.aab` + Play Store `alpha` / `production` upload  
+> **Android Release Prepared:** `v1.0.15` (`versionCode: 21`, `9.32 MB` embedded web bundle in `lms-yemen-expo/android/app/src/main/assets/web` verified); Play Console store listings (`ar` + `en-US`) committed via edit `06711401314861168604`  
 > **Full Chronological History:** See [`PROGRESS_LOG.md`](file:///E:/Books/lms_yemen/PROGRESS_LOG.md)
+
+---
+
+## AI Platform — Phase 0 Contracts *(2026-12-14)*
+
+- **Pinned:** DeepSeek = default LLM (`deepseek-chat`); OpenAI `text-embedding-3-small` (1536) = embeddings. Config in [`api/_lib/ai/config.ts`](file:///E:/Books/lms_yemen/api/_lib/ai/config.ts), adapter in [`api/_lib/ai/embedding.ts`](file:///E:/Books/lms_yemen/api/_lib/ai/embedding.ts).
+- **Shared vector index:** [`supabase/migrations/20261215000000_ai_curriculum_chunks.sql`](file:///E:/Books/lms_yemen/supabase/migrations/20261215000000_ai_curriculum_chunks.sql) (`ai_curriculum_chunks` + `match_curriculum_chunks` RPC + `curriculum_build_runs`, retires broken `match_lesson_text`), registered in `run_migrations.js`.
+- **Plans:** [`docs/plans/ai-module/`](file:///E:/Books/lms_yemen/docs/plans/ai-module/) (Rev 4 master · Plan A · Plan B · Rev 5 architecture review).
+- **Pending local:** `npx tsx run_migrations.js --only=20261215` then `npx tsx --test tests/ai-contracts.test.ts`.
 
 ---
 
