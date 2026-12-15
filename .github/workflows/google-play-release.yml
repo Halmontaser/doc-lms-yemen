@@ -51,8 +51,8 @@ jobs:
 
       - name: Install root and Expo dependencies
         run: |
-          npm ci
-          npm --prefix lms-yemen-expo ci
+          npm install --no-audit --no-fund
+          npm --prefix lms-yemen-expo install --no-audit --no-fund
 
       - name: TypeScript typechecks (Web + Mobile)
         run: |
@@ -84,7 +84,7 @@ jobs:
           cache: 'npm'
 
       - name: Install root dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Generate 14-Day Production Readiness Report
         env:
@@ -136,8 +136,8 @@ jobs:
 
       - name: Install dependencies and verify <12MB bundle
         run: |
-          npm ci
-          npm --prefix lms-yemen-expo ci
+          npm install --no-audit --no-fund
+          npm --prefix lms-yemen-expo install --no-audit --no-fund
           npm run bundle:expo:local
 
       - name: Write Google Play Service Account key
@@ -193,7 +193,7 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Verify 14-day readiness gate strictly
         env:
