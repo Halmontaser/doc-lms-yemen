@@ -3,7 +3,7 @@
 > **Last Updated:** 2026-12-15 (Google Play Misleading Claims Fix `Tasks 10–12` + Bug Fixes `Task 13` + APK Removal / Production Play `/download` `Task 14`)  
 > **Active Branch:** `feat/teacher-mobile-play-v15` (syncing to `https://github.com/harbypeace/lms_yemen.git` `main`)  
 > **Production Web & API:** `https://lms-yemen.com` (Vercel single-project **`lms_yemen`**)  
-> **Android Release Prepared:** `v1.0.15` (`versionCode: 21`, R8/ProGuard + Resource Shrinking enabled, CI APK shrunk `30.94 MB` → `24.39 MB` & verified on `KBHYIR4D8P9DCYHY`, offline bundle `8.90 MB`); Play Console app details (`https://lms-yemen.com`) & store listings (`ar` + `en-US`) committed via edit `09995384924068979316`; live Supabase `system_app_config` synced to `production` & non-government organization copy (`production` Play track currently holds EAS-signed `v1.0.14` code `20` pending EAS quota/keystore `.aab` upload)  
+> **Android Production Release (`com.lmsyemen.expo`):** **`v1.0.15` (`versionCode: 21`) PUBLISHED to Google Play `production` track** (Edit `08384449784340140135`, CI run `49463877559`, signed R8 `.aab` `27.27 MB`, `sha256: fe7fbda041cb9111e351e88430377c3354faca8c7b5fdf71974af8d8c449cbdc`), alongside compliant `https://lms-yemen.com` app details, Arabic/English listings (`المدرسة الرقمية الذكية` / `Smart Digital School`), non-government disclaimers, and MoE curriculum sources; `v1.0.15` (`21`) R8 APK (`24.39 MB` artifact) also installed & launch-verified on `KBHYIR4D8P9DCYHY`  
 > **Full Chronological History:** See [`PROGRESS_LOG.md`](file:///E:/Books/lms_yemen/PROGRESS_LOG.md)
 
 ---
