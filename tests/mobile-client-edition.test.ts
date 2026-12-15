@@ -72,9 +72,9 @@ describe('Mobile Client Edition - Role Whitelist & Dashboard Isolation', () => {
       assert.ok(envMobile.includes('VITE_EXCLUDE_ADMIN_DASHBOARDS="true"'), '.env.mobile must declare VITE_EXCLUDE_ADMIN_DASHBOARDS');
     } else {
       const bundleScript = fs.readFileSync('scripts/bundle-expo-local.ts', 'utf8');
-      const mobileEditionSrc = fs.readFileSync('src/lib/mobileEdition.ts', 'utf8');
+      const appEditionSrc = fs.readFileSync('src/lib/appEdition.ts', 'utf8');
       assert.ok(bundleScript.includes('build:mobile'), 'bundle:expo:local must build mobile edition');
-      assert.ok(mobileEditionSrc.includes('VITE_EXCLUDE_ADMIN_DASHBOARDS'), 'mobileEdition must enforce admin exclusion');
+      assert.ok(appEditionSrc.includes('VITE_EXCLUDE_ADMIN_DASHBOARDS'), 'appEdition must enforce admin exclusion');
     }
   });
 });
