@@ -1,6 +1,4 @@
-import { GoogleGenAI, Type } from "@google/genai";
-
-const ai = new GoogleGenAI({ apiKey: import.meta.env.VITE_GEMINI_API_KEY || '' });
+import { aiClient } from './aiClient';
 
 export interface GeneratedCourse {
   title: string;
@@ -22,83 +20,58 @@ export interface GeneratedCourse {
   }[];
 }
 
+/**
+ * Server-proxied AI course & lesson content service (zero browser-side provider secrets).
+ */
 export const geminiService = {
   async generateCourseStructure(topic: string, grade?: string, subject?: string): Promise<GeneratedCourse> {
-    const prompt = `Generate a comprehensive course structure for the topic: "${topic}".
-    ${grade ? `The course should be targeted at ${grade} level.` : ''}
-    ${subject ? `The primary subject is ${subject}.` : ''}
-    
-    The course MUST be composed of 2-3 Sub-courses (major Units/Categories).
-    Each Sub-course should have 2 modules.
-    Each module should have 2 lessons.
-    Each lesson should have 1-2 activities. 
-    Activities can be of type 'html' (with content in html field), 'video' (with a YouTube URL in video_url field - use placeholders), 'quiz' (with questions array), 'external_simulator' (with an iframe url), or 'internal_simulator' (with embedded js_code).
-    
-    IMPORTANT: Provide realistic and educational content for the html activities. Use formatted text (h1, h2, p, strong, ul, li).
-    
-    Return the response in valid JSON format.`;
-
-    const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            title: { type: Type.STRING },
-            description: { type: Type.STRING },
-            subCourses: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  title: { type: Type.STRING },
-                  description: { type: Type.STRING },
-                  modules: {
-                    type: Type.ARRAY,
-                    items: {
-                      type: Type.OBJECT,
-                      properties: {
-                        title: { type: Type.STRING },
-                        lessons: {
-                          type: Type.ARRAY,
-                          items: {
-                            type: Type.OBJECT,
-                            properties: {
-                              title: { type: Type.STRING },
-                              activities: {
-                                type: Type.ARRAY,
-                                items: {
-                                  type: Type.OBJECT,
-                                  properties: {
-                                    type: { type: Type.STRING, enum: ['html', 'video', 'quiz', 'external_simulator', 'internal_simulator'] },
-                                    title: { type: Type.STRING },
-                                    data: { type: Type.OBJECT }
-                                  },
-                                  required: ['type', 'title', 'data']
-                                }
-                              }
-                            },
-                            required: ['title', 'activities']
-                          }
-                        }
-                      },
-                      required: ['title', 'lessons']
-                    }
-                  }
-                },
-                required: ['title', 'description', 'modules']
-              }
-            }
-          },
-          required: ['title', 'description', 'subCourses']
-        }
-      }
+    const planRes = await aiClient.generateLessonPlan({
+      lessonName: topic,
+      subject: subject || topic,
+      grade: grade || '10',
+      teachingMode: 'lms_yemen',
     });
 
-    const text = response.text || '';
-    return JSON.parse(text);
+    if (!planRes.ok) {
+      throw new Error((planRes.data as any)?.error || 'تعذر توليد هيكل المقرر عبر الخادم.');
+    }
+
+    const plan = (planRes.data as any)?.plan || {};
+    const htmlSummary = [
+      `<h1>${topic}</h1>`,
+      Array.isArray(plan.objectives) ? `<ul>${plan.objectives.map((o: string) => `<li>${o}</li>`).join('')}</ul>` : '',
+      plan.activities ? `<p>${plan.activities}</p>` : '',
+    ]
+      .filter(Boolean)
+      .join('');
+
+    return {
+      title: topic,
+      description: `${subject || 'المنهج'} — ${grade ? `الصف ${grade}` : 'المرحلة الدراسية'}`,
+      subCourses: [
+        {
+          title: `الوحدة الأولى: ${topic}`,
+          description: plan.intro || `محتوى تعليمي تفاعلي حول ${topic}`,
+          modules: [
+            {
+              title: topic,
+              lessons: [
+                {
+                  title: topic,
+                  activities: [
+                    {
+                      type: 'html',
+                      title: `ملخص ${topic}`,
+                      data: { html: htmlSummary },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
   },
 
   async generateLessonContent(
@@ -106,59 +79,59 @@ export const geminiService = {
     topic: string,
     context?: string
   ): Promise<any> {
-    const prompt = `أنت خبير تعليمي ذكي ومبدع. قم بإنشاء محتوى تعليمي عالي الجودة من نوع "${type}" حول الموضوع التالي: "${topic}".
-    ${context ? `تعليمات وسياق إضافي: ${context}` : ''}
-    
-    يجب أن يكون المحتوى باللغة العربية الفصحى، وبأسلوب شيق ودقيق، ومناسب للطلاب، مع الالتزام التام بالسياق التعليمي.
-
-    الإرشادات الخاصة بكل نوع:
-    - 'quiz': قم بإنشاء اختبار اختيار من متعدد. أرجع كائن JSON يحتوي على مصفوفة 'questions'. كل سؤال يحتوي على 'question' (نص)، و 'options' (مصفوفة من 4 خيارات)، و 'correctAnswer' (رقم الفهرس الصحيح 0-3).
-    - 'slides': قم بإنشاء محتوى شرائح عرض. أرجع كائن JSON يحتوي على 'html' مهيأ بتنسيق HTML حديث وأنيق مع استخدام ألوان جذابة وتنسيق متجاوب (استخدم tailwind إن أردت داخل ستايل).
-    - 'game': قم بإنشاء لعبة تفاعلية بسيطة باستخدام JavaScript/HTML/CSS. أرجع كائن JSON يحتوي على نص 'js_code' (الكود المتكامل والستايل والعناصر، بدون وسوم html/body الخارجية).
-    - 'infographic': قم بإنشاء انفوجرافيك مرئي. أرجع كائن JSON يحتوي على 'html' بتنسيق Flexbox/Grid وتصميم بصري احترافي وجذاب.
-    - 'video': قم بكتابة سيناريو فيديو تعليمي مفصل ولقطات مقترحة. أرجع كائن JSON يحتوي على 'video_url' (رابط وهمي) و 'html' لسيناريو الفيديو.
-    - 'podcast': قم بكتابة نص حوار بودكاست تعليمي بين شخصين. أرجع كائن JSON يحتوي على 'html' منسق لعرض الحوار بشكل جميل.
-    - 'story': قم بكتابة قصة سردية تعليمية مشوقة. أرجع كائن JSON يحتوي على 'html' لعرض القصة.
-    - 'simulation': قم بإنشاء تجربة محاكاة تفاعلية بسيطة باستخدام JavaScript/HTML/CSS. أرجع كائن JSON يحتوي على نص 'js_code' (الكود المتكامل والستايل والعناصر، بدون وسوم html/body الخارجية بحيث يمكن تشغيله داخل iframe أو صفحة).
-    
-    بالنسبة للمخرجات التي تحتوي على HTML، استخدم وسوم <style> متضمنة بتصميم احترافي (ألوان مثل Slate و Indigo)، مع التنسيق من اليمين لليسار (dir="rtl").
-
-    النتيجة يجب أن تكون كائن JSON صالح فقط بدون أي نصوص إضافية.`;
-
-    const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            title: { type: Type.STRING },
-            html: { type: Type.STRING },
-            video_url: { type: Type.STRING },
-            js_code: { type: Type.STRING },
-            questions: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  question: { type: Type.STRING },
-                  options: {
-                    type: Type.ARRAY,
-                    items: { type: Type.STRING }
-                  },
-                  correctAnswer: { type: Type.INTEGER }
-                },
-                required: ['question', 'options', 'correctAnswer']
-              }
-            }
-          },
-          required: ['title']
-        }
+    if (type === 'quiz') {
+      const examRes = await aiClient.generateExamDraft({
+        courseSlug: context || 'general',
+        title: topic,
+        numQuestions: 5,
+      });
+      if (!examRes.ok) {
+        throw new Error((examRes.data as any)?.error || 'تعذر توليد الأسئلة عبر الخادم.');
       }
-    });
+      const questions = (examRes.data as any)?.paper?.payload?.questions || [];
+      return {
+        title: topic,
+        questions: questions.map((q: any) => ({
+          question: q.question_text,
+          options: q.options || [],
+          correctAnswer: Math.max(0, (q.options || []).indexOf(q.correct_answer)),
+        })),
+      };
+    }
 
-    const text = response.text || '';
-    return JSON.parse(text);
-  }
+    if (type === 'slides') {
+      const clsRes = await aiClient.generateClassroomDraft({
+        courseSlug: context || 'general',
+        title: topic,
+      });
+      if (!clsRes.ok) {
+        throw new Error((clsRes.data as any)?.error || 'تعذر توليد الشرائح عبر الخادم.');
+      }
+      const scenes = (clsRes.data as any)?.draft?.dsl_payload?.scenes || [];
+      const html = scenes
+        .map(
+          (s: any) =>
+            `<section dir="rtl"><h2>${s.title}</h2>${(s.content?.blocks || [])
+              .map((b: any) => `<p>${b.text || ''}</p>`)
+              .join('')}</section>`
+        )
+        .join('');
+      return { title: topic, html, draft: (clsRes.data as any)?.draft };
+    }
+
+    const planRes = await aiClient.generateLessonPlan({
+      lessonName: topic,
+      subject: context || topic,
+      grade: '10',
+      teachingMode: 'lms_yemen',
+    });
+    if (!planRes.ok) {
+      throw new Error((planRes.data as any)?.error || 'تعذر توليد المحتوى التعليمي عبر الخادم.');
+    }
+    const plan = (planRes.data as any)?.plan || {};
+    return {
+      title: topic,
+      html: `<div dir="rtl"><h2>${topic}</h2><p>${plan.intro || ''}</p><p>${plan.activities || ''}</p><p>${plan.summary || ''}</p></div>`,
+    };
+  },
 };

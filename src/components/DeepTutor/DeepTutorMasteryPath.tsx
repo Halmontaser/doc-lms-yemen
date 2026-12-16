@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ShieldCheck, CheckCircle2, Sparkles, ArrowLeft, Trophy } from 'lucide-react';
 import { motion } from 'motion/react';
 import type { CourseLessonContext } from './deeptutor-types';
+import { aiClient } from '../../services/aiClient';
 
 interface MasteryStep {
   id: number;
@@ -109,7 +110,16 @@ export function DeepTutorMasteryPath({ courseData, onXPEarned }: DeepTutorMaster
 
   const handleAnswerSubmit = (optionIndex: number) => {
     setSelectedOption(optionIndex);
-    if (optionIndex === activeStep.gateQuestion.correct) {
+    const isCorrect = optionIndex === activeStep.gateQuestion.correct;
+    const courseSlug = courseData?.subject_code;
+    if (courseSlug) {
+      aiClient.gradeMastery({
+        courseSlug,
+        skillCode: `${courseData?.lesson_code || 'lesson'}_step_${activeStep.id}`,
+        isCorrect,
+      }).catch(() => {});
+    }
+    if (isCorrect) {
       setIsPassed(true);
       setCompletedSteps(prev => ({ ...prev, [activeStep.id]: true }));
       if (onXPEarned) onXPEarned(activeStep.xpReward);

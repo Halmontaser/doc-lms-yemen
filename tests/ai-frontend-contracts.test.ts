@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import { getAllFeatures, getFeatureManifest } from '../src/features';
+import { createAiClient } from '../src/services/aiClient';
+import { generateSmartLessonPlanWithAI } from '../src/services/lessonPlanGenerator';
+
+test('Feature Manager registers DeepTutorManifest under canonical id deeptutor', () => {
+  const manifest = getFeatureManifest('deeptutor');
+  assert.ok(manifest, 'DeepTutorManifest must be registered in src/features/index.ts');
+  assert.strictEqual(manifest?.id, 'deeptutor');
+  assert.strictEqual(manifest?.category, 'ai');
+  assert.ok(getAllFeatures().some((f) => f.id === 'deeptutor'));
+});
+
+test('geminiService contains zero VITE_GEMINI_API_KEY or @google/genai client secrets', () => {
+  const src = fs.readFileSync(path.join(process.cwd(), 'src', 'services', 'geminiService.ts'), 'utf8');
+  assert.strictEqual(src.includes('VITE_GEMINI_API_KEY'), false);
+  assert.strictEqual(src.includes('@google/genai'), false);
+  assert.match(src, /aiClient/);
+});
+
+test('aiClient.streamChat sends idempotent requestId, parses SSE, and queues offline failures', async () => {
+  const memoryStore = new Map<string, string>();
+  const storageAdapter = {
+    get: (k: string) => memoryStore.get(k) ?? null,
+    set: (k: string, v: string) => {
+      memoryStore.set(k, v);
+    },
+  };
+
+  let capturedBody: any = null;
+  const sseFetch: typeof fetch = async (_u, init) => {
+    capturedBody = JSON.parse(String(init?.body || '{}'));
+    const body = [
+      'data: {"delta":"مرحباً "}\n\n',
+      'data: {"delta":"بالطالب"}\n\n',
+      'event: done\ndata: {"conversationId":"c-1","creditsCharged":1,"citations":[{"sourceType":"lesson_page","label":"ص1"}]}\n\n',
+    ].join('');
+    return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+  };
+
+  const client = createAiClient({
+    fetchImpl: sseFetch,
+    getAccessToken: async () => 'tok-1',
+    storage: storageAdapter,
+  });
+
+  const chunks: string[] = [];
+  const res = await client.streamChat(
+    {
+      query: 'اشرح الدرس',
+      context: { courseSlug: 'phy10p1', lessonCode: 'l1' },
+    },
+    (delta) => chunks.push(delta)
+  );
+
+  assert.ok(capturedBody.requestId, 'requestId must be generated automatically');
+  assert.strictEqual(chunks.join(''), 'مرحباً بالطالب');
+  assert.strictEqual(res.conversationId, 'c-1');
+  assert.strictEqual(res.creditsCharged, 1);
+
+  // Offline failure queues message for later /api/ai/sync
+  const offlineClient = createAiClient({
+    fetchImpl: async () => {
+      throw new Error('offline');
+    },
+    getAccessToken: async () => 'tok-1',
+    storage: storageAdapter,
+  });
+
+  const offRes = await offlineClient.streamChat({
+    query: 'سؤال بدون إنترنت',
+    context: { courseSlug: 'phy10p1', lessonCode: 'l1' },
+  });
+  assert.strictEqual(offRes.queuedOffline, true);
+  assert.strictEqual(offlineClient.getOfflineQueue().length, 1);
+});
+
+test('generateSmartLessonPlanWithAI degrades cleanly when AI endpoint returns 402 or 503', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify({ error: 'رصيد غير كافٍ' }), { status: 402 })) as typeof fetch;
+
+  try {
+    const out = await generateSmartLessonPlanWithAI({
+      lessonName: 'قانون نيوتن الثاني',
+      subject: 'الفيزياء',
+      grade: '10',
+      teachingMode: 'traditional',
+    });
+    assert.strictEqual(out.usedAI, false);
+    assert.strictEqual(out.plan.title, 'قانون نيوتن الثاني');
+    assert.ok(out.plan.learning_objectives.length > 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

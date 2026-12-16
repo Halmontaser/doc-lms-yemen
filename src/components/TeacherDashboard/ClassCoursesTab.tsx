@@ -41,6 +41,7 @@ import {
   MoreVertical
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { aiClient } from '../../services/aiClient';
 import { TeacherItemActionSheet } from './TeacherItemActionSheet';
 import { PrintableStudentCards } from './PrintableStudentCards';
 import { PrintableClassRoster } from './PrintableClassRoster';
@@ -130,6 +131,22 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
 
   const [classes, setClasses] = useState<ClassCourse[]>([]);
   const [loading, setLoading] = useState(true);
+  const [aiClassSummary, setAiClassSummary] = useState<string | null>(null);
+  const [loadingAiSummary, setLoadingAiSummary] = useState(false);
+
+  const handleGenerateAiClassSummary = async () => {
+    setLoadingAiSummary(true);
+    try {
+      const avg = teacherDirectoryStudents.length > 0
+        ? Math.round(teacherDirectoryStudents.reduce((acc, s) => acc + (s.avg_score || 90), 0) / teacherDirectoryStudents.length)
+        : 0;
+      const summaryText = `عدد الفصول: ${classes.length}، عدد الشُعب: ${batches.length}، عدد الطلاب: ${teacherDirectoryStudents.length}، متوسط الأداء: ${avg}%`;
+      const res = await aiClient.generateClassInsight('summary', { classSummaryText: summaryText });
+      if (res.ok && res.data?.output) setAiClassSummary(String(res.data.output));
+    } finally {
+      setLoadingAiSummary(false);
+    }
+  };
   const [isCreatingClass, setIsCreatingClass] = useState(false);
   const [showAdvancedClassOptions, setShowAdvancedClassOptions] = useState(false);
   const [isCreatingSession, setIsCreatingSession] = useState<ClassCourse | null>(null);
@@ -1397,6 +1414,17 @@ ${link}
                 ? `${Math.round(teacherDirectoryStudents.reduce((acc, s) => acc + (s.avg_score || 90), 0) / teacherDirectoryStudents.length)}%`
                 : '—'}
             </div>
+            <button
+              type="button"
+              onClick={handleGenerateAiClassSummary}
+              disabled={loadingAiSummary}
+              className="mt-1 text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline"
+            >
+              {loadingAiSummary ? 'جاري التحليل...' : 'تحليل ذكي للفصل'}
+            </button>
+            {aiClassSummary && (
+              <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">{aiClassSummary}</p>
+            )}
           </div>
         </div>
       </div>

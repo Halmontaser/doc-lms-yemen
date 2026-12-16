@@ -1,12 +1,18 @@
 # Agent Session Handoff (`lms_yemen`)
 
-> **Last Updated:** 2026-12-14 (`feat/teacher-mobile-play-v15` — Teacher Mobile UI/Print/Wizards, No-Blink & Telemetry, `docs.lms-yemen.com` + Dynamic Social/Info Hub, Mobile Save-Login Parity & Play `v1.0.15` `versionCode 21`)  
-> **Active Branch:** `feat/teacher-mobile-play-v15` (cut from `main` `8ba8c1b`)  
+> **Last Updated:** 2026-12-16 (`feat/ai-platform-deeptutor` — DeepTutor Unified AI Platform Tasks 1–7 on isolated worktree branch off `main` `0460242`)  
+> **Active Branch:** `feat/ai-platform-deeptutor` (worktree `.worktrees/ai-platform` off `main` `0460242`; merge to `main` is optional)  
 > **Production Web & API:** `https://lms-yemen.com` (Vercel single-project **`lms_yemen`**)  
-> **Android Release Prepared:** `v1.0.15` (`versionCode: 21`, `9.29 MB` embedded web bundle verified) ready for EAS `.aab` + Play Store `alpha` / `production` upload  
+> **Pending AI DB Migrations:** Run `npx tsx run_migrations.js --only=20261215` and `npx tsx run_migrations.js --only=20261216` when applying `feat/ai-platform-deeptutor` to a target Supabase database; run `npx tsx scripts/vectorize-curriculum.ts` after seeding DB credentials.  
 > **Full Chronological History:** See [`PROGRESS_LOG.md`](file:///E:/Books/lms_yemen/PROGRESS_LOG.md)
 
 ---
+
+## A. DeepTutor Unified AI Platform (`feat/ai-platform-deeptutor`, 2026-12-16)
+
+- **Branch & Merge Policy:** Implemented exclusively on `feat/ai-platform-deeptutor` (from `main` `0460242`) inside `.worktrees/ai-platform` so `main` and `feat/teacher-mobile-play-v15` remain untouched until reviewed and optionally merged (`git merge feat/ai-platform-deeptutor`).
+- **Implementation Plan & Architecture:** [`docs/superpowers/plans/2026-12-16-deeptutor-ai-platform.md`](file:///E:/Books/lms_yemen/.worktrees/ai-platform/docs/superpowers/plans/2026-12-16-deeptutor-ai-platform.md) — pure TypeScript runtime under [`api/_lib/ai/`](file:///E:/Books/lms_yemen/.worktrees/ai-platform/api/_lib/ai/ai_router.ts), canonical Feature Manager ID `'deeptutor'` ([`src/features/deeptutor/manifest.ts`](file:///E:/Books/lms_yemen/.worktrees/ai-platform/src/features/deeptutor/manifest.ts)), zero browser-side `VITE_GEMINI_API_KEY`.
+- **Verified Pre-Review Gates:** `43/43` across 8 AI/DeepTutor test files · `91/91` `npm run test:features` · `npm run build:api` (`682.2kb`) · `37/38` `npm run test:tracking` (pre-existing `main` fail in `tests/parent-tracking-ui.test.ts:132`) · `npx tsc --noEmit` (pre-existing `main` error in `src/components/ParentDashboard.tsx(1628,9)` only).
 
 ## 0. Documentation & Tutorial Portal — Cloudflare Pages *(2026-12-10)*
 

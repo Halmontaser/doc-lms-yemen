@@ -45,6 +45,9 @@ export interface ChatMessage {
   citations?: Array<{ sourceType: string; label: string; pageNumber?: number }>;
   sourceMode?: 'bridge' | 'direct-ws' | 'offline-fallback';
   isUnavailable?: boolean;
+  needsVoucher?: boolean;
+  creditsCharged?: number;
+  conversationId?: string;
 }
 
 export interface DeepTutorNote {

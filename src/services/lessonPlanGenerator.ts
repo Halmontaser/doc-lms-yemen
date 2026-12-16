@@ -362,16 +362,11 @@ export async function generateSmartLessonPlanWithAI(input: {
 
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
+    const timer = setTimeout(() => controller.abort(), 12000);
     const sessionRes = await supabase.auth.getSession();
     const token = sessionRes?.data?.session?.access_token;
 
-    const promptText =
-      teachingMode === 'traditional'
-        ? `أعد تحضير درس صفي تقليدي (بدون منصة إلكترونية أو أجهزة أو محاكاة رقمية، باستخدام الكتاب والسبورة والأوراق فقط) لدرس "${input.lessonName}" مادة "${input.subject}" الصف ${input.grade} زمن ${input.durationMinutes || 45} دقيقة بصيغة JSON يحتوي: objectives[], strategies[], aids[], intro, activities, summary, evaluation, homework.`
-        : `أعد تحضير درس تفاعلي حديث وفق منصة المدرسة الرقمية LMS Yemen لدرس "${input.lessonName}" مادة "${input.subject}" الصف ${input.grade} زمن ${input.durationMinutes || 45} دقيقة بصيغة JSON يحتوي: objectives[], strategies[], aids[], intro, activities, summary, evaluation, homework.`;
-
-    const res = await fetch(toApiUrl('/api/deeptutor/chat'), {
+    const res = await fetch(toApiUrl('/api/ai/lesson-plan'), {
       method: 'POST',
       signal: controller.signal,
       headers: {
@@ -379,23 +374,22 @@ export async function generateSmartLessonPlanWithAI(input: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({
-        message: promptText,
-        context: {
-          subject: input.subject,
-          grade: input.grade,
-          lesson: input.lessonName,
-          teaching_mode: teachingMode,
-        },
+        lessonName: input.lessonName,
+        subject: input.subject,
+        grade: input.grade,
+        durationMinutes: input.durationMinutes || 45,
+        teachingMode,
+        courseSlug: input.courseSlug,
+        unitCode: input.unitCode,
+        lessonCode: input.lessonCode,
       }),
     });
     clearTimeout(timer);
 
     if (res.ok) {
       const json = await res.json();
-      const rawText = typeof json?.reply === 'string' ? json.reply : typeof json?.answer === 'string' ? json.answer : '';
-      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        const parsed = JSON.parse(jsonMatch[0]);
+      const parsed = json?.plan;
+      if (parsed && typeof parsed === 'object') {
         const scrubTraditional = (s: string) =>
           teachingMode === 'traditional'
             ? s.replace(/منصة مدرستي الذكية|LMS Yemen|PhET|محاكاة رقمية|QR|إلكتروني/gi, 'الكتاب المدرسي والسبورة').trim()
@@ -420,7 +414,7 @@ export async function generateSmartLessonPlanWithAI(input: {
           evaluation: parsed.evaluation ? scrubTraditional(String(parsed.evaluation)) : basePlan.evaluation,
           homework: parsed.homework ? scrubTraditional(String(parsed.homework)) : basePlan.homework,
         };
-        return { plan: nextPlan, usedAI: true };
+        return { plan: nextPlan, usedAI: !json?.fallbackUsed };
       }
     }
   } catch {

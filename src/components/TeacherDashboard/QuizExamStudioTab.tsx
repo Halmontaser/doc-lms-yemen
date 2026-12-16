@@ -48,6 +48,7 @@ import {
   LessonStructureSummary,
 } from '../../services/courseApi';
 import { questionBankService } from '../../services/questionBankService';
+import { aiClient } from '../../services/aiClient';
 import { PrintableQuizPaper } from './PrintableQuizPaper';
 import { QuizAnalyticsPanel } from './QuizAnalyticsPanel';
 import { CourseRangeSelector, CourseRangeSelection, SelectedLessonDetail } from './CourseRangeSelector';
@@ -119,6 +120,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
 
   const [copiedQuizId, setCopiedQuizId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [generatingAiExam, setGeneratingAiExam] = useState(false);
 
   // Mobile Details & Actions Sheet state
   const [activeQuizSheet, setActiveQuizSheet] = useState<TeacherQuiz | null>(null);
@@ -1009,6 +1011,38 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
     });
     setSelectedUnitCodes(nextUnitCodes);
     setScopeSummary(nextLessonCodes.length === 0 ? '' : `${nextLessonCodes.length} دروس مختارة`);
+  };
+
+  const handleGenerateAiExamDraft = async () => {
+    if (!selectedCourseSlug) return;
+    setGeneratingAiExam(true);
+    try {
+      const lessonCode = selectedLessonTabs[0]?.lesson_code;
+      const res = await aiClient.generateExamDraft({
+        courseSlug: selectedCourseSlug,
+        lessonCode,
+        title: title || `مسودة اختبار ${selectedCourseSlug}`,
+        numQuestions: 5,
+      });
+      const qs = (res.data as any)?.paper?.payload?.questions;
+      if (res.ok && Array.isArray(qs) && qs.length > 0) {
+        setQuestions((prev) => [
+          ...prev,
+          ...qs.map((q: any, idx: number) => ({
+            id: `ai-draft-${Date.now()}-${idx}`,
+            question_text: String(q.question_text || ''),
+            question_type: q.question_type || 'mcq',
+            options: Array.isArray(q.options) ? q.options : [],
+            correct_answer: String(q.correct_answer || ''),
+            explanation: q.explanation || '',
+            difficulty: q.difficulty || 'medium',
+            points: 1,
+          })),
+        ]);
+      }
+    } finally {
+      setGeneratingAiExam(false);
+    }
   };
 
   const handleAutoSuggestTitle = () => {
@@ -2346,6 +2380,16 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                           اختر تبويب الدرس ثم صفّ الأسئلة وحدد ما يناسبك لإضافته بضغطة واحدة
                         </p>
                       </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handleGenerateAiExamDraft}
+                          disabled={generatingAiExam || !selectedCourseSlug}
+                          className="px-3 py-2 min-h-[40px] rounded-xl bg-purple-600/10 text-purple-700 dark:text-purple-300 border border-purple-500/30 text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span>{generatingAiExam ? 'جاري التوليد...' : 'توليد مسودة بالذكاء'}</span>
+                        </button>
                       <button
                         type="button"
                         onClick={loadSmartBankQuestions}
@@ -2355,6 +2399,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                         <RefreshCw className={`w-3.5 h-3.5 ${loadingBank ? 'animate-spin' : ''}`} />
                         <span>تحديث البنك</span>
                       </button>
+                      </div>
                     </div>
 
                     {/* Horizontal Lesson Tabs (from Step 1 CourseRangeSelector) */}

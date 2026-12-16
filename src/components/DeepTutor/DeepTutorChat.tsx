@@ -8,6 +8,7 @@ import type { ChatMessage, CourseLessonContext, TutorPersona, SelectedUnitContex
 import { DeepTutorClient } from './deeptutor-api-client';
 import { DeepTutorMemoryManager } from './deeptutor-memory';
 import { copyTextToClipboard } from '../../lib/clipboard';
+import { aiClient } from '../../services/aiClient';
 
 interface DeepTutorChatProps {
   courseData?: CourseLessonContext;
@@ -34,6 +35,10 @@ export function DeepTutorChat({
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showSim, setShowSim] = useState(false);
+  const [creditBalance, setCreditBalance] = useState<number | null>(null);
+  const [showVoucherBar, setShowVoucherBar] = useState(false);
+  const [voucherCode, setVoucherCode] = useState('');
+  const [voucherMsg, setVoucherMsg] = useState<string | null>(null);
   
   // Interactive Physics Simulator Sandbox State (F = m * a)
   const [mass, setMass] = useState(5); // kg
@@ -91,6 +96,29 @@ export function DeepTutorChat({
       DeepTutorMemoryManager.saveSessionChat(lessonCode, messages);
     }
   }, [messages, lessonCode]);
+
+  useEffect(() => {
+    aiClient.fetchCredits().then((res) => {
+      if (res.ok && typeof res.data?.balance === 'number') setCreditBalance(res.data.balance);
+    }).catch(() => {});
+    const onOnline = () => { aiClient.syncOfflineHistory().catch(() => {}); };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, []);
+
+  const handleRedeemVoucher = async () => {
+    const clean = voucherCode.trim();
+    if (!clean) return;
+    const res = await aiClient.redeemCreditVoucher(clean);
+    if (res.ok && res.data?.ok) {
+      setCreditBalance(Number(res.data.balance ?? 0));
+      setVoucherCode('');
+      setVoucherMsg(`تم شحن ${res.data.credits} نقطة بنجاح ✅`);
+      setShowVoucherBar(false);
+    } else {
+      setVoucherMsg(res.data?.error || 'تعذر تفعيل القسيمة');
+    }
+  };
 
   const scrollToBottom = () => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -157,9 +185,16 @@ export function DeepTutorChat({
     if (onXPEarned) onXPEarned(5);
 
     try {
-      const responseData = await DeepTutorClient.queryTutor(text, courseData, persona, undefined, selectedContexts);
+      const streamingId = `tutor-${Date.now()}`;
+      const responseData = await DeepTutorClient.queryTutor(text, courseData, persona, undefined, selectedContexts, (partialText) => {
+        setMessages((prev) => {
+          const exists = prev.some((m) => m.id === streamingId);
+          const nextMsg: ChatMessage = { id: streamingId, sender: 'tutor', text: partialText, sourceMode: 'bridge', timestamp: Date.now() };
+          return exists ? prev.map((m) => (m.id === streamingId ? nextMsg : m)) : [...prev, nextMsg];
+        });
+      });
       const aiMsg: ChatMessage = {
-        id: `tutor-${Date.now()}`,
+        id: streamingId,
         sender: 'tutor',
         text: responseData.text || 'شرح غير متوفر حالياً.',
         suggestions: responseData.suggestions || [],
@@ -175,7 +210,14 @@ export function DeepTutorChat({
         DeepTutorMemoryManager.addMemory('tutor', responseData.concepts.join(', '), 'concept', lessonCode);
       }
 
-      setMessages(prev => [...prev, aiMsg]);
+      setMessages((prev) => {
+        const exists = prev.some((m) => m.id === streamingId);
+        return exists ? prev.map((m) => (m.id === streamingId ? aiMsg : m)) : [...prev, aiMsg];
+      });
+      if (responseData.needsVoucher) setShowVoucherBar(true);
+      if (typeof responseData.creditsCharged === 'number' && creditBalance !== null) {
+        setCreditBalance((b) => (b !== null ? Math.max(0, b - responseData.creditsCharged!) : b));
+      }
     } catch (e) {
       console.error("Failed to query DeepTutor:", e);
     } finally {
@@ -245,6 +287,7 @@ export function DeepTutorChat({
       {/* Top Header Controls: Persona Selector + Simulator Button + Clear Chat */}
       <div className="flex items-center justify-between pb-3 border-b border-slate-800/80 mb-2 overflow-x-auto scrollbar-none gap-2">
         <div className="flex items-center gap-1.5 shrink-0">
+          {/* persona list */}
           <span className="text-[11px] font-extrabold text-slate-400 ml-1">نمط المعلم:</span>
           {personasList.map((p) => {
             const Icon = p.icon;
@@ -270,7 +313,17 @@ export function DeepTutorChat({
         </div>
 
         {/* Action Widgets Controls */}
+        {creditBalance !== null && (
+          <button
+            onClick={() => setShowVoucherBar((v) => !v)}
+            className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25"
+            title="رصيد نقاط الذكاء الاصطناعي / شحن قسيمة"
+          >
+            ⚡ {creditBalance}
+          </button>
+        )}
         <div className="flex items-center gap-1.5 shrink-0">
+          {/* persona list */}
           <button
             onClick={() => setShowSim(!showSim)}
             className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all border flex items-center gap-1 ${
@@ -290,6 +343,25 @@ export function DeepTutorChat({
           </button>
         </div>
       </div>
+
+      {showVoucherBar && (
+        <div className="mb-2 p-2.5 rounded-xl bg-amber-950/40 border border-amber-500/40 flex flex-wrap items-center gap-2 text-xs">
+          <input
+            type="text"
+            value={voucherCode}
+            onChange={(e) => setVoucherCode(e.target.value)}
+            placeholder="أدخل رمز قسيمة الذكاء الاصطناعي..."
+            className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-xs"
+          />
+          <button
+            onClick={handleRedeemVoucher}
+            className="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs hover:bg-amber-400"
+          >
+            شحن الرصيد
+          </button>
+          {voucherMsg && <span className="text-[11px] text-amber-200 w-full">{voucherMsg}</span>}
+        </div>
+      )}
 
       {/* Physics Interactive Simulation Box Drawer */}
       <AnimatePresence>
