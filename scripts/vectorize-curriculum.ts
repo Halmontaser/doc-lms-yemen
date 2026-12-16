@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import fs from 'fs';
+import path from 'path';
 import { createClient } from '@supabase/supabase-js';
 import { AI_CONFIG } from '../api/_lib/ai/config';
 import { assertBatchDimensions, embedBatchWithCache } from '../api/_lib/ai/embedding';
@@ -14,10 +15,17 @@ import {
 import { resolveDeepTutorServerUrl } from '../api/_lib/deeptutor_router';
 
 dotenv.config();
+if (!process.env.SUPABASE_SERVICE_ROLE_KEY || (!process.env.SUPABASE_URL && !process.env.VITE_SUPABASE_URL)) {
+  const rootEnv = path.resolve(process.cwd(), '..', '..', '.env');
+  if (fs.existsSync(rootEnv)) dotenv.config({ path: rootEnv });
+}
 
 interface CliOptions {
   dryRun: boolean;
   onlyCourse: string | null;
+  onlyUnit: string | null;
+  onlyLesson: string | null;
+  force: boolean;
   maxSpendUsd: number | undefined;
   withQuestions: boolean;
   reportPath: string | null;
@@ -34,6 +42,9 @@ function parseArgs(argv: string[]): CliOptions {
   return {
     dryRun: argv.includes('--dry-run'),
     onlyCourse: getVal('--only='),
+    onlyUnit: getVal('--unit='),
+    onlyLesson: getVal('--lesson='),
+    force: argv.includes('--force'),
     maxSpendUsd: maxSpendRaw ? Number(maxSpendRaw) : undefined,
     withQuestions: argv.includes('--with-questions'),
     reportPath: getVal('--report='),
@@ -124,8 +135,16 @@ async function main() {
   }
 
   const admin = createClient(supabaseUrl, serviceKey);
+  const embedTarget = AI_CONFIG.embedding.resolveTarget();
   let query = admin.from('lessons').select('id, slug, title, academic_year, metadata');
-  if (opts.onlyCourse) {
+  if (opts.onlyLesson) {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(opts.onlyLesson);
+    query = isUuid ? query.eq('id', opts.onlyLesson) : query.eq('slug', opts.onlyLesson);
+  } else if (opts.onlyCourse && opts.onlyUnit) {
+    const escapedC = opts.onlyCourse.replace(/[\\%_]/g, '\\$&');
+    const escapedU = opts.onlyUnit.replace(/[\\%_]/g, '\\$&');
+    query = query.ilike('slug', `${escapedC}\\_${escapedU}\\_%`);
+  } else if (opts.onlyCourse) {
     const escaped = opts.onlyCourse.replace(/[\\%_]/g, '\\$&');
     query = query.or(`slug.ilike.${escaped}\\_%,metadata->>course_slug.eq.${opts.onlyCourse}`);
   }
@@ -134,11 +153,46 @@ async function main() {
   if (lessonErr) throw lessonErr;
   const lessonRows = (lessons || []) as LessonSourceRow[];
 
+  // Preload textbook OCR rows from `lesson_texts` for courses present in the slice (handles Physics/Science courses where `metadata.content_pages` is empty).
+  const lessonTextsByCourse = new Map<string, Array<{ physical_page_offset: number; content: string }>>();
+  const candidateCourses = Array.from(
+    new Set(
+      lessonRows
+        .map((r) => String(r.metadata?.course_slug || r.metadata?.activity_data?.course_slug || String(r.slug || '').split('_')[0] || '').trim())
+        .filter(Boolean)
+    )
+  );
+  for (const cSlug of candidateCourses) {
+    const { data: ltRows } = await admin
+      .from('lesson_texts')
+      .select('physical_page_offset, content')
+      .eq('course_id', cSlug)
+      .order('physical_page_offset', { ascending: true });
+    if (Array.isArray(ltRows) && ltRows.length > 0) {
+      lessonTextsByCourse.set(cSlug, ltRows as Array<{ physical_page_offset: number; content: string }>);
+    }
+  }
+
   const allExtracted: Array<{ lesson: LessonSourceRow; chunks: ExtractedChunk[] }> = [];
   for (const row of lessonRows) {
-    const chunks = extractLessonChunks(row);
+    const meta = row.metadata || {};
+    const slugParts = String(row.slug || '').split('_');
+    const cSlug = String(meta.course_slug || meta.activity_data?.course_slug || slugParts[0] || '').trim();
+    const startP = Number(meta.start_page ?? meta.activity_data?.start_page ?? 0);
+    const endP = Number(meta.end_page ?? meta.activity_data?.end_page ?? 0);
+    const courseLt = lessonTextsByCourse.get(cSlug) || [];
+    const matchedExtraPages =
+      startP > 0 && endP >= startP && courseLt.length > 0
+        ? courseLt
+            .filter((p) => p.physical_page_offset >= startP && p.physical_page_offset <= endP)
+            .map((p) => ({ page_number: p.physical_page_offset, text: p.content }))
+        : [];
+
+    const chunks = extractLessonChunks(row, matchedExtraPages);
     if (chunks.length === 0) continue;
     if (opts.onlyCourse && chunks[0].course_slug !== opts.onlyCourse) continue;
+    if (opts.onlyUnit && chunks[0].unit_code !== opts.onlyUnit) continue;
+    if (opts.onlyLesson && row.id !== opts.onlyLesson && row.slug !== opts.onlyLesson) continue;
     allExtracted.push({ lesson: row, chunks });
   }
 
@@ -149,7 +203,10 @@ async function main() {
   const report: Record<string, any> = {
     dryRun: opts.dryRun,
     onlyCourse: opts.onlyCourse,
-    embeddingModel: AI_CONFIG.embedding.model,
+    onlyUnit: opts.onlyUnit,
+    onlyLesson: opts.onlyLesson,
+    embeddingProvider: embedTarget.provider,
+    embeddingModel: embedTarget.model,
     dimensions: AI_CONFIG.embedding.dimensions,
     lessonsTotal: allExtracted.length,
     chunksTotal: flatChunks.length,
@@ -157,6 +214,12 @@ async function main() {
     chunksWritten: 0,
     lessonsSkipped: 0,
     questionsGenerated: 0,
+    sampleChunks: flatChunks.slice(0, 5).map((c) => ({
+      lesson_id: c.lesson_id,
+      source_kind: c.source_kind,
+      chunk_index: c.chunk_index,
+      preview: c.content.slice(0, 120),
+    })),
   };
 
   if (opts.dryRun) {
@@ -169,7 +232,7 @@ async function main() {
     .from('curriculum_build_runs')
     .insert({
       status: 'running',
-      embedding_model: AI_CONFIG.embedding.model,
+      embedding_model: embedTarget.model,
       lessons_total: allExtracted.length,
     })
     .select('id')
@@ -181,17 +244,19 @@ async function main() {
   try {
     for (const { lesson, chunks } of allExtracted) {
       const version = chunks[0].content_version;
-      const { data: existing } = await admin
-        .from('ai_curriculum_chunks')
-        .select('id')
-        .eq('lesson_id', lesson.id)
-        .eq('content_version', version)
-        .eq('embedding_model', AI_CONFIG.embedding.model)
-        .limit(1);
+      if (!opts.force) {
+        const { data: existing } = await admin
+          .from('ai_curriculum_chunks')
+          .select('id')
+          .eq('lesson_id', lesson.id)
+          .eq('content_version', version)
+          .eq('embedding_model', embedTarget.model)
+          .limit(1);
 
-      if (existing && existing.length > 0) {
-        report.lessonsSkipped++;
-        continue;
+        if (existing && existing.length > 0) {
+          report.lessonsSkipped++;
+          continue;
+        }
       }
 
       for (let i = 0; i < chunks.length; i += opts.batchSize) {
@@ -214,7 +279,7 @@ async function main() {
           chunk_index: c.chunk_index,
           content: c.content,
           content_version: c.content_version,
-          embedding_model: AI_CONFIG.embedding.model,
+          embedding_model: embedTarget.model,
           embedding: vectors[idx],
         }));
 

@@ -121,7 +121,24 @@ export function registerAiRoutes(
       });
     }
 
-    const history = await loadConversationWindow(admin(), userId, body.conversationId);
+    const history = await loadConversationWindow(admin(), userId, body.conversationId, 8);
+    let bktHint: string | undefined;
+    if (admin() && typeof admin().from === 'function' && ctxInput.courseSlug) {
+      try {
+        const { data: masteryRows } = await admin()
+          .from('ai_skill_mastery')
+          .select('skill_code, p_mastery')
+          .eq('user_id', userId)
+          .eq('course_slug', ctxInput.courseSlug)
+          .limit(3);
+        if (Array.isArray(masteryRows) && masteryRows.length > 0) {
+          bktHint = masteryRows
+            .map((r: any) => `${r.skill_code}: ${Math.round(Number(r.p_mastery ?? 0.15) * 100)}%`)
+            .join(' | ');
+        }
+      } catch {}
+    }
+
     const abortCtrl = new AbortController();
     let clientClosed = false;
     res.on?.('close', () => {
@@ -150,6 +167,7 @@ export function registerAiRoutes(
         lessonContext: ctxRes.lessonContext,
         chunks: ctxRes.chunks,
         history,
+        bktHint,
         signal: abortCtrl.signal,
         fetchImpl: options.fetchImpl,
         env: options.env,

@@ -31,9 +31,9 @@ export async function embedOne(text: string, options?: EmbedBatchOptions): Promi
  * Embed a batch of texts (caller should keep batches within the provider's limit).
  */
 export async function embedBatch(texts: string[], options?: EmbedBatchOptions): Promise<number[][]> {
-  const key = (options?.apiKey ?? AI_CONFIG.embedding.apiKey()).trim();
-  if (!key) {
-    throw new Error('Embedding API key missing — set OPENAI_API_KEY (or EMBEDDING_API_KEY).');
+  const target = AI_CONFIG.embedding.resolveTarget(options?.apiKey);
+  if (!target.apiKey) {
+    throw new Error('Embedding API key missing — set OPENAI_API_KEY (or GEMINI_API_KEY / VITE_GEMINI_API_KEY).');
   }
   const clean = texts.map((t) => (t ?? '').trim()).filter(Boolean);
   if (clean.length === 0) return [];
@@ -48,14 +48,30 @@ export async function embedBatch(texts: string[], options?: EmbedBatchOptions): 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const res = await fetchFn(`${AI_CONFIG.embedding.baseUrl}/embeddings`, {
+      const url =
+        target.provider === 'gemini'
+          ? `${target.baseUrl}/models/${target.model}:batchEmbedContents?key=${encodeURIComponent(target.apiKey)}`
+          : `${target.baseUrl}/embeddings`;
+      const headers: Record<string, string> =
+        target.provider === 'gemini'
+          ? { 'Content-Type': 'application/json' }
+          : { 'Content-Type': 'application/json', Authorization: `Bearer ${target.apiKey}` };
+      const bodyPayload =
+        target.provider === 'gemini'
+          ? {
+              requests: clean.map((text) => ({
+                model: `models/${target.model}`,
+                outputDimensionality: AI_CONFIG.embedding.dimensions,
+                content: { parts: [{ text }] },
+              })),
+            }
+          : { model: target.model, input: clean };
+
+      const res = await fetchFn(url, {
         method: 'POST',
         signal: controller.signal,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${key}`,
-        },
-        body: JSON.stringify({ model: AI_CONFIG.embedding.model, input: clean }),
+        headers,
+        body: JSON.stringify(bodyPayload),
       });
 
       if (res.status === 429 || res.status >= 500) {
@@ -67,12 +83,16 @@ export async function embedBatch(texts: string[], options?: EmbedBatchOptions): 
         throw new Error(`Embedding request failed (${res.status}): ${body.slice(0, 300)}`);
       }
 
-      const json = (await res.json()) as { data?: Array<{ index?: number; embedding?: number[] }> };
-      const data = Array.isArray(json?.data) ? json.data : [];
-      const vectors = data
-        .slice()
-        .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
-        .map((d) => (Array.isArray(d.embedding) ? d.embedding : []));
+      const json = (await res.json()) as any;
+      const vectors: number[][] =
+        target.provider === 'gemini'
+          ? (Array.isArray(json?.embeddings) ? json.embeddings : []).map((e: any) =>
+              Array.isArray(e?.values) ? e.values : []
+            )
+          : (Array.isArray(json?.data) ? json.data : [])
+              .slice()
+              .sort((a: any, b: any) => (a.index ?? 0) - (b.index ?? 0))
+              .map((d: any) => (Array.isArray(d.embedding) ? d.embedding : []));
 
       const dimCheck = assertBatchDimensions(vectors);
       if (!dimCheck.ok) {
@@ -110,13 +130,14 @@ export async function embedBatchWithCache(
   const missingIndexByKey = new Map<string, number>();
   const missingSlotKeys: string[] = [];
 
+  const activeModel = AI_CONFIG.embedding.resolveTarget(options?.apiKey).model;
   for (let i = 0; i < clean.length; i++) {
     const text = clean[i];
     if (!text) {
       results[i] = [];
       continue;
     }
-    const key = cacheKeyFor(AI_CONFIG.embedding.model, text);
+    const key = cacheKeyFor(activeModel, text);
     const cached = cache.get(key);
     if (cached && assertDimension(cached)) {
       results[i] = cached;

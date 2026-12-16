@@ -3,6 +3,7 @@ import {
   checkDeepTutorLessonAccess,
   DEEPTUTOR_GRACE_EXPIRY_MS,
   resolveLessonRow,
+  sanitizeLessonText,
   type DeepTutorCitation,
   type DeepTutorContextInput,
 } from '../deeptutor_router';
@@ -38,8 +39,75 @@ export interface AssembleContextOptions {
   matchCount?: number;
 }
 
-const contextCache = new Map<string, { expiresAt: number; lessonRow: any; sanitized: ReturnType<typeof buildSanitizedLessonContext> }>();
+const contextCache = new Map<
+  string,
+  {
+    expiresAt: number;
+    lessonRow: any;
+    sanitized: ReturnType<typeof buildSanitizedLessonContext>;
+    lessonTextChunks: RetrievedChunk[];
+  }
+>();
 const CONTEXT_TTL_MS = 5 * 60 * 1000;
+
+async function hydrateLessonTextChunks(
+  admin: any,
+  scopeInput: DeepTutorContextInput,
+  lessonRow: any | null
+): Promise<RetrievedChunk[]> {
+  if (!lessonRow) return [];
+  const meta = lessonRow.metadata || {};
+  const ad = meta.activity_data || {};
+  const directPages: Array<{ page_number?: number; text?: string }> =
+    (Array.isArray(ad.content_pages) && ad.content_pages.length > 0 ? ad.content_pages : null) ||
+    (Array.isArray(meta.content_pages) && meta.content_pages.length > 0 ? meta.content_pages : []);
+
+  if (directPages.length > 0) {
+    return directPages
+      .map((p, idx) => ({
+        id: `page-${lessonRow.id}-${p.page_number ?? idx + 1}`,
+        content: sanitizeLessonText(p?.text || ''),
+        source_kind: 'lesson_text',
+        chunk_index: typeof p?.page_number === 'number' ? p.page_number : idx + 1,
+      }))
+      .filter((c) => Boolean(c.content));
+  }
+
+  const startP = Number(meta.start_page ?? ad.start_page ?? 0);
+  const endP = Number(meta.end_page ?? ad.end_page ?? 0);
+  const courseSlug = String(
+    scopeInput.courseSlug || scopeInput.subjectCode || meta.course_slug || String(lessonRow.slug || '').split('_')[0] || ''
+  ).trim();
+  if (!admin || typeof admin.from !== 'function' || !courseSlug || !(startP > 0 && endP >= startP)) {
+    return [];
+  }
+
+  try {
+    let q = admin
+      .from('lesson_texts')
+      .select('physical_page_offset, content')
+      .eq('course_id', courseSlug);
+    if (typeof q.gte === 'function' && typeof q.lte === 'function') {
+      q = q.gte('physical_page_offset', startP).lte('physical_page_offset', endP);
+    }
+    if (typeof q.order === 'function') {
+      q = q.order('physical_page_offset', { ascending: true });
+    }
+    const { data, error } = await q;
+    if (error || !Array.isArray(data)) return [];
+    return data
+      .filter((r: any) => r?.physical_page_offset >= startP && r?.physical_page_offset <= endP)
+      .map((r: any) => ({
+        id: `lt-${lessonRow.id}-${r.physical_page_offset}`,
+        content: sanitizeLessonText(r?.content || ''),
+        source_kind: 'lesson_text',
+        chunk_index: Number(r.physical_page_offset),
+      }))
+      .filter((c) => Boolean(c.content));
+  } catch {
+    return [];
+  }
+}
 
 export async function assembleTutorContext(
   admin: any,
@@ -76,12 +144,17 @@ export async function assembleTutorContext(
     cached && cached.expiresAt > nowMs
       ? cached.sanitized
       : buildSanitizedLessonContext(scopeInput, lessonRow);
+  const lessonTextChunks =
+    cached && cached.expiresAt > nowMs
+      ? cached.lessonTextChunks
+      : await hydrateLessonTextChunks(admin, scopeInput, lessonRow);
 
   if (!cached || cached.expiresAt <= nowMs) {
     contextCache.set(cacheKey, {
       expiresAt: nowMs + CONTEXT_TTL_MS,
       lessonRow,
       sanitized,
+      lessonTextChunks,
     });
   }
 
@@ -114,7 +187,20 @@ export async function assembleTutorContext(
         }));
       }
     } catch {
-      // Fall back gracefully to sanitized metadata excerpts below
+      // Fall back gracefully to direct book pages / sanitized metadata excerpts below
+    }
+  }
+
+  // DeepTutor-style progressive fill: when single lesson text <= 8,000 chars, ensure full textbook pages complement RAG hits without crushing into 1 truncated string.
+  const directChars = lessonTextChunks.reduce((acc, c) => acc + c.content.length, 0);
+  if (lessonTextChunks.length > 0 && (chunks.length === 0 || directChars <= 8_000)) {
+    const existingContents = new Set(chunks.map((c) => c.content.slice(0, 80)));
+    for (const pageChunk of lessonTextChunks) {
+      if (chunks.length >= 8) break;
+      if (!existingContents.has(pageChunk.content.slice(0, 80))) {
+        chunks.push(pageChunk);
+        existingContents.add(pageChunk.content.slice(0, 80));
+      }
     }
   }
 
@@ -127,6 +213,19 @@ export async function assembleTutorContext(
         chunk_index: 1,
       },
     ];
+  }
+
+  // Propagate concrete citations from retrieved/hydrated chunks
+  const seenPages = new Set(citations.filter((c) => c.pageNumber !== undefined).map((c) => c.pageNumber));
+  for (const ch of chunks) {
+    if (ch.source_kind === 'lesson_text' && typeof ch.chunk_index === 'number' && !seenPages.has(ch.chunk_index)) {
+      seenPages.add(ch.chunk_index);
+      citations.push({
+        sourceType: 'lesson_page',
+        label: `كتاب الدرس — ص${ch.chunk_index}`,
+        pageNumber: ch.chunk_index,
+      });
+    }
   }
 
   return {

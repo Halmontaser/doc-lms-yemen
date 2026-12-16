@@ -144,6 +144,8 @@ export function sanitizeLessonText(raw: string): string {
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
+    .replace(/```(?:markdown|md|latex|math|text)?/gi, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/https?:\/\/[^\s]*?(?:\.r2\.dev|supabase\.co\/storage|r2\.cloudflarestorage\.com)[^\s]*/gi, '[مورد تعليمي]')
     .replace(/(?:^|\s)\/(?:courses|static-courses|api\/printed-pages)\/[^\s]*/gi, ' [مورد منهجي]')
     .replace(/\s+/g, ' ')
@@ -539,13 +541,25 @@ export async function resolveLessonRow(admin: any, ctx: DeepTutorContextInput): 
       if (data) return data;
     }
     if (ctx.courseSlug && ctx.lessonCode) {
-      const slugPrefix = `${ctx.courseSlug}_${ctx.unitCode || ''}_${ctx.lessonCode}`;
-      const { data } = await admin
-        .from('lessons')
-        .select('id, slug, title, academic_year, metadata')
-        .eq('slug', slugPrefix)
-        .maybeSingle();
-      if (data) return data;
+      if (ctx.unitCode) {
+        const slugPrefix = `${ctx.courseSlug}_${ctx.unitCode}_${ctx.lessonCode}`;
+        const { data } = await admin
+          .from('lessons')
+          .select('id, slug, title, academic_year, metadata')
+          .eq('slug', slugPrefix)
+          .maybeSingle();
+        if (data) return data;
+      } else {
+        const escapedCourse = String(ctx.courseSlug).replace(/[\\%_]/g, '\\$&');
+        const escapedLesson = String(ctx.lessonCode).replace(/[\\%_]/g, '\\$&');
+        const q = admin
+          .from('lessons')
+          .select('id, slug, title, academic_year, metadata')
+          .ilike('slug', `${escapedCourse}\\_%\\_${escapedLesson}`);
+        const limited = typeof q.limit === 'function' ? q.limit(1) : q;
+        const { data } = await limited.maybeSingle();
+        if (data) return data;
+      }
     }
   } catch {
     // ignore lookup errors and let caller decide

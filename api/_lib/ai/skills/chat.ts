@@ -34,6 +34,20 @@ export function buildTutorSystemPrompt(params: {
     .join('\n\n');
 }
 
+function trimHistoryToBudget(history: LlmMessage[], maxChars: number = 6000, maxMessages: number = 8): LlmMessage[] {
+  const recent = (history || []).slice(-maxMessages);
+  const kept: LlmMessage[] = [];
+  let total = 0;
+  for (let i = recent.length - 1; i >= 0; i--) {
+    const m = recent[i];
+    const len = (m?.content || '').length;
+    if (kept.length > 0 && total + len > maxChars) break;
+    kept.unshift(m);
+    total += len;
+  }
+  return kept;
+}
+
 export async function* runChatSkillStream(params: {
   query: string;
   persona: TutorPersona;
@@ -61,7 +75,7 @@ export async function* runChatSkillStream(params: {
 
   const messages: LlmMessage[] = [
     { role: 'system', content: systemPrompt },
-    ...params.history.slice(-6),
+    ...trimHistoryToBudget(params.history),
     { role: 'user', content: bundle.safeQuery },
   ];
 
@@ -103,7 +117,7 @@ export async function runChatSkillWithCoVe(params: {
     task: 'tutor_chat',
     messages: [
       { role: 'system', content: systemPrompt },
-      ...params.history.slice(-6),
+      ...trimHistoryToBudget(params.history),
       { role: 'user', content: bundle.safeQuery },
     ],
     persona: params.persona,

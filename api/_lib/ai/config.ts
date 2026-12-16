@@ -81,10 +81,41 @@ export const TASK_MODEL_ROUTES: Record<LlmTaskKind, ProviderRouteCandidate[]> = 
 export const AI_CONFIG = {
   embedding: {
     model: EMBEDDING_MODEL,
+    geminiModel: 'gemini-embedding-001',
     dimensions: EMBEDDING_DIMENSIONS,
     baseUrl: (process.env.EMBEDDING_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, ''),
     apiKey(): string {
       return process.env.OPENAI_API_KEY || process.env.EMBEDDING_API_KEY || '';
+    },
+    resolveTarget(overrideApiKey?: string): {
+      provider: 'openai' | 'gemini';
+      model: string;
+      apiKey: string;
+      baseUrl: string;
+    } {
+      const explicitOpenAi = (overrideApiKey ?? AI_CONFIG.embedding.apiKey()).trim();
+      const forcedProvider = (process.env.EMBEDDING_PROVIDER || '').trim().toLowerCase();
+      const geminiKey = (
+        process.env.GEMINI_API_KEY ||
+        process.env.GOOGLE_AI_API_KEY ||
+        process.env.VITE_GEMINI_API_KEY ||
+        ''
+      ).trim();
+
+      if (forcedProvider === 'gemini' || (!explicitOpenAi && geminiKey)) {
+        return {
+          provider: 'gemini',
+          model: AI_CONFIG.embedding.geminiModel,
+          apiKey: geminiKey,
+          baseUrl: AI_CONFIG.llm.geminiBaseUrl,
+        };
+      }
+      return {
+        provider: 'openai',
+        model: EMBEDDING_MODEL,
+        apiKey: explicitOpenAi,
+        baseUrl: AI_CONFIG.embedding.baseUrl,
+      };
     },
   },
   llm: {

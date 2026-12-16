@@ -96,7 +96,7 @@ export function sanitizeAndFencePrompt(
   const safeChunks = (chunks || [])
     .slice(0, 8)
     .map((c, idx) => {
-      const text = scrubPiiAndInjections(c.content).slice(0, 900);
+      const text = scrubPiiAndInjections(c.content).slice(0, 1800);
       if (!text) return '';
       const tag = c.chunk_index !== undefined ? `${c.source_kind}#${c.chunk_index}` : `${c.source_kind}#${idx + 1}`;
       return `[${tag}] ${text}`;

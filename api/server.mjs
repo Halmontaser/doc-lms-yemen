@@ -3398,10 +3398,30 @@ var TASK_MODEL_ROUTES = {
 var AI_CONFIG = {
   embedding: {
     model: EMBEDDING_MODEL,
+    geminiModel: "gemini-embedding-001",
     dimensions: EMBEDDING_DIMENSIONS,
     baseUrl: (process.env.EMBEDDING_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, ""),
     apiKey() {
       return process.env.OPENAI_API_KEY || process.env.EMBEDDING_API_KEY || "";
+    },
+    resolveTarget(overrideApiKey) {
+      const explicitOpenAi = (overrideApiKey ?? AI_CONFIG.embedding.apiKey()).trim();
+      const forcedProvider = (process.env.EMBEDDING_PROVIDER || "").trim().toLowerCase();
+      const geminiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || process.env.VITE_GEMINI_API_KEY || "").trim();
+      if (forcedProvider === "gemini" || !explicitOpenAi && geminiKey) {
+        return {
+          provider: "gemini",
+          model: AI_CONFIG.embedding.geminiModel,
+          apiKey: geminiKey,
+          baseUrl: AI_CONFIG.llm.geminiBaseUrl
+        };
+      }
+      return {
+        provider: "openai",
+        model: EMBEDDING_MODEL,
+        apiKey: explicitOpenAi,
+        baseUrl: AI_CONFIG.embedding.baseUrl
+      };
     }
   },
   llm: {
@@ -3696,7 +3716,7 @@ function sanitizeAndFencePrompt(query, chunks, _userRole = "student") {
   }
   const safeQuery = scrubPiiAndInjections(trimmed);
   const safeChunks = (chunks || []).slice(0, 8).map((c, idx) => {
-    const text = scrubPiiAndInjections(c.content).slice(0, 900);
+    const text = scrubPiiAndInjections(c.content).slice(0, 1800);
     if (!text) return "";
     const tag = c.chunk_index !== void 0 ? `${c.source_kind}#${c.chunk_index}` : `${c.source_kind}#${idx + 1}`;
     return `[${tag}] ${text}`;
@@ -4428,7 +4448,7 @@ function resolveDeepTutorServerUrl(overrideUrl, fallback = DEFAULT_DEEPTUTOR_SER
 }
 function sanitizeLessonText(raw) {
   if (!raw || typeof raw !== "string") return "";
-  return raw.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/https?:\/\/[^\s]*?(?:\.r2\.dev|supabase\.co\/storage|r2\.cloudflarestorage\.com)[^\s]*/gi, "[\u0645\u0648\u0631\u062F \u062A\u0639\u0644\u064A\u0645\u064A]").replace(/(?:^|\s)\/(?:courses|static-courses|api\/printed-pages)\/[^\s]*/gi, " [\u0645\u0648\u0631\u062F \u0645\u0646\u0647\u062C\u064A]").replace(/\s+/g, " ").trim();
+  return raw.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/```(?:markdown|md|latex|math|text)?/gi, " ").replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/https?:\/\/[^\s]*?(?:\.r2\.dev|supabase\.co\/storage|r2\.cloudflarestorage\.com)[^\s]*/gi, "[\u0645\u0648\u0631\u062F \u062A\u0639\u0644\u064A\u0645\u064A]").replace(/(?:^|\s)\/(?:courses|static-courses|api\/printed-pages)\/[^\s]*/gi, " [\u0645\u0648\u0631\u062F \u0645\u0646\u0647\u062C\u064A]").replace(/\s+/g, " ").trim();
 }
 function validateDeepTutorContext(ctx) {
   if (!ctx || typeof ctx !== "object") {
@@ -4703,9 +4723,18 @@ async function resolveLessonRow(admin, ctx) {
       if (data) return data;
     }
     if (ctx.courseSlug && ctx.lessonCode) {
-      const slugPrefix = `${ctx.courseSlug}_${ctx.unitCode || ""}_${ctx.lessonCode}`;
-      const { data } = await admin.from("lessons").select("id, slug, title, academic_year, metadata").eq("slug", slugPrefix).maybeSingle();
-      if (data) return data;
+      if (ctx.unitCode) {
+        const slugPrefix = `${ctx.courseSlug}_${ctx.unitCode}_${ctx.lessonCode}`;
+        const { data } = await admin.from("lessons").select("id, slug, title, academic_year, metadata").eq("slug", slugPrefix).maybeSingle();
+        if (data) return data;
+      } else {
+        const escapedCourse = String(ctx.courseSlug).replace(/[\\%_]/g, "\\$&");
+        const escapedLesson = String(ctx.lessonCode).replace(/[\\%_]/g, "\\$&");
+        const q = admin.from("lessons").select("id, slug, title, academic_year, metadata").ilike("slug", `${escapedCourse}\\_%\\_${escapedLesson}`);
+        const limited = typeof q.limit === "function" ? q.limit(1) : q;
+        const { data } = await limited.maybeSingle();
+        if (data) return data;
+      }
     }
   } catch {
   }
@@ -5053,9 +5082,9 @@ async function embedOne(text, options) {
   return vectors[0];
 }
 async function embedBatch(texts, options) {
-  const key = (options?.apiKey ?? AI_CONFIG.embedding.apiKey()).trim();
-  if (!key) {
-    throw new Error("Embedding API key missing \u2014 set OPENAI_API_KEY (or EMBEDDING_API_KEY).");
+  const target = AI_CONFIG.embedding.resolveTarget(options?.apiKey);
+  if (!target.apiKey) {
+    throw new Error("Embedding API key missing \u2014 set OPENAI_API_KEY (or GEMINI_API_KEY / VITE_GEMINI_API_KEY).");
   }
   const clean = texts.map((t) => (t ?? "").trim()).filter(Boolean);
   if (clean.length === 0) return [];
@@ -5068,14 +5097,20 @@ async function embedBatch(texts, options) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const res = await fetchFn(`${AI_CONFIG.embedding.baseUrl}/embeddings`, {
+      const url = target.provider === "gemini" ? `${target.baseUrl}/models/${target.model}:batchEmbedContents?key=${encodeURIComponent(target.apiKey)}` : `${target.baseUrl}/embeddings`;
+      const headers = target.provider === "gemini" ? { "Content-Type": "application/json" } : { "Content-Type": "application/json", Authorization: `Bearer ${target.apiKey}` };
+      const bodyPayload = target.provider === "gemini" ? {
+        requests: clean.map((text) => ({
+          model: `models/${target.model}`,
+          outputDimensionality: AI_CONFIG.embedding.dimensions,
+          content: { parts: [{ text }] }
+        }))
+      } : { model: target.model, input: clean };
+      const res = await fetchFn(url, {
         method: "POST",
         signal: controller.signal,
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${key}`
-        },
-        body: JSON.stringify({ model: AI_CONFIG.embedding.model, input: clean })
+        headers,
+        body: JSON.stringify(bodyPayload)
       });
       if (res.status === 429 || res.status >= 500) {
         const body = await res.text().catch(() => "");
@@ -5086,8 +5121,9 @@ async function embedBatch(texts, options) {
         throw new Error(`Embedding request failed (${res.status}): ${body.slice(0, 300)}`);
       }
       const json = await res.json();
-      const data = Array.isArray(json?.data) ? json.data : [];
-      const vectors = data.slice().sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).map((d) => Array.isArray(d.embedding) ? d.embedding : []);
+      const vectors = target.provider === "gemini" ? (Array.isArray(json?.embeddings) ? json.embeddings : []).map(
+        (e) => Array.isArray(e?.values) ? e.values : []
+      ) : (Array.isArray(json?.data) ? json.data : []).slice().sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).map((d) => Array.isArray(d.embedding) ? d.embedding : []);
       const dimCheck = assertBatchDimensions(vectors);
       if (!dimCheck.ok) {
         throw new Error(`Embedding dimension mismatch: expected ${AI_CONFIG.embedding.dimensions}, ${dimCheck.bad} invalid vector(s).`);
@@ -5113,13 +5149,14 @@ async function embedBatchWithCache(texts, options = {}) {
   const missingTexts = [];
   const missingIndexByKey = /* @__PURE__ */ new Map();
   const missingSlotKeys = [];
+  const activeModel = AI_CONFIG.embedding.resolveTarget(options?.apiKey).model;
   for (let i = 0; i < clean.length; i++) {
     const text = clean[i];
     if (!text) {
       results[i] = [];
       continue;
     }
-    const key = cacheKeyFor(AI_CONFIG.embedding.model, text);
+    const key = cacheKeyFor(activeModel, text);
     const cached = cache.get(key);
     if (cached && assertDimension(cached)) {
       results[i] = cached;
@@ -5159,6 +5196,47 @@ function assertBatchDimensions(vectors) {
 // api/_lib/ai/context.ts
 var contextCache = /* @__PURE__ */ new Map();
 var CONTEXT_TTL_MS = 5 * 60 * 1e3;
+async function hydrateLessonTextChunks(admin, scopeInput, lessonRow) {
+  if (!lessonRow) return [];
+  const meta = lessonRow.metadata || {};
+  const ad = meta.activity_data || {};
+  const directPages = (Array.isArray(ad.content_pages) && ad.content_pages.length > 0 ? ad.content_pages : null) || (Array.isArray(meta.content_pages) && meta.content_pages.length > 0 ? meta.content_pages : []);
+  if (directPages.length > 0) {
+    return directPages.map((p, idx) => ({
+      id: `page-${lessonRow.id}-${p.page_number ?? idx + 1}`,
+      content: sanitizeLessonText(p?.text || ""),
+      source_kind: "lesson_text",
+      chunk_index: typeof p?.page_number === "number" ? p.page_number : idx + 1
+    })).filter((c) => Boolean(c.content));
+  }
+  const startP = Number(meta.start_page ?? ad.start_page ?? 0);
+  const endP = Number(meta.end_page ?? ad.end_page ?? 0);
+  const courseSlug = String(
+    scopeInput.courseSlug || scopeInput.subjectCode || meta.course_slug || String(lessonRow.slug || "").split("_")[0] || ""
+  ).trim();
+  if (!admin || typeof admin.from !== "function" || !courseSlug || !(startP > 0 && endP >= startP)) {
+    return [];
+  }
+  try {
+    let q = admin.from("lesson_texts").select("physical_page_offset, content").eq("course_id", courseSlug);
+    if (typeof q.gte === "function" && typeof q.lte === "function") {
+      q = q.gte("physical_page_offset", startP).lte("physical_page_offset", endP);
+    }
+    if (typeof q.order === "function") {
+      q = q.order("physical_page_offset", { ascending: true });
+    }
+    const { data, error } = await q;
+    if (error || !Array.isArray(data)) return [];
+    return data.filter((r) => r?.physical_page_offset >= startP && r?.physical_page_offset <= endP).map((r) => ({
+      id: `lt-${lessonRow.id}-${r.physical_page_offset}`,
+      content: sanitizeLessonText(r?.content || ""),
+      source_kind: "lesson_text",
+      chunk_index: Number(r.physical_page_offset)
+    })).filter((c) => Boolean(c.content));
+  } catch {
+    return [];
+  }
+}
 async function assembleTutorContext(admin, user, query, scopeInput, options = {}) {
   const nowMs = options.nowMs ?? Date.now();
   const enforceSubscription = options.enforceSubscription ?? (process.env.CONTENT_REQUIRE_ENTITLEMENT === "true" || nowMs > DEEPTUTOR_GRACE_EXPIRY_MS);
@@ -5178,11 +5256,13 @@ async function assembleTutorContext(admin, user, query, scopeInput, options = {}
   const cacheKey = `${scopeInput.courseSlug || ""}:${lessonRow?.id || scopeInput.lessonId || scopeInput.lessonCode || ""}:${lessonRow?.academic_year || scopeInput.sourceVersion || "current"}:${isLocked ? "locked" : "open"}:${access.role || "student"}`;
   const cached = contextCache.get(cacheKey);
   const sanitized = cached && cached.expiresAt > nowMs ? cached.sanitized : buildSanitizedLessonContext(scopeInput, lessonRow);
+  const lessonTextChunks = cached && cached.expiresAt > nowMs ? cached.lessonTextChunks : await hydrateLessonTextChunks(admin, scopeInput, lessonRow);
   if (!cached || cached.expiresAt <= nowMs) {
     contextCache.set(cacheKey, {
       expiresAt: nowMs + CONTEXT_TTL_MS,
       lessonRow,
-      sanitized
+      sanitized,
+      lessonTextChunks
     });
   }
   const embedFn = options.embedFn || ((q) => embedOne(q));
@@ -5214,6 +5294,17 @@ async function assembleTutorContext(admin, user, query, scopeInput, options = {}
     } catch {
     }
   }
+  const directChars = lessonTextChunks.reduce((acc, c) => acc + c.content.length, 0);
+  if (lessonTextChunks.length > 0 && (chunks.length === 0 || directChars <= 8e3)) {
+    const existingContents = new Set(chunks.map((c) => c.content.slice(0, 80)));
+    for (const pageChunk of lessonTextChunks) {
+      if (chunks.length >= 8) break;
+      if (!existingContents.has(pageChunk.content.slice(0, 80))) {
+        chunks.push(pageChunk);
+        existingContents.add(pageChunk.content.slice(0, 80));
+      }
+    }
+  }
   if (chunks.length === 0 && sanitized.excerptText) {
     chunks = [
       {
@@ -5223,6 +5314,17 @@ async function assembleTutorContext(admin, user, query, scopeInput, options = {}
         chunk_index: 1
       }
     ];
+  }
+  const seenPages = new Set(citations.filter((c) => c.pageNumber !== void 0).map((c) => c.pageNumber));
+  for (const ch of chunks) {
+    if (ch.source_kind === "lesson_text" && typeof ch.chunk_index === "number" && !seenPages.has(ch.chunk_index)) {
+      seenPages.add(ch.chunk_index);
+      citations.push({
+        sourceType: "lesson_page",
+        label: `\u0643\u062A\u0627\u0628 \u0627\u0644\u062F\u0631\u0633 \u2014 \u0635${ch.chunk_index}`,
+        pageNumber: ch.chunk_index
+      });
+    }
   }
   return {
     allowed: true,
@@ -5357,6 +5459,19 @@ function buildTutorSystemPrompt(params) {
     params.fencedContext
   ].filter(Boolean).join("\n\n");
 }
+function trimHistoryToBudget(history, maxChars = 6e3, maxMessages = 8) {
+  const recent = (history || []).slice(-maxMessages);
+  const kept = [];
+  let total = 0;
+  for (let i = recent.length - 1; i >= 0; i--) {
+    const m = recent[i];
+    const len = (m?.content || "").length;
+    if (kept.length > 0 && total + len > maxChars) break;
+    kept.unshift(m);
+    total += len;
+  }
+  return kept;
+}
 async function* runChatSkillStream(params) {
   const bundle = sanitizeAndFencePrompt(params.query, params.chunks, params.userRole);
   if (bundle.blocked) {
@@ -5371,7 +5486,7 @@ async function* runChatSkillStream(params) {
   });
   const messages = [
     { role: "system", content: systemPrompt },
-    ...params.history.slice(-6),
+    ...trimHistoryToBudget(params.history),
     { role: "user", content: bundle.safeQuery }
   ];
   for await (const chunk of streamChatWithFailover({
@@ -5938,7 +6053,17 @@ function registerAiRoutes(app2, getSupabaseAdmin2, authenticateUser2, options = 
         balance: reserve.balance ?? 0
       });
     }
-    const history = await loadConversationWindow(admin(), userId, body.conversationId);
+    const history = await loadConversationWindow(admin(), userId, body.conversationId, 8);
+    let bktHint;
+    if (admin() && typeof admin().from === "function" && ctxInput.courseSlug) {
+      try {
+        const { data: masteryRows } = await admin().from("ai_skill_mastery").select("skill_code, p_mastery").eq("user_id", userId).eq("course_slug", ctxInput.courseSlug).limit(3);
+        if (Array.isArray(masteryRows) && masteryRows.length > 0) {
+          bktHint = masteryRows.map((r) => `${r.skill_code}: ${Math.round(Number(r.p_mastery ?? 0.15) * 100)}%`).join(" | ");
+        }
+      } catch {
+      }
+    }
     const abortCtrl = new AbortController();
     let clientClosed = false;
     res.on?.("close", () => {
@@ -5964,6 +6089,7 @@ function registerAiRoutes(app2, getSupabaseAdmin2, authenticateUser2, options = 
         lessonContext: ctxRes.lessonContext,
         chunks: ctxRes.chunks,
         history,
+        bktHint,
         signal: abortCtrl.signal,
         fetchImpl: options.fetchImpl,
         env: options.env

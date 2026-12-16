@@ -131,7 +131,29 @@ $$;
 grant execute on function public.match_curriculum_chunks_hybrid(vector, text, float, int, text, text, uuid, text)
   to authenticated, service_role;
 
--- 2. Question Bank canonical dedup support (does not duplicate storage into chunks)
+-- 2. Question Bank table bootstrap + canonical dedup support (does not duplicate storage into chunks)
+create table if not exists public.question_bank (
+  id uuid primary key default gen_random_uuid(),
+  grade integer,
+  subject_code text not null default 'general',
+  subject_name text,
+  unit_code text,
+  unit_name text,
+  lesson_code text,
+  lesson_name text,
+  question_text text not null,
+  question_type text not null default 'mcq' check (question_type in ('mcq', 'true_false', 'short_answer')),
+  options jsonb not null default '[]'::jsonb,
+  correct_answer text not null,
+  explanation text,
+  hint text,
+  difficulty text not null default 'medium' check (difficulty in ('easy', 'medium', 'hard')),
+  source text not null default 'deeptutor' check (source in ('official', 'book', 'teacher', 'deeptutor')),
+  author_id uuid references auth.users(id) on delete set null,
+  is_published boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
 alter table public.question_bank
   add column if not exists lesson_id uuid references public.lessons(id) on delete set null,
   add column if not exists normalized_hash text,
@@ -140,6 +162,17 @@ alter table public.question_bank
 drop index if exists public.uq_question_bank_lesson_hash;
 create unique index if not exists uq_question_bank_lesson_hash
   on public.question_bank (dedup_scope_key, normalized_hash);
+
+alter table public.question_bank enable row level security;
+drop policy if exists "Read published or own question_bank" on public.question_bank;
+create policy "Read published or own question_bank"
+  on public.question_bank for select to authenticated
+  using (is_published = true or auth.uid() = author_id);
+drop policy if exists "Teachers manage own question_bank" on public.question_bank;
+create policy "Teachers manage own question_bank"
+  on public.question_bank for all to authenticated
+  using (auth.uid() = author_id)
+  with check (auth.uid() = author_id);
 
 -- 3. AI Credits Ledger & Hold State Machine (separate from gamification gems)
 create table if not exists public.ai_credit_balances (
@@ -560,7 +593,7 @@ create table if not exists public.ai_classroom_drafts (
   updated_at  timestamptz not null default now()
 );
 
-alter table public.lesson_plans
+alter table if exists public.lesson_plans
   add column if not exists generated_by_ai boolean not null default false;
 
 -- 5. RLS Policies (Owner-only reads/writes; credit ledger & vouchers mutated via service_role RPCs)

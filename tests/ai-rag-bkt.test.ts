@@ -272,3 +272,60 @@ test('history manager loads bounded conversation window and appends turns', asyn
   assert.strictEqual(saved.conversationId, 'conv-1');
   assert.ok(inserted.some((i) => i.table === 'ai_messages'));
 });
+
+test('assembleTutorContext hydrates lesson_texts when metadata.content_pages is empty and preserves >900 chars', async () => {
+  const longPage = 'القضية المنطقية ونفيها: '.repeat(60); // ~1380 chars
+  const admin = {
+    rpc: async () => ({ data: [], error: null }),
+    from: (table: string) => {
+      const chain: any = {
+        select: () => chain,
+        eq: () => chain,
+        gte: () => chain,
+        lte: () => chain,
+        order: () => chain,
+        limit: () => chain,
+        maybeSingle: async () => {
+          if (table === 'profiles') return { data: { role: 'student', is_pioneer: true, tenant_id: null }, error: null };
+          if (table === 'lessons') {
+            return {
+              data: {
+                id: 'math10-les-1',
+                slug: 'math10p1_u1_u1l1',
+                title: 'القضية المنطقية ونفيها',
+                academic_year: 2026,
+                metadata: { start_page: 7, end_page: 8 },
+              },
+              error: null,
+            };
+          }
+          return { data: null, error: null };
+        },
+        then: (resolve: any) => {
+          if (table === 'lesson_texts') {
+            return Promise.resolve({
+              data: [{ physical_page_offset: 7, content: `\`\`\`markdown\n${longPage}` }],
+              error: null,
+            }).then(resolve);
+          }
+          return Promise.resolve({ data: [], error: null }).then(resolve);
+        },
+      };
+      return chain;
+    },
+  };
+
+  const ctx = await assembleTutorContext(
+    admin,
+    { id: 'stu-lt', role: 'student' },
+    'اشرح الدرس',
+    { courseSlug: 'math10p1', lessonId: 'math10-les-1' },
+    { embedFn: async () => new Array(1536).fill(0.1), enforceSubscription: false, nowMs: 5000 }
+  );
+  assert.strictEqual(ctx.allowed, true);
+  if (ctx.allowed) {
+    assert.ok(ctx.chunks[0].content.length > 1000, 'Direct book page text must not clip at 900 chars');
+    assert.strictEqual(ctx.chunks[0].content.includes('```markdown'), false);
+    assert.ok(ctx.citations.some((c) => c.pageNumber === 7));
+  }
+});

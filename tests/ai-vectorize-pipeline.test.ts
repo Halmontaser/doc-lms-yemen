@@ -121,3 +121,75 @@ test('estimateVectorizeCost computes USD and assertWithinSpendCap enforces --max
   assert.throws(() => assertWithinSpendCap(estimate.estimatedUsd, 0.00001), /max-spend/i);
   assert.doesNotThrow(() => assertWithinSpendCap(estimate.estimatedUsd, 1.0));
 });
+
+test('extractLessonChunks hydrates lesson_texts extraPages when metadata.content_pages is empty', () => {
+  const chunks = extractLessonChunks(
+    {
+      id: '47622ba5-d6b0-41b2-bbd7-617009850f1b',
+      slug: 'phy10p1_u1_u1l1',
+      academic_year: 2026,
+      metadata: {
+        flashcards: [{ front: 'ما هو علم الفيزياء؟', back: 'العلم الذي يدرس الظواهر الطبيعية.' }],
+      },
+    },
+    [{ page_number: 9, text: 'علم الفيزياء هو دراسة المادة والطاقة.' }]
+  );
+  assert.strictEqual(chunks.length, 2);
+  assert.strictEqual(chunks[0].source_kind, 'lesson_text');
+  assert.strictEqual(chunks[0].chunk_index, 9);
+  assert.strictEqual(chunks[1].source_kind, 'flashcard');
+});
+
+test('extractLessonChunks cleans markdown fences/images, splits long pages, and skips Implicit Question stubs', () => {
+  const longText = `\`\`\`markdown\n![](page7.jpeg)\n` + 'القضية المنطقية هي جملة خبرية صائبة أو خاطئة. '.repeat(30);
+  const chunks = extractLessonChunks({
+    id: '23a167a6-a433-4917-a3e1-0cc39b10be12',
+    slug: 'math10p1_u1_u1l1',
+    academic_year: 2026,
+    metadata: {
+      questions: [
+        { question_text: 'Implicit Question 1', correct_answer: 'صائبة' },
+        { question_text: 'ما نفي القضية: القاهرة عاصمة مصر؟', correct_answer: 'القاهرة ليست عاصمة مصر' },
+      ],
+    },
+  }, [{ page_number: 7, text: longText }]);
+
+  const lessonChunks = chunks.filter((c) => c.source_kind === 'lesson_text');
+  const qChunks = chunks.filter((c) => c.source_kind === 'question');
+  assert.ok(lessonChunks.length >= 2, 'Oversized page must split cleanly on sentence boundaries');
+  assert.strictEqual(lessonChunks[0].chunk_index, 7);
+  assert.strictEqual(lessonChunks[0].content.includes('```markdown'), false);
+  assert.strictEqual(lessonChunks[0].content.includes('page7.jpeg'), false);
+  assert.strictEqual(qChunks.length, 1, 'Implicit Question placeholder must be filtered out');
+  assert.ok(qChunks[0].content.includes('القاهرة'));
+});
+
+test('embedBatchWithCache supports Gemini gemini-embedding-001 at 1536 dims when EMBEDDING_PROVIDER=gemini', async () => {
+  const prevProvider = process.env.EMBEDDING_PROVIDER;
+  const prevGemini = process.env.GEMINI_API_KEY;
+  process.env.EMBEDDING_PROVIDER = 'gemini';
+  process.env.GEMINI_API_KEY = 'gem-test-key';
+  try {
+    let capturedUrl = '';
+    let capturedBody: any = null;
+    const vec1536 = new Array(1536).fill(0.125);
+    const out = await embedBatchWithCache(['علم الفيزياء'], {
+      fetchImpl: (async (url: string, init: any) => {
+        capturedUrl = String(url);
+        capturedBody = JSON.parse(String(init?.body || '{}'));
+        return new Response(JSON.stringify({ embeddings: [{ values: vec1536 }] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }) as typeof fetch,
+    });
+    assert.ok(capturedUrl.includes('gemini-embedding-001:batchEmbedContents'));
+    assert.strictEqual(capturedBody.requests[0].outputDimensionality, 1536);
+    assert.strictEqual(out[0].length, 1536);
+  } finally {
+    if (prevProvider === undefined) delete process.env.EMBEDDING_PROVIDER;
+    else process.env.EMBEDDING_PROVIDER = prevProvider;
+    if (prevGemini === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevGemini;
+  }
+});
