@@ -107,6 +107,7 @@ async function enrichQuestionsFromDeepTutor(
         { onConflict: 'lesson_id,normalized_hash', ignoreDuplicates: true }
       );
       if (!error) inserted++;
+      else console.warn(`[vectorize] question_bank upsert warning (${lesson.slug}): ${error.message}`);
     }
     return inserted;
   } catch {

@@ -121,6 +121,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
   const [copiedQuizId, setCopiedQuizId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [generatingAiExam, setGeneratingAiExam] = useState(false);
+  const [aiExamPaperId, setAiExamPaperId] = useState<string | null>(null);
 
   // Mobile Details & Actions Sheet state
   const [activeQuizSheet, setActiveQuizSheet] = useState<TeacherQuiz | null>(null);
@@ -1024,14 +1025,24 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
         title: title || `مسودة اختبار ${selectedCourseSlug}`,
         numQuestions: 5,
       });
-      const qs = (res.data as any)?.paper?.payload?.questions;
-      if (res.ok && Array.isArray(qs) && qs.length > 0) {
+      const paper = (res.data as any)?.paper;
+      const qs = paper?.payload?.questions;
+      if (!res.ok) {
+        showBanner('error', (res.data as any)?.error || 'تعذر توليد مسودة الاختبار بالذكاء الاصطناعي.');
+        return;
+      }
+      if (Array.isArray(qs) && qs.length > 0) {
+        if (paper?.id) setAiExamPaperId(String(paper.id));
         setQuestions((prev) => [
           ...prev,
           ...qs.map((q: any, idx: number) => ({
             id: `ai-draft-${Date.now()}-${idx}`,
             question_text: String(q.question_text || ''),
-            question_type: q.question_type || 'mcq',
+            question_type: (q.question_type === 'true_false'
+              ? 'true_false'
+              : q.question_type === 'short_answer'
+              ? 'short_answer'
+              : 'multiple_choice') as 'multiple_choice' | 'true_false' | 'short_answer',
             options: Array.isArray(q.options) ? q.options : [],
             correct_answer: String(q.correct_answer || ''),
             explanation: q.explanation || '',
@@ -1039,6 +1050,9 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
             points: 1,
           })),
         ]);
+        showBanner('success', `تم توليد ${qs.length} أسئلة مقترحة للمراجعة قبل النشر.`);
+      } else {
+        showBanner('error', 'لم يتم إرجاع أسئلة صالحة من الخادم.');
       }
     } finally {
       setGeneratingAiExam(false);
@@ -1315,6 +1329,10 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
     setSaving(true);
     try {
       await teacherService.createQuiz(teacherId, payload);
+      if (aiExamPaperId) {
+        await aiClient.publishExamDraft(aiExamPaperId).catch(() => {});
+        setAiExamPaperId(null);
+      }
       showBanner('success', 'تم حفظ ونشر الاختبار بنجاح!');
       setIsCreating(false);
       setWizardStep(1);

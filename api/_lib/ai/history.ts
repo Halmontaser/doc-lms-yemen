@@ -68,6 +68,16 @@ export async function appendConversationTurn(
       .maybeSingle();
     if (convErr) throw new Error(`Failed to create ai_conversation: ${convErr.message}`);
     convId = String(created?.id || 'local-conv');
+  } else if (convId !== 'local-conv') {
+    const { data: existingConv, error: existingErr } = await admin
+      .from('ai_conversations')
+      .select('id, user_id')
+      .eq('id', convId)
+      .maybeSingle();
+    if (existingErr) throw new Error(`Failed to verify ai_conversation: ${existingErr.message}`);
+    if (!existingConv || String(existingConv.user_id) !== String(params.userId)) {
+      throw new Error('CONVERSATION_FORBIDDEN');
+    }
   }
 
   const userClientId = params.clientMsgId ? `${params.clientMsgId}:u` : null;

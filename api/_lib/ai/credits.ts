@@ -103,15 +103,26 @@ export async function settleCredits(
   actualCredits: number,
   status: 'settled' | 'refunded' | 'partial',
   meta: Record<string, any> = {}
-): Promise<void> {
-  if (!admin || typeof admin.rpc !== 'function') return;
-  await admin.rpc('settle_ai_credits', {
+): Promise<{ ok: boolean; error?: string }> {
+  if (!admin || typeof admin.rpc !== 'function') return { ok: true };
+  const args = {
     p_user_id: userId,
     p_request_id: requestId,
     p_actual_amount: Math.max(0, Math.floor(actualCredits)),
     p_status: status,
     p_metadata: meta,
-  });
+  };
+  let { error } = await admin.rpc('settle_ai_credits', args);
+  if (error) {
+    // One idempotent retry on transient DB/network errors so holds don't stay stuck 'reserved'.
+    const retry = await admin.rpc('settle_ai_credits', args);
+    error = retry?.error;
+  }
+  if (error) {
+    console.error('[AI Credits] settle_ai_credits failed:', error?.message || error);
+    return { ok: false, error: String(error?.message || error) };
+  }
+  return { ok: true };
 }
 
 export async function redeemCreditVoucher(

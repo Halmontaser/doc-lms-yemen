@@ -97,3 +97,44 @@ test('generateSmartLessonPlanWithAI degrades cleanly when AI endpoint returns 40
     globalThis.fetch = originalFetch;
   }
 });
+
+test('aiClient flushes trailing SSE event:done without double newline and clears queue on syncOfflineHistory', async () => {
+  const memoryStore = new Map<string, string>();
+  const storageAdapter = {
+    get: (k: string) => memoryStore.get(k) ?? null,
+    set: (k: string, v: string) => {
+      memoryStore.set(k, v);
+    },
+  };
+
+  const client = createAiClient({
+    fetchImpl: async (url) => {
+      if (String(url).endsWith('/api/ai/sync')) {
+        return new Response(JSON.stringify({ synced: 1 }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response(
+        'data: {"delta":"إجابة"}\n\nevent: done\ndata: {"conversationId":"c-tail","creditsCharged":2}',
+        { status: 200, headers: { 'Content-Type': 'text/event-stream' } }
+      );
+    },
+    getAccessToken: async () => 'tok-1',
+    storage: storageAdapter,
+  });
+
+  const res = await client.streamChat({ query: 'اختبار نهاية التدفق' });
+  assert.strictEqual(res.text, 'إجابة');
+  assert.strictEqual(res.conversationId, 'c-tail');
+  assert.strictEqual(res.creditsCharged, 2);
+
+  storageAdapter.set('lms_ai_offline_queue_v1', JSON.stringify([{ clientMsgId: 'm1', userMessage: 'س', createdAt: 1 }]));
+  const syncRes = await client.syncOfflineHistory();
+  assert.strictEqual(syncRes.synced, 1);
+  assert.strictEqual(client.getOfflineQueue().length, 0);
+});
+
+test('vite.config.ts and package.json do not expose GEMINI_API_KEY or @google/genai client sdk', () => {
+  const viteCfg = fs.readFileSync(path.join(process.cwd(), 'vite.config.ts'), 'utf8');
+  const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
+  assert.strictEqual(viteCfg.includes('GEMINI_API_KEY'), false);
+  assert.strictEqual(Boolean(pkg.dependencies?.['@google/genai']), false);
+});

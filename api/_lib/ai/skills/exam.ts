@@ -96,6 +96,9 @@ export async function runExamSkill(
       const upsertRes = typeof upsertBuilder?.select === 'function'
         ? await upsertBuilder.select('id').maybeSingle()
         : await upsertBuilder;
+      if (upsertRes?.error) {
+        console.error('[AI Exam] question_bank upsert failed:', upsertRes.error.message || upsertRes.error);
+      }
       const qRow = Array.isArray(upsertRes?.data) ? upsertRes.data[0] : upsertRes?.data;
       if (qRow?.id) insertedQuestionIds.push(String(qRow.id));
     }
@@ -123,6 +126,7 @@ export async function runExamSkill(
         payload: { questions },
         status: 'draft',
       },
+      fallbackUsed: Boolean(llmRes.fallbackUsed) || !checked.ok,
       model: llmRes.model,
       tokensIn: llmRes.tokensIn,
       tokensOut: llmRes.tokensOut,
@@ -139,6 +143,7 @@ export async function runExamSkill(
       payload: { questions },
       status: 'draft',
     },
+    fallbackUsed: Boolean(llmRes.fallbackUsed) || !checked.ok,
     model: llmRes.model,
     tokensIn: llmRes.tokensIn,
     tokensOut: llmRes.tokensOut,

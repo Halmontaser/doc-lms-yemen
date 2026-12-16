@@ -173,6 +173,10 @@ export function validateSkillOutput<T>(
         errors.push(`question[${idx}] mcq requires at least 2 options`);
         return;
       }
+      if (qType === 'mcq' && !opts.includes(ans)) {
+        errors.push(`question[${idx}] mcq correct_answer must match one of options`);
+        return;
+      }
       valid.push({
         question_text: qText,
         question_type: qType,

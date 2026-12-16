@@ -116,7 +116,7 @@ export const FEATURES_CONFIG: Record<string, FeatureConfigItem> = {
     isCore: false,
     sortOrder: 4,
     routes: ['/deeptutor'],
-    apiPrefixes: ['/api/deeptutor'],
+    apiPrefixes: ['/api/deeptutor', '/api/ai'],
   },
   'classroom': {
     id: 'classroom',

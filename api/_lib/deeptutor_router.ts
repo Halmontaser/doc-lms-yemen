@@ -4,6 +4,9 @@
  */
 import crypto from 'crypto';
 import { GRACE_PERIOD_EXPIRY_MS } from '../../src/features/core/gracePeriod';
+import { reserveCredits, settleCredits } from './ai/credits';
+import { sanitizeAndFencePrompt } from './ai/guardrails';
+import { AI_GUARDRAILS_POLICY } from './ai/guardrails-policy';
 import { executeChatWithFailover } from './ai/provider-adapter';
 
 export const DEFAULT_DEEPTUTOR_SERVER_URL = 'http://localhost:8001';
@@ -764,13 +767,66 @@ export function registerDeepTutorRoutes(
       }
 
       if (!responseText) {
-        const localRes = await executeChatWithFailover({
-          task: 'tutor_chat',
-          messages: [{ role: 'user', content: prompt }],
-          persona,
-          lessonName: sanitized.lessonName,
-        });
-        responseText = localRes.text;
+        const safetyBundle = sanitizeAndFencePrompt(query, [], 'student');
+        if (safetyBundle.blocked) {
+          return res.status(400).json({
+            status: 'unavailable',
+            requestId,
+            lessonVersion: sanitized.lessonVersion,
+            latencyMs: nowFn() - startedAt,
+            citations: [],
+            unavailableReason: safetyBundle.blockReason || 'تم حظر الرسالة وفق سياسة الاستخدام.',
+            errorCode: 'SAFETY_BLOCKED',
+          } satisfies DeepTutorResponsePayload);
+        }
+
+        const adminClient = admin();
+        const userId = String(req.user?.id || '');
+        const shouldMeter = Boolean(adminClient && typeof adminClient.rpc === 'function' && userId);
+        if (shouldMeter) {
+          const hold = await reserveCredits(adminClient, userId, requestId, 1, {
+            skill: 'deeptutor_bridge',
+            daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap,
+          });
+          if (!hold.ok) {
+            return res.status(hold.status).json({
+              status: 'unavailable',
+              requestId,
+              lessonVersion: sanitized.lessonVersion,
+              latencyMs: nowFn() - startedAt,
+              citations: [],
+              unavailableReason: hold.error,
+              errorCode: hold.errorCode,
+            } satisfies DeepTutorResponsePayload);
+          }
+        }
+
+        try {
+          const localRes = await executeChatWithFailover({
+            task: 'tutor_chat',
+            messages: [{ role: 'user', content: prompt }],
+            persona,
+            lessonName: sanitized.lessonName,
+          });
+          responseText = localRes.text;
+          if (shouldMeter) {
+            await settleCredits(
+              adminClient,
+              userId,
+              requestId,
+              localRes.fallbackUsed ? 0 : 1,
+              localRes.fallbackUsed ? 'refunded' : 'settled',
+              { model: localRes.model, bridge: 'deeptutor' }
+            );
+          }
+        } catch (fallbackErr: any) {
+          if (shouldMeter) {
+            await settleCredits(adminClient, userId, requestId, 0, 'refunded', {
+              reason: fallbackErr?.message || 'bridge_error',
+            });
+          }
+          throw fallbackErr;
+        }
       }
 
       const latencyMs = nowFn() - startedAt;

@@ -136,9 +136,9 @@ alter table public.question_bank
   add column if not exists lesson_id uuid references public.lessons(id) on delete set null,
   add column if not exists normalized_hash text;
 
+drop index if exists public.uq_question_bank_lesson_hash;
 create unique index if not exists uq_question_bank_lesson_hash
-  on public.question_bank (lesson_id, normalized_hash)
-  where normalized_hash is not null;
+  on public.question_bank (lesson_id, normalized_hash) nulls not distinct;
 
 -- 3. AI Credits Ledger & Hold State Machine (separate from gamification gems)
 create table if not exists public.ai_credit_balances (
@@ -465,7 +465,7 @@ revoke all on function public.settle_ai_credits(uuid, text, integer, text, jsonb
 grant execute on function public.settle_ai_credits(uuid, text, integer, text, jsonb) to service_role;
 
 revoke all on function public.redeem_ai_credit_voucher(uuid, text) from public;
-grant execute on function public.redeem_ai_credit_voucher(uuid, text) to authenticated, service_role;
+grant execute on function public.redeem_ai_credit_voucher(uuid, text) to service_role;
 
 -- 4. Conversations, Messages, BKT Mastery, Async Jobs & Teacher-Reviewed Drafts
 create table if not exists public.ai_conversations (

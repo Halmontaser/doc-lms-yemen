@@ -16,6 +16,7 @@ Cross-agent compatibility: [`AGENTS.md`](./AGENTS.md) · [`CLAUDE.md`](./CLAUDE.
 | **Save offline CourseViewer2 assets** | `src/lib/courseviewerStorage.ts`, `src/services/unitOfflineManager.ts`, `src/hooks/useDownloadManager.ts` | Use `saveCvLocalLesson()` (`lms:courseviewer-assets-changed` auto-syncs inventory to server) |
 | **Modify Parent/Student analytics UI** | `src/components/ParentDashboard.tsx`, `ParentChildAnalytics.tsx`, `ParentActivityStream.tsx`, `ProgressTracker.tsx`, `StudentTrackingSummaryCard.tsx` | Keep UI **Arabic RTL (`dir="rtl"`)**, wrap tracking views with `<FeatureGuard feature="student-tracking">` |
 | **Change DB schema or RLS** | New timestamped SQL in `supabase/migrations/YYYYMMDDHHMMSS_name.sql` + add to `run_migrations.js` | Apply locally (`npx tsx run_migrations.js` — DB host has no DNS from sandboxes) |
+| **Work on DeepTutor / AI Platform (`/api/ai/*`)** | `api/_lib/ai/*`, `src/features/deeptutor/manifest.ts`, `src/services/aiClient.ts`, `20261216000000_ai_platform_trust_core.sql` | Keep Feature ID `'deeptutor'`, never trust `user_metadata.role`, zero browser API keys, run `tests/ai-*.test.ts` |
 | **After ANY change (Mandatory)** | `PROGRESS_LOG.md`, `HANDOFF.md`, and affected docs (`README.md`, `CLAUDE.md`, `AGENT.md`, `AGENTS.md`, guides/skills) | Record changed files, pending local steps, and exact observed test/build results |
 
 ---

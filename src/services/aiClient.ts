@@ -87,6 +87,21 @@ async function defaultGetAccessToken(): Promise<string | null> {
   }
 }
 
+function clearIndexedDbQueue(): void {
+  if (typeof indexedDB === 'undefined') return;
+  try {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onsuccess = () => {
+      try {
+        const db = req.result;
+        if (db.objectStoreNames.contains(IDB_STORE)) {
+          db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).clear();
+        }
+      } catch {}
+    };
+  } catch {}
+}
+
 function mirrorToIndexedDb(item: OfflineAiQueueItem): void {
   if (typeof indexedDB === 'undefined') return;
   try {
@@ -232,11 +247,11 @@ export function createAiClient(options: AiClientOptions = {}) {
           const { done, value } = await reader.read();
           if (done) {
             buf += decoder.decode();
-            break;
+          } else {
+            buf += decoder.decode(value, { stream: true });
           }
-          buf += decoder.decode(value, { stream: true });
           const blocks = buf.split(/\r?\n\r?\n/);
-          buf = blocks.pop() || '';
+          buf = done ? '' : blocks.pop() || '';
           for (const block of blocks) {
             const lines = block.split(/\r?\n/);
             let evt = 'message';
@@ -265,6 +280,7 @@ export function createAiClient(options: AiClientOptions = {}) {
               }
             } catch {}
           }
+          if (done) break;
         }
 
         emitTelemetry(input, {
@@ -311,6 +327,7 @@ export function createAiClient(options: AiClientOptions = {}) {
         const res = await authedJson<{ synced?: number }>('/api/ai/sync', 'POST', { messages: queue });
         if (res.ok) {
           saveOfflineQueue([]);
+          clearIndexedDbQueue();
           return { synced: Number(res.data?.synced ?? queue.length) };
         }
       } catch {}

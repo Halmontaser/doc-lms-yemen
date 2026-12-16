@@ -313,7 +313,7 @@ test('POST /api/ai/credits/redeem activates voucher once and rejects reuse', asy
 });
 
 test('POST /api/deeptutor/chat accepts {message} + {subject, lesson} and serves LocalDeepTutor fallback', async () => {
-  const mock = createRouterMockSupabase({});
+  const mock = createRouterMockSupabase({ initialBalances: { 'u-1': 10 } });
   await withServer(mock, {}, async (baseUrl) => {
     const res = await fetch(`${baseUrl}/api/deeptutor/chat`, {
       method: 'POST',
@@ -328,6 +328,105 @@ test('POST /api/deeptutor/chat accepts {message} + {subject, lesson} and serves 
     assert.strictEqual(json.status, 'ok');
     assert.ok(typeof json.response === 'string' && json.response.length > 0);
     assert.strictEqual(json.reply, json.response);
+  });
+});
+
+test('Security: forged user_metadata.role cannot elevate student to teacher/admin endpoints', async () => {
+  const mock = createRouterMockSupabase({ initialBalances: { 's-1': 50 }, role: 'student' });
+  const app = express();
+  app.use(express.json());
+  const spoofedAuth = (req: any, _res: any, next: any) => {
+    req.user = { id: 's-1', role: 'authenticated', user_metadata: { role: 'super_admin' } };
+    next();
+  };
+  registerAiRoutes(app, () => mock.admin, spoofedAuth, { embedFn: async () => new Array(1536).fill(0.1) });
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const addr = server.address() as any;
+  try {
+    const examRes = await fetch(`http://127.0.0.1:${addr.port}/api/ai/exam`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ courseSlug: 'phy10p1', title: 'اختبار' }),
+    });
+    assert.strictEqual(examRes.status, 403);
+    const errJson = await examRes.json();
+    assert.strictEqual(errJson.code, 'TEACHER_ROLE_REQUIRED');
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('SSE disconnect on res.close aborts upstream stream and refunds/partially settles hold', async () => {
+  const mock = createRouterMockSupabase({ initialBalances: { 'u-abort': 20 } });
+  let streamAborted = false;
+  const hangingStreamFetch: typeof fetch = async (_u, init) => {
+    const stream = new ReadableStream({
+      start(controller) {
+        const enc = new TextEncoder();
+        controller.enqueue(enc.encode('data: {"choices":[{"delta":{"content":"بداية"}}]}\n\n'));
+        init?.signal?.addEventListener('abort', () => {
+          streamAborted = true;
+          try {
+            controller.close();
+          } catch {}
+        });
+      },
+    });
+    return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+  };
+
+  await withServer(mock, { fetchImpl: hangingStreamFetch, env: { DEEPSEEK_API_KEY: 'ds-key' } }, async (baseUrl) => {
+    const url = new URL(`${baseUrl}/api/ai/chat`);
+    await new Promise<void>((resolve) => {
+      const req = http.request(
+        {
+          hostname: url.hostname,
+          port: url.port,
+          path: url.pathname,
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-test-user': 'u-abort',
+          },
+        },
+        (res) => {
+          res.once('data', () => {
+            req.destroy();
+            setTimeout(resolve, 120);
+          });
+        }
+      );
+      req.write(
+        JSON.stringify({
+          requestId: 'req-abort-1',
+          query: 'اشرح قانون نيوتن الثاني',
+          context: { courseSlug: 'phy10p1', lessonCode: 'l1' },
+        })
+      );
+      req.end();
+    });
+
+    assert.strictEqual(streamAborted, true, 'Upstream fetch signal must abort when client SSE socket closes');
+    const bal = await mock.admin.from('ai_credit_balances').select('*').eq('user_id', 'u-abort').maybeSingle();
+    assert.ok(bal.data.balance >= 18, `Partial/refunded balance expected >= 18, got ${bal.data.balance}`);
+  });
+});
+
+test('Offline fallback does not bill credits on /api/ai/exam or /api/ai/classroom', async () => {
+  const mock = createRouterMockSupabase({ initialBalances: { 't-1': 20 }, role: 'teacher' });
+  await withServer(mock, {}, async (baseUrl) => {
+    const ex = await fetch(`${baseUrl}/api/ai/exam`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-test-user': 't-1', 'x-test-role': 'teacher' },
+      body: JSON.stringify({ requestId: 'req-ex-fallback', courseSlug: 'phy10p1', title: 'اختبار' }),
+    });
+    assert.strictEqual(ex.status, 200);
+    const exJson = await ex.json();
+    assert.strictEqual(exJson.fallbackUsed, true);
+
+    const bal = await mock.admin.from('ai_credit_balances').select('*').eq('user_id', 't-1').maybeSingle();
+    assert.strictEqual(bal.data.balance, 20, 'Fallback exam generation must refund reserved credits');
   });
 });
 

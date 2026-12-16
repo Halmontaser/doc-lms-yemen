@@ -82,10 +82,13 @@ export async function* streamGeminiChat(params: AdapterCallParams): AsyncGenerat
 
   while (true) {
     const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
+    if (done) {
+      buffer += decoder.decode();
+    } else {
+      buffer += decoder.decode(value, { stream: true });
+    }
     const lines = buffer.split(/\r?\n/);
-    buffer = lines.pop() || '';
+    buffer = done ? '' : lines.pop() || '';
 
     for (const rawLine of lines) {
       const line = rawLine.trim();
@@ -105,6 +108,7 @@ export async function* streamGeminiChat(params: AdapterCallParams): AsyncGenerat
         // ignore partial frames
       }
     }
+    if (done) break;
   }
 
   yield { delta: '', done: true, tokensIn, tokensOut };

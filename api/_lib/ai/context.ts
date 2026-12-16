@@ -69,7 +69,8 @@ export async function assembleTutorContext(
   }
 
   const isLocked = Boolean(lessonRow?.metadata?.is_locked);
-  const cacheKey = `${scopeInput.courseSlug || ''}:${lessonRow?.id || scopeInput.lessonId || scopeInput.lessonCode || ''}:${lessonRow?.academic_year || scopeInput.sourceVersion || 'current'}:${isLocked ? 'locked' : 'open'}:${user.role || 'student'}`;
+  const resolvedRole = access.allowed && 'role' in access ? (access as any).role : 'student';
+  const cacheKey = `${scopeInput.courseSlug || ''}:${lessonRow?.id || scopeInput.lessonId || scopeInput.lessonCode || ''}:${lessonRow?.academic_year || scopeInput.sourceVersion || 'current'}:${isLocked ? 'locked' : 'open'}:${resolvedRole || 'student'}`;
   const cached = contextCache.get(cacheKey);
 
   const sanitized =

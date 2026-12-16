@@ -39,6 +39,7 @@ export function DeepTutorChat({
   const [showVoucherBar, setShowVoucherBar] = useState(false);
   const [voucherCode, setVoucherCode] = useState('');
   const [voucherMsg, setVoucherMsg] = useState<string | null>(null);
+  const [conversationId, setConversationId] = useState<string | undefined>(undefined);
   
   // Interactive Physics Simulator Sandbox State (F = m * a)
   const [mass, setMass] = useState(5); // kg
@@ -182,11 +183,11 @@ export function DeepTutorChat({
     if (!textToSend) setInputText('');
     setIsTyping(true);
 
-    if (onXPEarned) onXPEarned(5);
+    if (onXPEarned) void 0; // Awarded after response completes cleanly
 
     try {
       const streamingId = `tutor-${Date.now()}`;
-      const responseData = await DeepTutorClient.queryTutor(text, courseData, persona, undefined, selectedContexts, (partialText) => {
+      const responseData = await DeepTutorClient.queryTutor(text, courseData, persona, conversationId, selectedContexts, (partialText) => {
         setMessages((prev) => {
           const exists = prev.some((m) => m.id === streamingId);
           const nextMsg: ChatMessage = { id: streamingId, sender: 'tutor', text: partialText, sourceMode: 'bridge', timestamp: Date.now() };
@@ -214,6 +215,10 @@ export function DeepTutorChat({
         const exists = prev.some((m) => m.id === streamingId);
         return exists ? prev.map((m) => (m.id === streamingId ? aiMsg : m)) : [...prev, aiMsg];
       });
+      if (responseData.conversationId) setConversationId(responseData.conversationId);
+      if (onXPEarned && !responseData.isUnavailable && responseData.text) {
+        onXPEarned(5);
+      }
       if (responseData.needsVoucher) setShowVoucherBar(true);
       if (typeof responseData.creditsCharged === 'number' && creditBalance !== null) {
         setCreditBalance((b) => (b !== null ? Math.max(0, b - responseData.creditsCharged!) : b));

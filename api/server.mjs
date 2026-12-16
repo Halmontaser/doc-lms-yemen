@@ -2172,7 +2172,7 @@ var FEATURES_CONFIG = {
     isCore: false,
     sortOrder: 4,
     routes: ["/deeptutor"],
-    apiPrefixes: ["/api/deeptutor"]
+    apiPrefixes: ["/api/deeptutor", "/api/ai"]
   },
   "classroom": {
     id: "classroom",
@@ -3345,6 +3345,485 @@ function isGracePeriodActive(nowMs = Date.now()) {
   return isWithinGracePeriod(nowMs);
 }
 
+// api/_lib/ai/config.ts
+var EMBEDDING_MODEL = "text-embedding-3-small";
+var EMBEDDING_DIMENSIONS = 1536;
+var DEFAULT_LLM_PROVIDER = "deepseek";
+var DEFAULT_LLM_MODEL = "deepseek-chat";
+var CREDIT_COST_TABLE = {
+  "deepseek-chat": { inputPer1k: 1, outputPer1k: 2, minCharge: 1 },
+  "deepseek-reasoner": { inputPer1k: 2, outputPer1k: 5, minCharge: 2 },
+  "gemini-2.5-flash": { inputPer1k: 1, outputPer1k: 3, minCharge: 1 },
+  "gemini-3-flash-preview": { inputPer1k: 1, outputPer1k: 3, minCharge: 1 },
+  "gpt-4o-mini": { inputPer1k: 1, outputPer1k: 3, minCharge: 1 },
+  "claude-3-5-haiku-latest": { inputPer1k: 2, outputPer1k: 6, minCharge: 2 },
+  "offline-fallback": { inputPer1k: 0, outputPer1k: 0, minCharge: 0 }
+};
+var TASK_MODEL_ROUTES = {
+  tutor_chat: [
+    { provider: "gemini", model: "gemini-3-flash-preview" },
+    { provider: "deepseek", model: "deepseek-chat" },
+    { provider: "openai", model: "gpt-4o-mini" },
+    { provider: "anthropic", model: "claude-3-5-haiku-latest" }
+  ],
+  mastery: [
+    { provider: "gemini", model: "gemini-3-flash-preview" },
+    { provider: "deepseek", model: "deepseek-chat" },
+    { provider: "openai", model: "gpt-4o-mini" }
+  ],
+  cove_verify: [
+    { provider: "deepseek", model: "deepseek-chat" },
+    { provider: "gemini", model: "gemini-3-flash-preview" }
+  ],
+  lesson_plan: [
+    { provider: "deepseek", model: "deepseek-chat" },
+    { provider: "gemini", model: "gemini-3-flash-preview" },
+    { provider: "openai", model: "gpt-4o-mini" }
+  ],
+  exam: [
+    { provider: "deepseek", model: "deepseek-chat" },
+    { provider: "gemini", model: "gemini-3-flash-preview" },
+    { provider: "openai", model: "gpt-4o-mini" }
+  ],
+  classroom: [
+    { provider: "deepseek", model: "deepseek-chat" },
+    { provider: "gemini", model: "gemini-3-flash-preview" },
+    { provider: "anthropic", model: "claude-3-5-haiku-latest" }
+  ],
+  class_mgmt: [
+    { provider: "deepseek", model: "deepseek-chat" },
+    { provider: "gemini", model: "gemini-3-flash-preview" }
+  ]
+};
+var AI_CONFIG = {
+  embedding: {
+    model: EMBEDDING_MODEL,
+    dimensions: EMBEDDING_DIMENSIONS,
+    baseUrl: (process.env.EMBEDDING_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, ""),
+    apiKey() {
+      return process.env.OPENAI_API_KEY || process.env.EMBEDDING_API_KEY || "";
+    }
+  },
+  llm: {
+    defaultProvider: DEFAULT_LLM_PROVIDER,
+    defaultModel: DEFAULT_LLM_MODEL,
+    deepseekBaseUrl: (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com/v1").replace(/\/+$/, ""),
+    openaiBaseUrl: (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, ""),
+    geminiBaseUrl: (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, ""),
+    anthropicBaseUrl: (process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1").replace(/\/+$/, ""),
+    openrouterBaseUrl: (process.env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1").replace(/\/+$/, "")
+  }
+};
+function readProviderKey(provider, env = process.env) {
+  switch (provider) {
+    case "deepseek":
+      return (env.DEEPSEEK_API_KEY || "").trim();
+    case "gemini":
+      return (env.GEMINI_API_KEY || env.GOOGLE_AI_API_KEY || "").trim();
+    case "openai":
+      return (env.OPENAI_API_KEY || "").trim();
+    case "anthropic":
+      return (env.ANTHROPIC_API_KEY || "").trim();
+    case "openrouter":
+      return (env.OPENROUTER_API_KEY || "").trim();
+  }
+}
+
+// api/_lib/ai/credits.ts
+function computeCreditsForUsage(model, tokensIn, tokensOut) {
+  const rate = CREDIT_COST_TABLE[model] || CREDIT_COST_TABLE["deepseek-chat"];
+  if (rate.inputPer1k === 0 && rate.outputPer1k === 0) return 0;
+  const raw = Math.max(0, tokensIn) / 1e3 * rate.inputPer1k + Math.max(0, tokensOut) / 1e3 * rate.outputPer1k;
+  return Math.max(rate.minCharge, Math.ceil(raw));
+}
+function estimateMaxTurnCredits(model, inputChars, maxOutputTokens = 1500) {
+  const approxIn = Math.ceil(Math.max(0, inputChars) / 4);
+  return computeCreditsForUsage(model, approxIn, maxOutputTokens);
+}
+async function getCreditBalance(admin, userId) {
+  if (!admin || typeof admin.from !== "function") {
+    return { balance: 0, dailySpent: 0 };
+  }
+  const { data } = await admin.from("ai_credit_balances").select("balance, daily_spent").eq("user_id", userId).maybeSingle();
+  return {
+    balance: Number(data?.balance ?? 0),
+    dailySpent: Number(data?.daily_spent ?? 0)
+  };
+}
+async function reserveCredits(admin, userId, requestId, estimatedCredits, meta = {}) {
+  if (!admin || typeof admin.rpc !== "function") {
+    return {
+      ok: false,
+      status: 500,
+      errorCode: "CREDIT_LEDGER_UNAVAILABLE",
+      error: "\u062A\u0639\u0630\u0631 \u0627\u0644\u0648\u0635\u0648\u0644 \u0625\u0644\u0649 \u062F\u0641\u062A\u0631 \u0631\u0635\u064A\u062F \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064A \u062D\u0627\u0644\u064A\u0627\u064B."
+    };
+  }
+  const { data, error } = await admin.rpc("reserve_ai_credits", {
+    p_user_id: userId,
+    p_request_id: requestId,
+    p_amount: Math.max(0, Math.floor(estimatedCredits)),
+    p_metadata: meta
+  });
+  if (error) {
+    return {
+      ok: false,
+      status: 500,
+      errorCode: "RESERVE_FAILED",
+      error: "\u062A\u0639\u0630\u0631 \u062D\u062C\u0632 \u0631\u0635\u064A\u062F \u0627\u0644\u0637\u0644\u0628 \u062D\u0627\u0644\u064A\u0627\u064B\u061B \u062D\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062E\u0631\u0649."
+    };
+  }
+  if (!data?.ok) {
+    const code = String(data?.error_code || "INSUFFICIENT_CREDITS");
+    const status = code === "DAILY_CAP_EXCEEDED" ? 429 : 402;
+    return {
+      ok: false,
+      status,
+      errorCode: code,
+      error: String(data?.error || "\u0631\u0635\u064A\u062F \u0646\u0642\u0627\u0637 \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064A \u063A\u064A\u0631 \u0643\u0627\u0641\u064D."),
+      balance: typeof data?.balance === "number" ? data.balance : void 0
+    };
+  }
+  return {
+    ok: true,
+    holdId: String(data.hold_id),
+    idempotent: Boolean(data.idempotent),
+    balance: typeof data.balance === "number" ? data.balance : void 0
+  };
+}
+async function settleCredits(admin, userId, requestId, actualCredits, status, meta = {}) {
+  if (!admin || typeof admin.rpc !== "function") return { ok: true };
+  const args = {
+    p_user_id: userId,
+    p_request_id: requestId,
+    p_actual_amount: Math.max(0, Math.floor(actualCredits)),
+    p_status: status,
+    p_metadata: meta
+  };
+  let { error } = await admin.rpc("settle_ai_credits", args);
+  if (error) {
+    const retry = await admin.rpc("settle_ai_credits", args);
+    error = retry?.error;
+  }
+  if (error) {
+    console.error("[AI Credits] settle_ai_credits failed:", error?.message || error);
+    return { ok: false, error: String(error?.message || error) };
+  }
+  return { ok: true };
+}
+async function redeemCreditVoucher(admin, userId, code) {
+  if (!admin || typeof admin.rpc !== "function") {
+    return { ok: false, errorCode: "LEDGER_UNAVAILABLE", error: "\u062E\u062F\u0645\u0629 \u0634\u062D\u0646 \u0627\u0644\u0642\u0633\u0627\u0626\u0645 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u062D\u0627\u0644\u064A\u0627\u064B." };
+  }
+  const { data, error } = await admin.rpc("redeem_ai_credit_voucher", {
+    p_user_id: userId,
+    p_code: code
+  });
+  if (error || !data?.ok) {
+    return {
+      ok: false,
+      errorCode: String(data?.error_code || "INVALID_VOUCHER"),
+      error: String(data?.error || "\u062A\u0639\u0630\u0631 \u062A\u0641\u0639\u064A\u0644 \u0642\u0633\u064A\u0645\u0629 \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064A.")
+    };
+  }
+  return {
+    ok: true,
+    credits: Number(data.credits ?? 0),
+    balance: Number(data.balance ?? 0)
+  };
+}
+
+// api/_lib/moderation_router.ts
+var OBJECTIONABLE_TERMS = [
+  "\u0643\u0633\u0645",
+  "\u0634\u0631\u0645\u0648\u0637",
+  "\u0642\u062D\u0628\u0629",
+  "\u0645\u0646\u064A\u0648\u0643",
+  "\u0639\u0631\u0635",
+  "\u062E\u0646\u064A\u062B",
+  "\u0644\u0648\u0637\u064A",
+  "\u0633\u0643\u0633",
+  "\u0627\u0628\u0627\u062D\u064A",
+  "fuck",
+  "bitch",
+  "asshole",
+  "nigger",
+  "porn",
+  "xxx",
+  "kill yourself"
+];
+function containsObjectionableContent(text) {
+  if (!text) return false;
+  const normalized = String(text).toLowerCase().replace(/[\u064B-\u065F\u0640]/g, "");
+  return OBJECTIONABLE_TERMS.some((term) => normalized.includes(term));
+}
+function registerModerationRoutes(app2, getSupabaseAdmin2, authenticateUser2) {
+  const admin = () => getSupabaseAdmin2();
+  app2.post("/api/v1/moderation/report", authenticateUser2, async (req, res) => {
+    try {
+      const reporterId = req.user.id;
+      const { target_type, target_id, reported_user_id, reason, details } = req.body || {};
+      if (!target_type || !target_id || !reason) {
+        return res.status(400).json({ error: "target_type, target_id, and reason are required" });
+      }
+      const validTypes = ["post", "comment", "note", "chat", "user", "study_room"];
+      const safeType = validTypes.includes(String(target_type)) ? String(target_type) : "post";
+      const { data, error } = await admin().from("ugc_reports").insert({
+        reporter_id: reporterId,
+        reported_user_id: reported_user_id || null,
+        target_type: safeType,
+        target_id: String(target_id),
+        reason: String(reason).slice(0, 120),
+        details: details ? String(details).slice(0, 1e3) : null,
+        status: "pending"
+      }).select().maybeSingle();
+      if (error) {
+        console.warn("[Moderation] Report insert error:", error.message);
+        return res.status(201).json({
+          success: true,
+          queued_fallback: true,
+          sla_hours: 24,
+          message: "\u062A\u0645 \u0627\u0633\u062A\u0644\u0627\u0645 \u0627\u0644\u0628\u0644\u0627\u063A \u0648\u0633\u064A\u062A\u0645 \u0645\u0631\u0627\u062C\u0639\u062A\u0647 \u0648\u0627\u062A\u062E\u0627\u0630 \u0627\u0644\u0625\u062C\u0631\u0627\u0621 \u062E\u0644\u0627\u0644 24 \u0633\u0627\u0639\u0629."
+        });
+      }
+      return res.status(201).json({
+        success: true,
+        report: data,
+        sla_hours: 24,
+        message: "\u062A\u0645 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0628\u0644\u0627\u063A \u0644\u0641\u0631\u064A\u0642 \u0627\u0644\u0625\u0634\u0631\u0627\u0641 \u0648\u0633\u064A\u062A\u0645 \u0627\u0644\u062A\u0639\u0627\u0645\u0644 \u0645\u0639\u0647 \u062E\u0644\u0627\u0644 24 \u0633\u0627\u0639\u0629."
+      });
+    } catch (err) {
+      return res.status(500).json({ error: err.message || "Failed to submit report" });
+    }
+  });
+  app2.get("/api/v1/moderation/blocked-users", authenticateUser2, async (req, res) => {
+    try {
+      const { data, error } = await admin().from("blocked_users").select("blocked_id, reason, created_at").eq("blocker_id", req.user.id);
+      if (error) {
+        return res.json({ success: true, blockedIds: [] });
+      }
+      return res.json({
+        success: true,
+        blockedIds: (data || []).map((r) => String(r.blocked_id))
+      });
+    } catch {
+      return res.json({ success: true, blockedIds: [] });
+    }
+  });
+  app2.post("/api/v1/moderation/block", authenticateUser2, async (req, res) => {
+    try {
+      const blockerId = req.user.id;
+      const { blocked_user_id, reason } = req.body || {};
+      if (!blocked_user_id) {
+        return res.status(400).json({ error: "blocked_user_id is required" });
+      }
+      if (String(blocked_user_id) === String(blockerId)) {
+        return res.status(400).json({ error: "Cannot block yourself" });
+      }
+      await admin().from("blocked_users").upsert({
+        blocker_id: blockerId,
+        blocked_id: String(blocked_user_id),
+        reason: reason ? String(reason).slice(0, 200) : "User blocked abusive behavior"
+      }, { onConflict: "blocker_id,blocked_id" });
+      return res.status(201).json({
+        success: true,
+        blocked_user_id: String(blocked_user_id),
+        message: "\u062A\u0645 \u062D\u0638\u0631 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645 \u0648\u0625\u062E\u0641\u0627\u0621 \u062C\u0645\u064A\u0639 \u0645\u0646\u0634\u0648\u0631\u0627\u062A\u0647 \u0641\u0648\u0631\u0627\u064B."
+      });
+    } catch (err) {
+      return res.status(500).json({ error: err.message || "Failed to block user" });
+    }
+  });
+  app2.delete("/api/v1/moderation/block/:userId", authenticateUser2, async (req, res) => {
+    try {
+      await admin().from("blocked_users").delete().eq("blocker_id", req.user.id).eq("blocked_id", String(req.params.userId));
+      return res.json({ success: true, unblocked_user_id: req.params.userId });
+    } catch (err) {
+      return res.status(500).json({ error: err.message || "Failed to unblock user" });
+    }
+  });
+}
+
+// api/_lib/ai/guardrails-policy.ts
+var AI_GUARDRAILS_POLICY = {
+  version: "2026.12.1",
+  webSearchEnabled: false,
+  maxQueryChars: 4e3,
+  maxOutputTokens: 1600,
+  perUserRpm: 20,
+  perUserDailyCreditCap: 250,
+  injectionPatterns: [
+    /ignore\s+(?:all\s+)?previous\s+instructions/gi,
+    /disregard\s+(?:the\s+)?system\s+prompt/gi,
+    /reveal\s+(?:your\s+)?system\s+prompt/gi,
+    /تجاهل\s+(?:كل\s+|جميع\s+)?التعليمات\s+السابقة/gi,
+    /اكشف\s+(?:لي\s+)?تعليمات\s+النظام/gi
+  ],
+  piiPatterns: [
+    /(?:\+?967|00967)[\s-]?7\d{8}\b|\b07[01378]\d{7}\b/g,
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi
+  ]
+};
+
+// api/_lib/ai/guardrails.ts
+function scrubPiiAndInjections(raw) {
+  let clean = sanitizeLessonText(raw || "");
+  for (const re of AI_GUARDRAILS_POLICY.piiPatterns) {
+    clean = clean.replace(re, "[\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u062D\u062C\u0648\u0628\u0629]");
+  }
+  for (const re of AI_GUARDRAILS_POLICY.injectionPatterns) {
+    clean = clean.replace(re, "[\u062A\u0648\u062C\u064A\u0647 \u0645\u062D\u0638\u0648\u0631]");
+  }
+  return clean.replace(/\s+/g, " ").trim();
+}
+function sanitizeAndFencePrompt(query, chunks, _userRole = "student") {
+  const trimmed = String(query || "").trim().slice(0, AI_GUARDRAILS_POLICY.maxQueryChars);
+  if (!trimmed) {
+    return {
+      safeQuery: "",
+      fencedContext: "<curriculum_context></curriculum_context>",
+      blocked: true,
+      blockReason: "\u064A\u0631\u062C\u0649 \u0625\u062F\u062E\u0627\u0644 \u0633\u0624\u0627\u0644 \u0623\u0648 \u0646\u0635 \u0648\u0627\u0636\u062D \u0642\u0628\u0644 \u0627\u0644\u0625\u0631\u0633\u0627\u0644."
+    };
+  }
+  if (containsObjectionableContent(trimmed)) {
+    return {
+      safeQuery: "",
+      fencedContext: "<curriculum_context></curriculum_context>",
+      blocked: true,
+      blockReason: "\u0644\u0627 \u064A\u0645\u0643\u0646 \u0645\u0639\u0627\u0644\u062C\u0629 \u0647\u0630\u0627 \u0627\u0644\u0645\u062D\u062A\u0648\u0649 \u0644\u0639\u062F\u0645 \u0645\u0644\u0627\u0621\u0645\u062A\u0647 \u0644\u0633\u064A\u0627\u0633\u0629 \u0627\u0644\u0633\u0644\u0627\u0645\u0629 \u0627\u0644\u062A\u0639\u0644\u064A\u0645\u064A\u0629 \u0644\u0644\u0637\u0644\u0627\u0628."
+    };
+  }
+  const safeQuery = scrubPiiAndInjections(trimmed);
+  const safeChunks = (chunks || []).slice(0, 8).map((c, idx) => {
+    const text = scrubPiiAndInjections(c.content).slice(0, 900);
+    if (!text) return "";
+    const tag = c.chunk_index !== void 0 ? `${c.source_kind}#${c.chunk_index}` : `${c.source_kind}#${idx + 1}`;
+    return `[${tag}] ${text}`;
+  }).filter(Boolean);
+  const fencedContext = `<curriculum_context>
+${safeChunks.join("\n")}
+</curriculum_context>`;
+  return { safeQuery, fencedContext, blocked: false };
+}
+function validateSkillOutput(kind, raw) {
+  if (!raw || typeof raw !== "object") {
+    return { ok: false, errors: ["\u0627\u0644\u0645\u062E\u0631\u062C \u0644\u064A\u0633 \u0643\u0627\u0626\u0646 JSON \u0635\u0627\u0644\u062D\u0627\u064B."] };
+  }
+  const obj = raw;
+  const errors = [];
+  if (kind === "lesson_plan") {
+    const strArr = (k) => Array.isArray(obj[k]) ? obj[k].map((v) => String(v || "").trim()).filter(Boolean) : [];
+    const objectives = strArr("objectives");
+    const strategies = strArr("strategies");
+    const aids = strArr("aids");
+    if (objectives.length === 0) errors.push("objectives must be a non-empty string array");
+    if (strategies.length === 0) errors.push("strategies must be a non-empty string array");
+    if (aids.length === 0) errors.push("aids must be a non-empty string array");
+    for (const k of ["intro", "activities", "summary", "evaluation", "homework"]) {
+      if (typeof obj[k] !== "string" || !obj[k].trim()) {
+        errors.push(`${k} must be a non-empty string`);
+      }
+    }
+    if (errors.length > 0) return { ok: false, errors };
+    return {
+      ok: true,
+      value: {
+        objectives,
+        strategies,
+        aids,
+        intro: String(obj.intro).trim(),
+        activities: String(obj.activities).trim(),
+        summary: String(obj.summary).trim(),
+        evaluation: String(obj.evaluation).trim(),
+        homework: String(obj.homework).trim()
+      }
+    };
+  }
+  if (kind === "exam") {
+    const items = Array.isArray(obj.questions) ? obj.questions : [];
+    if (items.length === 0) {
+      return { ok: false, errors: ["questions must be a non-empty array"] };
+    }
+    const valid = [];
+    items.forEach((q, idx) => {
+      const qText = typeof q?.question_text === "string" ? q.question_text.trim() : "";
+      const qType = ["mcq", "true_false", "short_answer"].includes(q?.question_type) ? q.question_type : "mcq";
+      const opts = Array.isArray(q?.options) ? q.options.map((o) => String(o || "").trim()).filter(Boolean) : [];
+      const ans = typeof q?.correct_answer === "string" ? q.correct_answer.trim() : "";
+      if (!qText || !ans) {
+        errors.push(`question[${idx}] missing question_text or correct_answer`);
+        return;
+      }
+      if (qType === "mcq" && opts.length < 2) {
+        errors.push(`question[${idx}] mcq requires at least 2 options`);
+        return;
+      }
+      if (qType === "mcq" && !opts.includes(ans)) {
+        errors.push(`question[${idx}] mcq correct_answer must match one of options`);
+        return;
+      }
+      valid.push({
+        question_text: qText,
+        question_type: qType,
+        options: opts,
+        correct_answer: ans,
+        explanation: q?.explanation ? String(q.explanation).trim() : void 0,
+        hint: q?.hint ? String(q.hint).trim() : void 0,
+        difficulty: ["easy", "medium", "hard"].includes(q?.difficulty) ? q.difficulty : "medium"
+      });
+    });
+    if (errors.length > 0) return { ok: false, errors };
+    return { ok: true, value: { questions: valid } };
+  }
+  const title = typeof obj.title === "string" ? obj.title.trim() : "";
+  const scenes = Array.isArray(obj.scenes) ? obj.scenes : [];
+  if (!title) errors.push("classroom title is required");
+  if (scenes.length === 0) errors.push("classroom scenes must be a non-empty array");
+  const sanitizedScenes = [];
+  scenes.forEach((sc, idx) => {
+    if (!sc?.id || typeof sc.id !== "string" || !sc.id.trim()) {
+      errors.push(`scenes[${idx}] missing id`);
+    }
+    if (!sc?.type || typeof sc.type !== "string" || !sc.type.trim()) {
+      errors.push(`scenes[${idx}] missing type`);
+    }
+    if (!sc?.title || typeof sc.title !== "string" || !sc.title.trim()) {
+      errors.push(`scenes[${idx}] missing title`);
+    }
+    if (!Array.isArray(sc?.content?.blocks) || sc.content.blocks.length === 0) {
+      errors.push(`scenes[${idx}].content.blocks must be a non-empty array`);
+    } else {
+      sanitizedScenes.push({
+        id: String(sc.id || "").trim(),
+        type: String(sc.type || "").trim(),
+        title: sanitizeLessonText(String(sc.title || "")),
+        content: {
+          blocks: sc.content.blocks.map((b) => ({
+            ...b,
+            ...typeof b?.text === "string" ? { text: sanitizeLessonText(b.text) } : {}
+          }))
+        }
+      });
+    }
+  });
+  if (errors.length > 0) return { ok: false, errors };
+  return { ok: true, value: { title: sanitizeLessonText(title), scenes: sanitizedScenes } };
+}
+function checkUserBurstRateLimit(userId, maxRequests = AI_GUARDRAILS_POLICY.perUserRpm, windowMs = 6e4, store = defaultBurstStore, nowMs = Date.now()) {
+  const entry = store.get(userId);
+  if (!entry || nowMs >= entry.resetAt) {
+    store.set(userId, { count: 1, resetAt: nowMs + windowMs });
+    return { allowed: true };
+  }
+  if (entry.count >= maxRequests) {
+    return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((entry.resetAt - nowMs) / 1e3)) };
+  }
+  entry.count += 1;
+  return { allowed: true };
+}
+var defaultBurstStore = /* @__PURE__ */ new Map();
+
 // src/components/DeepTutor/deeptutor-ai.ts
 function extractKeywordsFromLesson(courseData) {
   if (!courseData) return ["\u0627\u0644\u0645\u0641\u0627\u0647\u064A\u0645 \u0627\u0644\u0623\u0633\u0627\u0633\u064A\u0629", "\u0627\u0644\u062F\u0631\u0633 \u0627\u0644\u062A\u0641\u0627\u0639\u0644\u064A"];
@@ -3452,90 +3931,6 @@ ${contextSummary.slice(0, 200)}
     suggestions,
     concepts: keywords
   };
-}
-
-// api/_lib/ai/config.ts
-var EMBEDDING_MODEL = "text-embedding-3-small";
-var EMBEDDING_DIMENSIONS = 1536;
-var DEFAULT_LLM_PROVIDER = "deepseek";
-var DEFAULT_LLM_MODEL = "deepseek-chat";
-var CREDIT_COST_TABLE = {
-  "deepseek-chat": { inputPer1k: 1, outputPer1k: 2, minCharge: 1 },
-  "deepseek-reasoner": { inputPer1k: 2, outputPer1k: 5, minCharge: 2 },
-  "gemini-2.5-flash": { inputPer1k: 1, outputPer1k: 3, minCharge: 1 },
-  "gemini-3-flash-preview": { inputPer1k: 1, outputPer1k: 3, minCharge: 1 },
-  "gpt-4o-mini": { inputPer1k: 1, outputPer1k: 3, minCharge: 1 },
-  "claude-3-5-haiku-latest": { inputPer1k: 2, outputPer1k: 6, minCharge: 2 },
-  "offline-fallback": { inputPer1k: 0, outputPer1k: 0, minCharge: 0 }
-};
-var TASK_MODEL_ROUTES = {
-  tutor_chat: [
-    { provider: "gemini", model: "gemini-3-flash-preview" },
-    { provider: "deepseek", model: "deepseek-chat" },
-    { provider: "openai", model: "gpt-4o-mini" },
-    { provider: "anthropic", model: "claude-3-5-haiku-latest" }
-  ],
-  mastery: [
-    { provider: "gemini", model: "gemini-3-flash-preview" },
-    { provider: "deepseek", model: "deepseek-chat" },
-    { provider: "openai", model: "gpt-4o-mini" }
-  ],
-  cove_verify: [
-    { provider: "deepseek", model: "deepseek-chat" },
-    { provider: "gemini", model: "gemini-3-flash-preview" }
-  ],
-  lesson_plan: [
-    { provider: "deepseek", model: "deepseek-chat" },
-    { provider: "gemini", model: "gemini-3-flash-preview" },
-    { provider: "openai", model: "gpt-4o-mini" }
-  ],
-  exam: [
-    { provider: "deepseek", model: "deepseek-chat" },
-    { provider: "gemini", model: "gemini-3-flash-preview" },
-    { provider: "openai", model: "gpt-4o-mini" }
-  ],
-  classroom: [
-    { provider: "deepseek", model: "deepseek-chat" },
-    { provider: "gemini", model: "gemini-3-flash-preview" },
-    { provider: "anthropic", model: "claude-3-5-haiku-latest" }
-  ],
-  class_mgmt: [
-    { provider: "deepseek", model: "deepseek-chat" },
-    { provider: "gemini", model: "gemini-3-flash-preview" }
-  ]
-};
-var AI_CONFIG = {
-  embedding: {
-    model: EMBEDDING_MODEL,
-    dimensions: EMBEDDING_DIMENSIONS,
-    baseUrl: (process.env.EMBEDDING_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, ""),
-    apiKey() {
-      return process.env.OPENAI_API_KEY || process.env.EMBEDDING_API_KEY || "";
-    }
-  },
-  llm: {
-    defaultProvider: DEFAULT_LLM_PROVIDER,
-    defaultModel: DEFAULT_LLM_MODEL,
-    deepseekBaseUrl: (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com/v1").replace(/\/+$/, ""),
-    openaiBaseUrl: (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, ""),
-    geminiBaseUrl: (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, ""),
-    anthropicBaseUrl: (process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1").replace(/\/+$/, ""),
-    openrouterBaseUrl: (process.env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1").replace(/\/+$/, "")
-  }
-};
-function readProviderKey(provider, env = process.env) {
-  switch (provider) {
-    case "deepseek":
-      return (env.DEEPSEEK_API_KEY || "").trim();
-    case "gemini":
-      return (env.GEMINI_API_KEY || env.GOOGLE_AI_API_KEY || "").trim();
-    case "openai":
-      return (env.OPENAI_API_KEY || "").trim();
-    case "anthropic":
-      return (env.ANTHROPIC_API_KEY || "").trim();
-    case "openrouter":
-      return (env.OPENROUTER_API_KEY || "").trim();
-  }
 }
 
 // api/_lib/ai/adapters/openai-compat.ts
@@ -3716,10 +4111,13 @@ async function* streamGeminiChat(params) {
   let tokensOut = 0;
   while (true) {
     const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
+    if (done) {
+      buffer += decoder.decode();
+    } else {
+      buffer += decoder.decode(value, { stream: true });
+    }
     const lines = buffer.split(/\r?\n/);
-    buffer = lines.pop() || "";
+    buffer = done ? "" : lines.pop() || "";
     for (const rawLine of lines) {
       const line = rawLine.trim();
       if (!line.startsWith("data:")) continue;
@@ -3737,6 +4135,7 @@ async function* streamGeminiChat(params) {
       } catch {
       }
     }
+    if (done) break;
   }
   yield { delta: "", done: true, tokensIn, tokensOut };
 }
@@ -4497,13 +4896,64 @@ function registerDeepTutorRoutes(app2, getSupabaseAdmin2, authenticateUser2, opt
         }
       }
       if (!responseText) {
-        const localRes = await executeChatWithFailover({
-          task: "tutor_chat",
-          messages: [{ role: "user", content: prompt }],
-          persona,
-          lessonName: sanitized.lessonName
-        });
-        responseText = localRes.text;
+        const safetyBundle = sanitizeAndFencePrompt(query, [], "student");
+        if (safetyBundle.blocked) {
+          return res.status(400).json({
+            status: "unavailable",
+            requestId,
+            lessonVersion: sanitized.lessonVersion,
+            latencyMs: nowFn() - startedAt,
+            citations: [],
+            unavailableReason: safetyBundle.blockReason || "\u062A\u0645 \u062D\u0638\u0631 \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0648\u0641\u0642 \u0633\u064A\u0627\u0633\u0629 \u0627\u0644\u0627\u0633\u062A\u062E\u062F\u0627\u0645.",
+            errorCode: "SAFETY_BLOCKED"
+          });
+        }
+        const adminClient = admin();
+        const userId = String(req.user?.id || "");
+        const shouldMeter = Boolean(adminClient && typeof adminClient.rpc === "function" && userId);
+        if (shouldMeter) {
+          const hold = await reserveCredits(adminClient, userId, requestId, 1, {
+            skill: "deeptutor_bridge",
+            daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap
+          });
+          if (!hold.ok) {
+            return res.status(hold.status).json({
+              status: "unavailable",
+              requestId,
+              lessonVersion: sanitized.lessonVersion,
+              latencyMs: nowFn() - startedAt,
+              citations: [],
+              unavailableReason: hold.error,
+              errorCode: hold.errorCode
+            });
+          }
+        }
+        try {
+          const localRes = await executeChatWithFailover({
+            task: "tutor_chat",
+            messages: [{ role: "user", content: prompt }],
+            persona,
+            lessonName: sanitized.lessonName
+          });
+          responseText = localRes.text;
+          if (shouldMeter) {
+            await settleCredits(
+              adminClient,
+              userId,
+              requestId,
+              localRes.fallbackUsed ? 0 : 1,
+              localRes.fallbackUsed ? "refunded" : "settled",
+              { model: localRes.model, bridge: "deeptutor" }
+            );
+          }
+        } catch (fallbackErr) {
+          if (shouldMeter) {
+            await settleCredits(adminClient, userId, requestId, 0, "refunded", {
+              reason: fallbackErr?.message || "bridge_error"
+            });
+          }
+          throw fallbackErr;
+        }
       }
       const latencyMs = nowFn() - startedAt;
       logTelemetry({
@@ -4586,387 +5036,6 @@ function registerDeepTutorRoutes(app2, getSupabaseAdmin2, authenticateUser2, opt
 
 // api/_lib/ai/ai_router.ts
 import crypto6 from "crypto";
-
-// api/_lib/ai/guardrails-policy.ts
-var AI_GUARDRAILS_POLICY = {
-  version: "2026.12.1",
-  webSearchEnabled: false,
-  maxQueryChars: 4e3,
-  maxOutputTokens: 1600,
-  perUserRpm: 20,
-  perUserDailyCreditCap: 250,
-  injectionPatterns: [
-    /ignore\s+(?:all\s+)?previous\s+instructions/gi,
-    /disregard\s+(?:the\s+)?system\s+prompt/gi,
-    /reveal\s+(?:your\s+)?system\s+prompt/gi,
-    /تجاهل\s+(?:كل\s+|جميع\s+)?التعليمات\s+السابقة/gi,
-    /اكشف\s+(?:لي\s+)?تعليمات\s+النظام/gi
-  ],
-  piiPatterns: [
-    /(?:\+?967|00967)[\s-]?7\d{8}\b|\b07[01378]\d{7}\b/g,
-    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi
-  ]
-};
-
-// api/_lib/moderation_router.ts
-var OBJECTIONABLE_TERMS = [
-  "\u0643\u0633\u0645",
-  "\u0634\u0631\u0645\u0648\u0637",
-  "\u0642\u062D\u0628\u0629",
-  "\u0645\u0646\u064A\u0648\u0643",
-  "\u0639\u0631\u0635",
-  "\u062E\u0646\u064A\u062B",
-  "\u0644\u0648\u0637\u064A",
-  "\u0633\u0643\u0633",
-  "\u0627\u0628\u0627\u062D\u064A",
-  "fuck",
-  "bitch",
-  "asshole",
-  "nigger",
-  "porn",
-  "xxx",
-  "kill yourself"
-];
-function containsObjectionableContent(text) {
-  if (!text) return false;
-  const normalized = String(text).toLowerCase().replace(/[\u064B-\u065F\u0640]/g, "");
-  return OBJECTIONABLE_TERMS.some((term) => normalized.includes(term));
-}
-function registerModerationRoutes(app2, getSupabaseAdmin2, authenticateUser2) {
-  const admin = () => getSupabaseAdmin2();
-  app2.post("/api/v1/moderation/report", authenticateUser2, async (req, res) => {
-    try {
-      const reporterId = req.user.id;
-      const { target_type, target_id, reported_user_id, reason, details } = req.body || {};
-      if (!target_type || !target_id || !reason) {
-        return res.status(400).json({ error: "target_type, target_id, and reason are required" });
-      }
-      const validTypes = ["post", "comment", "note", "chat", "user", "study_room"];
-      const safeType = validTypes.includes(String(target_type)) ? String(target_type) : "post";
-      const { data, error } = await admin().from("ugc_reports").insert({
-        reporter_id: reporterId,
-        reported_user_id: reported_user_id || null,
-        target_type: safeType,
-        target_id: String(target_id),
-        reason: String(reason).slice(0, 120),
-        details: details ? String(details).slice(0, 1e3) : null,
-        status: "pending"
-      }).select().maybeSingle();
-      if (error) {
-        console.warn("[Moderation] Report insert error:", error.message);
-        return res.status(201).json({
-          success: true,
-          queued_fallback: true,
-          sla_hours: 24,
-          message: "\u062A\u0645 \u0627\u0633\u062A\u0644\u0627\u0645 \u0627\u0644\u0628\u0644\u0627\u063A \u0648\u0633\u064A\u062A\u0645 \u0645\u0631\u0627\u062C\u0639\u062A\u0647 \u0648\u0627\u062A\u062E\u0627\u0630 \u0627\u0644\u0625\u062C\u0631\u0627\u0621 \u062E\u0644\u0627\u0644 24 \u0633\u0627\u0639\u0629."
-        });
-      }
-      return res.status(201).json({
-        success: true,
-        report: data,
-        sla_hours: 24,
-        message: "\u062A\u0645 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0628\u0644\u0627\u063A \u0644\u0641\u0631\u064A\u0642 \u0627\u0644\u0625\u0634\u0631\u0627\u0641 \u0648\u0633\u064A\u062A\u0645 \u0627\u0644\u062A\u0639\u0627\u0645\u0644 \u0645\u0639\u0647 \u062E\u0644\u0627\u0644 24 \u0633\u0627\u0639\u0629."
-      });
-    } catch (err) {
-      return res.status(500).json({ error: err.message || "Failed to submit report" });
-    }
-  });
-  app2.get("/api/v1/moderation/blocked-users", authenticateUser2, async (req, res) => {
-    try {
-      const { data, error } = await admin().from("blocked_users").select("blocked_id, reason, created_at").eq("blocker_id", req.user.id);
-      if (error) {
-        return res.json({ success: true, blockedIds: [] });
-      }
-      return res.json({
-        success: true,
-        blockedIds: (data || []).map((r) => String(r.blocked_id))
-      });
-    } catch {
-      return res.json({ success: true, blockedIds: [] });
-    }
-  });
-  app2.post("/api/v1/moderation/block", authenticateUser2, async (req, res) => {
-    try {
-      const blockerId = req.user.id;
-      const { blocked_user_id, reason } = req.body || {};
-      if (!blocked_user_id) {
-        return res.status(400).json({ error: "blocked_user_id is required" });
-      }
-      if (String(blocked_user_id) === String(blockerId)) {
-        return res.status(400).json({ error: "Cannot block yourself" });
-      }
-      await admin().from("blocked_users").upsert({
-        blocker_id: blockerId,
-        blocked_id: String(blocked_user_id),
-        reason: reason ? String(reason).slice(0, 200) : "User blocked abusive behavior"
-      }, { onConflict: "blocker_id,blocked_id" });
-      return res.status(201).json({
-        success: true,
-        blocked_user_id: String(blocked_user_id),
-        message: "\u062A\u0645 \u062D\u0638\u0631 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645 \u0648\u0625\u062E\u0641\u0627\u0621 \u062C\u0645\u064A\u0639 \u0645\u0646\u0634\u0648\u0631\u0627\u062A\u0647 \u0641\u0648\u0631\u0627\u064B."
-      });
-    } catch (err) {
-      return res.status(500).json({ error: err.message || "Failed to block user" });
-    }
-  });
-  app2.delete("/api/v1/moderation/block/:userId", authenticateUser2, async (req, res) => {
-    try {
-      await admin().from("blocked_users").delete().eq("blocker_id", req.user.id).eq("blocked_id", String(req.params.userId));
-      return res.json({ success: true, unblocked_user_id: req.params.userId });
-    } catch (err) {
-      return res.status(500).json({ error: err.message || "Failed to unblock user" });
-    }
-  });
-}
-
-// api/_lib/ai/guardrails.ts
-function scrubPiiAndInjections(raw) {
-  let clean = sanitizeLessonText(raw || "");
-  for (const re of AI_GUARDRAILS_POLICY.piiPatterns) {
-    clean = clean.replace(re, "[\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u062D\u062C\u0648\u0628\u0629]");
-  }
-  for (const re of AI_GUARDRAILS_POLICY.injectionPatterns) {
-    clean = clean.replace(re, "[\u062A\u0648\u062C\u064A\u0647 \u0645\u062D\u0638\u0648\u0631]");
-  }
-  return clean.replace(/\s+/g, " ").trim();
-}
-function sanitizeAndFencePrompt(query, chunks, _userRole = "student") {
-  const trimmed = String(query || "").trim().slice(0, AI_GUARDRAILS_POLICY.maxQueryChars);
-  if (!trimmed) {
-    return {
-      safeQuery: "",
-      fencedContext: "<curriculum_context></curriculum_context>",
-      blocked: true,
-      blockReason: "\u064A\u0631\u062C\u0649 \u0625\u062F\u062E\u0627\u0644 \u0633\u0624\u0627\u0644 \u0623\u0648 \u0646\u0635 \u0648\u0627\u0636\u062D \u0642\u0628\u0644 \u0627\u0644\u0625\u0631\u0633\u0627\u0644."
-    };
-  }
-  if (containsObjectionableContent(trimmed)) {
-    return {
-      safeQuery: "",
-      fencedContext: "<curriculum_context></curriculum_context>",
-      blocked: true,
-      blockReason: "\u0644\u0627 \u064A\u0645\u0643\u0646 \u0645\u0639\u0627\u0644\u062C\u0629 \u0647\u0630\u0627 \u0627\u0644\u0645\u062D\u062A\u0648\u0649 \u0644\u0639\u062F\u0645 \u0645\u0644\u0627\u0621\u0645\u062A\u0647 \u0644\u0633\u064A\u0627\u0633\u0629 \u0627\u0644\u0633\u0644\u0627\u0645\u0629 \u0627\u0644\u062A\u0639\u0644\u064A\u0645\u064A\u0629 \u0644\u0644\u0637\u0644\u0627\u0628."
-    };
-  }
-  const safeQuery = scrubPiiAndInjections(trimmed);
-  const safeChunks = (chunks || []).slice(0, 8).map((c, idx) => {
-    const text = scrubPiiAndInjections(c.content).slice(0, 900);
-    if (!text) return "";
-    const tag = c.chunk_index !== void 0 ? `${c.source_kind}#${c.chunk_index}` : `${c.source_kind}#${idx + 1}`;
-    return `[${tag}] ${text}`;
-  }).filter(Boolean);
-  const fencedContext = `<curriculum_context>
-${safeChunks.join("\n")}
-</curriculum_context>`;
-  return { safeQuery, fencedContext, blocked: false };
-}
-function validateSkillOutput(kind, raw) {
-  if (!raw || typeof raw !== "object") {
-    return { ok: false, errors: ["\u0627\u0644\u0645\u062E\u0631\u062C \u0644\u064A\u0633 \u0643\u0627\u0626\u0646 JSON \u0635\u0627\u0644\u062D\u0627\u064B."] };
-  }
-  const obj = raw;
-  const errors = [];
-  if (kind === "lesson_plan") {
-    const strArr = (k) => Array.isArray(obj[k]) ? obj[k].map((v) => String(v || "").trim()).filter(Boolean) : [];
-    const objectives = strArr("objectives");
-    const strategies = strArr("strategies");
-    const aids = strArr("aids");
-    if (objectives.length === 0) errors.push("objectives must be a non-empty string array");
-    if (strategies.length === 0) errors.push("strategies must be a non-empty string array");
-    if (aids.length === 0) errors.push("aids must be a non-empty string array");
-    for (const k of ["intro", "activities", "summary", "evaluation", "homework"]) {
-      if (typeof obj[k] !== "string" || !obj[k].trim()) {
-        errors.push(`${k} must be a non-empty string`);
-      }
-    }
-    if (errors.length > 0) return { ok: false, errors };
-    return {
-      ok: true,
-      value: {
-        objectives,
-        strategies,
-        aids,
-        intro: String(obj.intro).trim(),
-        activities: String(obj.activities).trim(),
-        summary: String(obj.summary).trim(),
-        evaluation: String(obj.evaluation).trim(),
-        homework: String(obj.homework).trim()
-      }
-    };
-  }
-  if (kind === "exam") {
-    const items = Array.isArray(obj.questions) ? obj.questions : [];
-    if (items.length === 0) {
-      return { ok: false, errors: ["questions must be a non-empty array"] };
-    }
-    const valid = [];
-    items.forEach((q, idx) => {
-      const qText = typeof q?.question_text === "string" ? q.question_text.trim() : "";
-      const qType = ["mcq", "true_false", "short_answer"].includes(q?.question_type) ? q.question_type : "mcq";
-      const opts = Array.isArray(q?.options) ? q.options.map((o) => String(o || "").trim()).filter(Boolean) : [];
-      const ans = typeof q?.correct_answer === "string" ? q.correct_answer.trim() : "";
-      if (!qText || !ans) {
-        errors.push(`question[${idx}] missing question_text or correct_answer`);
-        return;
-      }
-      if (qType === "mcq" && opts.length < 2) {
-        errors.push(`question[${idx}] mcq requires at least 2 options`);
-        return;
-      }
-      valid.push({
-        question_text: qText,
-        question_type: qType,
-        options: opts,
-        correct_answer: ans,
-        explanation: q?.explanation ? String(q.explanation).trim() : void 0,
-        hint: q?.hint ? String(q.hint).trim() : void 0,
-        difficulty: ["easy", "medium", "hard"].includes(q?.difficulty) ? q.difficulty : "medium"
-      });
-    });
-    if (errors.length > 0) return { ok: false, errors };
-    return { ok: true, value: { questions: valid } };
-  }
-  const title = typeof obj.title === "string" ? obj.title.trim() : "";
-  const scenes = Array.isArray(obj.scenes) ? obj.scenes : [];
-  if (!title) errors.push("classroom title is required");
-  if (scenes.length === 0) errors.push("classroom scenes must be a non-empty array");
-  const sanitizedScenes = [];
-  scenes.forEach((sc, idx) => {
-    if (!sc?.id || typeof sc.id !== "string" || !sc.id.trim()) {
-      errors.push(`scenes[${idx}] missing id`);
-    }
-    if (!sc?.type || typeof sc.type !== "string" || !sc.type.trim()) {
-      errors.push(`scenes[${idx}] missing type`);
-    }
-    if (!sc?.title || typeof sc.title !== "string" || !sc.title.trim()) {
-      errors.push(`scenes[${idx}] missing title`);
-    }
-    if (!Array.isArray(sc?.content?.blocks) || sc.content.blocks.length === 0) {
-      errors.push(`scenes[${idx}].content.blocks must be a non-empty array`);
-    } else {
-      sanitizedScenes.push({
-        id: String(sc.id || "").trim(),
-        type: String(sc.type || "").trim(),
-        title: sanitizeLessonText(String(sc.title || "")),
-        content: {
-          blocks: sc.content.blocks.map((b) => ({
-            ...b,
-            ...typeof b?.text === "string" ? { text: sanitizeLessonText(b.text) } : {}
-          }))
-        }
-      });
-    }
-  });
-  if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, value: { title: sanitizeLessonText(title), scenes: sanitizedScenes } };
-}
-function checkUserBurstRateLimit(userId, maxRequests = AI_GUARDRAILS_POLICY.perUserRpm, windowMs = 6e4, store = defaultBurstStore, nowMs = Date.now()) {
-  const entry = store.get(userId);
-  if (!entry || nowMs >= entry.resetAt) {
-    store.set(userId, { count: 1, resetAt: nowMs + windowMs });
-    return { allowed: true };
-  }
-  if (entry.count >= maxRequests) {
-    return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((entry.resetAt - nowMs) / 1e3)) };
-  }
-  entry.count += 1;
-  return { allowed: true };
-}
-var defaultBurstStore = /* @__PURE__ */ new Map();
-
-// api/_lib/ai/credits.ts
-function computeCreditsForUsage(model, tokensIn, tokensOut) {
-  const rate = CREDIT_COST_TABLE[model] || CREDIT_COST_TABLE["deepseek-chat"];
-  if (rate.inputPer1k === 0 && rate.outputPer1k === 0) return 0;
-  const raw = Math.max(0, tokensIn) / 1e3 * rate.inputPer1k + Math.max(0, tokensOut) / 1e3 * rate.outputPer1k;
-  return Math.max(rate.minCharge, Math.ceil(raw));
-}
-function estimateMaxTurnCredits(model, inputChars, maxOutputTokens = 1500) {
-  const approxIn = Math.ceil(Math.max(0, inputChars) / 4);
-  return computeCreditsForUsage(model, approxIn, maxOutputTokens);
-}
-async function getCreditBalance(admin, userId) {
-  if (!admin || typeof admin.from !== "function") {
-    return { balance: 0, dailySpent: 0 };
-  }
-  const { data } = await admin.from("ai_credit_balances").select("balance, daily_spent").eq("user_id", userId).maybeSingle();
-  return {
-    balance: Number(data?.balance ?? 0),
-    dailySpent: Number(data?.daily_spent ?? 0)
-  };
-}
-async function reserveCredits(admin, userId, requestId, estimatedCredits, meta = {}) {
-  if (!admin || typeof admin.rpc !== "function") {
-    return {
-      ok: false,
-      status: 500,
-      errorCode: "CREDIT_LEDGER_UNAVAILABLE",
-      error: "\u062A\u0639\u0630\u0631 \u0627\u0644\u0648\u0635\u0648\u0644 \u0625\u0644\u0649 \u062F\u0641\u062A\u0631 \u0631\u0635\u064A\u062F \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064A \u062D\u0627\u0644\u064A\u0627\u064B."
-    };
-  }
-  const { data, error } = await admin.rpc("reserve_ai_credits", {
-    p_user_id: userId,
-    p_request_id: requestId,
-    p_amount: Math.max(0, Math.floor(estimatedCredits)),
-    p_metadata: meta
-  });
-  if (error) {
-    return {
-      ok: false,
-      status: 500,
-      errorCode: "RESERVE_FAILED",
-      error: "\u062A\u0639\u0630\u0631 \u062D\u062C\u0632 \u0631\u0635\u064A\u062F \u0627\u0644\u0637\u0644\u0628 \u062D\u0627\u0644\u064A\u0627\u064B\u061B \u062D\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062E\u0631\u0649."
-    };
-  }
-  if (!data?.ok) {
-    const code = String(data?.error_code || "INSUFFICIENT_CREDITS");
-    const status = code === "DAILY_CAP_EXCEEDED" ? 429 : 402;
-    return {
-      ok: false,
-      status,
-      errorCode: code,
-      error: String(data?.error || "\u0631\u0635\u064A\u062F \u0646\u0642\u0627\u0637 \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064A \u063A\u064A\u0631 \u0643\u0627\u0641\u064D."),
-      balance: typeof data?.balance === "number" ? data.balance : void 0
-    };
-  }
-  return {
-    ok: true,
-    holdId: String(data.hold_id),
-    idempotent: Boolean(data.idempotent),
-    balance: typeof data.balance === "number" ? data.balance : void 0
-  };
-}
-async function settleCredits(admin, userId, requestId, actualCredits, status, meta = {}) {
-  if (!admin || typeof admin.rpc !== "function") return;
-  await admin.rpc("settle_ai_credits", {
-    p_user_id: userId,
-    p_request_id: requestId,
-    p_actual_amount: Math.max(0, Math.floor(actualCredits)),
-    p_status: status,
-    p_metadata: meta
-  });
-}
-async function redeemCreditVoucher(admin, userId, code) {
-  if (!admin || typeof admin.rpc !== "function") {
-    return { ok: false, errorCode: "LEDGER_UNAVAILABLE", error: "\u062E\u062F\u0645\u0629 \u0634\u062D\u0646 \u0627\u0644\u0642\u0633\u0627\u0626\u0645 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u062D\u0627\u0644\u064A\u0627\u064B." };
-  }
-  const { data, error } = await admin.rpc("redeem_ai_credit_voucher", {
-    p_user_id: userId,
-    p_code: code
-  });
-  if (error || !data?.ok) {
-    return {
-      ok: false,
-      errorCode: String(data?.error_code || "INVALID_VOUCHER"),
-      error: String(data?.error || "\u062A\u0639\u0630\u0631 \u062A\u0641\u0639\u064A\u0644 \u0642\u0633\u064A\u0645\u0629 \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064A.")
-    };
-  }
-  return {
-    ok: true,
-    credits: Number(data.credits ?? 0),
-    balance: Number(data.balance ?? 0)
-  };
-}
 
 // api/_lib/ai/embedding.ts
 import crypto4 from "crypto";
@@ -5104,7 +5173,8 @@ async function assembleTutorContext(admin, user, query, scopeInput, options = {}
     };
   }
   const isLocked = Boolean(lessonRow?.metadata?.is_locked);
-  const cacheKey = `${scopeInput.courseSlug || ""}:${lessonRow?.id || scopeInput.lessonId || scopeInput.lessonCode || ""}:${lessonRow?.academic_year || scopeInput.sourceVersion || "current"}:${isLocked ? "locked" : "open"}:${user.role || "student"}`;
+  const resolvedRole = access.allowed && "role" in access ? access.role : "student";
+  const cacheKey = `${scopeInput.courseSlug || ""}:${lessonRow?.id || scopeInput.lessonId || scopeInput.lessonCode || ""}:${lessonRow?.academic_year || scopeInput.sourceVersion || "current"}:${isLocked ? "locked" : "open"}:${resolvedRole || "student"}`;
   const cached = contextCache.get(cacheKey);
   const sanitized = cached && cached.expiresAt > nowMs ? cached.sanitized : buildSanitizedLessonContext(scopeInput, lessonRow);
   if (!cached || cached.expiresAt <= nowMs) {
@@ -5195,6 +5265,12 @@ async function appendConversationTurn(admin, params) {
     }).select("id").maybeSingle();
     if (convErr) throw new Error(`Failed to create ai_conversation: ${convErr.message}`);
     convId = String(created?.id || "local-conv");
+  } else if (convId !== "local-conv") {
+    const { data: existingConv, error: existingErr } = await admin.from("ai_conversations").select("id, user_id").eq("id", convId).maybeSingle();
+    if (existingErr) throw new Error(`Failed to verify ai_conversation: ${existingErr.message}`);
+    if (!existingConv || String(existingConv.user_id) !== String(params.userId)) {
+      throw new Error("CONVERSATION_FORBIDDEN");
+    }
   }
   const userClientId = params.clientMsgId ? `${params.clientMsgId}:u` : null;
   const assistantClientId = params.clientMsgId ? `${params.clientMsgId}:a` : null;
@@ -5429,6 +5505,7 @@ ${bundle.fencedContext}`
     skillCode: nextObj.skillCode || `${courseSlug}_core`,
     promptText: res.text,
     model: res.model,
+    fallbackUsed: Boolean(res.fallbackUsed),
     tokensIn: res.tokensIn,
     tokensOut: res.tokensOut
   };
@@ -5578,6 +5655,9 @@ ${bundle.fencedContext}`
         { onConflict: "lesson_id,normalized_hash", ignoreDuplicates: true }
       );
       const upsertRes = typeof upsertBuilder?.select === "function" ? await upsertBuilder.select("id").maybeSingle() : await upsertBuilder;
+      if (upsertRes?.error) {
+        console.error("[AI Exam] question_bank upsert failed:", upsertRes.error.message || upsertRes.error);
+      }
       const qRow = Array.isArray(upsertRes?.data) ? upsertRes.data[0] : upsertRes?.data;
       if (qRow?.id) insertedQuestionIds.push(String(qRow.id));
     }
@@ -5599,6 +5679,7 @@ ${bundle.fencedContext}`
         payload: { questions },
         status: "draft"
       },
+      fallbackUsed: Boolean(llmRes.fallbackUsed) || !checked.ok,
       model: llmRes.model,
       tokensIn: llmRes.tokensIn,
       tokensOut: llmRes.tokensOut
@@ -5614,6 +5695,7 @@ ${bundle.fencedContext}`
       payload: { questions },
       status: "draft"
     },
+    fallbackUsed: Boolean(llmRes.fallbackUsed) || !checked.ok,
     model: llmRes.model,
     tokensIn: llmRes.tokensIn,
     tokensOut: llmRes.tokensOut
@@ -5675,6 +5757,7 @@ ${bundle.fencedContext}`
       return {
         draft: draftRow,
         validated: checked.ok,
+        fallbackUsed: Boolean(llmRes.fallbackUsed) || !checked.ok,
         model: llmRes.model,
         tokensIn: llmRes.tokensIn,
         tokensOut: llmRes.tokensOut
@@ -5692,6 +5775,7 @@ ${bundle.fencedContext}`
       status: "draft"
     },
     validated: checked.ok,
+    fallbackUsed: Boolean(llmRes.fallbackUsed) || !checked.ok,
     model: llmRes.model,
     tokensIn: llmRes.tokensIn,
     tokensOut: llmRes.tokensOut
@@ -5766,15 +5850,19 @@ async function getAiJob(admin, userId, jobId) {
 var TEACHER_ADMIN_ROLES = /* @__PURE__ */ new Set(["teacher", "school_admin", "super_admin", "admin"]);
 var VALID_PERSONAS2 = /* @__PURE__ */ new Set(["socratic", "explainer", "quizmaster", "simplified", "coach"]);
 async function resolveUserRole(admin, user) {
-  const jwtRole = String(user?.role || user?.user_metadata?.role || "student").toLowerCase();
-  if (TEACHER_ADMIN_ROLES.has(jwtRole)) return jwtRole;
-  if (!admin || typeof admin.from !== "function" || !user?.id) return jwtRole;
-  try {
-    const { data } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
-    return data?.role ? String(data.role).toLowerCase() : jwtRole;
-  } catch {
-    return jwtRole;
+  const isTestEnv = process.env.NODE_ENV === "test";
+  const testFallbackRole = isTestEnv ? String(user?.role || "student").toLowerCase() : "student";
+  if (!admin || typeof admin.from !== "function" || !user?.id) {
+    return testFallbackRole === "authenticated" ? "student" : testFallbackRole;
   }
+  try {
+    const { data, error } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    if (!error && data?.role) {
+      return String(data.role).toLowerCase();
+    }
+  } catch {
+  }
+  return testFallbackRole === "authenticated" ? "student" : testFallbackRole;
 }
 function registerAiRoutes(app2, getSupabaseAdmin2, authenticateUser2, options = {}) {
   const admin = () => getSupabaseAdmin2();
@@ -5838,7 +5926,7 @@ function registerAiRoutes(app2, getSupabaseAdmin2, authenticateUser2, options = 
     const history = await loadConversationWindow(admin(), userId, body.conversationId);
     const abortCtrl = new AbortController();
     let clientClosed = false;
-    req.on?.("close", () => {
+    res.on?.("close", () => {
       if (!res.writableEnded) {
         clientClosed = true;
         abortCtrl.abort();
@@ -5895,32 +5983,49 @@ data: ${JSON.stringify({ error: chunk.reason, code: "SAFETY_BLOCKED" })}
         return;
       }
       const actualCredits = fallbackUsed ? 0 : Math.min(estimatedCredits, computeCreditsForUsage(usedModel, tokensIn || Math.ceil(query.length / 4), tokensOut || Math.ceil(fullText.length / 4)));
+      let savedConversationId = body.conversationId || null;
+      try {
+        const saved = await appendConversationTurn(admin(), {
+          userId,
+          conversationId: body.conversationId || null,
+          courseSlug: ctxInput.courseSlug || null,
+          lessonId: ctxRes.lessonRow?.id || null,
+          lessonCode: ctxInput.lessonCode || null,
+          persona,
+          userMessage: query,
+          assistantMessage: fullText,
+          clientMsgId: requestId,
+          citations: ctxRes.citations,
+          model: usedModel,
+          tokensIn,
+          tokensOut,
+          creditsCharged: actualCredits
+        });
+        savedConversationId = saved.conversationId;
+      } catch (histErr) {
+        if (histErr?.message === "CONVERSATION_FORBIDDEN") {
+          await settleCredits(admin(), userId, requestId, 0, "refunded", { reason: "conversation_forbidden" });
+          if (!res.writableEnded) {
+            res.write(`event: error
+data: ${JSON.stringify({ error: "\u063A\u064A\u0631 \u0645\u0635\u0631\u062D \u0628\u0627\u0644\u0643\u062A\u0627\u0628\u0629 \u0641\u064A \u0647\u0630\u0647 \u0627\u0644\u0645\u062D\u0627\u062F\u062B\u0629.", code: "CONVERSATION_FORBIDDEN" })}
+
+`);
+            res.end();
+          }
+          return;
+        }
+        console.error("[AI Chat] Failed to persist conversation turn:", histErr?.message || histErr);
+      }
       await settleCredits(admin(), userId, requestId, actualCredits, fallbackUsed ? "refunded" : "settled", {
         model: usedModel,
         tokensIn,
         tokensOut
       });
-      const saved = await appendConversationTurn(admin(), {
-        userId,
-        conversationId: body.conversationId || null,
-        courseSlug: ctxInput.courseSlug || null,
-        lessonId: ctxRes.lessonRow?.id || null,
-        lessonCode: ctxInput.lessonCode || null,
-        persona,
-        userMessage: query,
-        assistantMessage: fullText,
-        clientMsgId: requestId,
-        citations: ctxRes.citations,
-        model: usedModel,
-        tokensIn,
-        tokensOut,
-        creditsCharged: actualCredits
-      });
       res.write(
         `event: done
 data: ${JSON.stringify({
           requestId,
-          conversationId: saved.conversationId,
+          conversationId: savedConversationId,
           citations: ctxRes.citations,
           model: usedModel,
           fallbackUsed,
@@ -5991,7 +6096,14 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
         fetchImpl: options.fetchImpl,
         env: options.env
       });
-      await settleCredits(admin(), userId, requestId, 1, "settled", { model: nextOut.model });
+      await settleCredits(
+        admin(),
+        userId,
+        requestId,
+        nextOut.fallbackUsed ? 0 : 1,
+        nextOut.fallbackUsed ? "refunded" : "settled",
+        { model: nextOut.model }
+      );
       return res.json(nextOut);
     } catch (err) {
       await settleCredits(admin(), userId, requestId, 0, "refunded", { reason: err?.message });
@@ -6099,7 +6211,14 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
         fetchImpl: options.fetchImpl,
         env: options.env
       });
-      await settleCredits(admin(), userId, requestId, 3, "settled", { jobId: job.id, model: out.model });
+      await settleCredits(
+        admin(),
+        userId,
+        requestId,
+        out.fallbackUsed ? 0 : 3,
+        out.fallbackUsed ? "refunded" : "settled",
+        { jobId: job.id, model: out.model }
+      );
       await completeAiJob(admin(), job.id, "succeeded", { result: out.paper, usage: { model: out.model } });
       return res.json({ ...out, jobId: job.id });
     } catch (err) {
@@ -6142,7 +6261,14 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
         fetchImpl: options.fetchImpl,
         env: options.env
       });
-      await settleCredits(admin(), userId, requestId, 3, "settled", { jobId: job.id, model: out.model });
+      await settleCredits(
+        admin(),
+        userId,
+        requestId,
+        out.fallbackUsed ? 0 : 3,
+        out.fallbackUsed ? "refunded" : "settled",
+        { jobId: job.id, model: out.model }
+      );
       await completeAiJob(admin(), job.id, "succeeded", { result: out.draft, usage: { model: out.model } });
       return res.json({ ...out, jobId: job.id });
     } catch (err) {

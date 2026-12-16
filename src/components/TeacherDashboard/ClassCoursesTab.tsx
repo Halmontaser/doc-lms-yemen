@@ -142,7 +142,11 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
         : 0;
       const summaryText = `عدد الفصول: ${classes.length}، عدد الشُعب: ${batches.length}، عدد الطلاب: ${teacherDirectoryStudents.length}، متوسط الأداء: ${avg}%`;
       const res = await aiClient.generateClassInsight('summary', { classSummaryText: summaryText });
-      if (res.ok && res.data?.output) setAiClassSummary(String(res.data.output));
+      if (res.ok && res.data?.output) {
+        setAiClassSummary(String(res.data.output));
+      } else {
+        showToast((res.data as any)?.error || 'تعذر توليد التحليل الذكي حالياً.', 'error');
+      }
     } finally {
       setLoadingAiSummary(false);
     }

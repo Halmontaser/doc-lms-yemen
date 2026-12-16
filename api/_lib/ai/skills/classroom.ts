@@ -81,6 +81,7 @@ export async function runClassroomSkill(
       return {
         draft: draftRow,
         validated: checked.ok,
+        fallbackUsed: Boolean(llmRes.fallbackUsed) || !checked.ok,
         model: llmRes.model,
         tokensIn: llmRes.tokensIn,
         tokensOut: llmRes.tokensOut,
@@ -99,6 +100,7 @@ export async function runClassroomSkill(
       status: 'draft',
     },
     validated: checked.ok,
+    fallbackUsed: Boolean(llmRes.fallbackUsed) || !checked.ok,
     model: llmRes.model,
     tokensIn: llmRes.tokensIn,
     tokensOut: llmRes.tokensOut,

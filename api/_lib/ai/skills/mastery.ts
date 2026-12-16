@@ -39,6 +39,7 @@ export async function runMasteryNextSkill(
     skillCode: nextObj.skillCode || `${courseSlug}_core`,
     promptText: res.text,
     model: res.model,
+    fallbackUsed: Boolean(res.fallbackUsed),
     tokensIn: res.tokensIn,
     tokensOut: res.tokensOut,
   };

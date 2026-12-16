@@ -23,6 +23,13 @@ export interface GeneratedCourse {
 /**
  * Server-proxied AI course & lesson content service (zero browser-side provider secrets).
  */
+function normalizeCourseSlugInput(context?: string): string {
+  const raw = String(context || '').trim();
+  if (!raw || raw.includes('\n') || raw.length > 64 || /\s/.test(raw)) {
+    return 'general';
+  }
+  return raw;
+}
 export const geminiService = {
   async generateCourseStructure(topic: string, grade?: string, subject?: string): Promise<GeneratedCourse> {
     const planRes = await aiClient.generateLessonPlan({
@@ -79,9 +86,10 @@ export const geminiService = {
     topic: string,
     context?: string
   ): Promise<any> {
+    const courseSlug = normalizeCourseSlugInput(context);
     if (type === 'quiz') {
       const examRes = await aiClient.generateExamDraft({
-        courseSlug: context || 'general',
+        courseSlug,
         title: topic,
         numQuestions: 5,
       });
@@ -101,7 +109,7 @@ export const geminiService = {
 
     if (type === 'slides') {
       const clsRes = await aiClient.generateClassroomDraft({
-        courseSlug: context || 'general',
+        courseSlug,
         title: topic,
       });
       if (!clsRes.ok) {
@@ -121,7 +129,7 @@ export const geminiService = {
 
     const planRes = await aiClient.generateLessonPlan({
       lessonName: topic,
-      subject: context || topic,
+      subject: context && context.length <= 80 ? context : topic,
       grade: '10',
       teachingMode: 'lms_yemen',
     });
@@ -129,9 +137,12 @@ export const geminiService = {
       throw new Error((planRes.data as any)?.error || 'تعذر توليد المحتوى التعليمي عبر الخادم.');
     }
     const plan = (planRes.data as any)?.plan || {};
+    const html = `<div dir="rtl"><h2>${topic}</h2><p>${plan.intro || ''}</p><p>${plan.activities || ''}</p><p>${plan.summary || ''}</p></div>`;
     return {
       title: topic,
-      html: `<div dir="rtl"><h2>${topic}</h2><p>${plan.intro || ''}</p><p>${plan.activities || ''}</p><p>${plan.summary || ''}</p></div>`,
+      html,
+      js_code: type === 'game' ? `document.body.innerHTML = ${JSON.stringify(html)};` : '',
+      video_url: '',
     };
   },
 };

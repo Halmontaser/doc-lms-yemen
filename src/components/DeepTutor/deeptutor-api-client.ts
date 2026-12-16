@@ -277,16 +277,18 @@ export class DeepTutorClient {
     const unitCode = courseData?.unit_code || selectedContexts?.[0]?.unit_code;
 
     // 1. Native TypeScript LocalDeepTutor SSE endpoint (/api/ai/chat)
-    if (token && (lessonCode || courseSlug || selectedContexts?.length)) {
+    if (token) {
       let accumulated = '';
       const sseRes = await aiClient.streamChat(
         {
           query,
           persona,
+          conversationId: sessionId && !sessionId.startsWith('lms-') ? sessionId : undefined,
           context: {
             courseSlug,
             subjectCode: courseSlug,
             unitCode,
+            lessonId: (courseData as any)?.lesson_id,
             lessonCode,
           },
         },
@@ -308,9 +310,9 @@ export class DeepTutorClient {
         };
       }
 
-      if (sseRes.statusCode === 403) {
+      if (sseRes.statusCode === 403 || sseRes.statusCode === 429 || sseRes.statusCode === 400) {
         return {
-          text: `🔒 ${sseRes.error || 'هذا الدرس غير متاح حالياً ضمن اشتراكك.'}`,
+          text: sseRes.error || 'تعذر تنفيذ الطلب وفق ضوابط المنصة.',
           citations: [],
           suggestions: [],
           concepts: [],

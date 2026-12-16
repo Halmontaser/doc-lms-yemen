@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ShieldCheck, CheckCircle2, Sparkles, ArrowLeft, Trophy } from 'lucide-react';
 import { motion } from 'motion/react';
 import type { CourseLessonContext } from './deeptutor-types';
@@ -30,6 +30,30 @@ export function DeepTutorMasteryPath({ courseData, onXPEarned }: DeepTutorMaster
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [isPassed, setIsPassed] = useState(false);
   const [completedSteps, setCompletedSteps] = useState<Record<number, boolean>>({});
+  const [nextObjectiveHint, setNextObjectiveHint] = useState<string | null>(null);
+
+  useEffect(() => {
+    const courseSlug = courseData?.subject_code;
+    if (!courseSlug) return;
+    let active = true;
+    aiClient
+      .nextMastery(courseSlug, {
+        courseSlug,
+        unitCode: courseData?.unit_code,
+        lessonCode: courseData?.lesson_code,
+      })
+      .then((res) => {
+        if (!active || !res.ok) return;
+        const promptText = (res.data as any)?.promptText;
+        if (typeof promptText === 'string' && promptText.trim()) {
+          setNextObjectiveHint(promptText.trim());
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [courseData?.subject_code, courseData?.unit_code, courseData?.lesson_code]);
 
   const steps: MasteryStep[] = [
     {
@@ -151,6 +175,9 @@ export function DeepTutorMasteryPath({ courseData, onXPEarned }: DeepTutorMaster
                 Mastery Path
               </span>
             </h3>
+            {nextObjectiveHint && (
+              <p className="text-[11px] text-emerald-300/90 mt-0.5">{nextObjectiveHint}</p>
+            )}
             <p className="text-[11px] text-slate-400">
               تخطى مراحل التمكن تدريجياً لتحقيق الإتقان الكامل لـ <span className="text-emerald-300 font-semibold">{lessonTitle}</span>
             </p>

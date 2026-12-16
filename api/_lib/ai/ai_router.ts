@@ -33,15 +33,21 @@ const TEACHER_ADMIN_ROLES = new Set(['teacher', 'school_admin', 'super_admin', '
 const VALID_PERSONAS = new Set<TutorPersona>(['socratic', 'explainer', 'quizmaster', 'simplified', 'coach']);
 
 async function resolveUserRole(admin: any, user: any): Promise<string> {
-  const jwtRole = String(user?.role || user?.user_metadata?.role || 'student').toLowerCase();
-  if (TEACHER_ADMIN_ROLES.has(jwtRole)) return jwtRole;
-  if (!admin || typeof admin.from !== 'function' || !user?.id) return jwtRole;
-  try {
-    const { data } = await admin.from('profiles').select('role').eq('id', user.id).maybeSingle();
-    return data?.role ? String(data.role).toLowerCase() : jwtRole;
-  } catch {
-    return jwtRole;
+  // NEVER trust user_metadata.role (client-editable). Only fall back to req.user.role in isolated unit tests without profiles DB.
+  const isTestEnv = process.env.NODE_ENV === 'test';
+  const testFallbackRole = isTestEnv ? String(user?.role || 'student').toLowerCase() : 'student';
+  if (!admin || typeof admin.from !== 'function' || !user?.id) {
+    return testFallbackRole === 'authenticated' ? 'student' : testFallbackRole;
   }
+  try {
+    const { data, error } = await admin.from('profiles').select('role').eq('id', user.id).maybeSingle();
+    if (!error && data?.role) {
+      return String(data.role).toLowerCase();
+    }
+  } catch {
+    // Fallback strictly to 'student' outside explicit test harness
+  }
+  return testFallbackRole === 'authenticated' ? 'student' : testFallbackRole;
 }
 
 export function registerAiRoutes(
@@ -118,7 +124,7 @@ export function registerAiRoutes(
     const history = await loadConversationWindow(admin(), userId, body.conversationId);
     const abortCtrl = new AbortController();
     let clientClosed = false;
-    req.on?.('close', () => {
+    res.on?.('close', () => {
       if (!res.writableEnded) {
         clientClosed = true;
         abortCtrl.abort();
@@ -178,33 +184,47 @@ export function registerAiRoutes(
         ? 0
         : Math.min(estimatedCredits, computeCreditsForUsage(usedModel, tokensIn || Math.ceil(query.length / 4), tokensOut || Math.ceil(fullText.length / 4)));
 
+      let savedConversationId = body.conversationId || null;
+      try {
+        const saved = await appendConversationTurn(admin(), {
+          userId,
+          conversationId: body.conversationId || null,
+          courseSlug: ctxInput.courseSlug || null,
+          lessonId: ctxRes.lessonRow?.id || null,
+          lessonCode: ctxInput.lessonCode || null,
+          persona,
+          userMessage: query,
+          assistantMessage: fullText,
+          clientMsgId: requestId,
+          citations: ctxRes.citations,
+          model: usedModel,
+          tokensIn,
+          tokensOut,
+          creditsCharged: actualCredits,
+        });
+        savedConversationId = saved.conversationId;
+      } catch (histErr: any) {
+        if (histErr?.message === 'CONVERSATION_FORBIDDEN') {
+          await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: 'conversation_forbidden' });
+          if (!res.writableEnded) {
+            res.write(`event: error\ndata: ${JSON.stringify({ error: 'غير مصرح بالكتابة في هذه المحادثة.', code: 'CONVERSATION_FORBIDDEN' })}\n\n`);
+            res.end();
+          }
+          return;
+        }
+        console.error('[AI Chat] Failed to persist conversation turn:', histErr?.message || histErr);
+      }
+
       await settleCredits(admin(), userId, requestId, actualCredits, fallbackUsed ? 'refunded' : 'settled', {
         model: usedModel,
         tokensIn,
         tokensOut,
       });
 
-      const saved = await appendConversationTurn(admin(), {
-        userId,
-        conversationId: body.conversationId || null,
-        courseSlug: ctxInput.courseSlug || null,
-        lessonId: ctxRes.lessonRow?.id || null,
-        lessonCode: ctxInput.lessonCode || null,
-        persona,
-        userMessage: query,
-        assistantMessage: fullText,
-        clientMsgId: requestId,
-        citations: ctxRes.citations,
-        model: usedModel,
-        tokensIn,
-        tokensOut,
-        creditsCharged: actualCredits,
-      });
-
       res.write(
         `event: done\ndata: ${JSON.stringify({
           requestId,
-          conversationId: saved.conversationId,
+          conversationId: savedConversationId,
           citations: ctxRes.citations,
           model: usedModel,
           fallbackUsed,
@@ -276,7 +296,14 @@ export function registerAiRoutes(
         fetchImpl: options.fetchImpl,
         env: options.env,
       });
-      await settleCredits(admin(), userId, requestId, 1, 'settled', { model: nextOut.model });
+      await settleCredits(
+        admin(),
+        userId,
+        requestId,
+        nextOut.fallbackUsed ? 0 : 1,
+        nextOut.fallbackUsed ? 'refunded' : 'settled',
+        { model: nextOut.model }
+      );
       return res.json(nextOut);
     } catch (err: any) {
       await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: err?.message });
@@ -393,7 +420,14 @@ export function registerAiRoutes(
         fetchImpl: options.fetchImpl,
         env: options.env,
       });
-      await settleCredits(admin(), userId, requestId, 3, 'settled', { jobId: job.id, model: out.model });
+      await settleCredits(
+        admin(),
+        userId,
+        requestId,
+        out.fallbackUsed ? 0 : 3,
+        out.fallbackUsed ? 'refunded' : 'settled',
+        { jobId: job.id, model: out.model }
+      );
       await completeAiJob(admin(), job.id, 'succeeded', { result: out.paper, usage: { model: out.model } });
       return res.json({ ...out, jobId: job.id });
     } catch (err: any) {
@@ -440,7 +474,14 @@ export function registerAiRoutes(
         fetchImpl: options.fetchImpl,
         env: options.env,
       });
-      await settleCredits(admin(), userId, requestId, 3, 'settled', { jobId: job.id, model: out.model });
+      await settleCredits(
+        admin(),
+        userId,
+        requestId,
+        out.fallbackUsed ? 0 : 3,
+        out.fallbackUsed ? 'refunded' : 'settled',
+        { jobId: job.id, model: out.model }
+      );
       await completeAiJob(admin(), job.id, 'succeeded', { result: out.draft, usage: { model: out.model } });
       return res.json({ ...out, jobId: job.id });
     } catch (err: any) {
