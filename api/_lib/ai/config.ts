@@ -1,0 +1,117 @@
+/**
+ * AI platform pinned constants (Phase 0 contracts + Task 3 provider routing & credit rates).
+ * DeepSeek = default LLM; OpenAI text-embedding-3-small = pinned embeddings (1536 dims).
+ * The embedding model + dimension are HARD contracts — do not change without a full re-embed.
+ */
+
+export const EMBEDDING_MODEL = 'text-embedding-3-small';
+export const EMBEDDING_DIMENSIONS = 1536;
+export const DEFAULT_LLM_PROVIDER = 'deepseek';
+export const DEFAULT_LLM_MODEL = 'deepseek-chat';
+
+export type LlmProviderName = 'deepseek' | 'gemini' | 'openai' | 'anthropic' | 'openrouter' | 'offline-fallback';
+
+export type LlmTaskKind =
+  | 'tutor_chat'
+  | 'mastery'
+  | 'lesson_plan'
+  | 'exam'
+  | 'classroom'
+  | 'class_mgmt'
+  | 'cove_verify';
+
+export interface ModelCreditRate {
+  inputPer1k: number;
+  outputPer1k: number;
+  minCharge: number;
+}
+
+export const CREDIT_COST_TABLE: Record<string, ModelCreditRate> = {
+  'deepseek-chat': { inputPer1k: 1, outputPer1k: 2, minCharge: 1 },
+  'deepseek-reasoner': { inputPer1k: 2, outputPer1k: 5, minCharge: 2 },
+  'gemini-2.5-flash': { inputPer1k: 1, outputPer1k: 3, minCharge: 1 },
+  'gemini-3-flash-preview': { inputPer1k: 1, outputPer1k: 3, minCharge: 1 },
+  'gpt-4o-mini': { inputPer1k: 1, outputPer1k: 3, minCharge: 1 },
+  'claude-3-5-haiku-latest': { inputPer1k: 2, outputPer1k: 6, minCharge: 2 },
+  'offline-fallback': { inputPer1k: 0, outputPer1k: 0, minCharge: 0 },
+};
+
+export interface ProviderRouteCandidate {
+  provider: Exclude<LlmProviderName, 'offline-fallback'>;
+  model: string;
+}
+
+export const TASK_MODEL_ROUTES: Record<LlmTaskKind, ProviderRouteCandidate[]> = {
+  tutor_chat: [
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
+    { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'openai', model: 'gpt-4o-mini' },
+    { provider: 'anthropic', model: 'claude-3-5-haiku-latest' },
+  ],
+  mastery: [
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
+    { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'openai', model: 'gpt-4o-mini' },
+  ],
+  cove_verify: [
+    { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
+  ],
+  lesson_plan: [
+    { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
+    { provider: 'openai', model: 'gpt-4o-mini' },
+  ],
+  exam: [
+    { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
+    { provider: 'openai', model: 'gpt-4o-mini' },
+  ],
+  classroom: [
+    { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
+    { provider: 'anthropic', model: 'claude-3-5-haiku-latest' },
+  ],
+  class_mgmt: [
+    { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
+  ],
+};
+
+export const AI_CONFIG = {
+  embedding: {
+    model: EMBEDDING_MODEL,
+    dimensions: EMBEDDING_DIMENSIONS,
+    baseUrl: (process.env.EMBEDDING_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, ''),
+    apiKey(): string {
+      return process.env.OPENAI_API_KEY || process.env.EMBEDDING_API_KEY || '';
+    },
+  },
+  llm: {
+    defaultProvider: DEFAULT_LLM_PROVIDER,
+    defaultModel: DEFAULT_LLM_MODEL,
+    deepseekBaseUrl: (process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com/v1').replace(/\/+$/, ''),
+    openaiBaseUrl: (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, ''),
+    geminiBaseUrl: (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, ''),
+    anthropicBaseUrl: (process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com/v1').replace(/\/+$/, ''),
+    openrouterBaseUrl: (process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/+$/, ''),
+  },
+};
+
+export function readProviderKey(
+  provider: Exclude<LlmProviderName, 'offline-fallback'>,
+  env: Record<string, string | undefined> = process.env
+): string {
+  switch (provider) {
+    case 'deepseek':
+      return (env.DEEPSEEK_API_KEY || '').trim();
+    case 'gemini':
+      return (env.GEMINI_API_KEY || env.GOOGLE_AI_API_KEY || '').trim();
+    case 'openai':
+      return (env.OPENAI_API_KEY || '').trim();
+    case 'anthropic':
+      return (env.ANTHROPIC_API_KEY || '').trim();
+    case 'openrouter':
+      return (env.OPENROUTER_API_KEY || '').trim();
+  }
+}
