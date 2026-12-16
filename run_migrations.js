@@ -41,7 +41,9 @@ async function runMigrations() {
       '20261010000000_public_quiz_results_and_analytics.sql',
       '20261205000000_platform_features_controller.sql',
       '20261207000000_xapi_student_tracking_core.sql',
-      '20261208000000_feature_ui_config_sync.sql'
+      '20261208000000_feature_ui_config_sync.sql',
+      '20261215000000_ai_curriculum_chunks.sql',
+      '20261216000000_ai_platform_trust_core.sql'
     ];
 
     const onlyArg = process.argv.find((a) => a.startsWith('--only='));
