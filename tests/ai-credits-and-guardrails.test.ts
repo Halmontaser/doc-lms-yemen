@@ -89,11 +89,40 @@ test('validateSkillOutput enforces lesson_plan, exam, and OpenMAIC classroom DSL
   });
   assert.strictEqual(badClassroom.ok, false);
 
+  const missingIdClassroom = validateSkillOutput('classroom', {
+    title: 'قانون نيوتن',
+    scenes: [{ type: 'slide', title: 'مقدمة', content: { blocks: [{ type: 'text', text: 'شرح' }] } }],
+  });
+  assert.strictEqual(missingIdClassroom.ok, false);
+
   const goodClassroom = validateSkillOutput('classroom', {
     title: 'قانون نيوتن',
-    scenes: [{ id: 's1', type: 'slide', title: 'مقدمة', content: { blocks: [{ type: 'text', text: 'مرحباً' }] } }],
+    scenes: [
+      {
+        id: 's1',
+        type: 'slide',
+        title: 'مقدمة',
+        content: { blocks: [{ type: 'text', text: 'مرحباً <script>bad()</script>' }] },
+      },
+    ],
   });
   assert.strictEqual(goodClassroom.ok, true);
+  if (goodClassroom.ok) {
+    const sc = (goodClassroom.value as any).scenes[0];
+    assert.ok(!sc.content.blocks[0].text.includes('<script>'));
+  }
+});
+
+test('sanitizeAndFencePrompt preserves bare 9-digit STEM constants while redacting Yemen phone numbers', () => {
+  const bundle = sanitizeAndFencePrompt(
+    'سرعة الضوء 300000000 والضغط 700000000 باسكال لكن رقمي 0771234567 أو +967771234567',
+    [],
+    'student'
+  );
+  assert.strictEqual(bundle.blocked, false);
+  assert.ok(bundle.safeQuery.includes('700000000'));
+  assert.ok(!bundle.safeQuery.includes('0771234567'));
+  assert.ok(!bundle.safeQuery.includes('967771234567'));
 });
 
 test('verifyWithCoVe corrects ungrounded draft when curriculum chunks contradict it', async () => {

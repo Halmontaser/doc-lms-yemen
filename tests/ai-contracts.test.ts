@@ -51,6 +51,9 @@ test('trust core migration defines hybrid BM25+RRF, BKT mastery, credit RPCs, an
   assert.match(sql, /create\s+table\s+if\s+not\s+exists\s+public\.ai_credit_transactions/i);
   assert.match(sql, /create\s+table\s+if\s+not\s+exists\s+public\.ai_credit_vouchers/i);
   assert.match(sql, /create\s+or\s+replace\s+function\s+public\.reserve_ai_credits/i);
+  assert.match(sql, /v_existing\.user_id\s*<>\s*p_user_id/i);
+  assert.match(sql, /DUPLICATE_REQUEST_MISMATCH/);
+  assert.match(sql, /v_hold\.created_at\s*>=\s*date_trunc\('day',\s*now\(\)\)/i);
   assert.match(sql, /create\s+or\s+replace\s+function\s+public\.settle_ai_credits/i);
   assert.match(sql, /create\s+or\s+replace\s+function\s+public\.redeem_ai_credit_voucher/i);
   assert.match(sql, /for\s+update/i);

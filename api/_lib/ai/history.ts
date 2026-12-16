@@ -54,7 +54,7 @@ export async function appendConversationTurn(
   }
 
   if (!convId) {
-    const { data: created } = await admin
+    const { data: created, error: convErr } = await admin
       .from('ai_conversations')
       .insert({
         user_id: params.userId,
@@ -66,13 +66,14 @@ export async function appendConversationTurn(
       })
       .select('id')
       .maybeSingle();
+    if (convErr) throw new Error(`Failed to create ai_conversation: ${convErr.message}`);
     convId = String(created?.id || 'local-conv');
   }
 
   const userClientId = params.clientMsgId ? `${params.clientMsgId}:u` : null;
   const assistantClientId = params.clientMsgId ? `${params.clientMsgId}:a` : null;
 
-  await admin.from('ai_messages').insert([
+  const messageRows = [
     {
       conversation_id: convId,
       user_id: params.userId,
@@ -93,7 +94,17 @@ export async function appendConversationTurn(
       tokens_out: params.tokensOut,
       credits_charged: params.creditsCharged,
     },
-  ]);
+  ];
+
+  const writeRes = params.clientMsgId
+    ? await admin.from('ai_messages').upsert(messageRows, {
+        onConflict: 'user_id,client_msg_id',
+        ignoreDuplicates: true,
+      })
+    : await admin.from('ai_messages').insert(messageRows);
+  if (writeRes?.error) {
+    throw new Error(`Failed to persist ai_messages: ${writeRes.error.message}`);
+  }
 
   return { conversationId: convId };
 }
@@ -115,11 +126,14 @@ export async function syncOfflineMessages(
     return { synced: 0 };
   }
   let synced = 0;
+  const convByScope = new Map<string, string>();
   for (const item of items.slice(0, 50)) {
     if (!item?.clientMsgId || !item?.userMessage) continue;
-    await appendConversationTurn(admin, {
+    const scopeKey = `${item.courseSlug || ''}:${item.lessonCode || ''}`;
+    const targetConvId = item.conversationId || convByScope.get(scopeKey) || null;
+    const res = await appendConversationTurn(admin, {
       userId,
-      conversationId: item.conversationId || null,
+      conversationId: targetConvId,
       courseSlug: item.courseSlug || null,
       lessonCode: item.lessonCode || null,
       persona: item.persona || 'socratic',
@@ -132,6 +146,9 @@ export async function syncOfflineMessages(
       tokensOut: 0,
       creditsCharged: 0,
     });
+    if (!item.conversationId && res.conversationId && res.conversationId !== 'local-conv') {
+      convByScope.set(scopeKey, res.conversationId);
+    }
     synced++;
   }
   return { synced };

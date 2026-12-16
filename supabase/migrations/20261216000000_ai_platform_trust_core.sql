@@ -226,6 +226,12 @@ begin
   for update;
 
   if found then
+    if v_existing.user_id <> p_user_id then
+      return jsonb_build_object('ok', false, 'error_code', 'UNAUTHORIZED', 'error', 'غير مصرح باستخدام معرف هذا الطلب.');
+    end if;
+    if v_existing.reserved_amount <> p_amount then
+      return jsonb_build_object('ok', false, 'error_code', 'DUPLICATE_REQUEST_MISMATCH', 'error', 'تعارض مبلغ الحجز لنفس معرف الطلب.');
+    end if;
     select balance into v_new_balance from public.ai_credit_balances where user_id = p_user_id;
     if v_existing.status = 'reserved' then
       return jsonb_build_object('ok', true, 'hold_id', v_existing.id, 'idempotent', true, 'balance', coalesce(v_new_balance, 0));
@@ -351,7 +357,11 @@ begin
   v_new_balance := coalesce(v_bal.balance, 0) + v_refund;
   update public.ai_credit_balances
   set balance = v_new_balance,
-      daily_spent = greatest(0, coalesce(v_bal.daily_spent, 0) - v_refund),
+      daily_spent = case
+        when v_hold.created_at >= date_trunc('day', now())
+          then greatest(0, coalesce(v_bal.daily_spent, 0) - v_refund)
+        else coalesce(v_bal.daily_spent, 0)
+      end,
       updated_at = now()
   where user_id = p_user_id;
 

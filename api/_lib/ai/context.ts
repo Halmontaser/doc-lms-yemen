@@ -53,15 +53,7 @@ export async function assembleTutorContext(
     options.enforceSubscription ??
     (process.env.CONTENT_REQUIRE_ENTITLEMENT === 'true' || nowMs > DEEPTUTOR_GRACE_EXPIRY_MS);
 
-  const cacheKey = `${scopeInput.courseSlug || ''}:${scopeInput.lessonId || scopeInput.lessonCode || ''}:${scopeInput.sourceVersion || 'current'}:${user.role || 'student'}`;
-  const cached = contextCache.get(cacheKey);
-
-  let lessonRow: any | null = null;
-  if (cached && cached.expiresAt > nowMs) {
-    lessonRow = cached.lessonRow;
-  } else {
-    lessonRow = await resolveLessonRow(admin, scopeInput);
-  }
+  const lessonRow = await resolveLessonRow(admin, scopeInput);
 
   const access = await checkDeepTutorLessonAccess(admin, user, scopeInput, lessonRow, {
     nowMs,
@@ -75,6 +67,10 @@ export async function assembleTutorContext(
       reason: 'reason' in access ? access.reason : 'غير مصرح بالوصول لهذا الدرس.',
     };
   }
+
+  const isLocked = Boolean(lessonRow?.metadata?.is_locked);
+  const cacheKey = `${scopeInput.courseSlug || ''}:${lessonRow?.id || scopeInput.lessonId || scopeInput.lessonCode || ''}:${lessonRow?.academic_year || scopeInput.sourceVersion || 'current'}:${isLocked ? 'locked' : 'open'}:${user.role || 'student'}`;
+  const cached = contextCache.get(cacheKey);
 
   const sanitized =
     cached && cached.expiresAt > nowMs

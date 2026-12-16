@@ -109,7 +109,29 @@ export async function* streamOpenAiCompatChat(
 
   while (true) {
     const { done, value } = await reader.read();
-    if (done) break;
+    if (done) {
+      buffer += decoder.decode();
+      if (buffer.trim()) {
+        const line = buffer.trim();
+        if (line.startsWith('data:')) {
+          const payload = line.slice(5).trim();
+          if (payload && payload !== '[DONE]') {
+            try {
+              const parsed = JSON.parse(payload);
+              if (parsed?.usage) {
+                tokensIn = Number(parsed.usage.prompt_tokens ?? tokensIn);
+                tokensOut = Number(parsed.usage.completion_tokens ?? tokensOut);
+              }
+              const delta = parsed?.choices?.[0]?.delta?.content;
+              if (typeof delta === 'string' && delta.length > 0) {
+                yield { delta };
+              }
+            } catch {}
+          }
+        }
+      }
+      break;
+    }
     buffer += decoder.decode(value, { stream: true });
     const lines = buffer.split(/\r?\n/);
     buffer = lines.pop() || '';

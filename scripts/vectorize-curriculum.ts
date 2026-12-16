@@ -125,7 +125,8 @@ async function main() {
   const admin = createClient(supabaseUrl, serviceKey);
   let query = admin.from('lessons').select('id, slug, title, academic_year, metadata');
   if (opts.onlyCourse) {
-    query = query.ilike('slug', `${opts.onlyCourse}_%`);
+    const escaped = opts.onlyCourse.replace(/[\\%_]/g, '\\$&');
+    query = query.or(`slug.ilike.${escaped}\\_%,metadata->>course_slug.eq.${opts.onlyCourse}`);
   }
 
   const { data: lessons, error: lessonErr } = await query;

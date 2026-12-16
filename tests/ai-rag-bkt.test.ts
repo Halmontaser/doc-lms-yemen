@@ -126,6 +126,57 @@ test('assembleTutorContext enforces access before embedding and scopes match_cur
   }
 });
 
+test('assembleTutorContext enforces freshly locked lesson even when previously cached', async () => {
+  let locked = false;
+  const dynamicAdmin = {
+    rpc: async () => ({ data: [], error: null }),
+    from: (table: string) => {
+      const chain: any = {
+        select: () => chain,
+        eq: () => chain,
+        limit: () => chain,
+        maybeSingle: async () => {
+          if (table === 'profiles') return { data: { role: 'student', is_pioneer: false, tenant_id: null }, error: null };
+          if (table === 'lessons') {
+            return {
+              data: {
+                id: 'les-lock-test',
+                slug: 'phy10p1_u1_l99',
+                title: 'درس اختبار القفل',
+                academic_year: 2026,
+                metadata: { is_locked: locked, content_pages: [{ page_number: 1, text: 'نص الدرس' }] },
+              },
+              error: null,
+            };
+          }
+          return { data: null, error: null };
+        },
+        then: (resolve: any) => Promise.resolve({ data: [], error: null }).then(resolve),
+      };
+      return chain;
+    },
+  };
+
+  const first = await assembleTutorContext(
+    dynamicAdmin,
+    { id: 'stu-cache', role: 'student' },
+    'سؤال',
+    { courseSlug: 'phy10p1', lessonId: 'les-lock-test' },
+    { embedFn: async () => new Array(1536).fill(0.1), enforceSubscription: false, nowMs: 1000 }
+  );
+  assert.strictEqual(first.allowed, true);
+
+  locked = true;
+  const second = await assembleTutorContext(
+    dynamicAdmin,
+    { id: 'stu-cache', role: 'student' },
+    'سؤال',
+    { courseSlug: 'phy10p1', lessonId: 'les-lock-test' },
+    { embedFn: async () => new Array(1536).fill(0.1), enforceSubscription: false, nowMs: 2000 }
+  );
+  assert.strictEqual(second.allowed, false);
+});
+
 test('updateBktMastery updates posterior monotonically and records misconception tags', () => {
   let state = { pMastery: 0.15, pLearn: 0.25, pGuess: 0.25, pSlip: 0.10, attempts: 0, misconceptionTags: {} };
   const afterCorrect1 = updateBktMastery(state, true);

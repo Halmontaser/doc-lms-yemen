@@ -192,16 +192,35 @@ export function validateSkillOutput<T>(
   const scenes = Array.isArray(obj.scenes) ? obj.scenes : [];
   if (!title) errors.push('classroom title is required');
   if (scenes.length === 0) errors.push('classroom scenes must be a non-empty array');
+  const sanitizedScenes: ValidatedClassroomDsl['scenes'] = [];
   scenes.forEach((sc: any, idx: number) => {
+    if (!sc?.id || typeof sc.id !== 'string' || !sc.id.trim()) {
+      errors.push(`scenes[${idx}] missing id`);
+    }
+    if (!sc?.type || typeof sc.type !== 'string' || !sc.type.trim()) {
+      errors.push(`scenes[${idx}] missing type`);
+    }
     if (!sc?.title || typeof sc.title !== 'string' || !sc.title.trim()) {
       errors.push(`scenes[${idx}] missing title`);
     }
     if (!Array.isArray(sc?.content?.blocks) || sc.content.blocks.length === 0) {
       errors.push(`scenes[${idx}].content.blocks must be a non-empty array`);
+    } else {
+      sanitizedScenes.push({
+        id: String(sc.id || '').trim(),
+        type: String(sc.type || '').trim(),
+        title: sanitizeLessonText(String(sc.title || '')),
+        content: {
+          blocks: sc.content.blocks.map((b: any) => ({
+            ...b,
+            ...(typeof b?.text === 'string' ? { text: sanitizeLessonText(b.text) } : {}),
+          })),
+        },
+      });
     }
   });
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, value: { title, scenes } as unknown as T };
+  return { ok: true, value: { title: sanitizeLessonText(title), scenes: sanitizedScenes } as unknown as T };
 }
 
 /**
