@@ -14,6 +14,7 @@ import { createRequireSuperAdmin, registerSuperAdminRoutes } from './api/_lib/su
 import { registerMoeSupervisionRoutes } from './api/_lib/moe_supervision_router';
 import { registerContentProtectionRoutes } from './api/_lib/content_protection_router';
 import { registerDeepTutorRoutes } from './api/_lib/deeptutor_router';
+import { registerAiRoutes } from './api/_lib/ai/ai_router';
 import { createFeatureGate, registerFeatureControllerRoutes } from './api/_lib/feature_controller_router';
 import { registerFeatureConfigSyncRoutes } from './api/_lib/feature_config_sync';
 import { registerStudentTrackingRoutes, resolveSessionUuid } from './api/_lib/student_tracking_router';
@@ -226,6 +227,7 @@ async function startServer() {
   registerMoeSupervisionRoutes(app, () => supabaseAdmin, authenticateUser);
   registerContentProtectionRoutes(app, () => supabaseAdmin, authenticateUser);
   registerDeepTutorRoutes(app, () => supabaseAdmin, authenticateUser, { featureMiddleware: featureGate.require('deeptutor') });
+  registerAiRoutes(app, () => supabaseAdmin, authenticateUser, { featureMiddleware: featureGate.require('deeptutor') });
   const requireTracking = featureGate.require('student-tracking');
   registerStudentTrackingRoutes(app, () => supabaseAdmin, authenticateUser, featureGate);
   registerOfflineSyncRoutes(app, () => supabaseAdmin, { featureGate });

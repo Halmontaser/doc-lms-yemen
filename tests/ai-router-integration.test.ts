@@ -1,0 +1,343 @@
+import test from 'node:test';
+import assert from 'node:assert';
+import express from 'express';
+import http from 'http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { registerAiRoutes } from '../api/_lib/ai/ai_router';
+import { registerDeepTutorRoutes } from '../api/_lib/deeptutor_router';
+import { createInMemoryCreditStore } from '../api/_lib/ai/credits';
+
+function createRouterMockSupabase(opts: {
+  initialBalances?: Record<string, number>;
+  initialVouchers?: Record<string, number>;
+  role?: string;
+}) {
+  const creditStore = createInMemoryCreditStore(opts.initialBalances, opts.initialVouchers);
+  const rows: Record<string, any[]> = {
+    ai_jobs: [],
+    ai_exam_papers: [],
+    ai_classroom_drafts: [],
+    question_bank: [],
+    ai_skill_mastery: [],
+    ai_conversations: [],
+    ai_messages: [],
+  };
+
+  const admin = {
+    rpc: async (fn: string, args: Record<string, any>) => {
+      if (['reserve_ai_credits', 'settle_ai_credits', 'redeem_ai_credit_voucher'].includes(fn)) {
+        return creditStore.adminMock.rpc(fn, args);
+      }
+      if (fn === 'match_curriculum_chunks_hybrid') {
+        return {
+          data: [
+            {
+              id: 'chunk-1',
+              course_slug: 'phy10p1',
+              lesson_id: 'les-1',
+              source_kind: 'lesson_text',
+              chunk_index: 1,
+              content: 'ينص قانون نيوتن الثاني على أن القوة تساوي الكتلة في التسارع.',
+              similarity: 0.92,
+              rrf_score: 0.03,
+            },
+          ],
+          error: null,
+        };
+      }
+      return { data: [], error: null };
+    },
+    from: (table: string) => {
+      const filters: Record<string, any> = {};
+      const chain: any = {
+        select: () => chain,
+        eq: (col: string, val: any) => {
+          filters[col] = val;
+          return chain;
+        },
+        order: () => chain,
+        limit: () => chain,
+        insert: (payload: any) => {
+          const items = Array.isArray(payload) ? payload : [payload];
+          const saved = items.map((item, idx) => ({
+            id: item.id || `${table}-${(rows[table]?.length || 0) + idx + 1}`,
+            ...item,
+          }));
+          if (rows[table]) rows[table].push(...saved);
+          return {
+            select: () => ({
+              maybeSingle: async () => ({ data: saved[0], error: null }),
+            }),
+            then: (resolve: any) => Promise.resolve({ data: saved, error: null }).then(resolve),
+          };
+        },
+        upsert: (payload: any) => {
+          const items = Array.isArray(payload) ? payload : [payload];
+          const saved = items.map((item, idx) => ({
+            id: item.id || `${table}-${(rows[table]?.length || 0) + idx + 1}`,
+            ...item,
+          }));
+          if (rows[table]) rows[table].push(...saved);
+          return {
+            select: () => ({
+              maybeSingle: async () => ({ data: saved[0], error: null }),
+            }),
+            then: (resolve: any) => Promise.resolve({ data: saved, error: null }).then(resolve),
+          };
+        },
+        update: (patch: any) => ({
+          eq: (_c: string, id: any) => {
+            const target = (rows[table] || []).find((r) => r.id === id);
+            if (target) Object.assign(target, patch);
+            return {
+              select: () => ({
+                maybeSingle: async () => ({ data: target || null, error: null }),
+              }),
+              then: (resolve: any) => Promise.resolve({ data: target ? [target] : [], error: null }).then(resolve),
+            };
+          },
+        }),
+        maybeSingle: async () => {
+          if (table === 'ai_credit_balances') {
+            return creditStore.adminMock.from(table).select().eq('user_id', filters.user_id).maybeSingle();
+          }
+          if (table === 'profiles') {
+            const resolvedRole = filters.id === 's-1' ? 'student' : opts.role || 'student';
+            return { data: { role: resolvedRole, is_pioneer: true, tenant_id: null }, error: null };
+          }
+          if (table === 'lessons') {
+            return {
+              data: {
+                id: 'les-1',
+                slug: 'phy10p1_u1_l1',
+                title: 'قانون نيوتن الثاني',
+                academic_year: 2026,
+                metadata: {
+                  subject_name: 'الفيزياء',
+                  unit_name: 'الحركة والقوة',
+                  content_pages: [{ page_number: 1, text: 'القوة تساوي الكتلة في التسارع.' }],
+                },
+              },
+              error: null,
+            };
+          }
+          if (rows[table]) {
+            const hit = rows[table].find((r) => Object.entries(filters).every(([k, v]) => r[k] === v));
+            return { data: hit || null, error: null };
+          }
+          return { data: null, error: null };
+        },
+        then: (resolve: any) => Promise.resolve({ data: rows[table] || [], error: null }).then(resolve),
+      };
+      return chain;
+    },
+  };
+
+  return { admin, creditStore, rows };
+}
+
+async function withServer(
+  mock: ReturnType<typeof createRouterMockSupabase>,
+  options: { denyFeature?: boolean; fetchImpl?: typeof fetch; env?: Record<string, string> },
+  fn: (baseUrl: string) => Promise<void>
+) {
+  const app = express();
+  app.use(express.json());
+  const mockAuth = (req: any, _res: any, next: any) => {
+    const role = String(req.headers['x-test-role'] || 'student');
+    const userId = String(req.headers['x-test-user'] || 'u-1');
+    req.user = { id: userId, role, user_metadata: { role } };
+    next();
+  };
+  const featureMiddleware = options.denyFeature
+    ? (_req: any, res: any) => res.status(403).json({ error: 'locked', code: 'FEATURE_LOCKED' })
+    : (_req: any, _res: any, next: any) => next();
+
+  registerAiRoutes(app, () => mock.admin, mockAuth, {
+    featureMiddleware,
+    fetchImpl: options.fetchImpl,
+    env: options.env,
+    embedFn: async () => new Array(1536).fill(0.1),
+  });
+  registerDeepTutorRoutes(app, () => mock.admin, mockAuth, {
+    featureMiddleware,
+    enforceSubscription: () => false,
+    onLog: () => {},
+  });
+
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const addr = server.address() as any;
+  try {
+    await fn(`http://127.0.0.1:${addr.port}`);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+}
+
+test('POST /api/ai/chat streams SSE, settles credits, and returns 402 on empty balance', async () => {
+  const mock = createRouterMockSupabase({ initialBalances: { 'u-empty': 0, 'u-rich': 30 } });
+  const sseFetch: typeof fetch = async () =>
+    new Response(
+      'data: {"choices":[{"delta":{"content":"القوة تساوي الكتلة × التسارع."}}],"usage":{"prompt_tokens":20,"completion_tokens":10}}\n\ndata: [DONE]\n\n',
+      { status: 200, headers: { 'Content-Type': 'text/event-stream' } }
+    );
+
+  await withServer(mock, { fetchImpl: sseFetch, env: { DEEPSEEK_API_KEY: 'ds-test' } }, async (baseUrl) => {
+    const emptyRes = await fetch(`${baseUrl}/api/ai/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-test-user': 'u-empty' },
+      body: JSON.stringify({
+        query: 'اشرح القانون',
+        requestId: 'req-empty',
+        context: { courseSlug: 'phy10p1', lessonId: 'les-1' },
+      }),
+    });
+    assert.strictEqual(emptyRes.status, 402);
+
+    const okRes = await fetch(`${baseUrl}/api/ai/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-test-user': 'u-rich' },
+      body: JSON.stringify({
+        query: 'اشرح قانون نيوتن',
+        requestId: 'req-rich-1',
+        context: { courseSlug: 'phy10p1', lessonId: 'les-1' },
+      }),
+    });
+    assert.strictEqual(okRes.status, 200);
+    const sseText = await okRes.text();
+    assert.match(sseText, /الكتلة/);
+    assert.match(sseText, /event: done/);
+    assert.ok(mock.creditStore.getBalance('u-rich') < 30);
+    assert.strictEqual(mock.creditStore.getHold('req-rich-1')?.status, 'settled');
+  });
+});
+
+test('Feature gate denies /api/ai/chat when deeptutor feature is locked', async () => {
+  const mock = createRouterMockSupabase({ initialBalances: { 'u-1': 50 } });
+  await withServer(mock, { denyFeature: true }, async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/api/ai/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: 'مرحبا', context: { courseSlug: 'phy10p1', lessonCode: 'l1' } }),
+    });
+    assert.strictEqual(res.status, 403);
+  });
+});
+
+test('POST /api/ai/exam and /classroom create teacher-reviewed drafts and block students', async () => {
+  const mock = createRouterMockSupabase({ initialBalances: { 't-1': 100, 's-1': 100 }, role: 'teacher' });
+  const jsonFetch: typeof fetch = async (_u, init) => {
+    const bodyStr = String(init?.body || '');
+    const isClassroom = bodyStr.includes('scenes');
+    const payload = isClassroom
+      ? {
+          title: 'درس القوة',
+          scenes: [{ id: 'sc-1', type: 'slide', title: 'مقدمة', content: { blocks: [{ type: 'text', text: 'شرح' }] } }],
+        }
+      : {
+          questions: [
+            {
+              question_text: 'ما وحدة قياس القوة؟',
+              question_type: 'mcq',
+              options: ['نيوتن', 'جول', 'واط', 'متر'],
+              correct_answer: 'نيوتن',
+              difficulty: 'easy',
+            },
+          ],
+        };
+    return new Response(
+      JSON.stringify({
+        choices: [{ message: { content: JSON.stringify(payload) } }],
+        usage: { prompt_tokens: 30, completion_tokens: 40 },
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
+  };
+
+  await withServer(mock, { fetchImpl: jsonFetch, env: { DEEPSEEK_API_KEY: 'ds-test' } }, async (baseUrl) => {
+    const studentDenied = await fetch(`${baseUrl}/api/ai/exam`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-test-role': 'student', 'x-test-user': 's-1' },
+      body: JSON.stringify({ courseSlug: 'phy10p1', lessonCode: 'l1', title: 'اختبار' }),
+    });
+    assert.strictEqual(studentDenied.status, 403);
+
+    const examRes = await fetch(`${baseUrl}/api/ai/exam`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-test-role': 'teacher', 'x-test-user': 't-1' },
+      body: JSON.stringify({ courseSlug: 'phy10p1', lessonCode: 'l1', title: 'اختبار القوة' }),
+    });
+    assert.strictEqual(examRes.status, 200);
+    const examJson = await examRes.json();
+    assert.strictEqual(examJson.paper.status, 'draft');
+
+    const pubStudent = await fetch(`${baseUrl}/api/ai/teacher/publish/exam`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-test-role': 'student', 'x-test-user': 's-1' },
+      body: JSON.stringify({ id: examJson.paper.id }),
+    });
+    assert.strictEqual(pubStudent.status, 403);
+
+    const pubTeacher = await fetch(`${baseUrl}/api/ai/teacher/publish/exam`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-test-role': 'teacher', 'x-test-user': 't-1' },
+      body: JSON.stringify({ id: examJson.paper.id }),
+    });
+    assert.strictEqual(pubTeacher.status, 200);
+    const pubJson = await pubTeacher.json();
+    assert.strictEqual(pubJson.paper.status, 'published');
+  });
+});
+
+test('POST /api/ai/credits/redeem activates voucher once and rejects reuse', async () => {
+  const mock = createRouterMockSupabase({ initialBalances: { 'u-1': 0 }, initialVouchers: { 'YEM-AI-50': 50 } });
+  await withServer(mock, {}, async (baseUrl) => {
+    const r1 = await fetch(`${baseUrl}/api/ai/credits/redeem`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: 'YEM-AI-50' }),
+    });
+    assert.strictEqual(r1.status, 200);
+    const j1 = await r1.json();
+    assert.strictEqual(j1.balance, 50);
+
+    const r2 = await fetch(`${baseUrl}/api/ai/credits/redeem`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: 'YEM-AI-50' }),
+    });
+    assert.strictEqual(r2.status, 400);
+  });
+});
+
+test('POST /api/deeptutor/chat accepts {message} + {subject, lesson} and serves LocalDeepTutor fallback', async () => {
+  const mock = createRouterMockSupabase({});
+  await withServer(mock, {}, async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/api/deeptutor/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-test-role': 'teacher' },
+      body: JSON.stringify({
+        message: 'أعد تحضير درس صفي',
+        context: { subject: 'الفيزياء', grade: '10', lesson: 'قانون نيوتن الثاني' },
+      }),
+    });
+    assert.strictEqual(res.status, 200);
+    const json = await res.json();
+    assert.strictEqual(json.status, 'ok');
+    assert.ok(typeof json.response === 'string' && json.response.length > 0);
+    assert.strictEqual(json.reply, json.response);
+  });
+});
+
+test('server.ts, api/index.ts, and vercel.json satisfy dual-server parity and maxDuration >= 60', () => {
+  const apiIndex = fs.readFileSync(path.join(process.cwd(), 'api', 'index.ts'), 'utf8');
+  const serverTs = fs.readFileSync(path.join(process.cwd(), 'server.ts'), 'utf8');
+  const vercel = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'vercel.json'), 'utf8'));
+
+  assert.match(apiIndex, /registerAiRoutes/);
+  assert.match(serverTs, /registerAiRoutes/);
+  assert.ok(vercel.functions['api/server.mjs'].maxDuration >= 60);
+  assert.ok(vercel.functions['api/index.ts'].maxDuration >= 60);
+});

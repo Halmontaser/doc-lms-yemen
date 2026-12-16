@@ -4,6 +4,7 @@
  */
 import crypto from 'crypto';
 import { GRACE_PERIOD_EXPIRY_MS } from '../../src/features/core/gracePeriod';
+import { executeChatWithFailover } from './ai/provider-adapter';
 
 export const DEFAULT_DEEPTUTOR_SERVER_URL = 'http://localhost:8001';
 
@@ -16,11 +17,15 @@ export interface DeepTutorContextInput {
   courseSlug?: string;
   subjectCode?: string;
   subjectName?: string;
+  subject?: string;
   unitCode?: string;
   unitName?: string;
   lessonId?: string;
   lessonCode?: string;
   lessonName?: string;
+  lesson?: string;
+  grade?: string | number;
+  teaching_mode?: string;
   sourceVersion?: string | number;
   contentPages?: Array<{ page_number?: number; text: string }>;
   questions?: Array<{ question_text: string; question_type?: string }>;
@@ -60,6 +65,7 @@ export interface DeepTutorResponsePayload {
   lessonVersion: string;
   latencyMs: number;
   response?: string;
+  reply?: string;
   citations: DeepTutorCitation[];
   concepts?: string[];
   suggestions?: string[];
@@ -148,8 +154,16 @@ export function validateDeepTutorContext(ctx?: DeepTutorContextInput): { ok: tru
   if (!ctx || typeof ctx !== 'object') {
     return { ok: false, reason: 'سياق الدرس مفقود (course/lesson context is required).' };
   }
-  const hasLesson = Boolean((ctx.lessonId && String(ctx.lessonId).trim()) || (ctx.lessonCode && String(ctx.lessonCode).trim()));
-  const hasCourse = Boolean((ctx.courseSlug && String(ctx.courseSlug).trim()) || (ctx.subjectCode && String(ctx.subjectCode).trim()));
+  const hasLesson = Boolean(
+    (ctx.lessonId && String(ctx.lessonId).trim()) ||
+      (ctx.lessonCode && String(ctx.lessonCode).trim()) ||
+      (ctx.lesson && String(ctx.lesson).trim())
+  );
+  const hasCourse = Boolean(
+    (ctx.courseSlug && String(ctx.courseSlug).trim()) ||
+      (ctx.subjectCode && String(ctx.subjectCode).trim()) ||
+      (ctx.subject && String(ctx.subject).trim())
+  );
   if (!hasLesson && !hasCourse) {
     return { ok: false, reason: 'يجب تحديد معرف الدرس أو رمز المقرر قبل استشارة المعلم الذكي.' };
   }
@@ -303,9 +317,9 @@ export function buildSanitizedLessonContext(
   const meta = lessonRow?.metadata || {};
   const ad = meta.activity_data || {};
 
-  const subjectName = sanitizeLessonText(input.subjectName || ad.subject_name || meta.subject_name || input.subjectCode || 'المنهج اليمني');
+  const subjectName = sanitizeLessonText(input.subjectName || input.subject || ad.subject_name || meta.subject_name || input.subjectCode || 'المنهج اليمني');
   const unitName = sanitizeLessonText(input.unitName || ad.unit_name || meta.unit_name || input.unitCode || 'الوحدة الدراسية');
-  const lessonName = sanitizeLessonText(input.lessonName || lessonRow?.title || ad.lesson_name || meta.lesson_name || input.lessonCode || 'الدرس');
+  const lessonName = sanitizeLessonText(input.lessonName || input.lesson || lessonRow?.title || ad.lesson_name || meta.lesson_name || input.lessonCode || 'الدرس');
   const lessonVersion = String(input.sourceVersion || lessonRow?.academic_year || meta.academic_year || 'current');
 
   const rawPages: Array<{ page_number?: number; text: string }> =
@@ -645,8 +659,8 @@ export function registerDeepTutorRoutes(
   app.post('/api/deeptutor/chat', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
     const startedAt = nowFn();
     const requestId = crypto.randomUUID();
-    const body = (req.body || {}) as DeepTutorChatRequestBody;
-    const query = typeof body.query === 'string' ? body.query.trim() : '';
+    const body = (req.body || {}) as DeepTutorChatRequestBody & { message?: string };
+    const query = typeof (body.query ?? body.message) === 'string' ? String(body.query ?? body.message).trim() : '';
 
     if (!query || query.length > 4000) {
       return res.status(400).json({
@@ -733,13 +747,31 @@ export function registerDeepTutorRoutes(
     const sessionId = body.sessionId || `lms-${body.context?.lessonCode || body.context?.courseSlug || 'general'}`;
 
     try {
-      const result = await wsRunner({
-        serverUrl,
-        prompt,
-        sessionId,
-        persona: PERSONA_TO_DEEPTUTOR[persona],
-        language: 'ar',
-      });
+      let responseText = '';
+      if (options.wsTurnRunner || process.env.DEEPTUTOR_SERVER_URL) {
+        try {
+          const result = await wsRunner({
+            serverUrl,
+            prompt,
+            sessionId,
+            persona: PERSONA_TO_DEEPTUTOR[persona],
+            language: 'ar',
+          });
+          responseText = result.text || '';
+        } catch (wsErr) {
+          if (options.wsTurnRunner) throw wsErr;
+        }
+      }
+
+      if (!responseText) {
+        const localRes = await executeChatWithFailover({
+          task: 'tutor_chat',
+          messages: [{ role: 'user', content: prompt }],
+          persona,
+          lessonName: sanitized.lessonName,
+        });
+        responseText = localRes.text;
+      }
 
       const latencyMs = nowFn() - startedAt;
       logTelemetry({
@@ -750,12 +782,14 @@ export function registerDeepTutorRoutes(
         latencyMs,
       });
 
+      const finalText = responseText || 'لم يتم استلام رد نصي من المعلم الذكي.';
       return res.json({
         status: 'ok',
         requestId,
         lessonVersion: sanitized.lessonVersion,
         latencyMs,
-        response: result.text || 'لم يتم استلام رد نصي من المعلم الذكي.',
+        response: finalText,
+        reply: finalText,
         citations: sanitized.citations,
         concepts: [sanitized.subjectName, sanitized.lessonName].filter(Boolean),
         suggestions: ['اشرح لي مثالاً تطبيقياً', 'اختبر فهمي بسؤال قصير', 'لخّص أهم نقاط الدرس'],
