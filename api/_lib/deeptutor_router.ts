@@ -508,6 +508,32 @@ export async function runDeepTutorWsTurn(params: {
   });
 }
 
+export async function resolveLessonRow(admin: any, ctx: DeepTutorContextInput): Promise<any | null> {
+  if (!ctx.lessonId && !ctx.lessonCode) return null;
+  try {
+    const id = String(ctx.lessonId || '').trim();
+    if (id) {
+      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      let q = admin.from('lessons').select('id, slug, title, academic_year, metadata');
+      q = isUUID ? q.eq('id', id) : q.eq('slug', id);
+      const { data } = await q.maybeSingle();
+      if (data) return data;
+    }
+    if (ctx.courseSlug && ctx.lessonCode) {
+      const slugPrefix = `${ctx.courseSlug}_${ctx.unitCode || ''}_${ctx.lessonCode}`;
+      const { data } = await admin
+        .from('lessons')
+        .select('id, slug, title, academic_year, metadata')
+        .eq('slug', slugPrefix)
+        .maybeSingle();
+      if (data) return data;
+    }
+  } catch {
+    // ignore lookup errors and let caller decide
+  }
+  return null;
+}
+
 export function registerDeepTutorRoutes(
   app: any,
   getSupabaseAdmin: () => any,
@@ -528,31 +554,7 @@ export function registerDeepTutorRoutes(
       console.log('[DeepTutorObs]', JSON.stringify(entry));
     });
 
-  async function resolveLessonRow(ctx: DeepTutorContextInput): Promise<any | null> {
-    if (!ctx.lessonId && !ctx.lessonCode) return null;
-    try {
-      const id = String(ctx.lessonId || '').trim();
-      if (id) {
-        const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-        let q = admin().from('lessons').select('id, slug, title, academic_year, metadata');
-        q = isUUID ? q.eq('id', id) : q.eq('slug', id);
-        const { data } = await q.maybeSingle();
-        if (data) return data;
-      }
-      if (ctx.courseSlug && ctx.lessonCode) {
-        const slugPrefix = `${ctx.courseSlug}_${ctx.unitCode || ''}_${ctx.lessonCode}`;
-        const { data } = await admin()
-          .from('lessons')
-          .select('id, slug, title, academic_year, metadata')
-          .eq('slug', slugPrefix)
-          .maybeSingle();
-        if (data) return data;
-      }
-    } catch {
-      // ignore lookup errors and let caller decide
-    }
-    return null;
-  }
+  const resolveLessonRowForRequest = (ctx: DeepTutorContextInput) => resolveLessonRow(admin(), ctx);
 
   // ── 1. Health Check for DeepTutor Core (default http://localhost:8001) ──
   app.get('/api/deeptutor/health', async (req: any, res: any) => {
@@ -607,7 +609,7 @@ export function registerDeepTutorRoutes(
       } satisfies DeepTutorResponsePayload);
     }
 
-    const lessonRow = await resolveLessonRow(ctxInput!);
+    const lessonRow = await resolveLessonRowForRequest(ctxInput!);
     const access = await checkDeepTutorLessonAccess(admin(), req.user, ctxInput!, lessonRow, {
       nowMs: nowFn(),
       enforceSubscription: isSubscriptionEnforced(),
@@ -688,7 +690,7 @@ export function registerDeepTutorRoutes(
       } satisfies DeepTutorResponsePayload);
     }
 
-    const lessonRow = await resolveLessonRow(body.context!);
+    const lessonRow = await resolveLessonRowForRequest(body.context!);
     const access = await checkDeepTutorLessonAccess(admin(), req.user, body.context!, lessonRow, {
       nowMs: nowFn(),
       enforceSubscription: isSubscriptionEnforced(),
