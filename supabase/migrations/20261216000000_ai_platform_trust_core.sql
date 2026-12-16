@@ -134,11 +134,12 @@ grant execute on function public.match_curriculum_chunks_hybrid(vector, text, fl
 -- 2. Question Bank canonical dedup support (does not duplicate storage into chunks)
 alter table public.question_bank
   add column if not exists lesson_id uuid references public.lessons(id) on delete set null,
-  add column if not exists normalized_hash text;
+  add column if not exists normalized_hash text,
+  add column if not exists dedup_scope_key text generated always as (coalesce(lesson_id::text, 'general')) stored;
 
 drop index if exists public.uq_question_bank_lesson_hash;
 create unique index if not exists uq_question_bank_lesson_hash
-  on public.question_bank (lesson_id, normalized_hash) nulls not distinct;
+  on public.question_bank (dedup_scope_key, normalized_hash);
 
 -- 3. AI Credits Ledger & Hold State Machine (separate from gamification gems)
 create table if not exists public.ai_credit_balances (

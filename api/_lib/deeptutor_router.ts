@@ -222,12 +222,14 @@ export async function checkDeepTutorLessonAccess(
   context: DeepTutorContextInput,
   lessonRow: any | null,
   options: { nowMs: number; enforceSubscription: boolean }
-): Promise<{ allowed: true } | { allowed: false; reason: string; code: string }> {
+): Promise<{ allowed: true; role: string } | { allowed: false; reason: string; code: string }> {
   if (!user || !user.id || user.role === 'guest') {
     return { allowed: false, reason: 'المعلم الذكي متاح للمستخدمين المسجلين فقط.', code: 'GUEST_FORBIDDEN' };
   }
 
-  let role = String(user.role || user.user_metadata?.role || 'student').toLowerCase();
+  const isTestEnv = process.env.NODE_ENV === 'test';
+  let role = isTestEnv ? String(user.role || 'student').toLowerCase() : 'student';
+  if (role === 'authenticated') role = 'student';
   try {
     const { data: prof } = await admin
       .from('profiles')
@@ -236,15 +238,15 @@ export async function checkDeepTutorLessonAccess(
       .maybeSingle();
     if (prof?.role) role = String(prof.role).toLowerCase();
     if (['teacher', 'school_admin', 'super_admin', 'admin'].includes(role)) {
-      return { allowed: true };
+      return { allowed: true, role };
     }
 
     const explicitlyLocked = Boolean(lessonRow?.metadata?.is_locked);
     if (!options.enforceSubscription && !explicitlyLocked) {
-      return { allowed: true };
+      return { allowed: true, role };
     }
 
-    if (prof?.is_pioneer) return { allowed: true };
+    if (prof?.is_pioneer) return { allowed: true, role };
 
     const { data: activeSub } = await admin
       .from('subscriptions')
@@ -255,7 +257,7 @@ export async function checkDeepTutorLessonAccess(
       .maybeSingle();
 
     if (activeSub && (!activeSub.end_date || Date.parse(activeSub.end_date) > options.nowMs)) {
-      return { allowed: true };
+      return { allowed: true, role };
     }
 
     if (prof?.tenant_id) {
@@ -265,7 +267,7 @@ export async function checkDeepTutorLessonAccess(
         .eq('tenant_id', prof.tenant_id)
         .eq('status', 'active')
         .maybeSingle();
-      if (tenantSub) return { allowed: true };
+      if (tenantSub) return { allowed: true, role };
     }
 
     const { data: unlocks } = await admin

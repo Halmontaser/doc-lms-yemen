@@ -132,9 +132,12 @@ test('aiClient flushes trailing SSE event:done without double newline and clears
   assert.strictEqual(client.getOfflineQueue().length, 0);
 });
 
-test('vite.config.ts and package.json do not expose GEMINI_API_KEY or @google/genai client sdk', () => {
+test('vite.config.ts, package.json, and deeptutor-api-client enforce mobile URLs, offline short-circuit, and zero client secrets', () => {
   const viteCfg = fs.readFileSync(path.join(process.cwd(), 'vite.config.ts'), 'utf8');
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
+  const dtClient = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'DeepTutor', 'deeptutor-api-client.ts'), 'utf8');
   assert.strictEqual(viteCfg.includes('GEMINI_API_KEY'), false);
   assert.strictEqual(Boolean(pkg.dependencies?.['@google/genai']), false);
+  assert.match(dtClient, /if\s*\(sseRes\.queuedOffline\)/);
+  assert.match(dtClient, /toApiUrl\(['"]\/api\/deeptutor\/chat['"]\)/);
 });

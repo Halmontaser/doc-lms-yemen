@@ -56,6 +56,10 @@ function createRouterMockSupabase(opts: {
           filters[col] = val;
           return chain;
         },
+        is: (col: string, val: any) => {
+          filters[col] = val;
+          return chain;
+        },
         order: () => chain,
         limit: () => chain,
         insert: (payload: any) => {
@@ -87,14 +91,29 @@ function createRouterMockSupabase(opts: {
           };
         },
         update: (patch: any) => ({
-          eq: (_c: string, id: any) => {
-            const target = (rows[table] || []).find((r) => r.id === id);
-            if (target) Object.assign(target, patch);
+          eq: (c: string, id: any) => {
+            const matched = (rows[table] || []).filter((r) => r[c] === id);
+            matched.forEach((r) => Object.assign(r, patch));
+            const target = matched[0] || null;
             return {
               select: () => ({
-                maybeSingle: async () => ({ data: target || null, error: null }),
+                maybeSingle: async () => ({ data: target, error: null }),
               }),
-              then: (resolve: any) => Promise.resolve({ data: target ? [target] : [], error: null }).then(resolve),
+              then: (resolve: any) => Promise.resolve({ data: matched, error: null }).then(resolve),
+            };
+          },
+          in: (c: string, ids: any[]) => {
+            const idSet = new Set(ids);
+            const filterEq = (extraCol?: string, extraVal?: any) => {
+              const matched = (rows[table] || []).filter(
+                (r) => idSet.has(r[c]) && (extraCol === undefined || r[extraCol] === extraVal)
+              );
+              matched.forEach((r) => Object.assign(r, patch));
+              return { data: matched, error: null };
+            };
+            return {
+              eq: (ec: string, ev: any) => Promise.resolve(filterEq(ec, ev)),
+              then: (resolve: any) => Promise.resolve(filterEq()).then(resolve),
             };
           },
         }),
@@ -428,6 +447,90 @@ test('Offline fallback does not bill credits on /api/ai/exam or /api/ai/classroo
     const bal = await mock.admin.from('ai_credit_balances').select('*').eq('user_id', 't-1').maybeSingle();
     assert.strictEqual(bal.data.balance, 20, 'Fallback exam generation must refund reserved credits');
   });
+});
+
+test('POST /api/ai/teacher/publish/exam batch-publishes question_bank rows and recovers duplicate IDs', async () => {
+  const { createAiJob } = await import('../api/_lib/ai/jobs');
+  const failingAdmin = {
+    from: () => ({
+      insert: () => ({ select: () => ({ maybeSingle: async () => ({ data: null, error: new Error('db down') }) }) }),
+    }),
+  };
+  const failedJob = await createAiJob(failingAdmin, 't-1', 'exam', {});
+  assert.strictEqual(failedJob.id, null, 'createAiJob must return null on DB insert error');
+
+  const mock = createRouterMockSupabase({ initialBalances: { 't-1': 30 }, role: 'teacher' });
+  mock.rows.question_bank.push({
+    id: 'qb-existing-1',
+    lesson_id: null,
+    question_text: 'سؤال مكرر',
+    normalized_hash: 'pre-seeded',
+    author_id: 't-1',
+    is_published: false,
+  });
+
+  const examPayload = {
+    questions: [
+      {
+        question_text: 'سؤال مكرر',
+        question_type: 'mcq',
+        options: ['أ', 'ب', 'ج', 'د'],
+        correct_answer: 'أ',
+        difficulty: 'easy',
+      },
+    ],
+  };
+
+  // Override upsert for question_bank to simulate DO NOTHING (data: null) when conflict hits
+  const origFrom = mock.admin.from;
+  mock.admin.from = (table: string) => {
+    const chain = origFrom(table);
+    if (table === 'question_bank') {
+      const origUpsert = chain.upsert;
+      chain.upsert = (payload: any) => {
+        const hit = mock.rows.question_bank.find(
+          (q) => q.author_id === payload.author_id && q.question_text === 'سؤال مكرر'
+        );
+        if (hit) {
+          return { select: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) };
+        }
+        return origUpsert(payload);
+      };
+      // Make lookup return existing qb-existing-1 when upsert returns null
+      chain.maybeSingle = async () => ({ data: mock.rows.question_bank[0], error: null });
+    }
+    return chain;
+  };
+
+  await withServer(
+    mock,
+    {
+      fetchImpl: async () =>
+        new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(examPayload) } }] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      env: { DEEPSEEK_API_KEY: 'ds-key' },
+    },
+    async (baseUrl) => {
+      const exRes = await fetch(`${baseUrl}/api/ai/exam`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-test-user': 't-1', 'x-test-role': 'teacher' },
+        body: JSON.stringify({ courseSlug: 'phy10p1', title: 'اختبار تكرار' }),
+      });
+      assert.strictEqual(exRes.status, 200);
+      const exJson = await exRes.json();
+      assert.deepStrictEqual(exJson.paper.question_ids, ['qb-existing-1']);
+
+      const pubRes = await fetch(`${baseUrl}/api/ai/teacher/publish/exam`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-test-user': 't-1', 'x-test-role': 'teacher' },
+        body: JSON.stringify({ id: exJson.paper.id }),
+      });
+      assert.strictEqual(pubRes.status, 200);
+      assert.strictEqual(mock.rows.question_bank[0].is_published, true);
+    }
+  );
 });
 
 test('server.ts, api/index.ts, and vercel.json satisfy dual-server parity and maxDuration >= 60', () => {

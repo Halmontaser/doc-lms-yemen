@@ -104,7 +104,7 @@ async function enrichQuestionsFromDeepTutor(
           normalized_hash: normalizedHash,
           is_published: false,
         },
-        { onConflict: 'lesson_id,normalized_hash', ignoreDuplicates: true }
+        { onConflict: 'dedup_scope_key,normalized_hash', ignoreDuplicates: true }
       );
       if (!error) inserted++;
       else console.warn(`[vectorize] question_bank upsert warning (${lesson.slug}): ${error.message}`);

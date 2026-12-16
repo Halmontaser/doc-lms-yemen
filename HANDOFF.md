@@ -12,7 +12,7 @@
 
 - **Branch & Merge Policy:** Implemented exclusively on `feat/ai-platform-deeptutor` (from `main` `0460242`) inside `.worktrees/ai-platform` so `main` and `feat/teacher-mobile-play-v15` remain untouched until reviewed and optionally merged (`git merge feat/ai-platform-deeptutor`).
 - **Implementation Plan & Architecture:** [`docs/superpowers/plans/2026-12-16-deeptutor-ai-platform.md`](file:///E:/Books/lms_yemen/.worktrees/ai-platform/docs/superpowers/plans/2026-12-16-deeptutor-ai-platform.md) — pure TypeScript runtime under [`api/_lib/ai/`](file:///E:/Books/lms_yemen/.worktrees/ai-platform/api/_lib/ai/ai_router.ts), canonical Feature Manager ID `'deeptutor'` ([`src/features/deeptutor/manifest.ts`](file:///E:/Books/lms_yemen/.worktrees/ai-platform/src/features/deeptutor/manifest.ts)), zero browser-side `VITE_GEMINI_API_KEY`.
-- **Verified Gates (Post-Review Remediation):** `48/48` across 8 AI/DeepTutor test files · `91/91` `npm run test:features` · `npm run build:api` (`687.1kb`) · `37/38` `npm run test:tracking` (pre-existing `main` fail in `tests/parent-tracking-ui.test.ts:132`) · `npx tsc --noEmit` (0 AI errors; pre-existing `main` error in `src/components/ParentDashboard.tsx(1628,9)` only).
+- **Verified Gates (Post-Enhancement & Quality Eval):** `52/52` across 9 AI/DeepTutor/Quality test files · `91/91` `npm run test:features` · `npm run build:api` (`689.2kb`) · `npm run build` (`3965` modules, 0 key leaks in `dist/assets/*.js`) · `37/38` `npm run test:tracking` (pre-existing `main` fail in `tests/parent-tracking-ui.test.ts:132`) · `npx tsc --noEmit` (0 AI errors; pre-existing `main` error in `src/components/ParentDashboard.tsx(1628,9)` only).
 
 ## 0. Documentation & Tutorial Portal — Cloudflare Pages *(2026-12-10)*
 

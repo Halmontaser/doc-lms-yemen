@@ -1330,10 +1330,16 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
     try {
       await teacherService.createQuiz(teacherId, payload);
       if (aiExamPaperId) {
-        await aiClient.publishExamDraft(aiExamPaperId).catch(() => {});
-        setAiExamPaperId(null);
+        const pubRes = await aiClient.publishExamDraft(aiExamPaperId).catch(() => ({ ok: false }));
+        if (pubRes.ok) {
+          setAiExamPaperId(null);
+          showBanner('success', 'تم حفظ ونشر الاختبار بنجاح!');
+        } else {
+          showBanner('info', 'تم حفظ الاختبار، لكن تعذر تحديث حالة نشر مسودة الذكاء الاصطناعي حالياً.');
+        }
+      } else {
+        showBanner('success', 'تم حفظ ونشر الاختبار بنجاح!');
       }
-      showBanner('success', 'تم حفظ ونشر الاختبار بنجاح!');
       setIsCreating(false);
       setWizardStep(1);
       onCloseCreate?.();

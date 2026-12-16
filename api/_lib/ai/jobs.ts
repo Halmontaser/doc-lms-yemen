@@ -5,11 +5,11 @@ export async function createAiJob(
   userId: string,
   jobType: AiJobType,
   input: Record<string, any>
-): Promise<{ id: string }> {
+): Promise<{ id: string | null }> {
   if (!admin || typeof admin.from !== 'function') {
-    return { id: `job-${Date.now()}` };
+    return { id: null };
   }
-  const { data } = await admin
+  const { data, error } = await admin
     .from('ai_jobs')
     .insert({
       user_id: userId,
@@ -19,17 +19,21 @@ export async function createAiJob(
     })
     .select('id')
     .maybeSingle();
-  return { id: String(data?.id || `job-${Date.now()}`) };
+  if (error || !data?.id) {
+    if (error) console.error('[AI Jobs] createAiJob failed:', error.message || error);
+    return { id: null };
+  }
+  return { id: String(data.id) };
 }
 
 export async function completeAiJob(
   admin: any,
-  jobId: string,
+  jobId: string | null,
   status: 'succeeded' | 'failed',
   payload: { result?: any; usage?: Record<string, any>; error?: string }
 ): Promise<void> {
-  if (!admin || typeof admin.from !== 'function') return;
-  await admin
+  if (!jobId || !admin || typeof admin.from !== 'function') return;
+  const { error } = await admin
     .from('ai_jobs')
     .update({
       status,
@@ -39,6 +43,9 @@ export async function completeAiJob(
       updated_at: new Date().toISOString(),
     })
     .eq('id', jobId);
+  if (error) {
+    console.error('[AI Jobs] completeAiJob failed:', error.message || error);
+  }
 }
 
 export async function getAiJob(admin: any, userId: string, jobId: string) {

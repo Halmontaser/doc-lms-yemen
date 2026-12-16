@@ -1,6 +1,7 @@
 import type { CourseLessonContext, ChatMessage, TutorPersona, SelectedUnitContext } from './deeptutor-types';
 import { generateTutorResponse } from './deeptutor-ai';
 import { supabase } from '../../lib/supabase';
+import { toApiUrl } from '../../lib/apiConfig';
 import { aiClient } from '../../services/aiClient';
 
 export interface DeepTutorBackendStatus {
@@ -321,6 +322,16 @@ export class DeepTutorClient {
         };
       }
 
+      if (sseRes.queuedOffline) {
+        return {
+          text: '📶 تعذر الاتصال بالخادم حالياً؛ تم حفظ سؤالك محلياً وسيتم إرساله ومزامنته فور عودة الإنترنت.',
+          citations: [],
+          suggestions: [],
+          concepts: [],
+          sourceMode: 'offline-fallback',
+        };
+      }
+
       if (sseRes.text) {
         return {
           text: sseRes.text,
@@ -337,7 +348,7 @@ export class DeepTutorClient {
     // 2. Legacy contract bridge fallback (/api/deeptutor/chat)
     if (token && (courseData?.lesson_code || courseData?.subject_code || selectedContexts?.length)) {
       try {
-        const res = await fetch('/api/deeptutor/chat', {
+        const res = await fetch(toApiUrl('/api/deeptutor/chat'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

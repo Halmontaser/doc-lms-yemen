@@ -357,7 +357,12 @@ export function registerAiRoutes(
         },
         { embedFn: options.embedFn, nowMs: nowFn() }
       );
-      const chunks = ctxRes.allowed ? ctxRes.chunks : [];
+      if (!ctxRes.allowed) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: ctxRes.code });
+        await completeAiJob(admin(), job.id, 'failed', { error: ctxRes.reason });
+        return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
+      }
+      const chunks = ctxRes.chunks;
       const out = await runLessonPlanSkill({
         lessonName: String(body.lessonName || 'درس منهجي'),
         subject: String(body.subject || 'عام'),
@@ -407,7 +412,12 @@ export function registerAiRoutes(
         { courseSlug, unitCode: body.unitCode, lessonCode: body.lessonCode, lessonId: body.lessonId },
         { embedFn: options.embedFn, nowMs: nowFn() }
       );
-      const chunks = ctxRes.allowed ? ctxRes.chunks : [];
+      if (!ctxRes.allowed) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: ctxRes.code });
+        await completeAiJob(admin(), job.id, 'failed', { error: ctxRes.reason });
+        return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
+      }
+      const chunks = ctxRes.chunks;
       const out = await runExamSkill(admin(), userId, {
         courseSlug,
         unitCode: body.unitCode,
@@ -465,7 +475,12 @@ export function registerAiRoutes(
         { courseSlug, lessonCode: body.lessonCode, lessonId: body.lessonId },
         { embedFn: options.embedFn, nowMs: nowFn() }
       );
-      const chunks = ctxRes.allowed ? ctxRes.chunks : [];
+      if (!ctxRes.allowed) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: ctxRes.code });
+        await completeAiJob(admin(), job.id, 'failed', { error: ctxRes.reason });
+        return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
+      }
+      const chunks = ctxRes.chunks;
       const out = await runClassroomSkill(admin(), userId, {
         courseSlug,
         lessonCode: body.lessonCode,
@@ -554,9 +569,14 @@ export function registerAiRoutes(
       .maybeSingle();
 
     if (error) return res.status(500).json({ error: 'تعذر نشر المسودة حالياً.' });
-    if (kind === 'exam' && Array.isArray(existing.question_ids)) {
-      for (const qId of existing.question_ids) {
-        await admin().from('question_bank').update({ is_published: true }).eq('id', qId);
+    if (kind === 'exam' && Array.isArray(existing.question_ids) && existing.question_ids.length > 0) {
+      let qUpdate = admin().from('question_bank').update({ is_published: true }).in('id', existing.question_ids);
+      if (role !== 'super_admin' && role !== 'admin' && typeof qUpdate?.eq === 'function') {
+        qUpdate = qUpdate.eq('author_id', existing.teacher_id);
+      }
+      const qPubRes = await qUpdate;
+      if (qPubRes?.error) {
+        return res.status(500).json({ error: 'تم نشر المسودة وتعذر تفعيل نشر بعض الأسئلة في بنك الأسئلة.' });
       }
     }
 

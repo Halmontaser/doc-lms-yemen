@@ -91,7 +91,7 @@ export async function runExamSkill(
           normalized_hash: normalizedHash,
           is_published: false,
         },
-        { onConflict: 'lesson_id,normalized_hash', ignoreDuplicates: true }
+        { onConflict: 'dedup_scope_key,normalized_hash', ignoreDuplicates: true }
       );
       const upsertRes = typeof upsertBuilder?.select === 'function'
         ? await upsertBuilder.select('id').maybeSingle()
@@ -100,7 +100,18 @@ export async function runExamSkill(
         console.error('[AI Exam] question_bank upsert failed:', upsertRes.error.message || upsertRes.error);
       }
       const qRow = Array.isArray(upsertRes?.data) ? upsertRes.data[0] : upsertRes?.data;
-      if (qRow?.id) insertedQuestionIds.push(String(qRow.id));
+      let questionId = qRow?.id ? String(qRow.id) : null;
+      if (!questionId && !upsertRes?.error) {
+        const lookupBase = admin.from('question_bank').select('id').eq('normalized_hash', normalizedHash);
+        const scopedLookup = params.lessonId
+          ? lookupBase.eq('lesson_id', params.lessonId)
+          : typeof lookupBase.is === 'function'
+          ? lookupBase.is('lesson_id', null)
+          : lookupBase;
+        const { data: existingQ } = await scopedLookup.maybeSingle();
+        if (existingQ?.id) questionId = String(existingQ.id);
+      }
+      if (questionId) insertedQuestionIds.push(questionId);
     }
 
     const { data: paperRow } = await admin
