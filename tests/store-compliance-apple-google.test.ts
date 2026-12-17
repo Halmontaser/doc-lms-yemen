@@ -275,22 +275,22 @@ describe('Apple App Store & Google Play Full Compliance Suite', () => {
     assert.ok(moreSheet.includes('themeMode'), 'Must support dark/light theme ergonomics');
   });
 
-  it('12. Version 1.0.15 (versionCode 21), Manifest Queries, Play Assets & Play Client Helpers', async () => {
+  it('12. Version 1.0.16 (versionCode 22), Manifest Queries, Play Assets & Play Client Helpers', async () => {
     const appJson = JSON.parse(fs.readFileSync(path.resolve('lms-yemen-expo/app.json'), 'utf8'));
-    assert.strictEqual(appJson.expo.version, '1.0.15');
-    assert.strictEqual(appJson.expo.android.versionCode, 21);
+    assert.strictEqual(appJson.expo.version, '1.0.16');
+    assert.strictEqual(appJson.expo.android.versionCode, 22);
 
     const expoPkg = JSON.parse(fs.readFileSync(path.resolve('lms-yemen-expo/package.json'), 'utf8'));
-    assert.strictEqual(expoPkg.version, '1.0.15');
+    assert.strictEqual(expoPkg.version, '1.0.16');
     assert.ok(expoPkg.dependencies['expo-print'], 'expo-print must be preserved in lms-yemen-expo/package.json');
 
     const { APP_VERSION_NAME, APP_VERSION_CODE } = await import('../lms-yemen-expo/services/versionUtils');
-    assert.strictEqual(APP_VERSION_NAME, '1.0.15');
-    assert.strictEqual(APP_VERSION_CODE, 21);
+    assert.strictEqual(APP_VERSION_NAME, '1.0.16');
+    assert.strictEqual(APP_VERSION_CODE, 22);
 
     const buildGradle = fs.readFileSync(path.resolve('lms-yemen-expo/android/app/build.gradle'), 'utf8');
-    assert.ok(buildGradle.includes('versionCode 21'));
-    assert.ok(buildGradle.includes('versionName "1.0.15"'));
+    assert.ok(buildGradle.includes('versionCode 22'));
+    assert.ok(buildGradle.includes('versionName "1.0.16"'));
 
     const manifest = fs.readFileSync(path.resolve('lms-yemen-expo/android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(

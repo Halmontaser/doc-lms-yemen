@@ -14,6 +14,9 @@ import {
   OFFICIAL_TELEGRAM_URL,
   OFFICIAL_YOUTUBE_URL,
   OFFICIAL_DOCS_URL,
+  OFFICIAL_MOE_PORTAL_URL,
+  OFFICIAL_MOE_ELEARNING_URL,
+  NON_AFFILIATION_DISCLAIMER_AR,
 } from '../lib/supportContact';
 import { CopyrightPolicyModal } from '../components/Legal/CopyrightPolicyModal';
 import { GranularConsentModal } from '../components/Privacy/GranularConsentModal';
@@ -1178,6 +1181,31 @@ export const AuthPage: React.FC = () => {
           >
             <span>شروط الاستخدام (EULA)</span>
           </Link>
+        </div>
+
+        {/* Non-Government Entity Disclaimer & Public Curriculum Sources (Always Visible) */}
+        <div className="mt-3 rounded-xl border border-amber-500/20 bg-slate-950/65 px-3 py-2 text-[11px] leading-relaxed text-slate-300 text-center space-y-1">
+          <p>{NON_AFFILIATION_DISCLAIMER_AR}</p>
+          <p className="text-[10px] text-slate-400">
+            مصادر المناهج العامة:{' '}
+            <a
+              href={OFFICIAL_MOE_PORTAL_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline text-sky-400 hover:text-sky-300"
+            >
+              moe-ye.net
+            </a>{' '}
+            •{' '}
+            <a
+              href={OFFICIAL_MOE_ELEARNING_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline text-sky-400 hover:text-sky-300"
+            >
+              e-learning-moe.edu.ye (اليمن)
+            </a>
+          </p>
         </div>
 
         {/* Subtle Platform Info & Community Strip */}

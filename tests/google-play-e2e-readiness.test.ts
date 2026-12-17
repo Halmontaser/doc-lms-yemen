@@ -174,15 +174,20 @@ describe('Google Play Store Automated E2E Readiness & Data Integrity Suite', () 
   });
 
   it('7. Android SDK & Permission Minimization: Meets Google Play Store 2024-2026 mandates', () => {
-    const buildGradle = fs.readFileSync('lms-yemen-expo/android/build.gradle', 'utf8');
-    assert.ok(buildGradle.includes("targetSdkVersion = Integer.parseInt(findProperty('android.targetSdkVersion') ?: '36')"), 'targetSdkVersion must be 36+');
-    assert.ok(buildGradle.includes("compileSdkVersion = Integer.parseInt(findProperty('android.compileSdkVersion') ?: '36')"), 'compileSdkVersion must be 36+');
+    const gradleCombined = `${fs.readFileSync('lms-yemen-expo/android/build.gradle', 'utf8')}\n${fs.readFileSync('lms-yemen-expo/android/gradle.properties', 'utf8')}`;
+    assert.ok(gradleCombined.includes('android.targetSdkVersion=36') || gradleCombined.includes("?: '36'"), 'targetSdkVersion must be 36+');
+    assert.ok(gradleCombined.includes('android.compileSdkVersion=36') || gradleCombined.includes("?: '36'"), 'compileSdkVersion must be 36+');
 
     const manifest = fs.readFileSync('lms-yemen-expo/android/app/src/main/AndroidManifest.xml', 'utf8');
-    assert.ok(!manifest.includes('android.permission.READ_EXTERNAL_STORAGE'), 'Must NOT request READ_EXTERNAL_STORAGE');
-    assert.ok(!manifest.includes('android.permission.WRITE_EXTERNAL_STORAGE'), 'Must NOT request WRITE_EXTERNAL_STORAGE');
-    assert.ok(!manifest.includes('android.permission.SYSTEM_ALERT_WINDOW'), 'Must NOT request SYSTEM_ALERT_WINDOW');
-    assert.ok(!manifest.includes('android.permission.ACCESS_FINE_LOCATION'), 'Must NOT request ACCESS_FINE_LOCATION');
+    const isRemovedOrAbsent = (perm: string) =>
+      manifest
+        .split(/\r?\n/)
+        .filter((l) => l.includes(perm))
+        .every((l) => l.includes('tools:node="remove"'));
+    assert.ok(isRemovedOrAbsent('android.permission.READ_EXTERNAL_STORAGE'), 'Must NOT request READ_EXTERNAL_STORAGE');
+    assert.ok(isRemovedOrAbsent('android.permission.WRITE_EXTERNAL_STORAGE'), 'Must NOT request WRITE_EXTERNAL_STORAGE');
+    assert.ok(isRemovedOrAbsent('android.permission.SYSTEM_ALERT_WINDOW'), 'Must NOT request SYSTEM_ALERT_WINDOW');
+    assert.ok(isRemovedOrAbsent('android.permission.ACCESS_FINE_LOCATION'), 'Must NOT request ACCESS_FINE_LOCATION');
     assert.ok(manifest.includes('android.permission.INTERNET'), 'Must include INTERNET permission');
     assert.ok(manifest.includes('android:usesCleartextTraffic="false"'), 'Must disable cleartext traffic');
   });

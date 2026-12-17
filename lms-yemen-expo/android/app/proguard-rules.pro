@@ -11,19 +11,9 @@
 -keep class com.swmansion.reanimated.** { *; }
 -keep class com.facebook.react.turbomodule.** { *; }
 
-# React Native WebView & Javascript Interfaces
--keep public class com.reactnativecommunity.webview.** { *; }
--keep public class * extends com.facebook.react.uimanager.ViewManager
--keep class com.facebook.react.views.webview.** { *; }
--keepclassmembers class * {
-    @android.webkit.JavascriptInterface <methods>;
-}
-
-# NetInfo
--keep class com.reactnativecommunity.netinfo.** { *; }
-
-# Strip unnecessary debugging line numbers and attributes for smaller DEX
--dontwarn okio.**
--dontwarn javax.annotation.**
-
 # Add any project specific keep options here:
+
+# @generated begin expo-build-properties - expo prebuild (DO NOT MODIFY)
+-keep class com.reactnativecommunity.webview.** { *; }
+-keep class com.lmsyemen.expo.** { *; }
+# @generated end expo-build-properties

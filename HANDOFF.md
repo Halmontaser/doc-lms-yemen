@@ -1,10 +1,19 @@
 # Agent Session Handoff (`lms_yemen`)
 
-> **Last Updated:** 2026-12-15 (Google Play Misleading Claims Fix `Tasks 10–12` + Bug Fixes `Task 13` + APK Removal / Production Play `/download` `Task 14`)  
+> **Last Updated:** 2026-12-17 (Google Play rejection fixes + Expo SDK 54 `v1.0.16` / `versionCode 22` 16 KB page-size upgrade)  
 > **Active Branch:** `feat/teacher-mobile-play-v15` (syncing to `https://github.com/harbypeace/lms_yemen.git` `main`)  
 > **Production Web & API:** `https://lms-yemen.com` (Vercel single-project **`lms_yemen`**)  
-> **Android Production Release (`com.lmsyemen.expo`):** **`v1.0.15` (`versionCode: 21`) PUBLISHED to Google Play `production` track** (Edit `08384449784340140135`, CI run `49463877559`, signed R8 `.aab` `27.27 MB`, `sha256: fe7fbda041cb9111e351e88430377c3354faca8c7b5fdf71974af8d8c449cbdc`), alongside compliant `https://lms-yemen.com` app details, Arabic/English listings (`المدرسة الرقمية الذكية` / `Smart Digital School`), non-government disclaimers, and MoE curriculum sources; `v1.0.15` (`21`) R8 APK (`24.39 MB` artifact) also installed & launch-verified on `KBHYIR4D8P9DCYHY`  
+> **Android Release Target (`com.lmsyemen.expo`):** **`v1.0.16` (`versionCode: 22`) — Expo SDK 54 (`react-native 0.81.5`, `targetSdk 36`, `useLegacyPackaging=false`)** prepared to supersede `v1.0.15` (`21`) for 16 KB memory page compliance; live Google Play store graphics & metadata (`ar` & `en-US`) updated cleanly via Edit `03358217730848029789` (`icon`, clean `featureGraphic`, 6 distinct `phoneScreenshots`, `المدرسة الرقمية الذكية` / `Smart Digital School`, non-government disclaimer & MoE curriculum sources), plus `onRenderProcessGone` crash-loop circuit breaker & `AuthPage` non-government footer landed in source  
 > **Full Chronological History:** See [`PROGRESS_LOG.md`](file:///E:/Books/lms_yemen/PROGRESS_LOG.md)
+
+---
+
+## Personal Adaptive Planning (PAP) — Core Module Design Plan *(2026-12-16)*
+
+- **New core feature designed (implementation NOT started):** "Personal Adaptive Planning" — FeatureId "personal-planning", isCore: true, category "ai" — AI Smart Planner Wizard (weekly plans), execution tracking via existing xAPI pipeline, parent/teacher verification + weekly Arabic implementation reports, study-party slot attachment, earn-only points, unified notifications (category "planning").
+- **Full design package:** [`module-study-planning/`](file:///E:/Books/lms_yemen/module-study-planning/README.md) — 12 docs (vision, architecture, feature-manager governance, data model, AI engine, integrations, API, UI/UX, resilience, monitoring/verification, roadmap).
+- **Key decisions:** own tables study_plans/plan_tasks/plan_snapshots/plan_verifications/plan_reports/plan_ai_jobs/plan_feedback/plan_assignments/plan_party_links/plan_profiles; AI gateway DeepSeek→Gemini→Template fallback; xAPI verbs planned/adhered/missed with plan extensions; idempotent offline sync POST /api/planning/sync; points earn-only (+5 task, +15 day, +50 week ≥80%, +10 party slot); dual gating server.ts + api/index.ts with featureGate.require("personal-planning").
+- **Next actions (Phase 0 when approved):** register feature in src/features/core/types.ts + features.config.ts + manifest + index.ts; create migration 20261216XXXXXX_personal_adaptive_planning_core.sql (+ run_migrations.js); skeleton api/_lib/planning_router.ts; extend tests/feature-manager-governance.test.ts; then run npm run test:tracking && npm run test:features && npm run build:api && npx tsc --noEmit.
 
 ---
 
@@ -103,3 +112,8 @@ Two separate workstreams are currently active in `E:\Books\lms_yemen`. **Keep ed
 ### Immediate Next Steps
 1. Monitor tester uptake and 14-day closed testing readiness for **`v1.0.8` (`versionCode: 14`)** on Google Play **`alpha`** track (`npm run play:status` / `npm run play:production:check`).
 2. Keep root unrelated WIP (`DeepTutor`, `QuestionBank`, local artifacts) separate from `main` commits.
+
+### Platform Core v3 — Phase 0 landed (2026-12-16)
+
+- src/platform/ thin kernel + platform/cli.ts generator are in the repo (AI / security / privacy modules included). Scaffold new features with npm run platform -- create-plugin <id> --wire; doctypes via create-doctype <plugin> <name>; never hand-edit generated artifacts; run npm run platform -- verify before finishing; type-check the CLI with npx tsc -p platform/tsconfig.json.
+- Governing plan (outside the workspace): E:\Books\platform-core-framework\PLATFORM_CORE_SUPABASE_FRAPPE_PLAN.md (v3).

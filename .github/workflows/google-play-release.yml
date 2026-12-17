@@ -52,7 +52,7 @@ jobs:
       - name: Install root and Expo dependencies
         run: |
           npm install --no-audit --no-fund
-          npm --prefix lms-yemen-expo install --no-audit --no-fund
+          npm --prefix lms-yemen-expo install --legacy-peer-deps --no-audit --no-fund
 
       - name: TypeScript typechecks (Web + Mobile)
         run: |
@@ -139,7 +139,7 @@ jobs:
       - name: Install dependencies and verify <12MB bundle
         run: |
           npm install --no-audit --no-fund
-          npm --prefix lms-yemen-expo install --no-audit --no-fund
+          npm --prefix lms-yemen-expo install --legacy-peer-deps --no-audit --no-fund
           npm run bundle:expo:local
 
       - name: Write Google Play Service Account key

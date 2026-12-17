@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import https from 'https';
+import { deleteListingImages, uploadListingImage } from './lib/googlePlayClient';
 
 interface ServiceAccountKey {
   client_email: string;
@@ -283,6 +284,45 @@ async function main() {
       console.log(`  ✔ [${lang}] Listing updated successfully.`);
     } else {
       console.error(`  ❌ [${lang}] Failed to update listing:`, updateRes.body);
+    }
+  }
+
+  // Sync regenerated Store Graphics (32-bit RGBA 512x512 icon, clean 1024x500 featureGraphic without "الرسمية", 6 distinct phone screenshots)
+  const shouldSyncGraphics = process.argv.includes('--with-graphics') || process.argv.includes('--sync-graphics');
+  if (shouldSyncGraphics) {
+    const assetsDir = path.resolve('google-play-assets');
+    const iconFile = path.join(assetsDir, 'google-play-icon-512x512.png');
+    const featureFile = path.join(assetsDir, 'google-play-feature-graphic-1024x500.png');
+    const screenshotFiles = [
+      'screenshot-1-home-courses.png',
+      'screenshot-2-interactive-lesson.png',
+      'screenshot-3-exam-studio.png',
+      'screenshot-4-science-labs.png',
+      'screenshot-5-teacher-studio.png',
+      'screenshot-6-offline-parent.png',
+    ]
+      .map(name => path.join(assetsDir, name))
+      .filter(file => fs.existsSync(file));
+
+    for (const lang of Object.keys(STORE_LISTINGS)) {
+      console.log(`🖼️ Updating Play Store graphics for [${lang}]...`);
+      if (fs.existsSync(iconFile)) {
+        await deleteListingImages(pkg, editId, lang, 'icon', token);
+        await uploadListingImage(pkg, editId, lang, 'icon', iconFile, token);
+        console.log(`  ✔ [${lang}] Uploaded clean 512x512 RGBA icon.`);
+      }
+      if (fs.existsSync(featureFile)) {
+        await deleteListingImages(pkg, editId, lang, 'featureGraphic', token);
+        await uploadListingImage(pkg, editId, lang, 'featureGraphic', featureFile, token);
+        console.log(`  ✔ [${lang}] Uploaded clean 1024x500 featureGraphic.`);
+      }
+      if (screenshotFiles.length >= 2) {
+        await deleteListingImages(pkg, editId, lang, 'phoneScreenshots', token);
+        for (const shot of screenshotFiles) {
+          await uploadListingImage(pkg, editId, lang, 'phoneScreenshots', shot, token);
+        }
+        console.log(`  ✔ [${lang}] Uploaded ${screenshotFiles.length} distinct phoneScreenshots.`);
+      }
     }
   }
 

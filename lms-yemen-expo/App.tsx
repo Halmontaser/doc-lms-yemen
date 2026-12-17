@@ -492,6 +492,7 @@ function MainApp() {
   }, [hasInitialLoaded, dismissSplashSmoothly]);
 
   const dispatchedGoogleAuthKeysRef = useRef<Set<string>>(new Set());
+  const renderCrashTimestampsRef = useRef<number[]>([]);
 
   const dispatchGoogleAuthCodeOnce = useCallback(
     (payload: { code?: string; accessToken?: string; refreshToken?: string }) => {
@@ -1384,11 +1385,20 @@ function MainApp() {
           }}
           onRenderProcessGone={syntheticEvent => {
             const didCrash = Boolean(syntheticEvent?.nativeEvent?.didCrash);
+            const now = Date.now();
+            if (didCrash) {
+              renderCrashTimestampsRef.current = renderCrashTimestampsRef.current
+                .filter(ts => now - ts < 30_000)
+                .concat(now);
+            }
+            const crashBurstCount = didCrash ? renderCrashTimestampsRef.current.length : 0;
+            const shouldReload = !didCrash || crashBurstCount <= 2;
+
             nativeTelemetry.captureEvent({
               type: 'webview',
               name: 'renderer_process_gone',
-              level: 'fatal',
-              payload: { didCrash, recovering: true },
+              level: didCrash ? 'fatal' : 'warning',
+              payload: { didCrash, recovering: shouldReload, crashBurstCount },
             });
             if (isClassPlayerLandscapeRef.current) {
               setIsClassPlayerLandscape(false);
@@ -1396,8 +1406,15 @@ function MainApp() {
                 restoreStatusBarAppearance();
               });
             }
-            // Gracefully reboot WebView to eliminate white screen
-            webViewRef.current?.reload();
+            if (shouldReload) {
+              // Gracefully reboot WebView up to 2 times within 30s; avoid infinite crash-reload loops
+              setTimeout(() => {
+                webViewRef.current?.reload();
+              }, didCrash ? 500 : 0);
+            } else {
+              setIsLoading(false);
+              setHasError(true);
+            }
           }}
           onError={syntheticEvent => {
             const { nativeEvent } = syntheticEvent;

@@ -31,11 +31,7 @@ jobs:
 
       - name: 📦 Install dependencies
         working-directory: lms-yemen-expo
-        run: npm install
-
-      - name: ⚙️ Expo Prebuild (Generate Android native project)
-        working-directory: lms-yemen-expo
-        run: npx expo prebuild --platform android --clean
+        run: npm install --legacy-peer-deps
 
       - name: 🌐 Synchronize Embedded Web Assets
         run: |

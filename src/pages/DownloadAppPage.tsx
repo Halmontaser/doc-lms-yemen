@@ -67,7 +67,7 @@ interface PlayTestingSummary {
   googleGroupEmail: string;
 }
 
-const DEFAULT_PLAY_VERSION = '1.0.15';
+const DEFAULT_PLAY_VERSION = '1.0.16';
 
 export const DownloadAppPage: React.FC = () => {
   const { getWhatsappUrl } = useSupportContact();

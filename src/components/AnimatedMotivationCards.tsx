@@ -164,8 +164,8 @@ export const AnimatedMotivationCards: React.FC<AnimatedMotivationCardsProps> = (
       categoryIcon: GraduationCap,
       badgeBg: 'bg-violet-500/15 border-violet-500/30 text-violet-300',
       badgeText: 'الصف التاسع والثالث الثانوي',
-      title: 'أتمتة بنوك الأسئلة الوزارية الرسمية',
-      description: 'تدرب على آلاف الأسئلة الوزارية المؤتمتة وفق النماذج الرسمية لوزارة التربية والتعليم، مع تصحيح ذكي فوري ومفصل.',
+      title: 'أتمتة بنوك الأسئلة والتدريبات',
+      description: 'تدرب على آلاف الأسئلة التفاعلية المتوافقة مع موضوعات المناهج الدراسية في اليمن، مع تصحيح ذكي فوري ومفصل.',
       gradientBg: 'from-violet-950/60 via-slate-900/90 to-indigo-950/70',
       borderColor: 'border-violet-500/30 hover:border-violet-400/60',
       glowColor: 'bg-violet-500/15',
@@ -173,8 +173,8 @@ export const AnimatedMotivationCards: React.FC<AnimatedMotivationCardsProps> = (
       actionIcon: GraduationCap,
       statBadge: {
         icon: Award,
-        label: 'معايير رسمية',
-        value: 'أتمتة وزارية 100%',
+        label: 'بنوك أسئلة شاملة',
+        value: 'تدريب ذكي 100%',
         color: 'text-violet-300 bg-violet-500/10 border-violet-500/20'
       }
     }
