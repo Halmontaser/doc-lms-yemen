@@ -26,7 +26,15 @@ function createRouterMockSupabase(opts: {
 
   const admin = {
     rpc: async (fn: string, args: Record<string, any>) => {
-      if (['reserve_ai_credits', 'settle_ai_credits', 'redeem_ai_credit_voucher'].includes(fn)) {
+      if (
+        [
+          'reserve_ai_credits',
+          'settle_ai_credits',
+          'redeem_ai_credit_voucher',
+          'ensure_starter_ai_credits',
+          'preview_ai_credit_voucher',
+        ].includes(fn)
+      ) {
         return creditStore.adminMock.rpc(fn, args);
       }
       if (fn === 'match_curriculum_chunks_hybrid') {
@@ -122,7 +130,12 @@ function createRouterMockSupabase(opts: {
             return creditStore.adminMock.from(table).select().eq('user_id', filters.user_id).maybeSingle();
           }
           if (table === 'profiles') {
-            const resolvedRole = filters.id === 's-1' ? 'student' : opts.role || 'student';
+            const resolvedRole =
+              filters.id === 's-1'
+                ? 'student'
+                : filters.id === 'sa-1'
+                ? 'super_admin'
+                : opts.role || 'student';
             return { data: { role: resolvedRole, is_pioneer: true, tenant_id: null }, error: null };
           }
           if (table === 'lessons') {
@@ -147,7 +160,13 @@ function createRouterMockSupabase(opts: {
           }
           return { data: null, error: null };
         },
-        then: (resolve: any) => Promise.resolve({ data: rows[table] || [], error: null }).then(resolve),
+        then: (resolve: any) => {
+          const all = rows[table] || [];
+          const filtered = Object.keys(filters).length
+            ? all.filter((r) => Object.entries(filters).every(([k, v]) => r[k] === v))
+            : all;
+          return Promise.resolve({ data: filtered, error: null }).then(resolve);
+        },
       };
       return chain;
     },
@@ -562,5 +581,134 @@ test('POST /api/ai/chat with AI_DEMO_MODE=true streams grounded content and bill
     assert.ok(body.includes('demo-grounded-v1'));
     const bal = await mock.admin.from('ai_credit_balances').select('*').eq('user_id', 'u-demo').maybeSingle();
     assert.ok(bal.data.balance < 25, `Demo chat must deduct at least 1 credit, got ${bal.data.balance}`);
+  });
+});
+
+test('Wave 1 routes: starter credits, voucher preview, conversations, mastery summary, practice questions, and teacher drafts', async () => {
+  const mock = createRouterMockSupabase({
+    initialBalances: { 'u-zero': 0 },
+    initialVouchers: { 'DEMO-AI-100': 100 },
+  });
+  mock.rows.question_bank.push(
+    {
+      id: 'qb-pub-1',
+      subject_code: 'math10p1',
+      unit_code: 'u1',
+      lesson_code: 'u1l1',
+      question_text: 'هل 3 + 2 = 5 قضية منطقية صائبة؟',
+      question_type: 'true_false',
+      options: ['صائب', 'خاطئ'],
+      correct_answer: 'صائب',
+      is_published: true,
+    },
+    {
+      id: 'qb-draft-1',
+      subject_code: 'math10p1',
+      unit_code: 'u1',
+      lesson_code: 'u1l1',
+      question_text: 'مسودة غير منشورة',
+      question_type: 'mcq',
+      options: ['أ', 'ب'],
+      correct_answer: 'أ',
+      is_published: false,
+    }
+  );
+
+  await withServer(mock, { env: { AI_DEMO_MODE: 'true' } }, async (baseUrl) => {
+    // 1. Fresh user receives one-time 20 starter credits, while existing 0-balance user stays at 0
+    const freshCredits = await (await fetch(`${baseUrl}/api/ai/credits`, { headers: { 'x-test-user': 'u-fresh' } })).json();
+    assert.strictEqual(freshCredits.balance, 20);
+    assert.strictEqual(freshCredits.granted, true);
+    const secondCredits = await (await fetch(`${baseUrl}/api/ai/credits`, { headers: { 'x-test-user': 'u-fresh' } })).json();
+    assert.strictEqual(secondCredits.balance, 20);
+    assert.strictEqual(secondCredits.granted, false);
+
+    const zeroCredits = await (await fetch(`${baseUrl}/api/ai/credits`, { headers: { 'x-test-user': 'u-zero' } })).json();
+    assert.strictEqual(zeroCredits.balance, 0);
+
+    // 2. Public AI voucher preview returns credits without exposing unused/redeemed table directly
+    const prevRes = await fetch(`${baseUrl}/api/ai/credits/preview?code=demo-ai-100`);
+    assert.strictEqual(prevRes.status, 200);
+    const prevJson = await prevRes.json();
+    assert.strictEqual(prevJson.found, true);
+    assert.strictEqual(prevJson.type, 'ai_credits');
+    assert.strictEqual(prevJson.credits, 100);
+
+    // 3. Conversations & messages persistence
+    const chatRes = await fetch(`${baseUrl}/api/ai/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-test-user': 'u-fresh' },
+      body: JSON.stringify({
+        requestId: 'w1-chat-1',
+        query: 'اشرح القضية المنطقية',
+        context: { courseSlug: 'math10p1', lessonCode: 'u1l1' },
+      }),
+    });
+    assert.strictEqual(chatRes.status, 200);
+    await chatRes.text();
+
+    const convsJson = await (
+      await fetch(`${baseUrl}/api/ai/conversations?courseSlug=math10p1&lessonCode=u1l1`, {
+        headers: { 'x-test-user': 'u-fresh' },
+      })
+    ).json();
+    assert.strictEqual(convsJson.conversations.length, 1);
+    const convId = convsJson.conversations[0].id;
+
+    // Cross-user isolation on conversation messages
+    const forbiddenMsgRes = await fetch(`${baseUrl}/api/ai/conversations/${convId}/messages`, {
+      headers: { 'x-test-user': 'u-zero' },
+    });
+    assert.strictEqual(forbiddenMsgRes.status, 404);
+
+    const msgsJson = await (
+      await fetch(`${baseUrl}/api/ai/conversations/${convId}/messages`, {
+        headers: { 'x-test-user': 'u-fresh' },
+      })
+    ).json();
+    assert.strictEqual(msgsJson.messages.length, 2);
+
+    // 4. Published-only practice questions
+    const pracJson = await (
+      await fetch(`${baseUrl}/api/ai/practice/questions?courseSlug=math10p1&lessonCode=u1l1`, {
+        headers: { 'x-test-user': 'u-fresh' },
+      })
+    ).json();
+    assert.strictEqual(pracJson.questions.length, 1);
+    assert.strictEqual(pracJson.questions[0].id, 'qb-pub-1');
+
+    // 5. Mastery summary & teacher drafts role guard
+    const sumJson = await (
+      await fetch(`${baseUrl}/api/ai/mastery/summary?courseSlug=math10p1`, {
+        headers: { 'x-test-user': 'u-fresh' },
+      })
+    ).json();
+    assert.strictEqual(sumJson.courseSlug, 'math10p1');
+
+    const studDrafts = await fetch(`${baseUrl}/api/ai/teacher/drafts`, {
+      headers: { 'x-test-user': 'u-fresh', 'x-test-role': 'student' },
+    });
+    assert.strictEqual(studDrafts.status, 403);
+
+    // 6. Super Admin AI overview + voucher creation (blocks non-super_admin)
+    const studAdminRes = await fetch(`${baseUrl}/api/ai/admin/overview`, {
+      headers: { 'x-test-user': 'u-fresh', 'x-test-role': 'student' },
+    });
+    assert.strictEqual(studAdminRes.status, 403);
+
+    const adminVRes = await fetch(`${baseUrl}/api/ai/admin/vouchers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-test-user': 'sa-1', 'x-test-role': 'super_admin' },
+      body: JSON.stringify({ count: 2, credits: 150, prefix: 'SA-AI' }),
+    });
+    assert.strictEqual(adminVRes.status, 200);
+    const adminVJson = await adminVRes.json();
+    assert.strictEqual(adminVJson.vouchers?.length, 2);
+    assert.ok(String(adminVJson.vouchers[0].code).startsWith('SA-AI-'));
+
+    const adminOvRes = await fetch(`${baseUrl}/api/ai/admin/overview`, {
+      headers: { 'x-test-user': 'sa-1', 'x-test-role': 'super_admin' },
+    });
+    assert.strictEqual(adminOvRes.status, 200);
   });
 });

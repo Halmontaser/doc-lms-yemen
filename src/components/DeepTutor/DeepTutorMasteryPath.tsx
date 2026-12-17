@@ -1,16 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { ShieldCheck, CheckCircle2, Sparkles, ArrowLeft, Trophy } from 'lucide-react';
 import { motion } from 'motion/react';
 import type { CourseLessonContext } from './deeptutor-types';
+import { extractKeywordsFromLesson } from './deeptutor-ai';
 import { aiClient } from '../../services/aiClient';
 
 interface MasteryStep {
   id: number;
   title: string;
   subtitle: string;
-  status: 'completed' | 'current' | 'locked';
   xpReward: number;
   content: string;
+  skillCode: string;
   gateQuestion: {
     text: string;
     options: string[];
@@ -23,6 +24,111 @@ interface DeepTutorMasteryPathProps {
   onXPEarned?: (amount: number) => void;
 }
 
+function stripRawTags(raw: string): string {
+  return String(raw || '').replace(/<[^>]+>/g, ' ').replace(/```[a-z]*/gi, '').replace(/\s+/g, ' ').trim();
+}
+
+function buildDynamicMasterySteps(
+  courseData: CourseLessonContext | undefined,
+  bankQuestions: any[]
+): MasteryStep[] {
+  const lessonTitle = courseData?.lesson_name || 'الدرس التفاعلي';
+  const subjectTitle = courseData?.subject_name || 'المادة الدراسية';
+  const keywords = extractKeywordsFromLesson(courseData);
+  const pages = (courseData?.content_pages || [])
+    .map((p) => stripRawTags(p.text || ''))
+    .filter(Boolean);
+  const combinedQs = [
+    ...(Array.isArray(bankQuestions) ? bankQuestions : []),
+    ...(Array.isArray(courseData?.questions) ? courseData!.questions : []),
+  ];
+
+  const pickGateQuestion = (idx: number, focusTerm: string) => {
+    const q = combinedQs[idx];
+    if (q && (q.question_text || q.question) && Array.isArray(q.options) && q.options.length >= 2) {
+      const opts = q.options.map((o: any) => String(o));
+      const ans = String(q.correct_answer || q.expected_answer || '');
+      const found = typeof q.correct_index === 'number' ? q.correct_index : opts.findIndex((o: string) => o.trim() === ans.trim());
+      return {
+        text: String(q.question_text || q.question),
+        options: opts,
+        correct: found >= 0 ? found : 0,
+      };
+    }
+
+    const correctOpt = idx === 0
+      ? `استيعاب تعريف "${focusTerm}" وشروطه الأساسية داخل درس ${lessonTitle}`
+      : idx === 1
+      ? `تطبيق قواعد ${focusTerm} خطوة بخطوة مع التحقق من صحة الناتج`
+      : `التمييز الدقيق بين مفاهيم ${keywords.slice(0, 2).join(' و ') || lessonTitle} عند حل مسائل ${subjectTitle}`;
+
+    const options =
+      idx === 1
+        ? [
+            'تطبيق أي قاعدة عشوائياً دون قراءة المعطيات',
+            correctOpt,
+            'الاكتفاء بحفظ المثال الأول فقط',
+            'تجاهل شروط المسألة',
+          ]
+        : [
+            correctOpt,
+            'تجاهل أمثلة الكتاب المدرسي',
+            'الاعتماد على التخمين بدلاً من البرهان',
+            'ترك التمارين التطبيقية دون مراجعة',
+          ];
+
+    return {
+      text: `في درس "${lessonTitle}": ما الأسلوب الصحيح لإتقان "${focusTerm}"؟`,
+      options,
+      correct: idx === 1 ? 1 : 0,
+    };
+  };
+
+  const k1 = keywords[0] || lessonTitle;
+  const k2 = keywords[1] || 'التحليل والاستنتاج';
+  const k3 = keywords[2] || 'التطبيق المنهجي';
+  const lessonPrefix = courseData?.lesson_code || 'lesson';
+
+  return [
+    {
+      id: 0,
+      title: `مرحلة 1: استيعاب ${k1}`,
+      subtitle: `التعرف على المفاهيم الأولية في ${lessonTitle}.`,
+      xpReward: 25,
+      skillCode: `${lessonPrefix}_foundation`,
+      content: pages[0] ? pages[0].slice(0, 320) : `الركيزة الأساسية في "${lessonTitle}" هي فهم مفهوم ${k1} وتعريفاته المنهجية ضمن ${subjectTitle}.`,
+      gateQuestion: pickGateQuestion(0, k1),
+    },
+    {
+      id: 1,
+      title: `مرحلة 2: تحليل ${k2}`,
+      subtitle: 'ربط العلاقات والقواعد الأساسية بأمثلة الدرس.',
+      xpReward: 35,
+      skillCode: `${lessonPrefix}_analysis`,
+      content: pages[1] ? pages[1].slice(0, 320) : `في هذه المرحلة نربط بين ${k1} و${k2} ونتأكد من فهم العوامل المؤثرة في نتائج المسائل.`,
+      gateQuestion: pickGateQuestion(1, k2),
+    },
+    {
+      id: 2,
+      title: `مرحلة 3: التطبيق على ${k3}`,
+      subtitle: 'حل التمارين المنهجية وتجنب الأخطاء الشائعة.',
+      xpReward: 50,
+      skillCode: `${lessonPrefix}_application`,
+      content: pages[2] ? pages[2].slice(0, 320) : `طبق ما تعلمته حول ${k3} في درس "${lessonTitle}" وتحقق من صحة كل خطوة قبل الانتقال لبوابة الإتقان.`,
+      gateQuestion: pickGateQuestion(2, k3),
+    },
+    {
+      id: 3,
+      title: 'مرحلة 4: بوابة الإتقان النهائية',
+      subtitle: `التحقق الشامل من التمكن في ${lessonTitle}.`,
+      xpReward: 100,
+      skillCode: `${lessonPrefix}_mastery`,
+      content: pages[3] ? pages[3].slice(0, 320) : `ملخص التمكن النهائي لدرس "${lessonTitle}": الجمع بين الفهم المفاهيمي والدقة في التطبيق العملي.`,
+      gateQuestion: pickGateQuestion(3, lessonTitle),
+    },
+  ];
+}
+
 export function DeepTutorMasteryPath({ courseData, onXPEarned }: DeepTutorMasteryPathProps) {
   const lessonTitle = courseData?.lesson_name || 'الدرس التفاعلي';
 
@@ -31,11 +137,43 @@ export function DeepTutorMasteryPath({ courseData, onXPEarned }: DeepTutorMaster
   const [isPassed, setIsPassed] = useState(false);
   const [completedSteps, setCompletedSteps] = useState<Record<number, boolean>>({});
   const [nextObjectiveHint, setNextObjectiveHint] = useState<string | null>(null);
+  const [bankQuestions, setBankQuestions] = useState<any[]>([]);
+  const [liveMasteryPct, setLiveMasteryPct] = useState<number | null>(null);
 
   useEffect(() => {
+    setCurrentStepIndex(0);
+    setSelectedOption(null);
+    setIsPassed(false);
+    setCompletedSteps({});
+    setNextObjectiveHint(null);
+
     const courseSlug = courseData?.subject_code;
     if (!courseSlug) return;
     let active = true;
+
+    aiClient
+      .getPracticeQuestions({
+        courseSlug,
+        unitCode: courseData?.unit_code,
+        lessonCode: courseData?.lesson_code,
+      })
+      .then((res) => {
+        if (active && res.ok && Array.isArray(res.data?.questions)) {
+          setBankQuestions(res.data.questions);
+        }
+      })
+      .catch(() => {});
+
+    aiClient
+      .getMasterySummary(courseSlug)
+      .then((res) => {
+        if (!active || !res.ok) return;
+        if (typeof res.data?.averageMastery === 'number' && res.data.skills?.length > 0) {
+          setLiveMasteryPct(res.data.averageMastery);
+        }
+      })
+      .catch(() => {});
+
     aiClient
       .nextMastery(courseSlug, {
         courseSlug,
@@ -50,98 +188,37 @@ export function DeepTutorMasteryPath({ courseData, onXPEarned }: DeepTutorMaster
         }
       })
       .catch(() => {});
+
     return () => {
       active = false;
     };
   }, [courseData?.subject_code, courseData?.unit_code, courseData?.lesson_code]);
 
-  const steps: MasteryStep[] = [
-    {
-      id: 0,
-      title: 'مرحلة 1: بناء الأساس واستكشاف المفاهيم',
-      subtitle: 'استيعاب الركائز الأولية والتعاريف المحورية للدرس.',
-      status: completedSteps[0] ? 'completed' : currentStepIndex === 0 ? 'current' : 'locked',
-      xpReward: 25,
-      content: `في هذا المستوى الأول لدرس **${lessonTitle}**، نتعرف على المفاهيم والركائز الأساسية. تذكر دائماً أن فهم التعريفات هو المدخل الصحيح لحل أعقد المسائل.`,
-      gateQuestion: {
-        text: `ما هي الخطوة الأولى الجوهرية للبدء في استيعاب ${lessonTitle}؟`,
-        options: [
-          'فهم المعطيات وتوصيف المشكلة بدقة',
-          'التخمين العشوائي للنتائج',
-          'الحفظ الظاهري دون تحليل',
-          'تجاهل الشروط والافتراضات'
-        ],
-        correct: 0
-      }
-    },
-    {
-      id: 1,
-      title: 'مرحلة 2: التحليل والتأمل السقراطي',
-      subtitle: 'ربط المتغيرات والقوانين وتفكيك المسائل إلى خطوات منطقية.',
-      status: completedSteps[1] ? 'completed' : currentStepIndex === 1 ? 'current' : completedSteps[0] ? 'locked' : 'locked',
-      xpReward: 35,
-      content: `تعتمد هذه المرحلة على منهجية **التفكير السقراطي**. قم بتحليل العلاقات بين المفاهيم في **${lessonTitle}** واسأل نفسك: كيف تؤثر كل خطوة على الأخرى؟`,
-      gateQuestion: {
-        text: `كيف يساعد التفكير السقراطي في حل المشكلات التفاعلية؟`,
-        options: [
-          'يطرح أسئلة توجيهية تكتشف من خلالها الحل بنفسك',
-          'يعطي الإجابة الجاهزة فوراً دون تفكير',
-          'يقلل من قيمة خطوات التحليل',
-          'يعتمد على الحفظ السريع'
-        ],
-        correct: 0
-      }
-    },
-    {
-      id: 2,
-      title: 'مرحلة 3: التطبيق العملي والحل التكيفي',
-      subtitle: 'تطبيق النظريات والقوانين في حل التمارين التفاعلية.',
-      status: completedSteps[2] ? 'completed' : currentStepIndex === 2 ? 'current' : 'locked',
-      xpReward: 50,
-      content: `الآن حان وقت التطبيق المباشر! في هذه المرحلة نطبق القوانين والحلول التي تعلمناها في **${lessonTitle}** على مسائل واقعية.`,
-      gateQuestion: {
-        text: `عند مواجهة مسألة تطبيقية صعبة في ${lessonTitle}، ما الأسلوب الأنسب؟`,
-        options: [
-          'تفكيك المسألة إلى أجزاء أصغر وحلها تدريجياً',
-          'الاستسلام فوراً وتجنب الحل',
-          'تطبيق أي قانون بشكل عشوائي',
-          'ترك البيانات دون معالجة'
-        ],
-        correct: 0
-      }
-    },
-    {
-      id: 3,
-      title: 'مرحلة 4: شارة الإتقان والتفوق (Mastery Gate)',
-      subtitle: 'اختبار الإتقان النهائي والحصول على وسام التميز.',
-      status: completedSteps[3] ? 'completed' : currentStepIndex === 3 ? 'current' : 'locked',
-      xpReward: 100,
-      content: `تهانينا على الوصول إلى بواب الإتقان الأخيرة لدرس **${lessonTitle}**! اجتياز هذا الاختبار يثبت تمكنك الكامل واستعدادك للاختبارات النهائية.`,
-      gateQuestion: {
-        text: `ما هي الخلاصة التراكمية لإتقان درس ${lessonTitle}؟`,
-        options: [
-          'القدرة على الشرح والتحليل والتطبيق بحرفية متكاملة',
-          'مجرد قراءة الدرس مرة واحدة',
-          'الاعتماد على الحظ في الإجابات',
-          'عدم القدرة على الربط بين الأفكار'
-        ],
-        correct: 0
-      }
-    }
-  ];
+  const steps = useMemo(
+    () => buildDynamicMasterySteps(courseData, bankQuestions),
+    [courseData, bankQuestions]
+  );
 
-  const activeStep = steps[currentStepIndex];
+  const activeStep = steps[currentStepIndex] || steps[0];
 
   const handleAnswerSubmit = (optionIndex: number) => {
     setSelectedOption(optionIndex);
     const isCorrect = optionIndex === activeStep.gateQuestion.correct;
     const courseSlug = courseData?.subject_code;
     if (courseSlug) {
-      aiClient.gradeMastery({
-        courseSlug,
-        skillCode: `${courseData?.lesson_code || 'lesson'}_step_${activeStep.id}`,
-        isCorrect,
-      }).catch(() => {});
+      aiClient
+        .gradeMastery({
+          courseSlug,
+          skillCode: activeStep.skillCode,
+          isCorrect,
+        })
+        .then((res) => {
+          const m = (res.data as any)?.mastery;
+          if (res.ok && typeof m === 'number') {
+            setLiveMasteryPct(Math.round(m * 100));
+          }
+        })
+        .catch(() => {});
     }
     if (isCorrect) {
       setIsPassed(true);
@@ -161,25 +238,27 @@ export function DeepTutorMasteryPath({ courseData, onXPEarned }: DeepTutorMaster
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-950/90 rounded-2xl overflow-hidden border border-slate-800/80 p-4 space-y-4 font-sans dir-rtl">
+    <div className="flex flex-col h-full bg-slate-950/90 rounded-2xl overflow-y-auto border border-slate-800/80 p-4 space-y-4 font-sans dir-rtl">
       {/* Top Header */}
       <div className="flex items-center justify-between px-2">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
+          <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
             <ShieldCheck className="w-4 h-4" />
           </div>
           <div>
             <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-              مسار الإتقان والتعلم الموجه (Guided Learning)
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                Mastery Path
-              </span>
+              مسار الإتقان والتعلم الموجه (BKT)
+              {liveMasteryPct !== null && (
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  إتقانك: {liveMasteryPct}%
+                </span>
+              )}
             </h3>
             {nextObjectiveHint && (
-              <p className="text-[11px] text-emerald-300/90 mt-0.5">{nextObjectiveHint}</p>
+              <p className="text-[11px] text-emerald-300/90 mt-0.5 line-clamp-2">{nextObjectiveHint}</p>
             )}
             <p className="text-[11px] text-slate-400">
-              تخطى مراحل التمكن تدريجياً لتحقيق الإتقان الكامل لـ <span className="text-emerald-300 font-semibold">{lessonTitle}</span>
+              تدرّج في مهارات درس <span className="text-emerald-300 font-semibold">{lessonTitle}</span> لإتقان كل مفهوم.
             </p>
           </div>
         </div>
@@ -241,7 +320,7 @@ export function DeepTutorMasteryPath({ courseData, onXPEarned }: DeepTutorMaster
           <div className="space-y-3 pt-2">
             <h4 className="text-xs font-bold text-cyan-400 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" />
-              سؤال بوابة الإتقان للعبور للمرحلة التالية:
+              سؤال التحقق للانتقال للمرحلة التالية:
             </h4>
             <p className="text-xs font-bold text-slate-100">{activeStep.gateQuestion.text}</p>
 
@@ -265,7 +344,7 @@ export function DeepTutorMasteryPath({ courseData, onXPEarned }: DeepTutorMaster
                   <button
                     key={idx}
                     onClick={() => handleAnswerSubmit(idx)}
-                    disabled={selectedOption !== null}
+                    disabled={selectedOption !== null && isPassed}
                     className={`p-3 rounded-xl border text-right text-xs transition-all ${style}`}
                   >
                     {opt}
@@ -287,7 +366,7 @@ export function DeepTutorMasteryPath({ courseData, onXPEarned }: DeepTutorMaster
               onClick={handleNextStep}
               className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2"
             >
-              {currentStepIndex < steps.length - 1 ? 'الانتقال للمرحلة التالية' : 'إكمال مسار الإتقان 🏆'}
+              {currentStepIndex < steps.length - 1 ? 'الانتقال للمرحلة التالية' : 'تم إكمال مسار الإتقان 🏆'}
               <ArrowLeft className="w-4 h-4" />
             </button>
           </motion.div>

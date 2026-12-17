@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
-import { 
-  Send, Bot, User, Volume2, VolumeX, Sparkles, Copy, Check, 
+import {
+  Send, Bot, User, Volume2, VolumeX, Sparkles, Copy, Check,
   Lightbulb, Zap, Award, Brain, Mic, MicOff, Code2, RotateCcw, Sliders
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -18,16 +18,20 @@ interface DeepTutorChatProps {
   persona: TutorPersona;
   setPersona: (p: TutorPersona) => void;
   onXPEarned?: (amount: number) => void;
+  pendingPrompt?: string | null;
+  onPendingPromptHandled?: () => void;
 }
 
-export function DeepTutorChat({ 
+export function DeepTutorChat({
   courseData,
   selectedContexts,
-  messages, 
-  setMessages, 
-  persona, 
+  messages,
+  setMessages,
+  persona,
   setPersona,
-  onXPEarned 
+  onXPEarned,
+  pendingPrompt,
+  onPendingPromptHandled,
 }: DeepTutorChatProps) {
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -40,7 +44,7 @@ export function DeepTutorChat({
   const [voucherCode, setVoucherCode] = useState('');
   const [voucherMsg, setVoucherMsg] = useState<string | null>(null);
   const [conversationId, setConversationId] = useState<string | undefined>(undefined);
-  
+
   // Interactive Physics Simulator Sandbox State (F = m * a)
   const [mass, setMass] = useState(5); // kg
   const [force, setForce] = useState(20); // N
@@ -81,15 +85,53 @@ export function DeepTutorChat({
     }
   }, [messages, isTyping, showSim]);
 
-  // Load persistent chat history from browser memory on mount
+  // Isolate and load chat history per lesson (local cache + cross-device Supabase history)
   useEffect(() => {
-    if (messages.length === 0) {
-      const savedMessages = DeepTutorMemoryManager.loadSessionChat(lessonCode);
-      if (savedMessages && savedMessages.length > 0) {
-        setMessages(savedMessages);
-      }
+    let active = true;
+    setConversationId(undefined);
+    const savedMessages = DeepTutorMemoryManager.loadSessionChat(lessonCode);
+    if (savedMessages && savedMessages.length > 0) {
+      setMessages(savedMessages);
+      return;
     }
-  }, [lessonCode]);
+    setMessages([]);
+    aiClient
+      .listConversations({
+        courseSlug: courseData?.subject_code,
+        lessonCode: lessonCode !== 'general' ? lessonCode : undefined,
+        limit: 1,
+      })
+      .then(async (res) => {
+        if (!active || !res.ok || !res.data?.conversations?.length) return;
+        const latest = res.data.conversations[0];
+        const msgsRes = await aiClient.getConversationMessages(latest.id);
+        if (!active || !msgsRes.ok || !Array.isArray(msgsRes.data?.messages)) return;
+        setConversationId(latest.id);
+        setMessages(
+          msgsRes.data.messages.map((m) => ({
+            id: m.id,
+            sender: m.role === 'user' ? 'user' : m.role === 'system' ? 'system' : 'tutor',
+            text: m.content,
+            citations: Array.isArray(m.citations) ? m.citations : [],
+            sourceMode: 'bridge',
+            timestamp: m.created_at ? Date.parse(m.created_at) : Date.now(),
+          }))
+        );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [lessonCode, courseData?.subject_code]);
+
+  // Dispatch external prompts (e.g. from MindMap concept cards)
+  useEffect(() => {
+    if (pendingPrompt && pendingPrompt.trim() && !isTyping) {
+      const q = pendingPrompt.trim();
+      onPendingPromptHandled?.();
+      handleSend(q);
+    }
+  }, [pendingPrompt]);
 
   // Persist chat history to browser memory on message updates
   useEffect(() => {
@@ -130,8 +172,9 @@ export function DeepTutorChat({
   }, [messages, isTyping]);
 
   const handleClearChat = () => {
-    if (confirm("هل تريد إفراغ محادثة الجلسة الحالية وإعادة البدء؟")) {
+    if (confirm("هل تريد إفراغ محادثة الجلسة الحالية وبدء محادثة جديدة؟")) {
       setMessages([]);
+      setConversationId(undefined);
       DeepTutorMemoryManager.saveSessionChat(lessonCode, []);
     }
   };
@@ -183,8 +226,6 @@ export function DeepTutorChat({
     if (!textToSend) setInputText('');
     setIsTyping(true);
 
-    if (onXPEarned) void 0; // Awarded after response completes cleanly
-
     try {
       const streamingId = `tutor-${Date.now()}`;
       const responseData = await DeepTutorClient.queryTutor(text, courseData, persona, conversationId, selectedContexts, (partialText) => {
@@ -206,7 +247,6 @@ export function DeepTutorChat({
         timestamp: Date.now()
       };
 
-      // Record concept to browser agent memory
       if (responseData.concepts && responseData.concepts.length > 0) {
         DeepTutorMemoryManager.addMemory('tutor', responseData.concepts.join(', '), 'concept', lessonCode);
       }
@@ -225,6 +265,16 @@ export function DeepTutorChat({
       }
     } catch (e) {
       console.error("Failed to query DeepTutor:", e);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          sender: 'tutor',
+          text: 'تعذر الاتصال بالمعلم الذكي حالياً؛ يرجى التحقق من اتصال الإنترنت والمحاولة مرة أخرى.',
+          isUnavailable: true,
+          timestamp: Date.now(),
+        },
+      ]);
     } finally {
       setIsTyping(false);
     }
@@ -259,24 +309,66 @@ export function DeepTutorChat({
   };
 
   /**
-   * Render Message Content with MathJax Support & Code Blocks
+   * Render Message Content with Multi-line Code Blocks, RTL Markdown Tables & MathJax Support
    */
   const renderMessageContent = (text: string) => {
-    return (
-      <div className="whitespace-pre-wrap leading-relaxed font-sans text-xs">
-        {text.split('\n').map((line, idx) => {
-          if (line.startsWith('```')) {
-            return (
-              <div key={idx} className="my-2 p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 font-mono text-[11px] overflow-x-auto">
-                <Code2 className="w-3.5 h-3.5 text-purple-400 mb-1" />
-                {line.replace(/```[a-z]*/g, '')}
-              </div>
-            );
-          }
-          return <p key={idx} className="mb-1">{line}</p>;
-        })}
-      </div>
-    );
+    const lines = String(text || '').split('\n');
+    const nodes: any[] = [];
+    let i = 0;
+
+    while (i < lines.length) {
+      const line = lines[i];
+
+      if (line.trim().startsWith('```')) {
+        const codeLines: string[] = [];
+        i++;
+        while (i < lines.length && !lines[i].trim().startsWith('```')) {
+          codeLines.push(lines[i]);
+          i++;
+        }
+        i++;
+        nodes.push(
+          <div key={`code-${i}`} className="my-2 p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 font-mono text-[11px] overflow-x-auto" dir="ltr">
+            <Code2 className="w-3.5 h-3.5 text-purple-400 mb-1" />
+            <pre className="whitespace-pre-wrap">{codeLines.join('\n')}</pre>
+          </div>
+        );
+        continue;
+      }
+
+      if (line.trim().startsWith('|') && line.includes('|', 1) && i + 1 < lines.length && /^\s*\|?[\s:-]+\|/.test(lines[i + 1])) {
+        const parseCells = (row: string) => row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+        const headers = parseCells(line);
+        i += 2;
+        const rows: string[][] = [];
+        while (i < lines.length && lines[i].trim().startsWith('|')) {
+          rows.push(parseCells(lines[i]));
+          i++;
+        }
+        nodes.push(
+          <div key={`tbl-${i}`} className="my-2 overflow-x-auto rounded-xl border border-slate-700/70">
+            <table className="w-full text-[11px] text-right border-collapse">
+              <thead className="bg-slate-800/90 text-cyan-300">
+                <tr>{headers.map((h, hi) => <th key={hi} className="px-2.5 py-1.5 border border-slate-700/70 font-bold">{h}</th>)}</tr>
+              </thead>
+              <tbody>
+                {rows.map((r, ri) => (
+                  <tr key={ri} className="odd:bg-slate-950/60 even:bg-slate-900/60">
+                    {r.map((cell, ci) => <td key={ci} className="px-2.5 py-1.5 border border-slate-800/80">{cell}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+        continue;
+      }
+
+      nodes.push(<p key={`p-${i}`} className="mb-1">{line}</p>);
+      i++;
+    }
+
+    return <div className="whitespace-pre-wrap leading-relaxed font-sans text-xs">{nodes}</div>;
   };
 
   const personasList: { id: TutorPersona; name: string; icon: any; color: string }[] = [
@@ -292,7 +384,6 @@ export function DeepTutorChat({
       {/* Top Header Controls: Persona Selector + Simulator Button + Clear Chat */}
       <div className="flex items-center justify-between pb-3 border-b border-slate-800/80 mb-2 overflow-x-auto scrollbar-none gap-2">
         <div className="flex items-center gap-1.5 shrink-0">
-          {/* persona list */}
           <span className="text-[11px] font-extrabold text-slate-400 ml-1">نمط المعلم:</span>
           {personasList.map((p) => {
             const Icon = p.icon;
@@ -317,18 +408,21 @@ export function DeepTutorChat({
           })}
         </div>
 
-        {/* Action Widgets Controls */}
+        {/* Credit Balance / Voucher Bar Toggle */}
         {creditBalance !== null && (
           <button
             onClick={() => setShowVoucherBar((v) => !v)}
-            className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25"
+            className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-colors ${
+              creditBalance === 0
+                ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse'
+                : 'bg-amber-500/15 text-amber-300 border-amber-500/30 hover:bg-amber-500/25'
+            }`}
             title="رصيد نقاط الذكاء الاصطناعي / شحن قسيمة"
           >
-            ⚡ {creditBalance}
+            ⚡ {creditBalance} {creditBalance === 0 ? '(شحن قسيمة)' : ''}
           </button>
         )}
         <div className="flex items-center gap-1.5 shrink-0">
-          {/* persona list */}
           <button
             onClick={() => setShowSim(!showSim)}
             className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all border flex items-center gap-1 ${
@@ -342,7 +436,7 @@ export function DeepTutorChat({
           <button
             onClick={handleClearChat}
             className="p-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 hover:text-rose-400 transition-colors"
-            title="تفريغ المحادثة"
+            title="محادثة جديدة / تفريغ"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -355,7 +449,7 @@ export function DeepTutorChat({
             type="text"
             value={voucherCode}
             onChange={(e) => setVoucherCode(e.target.value)}
-            placeholder="أدخل رمز قسيمة الذكاء الاصطناعي..."
+            placeholder="أدخل رمز قسيمة الذكاء الاصطناعي (مثال: DEMO-AI-100)..."
             className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-xs"
           />
           <button
@@ -474,8 +568,8 @@ export function DeepTutorChat({
               className={`flex items-start gap-2.5 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
             >
               <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-md ${
-                isUser 
-                  ? 'bg-indigo-600 text-white' 
+                isUser
+                  ? 'bg-indigo-600 text-white'
                   : 'bg-cyan-600 text-white'
               }`}>
                 {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
@@ -509,7 +603,7 @@ export function DeepTutorChat({
                     ))}
                     {msg.sourceMode === 'offline-fallback' && (
                       <span className="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-300">
-                        وضع محلي (خادم DeepTutor غير متصل)
+                        وضع عدم الاتصال المحلي
                       </span>
                     )}
                   </div>

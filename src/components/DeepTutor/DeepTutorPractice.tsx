@@ -1,80 +1,84 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Target, CheckCircle2, XCircle, Lightbulb, Trophy, RotateCcw, HelpCircle } from 'lucide-react';
 import type { CourseLessonContext } from './deeptutor-types';
 import { extractKeywordsFromLesson } from './deeptutor-ai';
 import { DeepTutorClient, type DeepTutorServerQuestion } from './deeptutor-api-client';
+import { aiClient } from '../../services/aiClient';
 
 interface DeepTutorPracticeProps {
   courseData?: CourseLessonContext;
   onXPEarned?: (amount: number) => void;
 }
 
-export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeProps) {
-  const keywords = extractKeywordsFromLesson(courseData);
-  const lessonTitle = courseData?.lesson_name || 'الدرس التفاعلي';
+function mapRawQuestion(q: any, idx: number, source: 'deeptutor-bank' | 'local'): DeepTutorServerQuestion | null {
+  const qText = String(q?.question_text || q?.question || '').trim();
+  if (!qText) return null;
+  const opts: string[] = Array.isArray(q?.options) && q.options.length > 1
+    ? q.options.map((o: any) => String(o))
+    : [String(q?.correct_answer || q?.expected_answer || 'إجابة صحيحة'), 'خيار غير دقيق', 'لا شيء مما سبق'];
+  const answerStr = String(q?.correct_answer || q?.expected_answer || '');
+  let correctIndex = typeof q?.correct_index === 'number' ? q.correct_index : opts.findIndex((o) => o.trim() === answerStr.trim());
+  if (correctIndex < 0) correctIndex = 0;
+  return {
+    id: String(q?.id || `q-${idx}`),
+    question: qText,
+    options: opts,
+    correctIndex,
+    hint: String(q?.hint || 'راجع الفقرة الأساسية في كتاب الدرس للتحقق من الإجابة.'),
+    explanation: String(q?.explanation || `الإجابة المعتمدة: ${opts[correctIndex]}`),
+    source,
+  };
+}
 
-  // Fallback Quiz Questions based on lesson keywords & content
-  const fallbackQuestions: DeepTutorServerQuestion[] = [
+function buildLessonScopedPracticeQuestions(courseData?: CourseLessonContext): DeepTutorServerQuestion[] {
+  const lessonQs = (courseData?.questions || [])
+    .map((q, idx) => mapRawQuestion(q, idx, 'local'))
+    .filter((q): q is DeepTutorServerQuestion => Boolean(q));
+  if (lessonQs.length > 0) return lessonQs;
+
+  const keywords = extractKeywordsFromLesson(courseData);
+  const lessonTitle = courseData?.lesson_name || 'الدرس الحالي';
+  const subjectTitle = courseData?.subject_name || 'المادة الدراسية';
+  const k1 = keywords[0] || lessonTitle;
+  const k2 = keywords[1] || subjectTitle;
+
+  return [
     {
-      id: 'local-1',
-      question: `ما العلاقة الأساسية التي تحكم ${keywords[0] || 'المفهوم الأول'} في درس ${lessonTitle}؟`,
+      id: 'scoped-1',
+      question: `ما الهدف المعرفي الرئيسي المرتبط بمفهوم "${k1}" في درس "${lessonTitle}"؟`,
       options: [
-        'علاقة طردية مباشرة بين القوة والتسارع ($F = m \\cdot a$)',
-        'علاقة عكسية تربيعية بدون كتلة',
-        'تأثير ثابت لا يتغير بتغير الظروف',
-        'علاقة عشوائية غير محسوبة'
+        `فهم العلاقة والشروط المنهجية التي يقوم عليها ${k1} وتطبيقها في التمارين`,
+        'تجاهل تعريف الدرس والاعتماد على التخمين',
+        'حفظ العناوين فقط دون تطبيق الأمثلة',
+        'الخلط بين المفاهيم دون التمييز بين المعطيات والنتائج',
       ],
       correctIndex: 0,
-      hint: `فكر في قانون نيوتن الثاني: زيادة القوة المؤثرة تؤدي لزيادة التسارع بنفس النسبة ($F = m \\cdot a$).`,
-      explanation: `ينص قانون نيوتن الثاني على أن تسارع الجسم يتناسب طردياً مع القوة المحصلة المؤثرة فيه ويكون في اتجاهها، ويتناسب عكسياً مع كتلته.`,
-      source: 'local'
+      hint: `ارجع إلى بداية درس "${lessonTitle}" وتأمل التعريف الأساسي لمفهوم ${k1}.`,
+      explanation: `إتقان "${lessonTitle}" يبدأ بفهم تعريف ${k1} وشروط تطبيقه الصحيحة في مسائل ${subjectTitle}.`,
+      source: 'local',
     },
     {
-      id: 'local-2',
-      question: `إذا تضاعفت القوة المؤثرة على جسم كتلته ثابتة، فماذا يحدث لتسارعه؟`,
+      id: 'scoped-2',
+      question: `كيف تربط بين "${k1}" و"${k2}" عند حل أسئلة درس "${lessonTitle}"؟`,
       options: [
-        'يقل إلى النصف',
-        'يتضاعف التسارع إلى المِثلين',
-        'يبقى ثابتاً دون تغيير',
-        'ينعدم التسارع تماماً'
+        'لا توجد أي علاقة منهجية بينهما',
+        `تحليل المعطيات أولاً ثم التحقق من صحة تطبيق ${k1} وعلاقته بـ ${k2}`,
+        'الاكتفاء بنتيجة واحدة لكل المسائل دون برهان',
+        'إهمال خطوات التحقق والتبسيط',
       ],
       correctIndex: 1,
-      hint: `التناسب طردي خطي بين القوة والتسارع ($a = \\frac{F}{m}$).`,
-      explanation: `بما أن $a = \\frac{F}{m}$، فعند مضاعفة القوة $F$ مع ثبات الكتلة $m$، فإن التسارع $a$ يتضاعف تلقائياً بنفس النسبة.`,
-      source: 'local'
+      hint: `تأكد من تتبع خطوات الأمثلة المحلولة داخل درس "${lessonTitle}".`,
+      explanation: `الربط المنهجي بين ${k1} و${k2} يساعدك على تفادي الأخطاء الشائعة في اختبار ${subjectTitle}.`,
+      source: 'local',
     },
-    {
-      id: 'local-3',
-      question: `ما وحدة قياس القوة في النظام الدولي للوحدات (SI)؟`,
-      options: [
-        'الجول (Joule)',
-        'النيوتن ($N = kg \\cdot m/s^2$)',
-        'الوات (Watt)',
-        'الباسكال (Pascal)'
-      ],
-      correctIndex: 1,
-      hint: `تُقاس القوة بوحدة سُميت تيمناً بالعالم الذي وضع قوانين الحركة.`,
-      explanation: `وحدة النيوتن (N) هي القوة التي إذا أثرت على جسم كتلته $1\\text{ kg}$ أكسبته تسارعاً مقداره $1\\text{ m/s}^2$.`,
-      source: 'local'
-    }
   ];
+}
 
-  const [questions, setQuestions] = useState<DeepTutorServerQuestion[]>(fallbackQuestions);
-
-  useEffect(() => {
-    let active = true;
-    DeepTutorClient.fetchServerQuestions(courseData).then((serverQuestions) => {
-      if (active && serverQuestions && serverQuestions.length > 0) {
-        setQuestions(serverQuestions);
-        setCurrentIndex(0);
-        setSelectedOption(null);
-        setIsSubmitted(false);
-        setShowHint(false);
-        setScore(0);
-      }
-    });
-    return () => { active = false; };
-  }, [courseData?.subject_code, courseData?.lesson_code]);
+export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeProps) {
+  const lessonTitle = courseData?.lesson_name || 'الدرس التفاعلي';
+  const initialScoped = useMemo(() => buildLessonScopedPracticeQuestions(courseData), [courseData?.lesson_code, courseData?.lesson_name]);
+  const [questions, setQuestions] = useState<DeepTutorServerQuestion[]>(initialScoped);
+  const [masteryPct, setMasteryPct] = useState<number | null>(null);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
@@ -82,7 +86,48 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
   const [showHint, setShowHint] = useState(false);
   const [score, setScore] = useState(0);
 
-  const currentQ = questions[currentIndex];
+  useEffect(() => {
+    setQuestions(initialScoped);
+    setCurrentIndex(0);
+    setSelectedOption(null);
+    setIsSubmitted(false);
+    setShowHint(false);
+    setScore(0);
+
+    let active = true;
+    const courseSlug = courseData?.subject_code;
+    if (courseSlug) {
+      aiClient
+        .getPracticeQuestions({
+          courseSlug,
+          unitCode: courseData?.unit_code,
+          lessonCode: courseData?.lesson_code,
+        })
+        .then((res) => {
+          if (!active || !res.ok || !Array.isArray(res.data?.questions) || res.data.questions.length === 0) return;
+          const mapped = res.data.questions
+            .map((q, idx) => mapRawQuestion(q, idx, 'deeptutor-bank'))
+            .filter((q): q is DeepTutorServerQuestion => Boolean(q));
+          if (mapped.length > 0) {
+            setQuestions(mapped);
+            setCurrentIndex(0);
+          }
+        })
+        .catch(() => {});
+    }
+
+    if ((import.meta as any)?.env?.VITE_DEEPTUTOR_LOCAL_DEV === 'true') {
+      DeepTutorClient.fetchServerQuestions(courseData).then((serverQuestions) => {
+        if (active && serverQuestions && serverQuestions.length > 0) {
+          setQuestions(serverQuestions);
+          setCurrentIndex(0);
+        }
+      });
+    }
+    return () => { active = false; };
+  }, [courseData?.subject_code, courseData?.unit_code, courseData?.lesson_code, initialScoped]);
+
+  const currentQ = questions[currentIndex] || questions[0];
 
   const handleSelect = (index: number) => {
     if (isSubmitted) return;
@@ -90,11 +135,29 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
   };
 
   const handleSubmit = () => {
-    if (selectedOption === null) return;
+    if (selectedOption === null || !currentQ) return;
+    const isCorrect = selectedOption === currentQ.correctIndex;
     setIsSubmitted(true);
-    if (selectedOption === currentQ.correctIndex) {
+    if (isCorrect) {
       setScore(prev => prev + 1);
       if (onXPEarned) onXPEarned(15);
+    }
+
+    const courseSlug = courseData?.subject_code;
+    if (courseSlug) {
+      aiClient
+        .gradeMastery({
+          courseSlug,
+          skillCode: `${courseData?.lesson_code || 'lesson'}_practice_${currentQ.id}`,
+          isCorrect,
+        })
+        .then((res) => {
+          const m = (res.data as any)?.mastery;
+          if (res.ok && typeof m === 'number') {
+            setMasteryPct(Math.round(m * 100));
+          }
+        })
+        .catch(() => {});
     }
   };
 
@@ -127,11 +190,14 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
             <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
               التدريب والأسئلة التكيّفية
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-400 border border-teal-500/20">
-                Adaptive Quiz Engine
+                {currentQ?.source === 'deeptutor-bank' ? 'بنك المنهج المعتمد' : 'أسئلة الدرس'}
               </span>
             </h3>
             <p className="text-[11px] text-slate-400">
               اختبر استيعابك الذاتي لدرس <span className="text-teal-300 font-semibold">{lessonTitle}</span>
+              {masteryPct !== null && (
+                <span className="mr-2 text-emerald-300 font-bold">• مستوى الإتقان الحالي: {masteryPct}%</span>
+              )}
             </p>
           </div>
         </div>
@@ -147,12 +213,12 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
       <div className="flex-1 bg-slate-900/60 rounded-xl border border-slate-800 p-5 flex flex-col justify-between space-y-4">
         <div className="space-y-4">
           <h4 className="text-sm font-extrabold text-white leading-relaxed">
-            {currentQ.question}
+            {currentQ?.question}
           </h4>
 
           {/* Options */}
           <div className="space-y-2.5">
-            {currentQ.options.map((opt, idx) => {
+            {(currentQ?.options || []).map((opt, idx) => {
               const isSelected = selectedOption === idx;
               const isCorrect = idx === currentQ.correctIndex;
 
@@ -192,8 +258,8 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
             <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-300 text-xs flex items-start gap-2 animate-fadeIn">
               <Lightbulb className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
               <div>
-                <span className="font-bold block mb-0.5">تلميح DeepTutor:</span>
-                <span>{currentQ.hint}</span>
+                <span className="font-bold block mb-0.5">تلميح المعلم الذكي:</span>
+                <span>{currentQ?.hint}</span>
               </div>
             </div>
           )}
@@ -205,7 +271,7 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
                 <HelpCircle className="w-3.5 h-3.5" />
                 الشرح والتحليل العلمي:
               </span>
-              <p className="text-slate-300 text-[11px] leading-relaxed">{currentQ.explanation}</p>
+              <p className="text-slate-300 text-[11px] leading-relaxed">{currentQ?.explanation}</p>
             </div>
           )}
         </div>

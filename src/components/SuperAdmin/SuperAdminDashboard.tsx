@@ -44,6 +44,9 @@ const SystemHealthTab = React.lazy(() =>
 const PlayReleaseControlTab = React.lazy(() =>
   import('./PlayReleaseControlTab').then(m => ({ default: m.PlayReleaseControlTab }))
 );
+const AiOperationsTab = React.lazy(() =>
+  import('./AiOperationsTab').then(m => ({ default: m.AiOperationsTab }))
+);
 const SuperadminPlansStudio = React.lazy(() => 
   import('../Subscription/SuperadminPlansStudio').then(m => ({ default: m.SuperadminPlansStudio }))
 );
@@ -54,7 +57,7 @@ const FeatureControllerTab = React.lazy(() =>
 export const SuperAdminDashboard: React.FC = () => {
   const { user } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'schools' | 'users' | 'curriculum' | 'economics' | 'features' | 'broadcasts' | 'health' | 'play_release'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'schools' | 'users' | 'curriculum' | 'economics' | 'features' | 'ai_ops' | 'broadcasts' | 'health' | 'play_release'>('overview');
   const [stats, setStats] = useState<NationalStats | null>(null);
   const [schools, setSchools] = useState<NationalSchoolItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -96,6 +99,7 @@ export const SuperAdminDashboard: React.FC = () => {
     { id: 'curriculum', label: 'المناهج والمعامل الذكية', icon: BookOpen },
     { id: 'economics', label: 'استوديو الخطط والنقاط', icon: CreditCard },
     { id: 'features', label: 'التحكم بالميزات والصلاحيات', icon: Sliders },
+    { id: 'ai_ops', label: 'الذكاء الاصطناعي والقسائم', icon: Sparkles },
     { id: 'broadcasts', label: 'الإذاعة والتعاميم الوطنية', icon: Radio },
     { id: 'health', label: 'صحة النظام وسحابة R2', icon: Activity },
     { id: 'play_release', label: 'إصدار Google Play والمختبرون', icon: Rocket }
@@ -234,6 +238,10 @@ export const SuperAdminDashboard: React.FC = () => {
 
           {activeTab === 'features' && (
             <FeatureControllerTab />
+          )}
+
+          {activeTab === 'ai_ops' && (
+            <AiOperationsTab />
           )}
 
           {activeTab === 'broadcasts' && (

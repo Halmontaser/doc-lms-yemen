@@ -390,6 +390,10 @@ export default defineConfig(({ mode }) => {
           target: 'http://localhost:3000',
           changeOrigin: true,
         },
+        '/api/ai': {
+          target: 'http://localhost:3000',
+          changeOrigin: true,
+        },
         '/api/question-bank': {
           target: 'http://localhost:3000',
           changeOrigin: true,

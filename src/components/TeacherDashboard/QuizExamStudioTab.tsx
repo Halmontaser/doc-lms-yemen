@@ -122,6 +122,16 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
   const [saving, setSaving] = useState(false);
   const [generatingAiExam, setGeneratingAiExam] = useState(false);
   const [aiExamPaperId, setAiExamPaperId] = useState<string | null>(null);
+  const [aiQuestionCount, setAiQuestionCount] = useState<number>(5);
+  const [aiCredits, setAiCredits] = useState<number | null>(null);
+  const [showAiVoucherBox, setShowAiVoucherBox] = useState(false);
+  const [aiVoucherCode, setAiVoucherCode] = useState('');
+
+  useEffect(() => {
+    aiClient.fetchCredits().then((r) => {
+      if (r.ok && typeof r.data?.balance === 'number') setAiCredits(r.data.balance);
+    }).catch(() => {});
+  }, []);
 
   // Mobile Details & Actions Sheet state
   const [activeQuizSheet, setActiveQuizSheet] = useState<TeacherQuiz | null>(null);
@@ -1018,21 +1028,25 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
     if (!selectedCourseSlug) return;
     setGeneratingAiExam(true);
     try {
-      const lessonCode = selectedLessonTabs[0]?.lesson_code;
+      const lessonCode = selectedLessonTabs[0]?.lesson_code || selectedLessonCode || undefined;
       const res = await aiClient.generateExamDraft({
         courseSlug: selectedCourseSlug,
+        unitCode: selectedUnitCode || selectedUnitCodes[0] || undefined,
         lessonCode,
         title: title || `مسودة اختبار ${selectedCourseSlug}`,
-        numQuestions: 5,
+        numQuestions: aiQuestionCount,
+        difficulty,
       });
       const paper = (res.data as any)?.paper;
       const qs = paper?.payload?.questions;
       if (!res.ok) {
+        if (res.status === 402) setShowAiVoucherBox(true);
         showBanner('error', (res.data as any)?.error || 'تعذر توليد مسودة الاختبار بالذكاء الاصطناعي.');
         return;
       }
       if (Array.isArray(qs) && qs.length > 0) {
         if (paper?.id) setAiExamPaperId(String(paper.id));
+        if (aiCredits !== null) setAiCredits((c) => (c !== null ? Math.max(0, c - 3) : c));
         setQuestions((prev) => [
           ...prev,
           ...qs.map((q: any, idx: number) => ({
@@ -1046,7 +1060,7 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
             options: Array.isArray(q.options) ? q.options : [],
             correct_answer: String(q.correct_answer || ''),
             explanation: q.explanation || '',
-            difficulty: q.difficulty || 'medium',
+            difficulty: q.difficulty || difficulty || 'medium',
             points: 1,
           })),
         ]);
@@ -1056,6 +1070,20 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
       }
     } finally {
       setGeneratingAiExam(false);
+    }
+  };
+
+  const handleRedeemTeacherAiVoucher = async () => {
+    const clean = aiVoucherCode.trim();
+    if (!clean) return;
+    const res = await aiClient.redeemCreditVoucher(clean);
+    if (res.ok && res.data?.ok) {
+      setAiCredits(Number(res.data.balance ?? 0));
+      setAiVoucherCode('');
+      setShowAiVoucherBox(false);
+      showBanner('success', `تم شحن ${res.data.credits} نقطة ذكاء اصطناعي بنجاح!`);
+    } else {
+      showBanner('error', res.data?.error || 'تعذر تفعيل القسيمة.');
     }
   };
 
@@ -2404,7 +2432,28 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                           اختر تبويب الدرس ثم صفّ الأسئلة وحدد ما يناسبك لإضافته بضغطة واحدة
                         </p>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {aiCredits !== null && (
+                          <button
+                            type="button"
+                            onClick={() => setShowAiVoucherBox((v) => !v)}
+                            className="px-2.5 py-2 min-h-[40px] rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold cursor-pointer"
+                            title="رصيد نقاط الذكاء / شحن قسيمة"
+                          >
+                            ⚡ {aiCredits}
+                          </button>
+                        )}
+                        <select
+                          value={aiQuestionCount}
+                          onChange={(e) => setAiQuestionCount(Number(e.target.value))}
+                          className="px-2 py-2 min-h-[40px] rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"
+                          title="عدد الأسئلة المولّدة"
+                        >
+                          <option value={3}>3 أسئلة</option>
+                          <option value={5}>5 أسئلة</option>
+                          <option value={8}>8 أسئلة</option>
+                          <option value={10}>10 أسئلة</option>
+                        </select>
                         <button
                           type="button"
                           onClick={handleGenerateAiExamDraft}
@@ -2414,17 +2463,36 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
                           <Sparkles className="w-3.5 h-3.5" />
                           <span>{generatingAiExam ? 'جاري التوليد...' : 'توليد مسودة بالذكاء'}</span>
                         </button>
-                      <button
-                        type="button"
-                        onClick={loadSmartBankQuestions}
-                        disabled={loadingBank}
-                        className="px-3 py-2 min-h-[40px] rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <RefreshCw className={`w-3.5 h-3.5 ${loadingBank ? 'animate-spin' : ''}`} />
-                        <span>تحديث البنك</span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={loadSmartBankQuestions}
+                          disabled={loadingBank}
+                          className="px-3 py-2 min-h-[40px] rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <RefreshCw className={`w-3.5 h-3.5 ${loadingBank ? 'animate-spin' : ''}`} />
+                          <span>تحديث البنك</span>
+                        </button>
                       </div>
                     </div>
+
+                    {showAiVoucherBox && (
+                      <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-500/30 flex flex-wrap items-center gap-2 text-xs">
+                        <input
+                          type="text"
+                          value={aiVoucherCode}
+                          onChange={(e) => setAiVoucherCode(e.target.value)}
+                          placeholder="أدخل رمز قسيمة الذكاء الاصطناعي..."
+                          className="flex-1 min-w-[160px] px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleRedeemTeacherAiVoucher}
+                          className="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 font-black text-xs cursor-pointer"
+                        >
+                          شحن الرصيد
+                        </button>
+                      </div>
+                    )}
 
                     {/* Horizontal Lesson Tabs (from Step 1 CourseRangeSelector) */}
                     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">

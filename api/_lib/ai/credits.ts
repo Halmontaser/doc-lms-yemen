@@ -44,6 +44,56 @@ export async function getCreditBalance(admin: any, userId: string): Promise<{ ba
   };
 }
 
+export async function ensureStarterCredits(
+  admin: any,
+  userId: string,
+  starterAmount = 20
+): Promise<{ balance: number; dailySpent: number; granted: boolean }> {
+  if (admin && typeof admin.rpc === 'function' && userId) {
+    try {
+      const { data, error } = await admin.rpc('ensure_starter_ai_credits', {
+        p_user_id: userId,
+        p_amount: starterAmount,
+      });
+      if (!error && data?.ok) {
+        return {
+          balance: Number(data.balance ?? 0),
+          dailySpent: Number(data.daily_spent ?? 0),
+          granted: Boolean(data.granted),
+        };
+      }
+    } catch {
+      // Fall back to read-only balance lookup when mock store does not implement starter RPC
+    }
+  }
+  const current = await getCreditBalance(admin, userId);
+  return { ...current, granted: false };
+}
+
+export async function previewCreditVoucher(
+  admin: any,
+  code: string
+): Promise<{ found: boolean; code?: string; credits?: number; isRedeemed?: boolean }> {
+  const clean = String(code || '').trim().toUpperCase();
+  if (!clean || !admin || typeof admin.rpc !== 'function') {
+    return { found: false };
+  }
+  try {
+    const { data, error } = await admin.rpc('preview_ai_credit_voucher', {
+      p_code: clean,
+    });
+    if (error || !data?.found) return { found: false };
+    return {
+      found: true,
+      code: String(data.code || clean),
+      credits: Number(data.credits ?? 0),
+      isRedeemed: Boolean(data.is_redeemed),
+    };
+  } catch {
+    return { found: false };
+  }
+}
+
 export async function reserveCredits(
   admin: any,
   userId: string,
@@ -235,6 +285,23 @@ export function createInMemoryCreditStore(
         const nextBal = (balances.get(uid) ?? 0) + v.credits;
         balances.set(uid, nextBal);
         return { data: { ok: true, credits: v.credits, balance: nextBal }, error: null };
+      }
+
+      if (fn === 'ensure_starter_ai_credits') {
+        const uid = args.p_user_id;
+        const grant = Math.max(0, Number(args.p_amount ?? 20));
+        if (!balances.has(uid)) {
+          balances.set(uid, grant);
+          return { data: { ok: true, granted: true, credits: grant, balance: grant, daily_spent: 0 }, error: null };
+        }
+        return { data: { ok: true, granted: false, credits: 0, balance: balances.get(uid) ?? 0, daily_spent: dailySpent.get(uid) ?? 0 }, error: null };
+      }
+
+      if (fn === 'preview_ai_credit_voucher') {
+        const code = String(args.p_code || '').trim().toUpperCase();
+        const v = vouchers.get(code);
+        if (!v) return { data: { found: false }, error: null };
+        return { data: { found: true, code, credits: v.credits, is_redeemed: v.redeemed }, error: null };
       }
 
       return { data: null, error: new Error(`Unknown RPC ${fn}`) };

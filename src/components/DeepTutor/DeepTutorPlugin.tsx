@@ -53,8 +53,13 @@ export function DeepTutorPlugin({
   const [persona, setPersona] = useState<TutorPersona>('socratic');
   const [xp, setXp] = useState(40);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
+  const [cloudOnline, setCloudOnline] = useState<boolean>(
+    typeof navigator === 'undefined' ? true : navigator.onLine
+  );
+  const isLocalDevEnabled = Boolean((import.meta as any)?.env?.VITE_DEEPTUTOR_LOCAL_DEV === 'true');
 
-  // Server Connection status
+  // Server Connection status (dev-only localhost:8001 check when explicitly enabled)
   const [backendStatus, setBackendStatus] = useState<DeepTutorBackendStatus>({
     isConnected: false,
     serverUrl: DeepTutorClient.getServerUrl()
@@ -63,15 +68,33 @@ export function DeepTutorPlugin({
   const [customServerUrl, setCustomServerUrl] = useState(DeepTutorClient.getServerUrl());
 
   const checkConnection = async () => {
+    setCloudOnline(typeof navigator === 'undefined' ? true : navigator.onLine);
+    if (!isLocalDevEnabled) return;
     const status = await DeepTutorClient.checkHealth();
     setBackendStatus(status);
   };
 
   useEffect(() => {
+    const onOnlineChange = () => setCloudOnline(navigator.onLine);
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', onOnlineChange);
+      window.addEventListener('offline', onOnlineChange);
+    }
     checkConnection();
-    const interval = setInterval(checkConnection, 15000);
-    return () => clearInterval(interval);
-  }, []);
+    const interval = isLocalDevEnabled ? setInterval(checkConnection, 15000) : null;
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('online', onOnlineChange);
+        window.removeEventListener('offline', onOnlineChange);
+      }
+      if (interval) clearInterval(interval);
+    };
+  }, [isLocalDevEnabled]);
+
+  // Isolate chat state cleanly when switching between lessons
+  useEffect(() => {
+    setMessages([]);
+  }, [courseData?.lesson_code, courseData?.subject_code]);
 
   const handleSaveServerUrl = () => {
     DeepTutorClient.setServerUrl(customServerUrl);
@@ -87,18 +110,22 @@ export function DeepTutorPlugin({
   const handleAskTutorFromMindMap = (question: string) => {
     setActiveTab('tutor_partners');
     setSubView('chat');
-    const userMsg: ChatMessage = {
-      id: `user-${Date.now()}`,
-      sender: 'user',
-      text: question,
-      timestamp: Date.now()
-    };
-    setMessages(prev => [...prev, userMsg]);
+    setPendingPrompt(question);
   };
 
   const handleConsultPartner = (partner: PartnerAgent) => {
     setActiveTab('tutor_partners');
     setSubView('chat');
+    const personaMap: Record<string, TutorPersona> = {
+      'socratic-bot': 'socratic',
+      'stem-specialist': 'explainer',
+      'math-wizard': 'explainer',
+      'simplified-tutor': 'simplified',
+      'exam-coach': 'quizmaster',
+    };
+    if (personaMap[partner.id]) {
+      setPersona(personaMap[partner.id]);
+    }
     const systemMsg: ChatMessage = {
       id: `system-${Date.now()}`,
       sender: 'system',
@@ -189,18 +216,22 @@ export function DeepTutorPlugin({
                 </span>
               )}
 
-              {/* Server Connection Status Badge */}
+              {/* Service Connection Status Badge */}
               <button
-                onClick={() => setIsConfigOpen(!isConfigOpen)}
+                onClick={() => isLocalDevEnabled && setIsConfigOpen(!isConfigOpen)}
                 className={`text-[10px] px-2 py-0.5 rounded-md border flex items-center gap-1 transition-all ${
-                  backendStatus.isConnected
+                  backendStatus.isConnected || cloudOnline
                     ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
                     : 'bg-amber-500/10 text-amber-300 border-amber-500/30 hover:bg-amber-500/20'
                 }`}
-                title="إعدادات الخادم"
+                title={isLocalDevEnabled ? 'إعدادات الخادم المحلي' : 'حالة الاتصال بالمعلم الذكي'}
               >
-                <span className={`w-1.5 h-1.5 rounded-full ${backendStatus.isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`}></span>
-                {backendStatus.isConnected ? `DeepTutor Core${backendStatus.model ? ` (${backendStatus.model})` : ''}` : 'وضع المستقل'}
+                <span className={`w-1.5 h-1.5 rounded-full ${backendStatus.isConnected || cloudOnline ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`}></span>
+                {backendStatus.isConnected
+                  ? `DeepTutor Core${backendStatus.model ? ` (${backendStatus.model})` : ''}`
+                  : cloudOnline
+                  ? 'متصل بالمنصة السحابية'
+                  : 'وضع عدم الاتصال'}
               </button>
             </div>
           </div>
@@ -408,6 +439,8 @@ export function DeepTutorPlugin({
                 persona={persona}
                 setPersona={setPersona}
                 onXPEarned={handleXPEarned}
+                pendingPrompt={pendingPrompt}
+                onPendingPromptHandled={() => setPendingPrompt(null)}
               />
             )}
 

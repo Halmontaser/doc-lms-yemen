@@ -167,3 +167,56 @@ export async function syncOfflineMessages(
   }
   return { synced };
 }
+
+export async function listUserConversations(
+  admin: any,
+  userId: string,
+  options: { courseSlug?: string; lessonCode?: string; limit?: number } = {}
+) {
+  if (!admin || typeof admin.from !== 'function' || !userId) return [];
+  try {
+    let q = admin
+      .from('ai_conversations')
+      .select('id, course_slug, lesson_id, lesson_code, persona, title, created_at, updated_at')
+      .eq('user_id', userId);
+    if (options.courseSlug && typeof q.eq === 'function') q = q.eq('course_slug', options.courseSlug);
+    if (options.lessonCode && typeof q.eq === 'function') q = q.eq('lesson_code', options.lessonCode);
+    if (typeof q.order === 'function') q = q.order('updated_at', { ascending: false });
+    if (typeof q.limit === 'function') q = q.limit(Math.max(1, Math.min(options.limit ?? 20, 50)));
+    const { data, error } = await q;
+    if (error || !Array.isArray(data)) return [];
+    return data;
+  } catch {
+    return [];
+  }
+}
+
+export async function getConversationMessages(
+  admin: any,
+  userId: string,
+  conversationId: string,
+  limit = 60
+) {
+  if (!admin || typeof admin.from !== 'function' || !userId || !conversationId) return null;
+  try {
+    const { data: conv } = await admin
+      .from('ai_conversations')
+      .select('id, user_id, course_slug, lesson_code, persona, title')
+      .eq('id', conversationId)
+      .maybeSingle();
+    if (!conv || String(conv.user_id) !== String(userId)) return null;
+
+    let q = admin
+      .from('ai_messages')
+      .select('id, role, content, citations, model, credits_charged, created_at')
+      .eq('user_id', userId)
+      .eq('conversation_id', conversationId);
+    if (typeof q.order === 'function') q = q.order('created_at', { ascending: true });
+    if (typeof q.limit === 'function') q = q.limit(Math.max(1, Math.min(limit, 100)));
+    const { data, error } = await q;
+    if (error || !Array.isArray(data)) return { conversation: conv, messages: [] };
+    return { conversation: conv, messages: data };
+  } catch {
+    return null;
+  }
+}

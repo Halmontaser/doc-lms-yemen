@@ -5,14 +5,21 @@ import { AI_GUARDRAILS_POLICY } from './guardrails-policy';
 import { checkUserBurstRateLimit } from './guardrails';
 import {
   computeCreditsForUsage,
+  ensureStarterCredits,
   estimateMaxTurnCredits,
-  getCreditBalance,
+  previewCreditVoucher,
   redeemCreditVoucher,
   reserveCredits,
   settleCredits,
 } from './credits';
 import { assembleTutorContext } from './context';
-import { appendConversationTurn, loadConversationWindow, syncOfflineMessages } from './history';
+import {
+  appendConversationTurn,
+  getConversationMessages,
+  listUserConversations,
+  loadConversationWindow,
+  syncOfflineMessages,
+} from './history';
 import { runChatSkillStream } from './skills/chat';
 import { runMasteryGradeSkill, runMasteryNextSkill } from './skills/mastery';
 import { runLessonPlanSkill } from './skills/lesson_plan';
@@ -67,6 +74,18 @@ export function registerAiRoutes(
       res.status(403).json({
         error: 'هذه الميزة متاحة للمعلمين ومديري المدارس فقط.',
         code: 'TEACHER_ROLE_REQUIRED',
+      });
+      return null;
+    }
+    return role;
+  };
+
+  const enforceSuperAdminRole = async (req: any, res: any): Promise<string | null> => {
+    const role = await resolveUserRole(admin(), req.user);
+    if (role !== 'super_admin' && role !== 'admin') {
+      res.status(403).json({
+        error: 'هذه العملية مخصصة للمشرف العام فقط.',
+        code: 'SUPER_ADMIN_REQUIRED',
       });
       return null;
     }
@@ -609,8 +628,133 @@ export function registerAiRoutes(
   });
 
   app.get('/api/ai/credits', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
-    const bal = await getCreditBalance(admin(), String(req.user?.id || ''));
+    const userId = String(req.user?.id || '');
+    const bal = await ensureStarterCredits(admin(), userId, 20);
     return res.json(bal);
+  });
+
+  app.get('/api/ai/credits/preview', async (req: any, res: any) => {
+    const ipKey = String(req.ip || req.headers?.['x-forwarded-for'] || 'anon').slice(0, 64);
+    const rate = checkUserBurstRateLimit(`ai-v-prev:${ipKey}`, 20, 60_000, burstStore, nowFn());
+    if (!rate.allowed) {
+      return res.status(429).json({ found: false, error: 'محاولات كثيرة؛ انتظر دقيقة واحدة.' });
+    }
+    const code = String(req.query?.code || '').trim();
+    if (code.length < 4) return res.json({ found: false });
+    const prev = await previewCreditVoucher(admin(), code);
+    if (!prev.found) return res.json({ found: false });
+    return res.json({
+      found: true,
+      success: true,
+      type: 'ai_credits',
+      code: prev.code,
+      credits: prev.credits,
+      amount: prev.credits,
+      isRedeemed: Boolean(prev.isRedeemed),
+    });
+  });
+
+  app.get('/api/ai/conversations', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const userId = String(req.user?.id || '');
+    const conversations = await listUserConversations(admin(), userId, {
+      courseSlug: req.query?.courseSlug ? String(req.query.courseSlug) : undefined,
+      lessonCode: req.query?.lessonCode ? String(req.query.lessonCode) : undefined,
+      limit: req.query?.limit ? Number(req.query.limit) : 20,
+    });
+    return res.json({ conversations });
+  });
+
+  app.get('/api/ai/conversations/:id/messages', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const userId = String(req.user?.id || '');
+    const convId = String(req.params?.id || '').trim();
+    if (!convId) return res.status(400).json({ error: 'معرف المحادثة مطلوب.' });
+    const result = await getConversationMessages(admin(), userId, convId);
+    if (!result) return res.status(404).json({ error: 'المحادثة غير موجودة.' });
+    return res.json(result);
+  });
+
+  app.get('/api/ai/mastery/summary', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const userId = String(req.user?.id || '');
+    const courseSlug = req.query?.courseSlug ? String(req.query.courseSlug).trim() : '';
+    const db = admin();
+    if (!db || typeof db.from !== 'function') {
+      return res.json({ courseSlug, skills: [], weakSkills: [], averageMastery: 0 });
+    }
+    try {
+      let q = db
+        .from('ai_skill_mastery')
+        .select('course_slug, skill_code, p_mastery, attempts, misconception_tags, updated_at')
+        .eq('user_id', userId);
+      if (courseSlug && typeof q.eq === 'function') q = q.eq('course_slug', courseSlug);
+      if (typeof q.order === 'function') q = q.order('updated_at', { ascending: false });
+      const { data, error } = await q;
+      const rows = !error && Array.isArray(data) ? data : [];
+      const weakSkills = rows.filter((r: any) => Number(r?.p_mastery ?? 0) < 0.7);
+      const averageMastery =
+        rows.length > 0
+          ? Math.round((rows.reduce((sum: number, r: any) => sum + Number(r?.p_mastery ?? 0), 0) / rows.length) * 100)
+          : 0;
+      return res.json({ courseSlug, skills: rows, weakSkills, averageMastery });
+    } catch {
+      return res.json({ courseSlug, skills: [], weakSkills: [], averageMastery: 0 });
+    }
+  });
+
+  app.get('/api/ai/practice/questions', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const courseSlug = req.query?.courseSlug ? String(req.query.courseSlug).trim() : '';
+    const unitCode = req.query?.unitCode ? String(req.query.unitCode).trim() : '';
+    const lessonCode = req.query?.lessonCode ? String(req.query.lessonCode).trim() : '';
+    const db = admin();
+    if (!db || typeof db.from !== 'function' || !courseSlug) {
+      return res.json({ questions: [] });
+    }
+    try {
+      let q = db
+        .from('question_bank')
+        .select('id, subject_code, unit_code, lesson_code, question_text, question_type, options, correct_answer, explanation, hint, difficulty, source')
+        .eq('subject_code', courseSlug)
+        .eq('is_published', true);
+      if (lessonCode && typeof q.eq === 'function') q = q.eq('lesson_code', lessonCode);
+      else if (unitCode && typeof q.eq === 'function') q = q.eq('unit_code', unitCode);
+      if (typeof q.limit === 'function') q = q.limit(12);
+      const { data, error } = await q;
+      if (error || !Array.isArray(data)) return res.json({ questions: [] });
+      return res.json({ questions: data });
+    } catch {
+      return res.json({ questions: [] });
+    }
+  });
+
+  app.get('/api/ai/teacher/drafts', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const role = await enforceTeacherRole(req, res);
+    if (!role) return;
+    const userId = String(req.user?.id || '');
+    const db = admin();
+    if (!db || typeof db.from !== 'function') {
+      return res.json({ examPapers: [], classroomDrafts: [] });
+    }
+    try {
+      const [examRes, clsRes] = await Promise.all([
+        db
+          .from('ai_exam_papers')
+          .select('id, course_slug, title, status, payload, created_at, updated_at, published_at')
+          .eq('teacher_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(20),
+        db
+          .from('ai_classroom_drafts')
+          .select('id, course_slug, lesson_code, title, status, dsl_payload, created_at, updated_at, published_at')
+          .eq('teacher_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(20),
+      ]);
+      return res.json({
+        examPapers: !examRes?.error && Array.isArray(examRes.data) ? examRes.data : [],
+        classroomDrafts: !clsRes?.error && Array.isArray(clsRes.data) ? clsRes.data : [],
+      });
+    } catch {
+      return res.json({ examPapers: [], classroomDrafts: [] });
+    }
   });
 
   app.post('/api/ai/credits/redeem', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
@@ -634,5 +778,83 @@ export function registerAiRoutes(
     const items = Array.isArray(req.body?.messages) ? req.body.messages : [];
     const out = await syncOfflineMessages(admin(), userId, items);
     return res.json(out);
+  });
+
+  // ── 7. Super Admin AI Operations & Voucher Management ──
+  app.get('/api/ai/admin/overview', authenticateUser, async (req: any, res: any) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    const db = admin();
+    if (!db || typeof db.from !== 'function') {
+      return res.json({
+        chunksCount: 0,
+        jobsCount: 0,
+        vouchersTotal: 0,
+        vouchersRedeemed: 0,
+        buildRuns: [],
+        recentVouchers: [],
+      });
+    }
+    try {
+      const [chunksRes, jobsRes, vouchersListRes, runsRes] = await Promise.all([
+        db.from('ai_curriculum_chunks').select('id', { count: 'exact', head: true }),
+        db.from('ai_jobs').select('id', { count: 'exact', head: true }),
+        db
+          .from('ai_credit_vouchers')
+          .select('id, code, credits, is_redeemed, redeemed_at, created_at')
+          .order('created_at', { ascending: false })
+          .limit(30),
+        db
+          .from('curriculum_build_runs')
+          .select('id, course_slug, status, chunks_written, lessons_skipped, created_at')
+          .order('created_at', { ascending: false })
+          .limit(10),
+      ]);
+      const vouchers = !vouchersListRes?.error && Array.isArray(vouchersListRes.data) ? vouchersListRes.data : [];
+      const runs = !runsRes?.error && Array.isArray(runsRes.data) ? runsRes.data : [];
+      return res.json({
+        chunksCount: Number(chunksRes?.count ?? 0),
+        jobsCount: Number(jobsRes?.count ?? 0),
+        vouchersTotal: vouchers.length,
+        vouchersRedeemed: vouchers.filter((v: any) => Boolean(v?.is_redeemed)).length,
+        buildRuns: runs,
+        recentVouchers: vouchers,
+      });
+    } catch {
+      return res.status(500).json({ error: 'تعذر جلب إحصائيات الذكاء الاصطناعي حالياً.' });
+    }
+  });
+
+  app.post('/api/ai/admin/vouchers', authenticateUser, async (req: any, res: any) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    const db = admin();
+    const count = Math.max(1, Math.min(50, Number(req.body?.count || 1)));
+    const credits = Math.max(1, Math.min(5000, Number(req.body?.credits || 100)));
+    const prefix = String(req.body?.prefix || 'LMS-AI')
+      .toUpperCase()
+      .replace(/[^A-Z0-9-]/g, '')
+      .slice(0, 12) || 'LMS-AI';
+
+    if (!db || typeof db.from !== 'function') {
+      return res.status(500).json({ error: 'قاعدة البيانات غير متاحة لإنشاء القسائم.' });
+    }
+
+    const rowsToInsert = Array.from({ length: count }, () => ({
+      code: `${prefix}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+      credits,
+      is_redeemed: false,
+    }));
+
+    try {
+      const insertRes = db.from('ai_credit_vouchers').insert(rowsToInsert);
+      const { data, error } = typeof insertRes?.select === 'function' ? await insertRes.select('*') : await insertRes;
+      if (error) {
+        return res.status(500).json({ error: 'تعذر إنشاء قسائم الذكاء الاصطناعي.' });
+      }
+      return res.json({ vouchers: Array.isArray(data) && data.length > 0 ? data : rowsToInsert });
+    } catch {
+      return res.status(500).json({ error: 'تعذر إنشاء قسائم الذكاء الاصطناعي.' });
+    }
   });
 }

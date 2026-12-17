@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Network, MessageSquare } from 'lucide-react';
 import type { CourseLessonContext } from './deeptutor-types';
 import { extractKeywordsFromLesson } from './deeptutor-ai';
@@ -18,59 +18,80 @@ interface DeepTutorMindMapProps {
   onAskTutor?: (question: string) => void;
 }
 
+function cleanSnippet(raw: string): string {
+  return String(raw || '').replace(/<[^>]+>/g, ' ').replace(/```[a-z]*/gi, '').replace(/\s+/g, ' ').trim();
+}
+
 export function DeepTutorMindMap({ courseData, onAskTutor }: DeepTutorMindMapProps) {
-  const keywords = extractKeywordsFromLesson(courseData);
   const lessonTitle = courseData?.lesson_name || 'الدرس التفاعلي';
 
-  const nodes: MindNode[] = [
-    {
-      id: 'center',
-      label: lessonTitle,
-      category: 'المحور الرئيسي',
-      x: 250,
-      y: 160,
-      description: `المحور الرئيسي لدرس ${lessonTitle} والذي تتفرع منه المفاهيم الأساسية والتطبيقات.`,
-      connections: ['node-1', 'node-2', 'node-3', 'node-4']
-    },
-    {
-      id: 'node-1',
-      label: keywords[0] || 'المفهوم الأساسي',
-      category: 'ركيزة أصلية',
-      x: 90,
-      y: 70,
-      description: `المفهوم الأول الرائد في ${lessonTitle}: الفهم النظري الدقيق والافتراضات الأولية.`,
-      connections: ['center']
-    },
-    {
-      id: 'node-2',
-      label: keywords[1] || 'التطبيقات العملية',
-      category: 'تطبيق عملي',
-      x: 410,
-      y: 70,
-      description: `كيفية الربط بين القانون والنظريات بالأمثلة التطبيقية الحية في الحياة اليومية.`,
-      connections: ['center']
-    },
-    {
-      id: 'node-3',
-      label: keywords[2] || 'المعادلات والقوانين',
-      category: 'الصيغة الرياضية',
-      x: 90,
-      y: 250,
-      description: `الرموز والقوانين المحورية التي تحكم علاقة المتغيرات في ${lessonTitle}.`,
-      connections: ['center']
-    },
-    {
-      id: 'node-4',
-      label: keywords[3] || 'مسائل الإتقان',
-      category: 'قياس الفهم',
-      x: 410,
-      y: 250,
-      description: `الأسئلة والمسائل والتمارين التكيفية المقترحة لضمان التفوق التام.`,
-      connections: ['center']
-    }
-  ];
+  const nodes = useMemo<MindNode[]>(() => {
+    const keywords = extractKeywordsFromLesson(courseData);
+    const pages = (courseData?.content_pages || [])
+      .map((p) => ({ page: p.page_number, text: cleanSnippet(p.text || '') }))
+      .filter((p) => p.text.length > 0);
+
+    const k1 = keywords[0] || 'المفهوم الأساسي';
+    const k2 = keywords[1] || 'التحليل والربط';
+    const k3 = keywords[2] || 'القواعد والأمثلة';
+    const k4 = keywords[3] || 'تمارين الإتقان';
+
+    return [
+      {
+        id: 'center',
+        label: lessonTitle,
+        category: 'المحور الرئيسي',
+        x: 250,
+        y: 160,
+        description: pages[0]?.text ? pages[0].text.slice(0, 220) : `المحور الرئيسي لدرس ${lessonTitle} والمفاهيم المتفرعة عنه.`,
+        connections: ['node-1', 'node-2', 'node-3', 'node-4']
+      },
+      {
+        id: 'node-1',
+        label: k1,
+        category: 'مفهوم أول',
+        x: 90,
+        y: 70,
+        description: pages[0]?.text ? pages[0].text.slice(0, 200) : `الفهم الأساسي لمفهوم "${k1}" ضمن درس ${lessonTitle}.`,
+        connections: ['center']
+      },
+      {
+        id: 'node-2',
+        label: k2,
+        category: 'تطبيق وتحليل',
+        x: 410,
+        y: 70,
+        description: pages[1]?.text ? pages[1].text.slice(0, 200) : `ربط "${k2}" بالأمثلة والشروط المنهجية في ${lessonTitle}.`,
+        connections: ['center']
+      },
+      {
+        id: 'node-3',
+        label: k3,
+        category: 'قاعدة أو مثال',
+        x: 90,
+        y: 250,
+        description: pages[2]?.text ? pages[2].text.slice(0, 200) : `القواعد والصيغ المتعلقة بـ "${k3}" في درس ${lessonTitle}.`,
+        connections: ['center']
+      },
+      {
+        id: 'node-4',
+        label: k4,
+        category: 'تقويم وفهم',
+        x: 410,
+        y: 250,
+        description: courseData?.questions?.[0]?.question_text
+          ? `نموذج سؤال من الدرس: ${courseData.questions[0].question_text}`
+          : `التمارين والتطبيقات العملية لترسيخ "${k4}" في ${lessonTitle}.`,
+        connections: ['center']
+      }
+    ];
+  }, [courseData, lessonTitle]);
 
   const [selectedNode, setSelectedNode] = useState<MindNode>(nodes[0]);
+
+  useEffect(() => {
+    setSelectedNode(nodes[0]);
+  }, [nodes]);
 
   return (
     <div className="flex flex-col h-full bg-slate-950/90 rounded-2xl overflow-hidden border border-slate-800/80 p-4 space-y-4 font-sans dir-rtl">
@@ -98,7 +119,6 @@ export function DeepTutorMindMap({ courseData, onAskTutor }: DeepTutorMindMapPro
       <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4 min-h-0">
         <div className="md:col-span-2 relative bg-slate-900/60 rounded-xl border border-slate-800 p-4 flex items-center justify-center overflow-hidden">
           <svg className="w-full h-full max-h-[320px]" viewBox="0 0 500 320">
-            {/* SVG Connection Lines */}
             {nodes.slice(1).map((n) => (
               <line
                 key={`line-${n.id}`}
@@ -112,7 +132,6 @@ export function DeepTutorMindMap({ courseData, onAskTutor }: DeepTutorMindMapPro
               />
             ))}
 
-            {/* SVG Interactive Nodes */}
             {nodes.map((node) => {
               const isSelected = selectedNode.id === node.id;
               const isCenter = node.id === 'center';
@@ -147,7 +166,6 @@ export function DeepTutorMindMap({ courseData, onAskTutor }: DeepTutorMindMapPro
               );
             })}
 
-            {/* Gradients */}
             <defs>
               <linearGradient id="centerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="#8b5cf6" />
@@ -176,9 +194,9 @@ export function DeepTutorMindMap({ courseData, onAskTutor }: DeepTutorMindMapPro
           <div className="space-y-2">
             <button
               onClick={() => {
-                if (onAskTutor) onAskTutor(`اشرح لي مفهوم "${selectedNode.label}" وتطبيقاته بالكامل`);
+                if (onAskTutor) onAskTutor(`اشرح لي مفهوم "${selectedNode.label}" وتطبيقاته في درس ${lessonTitle}`);
               }}
-              className="w-full py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition-all shadow-md flex items-center justify-center gap-2"
+              className="w-full py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
             >
               <MessageSquare className="w-4 h-4" />
               اسأل المعلم الذكي عن هذا المفهوم

@@ -3488,6 +3488,46 @@ async function getCreditBalance(admin, userId) {
     dailySpent: Number(data?.daily_spent ?? 0)
   };
 }
+async function ensureStarterCredits(admin, userId, starterAmount = 20) {
+  if (admin && typeof admin.rpc === "function" && userId) {
+    try {
+      const { data, error } = await admin.rpc("ensure_starter_ai_credits", {
+        p_user_id: userId,
+        p_amount: starterAmount
+      });
+      if (!error && data?.ok) {
+        return {
+          balance: Number(data.balance ?? 0),
+          dailySpent: Number(data.daily_spent ?? 0),
+          granted: Boolean(data.granted)
+        };
+      }
+    } catch {
+    }
+  }
+  const current = await getCreditBalance(admin, userId);
+  return { ...current, granted: false };
+}
+async function previewCreditVoucher(admin, code) {
+  const clean = String(code || "").trim().toUpperCase();
+  if (!clean || !admin || typeof admin.rpc !== "function") {
+    return { found: false };
+  }
+  try {
+    const { data, error } = await admin.rpc("preview_ai_credit_voucher", {
+      p_code: clean
+    });
+    if (error || !data?.found) return { found: false };
+    return {
+      found: true,
+      code: String(data.code || clean),
+      credits: Number(data.credits ?? 0),
+      isRedeemed: Boolean(data.is_redeemed)
+    };
+  } catch {
+    return { found: false };
+  }
+}
 async function reserveCredits(admin, userId, requestId, estimatedCredits, meta = {}) {
   if (!admin || typeof admin.rpc !== "function") {
     return {
@@ -5697,6 +5737,36 @@ async function syncOfflineMessages(admin, userId, items) {
   }
   return { synced };
 }
+async function listUserConversations(admin, userId, options = {}) {
+  if (!admin || typeof admin.from !== "function" || !userId) return [];
+  try {
+    let q = admin.from("ai_conversations").select("id, course_slug, lesson_id, lesson_code, persona, title, created_at, updated_at").eq("user_id", userId);
+    if (options.courseSlug && typeof q.eq === "function") q = q.eq("course_slug", options.courseSlug);
+    if (options.lessonCode && typeof q.eq === "function") q = q.eq("lesson_code", options.lessonCode);
+    if (typeof q.order === "function") q = q.order("updated_at", { ascending: false });
+    if (typeof q.limit === "function") q = q.limit(Math.max(1, Math.min(options.limit ?? 20, 50)));
+    const { data, error } = await q;
+    if (error || !Array.isArray(data)) return [];
+    return data;
+  } catch {
+    return [];
+  }
+}
+async function getConversationMessages(admin, userId, conversationId, limit = 60) {
+  if (!admin || typeof admin.from !== "function" || !userId || !conversationId) return null;
+  try {
+    const { data: conv } = await admin.from("ai_conversations").select("id, user_id, course_slug, lesson_code, persona, title").eq("id", conversationId).maybeSingle();
+    if (!conv || String(conv.user_id) !== String(userId)) return null;
+    let q = admin.from("ai_messages").select("id, role, content, citations, model, credits_charged, created_at").eq("user_id", userId).eq("conversation_id", conversationId);
+    if (typeof q.order === "function") q = q.order("created_at", { ascending: true });
+    if (typeof q.limit === "function") q = q.limit(Math.max(1, Math.min(limit, 100)));
+    const { data, error } = await q;
+    if (error || !Array.isArray(data)) return { conversation: conv, messages: [] };
+    return { conversation: conv, messages: data };
+  } catch {
+    return null;
+  }
+}
 
 // api/_lib/ai/skills/chat.ts
 var PERSONA_INSTRUCTIONS = {
@@ -6267,6 +6337,17 @@ function registerAiRoutes(app2, getSupabaseAdmin2, authenticateUser2, options = 
     }
     return role;
   };
+  const enforceSuperAdminRole = async (req, res) => {
+    const role = await resolveUserRole(admin(), req.user);
+    if (role !== "super_admin" && role !== "admin") {
+      res.status(403).json({
+        error: "\u0647\u0630\u0647 \u0627\u0644\u0639\u0645\u0644\u064A\u0629 \u0645\u062E\u0635\u0635\u0629 \u0644\u0644\u0645\u0634\u0631\u0641 \u0627\u0644\u0639\u0627\u0645 \u0641\u0642\u0637.",
+        code: "SUPER_ADMIN_REQUIRED"
+      });
+      return null;
+    }
+    return role;
+  };
   app2.post("/api/ai/chat", authenticateUser2, ...featureMiddlewares, async (req, res) => {
     const userId = String(req.user?.id || "");
     const userRole = await resolveUserRole(admin(), req.user);
@@ -6757,8 +6838,107 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     return res.json({ job });
   });
   app2.get("/api/ai/credits", authenticateUser2, ...featureMiddlewares, async (req, res) => {
-    const bal = await getCreditBalance(admin(), String(req.user?.id || ""));
+    const userId = String(req.user?.id || "");
+    const bal = await ensureStarterCredits(admin(), userId, 20);
     return res.json(bal);
+  });
+  app2.get("/api/ai/credits/preview", async (req, res) => {
+    const ipKey = String(req.ip || req.headers?.["x-forwarded-for"] || "anon").slice(0, 64);
+    const rate = checkUserBurstRateLimit(`ai-v-prev:${ipKey}`, 20, 6e4, burstStore, nowFn());
+    if (!rate.allowed) {
+      return res.status(429).json({ found: false, error: "\u0645\u062D\u0627\u0648\u0644\u0627\u062A \u0643\u062B\u064A\u0631\u0629\u061B \u0627\u0646\u062A\u0638\u0631 \u062F\u0642\u064A\u0642\u0629 \u0648\u0627\u062D\u062F\u0629." });
+    }
+    const code = String(req.query?.code || "").trim();
+    if (code.length < 4) return res.json({ found: false });
+    const prev = await previewCreditVoucher(admin(), code);
+    if (!prev.found) return res.json({ found: false });
+    return res.json({
+      found: true,
+      success: true,
+      type: "ai_credits",
+      code: prev.code,
+      credits: prev.credits,
+      amount: prev.credits,
+      isRedeemed: Boolean(prev.isRedeemed)
+    });
+  });
+  app2.get("/api/ai/conversations", authenticateUser2, ...featureMiddlewares, async (req, res) => {
+    const userId = String(req.user?.id || "");
+    const conversations = await listUserConversations(admin(), userId, {
+      courseSlug: req.query?.courseSlug ? String(req.query.courseSlug) : void 0,
+      lessonCode: req.query?.lessonCode ? String(req.query.lessonCode) : void 0,
+      limit: req.query?.limit ? Number(req.query.limit) : 20
+    });
+    return res.json({ conversations });
+  });
+  app2.get("/api/ai/conversations/:id/messages", authenticateUser2, ...featureMiddlewares, async (req, res) => {
+    const userId = String(req.user?.id || "");
+    const convId = String(req.params?.id || "").trim();
+    if (!convId) return res.status(400).json({ error: "\u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u062D\u0627\u062F\u062B\u0629 \u0645\u0637\u0644\u0648\u0628." });
+    const result = await getConversationMessages(admin(), userId, convId);
+    if (!result) return res.status(404).json({ error: "\u0627\u0644\u0645\u062D\u0627\u062F\u062B\u0629 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F\u0629." });
+    return res.json(result);
+  });
+  app2.get("/api/ai/mastery/summary", authenticateUser2, ...featureMiddlewares, async (req, res) => {
+    const userId = String(req.user?.id || "");
+    const courseSlug = req.query?.courseSlug ? String(req.query.courseSlug).trim() : "";
+    const db = admin();
+    if (!db || typeof db.from !== "function") {
+      return res.json({ courseSlug, skills: [], weakSkills: [], averageMastery: 0 });
+    }
+    try {
+      let q = db.from("ai_skill_mastery").select("course_slug, skill_code, p_mastery, attempts, misconception_tags, updated_at").eq("user_id", userId);
+      if (courseSlug && typeof q.eq === "function") q = q.eq("course_slug", courseSlug);
+      if (typeof q.order === "function") q = q.order("updated_at", { ascending: false });
+      const { data, error } = await q;
+      const rows = !error && Array.isArray(data) ? data : [];
+      const weakSkills = rows.filter((r) => Number(r?.p_mastery ?? 0) < 0.7);
+      const averageMastery = rows.length > 0 ? Math.round(rows.reduce((sum, r) => sum + Number(r?.p_mastery ?? 0), 0) / rows.length * 100) : 0;
+      return res.json({ courseSlug, skills: rows, weakSkills, averageMastery });
+    } catch {
+      return res.json({ courseSlug, skills: [], weakSkills: [], averageMastery: 0 });
+    }
+  });
+  app2.get("/api/ai/practice/questions", authenticateUser2, ...featureMiddlewares, async (req, res) => {
+    const courseSlug = req.query?.courseSlug ? String(req.query.courseSlug).trim() : "";
+    const unitCode = req.query?.unitCode ? String(req.query.unitCode).trim() : "";
+    const lessonCode = req.query?.lessonCode ? String(req.query.lessonCode).trim() : "";
+    const db = admin();
+    if (!db || typeof db.from !== "function" || !courseSlug) {
+      return res.json({ questions: [] });
+    }
+    try {
+      let q = db.from("question_bank").select("id, subject_code, unit_code, lesson_code, question_text, question_type, options, correct_answer, explanation, hint, difficulty, source").eq("subject_code", courseSlug).eq("is_published", true);
+      if (lessonCode && typeof q.eq === "function") q = q.eq("lesson_code", lessonCode);
+      else if (unitCode && typeof q.eq === "function") q = q.eq("unit_code", unitCode);
+      if (typeof q.limit === "function") q = q.limit(12);
+      const { data, error } = await q;
+      if (error || !Array.isArray(data)) return res.json({ questions: [] });
+      return res.json({ questions: data });
+    } catch {
+      return res.json({ questions: [] });
+    }
+  });
+  app2.get("/api/ai/teacher/drafts", authenticateUser2, ...featureMiddlewares, async (req, res) => {
+    const role = await enforceTeacherRole(req, res);
+    if (!role) return;
+    const userId = String(req.user?.id || "");
+    const db = admin();
+    if (!db || typeof db.from !== "function") {
+      return res.json({ examPapers: [], classroomDrafts: [] });
+    }
+    try {
+      const [examRes, clsRes] = await Promise.all([
+        db.from("ai_exam_papers").select("id, course_slug, title, status, payload, created_at, updated_at, published_at").eq("teacher_id", userId).order("created_at", { ascending: false }).limit(20),
+        db.from("ai_classroom_drafts").select("id, course_slug, lesson_code, title, status, dsl_payload, created_at, updated_at, published_at").eq("teacher_id", userId).order("created_at", { ascending: false }).limit(20)
+      ]);
+      return res.json({
+        examPapers: !examRes?.error && Array.isArray(examRes.data) ? examRes.data : [],
+        classroomDrafts: !clsRes?.error && Array.isArray(clsRes.data) ? clsRes.data : []
+      });
+    } catch {
+      return res.json({ examPapers: [], classroomDrafts: [] });
+    }
   });
   app2.post("/api/ai/credits/redeem", authenticateUser2, ...featureMiddlewares, async (req, res) => {
     const userId = String(req.user?.id || "");
@@ -6779,6 +6959,67 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     const items = Array.isArray(req.body?.messages) ? req.body.messages : [];
     const out = await syncOfflineMessages(admin(), userId, items);
     return res.json(out);
+  });
+  app2.get("/api/ai/admin/overview", authenticateUser2, async (req, res) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    const db = admin();
+    if (!db || typeof db.from !== "function") {
+      return res.json({
+        chunksCount: 0,
+        jobsCount: 0,
+        vouchersTotal: 0,
+        vouchersRedeemed: 0,
+        buildRuns: [],
+        recentVouchers: []
+      });
+    }
+    try {
+      const [chunksRes, jobsRes, vouchersListRes, runsRes] = await Promise.all([
+        db.from("ai_curriculum_chunks").select("id", { count: "exact", head: true }),
+        db.from("ai_jobs").select("id", { count: "exact", head: true }),
+        db.from("ai_credit_vouchers").select("id, code, credits, is_redeemed, redeemed_at, created_at").order("created_at", { ascending: false }).limit(30),
+        db.from("curriculum_build_runs").select("id, course_slug, status, chunks_written, lessons_skipped, created_at").order("created_at", { ascending: false }).limit(10)
+      ]);
+      const vouchers = !vouchersListRes?.error && Array.isArray(vouchersListRes.data) ? vouchersListRes.data : [];
+      const runs = !runsRes?.error && Array.isArray(runsRes.data) ? runsRes.data : [];
+      return res.json({
+        chunksCount: Number(chunksRes?.count ?? 0),
+        jobsCount: Number(jobsRes?.count ?? 0),
+        vouchersTotal: vouchers.length,
+        vouchersRedeemed: vouchers.filter((v) => Boolean(v?.is_redeemed)).length,
+        buildRuns: runs,
+        recentVouchers: vouchers
+      });
+    } catch {
+      return res.status(500).json({ error: "\u062A\u0639\u0630\u0631 \u062C\u0644\u0628 \u0625\u062D\u0635\u0627\u0626\u064A\u0627\u062A \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064A \u062D\u0627\u0644\u064A\u0627\u064B." });
+    }
+  });
+  app2.post("/api/ai/admin/vouchers", authenticateUser2, async (req, res) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    const db = admin();
+    const count = Math.max(1, Math.min(50, Number(req.body?.count || 1)));
+    const credits = Math.max(1, Math.min(5e3, Number(req.body?.credits || 100)));
+    const prefix = String(req.body?.prefix || "LMS-AI").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12) || "LMS-AI";
+    if (!db || typeof db.from !== "function") {
+      return res.status(500).json({ error: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u0644\u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0642\u0633\u0627\u0626\u0645." });
+    }
+    const rowsToInsert = Array.from({ length: count }, () => ({
+      code: `${prefix}-${crypto6.randomBytes(3).toString("hex").toUpperCase()}`,
+      credits,
+      is_redeemed: false
+    }));
+    try {
+      const insertRes = db.from("ai_credit_vouchers").insert(rowsToInsert);
+      const { data, error } = typeof insertRes?.select === "function" ? await insertRes.select("*") : await insertRes;
+      if (error) {
+        return res.status(500).json({ error: "\u062A\u0639\u0630\u0631 \u0625\u0646\u0634\u0627\u0621 \u0642\u0633\u0627\u0626\u0645 \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064A." });
+      }
+      return res.json({ vouchers: Array.isArray(data) && data.length > 0 ? data : rowsToInsert });
+    } catch {
+      return res.status(500).json({ error: "\u062A\u0639\u0630\u0631 \u0625\u0646\u0634\u0627\u0621 \u0642\u0633\u0627\u0626\u0645 \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064A." });
+    }
   });
 }
 

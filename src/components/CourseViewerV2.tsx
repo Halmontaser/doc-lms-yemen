@@ -595,7 +595,7 @@ export const CourseViewerV2: React.FC = () => {
           
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Mobile Header AI Launcher (when dynamic placement === 'header') */}
-            {userRole !== 'teacher' && !isDeepTutorHidden && deeptutorMobilePlacement === 'header' && (
+            {!isDeepTutorHidden && deeptutorMobilePlacement === 'header' && (
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('lms:open-mobile-deeptutor'))}
@@ -775,7 +775,7 @@ export const CourseViewerV2: React.FC = () => {
             )}
           </div>
           {/* DeepTutor AI Dock (Feature Manager gated & lazy-loaded) */}
-          {userRole !== 'teacher' && !isDeepTutorHidden && (
+          {!isDeepTutorHidden && (
             <React.Suspense fallback={null}>
               <DeepTutorDock courseData={viewerLessonData ? {
                 subject_name: viewerLessonData.subject_name,

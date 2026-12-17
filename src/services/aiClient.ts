@@ -335,11 +335,78 @@ export function createAiClient(options: AiClientOptions = {}) {
     },
 
     fetchCredits() {
-      return authedJson<{ balance: number; dailySpent: number }>('/api/ai/credits', 'GET');
+      return authedJson<{ balance: number; dailySpent: number; granted?: boolean }>('/api/ai/credits', 'GET');
+    },
+
+    async previewCreditVoucher(code: string): Promise<{ found: boolean; type?: 'ai_credits'; code?: string; credits?: number; isRedeemed?: boolean }> {
+      try {
+        const res = await fetchFn(toApiUrl(`/api/ai/credits/preview?code=${encodeURIComponent(code.trim())}`), {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+        });
+        if (!res.ok) return { found: false };
+        const data = await res.json().catch(() => ({}));
+        return data?.found ? data : { found: false };
+      } catch {
+        return { found: false };
+      }
     },
 
     redeemCreditVoucher(code: string) {
       return authedJson<{ ok: boolean; credits?: number; balance?: number; error?: string }>('/api/ai/credits/redeem', 'POST', { code });
+    },
+
+    listConversations(params?: { courseSlug?: string; lessonCode?: string; limit?: number }) {
+      const qs = new URLSearchParams();
+      if (params?.courseSlug) qs.set('courseSlug', params.courseSlug);
+      if (params?.lessonCode) qs.set('lessonCode', params.lessonCode);
+      if (params?.limit) qs.set('limit', String(params.limit));
+      const q = qs.toString();
+      return authedJson<{ conversations: Array<{ id: string; course_slug?: string; lesson_code?: string; persona?: string; title?: string; updated_at?: string }> }>(
+        `/api/ai/conversations${q ? `?${q}` : ''}`,
+        'GET'
+      );
+    },
+
+    getConversationMessages(id: string) {
+      return authedJson<{ conversation: any; messages: Array<{ id: string; role: string; content: string; citations?: any[]; created_at?: string }> }>(
+        `/api/ai/conversations/${encodeURIComponent(id)}/messages`,
+        'GET'
+      );
+    },
+
+    getMasterySummary(courseSlug?: string) {
+      const qs = courseSlug ? `?courseSlug=${encodeURIComponent(courseSlug)}` : '';
+      return authedJson<{ courseSlug: string; skills: any[]; weakSkills: any[]; averageMastery: number }>(
+        `/api/ai/mastery/summary${qs}`,
+        'GET'
+      );
+    },
+
+    getPracticeQuestions(params: { courseSlug: string; unitCode?: string; lessonCode?: string }) {
+      const qs = new URLSearchParams({ courseSlug: params.courseSlug });
+      if (params.unitCode) qs.set('unitCode', params.unitCode);
+      if (params.lessonCode) qs.set('lessonCode', params.lessonCode);
+      return authedJson<{ questions: any[] }>(`/api/ai/practice/questions?${qs.toString()}`, 'GET');
+    },
+
+    listTeacherDrafts() {
+      return authedJson<{ examPapers: any[]; classroomDrafts: any[] }>('/api/ai/teacher/drafts', 'GET');
+    },
+
+    getAdminOverview() {
+      return authedJson<{
+        chunksCount: number;
+        jobsCount: number;
+        vouchersTotal: number;
+        vouchersRedeemed: number;
+        buildRuns: any[];
+        recentVouchers: any[];
+      }>('/api/ai/admin/overview', 'GET');
+    },
+
+    createAdminVouchers(payload: { count: number; credits: number; prefix?: string }) {
+      return authedJson<{ vouchers?: any[]; error?: string }>('/api/ai/admin/vouchers', 'POST', payload);
     },
 
     nextMastery(courseSlug: string, context?: AiStreamChatInput['context']) {

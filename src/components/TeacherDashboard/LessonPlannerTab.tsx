@@ -89,6 +89,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
   const [planToDelete, setPlanToDelete] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [generatingAI, setGeneratingAI] = useState(false);
+  const [generatedByAi, setGeneratedByAi] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(
     null
   );
@@ -489,6 +490,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
       setSummary(generated.lesson_flow.summary || '');
       setEvaluation(generated.evaluation || '');
       setHomework(generated.homework || '');
+      setGeneratedByAi(Boolean(usedAI));
       markUserEdited();
 
       showToast(
@@ -532,6 +534,7 @@ export const LessonPlannerTab: React.FC<LessonPlannerTabProps> = ({
         evaluation,
         homework,
         is_public: true,
+        generated_by_ai: generatedByAi,
       });
 
       try {

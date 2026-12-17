@@ -141,3 +141,43 @@ test('vite.config.ts, package.json, and deeptutor-api-client enforce mobile URLs
   assert.match(dtClient, /if\s*\(sseRes\.queuedOffline\)/);
   assert.match(dtClient, /toApiUrl\(['"]\/api\/deeptutor\/chat['"]\)/);
 });
+
+test('Wave 1 sufficiency: vite proxies /api/ai, RedeemVoucherPage supports ai_credits, Dashboard links /deeptutor, CourseViewerV2 allows teachers', () => {
+  const viteCfg = fs.readFileSync(path.join(process.cwd(), 'vite.config.ts'), 'utf8');
+  const redeemPage = fs.readFileSync(path.join(process.cwd(), 'src', 'pages', 'RedeemVoucherPage.tsx'), 'utf8');
+  const dashboard = fs.readFileSync(path.join(process.cwd(), 'src', 'pages', 'Dashboard.tsx'), 'utf8');
+  const viewerV2 = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'CourseViewerV2.tsx'), 'utf8');
+
+  assert.match(viteCfg, /'\/api\/ai'\s*:/);
+  assert.match(redeemPage, /previewCreditVoucher/);
+  assert.match(redeemPage, /redeemCreditVoucher/);
+  assert.match(dashboard, /handleTabChange\(['"]deeptutor['"]\)/);
+  assert.ok(!viewerV2.includes("userRole !== 'teacher' && !isDeepTutorHidden"), 'CourseViewerV2 must allow teachers to open DeepTutorDock');
+});
+
+test('Waves 2-4 sufficiency: real BKT practice/mastery/analytics, dynamic notes/mindmap, class insights & classroom publish, and admin ops', () => {
+  const practice = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'DeepTutor', 'DeepTutorPractice.tsx'), 'utf8');
+  const mastery = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'DeepTutor', 'DeepTutorMasteryPath.tsx'), 'utf8');
+  const analytics = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'DeepTutor', 'DeepTutorAnalytics.tsx'), 'utf8');
+  const notes = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'DeepTutor', 'DeepTutorNotes.tsx'), 'utf8');
+  const plugin = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'DeepTutor', 'DeepTutorPlugin.tsx'), 'utf8');
+  const chat = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'DeepTutor', 'DeepTutorChat.tsx'), 'utf8');
+  const classTab = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'TeacherDashboard', 'ClassCoursesTab.tsx'), 'utf8');
+  const adminDash = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'SuperAdmin', 'SuperAdminDashboard.tsx'), 'utf8');
+  const teacherSvc = fs.readFileSync(path.join(process.cwd(), 'src', 'services', 'teacherService.ts'), 'utf8');
+
+  assert.strictEqual(practice.includes('قانون نيوتن الثاني'), false);
+  assert.match(practice, /getPracticeQuestions/);
+  assert.match(practice, /gradeMastery/);
+  assert.match(mastery, /getMasterySummary/);
+  assert.match(analytics, /getMasterySummary/);
+  assert.match(notes, /aiClient\.streamChat/);
+  assert.match(plugin, /VITE_DEEPTUTOR_LOCAL_DEV/);
+  assert.match(chat, /pendingPrompt/);
+  assert.match(chat, /listConversations/);
+  assert.match(classTab, /publishClassroomDraft/);
+  assert.match(classTab, /'groups'/);
+  assert.match(classTab, /'schedule'/);
+  assert.match(adminDash, /AiOperationsTab/);
+  assert.match(teacherSvc, /generated_by_ai/);
+});

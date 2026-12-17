@@ -22,9 +22,10 @@ import { supabase } from '../lib/supabase';
 import { resolveApiUrl } from '../lib/apiOrigin';
 import { isMobileApp } from '../lib/mobileBridge';
 import { playNotificationChime } from '../hooks/useAppNotifications';
+import { aiClient } from '../services/aiClient';
 
 interface VoucherPreviewData {
-  type: 'subscription' | 'points';
+  type: 'subscription' | 'points' | 'ai_credits';
   code: string;
   planId?: string;
   planName?: string;
@@ -55,7 +56,7 @@ export const RedeemVoucherPage: React.FC = () => {
   const [preview, setPreview] = useState<VoucherPreviewData | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [successResult, setSuccessResult] = useState<{ planName?: string; expiresAt?: string; points?: number } | null>(null);
+  const [successResult, setSuccessResult] = useState<{ planName?: string; expiresAt?: string; points?: number; aiCredits?: number; aiBalance?: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Auto-format and normalize code
@@ -84,9 +85,20 @@ export const RedeemVoucherPage: React.FC = () => {
           if (res.ok && data.success) {
             setPreview(data);
           } else {
-            setPreview(null);
-            if (clean.length >= 10) {
-              setError(data.error || 'كود البطاقة غير صحيح أو غير مسجل');
+            const aiPrev = await aiClient.previewCreditVoucher(clean).catch(() => ({ found: false as const }));
+            if (!active) return;
+            if (aiPrev.found) {
+              setPreview({
+                type: 'ai_credits',
+                code: aiPrev.code || clean,
+                amount: aiPrev.credits,
+                isRedeemed: aiPrev.isRedeemed,
+              });
+            } else {
+              setPreview(null);
+              if (clean.length >= 10) {
+                setError(data.error || 'كود البطاقة غير صحيح أو غير مسجل');
+              }
             }
           }
         }
@@ -141,7 +153,34 @@ export const RedeemVoucherPage: React.FC = () => {
         headers['Authorization'] = `Bearer ${token}`;
       }
 
-      // Determine endpoint based on preview or code pattern
+      // Determine endpoint based on preview or code lookup
+      let isAiVoucher = preview?.type === 'ai_credits';
+      if (!isAiVoucher && !preview) {
+        const aiPrev = await aiClient.previewCreditVoucher(cleanCode).catch(() => ({ found: false as const }));
+        if (aiPrev.found) isAiVoucher = true;
+      }
+
+      if (isAiVoucher) {
+        const aiRes = await aiClient.redeemCreditVoucher(cleanCode);
+        if (!aiRes.ok || !aiRes.data?.ok) {
+          throw new Error(aiRes.data?.error || 'فشل شحن قسيمة الذكاء الاصطناعي.');
+        }
+        try {
+          sessionStorage.removeItem('pending_voucher_code');
+        } catch (_) {}
+        playNotificationChime();
+        confetti({
+          particleCount: 80,
+          spread: 80,
+          origin: { y: 0.6 }
+        });
+        setSuccessResult({
+          aiCredits: aiRes.data.credits,
+          aiBalance: aiRes.data.balance,
+        });
+        return;
+      }
+
       const isPointsVoucher = preview?.type === 'points' || cleanCode.includes('PTS');
       const endpoint = isPointsVoucher
         ? '/api/points/redeem-voucher'
@@ -214,7 +253,14 @@ export const RedeemVoucherPage: React.FC = () => {
               <span className="text-xs font-bold text-emerald-400 uppercase tracking-widest block mb-1">تم التفعيل بنجاح!</span>
               <h2 className="text-2xl font-black text-white">مبروك يا بطل 🎓🌟</h2>
               <p className="text-sm text-slate-300 mt-2">
-                {successResult.points ? (
+                {successResult.aiCredits ? (
+                  <>
+                    تم شحن <span className="font-bold text-amber-400">{successResult.aiCredits} نقطة ذكاء اصطناعي ⚡</span> بنجاح!
+                    {typeof successResult.aiBalance === 'number' && (
+                      <span className="block text-xs text-slate-400 mt-1">رصيدك الحالي: {successResult.aiBalance} نقطة</span>
+                    )}
+                  </>
+                ) : successResult.points ? (
                   <>تم إضافة <span className="font-bold text-amber-400">{successResult.points} جوهرة</span> فوراً إلى رصيد حسابك!</>
                 ) : (
                   <>تم تفعيل <span className="font-bold text-emerald-400">{successResult.planName}</span> بنجاح في حسابك المدرسي!</>
@@ -315,10 +361,16 @@ export const RedeemVoucherPage: React.FC = () => {
                     </div>
                     <div>
                       <h4 className="text-xs font-black text-white">
-                        {preview.type === 'points' ? `بطاقة مكافأة: ${preview.amount} جوهرة 💎` : preview.planName}
+                        {preview.type === 'ai_credits'
+                          ? `بطاقة رصيد الذكاء الاصطناعي: ${preview.amount} نقطة ⚡`
+                          : preview.type === 'points'
+                          ? `بطاقة مكافأة: ${preview.amount} جوهرة 💎`
+                          : preview.planName}
                       </h4>
                       <p className="text-[11px] text-slate-400">
-                        {preview.type === 'points'
+                        {preview.type === 'ai_credits'
+                          ? 'إضافة فورية لرصيد استخدام المعلم الذكي وأدوات التحضير والاختبارات'
+                          : preview.type === 'points'
                           ? 'إضافة فورية لرصيد الجواهر التراكمي'
                           : `صلاحية كاملة لمدة ${preview.durationDays} يوماً لجميع المقررات`}
                       </p>

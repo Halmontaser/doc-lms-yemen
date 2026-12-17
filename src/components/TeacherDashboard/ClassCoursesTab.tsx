@@ -132,18 +132,89 @@ export const ClassCoursesTab: React.FC<ClassCoursesTabProps> = ({
   const [classes, setClasses] = useState<ClassCourse[]>([]);
   const [loading, setLoading] = useState(true);
   const [aiClassSummary, setAiClassSummary] = useState<string | null>(null);
+  const [aiInsightMode, setAiInsightMode] = useState<'summary' | 'groups' | 'schedule'>('summary');
   const [loadingAiSummary, setLoadingAiSummary] = useState(false);
+  const [isAiInsightOpen, setIsAiInsightOpen] = useState(false);
 
-  const handleGenerateAiClassSummary = async () => {
+  // AI Classroom Draft Studio (Generate -> Preview -> Publish)
+  const [isAiClassroomOpen, setIsAiClassroomOpen] = useState(false);
+  const [aiDraftCourseSlug, setAiDraftCourseSlug] = useState('');
+  const [aiDraftLessonCode, setAiDraftLessonCode] = useState('');
+  const [aiDraftTitle, setAiDraftTitle] = useState('');
+  const [generatingAiClassroom, setGeneratingAiClassroom] = useState(false);
+  const [publishingDraftId, setPublishingDraftId] = useState<string | null>(null);
+  const [aiClassroomDrafts, setAiClassroomDrafts] = useState<any[]>([]);
+  const [activeAiDraft, setActiveAiDraft] = useState<any | null>(null);
+
+  const loadAiClassroomDrafts = async () => {
+    const res = await aiClient.listTeacherDrafts().catch(() => ({ ok: false, data: null as any }));
+    if (res.ok && Array.isArray(res.data?.classroomDrafts)) {
+      setAiClassroomDrafts(res.data.classroomDrafts);
+      if (!activeAiDraft && res.data.classroomDrafts.length > 0) {
+        setActiveAiDraft(res.data.classroomDrafts[0]);
+      }
+    }
+  };
+
+  const handleGenerateAiClassroomDraft = async () => {
+    const slug = aiDraftCourseSlug || teacherAssignedCourses[0]?.subject_code || 'math10p1';
+    const title = aiDraftTitle.trim() || `عرض تفاعلي لمقرر ${slug}`;
+    setGeneratingAiClassroom(true);
+    try {
+      const res = await aiClient.generateClassroomDraft({
+        courseSlug: slug,
+        lessonCode: aiDraftLessonCode.trim() || undefined,
+        title,
+      });
+      if (!res.ok) {
+        showToast((res.data as any)?.error || 'تعذر توليد مسودة الفصل التفاعلي بالذكاء.', 'error');
+        return;
+      }
+      const draft = (res.data as any)?.draft;
+      if (draft) {
+        setActiveAiDraft(draft);
+        setAiClassroomDrafts((prev) => [draft, ...prev.filter((d) => d.id !== draft.id)]);
+        showToast('تم إنشاء مسودة الفصل التفاعلي للمراجعة قبل النشر ✨');
+      }
+    } finally {
+      setGeneratingAiClassroom(false);
+    }
+  };
+
+  const handlePublishAiClassroomDraft = async (draftId: string) => {
+    setPublishingDraftId(draftId);
+    try {
+      const res = await aiClient.publishClassroomDraft(draftId);
+      if (!res.ok) {
+        showToast((res.data as any)?.error || 'تعذر نشر مسودة الفصل التفاعلي.', 'error');
+        return;
+      }
+      const updated = (res.data as any)?.draft;
+      setAiClassroomDrafts((prev) => prev.map((d) => (d.id === draftId ? { ...d, ...(updated || {}), status: 'published' } : d)));
+      if (activeAiDraft?.id === draftId) {
+        setActiveAiDraft((prev: any) => (prev ? { ...prev, ...(updated || {}), status: 'published' } : prev));
+      }
+      showToast('تم اعتماد ونشر الفصل التفاعلي للطلاب بنجاح 🚀');
+    } finally {
+      setPublishingDraftId(null);
+    }
+  };
+
+  const handleGenerateAiClassSummary = async (mode: 'summary' | 'groups' | 'schedule' = aiInsightMode) => {
+    setAiInsightMode(mode);
     setLoadingAiSummary(true);
     try {
       const avg = teacherDirectoryStudents.length > 0
         ? Math.round(teacherDirectoryStudents.reduce((acc, s) => acc + (s.avg_score || 90), 0) / teacherDirectoryStudents.length)
         : 0;
       const summaryText = `عدد الفصول: ${classes.length}، عدد الشُعب: ${batches.length}، عدد الطلاب: ${teacherDirectoryStudents.length}، متوسط الأداء: ${avg}%`;
-      const res = await aiClient.generateClassInsight('summary', { classSummaryText: summaryText });
+      const res = await aiClient.generateClassInsight(mode, {
+        courseSlug: selectedCourseFilter !== 'all' ? selectedCourseFilter : undefined,
+        classSummaryText: summaryText,
+      });
       if (res.ok && res.data?.output) {
         setAiClassSummary(String(res.data.output));
+        setIsAiInsightOpen(true);
       } else {
         showToast((res.data as any)?.error || 'تعذر توليد التحليل الذكي حالياً.', 'error');
       }
@@ -1112,15 +1183,33 @@ ${link}
           })}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsCreatingClass(true)}
-          className="px-3 sm:px-3.5 py-1.5 min-h-[36px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/20 flex items-center gap-1.5 cursor-pointer shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span className="hidden sm:inline">+ فصل جديد</span>
-          <span className="sm:hidden">فصل</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setIsAiClassroomOpen(true);
+              if (!aiDraftCourseSlug && teacherAssignedCourses[0]?.subject_code) {
+                setAiDraftCourseSlug(teacherAssignedCourses[0].subject_code);
+              }
+              loadAiClassroomDrafts();
+            }}
+            className="px-3 py-1.5 min-h-[36px] bg-purple-600/10 hover:bg-purple-600/20 text-purple-700 dark:text-purple-300 border border-purple-500/30 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">فصل تفاعلي AI</span>
+            <span className="sm:hidden">AI</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsCreatingClass(true)}
+            className="px-3 sm:px-3.5 py-1.5 min-h-[36px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/20 flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span className="hidden sm:inline">+ فصل جديد</span>
+            <span className="sm:hidden">فصل</span>
+          </button>
+        </div>
       </div>
 
       {/* ClassCourses Grid */}
@@ -1418,16 +1507,42 @@ ${link}
                 ? `${Math.round(teacherDirectoryStudents.reduce((acc, s) => acc + (s.avg_score || 90), 0) / teacherDirectoryStudents.length)}%`
                 : '—'}
             </div>
-            <button
-              type="button"
-              onClick={handleGenerateAiClassSummary}
-              disabled={loadingAiSummary}
-              className="mt-1 text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline"
-            >
-              {loadingAiSummary ? 'جاري التحليل...' : 'تحليل ذكي للفصل'}
-            </button>
+            <div className="flex flex-wrap items-center gap-2 mt-1">
+              <button
+                type="button"
+                onClick={() => handleGenerateAiClassSummary('summary')}
+                disabled={loadingAiSummary}
+                className="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+              >
+                {loadingAiSummary && aiInsightMode === 'summary' ? 'جاري التحليل...' : 'ملخص ذكي'}
+              </button>
+              <span className="text-slate-400">·</span>
+              <button
+                type="button"
+                onClick={() => handleGenerateAiClassSummary('groups')}
+                disabled={loadingAiSummary}
+                className="text-[11px] font-bold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
+              >
+                {loadingAiSummary && aiInsightMode === 'groups' ? 'جاري التقسيم...' : 'تقسيم مجموعات'}
+              </button>
+              <span className="text-slate-400">·</span>
+              <button
+                type="button"
+                onClick={() => handleGenerateAiClassSummary('schedule')}
+                disabled={loadingAiSummary}
+                className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+              >
+                {loadingAiSummary && aiInsightMode === 'schedule' ? 'جاري الجدولة...' : 'خطة مراجعة'}
+              </button>
+            </div>
             {aiClassSummary && (
-              <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">{aiClassSummary}</p>
+              <button
+                type="button"
+                onClick={() => setIsAiInsightOpen(true)}
+                className="mt-1 text-right text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2 hover:text-amber-500 cursor-pointer"
+              >
+                {aiClassSummary} (عرض التفاصيل ↗)
+              </button>
             )}
           </div>
         </div>
@@ -3367,6 +3482,182 @@ ${link}
           },
         ] : []}
       />
+
+      {/* AI Class Management Insight Full Modal */}
+      {isAiInsightOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl">
+          <div className="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-amber-500" />
+                مساعد إدارة الفصل الذكي ({aiInsightMode === 'groups' ? 'تقسيم المجموعات' : aiInsightMode === 'schedule' ? 'جدول المراجعة الأسبوعي' : 'تحليل الأداء العام'})
+              </h3>
+              <button onClick={() => setIsAiInsightOpen(false)} className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex items-center gap-2">
+              {(['summary', 'groups', 'schedule'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  disabled={loadingAiSummary}
+                  onClick={() => handleGenerateAiClassSummary(m)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
+                    aiInsightMode === m
+                      ? 'bg-amber-500 text-slate-950 border-amber-500'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                  }`}
+                >
+                  {m === 'summary' ? 'ملخص الأداء' : m === 'groups' ? 'المجموعات المقترحة' : 'خطة المراجعة'}
+                </button>
+              ))}
+            </div>
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs leading-relaxed whitespace-pre-wrap max-h-[55vh] overflow-y-auto text-slate-800 dark:text-slate-200">
+              {loadingAiSummary ? 'جاري التحليل بالذكاء الاصطناعي...' : (aiClassSummary || 'اختر نوع التحليل المطلوب أعلاه.')}
+            </div>
+            <div className="flex justify-end gap-2">
+              {aiClassSummary && (
+                <button
+                  type="button"
+                  onClick={() => { copyTextToClipboard(aiClassSummary); showToast('تم نسخ التحليل الذكي'); }}
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  نسخ النص
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsAiInsightOpen(false)}
+                className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer"
+              >
+                إغلاق
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AI Classroom Draft Generate -> Preview -> Publish Modal */}
+      {isAiClassroomOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl">
+          <div className="w-full max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-4 shadow-2xl max-h-[90vh] flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3 shrink-0">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-purple-500" />
+                استوديو توليد ونشر الفصول التفاعلية بالذكاء (OpenMAIC DSL)
+              </h3>
+              <button onClick={() => setIsAiClassroomOpen(false)} className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 shrink-0">
+              <input
+                type="text"
+                value={aiDraftCourseSlug}
+                onChange={(e) => setAiDraftCourseSlug(e.target.value)}
+                placeholder="رمز المقرر (مثل: math10p1)"
+                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs"
+              />
+              <input
+                type="text"
+                value={aiDraftLessonCode}
+                onChange={(e) => setAiDraftLessonCode(e.target.value)}
+                placeholder="رمز الدرس اختيارياً (مثل: u1l1)"
+                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs"
+              />
+              <input
+                type="text"
+                value={aiDraftTitle}
+                onChange={(e) => setAiDraftTitle(e.target.value)}
+                placeholder="عنوان العرض التفاعلي..."
+                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={generatingAiClassroom}
+                onClick={handleGenerateAiClassroomDraft}
+                className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{generatingAiClassroom ? 'جاري التوليد...' : 'توليد مسودة فصل تفاعلي'}</span>
+              </button>
+              <span className="text-[11px] text-slate-500">{aiClassroomDrafts.length} مسودات محفوظة</span>
+            </div>
+
+            <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-3 gap-3 overflow-hidden">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-2xl p-2 overflow-y-auto space-y-1.5">
+                {aiClassroomDrafts.length === 0 ? (
+                  <p className="text-[11px] text-slate-400 p-3 text-center">لا توجد مسودات بعد؛ ولّد مسودة جديدة للمعاينة.</p>
+                ) : (
+                  aiClassroomDrafts.map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => setActiveAiDraft(d)}
+                      className={`w-full text-right p-2.5 rounded-xl border text-xs transition-all cursor-pointer ${
+                        activeAiDraft?.id === d.id
+                          ? 'bg-purple-500/15 border-purple-500 text-purple-900 dark:text-white'
+                          : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800'
+                      }`}
+                    >
+                      <div className="font-bold truncate">{d.title}</div>
+                      <div className="text-[10px] text-slate-500 flex items-center justify-between mt-1">
+                        <span>{d.course_slug}</span>
+                        <span className={d.status === 'published' ? 'text-emerald-500 font-bold' : 'text-amber-500'}>
+                          {d.status === 'published' ? 'منشور ✓' : 'مسودة'}
+                        </span>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+
+              <div className="md:col-span-2 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 overflow-y-auto space-y-3 bg-slate-50 dark:bg-slate-950">
+                {activeAiDraft ? (
+                  <>
+                    <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+                      <div>
+                        <h4 className="text-xs font-black text-slate-900 dark:text-white">{activeAiDraft.title}</h4>
+                        <p className="text-[10px] text-slate-500">{(activeAiDraft.dsl_payload?.scenes || []).length} شرائح تفاعلية</p>
+                      </div>
+                      {activeAiDraft.status !== 'published' ? (
+                        <button
+                          type="button"
+                          disabled={publishingDraftId === activeAiDraft.id}
+                          onClick={() => handlePublishAiClassroomDraft(activeAiDraft.id)}
+                          className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer disabled:opacity-60"
+                        >
+                          {publishingDraftId === activeAiDraft.id ? 'جاري النشر...' : 'اعتماد ونشر للطلاب 🚀'}
+                        </button>
+                      ) : (
+                        <span className="px-3 py-1 rounded-xl bg-emerald-500/15 text-emerald-500 text-xs font-bold">منشور ومعتمد ✓</span>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      {(activeAiDraft.dsl_payload?.scenes || []).map((sc: any, idx: number) => (
+                        <div key={sc.id || idx} className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs space-y-1">
+                          <div className="font-bold text-purple-600 dark:text-purple-400">شريحة {idx + 1}: {sc.title}</div>
+                          {(sc.content?.blocks || []).map((b: any, bi: number) => (
+                            <p key={bi} className="text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed">{b.text}</p>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-xs text-slate-400 text-center py-12">اختر مسودة من القائمة أو ولّد مسودة جديدة لمعاينتها ونشرها.</p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Floating Toast Notification (inspired by code_artifact #toastBox) */}
       <AnimatePresence>
