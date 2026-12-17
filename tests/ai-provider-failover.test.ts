@@ -113,3 +113,45 @@ test('streamChatWithFailover yields streamed deltas from OpenAI-compatible SSE',
   assert.strictEqual(finalTokens.in, 12);
   assert.strictEqual(finalTokens.out, 4);
 });
+
+test('demo-* key or AI_DEMO_MODE=true produces curriculum-grounded Arabic stream and schema-valid skills without live HTTP calls', async () => {
+  const sysMsg = [
+    'المادة: الرياضيات | الوحدة: المنطق الرياضي | الدرس: القضية المنطقية ونفيها',
+    '<curriculum_context>',
+    '[lesson_text#701] إذا بدأنا بالقضية أ فتكون القضية ~أ نفي القضية أ ونعبر عنها بالرمز ~أ.',
+    '[question#2] القاهرة ليست عاصمة العراق\nالإجابة: القضية خاطئة ونفيها قضية صائبة',
+    '</curriculum_context>',
+  ].join('\n');
+
+  const chunks: string[] = [];
+  let modelUsed = '';
+  for await (const ch of streamChatWithFailover({
+    task: 'tutor_chat',
+    persona: 'socratic',
+    messages: [
+      { role: 'system', content: sysMsg },
+      { role: 'user', content: 'كيف ننفي القضية أ؟' },
+    ],
+    env: { DEEPSEEK_API_KEY: 'demo-test-key' },
+  })) {
+    if (ch.delta) chunks.push(ch.delta);
+    if (ch.done) modelUsed = ch.model || '';
+  }
+
+  const chatText = chunks.join('');
+  assert.strictEqual(modelUsed, 'demo-grounded-v1');
+  assert.ok(chatText.includes('~أ') || chatText.includes('القضية'));
+
+  const examRes = await executeChatWithFailover({
+    task: 'exam',
+    messages: [
+      { role: 'system', content: sysMsg },
+      { role: 'user', content: 'أنشئ اختباراً' },
+    ],
+    env: { AI_DEMO_MODE: 'true' },
+  });
+  assert.strictEqual(examRes.provider, 'demo');
+  assert.strictEqual(examRes.fallbackUsed, false);
+  const parsedExam = JSON.parse(examRes.text);
+  assert.ok(Array.isArray(parsedExam.questions) && parsedExam.questions.length >= 2);
+});

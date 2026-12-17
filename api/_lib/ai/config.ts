@@ -9,7 +9,7 @@ export const EMBEDDING_DIMENSIONS = 1536;
 export const DEFAULT_LLM_PROVIDER = 'deepseek';
 export const DEFAULT_LLM_MODEL = 'deepseek-chat';
 
-export type LlmProviderName = 'deepseek' | 'gemini' | 'openai' | 'anthropic' | 'openrouter' | 'offline-fallback';
+export type LlmProviderName = 'deepseek' | 'gemini' | 'openai' | 'anthropic' | 'openrouter' | 'demo' | 'offline-fallback';
 
 export type LlmTaskKind =
   | 'tutor_chat'
@@ -33,6 +33,7 @@ export const CREDIT_COST_TABLE: Record<string, ModelCreditRate> = {
   'gemini-3-flash-preview': { inputPer1k: 1, outputPer1k: 3, minCharge: 1 },
   'gpt-4o-mini': { inputPer1k: 1, outputPer1k: 3, minCharge: 1 },
   'claude-3-5-haiku-latest': { inputPer1k: 2, outputPer1k: 6, minCharge: 2 },
+  'demo-grounded-v1': { inputPer1k: 1, outputPer1k: 1, minCharge: 1 },
   'offline-fallback': { inputPer1k: 0, outputPer1k: 0, minCharge: 0 },
 };
 
@@ -128,6 +129,24 @@ export const AI_CONFIG = {
     openrouterBaseUrl: (process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/+$/, ''),
   },
 };
+
+export function isDemoAiEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  if (String(env.AI_DEMO_MODE || '').trim().toLowerCase() === 'true') {
+    return true;
+  }
+  const keys = [
+    env.DEEPSEEK_API_KEY,
+    env.OPENAI_API_KEY,
+    env.GEMINI_API_KEY,
+    env.GOOGLE_AI_API_KEY,
+    env.ANTHROPIC_API_KEY,
+    env.OPENROUTER_API_KEY,
+  ];
+  return keys.some((k) => {
+    const clean = String(k || '').trim().toLowerCase();
+    return clean.startsWith('demo-') || clean.startsWith('sk-demo-');
+  });
+}
 
 export function readProviderKey(
   provider: Exclude<LlmProviderName, 'offline-fallback'>,

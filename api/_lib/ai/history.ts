@@ -91,6 +91,10 @@ export async function appendConversationTurn(
       role: 'user',
       content: params.userMessage,
       citations: [],
+      model: null,
+      tokens_in: 0,
+      tokens_out: 0,
+      credits_charged: 0,
     },
     {
       conversation_id: convId,

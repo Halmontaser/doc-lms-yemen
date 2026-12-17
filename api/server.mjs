@@ -3357,6 +3357,7 @@ var CREDIT_COST_TABLE = {
   "gemini-3-flash-preview": { inputPer1k: 1, outputPer1k: 3, minCharge: 1 },
   "gpt-4o-mini": { inputPer1k: 1, outputPer1k: 3, minCharge: 1 },
   "claude-3-5-haiku-latest": { inputPer1k: 2, outputPer1k: 6, minCharge: 2 },
+  "demo-grounded-v1": { inputPer1k: 1, outputPer1k: 1, minCharge: 1 },
   "offline-fallback": { inputPer1k: 0, outputPer1k: 0, minCharge: 0 }
 };
 var TASK_MODEL_ROUTES = {
@@ -3434,6 +3435,23 @@ var AI_CONFIG = {
     openrouterBaseUrl: (process.env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1").replace(/\/+$/, "")
   }
 };
+function isDemoAiEnabled(env = process.env) {
+  if (String(env.AI_DEMO_MODE || "").trim().toLowerCase() === "true") {
+    return true;
+  }
+  const keys = [
+    env.DEEPSEEK_API_KEY,
+    env.OPENAI_API_KEY,
+    env.GEMINI_API_KEY,
+    env.GOOGLE_AI_API_KEY,
+    env.ANTHROPIC_API_KEY,
+    env.OPENROUTER_API_KEY
+  ];
+  return keys.some((k) => {
+    const clean = String(k || "").trim().toLowerCase();
+    return clean.startsWith("demo-") || clean.startsWith("sk-demo-");
+  });
+}
 function readProviderKey(provider, env = process.env) {
   switch (provider) {
     case "deepseek":
@@ -4205,6 +4223,184 @@ async function* streamAnthropicChat(params) {
   yield { delta: "", done: true, tokensIn: result.tokensIn, tokensOut: result.tokensOut };
 }
 
+// api/_lib/ai/adapters/demo.ts
+var DEMO_MODEL_ID = "demo-grounded-v1";
+function parseCurriculumContext(messages, fallbackLesson) {
+  const systemText = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n");
+  const userText = messages.slice().reverse().find((m) => m.role === "user")?.content || "";
+  const subjectMatch = systemText.match(/المادة:\s*([^\n|]+)/);
+  const lessonMatch = systemText.match(/الدرس:\s*([^\n|]+)/) || userText.match(/لدرس\s+"([^"]+)"/);
+  const subject = subjectMatch?.[1]?.trim() || "\u0627\u0644\u0645\u0646\u0647\u062C \u0627\u0644\u064A\u0645\u0646\u064A";
+  const lesson = fallbackLesson || lessonMatch?.[1]?.trim() || "\u0627\u0644\u062F\u0631\u0633 \u0627\u0644\u062A\u0641\u0627\u0639\u0644\u064A";
+  const openTag = "<curriculum_context>\n";
+  const openWin = "<curriculum_context>\r\n";
+  const startIdx = Math.max(systemText.lastIndexOf(openTag), systemText.lastIndexOf(openWin));
+  const endIdx = systemText.lastIndexOf("</curriculum_context>");
+  const rawCtx = startIdx !== -1 && endIdx > startIdx ? systemText.slice(startIdx + openTag.length, endIdx) : "";
+  const lines = [];
+  const questions = [];
+  for (const rawLine of rawCtx.split(/\r?\n/)) {
+    const line = rawLine.replace(/^\[[^\]]+\]\s*/, "").trim();
+    if (!line) continue;
+    if (rawLine.includes("[question#") && line.includes("\u0627\u0644\u0625\u062C\u0627\u0628\u0629:")) {
+      const [stem, ans] = line.split("\u0627\u0644\u0625\u062C\u0627\u0628\u0629:");
+      if (stem?.trim() && ans?.trim()) {
+        questions.push({ stem: stem.trim(), answer: ans.trim() });
+      }
+      continue;
+    }
+    const sentences = line.split(/(?<=[.؟!])\s+/).map((s) => s.replace(/^#+\s*/, "").trim()).filter((s) => s.length >= 18);
+    lines.push(...sentences);
+  }
+  if (lines.length === 0 && userText.trim()) {
+    lines.push(`\u064A\u0631\u0643\u0632 \u062F\u0631\u0633 "${lesson}" \u0639\u0644\u0649 \u0627\u0633\u062A\u064A\u0639\u0627\u0628 \u0627\u0644\u0645\u0641\u0627\u0647\u064A\u0645 \u0627\u0644\u0623\u0633\u0627\u0633\u064A\u0629 \u0648\u062A\u0637\u0628\u064A\u0642\u0647\u0627 \u0628\u062F\u0642\u0629.`);
+  }
+  return { subject, lesson, lines: lines.slice(0, 6), questions: questions.slice(0, 4) };
+}
+function buildDemoChatText(params) {
+  const ctx = parseCurriculumContext(params.messages, params.lessonName);
+  const userQ = params.messages.slice().reverse().find((m) => m.role === "user")?.content || "";
+  const snippet1 = ctx.lines[0] || `\u062A\u062A\u0636\u0645\u0646 \u0641\u0642\u0631\u0627\u062A ${ctx.lesson} \u0627\u0644\u062A\u0639\u0631\u064A\u0641 \u0627\u0644\u0623\u0633\u0627\u0633\u064A \u0648\u0627\u0644\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u062A\u0637\u0628\u064A\u0642\u064A\u0629.`;
+  const snippet2 = ctx.lines[1] || (ctx.questions[0] ? `${ctx.questions[0].stem} \u2190 ${ctx.questions[0].answer}` : "");
+  const persona = params.persona || "socratic";
+  if (persona === "explainer") {
+    return [
+      `### \u{1F4D8} \u0634\u0631\u062D \u0645\u064A\u0633\u0631 \u0644\u062F\u0631\u0633 ${ctx.lesson} (${ctx.subject}) [\u0648\u0636\u0639 \u0627\u0644\u062A\u062C\u0631\u0628\u0629]`,
+      `\u0628\u0646\u0627\u0621\u064B \u0639\u0644\u0649 \u0646\u0635\u0648\u0635 \u0627\u0644\u0643\u062A\u0627\u0628 \u0627\u0644\u0645\u0642\u0631\u0631\u0629 \u062D\u0648\u0644 **"${userQ.slice(0, 90)}"**:`,
+      `- **\u0627\u0644\u0645\u0642\u062A\u0637\u0641 \u0627\u0644\u0645\u0646\u0647\u062C\u064A \u0627\u0644\u0623\u0648\u0644:** ${snippet1}`,
+      snippet2 ? `- **\u062A\u0637\u0628\u064A\u0642 \u0639\u0645\u0644\u064A \u0645\u0646 \u0627\u0644\u062F\u0631\u0633:** ${snippet2}` : "",
+      `
+\u0647\u0644 \u062A\u0631\u063A\u0628 \u0641\u064A \u062D\u0644 \u0645\u062B\u0627\u0644 \u0625\u0636\u0627\u0641\u064A \u0623\u0645 \u0627\u0644\u0627\u0646\u062A\u0642\u0627\u0644 \u0625\u0644\u0649 \u0627\u062E\u062A\u0628\u0627\u0631 \u0642\u0635\u064A\u0631\u061F`
+    ].filter(Boolean).join("\n");
+  }
+  if (persona === "quizmaster") {
+    const q = ctx.questions[0];
+    return [
+      `### \u{1F3AF} \u0633\u0624\u0627\u0644 \u062A\u0642\u0648\u064A\u0645\u064A \u0633\u0631\u064A\u0639 \u2014 ${ctx.lesson} [\u0648\u0636\u0639 \u0627\u0644\u062A\u062C\u0631\u0628\u0629]`,
+      q ? `**\u0627\u0644\u0633\u0624\u0627\u0644:** ${q.stem}` : `**\u0627\u0644\u0633\u0624\u0627\u0644:** \u0645\u0627 \u0627\u0644\u0641\u0643\u0631\u0629 \u0627\u0644\u0645\u062D\u0648\u0631\u064A\u0629 \u0627\u0644\u0645\u0633\u062A\u062E\u0644\u0635\u0629 \u0645\u0646 \u0627\u0644\u0646\u0635 \u0627\u0644\u062A\u0627\u0644\u064A:
+> ${snippet1}`,
+      q ? `\u{1F4A1} *\u062A\u0644\u0645\u064A\u062D \u0644\u0644\u0645\u0631\u0627\u062C\u0639\u0629:* \u0627\u0644\u0625\u062C\u0627\u0628\u0629 \u0627\u0644\u0645\u0631\u062A\u0628\u0637\u0629 \u0628\u0646\u0635 \u0627\u0644\u062F\u0631\u0633 \u0647\u064A: **${q.answer}** \u2014 \u062C\u0631\u0651\u0628 \u0635\u064A\u0627\u063A\u0629 \u0627\u0644\u0633\u0628\u0628 \u0628\u0643\u0644\u0645\u0627\u062A\u0643!` : `\u0627\u0643\u062A\u0628 \u0625\u062C\u0627\u0628\u062A\u0643 \u0628\u0627\u062E\u062A\u0635\u0627\u0631 \u0648\u0633\u0623\u0642\u064A\u0645\u0647\u0627 \u0644\u0643 \u062E\u0637\u0648\u0629 \u0628\u062E\u0637\u0648\u0629.`
+    ].join("\n\n");
+  }
+  if (persona === "simplified") {
+    return [
+      `### \u2728 \u062A\u0644\u062E\u064A\u0635 \u0645\u0628\u0633\u0637 \u2014 ${ctx.lesson} [\u0648\u0636\u0639 \u0627\u0644\u062A\u062C\u0631\u0628\u0629]`,
+      `1. **\u0627\u0644\u0641\u0643\u0631\u0629 \u0627\u0644\u0623\u0633\u0627\u0633\u064A\u0629:** ${snippet1.slice(0, 220)}`,
+      snippet2 ? `2. **\u0627\u0644\u062E\u0644\u0627\u0635\u0629 \u0627\u0644\u0639\u0645\u0644\u064A\u0629:** ${snippet2.slice(0, 220)}` : `2. **\u0646\u0635\u064A\u062D\u0629 \u0633\u0631\u064A\u0639\u0629:** \u0627\u0631\u0628\u0637 \u0627\u0644\u062A\u0639\u0631\u064A\u0641 \u0628\u0623\u0645\u062B\u0644\u0629 \u0627\u0644\u062D\u064A\u0627\u0629 \u0627\u0644\u064A\u0648\u0645\u064A\u0629.`
+    ].join("\n");
+  }
+  if (persona === "coach") {
+    return [
+      `### \u{1F9ED} \u062E\u0637\u0629 \u0645\u0630\u0627\u0643\u0631\u0629 \u0645\u0631\u0643\u0632\u0629 \u2014 ${ctx.lesson} [\u0648\u0636\u0639 \u0627\u0644\u062A\u062C\u0631\u0628\u0629]`,
+      `1. \u0631\u0627\u062C\u0639 \u0627\u0644\u062A\u0639\u0631\u064A\u0641 \u0627\u0644\u0645\u062D\u0648\u0631\u064A \u0645\u0646 \u0643\u062A\u0627\u0628 \u0627\u0644\u062F\u0631\u0633: *${snippet1.slice(0, 160)}*`,
+      snippet2 ? `2. \u062A\u062F\u0631\u0651\u0628 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062A\u0637\u0628\u064A\u0642: *${snippet2.slice(0, 160)}*` : `2. \u062D\u0644 \u062A\u0645\u0631\u064A\u0646\u064A\u0646 \u0645\u0646 \u0646\u0647\u0627\u064A\u0629 \u0627\u0644\u062F\u0631\u0633.`,
+      `3. \u0642\u064A\u0651\u0645 \u0646\u0641\u0633\u0643 \u0641\u064A \u0645\u0633\u0627\u0631 \u0627\u0644\u0625\u062A\u0642\u0627\u0646 \u0644\u0631\u0641\u0639 \u0646\u0633\u0628\u0629 \u0627\u0644\u062A\u0645\u0643\u0646.`
+    ].join("\n");
+  }
+  return [
+    `### \u{1F3DB}\uFE0F \u0627\u0644\u062A\u0648\u062C\u064A\u0647 \u0627\u0644\u0633\u0642\u0631\u0627\u0637\u064A \u2014 ${ctx.lesson} [\u0648\u0636\u0639 \u0627\u0644\u062A\u062C\u0631\u0628\u0629]`,
+    `\u0627\u0646\u0637\u0644\u0627\u0642\u0627\u064B \u0645\u0646 \u0643\u062A\u0627\u0628 \u0627\u0644\u0645\u0627\u062F\u0629 (${ctx.subject}):`,
+    `> ${snippet1.slice(0, 260)}`,
+    `**\u0633\u0624\u0627\u0644 \u0644\u0644\u062A\u0641\u0643\u064A\u0631:** \u0641\u064A \u0636\u0648\u0621 \u0647\u0630\u0627 \u0627\u0644\u0646\u0635\u060C \u0643\u064A\u0641 \u064A\u0645\u0643\u0646\u0643 \u062A\u0637\u0628\u064A\u0642 \u0627\u0644\u0642\u0627\u0639\u062F\u0629 \u0639\u0644\u0649 \u0633\u0624\u0627\u0644\u0643 *"${userQ.slice(0, 80)}"*\u061F \u0648\u0645\u0627 \u0627\u0644\u0634\u0631\u0637 \u0627\u0644\u0644\u0627\u0632\u0645 \u0644\u0635\u062D\u0629 \u0627\u0644\u0646\u062A\u064A\u062C\u0629\u061F`
+  ].join("\n\n");
+}
+function buildDemoResponse(params) {
+  const ctx = parseCurriculumContext(params.messages, params.lessonName);
+  const sysAll = params.messages.filter((m) => m.role === "system").map((m) => m.content).join("\n");
+  const isTraditional = /بدون منصة|تقليدي|يُمنع ذكر أي أدوات رقمية/.test(sysAll);
+  let text = "";
+  if (params.task === "lesson_plan") {
+    const firstConcept = (ctx.lines[0] || ctx.lesson).slice(0, 110);
+    text = JSON.stringify({
+      objectives: [
+        `\u0623\u0646 \u064A\u0648\u0636\u062D \u0627\u0644\u0637\u0627\u0644\u0628 \u0627\u0644\u0645\u0641\u0627\u0647\u064A\u0645 \u0627\u0644\u0623\u0633\u0627\u0633\u064A\u0629 \u0627\u0644\u0648\u0627\u0631\u062F\u0629 \u0641\u064A \u062F\u0631\u0633 "${ctx.lesson}".`,
+        `\u0623\u0646 \u064A\u0637\u0628\u0651\u0642 \u0627\u0644\u0637\u0627\u0644\u0628 \u0627\u0644\u0642\u0627\u0639\u062F\u0629 \u0641\u064A \u062D\u0644 \u0627\u0644\u0645\u0633\u0627\u0626\u0644: ${firstConcept}`
+      ],
+      strategies: ["\u0627\u0644\u062D\u0648\u0627\u0631 \u0648\u0627\u0644\u0645\u0646\u0627\u0642\u0634\u0629", "\u0627\u0644\u062A\u0639\u0644\u0651\u0645 \u0627\u0644\u062A\u0639\u0627\u0648\u0646\u064A", "\u0637\u0631\u062D \u0627\u0644\u0623\u0633\u0626\u0644\u0629 \u0627\u0644\u0633\u0642\u0631\u0627\u0637\u064A\u0629"],
+      aids: isTraditional ? ["\u0627\u0644\u0643\u062A\u0627\u0628 \u0627\u0644\u0645\u062F\u0631\u0633\u064A", "\u0627\u0644\u0633\u0628\u0648\u0631\u0629", "\u0623\u0642\u0644\u0627\u0645 \u0645\u0644\u0648\u0646\u0629"] : ["\u0627\u0644\u0643\u062A\u0627\u0628 \u0627\u0644\u0645\u062F\u0631\u0633\u064A", "\u0627\u0644\u0645\u0639\u0644\u0645 \u0627\u0644\u0630\u0643\u064A DeepTutor", "\u0628\u0637\u0627\u0642\u0627\u062A \u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629"],
+      intro: `\u062A\u0645\u0647\u064A\u062F \u0648\u0645\u0646\u0627\u0642\u0634\u0629 \u0633\u0631\u064A\u0639\u0629 \u0644\u0631\u0628\u0637 \u0645\u0648\u0636\u0648\u0639 "${ctx.lesson}" \u0628\u0627\u0644\u062F\u0631\u0633 \u0627\u0644\u0633\u0627\u0628\u0642 (5 \u062F\u0642\u0627\u0626\u0642).`,
+      activities: `\u0645\u0646\u0627\u0642\u0634\u0629 \u0641\u0642\u0631\u0629 \u0627\u0644\u0643\u062A\u0627\u0628: "${firstConcept}" \u0648\u062D\u0644 \u062A\u0645\u0631\u064A\u0646\u064A\u0646 \u062C\u0645\u0627\u0639\u064A\u0627\u064B \u0639\u0644\u0649 \u0627\u0644\u0633\u0628\u0648\u0631\u0629 (25 \u062F\u0642\u064A\u0642\u0629).`,
+      summary: `\u062A\u062B\u0628\u064A\u062A \u0627\u0644\u0642\u0648\u0627\u0639\u062F \u0627\u0644\u0623\u0633\u0627\u0633\u064A\u0629 \u0644\u062F\u0631\u0633 "${ctx.lesson}" \u0628\u0645\u0634\u0627\u0631\u0643\u0629 \u0627\u0644\u0637\u0644\u0627\u0628 (10 \u062F\u0642\u0627\u0626\u0642).`,
+      evaluation: ctx.questions[0]?.stem || `\u0627\u0633\u0623\u0644 \u0627\u0644\u0637\u0644\u0627\u0628 \u0639\u0646 \u0645\u062B\u0627\u0644 \u062A\u0637\u0628\u064A\u0642\u064A \u0639\u0644\u0649 "${ctx.lesson}".`,
+      homework: `\u062D\u0644 \u0623\u0633\u0626\u0644\u0629 \u0627\u0644\u062A\u0642\u0648\u064A\u0645 \u0641\u064A \u0627\u0644\u0643\u062A\u0627\u0628 \u0627\u0644\u0645\u062F\u0631\u0633\u064A \u0644\u062F\u0631\u0633 "${ctx.lesson}".`
+    });
+  } else if (params.task === "exam") {
+    const q1 = ctx.questions[0];
+    const line1 = (ctx.lines[0] || `\u0627\u0644\u0645\u0641\u0647\u0648\u0645 \u0627\u0644\u0623\u0633\u0627\u0633\u064A \u0641\u064A ${ctx.lesson}`).slice(0, 95);
+    const items = [
+      {
+        question_text: q1 ? `\u062D\u0648\u0644 \u062F\u0631\u0633 "${ctx.lesson}": ${q1.stem}` : `\u0623\u064A \u0627\u0644\u0639\u0628\u0627\u0631\u0627\u062A \u0627\u0644\u0622\u062A\u064A\u0629 \u0623\u062F\u0642 \u062D\u0648\u0644 "${ctx.lesson}"\u061F`,
+        question_type: "mcq",
+        options: q1 ? [q1.answer, "\u0639\u0628\u0627\u0631\u0629 \u0645\u062E\u0627\u0644\u0641\u0629 \u0644\u0644\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0645\u0642\u0631\u0631\u0629", "\u0645\u0639\u0637\u0649 \u063A\u064A\u0631 \u0643\u0627\u0641\u064D \u0644\u0644\u062D\u0644", "\u0627\u0633\u062A\u0646\u062A\u0627\u062C \u063A\u064A\u0631 \u0645\u0631\u062A\u0628\u0637 \u0628\u0627\u0644\u062F\u0631\u0633"] : [line1, "\u062A\u0639\u0631\u064A\u0641 \u063A\u064A\u0631 \u0645\u0631\u062A\u0628\u0637 \u0628\u0627\u0644\u062F\u0631\u0633", "\u0641\u0631\u0636\u064A\u0629 \u0645\u062E\u0627\u0644\u0641\u0629 \u0644\u0644\u0645\u0646\u0647\u062C", "\u0646\u062A\u064A\u062C\u0629 \u063A\u064A\u0631 \u062F\u0642\u064A\u0642\u0629"],
+        correct_answer: q1 ? q1.answer : line1,
+        explanation: `\u0645\u0633\u062A\u062E\u0644\u0635 \u0645\u0628\u0627\u0634\u0631\u0629 \u0645\u0646 \u0645\u062D\u062A\u0648\u0649 \u062F\u0631\u0633 "${ctx.lesson}".`,
+        difficulty: "medium"
+      },
+      {
+        question_text: `\u0645\u0627 \u0627\u0644\u0645\u0647\u0627\u0631\u0629 \u0627\u0644\u0623\u0633\u0627\u0633\u064A\u0629 \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629 \u0639\u0646\u062F \u062F\u0631\u0627\u0633\u0629 "${ctx.lesson}"\u061F`,
+        question_type: "mcq",
+        options: [
+          "\u062A\u062D\u0644\u064A\u0644 \u0627\u0644\u0645\u0639\u0637\u064A\u0627\u062A \u0648\u062A\u0637\u0628\u064A\u0642 \u0627\u0644\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0639\u0644\u0645\u064A\u0629 \u0628\u062F\u0642\u0629",
+          "\u0627\u0644\u0627\u0639\u062A\u0645\u0627\u062F \u0639\u0644\u0649 \u0627\u0644\u062A\u062E\u0645\u064A\u0646 \u0627\u0644\u0639\u0634\u0648\u0627\u0626\u064A",
+          "\u062A\u062C\u0627\u0647\u0644 \u0634\u0631\u0648\u0637 \u0627\u0644\u0642\u0627\u0639\u062F\u0629",
+          "\u062D\u0641\u0638 \u0627\u0644\u0623\u0631\u0642\u0627\u0645 \u062F\u0648\u0646 \u0641\u0647\u0645 \u0627\u0644\u0639\u0644\u0627\u0642\u0627\u062A"
+        ],
+        correct_answer: "\u062A\u062D\u0644\u064A\u0644 \u0627\u0644\u0645\u0639\u0637\u064A\u0627\u062A \u0648\u062A\u0637\u0628\u064A\u0642 \u0627\u0644\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0639\u0644\u0645\u064A\u0629 \u0628\u062F\u0642\u0629",
+        explanation: "\u064A\u062A\u0637\u0644\u0628 \u0627\u0644\u062F\u0631\u0633 \u0627\u0644\u0641\u0647\u0645 \u0648\u0627\u0644\u062A\u062D\u0644\u064A\u0644 \u0642\u0628\u0644 \u0627\u0644\u062A\u0637\u0628\u064A\u0642.",
+        difficulty: "easy"
+      }
+    ];
+    text = JSON.stringify({ questions: items });
+  } else if (params.task === "classroom") {
+    const concept = (ctx.lines[0] || `\u0627\u0644\u0645\u0641\u0647\u0648\u0645 \u0627\u0644\u0623\u0633\u0627\u0633\u064A \u0644\u062F\u0631\u0633 ${ctx.lesson}`).slice(0, 160);
+    text = JSON.stringify({
+      title: `\u0641\u0635\u0644 \u062A\u0641\u0627\u0639\u0644\u064A: ${ctx.lesson}`,
+      scenes: [
+        {
+          id: "sc-1",
+          type: "slide",
+          title: `\u0645\u0642\u062F\u0645\u0629: ${ctx.lesson}`,
+          content: {
+            blocks: [
+              { type: "text", text: concept },
+              { type: "text", text: ctx.lines[1]?.slice(0, 160) || `\u0646\u0633\u062A\u0639\u0631\u0636 \u0645\u0639\u0627\u064B \u0623\u0645\u062B\u0644\u0629 \u0627\u0644\u0643\u062A\u0627\u0628 \u0627\u0644\u0645\u062F\u0631\u0633\u064A \u0648\u062A\u0637\u0628\u064A\u0642\u0627\u062A\u0647\u0627.` }
+            ]
+          }
+        },
+        {
+          id: "sc-2",
+          type: "quiz",
+          title: `\u062A\u062D\u0642\u0642 \u0645\u0646 \u0641\u0647\u0645\u0643`,
+          content: {
+            blocks: [
+              {
+                type: "text",
+                text: ctx.questions[0] ? `${ctx.questions[0].stem} (\u0627\u0644\u0625\u062C\u0627\u0628\u0629 \u0627\u0644\u0646\u0645\u0648\u0630\u062C\u064A\u0629: ${ctx.questions[0].answer})` : `\u0627\u0630\u0643\u0631 \u0645\u062B\u0627\u0644\u0627\u064B \u0635\u062D\u064A\u062D\u0627\u064B \u0648\u0622\u062E\u0631 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D \u0645\u0646 \u062F\u0631\u0633 ${ctx.lesson}.`
+              }
+            ]
+          }
+        }
+      ]
+    });
+  } else if (params.task === "class_mgmt") {
+    text = [
+      `### \u{1F4CA} \u062A\u0648\u0635\u064A\u0627\u062A \u0627\u0644\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0635\u0641\u064A\u0629 (\u0648\u0636\u0639 \u0627\u0644\u062A\u062C\u0631\u0628\u0629)`,
+      `- **\u0646\u0642\u0637\u0629 \u0627\u0644\u0642\u0648\u0629:** \u062A\u0641\u0627\u0639\u0644 \u062C\u064A\u062F \u0645\u0639 \u0623\u0646\u0634\u0637\u0629 ${ctx.lesson}.`,
+      `- **\u0623\u0648\u0644\u0648\u064A\u0629 \u0627\u0644\u062F\u0639\u0645:** \u0645\u0631\u0627\u062C\u0639\u0629 \u0627\u0644\u0645\u0642\u062A\u0637\u0641 \u0627\u0644\u062A\u0627\u0644\u064A \u0645\u0639 \u0627\u0644\u0645\u062C\u0645\u0648\u0639\u0629 \u0627\u0644\u0645\u062D\u062A\u0627\u062C\u0629 \u0644\u0644\u062F\u0639\u0645: "${(ctx.lines[0] || ctx.lesson).slice(0, 120)}"`
+    ].join("\n");
+  } else if (params.task === "cove_verify") {
+    text = JSON.stringify({ grounded: true });
+  } else {
+    text = buildDemoChatText(params);
+  }
+  const inputLen = params.messages.reduce((s, m) => s + (m.content?.length || 0), 0);
+  return {
+    text,
+    tokensIn: Math.max(10, Math.ceil(inputLen / 4)),
+    tokensOut: Math.max(10, Math.ceil(text.length / 4))
+  };
+}
+
 // api/_lib/ai/provider-adapter.ts
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -4223,12 +4419,16 @@ function baseUrlForProvider(provider) {
       return AI_CONFIG.llm.openrouterBaseUrl;
   }
 }
+function isDemoKey(key) {
+  const clean = key.trim().toLowerCase();
+  return clean.startsWith("demo-") || clean.startsWith("sk-demo-");
+}
 function resolveProviderChain(task, env = process.env) {
   const candidates = TASK_MODEL_ROUTES[task] || TASK_MODEL_ROUTES.tutor_chat;
   const targets = [];
   for (const cand of candidates) {
     const apiKey = readProviderKey(cand.provider, env);
-    if (!apiKey) continue;
+    if (!apiKey || isDemoKey(apiKey)) continue;
     targets.push({
       provider: cand.provider,
       model: cand.model,
@@ -4319,6 +4519,22 @@ async function executeChatWithFailover(params) {
       }
     }
   }
+  if (isDemoAiEnabled(params.env)) {
+    const demoRes = buildDemoResponse({
+      task: params.task,
+      messages: params.messages,
+      persona: params.persona,
+      lessonName: params.lessonName
+    });
+    return {
+      text: demoRes.text,
+      provider: "demo",
+      model: DEMO_MODEL_ID,
+      tokensIn: demoRes.tokensIn,
+      tokensOut: demoRes.tokensOut,
+      fallbackUsed: false
+    };
+  }
   return {
     text: buildOfflineFallbackText(params),
     provider: "offline-fallback",
@@ -4397,6 +4613,38 @@ async function* streamChatWithFailover(params) {
         cleanup();
       }
     }
+  }
+  if (isDemoAiEnabled(params.env)) {
+    const demoRes = buildDemoResponse({
+      task: params.task,
+      messages: params.messages,
+      persona: params.persona,
+      lessonName: params.lessonName
+    });
+    const tokens = demoRes.text.split(/(\s+)/);
+    for (let i = 0; i < tokens.length; i += 4) {
+      if (params.signal?.aborted) return;
+      const chunkText = tokens.slice(i, i + 4).join("");
+      if (chunkText) {
+        yield {
+          delta: chunkText,
+          provider: "demo",
+          model: DEMO_MODEL_ID,
+          fallbackUsed: false
+        };
+      }
+      await sleep(10);
+    }
+    yield {
+      delta: "",
+      done: true,
+      provider: "demo",
+      model: DEMO_MODEL_ID,
+      tokensIn: demoRes.tokensIn,
+      tokensOut: demoRes.tokensOut,
+      fallbackUsed: false
+    };
+    return;
   }
   const fallback = buildOfflineFallbackText(params);
   yield { delta: fallback, provider: "offline-fallback", model: "offline-fallback", fallbackUsed: true };
@@ -5269,8 +5517,13 @@ async function assembleTutorContext(admin, user, query, scopeInput, options = {}
   let chunks = [];
   const citations = [...sanitized.citations];
   if (admin && typeof admin.rpc === "function" && query.trim()) {
+    let vector = null;
     try {
-      const vector = await embedFn(query.trim());
+      vector = await embedFn(query.trim());
+    } catch {
+      vector = null;
+    }
+    try {
       const { data, error } = await admin.rpc("match_curriculum_chunks_hybrid", {
         p_embedding: vector,
         p_query_text: query.trim(),
@@ -5384,7 +5637,11 @@ async function appendConversationTurn(admin, params) {
       client_msg_id: userClientId,
       role: "user",
       content: params.userMessage,
-      citations: []
+      citations: [],
+      model: null,
+      tokens_in: 0,
+      tokens_out: 0,
+      credits_charged: 0
     },
     {
       conversation_id: convId,

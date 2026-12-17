@@ -48,7 +48,19 @@ as $$
   with params as (
     select
       greatest(1, least(coalesce(p_match_count, 8), 32)) as k_limit,
-      nullif(btrim(coalesce(p_query_text, '')), '') as clean_query
+      nullif(btrim(coalesce(p_query_text, '')), '') as clean_query,
+      (
+        select to_tsquery(
+          'simple',
+          string_agg(tok || ':*', ' | ')
+        )
+        from (
+          select regexp_replace(t, '[^\w\u0600-\u06FF]+', '', 'g') as tok
+          from unnest(regexp_split_to_array(coalesce(p_query_text, ''), '\s+')) as t
+          limit 12
+        ) words
+        where length(tok) >= 2
+      ) as relaxed_query
   ),
   dense_hits as (
     select
@@ -84,14 +96,23 @@ as $$
       c.chunk_index,
       c.content,
       c.content_version,
-      ts_rank_cd(c.content_tsv, websearch_to_tsquery('simple', p.clean_query))::float as bm25_rank,
+      ts_rank_cd(
+        c.content_tsv,
+        coalesce(p.relaxed_query, websearch_to_tsquery('simple', p.clean_query))
+      )::float as bm25_rank,
       row_number() over (
-        order by ts_rank_cd(c.content_tsv, websearch_to_tsquery('simple', p.clean_query)) desc
+        order by ts_rank_cd(
+          c.content_tsv,
+          coalesce(p.relaxed_query, websearch_to_tsquery('simple', p.clean_query))
+        ) desc
       )::int as r_bm25
     from public.ai_curriculum_chunks c
     cross join params p
     where p.clean_query is not null
-      and c.content_tsv @@ websearch_to_tsquery('simple', p.clean_query)
+      and (
+        c.content_tsv @@ websearch_to_tsquery('simple', p.clean_query)
+        or (p.relaxed_query is not null and c.content_tsv @@ p.relaxed_query)
+      )
       and (p_course_slug is null or c.course_slug = p_course_slug)
       and (p_unit_code is null or c.unit_code = p_unit_code)
       and (p_lesson_id is null or c.lesson_id = p_lesson_id)

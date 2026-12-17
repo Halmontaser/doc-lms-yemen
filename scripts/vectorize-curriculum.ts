@@ -22,6 +22,7 @@ if (!process.env.SUPABASE_SERVICE_ROLE_KEY || (!process.env.SUPABASE_URL && !pro
 
 interface CliOptions {
   dryRun: boolean;
+  bm25Only: boolean;
   onlyCourse: string | null;
   onlyUnit: string | null;
   onlyLesson: string | null;
@@ -41,6 +42,7 @@ function parseArgs(argv: string[]): CliOptions {
   const batchRaw = getVal('--batch-size=');
   return {
     dryRun: argv.includes('--dry-run'),
+    bm25Only: argv.includes('--bm25-only'),
     onlyCourse: getVal('--only='),
     onlyUnit: getVal('--unit='),
     onlyLesson: getVal('--lesson='),
@@ -197,17 +199,20 @@ async function main() {
   }
 
   const flatChunks = allExtracted.flatMap((x) => x.chunks);
-  const cost = estimateVectorizeCost(flatChunks);
+  const cost = opts.bm25Only ? { totalChars: flatChunks.reduce((s, c) => s + c.content.length, 0), estimatedTokens: 0, estimatedUsd: 0 } : estimateVectorizeCost(flatChunks);
   assertWithinSpendCap(cost.estimatedUsd, opts.maxSpendUsd);
+  const activeEmbedProvider = opts.bm25Only ? 'bm25-only' : embedTarget.provider;
+  const activeEmbedModel = opts.bm25Only ? 'bm25-only' : embedTarget.model;
 
   const report: Record<string, any> = {
     dryRun: opts.dryRun,
+    bm25Only: opts.bm25Only,
     onlyCourse: opts.onlyCourse,
     onlyUnit: opts.onlyUnit,
     onlyLesson: opts.onlyLesson,
-    embeddingProvider: embedTarget.provider,
-    embeddingModel: embedTarget.model,
-    dimensions: AI_CONFIG.embedding.dimensions,
+    embeddingProvider: activeEmbedProvider,
+    embeddingModel: activeEmbedModel,
+    dimensions: opts.bm25Only ? 0 : AI_CONFIG.embedding.dimensions,
     lessonsTotal: allExtracted.length,
     chunksTotal: flatChunks.length,
     ...cost,
@@ -232,7 +237,7 @@ async function main() {
     .from('curriculum_build_runs')
     .insert({
       status: 'running',
-      embedding_model: embedTarget.model,
+      embedding_model: activeEmbedModel,
       lessons_total: allExtracted.length,
     })
     .select('id')
@@ -250,7 +255,7 @@ async function main() {
           .select('id')
           .eq('lesson_id', lesson.id)
           .eq('content_version', version)
-          .eq('embedding_model', embedTarget.model)
+          .eq('embedding_model', activeEmbedModel)
           .limit(1);
 
         if (existing && existing.length > 0) {
@@ -261,13 +266,19 @@ async function main() {
 
       for (let i = 0; i < chunks.length; i += opts.batchSize) {
         const slice = chunks.slice(i, i + opts.batchSize);
-        const vectors = await embedBatchWithCache(
-          slice.map((c) => c.content),
-          { cache: embedCache }
-        );
-        const dimCheck = assertBatchDimensions(vectors);
-        if (!dimCheck.ok) {
-          throw new Error(`Dimension check failed for lesson ${lesson.id}: ${dimCheck.bad} invalid vectors.`);
+        let vectors: Array<number[] | null>;
+        if (opts.bm25Only) {
+          vectors = slice.map(() => null);
+        } else {
+          const dense = await embedBatchWithCache(
+            slice.map((c) => c.content),
+            { cache: embedCache }
+          );
+          const dimCheck = assertBatchDimensions(dense);
+          if (!dimCheck.ok) {
+            throw new Error(`Dimension check failed for lesson ${lesson.id}: ${dimCheck.bad} invalid vectors.`);
+          }
+          vectors = dense;
         }
 
         const payload = slice.map((c, idx) => ({
@@ -279,7 +290,7 @@ async function main() {
           chunk_index: c.chunk_index,
           content: c.content,
           content_version: c.content_version,
-          embedding_model: embedTarget.model,
+          embedding_model: activeEmbedModel,
           embedding: vectors[idx],
         }));
 

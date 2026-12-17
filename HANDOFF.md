@@ -3,7 +3,7 @@
 > **Last Updated:** 2026-12-16 (`feat/ai-platform-deeptutor` — DeepTutor Unified AI Platform Tasks 1–7 on isolated worktree branch off `main` `0460242`)  
 > **Active Branch:** `feat/ai-platform-deeptutor` (worktree `.worktrees/ai-platform` off `main` `0460242`; merge to `main` is optional)  
 > **Production Web & API:** `https://lms-yemen.com` (Vercel single-project **`lms_yemen`**)  
-> **AI DB Migrations Status:** `20261215000000_ai_curriculum_chunks.sql` and `20261216000000_ai_platform_trust_core.sql` **applied live** to Supabase via IPv4 pooler; live `math10p1` vectorization requires adding a valid `OPENAI_API_KEY` or `GEMINI_API_KEY` (and `DEEPSEEK_API_KEY` for DeepSeek LLM turns) to `.env`, then running `npx tsx scripts/vectorize-curriculum.ts --only=math10p1 --lesson=math10p1_u1_u1l1 --max-spend=0.05` followed by `--only=math10p1 --unit=u1 --max-spend=0.25`.  
+> **AI DB Migrations & Demo Mode Status:** `20261215000000_ai_curriculum_chunks.sql` and `20261216000000_ai_platform_trust_core.sql` **applied live** to Supabase (`math10p1` Unit `u1` `160` BM25 chunks indexed; `DEMO-AI-100` unredeemed `100`-credit demo voucher seeded). `AI_DEMO_MODE=true` in local gitignored `.env` enables free grounded browser testing (`demo-grounded-v1`); remove `AI_DEMO_MODE` and top up `DEEPSEEK_API_KEY` / add `OPENAI_API_KEY` or `GEMINI_API_KEY` for live paid inference and dense vectors.  
 > **Full Chronological History:** See [`PROGRESS_LOG.md`](file:///E:/Books/lms_yemen/PROGRESS_LOG.md)
 
 ---
@@ -12,7 +12,7 @@
 
 - **Branch & Merge Policy:** Implemented exclusively on `feat/ai-platform-deeptutor` (from `main` `0460242`) inside `.worktrees/ai-platform` so `main` and `feat/teacher-mobile-play-v15` remain untouched until reviewed and optionally merged (`git merge feat/ai-platform-deeptutor`).
 - **Implementation Plan & Architecture:** [`docs/superpowers/plans/2026-12-16-deeptutor-ai-platform.md`](file:///E:/Books/lms_yemen/.worktrees/ai-platform/docs/superpowers/plans/2026-12-16-deeptutor-ai-platform.md) — pure TypeScript runtime under [`api/_lib/ai/`](file:///E:/Books/lms_yemen/.worktrees/ai-platform/api/_lib/ai/ai_router.ts), canonical Feature Manager ID `'deeptutor'` ([`src/features/deeptutor/manifest.ts`](file:///E:/Books/lms_yemen/.worktrees/ai-platform/src/features/deeptutor/manifest.ts)), zero browser-side `VITE_GEMINI_API_KEY`.
-- **Verified Gates (Post-Context Upgrade & Live Migrations):** `56/56` across 9 AI/DeepTutor/Quality test files · `91/91` `npm run test:features` · `npm run build:api` (`695.4kb`) · `npx tsc --noEmit` (0 AI errors; pre-existing `main` error in `src/components/ParentDashboard.tsx(1628,9)` only) · live Supabase direct `lesson_texts` retrieval verified on `math10p1_u1_u1l1` (`2` pages, `1,308` & `1,674` chars + `ص7`/`ص8` citations).
+- **Verified Gates (Post-Demo & Live Supabase E2E):** `58/58` across 9 AI/DeepTutor/Quality test files · `91/91` `npm run test:features` · `npm run build:api` (`714.3kb`) · `37/38` `npm run test:tracking` (pre-existing `main` fail in `tests/parent-tracking-ui.test.ts:132`) · `npx tsc --noEmit` (0 AI errors; pre-existing `main` error in `src/components/ParentDashboard.tsx(1628,9)` only) · live Express + Supabase E2E verified (`DEMO-E2E` voucher redeem `50`, grounded SSE streaming, 4 persisted `ai_messages`, published exam `2` questions, classroom DSL `2` scenes, final balance `38`).
 
 ## 0. Documentation & Tutorial Portal — Cloudflare Pages *(2026-12-10)*
 

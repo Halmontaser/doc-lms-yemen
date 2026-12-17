@@ -543,3 +543,24 @@ test('server.ts, api/index.ts, and vercel.json satisfy dual-server parity and ma
   assert.ok(vercel.functions['api/server.mjs'].maxDuration >= 60);
   assert.ok(vercel.functions['api/index.ts'].maxDuration >= 60);
 });
+
+test('POST /api/ai/chat with AI_DEMO_MODE=true streams grounded content and bills credits normally', async () => {
+  const mock = createRouterMockSupabase({ initialBalances: { 'u-demo': 25 } });
+  await withServer(mock, { env: { AI_DEMO_MODE: 'true' } }, async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/api/ai/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-test-user': 'u-demo' },
+      body: JSON.stringify({
+        requestId: 'req-demo-1',
+        query: 'ما هي القوة؟',
+        persona: 'explainer',
+        context: { courseSlug: 'phy10p1', lessonCode: 'l1' },
+      }),
+    });
+    assert.strictEqual(res.status, 200);
+    const body = await res.text();
+    assert.ok(body.includes('demo-grounded-v1'));
+    const bal = await mock.admin.from('ai_credit_balances').select('*').eq('user_id', 'u-demo').maybeSingle();
+    assert.ok(bal.data.balance < 25, `Demo chat must deduct at least 1 credit, got ${bal.data.balance}`);
+  });
+});

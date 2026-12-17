@@ -3,6 +3,7 @@ import type { TutorPersona } from '../../../src/components/DeepTutor/deeptutor-t
 import {
   AI_CONFIG,
   TASK_MODEL_ROUTES,
+  isDemoAiEnabled,
   readProviderKey,
   type LlmProviderName,
   type LlmTaskKind,
@@ -18,15 +19,16 @@ import {
 } from './adapters/openai-compat';
 import { callGeminiChat, streamGeminiChat } from './adapters/gemini';
 import { callAnthropicChat, streamAnthropicChat } from './adapters/anthropic';
+import { buildDemoResponse, DEMO_MODEL_ID } from './adapters/demo';
 
 export type LlmMessage = AdapterMessage;
 
-export interface ProviderTarget {
-  provider: Exclude<LlmProviderName, 'offline-fallback'>;
+export type ProviderTarget = {
+  provider: Exclude<LlmProviderName, 'offline-fallback' | 'demo'>;
   model: string;
   apiKey: string;
   baseUrl: string;
-}
+};
 
 export interface LlmChatResult {
   text: string;
@@ -84,6 +86,11 @@ function baseUrlForProvider(provider: ProviderTarget['provider']): string {
   }
 }
 
+function isDemoKey(key: string): boolean {
+  const clean = key.trim().toLowerCase();
+  return clean.startsWith('demo-') || clean.startsWith('sk-demo-');
+}
+
 /**
  * Resolve ordered live providers for a task based on configured API keys.
  */
@@ -95,7 +102,7 @@ export function resolveProviderChain(
   const targets: ProviderTarget[] = [];
   for (const cand of candidates) {
     const apiKey = readProviderKey(cand.provider, env);
-    if (!apiKey) continue;
+    if (!apiKey || isDemoKey(apiKey)) continue;
     targets.push({
       provider: cand.provider,
       model: cand.model,
@@ -197,6 +204,23 @@ export async function executeChatWithFailover(params: ExecuteChatParams): Promis
     }
   }
 
+  if (isDemoAiEnabled(params.env)) {
+    const demoRes = buildDemoResponse({
+      task: params.task,
+      messages: params.messages,
+      persona: params.persona,
+      lessonName: params.lessonName,
+    });
+    return {
+      text: demoRes.text,
+      provider: 'demo',
+      model: DEMO_MODEL_ID,
+      tokensIn: demoRes.tokensIn,
+      tokensOut: demoRes.tokensOut,
+      fallbackUsed: false,
+    };
+  }
+
   return {
     text: buildOfflineFallbackText(params),
     provider: 'offline-fallback',
@@ -280,6 +304,39 @@ export async function* streamChatWithFailover(params: StreamChatParams): AsyncGe
         cleanup();
       }
     }
+  }
+
+  if (isDemoAiEnabled(params.env)) {
+    const demoRes = buildDemoResponse({
+      task: params.task,
+      messages: params.messages,
+      persona: params.persona,
+      lessonName: params.lessonName,
+    });
+    const tokens = demoRes.text.split(/(\s+)/);
+    for (let i = 0; i < tokens.length; i += 4) {
+      if (params.signal?.aborted) return;
+      const chunkText = tokens.slice(i, i + 4).join('');
+      if (chunkText) {
+        yield {
+          delta: chunkText,
+          provider: 'demo',
+          model: DEMO_MODEL_ID,
+          fallbackUsed: false,
+        };
+      }
+      await sleep(10);
+    }
+    yield {
+      delta: '',
+      done: true,
+      provider: 'demo',
+      model: DEMO_MODEL_ID,
+      tokensIn: demoRes.tokensIn,
+      tokensOut: demoRes.tokensOut,
+      fallbackUsed: false,
+    };
+    return;
   }
 
   const fallback = buildOfflineFallbackText(params);

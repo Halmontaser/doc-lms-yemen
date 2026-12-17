@@ -163,8 +163,13 @@ export async function assembleTutorContext(
   const citations: DeepTutorCitation[] = [...sanitized.citations];
 
   if (admin && typeof admin.rpc === 'function' && query.trim()) {
+    let vector: number[] | null = null;
     try {
-      const vector = await embedFn(query.trim());
+      vector = await embedFn(query.trim());
+    } catch {
+      vector = null;
+    }
+    try {
       const { data, error } = await admin.rpc('match_curriculum_chunks_hybrid', {
         p_embedding: vector,
         p_query_text: query.trim(),
