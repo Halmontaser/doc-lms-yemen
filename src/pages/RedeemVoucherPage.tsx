@@ -63,6 +63,7 @@ export const RedeemVoucherPage: React.FC = () => {
   const handleCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let val = e.target.value.toUpperCase();
     setCode(val);
+    setPreview(null);
     setError(null);
   };
 

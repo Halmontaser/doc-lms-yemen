@@ -44,6 +44,7 @@ export function DeepTutorChat({
   const [voucherCode, setVoucherCode] = useState('');
   const [voucherMsg, setVoucherMsg] = useState<string | null>(null);
   const [conversationId, setConversationId] = useState<string | undefined>(undefined);
+  const [historyReady, setHistoryReady] = useState(false);
 
   // Interactive Physics Simulator Sandbox State (F = m * a)
   const [mass, setMass] = useState(5); // kg
@@ -53,6 +54,7 @@ export function DeepTutorChat({
   const chatEndRef = useRef<HTMLDivElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
+  const loadedLessonRef = useRef<string>('');
 
   const lessonCode = courseData?.lesson_code || 'general';
 
@@ -88,10 +90,13 @@ export function DeepTutorChat({
   // Isolate and load chat history per lesson (local cache + cross-device Supabase history)
   useEffect(() => {
     let active = true;
+    setHistoryReady(false);
     setConversationId(undefined);
     const savedMessages = DeepTutorMemoryManager.loadSessionChat(lessonCode);
     if (savedMessages && savedMessages.length > 0) {
       setMessages(savedMessages);
+      loadedLessonRef.current = lessonCode;
+      setHistoryReady(true);
       return;
     }
     setMessages([]);
@@ -118,24 +123,30 @@ export function DeepTutorChat({
           }))
         );
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) {
+          loadedLessonRef.current = lessonCode;
+          setHistoryReady(true);
+        }
+      });
     return () => {
       active = false;
     };
   }, [lessonCode, courseData?.subject_code]);
 
-  // Dispatch external prompts (e.g. from MindMap concept cards)
+  // Dispatch external prompts (e.g. from MindMap concept cards) once history hydration settles
   useEffect(() => {
-    if (pendingPrompt && pendingPrompt.trim() && !isTyping) {
+    if (historyReady && pendingPrompt && pendingPrompt.trim() && !isTyping) {
       const q = pendingPrompt.trim();
       onPendingPromptHandled?.();
       handleSend(q);
     }
-  }, [pendingPrompt]);
+  }, [historyReady, pendingPrompt, isTyping]);
 
-  // Persist chat history to browser memory on message updates
+  // Persist chat history to browser memory only after current lesson hydration finishes
   useEffect(() => {
-    if (messages.length > 0) {
+    if (loadedLessonRef.current === lessonCode && messages.length > 0) {
       DeepTutorMemoryManager.saveSessionChat(lessonCode, messages);
     }
   }, [messages, lessonCode]);

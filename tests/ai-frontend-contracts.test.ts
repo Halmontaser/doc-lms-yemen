@@ -180,4 +180,17 @@ test('Waves 2-4 sufficiency: real BKT practice/mastery/analytics, dynamic notes/
   assert.match(classTab, /'schedule'/);
   assert.match(adminDash, /AiOperationsTab/);
   assert.match(teacherSvc, /generated_by_ai/);
+
+  // Regression contracts from caveman-review fixes
+  const masteryQuiz = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'DeepTutor', 'DeepTutorMasteryPath.tsx'), 'utf8');
+  const redeemPage = fs.readFileSync(path.join(process.cwd(), 'src', 'pages', 'RedeemVoucherPage.tsx'), 'utf8');
+  const examTab = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'TeacherDashboard', 'QuizExamStudioTab.tsx'), 'utf8');
+  assert.match(plugin, /messagesByLesson/);
+  assert.match(plugin, /key=\{lessonKey\}/);
+  assert.match(chat, /loadedLessonRef\.current === lessonCode/);
+  assert.match(chat, /historyReady && pendingPrompt/);
+  assert.match(practice, /resetQuizWith/);
+  assert.match(masteryQuiz, /if \(isPassed && isCorrect\)/);
+  assert.match(redeemPage, /setPreview\(null\)/);
+  assert.match(examTab, /aiClient\.fetchCredits\(\)\.then/);
 });

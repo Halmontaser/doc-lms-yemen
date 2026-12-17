@@ -52,7 +52,16 @@ export function DeepTutorPlugin({
   const [subView, setSubView] = useState<'chat' | 'partners' | 'mastery' | 'mindmap' | 'notes' | 'analytics'>('chat');
   const [persona, setPersona] = useState<TutorPersona>('socratic');
   const [xp, setXp] = useState(40);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const lessonKey = `${courseData?.subject_code || 'all'}:${courseData?.lesson_code || 'general'}`;
+  const [messagesByLesson, setMessagesByLesson] = useState<Record<string, ChatMessage[]>>({});
+  const messages = messagesByLesson[lessonKey] || [];
+  const setMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>> = (updater) => {
+    setMessagesByLesson((prev) => {
+      const current = prev[lessonKey] || [];
+      const next = typeof updater === 'function' ? updater(current) : updater;
+      return { ...prev, [lessonKey]: next };
+    });
+  };
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
   const [cloudOnline, setCloudOnline] = useState<boolean>(
     typeof navigator === 'undefined' ? true : navigator.onLine
@@ -90,11 +99,6 @@ export function DeepTutorPlugin({
       if (interval) clearInterval(interval);
     };
   }, [isLocalDevEnabled]);
-
-  // Isolate chat state cleanly when switching between lessons
-  useEffect(() => {
-    setMessages([]);
-  }, [courseData?.lesson_code, courseData?.subject_code]);
 
   const handleSaveServerUrl = () => {
     DeepTutorClient.setServerUrl(customServerUrl);
@@ -432,6 +436,7 @@ export function DeepTutorPlugin({
           >
             {activeTab === 'tutor_partners' && subView === 'chat' && (
               <DeepTutorChat
+                key={lessonKey}
                 courseData={courseData}
                 selectedContexts={selectedContexts}
                 messages={messages}

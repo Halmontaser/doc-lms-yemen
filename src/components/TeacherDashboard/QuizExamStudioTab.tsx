@@ -1046,7 +1046,9 @@ export const QuizExamStudioTab: React.FC<QuizExamStudioTabProps> = ({
       }
       if (Array.isArray(qs) && qs.length > 0) {
         if (paper?.id) setAiExamPaperId(String(paper.id));
-        if (aiCredits !== null) setAiCredits((c) => (c !== null ? Math.max(0, c - 3) : c));
+        aiClient.fetchCredits().then((cr) => {
+          if (cr.ok && typeof cr.data?.balance === 'number') setAiCredits(cr.data.balance);
+        }).catch(() => {});
         setQuestions((prev) => [
           ...prev,
           ...qs.map((q: any, idx: number) => ({

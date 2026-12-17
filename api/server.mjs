@@ -6830,7 +6830,59 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
         return res.status(500).json({ error: "\u062A\u0645 \u0646\u0634\u0631 \u0627\u0644\u0645\u0633\u0648\u062F\u0629 \u0648\u062A\u0639\u0630\u0631 \u062A\u0641\u0639\u064A\u0644 \u0646\u0634\u0631 \u0628\u0639\u0636 \u0627\u0644\u0623\u0633\u0626\u0644\u0629 \u0641\u064A \u0628\u0646\u0643 \u0627\u0644\u0623\u0633\u0626\u0644\u0629." });
       }
     }
+    if (kind === "classroom" && existing.course_slug && existing.lesson_code && typeof admin().from === "function") {
+      try {
+        const cleanCourse = String(existing.course_slug).replace(/[^A-Za-z0-9_-]/g, "");
+        const cleanLesson = String(existing.lesson_code).replace(/[^A-Za-z0-9_-]/g, "");
+        const slugCandidates = Array.from(new Set([cleanLesson, `${cleanCourse}_${cleanLesson}`].filter(Boolean)));
+        let lQuery = admin().from("lessons").select("id, slug, metadata");
+        lQuery = typeof lQuery.in === "function" ? lQuery.in("slug", slugCandidates) : lQuery.eq("slug", cleanLesson);
+        const { data: lessonMatches } = await (typeof lQuery.limit === "function" ? lQuery.limit(1) : lQuery);
+        const lessonRow = Array.isArray(lessonMatches) ? lessonMatches[0] : lessonMatches;
+        if (lessonRow?.id) {
+          const meta = lessonRow.metadata && typeof lessonRow.metadata === "object" ? { ...lessonRow.metadata } : {};
+          const ad = meta.activity_data && typeof meta.activity_data === "object" ? { ...meta.activity_data } : {};
+          const existingAiClassrooms = Array.isArray(ad.ai_classrooms) ? ad.ai_classrooms : [];
+          const nextEntry = {
+            id: `ai-${existing.id}`,
+            draft_id: existing.id,
+            title: existing.title,
+            source: "ai_classroom_drafts",
+            dsl_payload: existing.dsl_payload,
+            published_at: updated?.published_at || (/* @__PURE__ */ new Date()).toISOString()
+          };
+          ad.ai_classrooms = [nextEntry, ...existingAiClassrooms.filter((c) => c?.draft_id !== existing.id)];
+          meta.activity_data = ad;
+          await admin().from("lessons").update({ metadata: meta }).eq("id", lessonRow.id);
+        }
+      } catch {
+      }
+    }
     return res.json(kind === "exam" ? { paper: updated } : { draft: updated });
+  });
+  app2.get("/api/ai/classrooms/published", authenticateUser2, ...featureMiddlewares, async (req, res) => {
+    const courseSlug = req.query?.courseSlug ? String(req.query.courseSlug).trim() : "";
+    const lessonCode = req.query?.lessonCode ? String(req.query.lessonCode).trim() : "";
+    const db = admin();
+    if (!db || typeof db.from !== "function" || !courseSlug) {
+      return res.json({ classrooms: [] });
+    }
+    try {
+      let q = db.from("ai_classroom_drafts").select("id, course_slug, lesson_code, title, dsl_payload, status, published_at").eq("course_slug", courseSlug).eq("status", "published");
+      if (lessonCode && typeof q.eq === "function") {
+        const cleanCourse = courseSlug.replace(/[^A-Za-z0-9_-]/g, "");
+        const cleanLesson = lessonCode.replace(/[^A-Za-z0-9_-]/g, "");
+        const candidates = Array.from(new Set([cleanLesson, `${cleanCourse}_${cleanLesson}`].filter(Boolean)));
+        q = typeof q.in === "function" && candidates.length > 1 ? q.in("lesson_code", candidates) : q.eq("lesson_code", cleanLesson);
+      }
+      if (typeof q.order === "function") q = q.order("published_at", { ascending: false });
+      if (typeof q.limit === "function") q = q.limit(10);
+      const { data, error } = await q;
+      if (error || !Array.isArray(data)) return res.json({ classrooms: [] });
+      return res.json({ classrooms: data });
+    } catch {
+      return res.json({ classrooms: [] });
+    }
   });
   app2.get("/api/ai/jobs/:id", authenticateUser2, ...featureMiddlewares, async (req, res) => {
     const job = await getAiJob(admin(), String(req.user?.id || ""), String(req.params?.id || ""));
@@ -6909,8 +6961,27 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     }
     try {
       let q = db.from("question_bank").select("id, subject_code, unit_code, lesson_code, question_text, question_type, options, correct_answer, explanation, hint, difficulty, source").eq("subject_code", courseSlug).eq("is_published", true);
-      if (lessonCode && typeof q.eq === "function") q = q.eq("lesson_code", lessonCode);
-      else if (unitCode && typeof q.eq === "function") q = q.eq("unit_code", unitCode);
+      if (lessonCode) {
+        const cleanCourse = courseSlug.replace(/[^A-Za-z0-9_-]/g, "");
+        const cleanUnit = unitCode.replace(/[^A-Za-z0-9_-]/g, "");
+        const cleanLesson = lessonCode.replace(/[^A-Za-z0-9_-]/g, "");
+        const candidates = Array.from(
+          new Set(
+            [
+              cleanLesson,
+              cleanUnit ? `${cleanCourse}_${cleanUnit}_${cleanLesson}` : "",
+              `${cleanCourse}_${cleanLesson}`
+            ].filter(Boolean)
+          )
+        );
+        if (typeof q.in === "function" && candidates.length > 1) {
+          q = q.in("lesson_code", candidates);
+        } else if (typeof q.eq === "function") {
+          q = q.eq("lesson_code", cleanLesson);
+        }
+      } else if (unitCode && typeof q.eq === "function") {
+        q = q.eq("unit_code", unitCode);
+      }
       if (typeof q.limit === "function") q = q.limit(12);
       const { data, error } = await q;
       if (error || !Array.isArray(data)) return res.json({ questions: [] });
@@ -6975,19 +7046,22 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
       });
     }
     try {
-      const [chunksRes, jobsRes, vouchersListRes, runsRes] = await Promise.all([
+      const [chunksRes, jobsRes, vouchersTotalRes, vouchersRedeemedRes, vouchersListRes, runsRes] = await Promise.all([
         db.from("ai_curriculum_chunks").select("id", { count: "exact", head: true }),
         db.from("ai_jobs").select("id", { count: "exact", head: true }),
+        db.from("ai_credit_vouchers").select("id", { count: "exact", head: true }),
+        db.from("ai_credit_vouchers").select("id", { count: "exact", head: true }).eq("is_redeemed", true),
         db.from("ai_credit_vouchers").select("id, code, credits, is_redeemed, redeemed_at, created_at").order("created_at", { ascending: false }).limit(30),
         db.from("curriculum_build_runs").select("id, course_slug, status, chunks_written, lessons_skipped, created_at").order("created_at", { ascending: false }).limit(10)
       ]);
       const vouchers = !vouchersListRes?.error && Array.isArray(vouchersListRes.data) ? vouchersListRes.data : [];
       const runs = !runsRes?.error && Array.isArray(runsRes.data) ? runsRes.data : [];
+      const fallbackRedeemed = vouchers.filter((v) => Boolean(v?.is_redeemed)).length;
       return res.json({
         chunksCount: Number(chunksRes?.count ?? 0),
         jobsCount: Number(jobsRes?.count ?? 0),
-        vouchersTotal: vouchers.length,
-        vouchersRedeemed: vouchers.filter((v) => Boolean(v?.is_redeemed)).length,
+        vouchersTotal: typeof vouchersTotalRes?.count === "number" ? vouchersTotalRes.count : vouchers.length,
+        vouchersRedeemed: typeof vouchersRedeemedRes?.count === "number" ? vouchersRedeemedRes.count : fallbackRedeemed,
         buildRuns: runs,
         recentVouchers: vouchers
       });

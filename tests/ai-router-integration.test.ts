@@ -18,6 +18,9 @@ function createRouterMockSupabase(opts: {
     ai_jobs: [],
     ai_exam_papers: [],
     ai_classroom_drafts: [],
+    ai_credit_vouchers: [],
+    ai_curriculum_chunks: [],
+    curriculum_build_runs: [],
     question_bank: [],
     ai_skill_mastery: [],
     ai_conversations: [],
@@ -58,10 +61,15 @@ function createRouterMockSupabase(opts: {
     },
     from: (table: string) => {
       const filters: Record<string, any> = {};
+      const inFilters: Record<string, any[]> = {};
       const chain: any = {
         select: () => chain,
         eq: (col: string, val: any) => {
           filters[col] = val;
+          return chain;
+        },
+        in: (col: string, vals: any[]) => {
+          inFilters[col] = vals;
           return chain;
         },
         is: (col: string, val: any) => {
@@ -135,6 +143,8 @@ function createRouterMockSupabase(opts: {
                 ? 'student'
                 : filters.id === 'sa-1'
                 ? 'super_admin'
+                : filters.id === 't-cls'
+                ? 'teacher'
                 : opts.role || 'student';
             return { data: { role: resolvedRole, is_pioneer: true, tenant_id: null }, error: null };
           }
@@ -162,10 +172,12 @@ function createRouterMockSupabase(opts: {
         },
         then: (resolve: any) => {
           const all = rows[table] || [];
-          const filtered = Object.keys(filters).length
-            ? all.filter((r) => Object.entries(filters).every(([k, v]) => r[k] === v))
-            : all;
-          return Promise.resolve({ data: filtered, error: null }).then(resolve);
+          const filtered = all.filter(
+            (r) =>
+              Object.entries(filters).every(([k, v]) => r[k] === v) &&
+              Object.entries(inFilters).every(([k, vals]) => vals.includes(r[k]))
+          );
+          return Promise.resolve({ data: filtered, count: filtered.length, error: null }).then(resolve);
         },
       };
       return chain;
@@ -586,7 +598,7 @@ test('POST /api/ai/chat with AI_DEMO_MODE=true streams grounded content and bill
 
 test('Wave 1 routes: starter credits, voucher preview, conversations, mastery summary, practice questions, and teacher drafts', async () => {
   const mock = createRouterMockSupabase({
-    initialBalances: { 'u-zero': 0 },
+    initialBalances: { 'u-zero': 0, 't-cls': 20 },
     initialVouchers: { 'DEMO-AI-100': 100 },
   });
   mock.rows.question_bank.push(
@@ -710,5 +722,46 @@ test('Wave 1 routes: starter credits, voucher preview, conversations, mastery su
       headers: { 'x-test-user': 'sa-1', 'x-test-role': 'super_admin' },
     });
     assert.strictEqual(adminOvRes.status, 200);
+    const adminOvJson = await adminOvRes.json();
+    assert.strictEqual(adminOvJson.vouchersTotal, 2);
+
+    // 7. Practice canonical slug matching + published classrooms endpoint
+    mock.rows.question_bank.push({
+      id: 'qb-canonical-1',
+      subject_code: 'math10p1',
+      unit_code: 'u1',
+      lesson_code: 'math10p1_u1_u1l2',
+      question_text: 'ما قيمة الصدق للقضية المركبة؟',
+      question_type: 'mcq',
+      options: ['صائبة', 'خاطئة'],
+      correct_answer: 'صائبة',
+      is_published: true,
+    });
+    const canonPracJson = await (
+      await fetch(`${baseUrl}/api/ai/practice/questions?courseSlug=math10p1&unitCode=u1&lessonCode=u1l2`, {
+        headers: { 'x-test-user': 'u-fresh' },
+      })
+    ).json();
+    assert.strictEqual(canonPracJson.questions.length, 1);
+    assert.strictEqual(canonPracJson.questions[0].id, 'qb-canonical-1');
+
+    const clsDraftRes = await fetch(`${baseUrl}/api/ai/classroom`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-test-user': 't-cls', 'x-test-role': 'teacher' },
+      body: JSON.stringify({ courseSlug: 'math10p1', lessonCode: 'u1l2', title: 'فصل منشور' }),
+    });
+    const clsDraftJson = await clsDraftRes.json();
+    await fetch(`${baseUrl}/api/ai/teacher/publish/classroom`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-test-user': 't-cls', 'x-test-role': 'teacher' },
+      body: JSON.stringify({ id: clsDraftJson.draft.id }),
+    });
+    const pubClsJson = await (
+      await fetch(`${baseUrl}/api/ai/classrooms/published?courseSlug=math10p1&lessonCode=u1l2`, {
+        headers: { 'x-test-user': 'u-fresh' },
+      })
+    ).json();
+    assert.strictEqual(pubClsJson.classrooms.length, 1);
+    assert.strictEqual(pubClsJson.classrooms[0].status, 'published');
   });
 });

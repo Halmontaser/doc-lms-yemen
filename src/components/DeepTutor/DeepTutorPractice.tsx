@@ -87,12 +87,17 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
   const [score, setScore] = useState(0);
 
   useEffect(() => {
-    setQuestions(initialScoped);
-    setCurrentIndex(0);
-    setSelectedOption(null);
-    setIsSubmitted(false);
-    setShowHint(false);
-    setScore(0);
+    const resetQuizWith = (nextQuestions: DeepTutorServerQuestion[]) => {
+      setQuestions(nextQuestions);
+      setCurrentIndex(0);
+      setSelectedOption(null);
+      setIsSubmitted(false);
+      setShowHint(false);
+      setScore(0);
+      setMasteryPct(null);
+    };
+
+    resetQuizWith(initialScoped);
 
     let active = true;
     const courseSlug = courseData?.subject_code;
@@ -109,8 +114,7 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
             .map((q, idx) => mapRawQuestion(q, idx, 'deeptutor-bank'))
             .filter((q): q is DeepTutorServerQuestion => Boolean(q));
           if (mapped.length > 0) {
-            setQuestions(mapped);
-            setCurrentIndex(0);
+            resetQuizWith(mapped);
           }
         })
         .catch(() => {});
@@ -119,8 +123,7 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
     if ((import.meta as any)?.env?.VITE_DEEPTUTOR_LOCAL_DEV === 'true') {
       DeepTutorClient.fetchServerQuestions(courseData).then((serverQuestions) => {
         if (active && serverQuestions && serverQuestions.length > 0) {
-          setQuestions(serverQuestions);
-          setCurrentIndex(0);
+          resetQuizWith(serverQuestions);
         }
       });
     }

@@ -331,11 +331,11 @@ export function DeepTutorMasteryPath({ courseData, onXPEarned }: DeepTutorMaster
                 let style = 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-cyan-500/40';
 
                 if (selectedOption !== null) {
-                  if (isCorrect) {
+                  if (isPassed && isCorrect) {
                     style = 'bg-emerald-500/20 border-emerald-500 text-emerald-200 font-bold';
-                  } else if (isSelected) {
+                  } else if (isSelected && !isCorrect) {
                     style = 'bg-rose-500/20 border-rose-500 text-rose-200';
-                  } else {
+                  } else if (isPassed) {
                     style = 'bg-slate-950/30 border-slate-800/40 text-slate-500 opacity-60';
                   }
                 }
