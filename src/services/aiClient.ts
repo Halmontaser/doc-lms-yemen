@@ -190,6 +190,21 @@ export function createAiClient(options: AiClientOptions = {}) {
     return { ok: res.ok, status: res.status, data };
   }
 
+  /** Read a pre-warmed artifact from the public CDN-cached GET endpoint (no auth, no LLM, no credits). */
+  async function fetchCachedArtifact(kind: string, lessonId?: string): Promise<any | null> {
+    if (!lessonId) return null;
+    try {
+      const res = await fetchFn(toApiUrl(`/api/ai/artifact/${kind}?lessonId=${encodeURIComponent(lessonId)}`), {
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) return null;
+      const data = await res.json().catch(() => null);
+      return data && data.cached ? data : null;
+    } catch {
+      return null;
+    }
+  }
+
   return {
     getOfflineQueue,
 
@@ -394,7 +409,7 @@ export function createAiClient(options: AiClientOptions = {}) {
       return authedJson<{ questions: any[] }>(`/api/ai/practice/questions?${qs.toString()}`, 'GET');
     },
 
-    generatePracticeQuestions(params: {
+    async generatePracticeQuestions(params: {
       courseSlug: string;
       unitCode?: string;
       lessonCode?: string;
@@ -402,6 +417,8 @@ export function createAiClient(options: AiClientOptions = {}) {
       lessonId?: string;
       count?: number;
     }) {
+      const cached = await fetchCachedArtifact('practice', params.lessonId);
+      if (cached) return { ok: true, status: 200, data: cached };
       return authedJson<{ questions: any[]; model?: string; fallbackUsed?: boolean }>('/api/ai/practice/generate', 'POST', {
         courseSlug: params.courseSlug,
         count: params.count || 5,
@@ -446,7 +463,9 @@ export function createAiClient(options: AiClientOptions = {}) {
       return authedJson('/api/ai/mastery/next', 'POST', { courseSlug, context });
     },
 
-    generateMasteryPlan(payload: { courseSlug: string; topic?: string; context?: any }) {
+    async generateMasteryPlan(payload: { courseSlug: string; topic?: string; context?: any }) {
+      const cached = await fetchCachedArtifact('mastery', payload?.context?.lessonId);
+      if (cached) return { ok: true, status: 200, data: cached };
       return authedJson<{ intro: string; steps: any[]; model?: string; fallbackUsed?: boolean }>('/api/ai/mastery/plan', 'POST', payload);
     },
 
@@ -494,10 +513,14 @@ export function createAiClient(options: AiClientOptions = {}) {
       return authedJson(`/api/ai/class/${action}`, 'POST', payload);
     },
 
-    summarizeLesson(payload: { topic?: string; length?: 'short' | 'medium' | 'long'; context?: any }) {
+    async summarizeLesson(payload: { topic?: string; length?: 'short' | 'medium' | 'long'; context?: any }) {
+      const cached = await fetchCachedArtifact('summary', payload?.context?.lessonId);
+      if (cached) return { ok: true, status: 200, data: cached };
       return authedJson<{ summary: string; model?: string; fallbackUsed?: boolean }>('/api/ai/summarize', 'POST', payload);
     },
-    generateMindMap(payload: { topic?: string; context?: any }) {
+    async generateMindMap(payload: { topic?: string; context?: any }) {
+      const cached = await fetchCachedArtifact('mindmap', payload?.context?.lessonId);
+      if (cached) return { ok: true, status: 200, data: cached };
       return authedJson<{ topic: string; nodes: Array<{ id: string; label: string }>; edges: Array<{ from: string; to: string }>; fallbackUsed?: boolean }>('/api/ai/mindmap', 'POST', payload);
     },
     simplifyLesson(payload: { topic?: string; grade?: string; context?: any }) {

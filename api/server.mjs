@@ -5912,6 +5912,7 @@ var PERSONA_SKILLS = {
   coach: [
     "\u0646\u0645\u0637 \xAB\u0627\u0644\u0645\u062F\u0631\u0628\xBB \u2014 \u062A\u062F\u0631\u064A\u0628 \u0639\u0644\u0649 \u0627\u0644\u0625\u062A\u0642\u0627\u0646:",
     "- \u0634\u062C\u0651\u0639 \u0627\u0644\u0637\u0627\u0644\u0628 \u0648\u0627\u0630\u0643\u0631 \u0645\u0627 \u0623\u062A\u0642\u0646\u0647 \u0623\u0648\u0644\u0627\u064B\u060C \u062B\u0645 \u062D\u062F\u062F \u062B\u063A\u0631\u0629 \u0648\u0627\u062D\u062F\u0629 \u0628\u062F\u0642\u0629.",
+    "- \u0625\u0630\u0627 \u0648\u064F\u062C\u062F\u062A \u0641\u064A \u0627\u0644\u0633\u064A\u0627\u0642 \u0628\u064A\u0627\u0646\u0627\u062A \u0625\u062A\u0642\u0627\u0646 (\u0646\u0642\u0627\u0637 \u0636\u0639\u0641/\u0645\u0641\u0627\u0647\u064A\u0645 \u062E\u0627\u0637\u0626\u0629) \u0641\u0633\u0645\u0650\u0651 \u0627\u0644\u0645\u0641\u0647\u0648\u0645 \u0627\u0644\u062E\u0627\u0637\u0626 \u0628\u0644\u0637\u0641 \u0648\u0628\u064A\u0651\u0646 \u0627\u0644\u062A\u0635\u062D\u064A\u062D.",
     "- \u0642\u062F\u0651\u0645 \u062E\u0637\u0648\u0629 \u0639\u0645\u0644\u064A\u0629 \u0648\u0627\u062D\u062F\u0629 \u0642\u0627\u0628\u0644\u0629 \u0644\u0644\u062A\u0646\u0641\u064A\u0630 \u0627\u0644\u0622\u0646.",
     "- \u0627\u0631\u0628\u0637 \u0628\u0627\u0644\u0623\u0647\u062F\u0627\u0641 \u0648\u0646\u0642\u0627\u0637 \u0627\u0644\u0625\u062A\u0642\u0627\u0646 \u0648\u0627\u0642\u062A\u0631\u062D \u0627\u0644\u062E\u0637\u0648\u0629 \u0627\u0644\u062A\u0627\u0644\u064A\u0629 \u0641\u064A \u0627\u0644\u062F\u0631\u0633."
   ].join("\n")
@@ -6419,6 +6420,10 @@ function buildArtifactScopeKey(ctx) {
   const c = ctx || {};
   const lessonId = String(c?.lessonId || "").trim();
   if (lessonId) return `lesson:${lessonId}`;
+  const topic = String(c?.topic || c?.title || c?.lessonName || "").trim();
+  const subj = String(c?.subject || c?.subjectName || c?.subjectCode || "").trim();
+  const grade = String(c?.grade || "").trim();
+  if (topic) return `topic:${[subj, grade, topic].filter(Boolean).join(":")}`;
   const course = String(c?.courseSlug || "").trim() || String(c?.subjectCode || "").trim();
   const subject = String(c?.subjectCode || "").trim();
   const unit = String(c?.unitCode || "").trim();
@@ -8473,6 +8478,13 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     const userId = String(req.user?.id || "");
     const body = req.body || {};
     const requestId = String(body.requestId || crypto6.randomUUID());
+    const cacheKey = artifactCacheKey("presentation", { ...body.context || {}, topic: body.topic || body.context?.lessonName });
+    const cached = await getCachedArtifact(admin(), cacheKey);
+    if (cached) {
+      res.setHeader("X-Cache", "HIT");
+      res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
+      return res.json({ ...cached, cached: true });
+    }
     const reserve = await reserveCredits(admin(), userId, requestId, 2, { skill: "presentation", daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -8484,6 +8496,10 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
       }
       const { resolvedCourse } = await resolveAudience(req, ctxRes);
       const out = await runPresentationSkill({ topic, slides: body.slides, chunks: ctxRes.chunks, course: resolvedCourse, fetchImpl: options.fetchImpl, env: options.env });
+      if (!out.fallbackUsed) {
+        await setCachedArtifact(admin(), cacheKey, out, { task: "presentation", scopeKey: buildArtifactScopeKey({ ...body.context || {}, topic: body.topic || body.context?.lessonName }), model: out.model });
+      }
+      res.setHeader("X-Cache", "MISS");
       await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 2, out.fallbackUsed ? "refunded" : "settled", { model: out.model });
       return res.json(out);
     } catch (err) {
@@ -8734,6 +8750,13 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     const userId = String(req.user?.id || "");
     const body = req.body || {};
     const requestId = String(body.requestId || crypto6.randomUUID());
+    const cacheKey = artifactCacheKey("flashcards", { ...body.context || {}, topic: body.topic || body.context?.lessonName });
+    const cached = await getCachedArtifact(admin(), cacheKey);
+    if (cached) {
+      res.setHeader("X-Cache", "HIT");
+      res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
+      return res.json({ ...cached, cached: true });
+    }
     const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: "flashcards", daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -8745,6 +8768,10 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
       }
       const { resolvedCourse } = await resolveAudience(req, ctxRes);
       const out = await runFlashcardsSkill({ count: body.count, chunks: ctxRes.chunks, course: resolvedCourse, fetchImpl: options.fetchImpl, env: options.env });
+      if (!out.fallbackUsed) {
+        await setCachedArtifact(admin(), cacheKey, out, { task: "flashcards", scopeKey: buildArtifactScopeKey({ ...body.context || {}, topic: body.topic || body.context?.lessonName }), model: out.model });
+      }
+      res.setHeader("X-Cache", "MISS");
       await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? "refunded" : "settled", { model: out.model });
       return res.json(out);
     } catch (err) {
@@ -8758,6 +8785,13 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     const userId = String(req.user?.id || "");
     const body = req.body || {};
     const requestId = String(body.requestId || crypto6.randomUUID());
+    const cacheKey = artifactCacheKey("worksheet", { ...body.context || {}, topic: body.title || body.context?.lessonName });
+    const cached = await getCachedArtifact(admin(), cacheKey);
+    if (cached) {
+      res.setHeader("X-Cache", "HIT");
+      res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
+      return res.json({ ...cached, cached: true });
+    }
     const reserve = await reserveCredits(admin(), userId, requestId, 3, { skill: "worksheet", daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -8769,6 +8803,10 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
       }
       const { resolvedCourse } = await resolveAudience(req, ctxRes);
       const out = await runWorksheetSkill({ title, chunks: ctxRes.chunks, course: resolvedCourse, fetchImpl: options.fetchImpl, env: options.env });
+      if (!out.fallbackUsed) {
+        await setCachedArtifact(admin(), cacheKey, out, { task: "worksheet", scopeKey: buildArtifactScopeKey({ ...body.context || {}, topic: body.title || body.context?.lessonName }), model: out.model });
+      }
+      res.setHeader("X-Cache", "MISS");
       await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 3, out.fallbackUsed ? "refunded" : "settled", { model: out.model });
       return res.json(out);
     } catch (err) {
@@ -8860,6 +8898,19 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
       await settleCredits(admin(), userId, requestId, 0, "refunded", { reason: err?.message || "skill_error" });
       return res.status(502).json({ error: "\u062A\u0639\u0630\u0631 \u062A\u0648\u0644\u064A\u062F \u062E\u0637\u0629 \u0627\u0644\u0625\u062A\u0642\u0627\u0646 \u062D\u0627\u0644\u064A\u0627\u064B." });
     }
+  });
+  const ARTIFACT_KINDS = /* @__PURE__ */ new Set(["summary", "mindmap", "mastery", "practice"]);
+  app2.get("/api/ai/artifact/:kind", async (req, res) => {
+    const kind = String(req.params.kind || "").trim();
+    const lessonId = String(req.query.lessonId || req.query.lesson_id || "").trim();
+    if (!ARTIFACT_KINDS.has(kind)) return res.status(400).json({ error: "\u0646\u0648\u0639 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D.", code: "INVALID_KIND" });
+    if (!lessonId) return res.status(400).json({ error: "lessonId \u0645\u0637\u0644\u0648\u0628.", code: "MISSING_LESSON_ID" });
+    const cacheKey = artifactCacheKey(kind, { lessonId });
+    const cached = await getCachedArtifact(admin(), cacheKey);
+    if (!cached) return res.status(404).json({ cached: false, kind, lessonId });
+    res.setHeader("X-Cache", "HIT");
+    res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
+    return res.json({ ...cached, cached: true });
   });
 }
 

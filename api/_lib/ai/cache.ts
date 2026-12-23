@@ -19,6 +19,11 @@ export function buildArtifactScopeKey(ctx: any): string {
   // so system pre-warm and per-user requests always produce the same cache key.
   const lessonId = String(c?.lessonId || '').trim();
   if (lessonId) return `lesson:${lessonId}`;
+  // Topic-scoped teacher artifacts (lesson plan / worksheet / flashcards / presentation …)
+  const topic = String(c?.topic || c?.title || c?.lessonName || '').trim();
+  const subj = String(c?.subject || c?.subjectName || c?.subjectCode || '').trim();
+  const grade = String(c?.grade || '').trim();
+  if (topic) return `topic:${[subj, grade, topic].filter(Boolean).join(':')}`;
   const course = String(c?.courseSlug || '').trim() || String(c?.subjectCode || '').trim();
   const subject = String(c?.subjectCode || '').trim();
   const unit = String(c?.unitCode || '').trim();
