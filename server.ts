@@ -3996,6 +3996,23 @@ async function startServer() {
     }
   });
 
+/**
+ * Derive a course's term/part from its subject_code slug:
+ *   ...p2  -> term 2
+ *   ...p1  -> term 1, UNLESS no ...p2 sibling exists (then it spans both terms -> 0)
+ * Returns undefined when the slug carries no term suffix.
+ */
+function resolveCoursePartFromSlug(subjectCode: string | undefined, availableCodes: Set<string>): number | undefined {
+  if (!subjectCode) return undefined;
+  const code = String(subjectCode).trim().toLowerCase();
+  if (code.endsWith('p2')) return 2;
+  if (code.endsWith('p1')) {
+    const base = code.slice(0, -2);
+    return availableCodes.has(base + 'p2') ? 1 : 0;
+  }
+  return undefined;
+}
+
   let cachedCoursesData: any[] | null = null;
 
   // Asynchronous pre-warm cache on server boot
@@ -4005,6 +4022,9 @@ async function startServer() {
       if (fs.existsSync(finalJsonDir)) {
         const files = fs.readdirSync(finalJsonDir);
         const finalFiles = files.filter(f => f.endsWith('_final.json'));
+        const subjectCodeSet = new Set(finalFiles.map(f => {
+          try { return String(JSON.parse(fs.readFileSync(path.join(finalJsonDir, f), 'utf8')).subject_code || '').toLowerCase(); } catch { return ''; }
+        }).filter(Boolean));
         cachedCoursesData = finalFiles.map(filename => {
           const filepath = path.join(finalJsonDir, filename);
           try {
@@ -4036,8 +4056,8 @@ async function startServer() {
 
             let partVal = data.term || data.part;
             if (!partVal && data.subject_code) {
-              if (data.subject_code.endsWith('p1')) partVal = 1;
-              else if (data.subject_code.endsWith('p2')) partVal = 2;
+              const resolved = resolveCoursePartFromSlug(String(data.subject_code), subjectCodeSet);
+              if (resolved !== undefined) partVal = resolved;
             }
 
             return {
@@ -4341,6 +4361,9 @@ async function startServer() {
       }
       const files = fs.readdirSync(finalJsonDir);
       const finalFiles = files.filter(f => f.endsWith('_final.json'));
+      const subjectCodeSet = new Set(finalFiles.map(f => {
+        try { return String(JSON.parse(fs.readFileSync(path.join(finalJsonDir, f), 'utf8')).subject_code || '').toLowerCase(); } catch { return ''; }
+      }).filter(Boolean));
       
       const rawCoursesData = finalFiles.map(filename => {
         const filepath = path.join(finalJsonDir, filename);
@@ -4373,8 +4396,8 @@ async function startServer() {
 
           let partVal = data.term || data.part;
           if (!partVal && data.subject_code) {
-            if (data.subject_code.endsWith('p1')) partVal = 1;
-            else if (data.subject_code.endsWith('p2')) partVal = 2;
+            const resolved = resolveCoursePartFromSlug(String(data.subject_code), subjectCodeSet);
+            if (resolved !== undefined) partVal = resolved;
           }
 
           return {
