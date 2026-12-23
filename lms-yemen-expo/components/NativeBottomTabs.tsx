@@ -23,6 +23,7 @@ const ROLE_TABS: Record<UserRole, TabConfig[]> = {
   student: [
     { key: 'home', label: 'الرئيسية', icon: '🏠', route: '/' },
     { key: 'courses', label: 'المناهج', icon: '📚', route: '/courses-v2' },
+    { key: 'tutor', label: 'المعلم الذكي', icon: '⚡', route: '/deeptutor' },
     { key: 'progress', label: 'إنجازاتي', icon: '🏆', route: '/progress' },
     { key: 'profile', label: 'حسابي', icon: '👤', route: '/settings' },
   ],
@@ -36,6 +37,7 @@ const ROLE_TABS: Record<UserRole, TabConfig[]> = {
   parent: [
     { key: 'overview', label: 'لوحة الأبناء', icon: '👨‍👩‍👧‍👦', route: '/dashboard' },
     { key: 'courses', label: 'المناهج', icon: '📚', route: '/courses-v2' },
+    { key: 'study', label: 'جلسة المذاكرة', icon: '👥', route: '/study-party' },
     { key: 'vouchers', label: 'الكوبونات', icon: '🎟️', route: '/vouchers' },
     { key: 'settings', label: 'الإعدادات', icon: '⚙️', route: '/settings' },
   ],

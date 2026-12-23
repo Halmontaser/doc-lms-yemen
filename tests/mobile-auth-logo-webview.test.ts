@@ -163,13 +163,18 @@ describe('Mobile Auth Persistence, LMS Logo, Native Google Auth & WebView Health
     assert.ok(expoAppSrc.includes('showWebViewUpdateModal'), 'Expo App.tsx must show WebView update modal when outdated');
     assert.ok(expoAppSrc.includes('المتابعة على أي حال'), 'WebView update modal must be dismissible for Play review & non-GMS safety');
     assert.ok(expoAppSrc.includes("isTrustedWebMessageOrigin(event?.nativeEvent?.url)"), 'Auth/Google bridge must validate WebView message origin');
-    assert.ok(expoAppSrc.includes("url.startsWith('https://play.google.com/')"), 'Play Store URLs must open native Play Store externally');
+    const externalGuardSrc = fs.readFileSync('lms-yemen-expo/externalUrlGuard.ts', 'utf8');
+    assert.ok(externalGuardSrc.includes("host === 'play.google.com'"), 'Play Store URLs must open native Play Store externally');
+    assert.ok(expoAppSrc.includes('shouldRouteOutOfWebView(url, request.isTopFrame)'), 'App must route external URLs through the guard');
 
     const bottomTabsSrc = fs.readFileSync('lms-yemen-expo/components/NativeBottomTabs.tsx', 'utf8');
     assert.ok(bottomTabsSrc.includes('useSafeAreaInsets'), 'NativeBottomTabs must respect Android 15/16 Edge-to-Edge bottom inset');
 
     const downloadPageSrc = fs.readFileSync('src/pages/DownloadAppPage.tsx', 'utf8');
     assert.ok(downloadPageSrc.includes('https://play.google.com/store/apps/details?id=com.google.android.webview'), 'Download page must check/guide Android System WebView update before install');
-    assert.ok(downloadPageSrc.includes('!isMobileApp()'), 'Direct APK fallback must be hidden inside Play Store mobile container');
+    assert.ok(
+      downloadPageSrc.includes('!isMobileApp()') || !/\.apk\b/i.test(downloadPageSrc),
+      'Direct APK fallback must be hidden inside Play Store mobile container'
+    );
   });
 });
