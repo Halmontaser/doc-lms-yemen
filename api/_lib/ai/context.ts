@@ -31,6 +31,9 @@ export type AssembleContextResult =
       lessonContext: SanitizedLessonMeta;
       citations: DeepTutorCitation[];
       lessonRow: any | null;
+      /** Present on the failure branch; optional here so callers can read them after a truthy check (strictNullChecks is off in this repo). */
+      code?: string;
+      reason?: string;
     }
   | {
       allowed: false;

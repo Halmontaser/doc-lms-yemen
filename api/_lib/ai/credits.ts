@@ -5,6 +5,10 @@ export interface CreditReserveSuccess {
   holdId: string;
   idempotent?: boolean;
   balance?: number;
+  /** Failure-branch fields, optional here so callers can read them after `ok` checks (strictNullChecks is off). */
+  status?: 402 | 429 | 500;
+  errorCode?: string;
+  error?: string;
 }
 
 export interface CreditReserveFailure {
@@ -195,7 +199,7 @@ export async function redeemCreditVoucher(
   admin: any,
   userId: string,
   code: string
-): Promise<{ ok: true; credits: number; balance: number } | { ok: false; errorCode: string; error: string }> {
+): Promise<{ ok: true; credits: number; balance: number; errorCode?: string; error?: string } | { ok: false; errorCode: string; error: string }> {
   if (!admin || typeof admin.rpc !== 'function') {
     return { ok: false, errorCode: 'LEDGER_UNAVAILABLE', error: 'خدمة شحن القسائم غير متاحة حالياً.' };
   }
