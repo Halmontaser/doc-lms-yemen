@@ -29,6 +29,7 @@ import {
   loadConversationWindow,
   syncOfflineMessages,
 } from './history';
+import { artifactCacheKey, buildArtifactScopeKey, getCachedArtifact, setCachedArtifact } from './cache';
 import { runChatSkillStream } from './skills/chat';
 import { runMasteryGradeSkill, runMasteryNextSkill, runMasteryPlanSkill } from './skills/mastery';
 import { runLessonPlanSkill } from './skills/lesson_plan';
@@ -293,6 +294,7 @@ export function registerAiRoutes(
           courseSlug: ctxInput.courseSlug || null,
           lessonId: ctxRes.lessonRow?.id || null,
           lessonCode: ctxInput.lessonCode || null,
+          unitCode: ctxInput.unitCode || null,
           persona,
           userMessage: query,
           assistantMessage: fullText,
@@ -1194,6 +1196,13 @@ export function registerAiRoutes(
     const userId = String(req.user?.id || '');
     const body = req.body || {};
     const requestId = String(body.requestId || crypto.randomUUID());
+    const cacheKey = artifactCacheKey('summarize', body.context || {});
+    const cached = await getCachedArtifact(admin(), cacheKey);
+    if (cached) {
+      res.setHeader('X-Cache', 'HIT');
+      res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+      return res.json({ ...cached, cached: true });
+    }
     const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: 'summarize', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -1205,6 +1214,11 @@ export function registerAiRoutes(
       }
       const { learnerProfile, resolvedCourse } = await resolveAudience(req, ctxRes);
       const out = await runSummarizeSkill({ topic, length: body.length, chunks: ctxRes.chunks, course: resolvedCourse, learner: learnerProfile, fetchImpl: options.fetchImpl, env: options.env });
+      if (!out.fallbackUsed) {
+        await setCachedArtifact(admin(), cacheKey, out, { task: 'summarize', scopeKey: buildArtifactScopeKey(body.context || {}), model: out.model });
+      }
+      res.setHeader('X-Cache', 'MISS');
+
       await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
       return res.json(out);
     } catch (err: any) {
@@ -1218,6 +1232,13 @@ export function registerAiRoutes(
     const userId = String(req.user?.id || '');
     const body = req.body || {};
     const requestId = String(body.requestId || crypto.randomUUID());
+    const cacheKey = artifactCacheKey('mindmap', body.context || {});
+    const cached = await getCachedArtifact(admin(), cacheKey);
+    if (cached) {
+      res.setHeader('X-Cache', 'HIT');
+      res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+      return res.json({ ...cached, cached: true });
+    }
     const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: 'mindmap', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -1229,6 +1250,11 @@ export function registerAiRoutes(
       }
       const { learnerProfile, resolvedCourse } = await resolveAudience(req, ctxRes);
       const out = await runMindmapSkill({ topic, chunks: ctxRes.chunks, course: resolvedCourse, learner: learnerProfile, fetchImpl: options.fetchImpl, env: options.env });
+      if (!out.fallbackUsed) {
+        await setCachedArtifact(admin(), cacheKey, out, { task: 'mindmap', scopeKey: buildArtifactScopeKey(body.context || {}), model: out.model });
+      }
+      res.setHeader('X-Cache', 'MISS');
+
       await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
       return res.json(out);
     } catch (err: any) {
@@ -1448,6 +1474,13 @@ export function registerAiRoutes(
     const courseSlug = String(body.courseSlug || body.context?.courseSlug || '').trim();
     if (!courseSlug) return res.status(400).json({ error: 'رمز المقرر (courseSlug) مطلوب.' });
     const requestId = String(body.requestId || crypto.randomUUID());
+    const cacheKey = artifactCacheKey('practice', { ...(body.context || {}), courseSlug });
+    const cached = await getCachedArtifact(admin(), cacheKey);
+    if (cached) {
+      res.setHeader('X-Cache', 'HIT');
+      res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+      return res.json({ ...cached, cached: true });
+    }
     const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: 'practice', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -1467,6 +1500,11 @@ export function registerAiRoutes(
         fetchImpl: options.fetchImpl,
         env: options.env,
       });
+      if (!out.fallbackUsed) {
+        await setCachedArtifact(admin(), cacheKey, out, { task: 'practice', scopeKey: buildArtifactScopeKey({ ...(body.context || {}), courseSlug }), model: out.model });
+      }
+      res.setHeader('X-Cache', 'MISS');
+
       await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
       return res.json(out);
     } catch (err: any) {
@@ -1482,6 +1520,13 @@ export function registerAiRoutes(
     const courseSlug = String(body.courseSlug || body.context?.courseSlug || '').trim();
     if (!courseSlug) return res.status(400).json({ error: 'رمز المقرر (courseSlug) مطلوب.' });
     const requestId = String(body.requestId || crypto.randomUUID());
+    const cacheKey = artifactCacheKey('mastery', { ...(body.context || {}), courseSlug });
+    const cached = await getCachedArtifact(admin(), cacheKey);
+    if (cached) {
+      res.setHeader('X-Cache', 'HIT');
+      res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+      return res.json({ ...cached, cached: true });
+    }
     const reserve = await reserveCredits(admin(), userId, requestId, 2, { skill: 'mastery', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -1500,6 +1545,11 @@ export function registerAiRoutes(
         fetchImpl: options.fetchImpl,
         env: options.env,
       });
+      if (!out.fallbackUsed) {
+        await setCachedArtifact(admin(), cacheKey, out, { task: 'mastery', scopeKey: buildArtifactScopeKey({ ...(body.context || {}), courseSlug }), model: out.model });
+      }
+      res.setHeader('X-Cache', 'MISS');
+
       await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 2, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
       return res.json(out);
     } catch (err: any) {

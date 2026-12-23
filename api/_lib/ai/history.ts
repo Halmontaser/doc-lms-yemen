@@ -6,6 +6,7 @@ export interface AppendTurnParams {
   courseSlug?: string | null;
   lessonId?: string | null;
   lessonCode?: string | null;
+  unitCode?: string | null;
   persona: string;
   userMessage: string;
   assistantMessage: string;
@@ -61,6 +62,7 @@ export async function appendConversationTurn(
         course_slug: params.courseSlug || null,
         lesson_id: params.lessonId || null,
         lesson_code: params.lessonCode || null,
+        unit_code: params.unitCode || null,
         persona: params.persona || 'socratic',
         title: params.userMessage.slice(0, 80),
       })
@@ -171,7 +173,7 @@ export async function syncOfflineMessages(
 export async function listUserConversations(
   admin: any,
   userId: string,
-  options: { courseSlug?: string; lessonCode?: string; limit?: number } = {}
+  options: { courseSlug?: string; unitCode?: string; lessonCode?: string; limit?: number } = {}
 ) {
   if (!admin || typeof admin.from !== 'function' || !userId) return [];
   try {
@@ -180,6 +182,7 @@ export async function listUserConversations(
       .select('id, course_slug, lesson_id, lesson_code, persona, title, created_at, updated_at')
       .eq('user_id', userId);
     if (options.courseSlug && typeof q.eq === 'function') q = q.eq('course_slug', options.courseSlug);
+    if (options.unitCode && typeof q.eq === 'function') q = q.eq('unit_code', options.unitCode);
     if (options.lessonCode && typeof q.eq === 'function') q = q.eq('lesson_code', options.lessonCode);
     if (typeof q.order === 'function') q = q.order('updated_at', { ascending: false });
     if (typeof q.limit === 'function') q = q.limit(Math.max(1, Math.min(options.limit ?? 20, 50)));
