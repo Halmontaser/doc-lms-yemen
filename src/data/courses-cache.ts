@@ -7,6 +7,7 @@
 import type { CourseData, CourseFeatures } from '../components/CourseCard';
 import { supabase } from '../lib/supabase';
 import { toSafeAssetUrl } from '../lib/apiConfig';
+import { resolveK12Course } from '../lib/k12CourseResolver';
 
 function parseBool(v: string): boolean {
   const s = (v || '').trim().toLowerCase();
@@ -34,15 +35,17 @@ function parseCSVLine(line: string): string[] {
 
 function parseRow(row: string): CourseData | null {
   const cols = parseCSVLine(row);
-  if (cols.length < 10 || !cols[0]?.trim()) return null;
+  if (cols.length < 10) return null;
 
-  const filename = cols[0].trim();
+  const filename = (cols[0] || '').replace(/^\uFEFF/, '').trim();
+  if (!filename || filename.toLowerCase() === 'filename') return null;
   const fullTitle = (cols[1] || '').trim();
+  const subjectCell = (cols[2] || '').trim();
   const subjectCode = (cols[3] || '').trim();
   const parentCode = (cols[4] || '').trim() || null;
   const isMaster = parseBool(cols[5] || '');
-  const grade = parseMaybeInt(cols[6] || '');
-  const part = parseMaybeInt(cols[7] || '');
+  const rawGrade = parseMaybeInt(cols[6] || '');
+  const rawPart = parseMaybeInt(cols[7] || '');
   const units = parseMaybeInt(cols[8] || '');
   const lessons = parseMaybeInt(cols[9] || '');
 
@@ -57,18 +60,26 @@ function parseRow(row: string): CourseData | null {
   };
 
   const coverImage = (cols[17] || '').trim() || null;
-  const subjectFromCode = subjectCode.match(/^([a-z]+)\d/i)?.[1] || undefined;
+  const resolved = resolveK12Course({
+    courseSlug: subjectCode,
+    subjectCode,
+    filename,
+    title: fullTitle,
+    subject: subjectCell,
+    explicitGrade: rawGrade,
+    explicitPart: rawPart,
+  });
 
   return {
     filename,
-    title: fullTitle || filename,
+    title: resolved.canonicalArabicTitle || fullTitle || filename,
     cover_image_url: coverImage,
-    subject_code: subjectCode || undefined,
+    subject_code: subjectCode || resolved.courseSlug,
     parent_subject_code: parentCode,
     is_master: isMaster,
-    grade,
-    part,
-    subject: subjectFromCode,
+    grade: resolved.grade,
+    part: resolved.part ?? rawPart,
+    subject: resolved.canonicalArabicSubject || subjectCode.match(/^([a-z]+)\d/i)?.[1] || undefined,
     units_count: units ?? undefined,
     lessons_count: lessons ?? undefined,
     features,

@@ -28,6 +28,7 @@
     "test:google-play:connection": "tsx scripts/test-google-play-connection.ts",
     "test:copyright": "tsx tests/activity-copyright.test.ts",
     "test:ui-e2e": "node scripts/test-comprehensive-ui-playwright.cjs",
+    "test:ai-ui": "node scripts/test-ai-module-ui-playwright.cjs",
     "test:autotest": "tsx --test tests/student-teacher-booking-sync.test.ts && tsx --test tests/notifications-system.test.ts && tsx --test tests/quiz-studio-and-lesson-viewer.test.ts && tsx --test tests/teacher-profile-and-directory-hydration.test.ts",
     "test:rendering": "tsx --tsconfig tests/tsconfig.json --test tests/rendering-paths.test.ts",
     "test:features": "tsx --test tests/features-plugin.test.ts tests/features-ui.test.ts tests/quiz-studio-ui.test.ts tests/public-quiz-flow.test.ts tests/teacher-lesson-studio-render.test.ts tests/subscription-admin.test.ts tests/school-admin.test.ts tests/super-admin.test.ts",
@@ -54,7 +55,9 @@
     "strix:verify": "tsx scripts/strix-cloud-client.ts verify",
     "strix:scan": "tsx scripts/strix-cloud-client.ts scan:start",
     "strix:status": "tsx scripts/strix-cloud-client.ts scan:status",
-    "strix:report": "tsx scripts/strix-cloud-client.ts report"
+    "strix:report": "tsx scripts/strix-cloud-client.ts report",
+    "verify:k12": "tsx scripts/verify-k12-courses.ts",
+    "eval:ai": "tsx scripts/eval-k12-pedagogy.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1164.0",

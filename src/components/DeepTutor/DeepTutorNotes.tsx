@@ -4,13 +4,14 @@ import type { CourseLessonContext, DeepTutorNote } from './deeptutor-types';
 import { extractKeywordsFromLesson } from './deeptutor-ai';
 import { copyTextToClipboard } from '../../lib/clipboard';
 import { aiClient } from '../../services/aiClient';
+import { getLessonScopeKey } from './deeptutor-scope';
 
 interface DeepTutorNotesProps {
   courseData?: CourseLessonContext;
   onXPEarned?: (amount: number) => void;
 }
 
-function loadLessonNotes(lessonCode: string, lessonTitle: string, keywords: string[]): DeepTutorNote[] {
+function loadLessonNotes(lessonCode: string): DeepTutorNote[] {
   try {
     const saved = localStorage.getItem(`deeptutor_notes_${lessonCode || 'default'}`);
     if (saved) {
@@ -18,40 +19,76 @@ function loadLessonNotes(lessonCode: string, lessonTitle: string, keywords: stri
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
     }
   } catch {}
-  return [
-    {
-      id: 'note-1',
-      title: `ملخص مفاهيم ${lessonTitle}`,
-      content: `المفاهيم المحورية للدرس:\n- ${keywords.join('\n- ')}\n\nملاحظة: راجع تعريفات الكتاب المدرسي والأمثلة المحلولة قبل الاختبار.`,
-      updatedAt: Date.now(),
-      tags: keywords.slice(0, 3)
-    }
-  ];
+  return [];
 }
 
 export function DeepTutorNotes({ courseData, onXPEarned }: DeepTutorNotesProps) {
   const keywords = useMemo(() => extractKeywordsFromLesson(courseData), [courseData]);
   const lessonTitle = courseData?.lesson_name || 'الدرس التفاعلي';
   const lessonCode = courseData?.lesson_code || 'default';
+  const lessonScopeKey = getLessonScopeKey(courseData);
 
-  const [notes, setNotes] = useState<DeepTutorNote[]>(() =>
-    loadLessonNotes(lessonCode, lessonTitle, keywords)
-  );
+  const [notes, setNotes] = useState<DeepTutorNote[]>(() => loadLessonNotes(lessonScopeKey));
   const [activeNoteId, setActiveNoteId] = useState<string>(notes[0]?.id || 'note-1');
   const [activeTitle, setActiveTitle] = useState(notes[0]?.title || '');
   const [activeContent, setActiveContent] = useState(notes[0]?.content || '');
   const [isCopied, setIsCopied] = useState(false);
   const [isPolishing, setIsPolishing] = useState(false);
   const [polishNotice, setPolishNotice] = useState<string | null>(null);
+  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
+  const [summaryNotice, setSummaryNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    const loaded = loadLessonNotes(lessonCode, lessonTitle, keywords);
+    const loaded = loadLessonNotes(lessonScopeKey);
     setNotes(loaded);
     setActiveNoteId(loaded[0]?.id || 'note-1');
     setActiveTitle(loaded[0]?.title || '');
     setActiveContent(loaded[0]?.content || '');
     setPolishNotice(null);
-  }, [lessonCode, lessonTitle, keywords]);
+    setSummaryNotice(null);
+    if (loaded.length === 0) {
+      void generateSummaryNote();
+    }
+  }, [lessonScopeKey, lessonTitle, keywords]);
+
+  const generateSummaryNote = async () => {
+    if (isGeneratingSummary) return;
+    setIsGeneratingSummary(true);
+    setSummaryNotice(null);
+    try {
+      const res = await aiClient.summarizeLesson({
+        topic: lessonTitle,
+        length: 'medium',
+        context: {
+          courseSlug: courseData?.subject_code,
+          unitCode: courseData?.unit_code,
+          lessonCode: courseData?.lesson_code,
+          lessonName: lessonTitle,
+          lessonId: (courseData as any)?.id,
+        },
+      });
+      if (res.ok && res.data?.summary) {
+        const note: DeepTutorNote = {
+          id: 'note-ai-' + Date.now(),
+          title: 'ملخص الدرس بالذكاء الاصطناعي',
+          content: res.data.summary,
+          updatedAt: Date.now(),
+          tags: ['ملخص AI'],
+        };
+        setNotes([note]);
+        setActiveNoteId(note.id);
+        setActiveTitle(note.title);
+        setActiveContent(note.content);
+        setSummaryNotice('تم توليد ملخص الدرس بالذكاء الاصطناعي ✅');
+      } else {
+        setSummaryNotice('تعذر توليد الملخص — تأكد من رصيد النقاط ثم أعد المحاولة.');
+      }
+    } catch {
+      setSummaryNotice('تعذر توليد الملخص حالياً؛ أعد المحاولة.');
+    } finally {
+      setIsGeneratingSummary(false);
+    }
+  };
 
   const activeNote = notes.find(n => n.id === activeNoteId) || notes[0];
 
@@ -64,9 +101,9 @@ export function DeepTutorNotes({ courseData, onXPEarned }: DeepTutorNotesProps) 
 
   useEffect(() => {
     try {
-      localStorage.setItem(`deeptutor_notes_${lessonCode}`, JSON.stringify(notes));
+      localStorage.setItem(`deeptutor_notes_${lessonScopeKey}`, JSON.stringify(notes));
     } catch {}
-  }, [notes, lessonCode]);
+  }, [notes, lessonScopeKey]);
 
   const updateActiveNote = (nextTitle: string, nextContent: string) => {
     setActiveTitle(nextTitle);
@@ -116,6 +153,7 @@ export function DeepTutorNotes({ courseData, onXPEarned }: DeepTutorNotesProps) 
           courseSlug: courseData?.subject_code,
           unitCode: courseData?.unit_code,
           lessonCode: courseData?.lesson_code,
+          lessonId: (courseData as any)?.id,
         },
       });
 
@@ -161,6 +199,15 @@ export function DeepTutorNotes({ courseData, onXPEarned }: DeepTutorNotesProps) 
         </div>
 
         <button
+          onClick={generateSummaryNote}
+          disabled={isGeneratingSummary}
+          className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-60 text-white text-xs font-bold transition-all flex items-center gap-1.5"
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>{isGeneratingSummary ? 'جارٍ التوليد...' : 'ملخص ذكي'}</span>
+        </button>
+
+        <button
           onClick={handleCreateNote}
           className="px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 text-xs font-bold transition-all flex items-center gap-1"
         >
@@ -174,11 +221,21 @@ export function DeepTutorNotes({ courseData, onXPEarned }: DeepTutorNotesProps) 
           {polishNotice}
         </div>
       )}
+      {summaryNotice && (
+        <div className="px-3 py-1.5 rounded-xl bg-slate-900 border border-amber-500/30 text-[11px] text-amber-200">
+          {summaryNotice}
+        </div>
+      )}
 
       {/* Grid Notes Editor */}
       <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4 min-h-0">
         {/* Notes List Sidebar */}
         <div className="bg-slate-900/60 rounded-xl border border-slate-800 p-2 overflow-y-auto space-y-2">
+          {notes.length === 0 && (
+            <div className="p-3 text-[11px] text-slate-400 text-center">
+              {isGeneratingSummary ? 'جارٍ توليد ملخص الدرس بالذكاء الاصطناعي…' : 'لا توجد ملاحظات بعد'}
+            </div>
+          )}
           {notes.map(n => {
             const isSelected = n.id === activeNoteId;
             return (

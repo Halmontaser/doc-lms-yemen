@@ -288,7 +288,7 @@ export async function checkDeepTutorLessonAccess(
           (targetIds.has(String(u.target_id)) || u.target_id === 'deeptutor' || u.target_id === '*')) ||
         (u.feature_type === 'lesson' && targetIds.has(String(u.target_id)))
     );
-    if (hasUnlock) return { allowed: true };
+    if (hasUnlock) return { allowed: true, role: String((user as any)?.role || 'student') };
 
     return {
       allowed: false,
@@ -297,7 +297,7 @@ export async function checkDeepTutorLessonAccess(
     };
   } catch {
     if (!options.enforceSubscription && !lessonRow?.metadata?.is_locked) {
-      return { allowed: true };
+      return { allowed: true, role: String((user as any)?.role || 'student') };
     }
     return {
       allowed: false,
@@ -805,14 +805,15 @@ export function registerDeepTutorRoutes(
             daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap,
           });
           if (!hold.ok) {
-            return res.status(hold.status).json({
+            const failure = hold as unknown as { status: number; error: string; errorCode: string; balance?: number };
+            return res.status(failure.status).json({
               status: 'unavailable',
               requestId,
               lessonVersion: sanitized.lessonVersion,
               latencyMs: nowFn() - startedAt,
               citations: [],
-              unavailableReason: hold.error,
-              errorCode: hold.errorCode,
+              unavailableReason: failure.error,
+              errorCode: failure.errorCode,
             } satisfies DeepTutorResponsePayload);
           }
         }

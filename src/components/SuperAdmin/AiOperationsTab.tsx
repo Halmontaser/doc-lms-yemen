@@ -12,6 +12,13 @@ export const AiOperationsTab: React.FC = () => {
     vouchersRedeemed: number;
     buildRuns: any[];
     recentVouchers: any[];
+    feedbackSummary?: {
+      total: number;
+      helpful: number;
+      too_hard: number;
+      too_easy: number;
+      inaccurate: number;
+    };
   }>({
     chunksCount: 0,
     jobsCount: 0,
@@ -19,6 +26,7 @@ export const AiOperationsTab: React.FC = () => {
     vouchersRedeemed: 0,
     buildRuns: [],
     recentVouchers: [],
+    feedbackSummary: { total: 0, helpful: 0, too_hard: 0, too_easy: 0, inaccurate: 0 },
   });
 
   const [count, setCount] = useState(5);
@@ -167,6 +175,34 @@ export const AiOperationsTab: React.FC = () => {
             {notice}
           </div>
         )}
+      </div>
+
+      {/* K-12 Student Feedback Telemetry */}
+      <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <h4 className="text-xs font-black text-white">مؤشرات جودة وتكيّف ردود المعلم الذكي (K–12 Feedback)</h4>
+          <span className="text-[11px] text-slate-400">
+            الإجمالي: {Number(overview.feedbackSummary?.total ?? 0).toLocaleString('ar-EG')}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20">
+            <div className="text-[10px] text-emerald-300 font-bold">مفيد 👍</div>
+            <div className="text-lg font-black text-white mt-0.5">{Number(overview.feedbackSummary?.helpful ?? 0).toLocaleString('ar-EG')}</div>
+          </div>
+          <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20">
+            <div className="text-[10px] text-amber-300 font-bold">صعب جداً (معايرة لتمهيدي)</div>
+            <div className="text-lg font-black text-white mt-0.5">{Number(overview.feedbackSummary?.too_hard ?? 0).toLocaleString('ar-EG')}</div>
+          </div>
+          <div className="p-3 rounded-2xl bg-cyan-500/10 border border-cyan-500/20">
+            <div className="text-[10px] text-cyan-300 font-bold">سهل جداً (معايرة لمتقدم)</div>
+            <div className="text-lg font-black text-white mt-0.5">{Number(overview.feedbackSummary?.too_easy ?? 0).toLocaleString('ar-EG')}</div>
+          </div>
+          <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20">
+            <div className="text-[10px] text-rose-300 font-bold">غير دقيق / بلاغ</div>
+            <div className="text-lg font-black text-white mt-0.5">{Number(overview.feedbackSummary?.inaccurate ?? 0).toLocaleString('ar-EG')}</div>
+          </div>
+        </div>
       </div>
 
       {/* Recent Vouchers & Build Runs */}

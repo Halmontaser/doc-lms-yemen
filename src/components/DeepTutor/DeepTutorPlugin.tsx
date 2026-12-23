@@ -139,11 +139,11 @@ export function DeepTutorPlugin({
     setMessages(prev => [...prev, systemMsg]);
   };
 
-  const tabs: { id: ConsolidatedTab; label: string; icon: any; color: string }[] = [
-    { id: 'tutor_partners', label: 'المعلم والشركاء', icon: Bot, color: 'text-cyan-400' },
-    { id: 'mastery_mindmap', label: 'مسار الإتقان والخريطة', icon: ShieldCheck, color: 'text-emerald-400' },
-    { id: 'practice', label: 'التدريب والأسئلة', icon: Target, color: 'text-teal-400' },
-    { id: 'notes_analytics', label: 'المسودة والإنجازات', icon: Edit3, color: 'text-amber-400' }
+  const tabs: { id: ConsolidatedTab; label: string; short: string; icon: any; color: string }[] = [
+    { id: 'tutor_partners', label: 'المعلم والشركاء', short: 'المحادثة', icon: Bot, color: 'text-cyan-400' },
+    { id: 'mastery_mindmap', label: 'مسار الإتقان والخريطة', short: 'الإتقان', icon: ShieldCheck, color: 'text-emerald-400' },
+    { id: 'practice', label: 'التدريب والأسئلة', short: 'التدريب', icon: Target, color: 'text-teal-400' },
+    { id: 'notes_analytics', label: 'المسودة والإنجازات', short: 'الملاحظات', icon: Edit3, color: 'text-amber-400' }
   ];
 
   // Floating Launcher Widget if closed and in widget mode
@@ -185,26 +185,27 @@ export function DeepTutorPlugin({
   // Main Container Styles depending on mode
   let containerClasses = `fixed z-[9999] font-sans transition-all duration-300 backdrop-blur-2xl ${themeBgClass} `;
   if (currentMode === 'fullscreen') {
-    containerClasses += "inset-0 p-2 sm:p-6 flex flex-col";
+    containerClasses += "inset-0 p-2 sm:p-6 flex flex-col [padding-bottom:max(0.5rem,env(safe-area-inset-bottom))]";
   } else if (currentMode === 'sidebar') {
     containerClasses += "top-0 right-0 bottom-0 w-full sm:w-[500px] border-l shadow-2xl p-4 flex flex-col";
   } else {
     // Floating Window
-    containerClasses += "bottom-4 right-4 sm:bottom-6 sm:right-6 w-[95vw] sm:w-[560px] h-[670px] max-h-[90vh] border rounded-3xl shadow-2xl p-4 flex flex-col";
+    containerClasses += "bottom-2 left-2 right-2 sm:bottom-6 sm:left-auto sm:right-6 sm:w-[560px] h-[85dvh] sm:h-[670px] max-h-[92dvh] border rounded-2xl sm:rounded-3xl shadow-2xl p-3 sm:p-4 flex flex-col";
   }
 
   return (
     <div className={containerClasses}>
       {/* Top Main Navigation Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-slate-800/80">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 sm:gap-3 sm:pb-3 sm:mb-3 border-b border-slate-800/80">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center">
             <Brain className="w-5 h-5" />
           </div>
           <div>
             <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
-              DeepTutor Learning Space
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 font-mono">
+              <span className="hidden sm:inline">DeepTutor Learning Space</span>
+              <span className="sm:hidden">DeepTutor</span>
+              <span className="hidden sm:inline text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 font-mono">
                 v1.4.12
               </span>
             </h2>
@@ -231,20 +232,22 @@ export function DeepTutorPlugin({
                 title={isLocalDevEnabled ? 'إعدادات الخادم المحلي' : 'حالة الاتصال بالمعلم الذكي'}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${backendStatus.isConnected || cloudOnline ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`}></span>
+                <span className="hidden sm:inline">
                 {backendStatus.isConnected
                   ? `DeepTutor Core${backendStatus.model ? ` (${backendStatus.model})` : ''}`
                   : cloudOnline
                   ? 'متصل بالمنصة السحابية'
                   : 'وضع عدم الاتصال'}
+                </span>
               </button>
             </div>
           </div>
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           {/* Theme Selector */}
-          <div className="flex bg-slate-900 p-0.5 rounded-xl border border-slate-800">
+          <div className="hidden sm:flex bg-slate-900 p-0.5 rounded-xl border border-slate-800">
             <button
               onClick={() => setCurrentTheme('dark')}
               className={`p-1.5 rounded-lg text-xs transition-colors ${currentTheme === 'dark' ? 'bg-slate-800 text-white' : 'text-slate-500'}`}
@@ -269,7 +272,7 @@ export function DeepTutorPlugin({
           </div>
 
           {/* XP Badge */}
-          <div className="px-3 py-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-amber-400 flex items-center gap-1.5 shadow-inner">
+          <div className="px-2 sm:px-3 py-1 rounded-xl bg-slate-900 border border-slate-800 text-[10px] sm:text-xs font-bold text-amber-400 flex items-center gap-1.5 shadow-inner">
             <Trophy className="w-3.5 h-3.5" />
             <span>{xp} XP</span>
           </div>
@@ -351,7 +354,7 @@ export function DeepTutorPlugin({
       </AnimatePresence>
 
       {/* 4 High-Impact Consolidated Tabs Selector Bar */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-2 scrollbar-none dir-rtl">
+      <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-2 sm:pb-3 mb-2 scrollbar-none dir-rtl">
         {tabs.map(tab => {
           const Icon = tab.icon;
           const isSelected = activeTab === tab.id;
@@ -359,14 +362,15 @@ export function DeepTutorPlugin({
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border whitespace-nowrap ${
+              className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 sm:gap-2 border whitespace-nowrap ${
                 isSelected
                   ? 'bg-slate-800 border-cyan-500/60 text-white shadow-lg shadow-cyan-500/10'
                   : 'bg-slate-900/50 border-slate-800/80 text-slate-400 hover:bg-slate-900 hover:text-slate-200'
               }`}
             >
               <Icon className={`w-4 h-4 ${isSelected ? tab.color : 'text-slate-500'}`} />
-              <span>{tab.label}</span>
+              <span className="hidden sm:inline">{tab.label}</span>
+              <span className="sm:hidden">{tab.short}</span>
             </button>
           );
         })}
@@ -374,7 +378,7 @@ export function DeepTutorPlugin({
 
       {/* Sub-View Switcher Pill Bar for Multi-Surface Tabs */}
       {activeTab === 'tutor_partners' && (
-        <div className="flex items-center gap-2 mb-2 dir-rtl">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-2 dir-rtl">
           <button
             onClick={() => setSubView('chat')}
             className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all ${subView === 'chat' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' : 'text-slate-500 hover:text-slate-300'}`}
@@ -391,7 +395,7 @@ export function DeepTutorPlugin({
       )}
 
       {activeTab === 'mastery_mindmap' && (
-        <div className="flex items-center gap-2 mb-2 dir-rtl">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-2 dir-rtl">
           <button
             onClick={() => setSubView('mastery')}
             className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all ${subView === 'mastery' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'text-slate-500 hover:text-slate-300'}`}
@@ -408,7 +412,7 @@ export function DeepTutorPlugin({
       )}
 
       {activeTab === 'notes_analytics' && (
-        <div className="flex items-center gap-2 mb-2 dir-rtl">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-2 dir-rtl">
           <button
             onClick={() => setSubView('notes')}
             className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all ${subView === 'notes' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'text-slate-500 hover:text-slate-300'}`}

@@ -44,6 +44,8 @@ export interface AiStreamChatResult {
   requestId: string;
   conversationId?: string;
   citations: Array<{ sourceType: string; label: string; pageNumber?: number }>;
+  suggestions?: string[];
+  k12?: { grade: number; stageBand: string; subjectDomain: string; track?: string };
   creditsCharged: number;
   fallbackUsed?: boolean;
   queuedOffline?: boolean;
@@ -293,6 +295,8 @@ export function createAiClient(options: AiClientOptions = {}) {
           requestId,
           conversationId: doneMeta?.conversationId,
           citations: Array.isArray(doneMeta?.citations) ? doneMeta.citations : [],
+          suggestions: Array.isArray(doneMeta?.suggestions) ? doneMeta.suggestions : undefined,
+          k12: doneMeta?.k12,
           creditsCharged: Number(doneMeta?.creditsCharged ?? 0),
           fallbackUsed: Boolean(doneMeta?.fallbackUsed),
         };
@@ -390,6 +394,28 @@ export function createAiClient(options: AiClientOptions = {}) {
       return authedJson<{ questions: any[] }>(`/api/ai/practice/questions?${qs.toString()}`, 'GET');
     },
 
+    generatePracticeQuestions(params: {
+      courseSlug: string;
+      unitCode?: string;
+      lessonCode?: string;
+      lessonName?: string;
+      lessonId?: string;
+      count?: number;
+    }) {
+      return authedJson<{ questions: any[]; model?: string; fallbackUsed?: boolean }>('/api/ai/practice/generate', 'POST', {
+        courseSlug: params.courseSlug,
+        count: params.count || 5,
+        topic: params.lessonName,
+        context: {
+          courseSlug: params.courseSlug,
+          unitCode: params.unitCode,
+          lessonCode: params.lessonCode,
+          lessonName: params.lessonName,
+          lessonId: params.lessonId,
+        },
+      });
+    },
+
     listTeacherDrafts() {
       return authedJson<{ examPapers: any[]; classroomDrafts: any[] }>('/api/ai/teacher/drafts', 'GET');
     },
@@ -402,6 +428,13 @@ export function createAiClient(options: AiClientOptions = {}) {
         vouchersRedeemed: number;
         buildRuns: any[];
         recentVouchers: any[];
+        feedbackSummary?: {
+          total: number;
+          helpful: number;
+          too_hard: number;
+          too_easy: number;
+          inaccurate: number;
+        };
       }>('/api/ai/admin/overview', 'GET');
     },
 
@@ -411,6 +444,10 @@ export function createAiClient(options: AiClientOptions = {}) {
 
     nextMastery(courseSlug: string, context?: AiStreamChatInput['context']) {
       return authedJson('/api/ai/mastery/next', 'POST', { courseSlug, context });
+    },
+
+    generateMasteryPlan(payload: { courseSlug: string; topic?: string; context?: any }) {
+      return authedJson<{ intro: string; steps: any[]; model?: string; fallbackUsed?: boolean }>('/api/ai/mastery/plan', 'POST', payload);
     },
 
     gradeMastery(payload: { courseSlug: string; skillCode: string; isCorrect: boolean; misconceptionTag?: string; userAnswer?: string }) {
@@ -455,6 +492,52 @@ export function createAiClient(options: AiClientOptions = {}) {
 
     generateClassInsight(action: 'summary' | 'groups' | 'schedule', payload: { courseSlug?: string; classSummaryText: string }) {
       return authedJson(`/api/ai/class/${action}`, 'POST', payload);
+    },
+
+    summarizeLesson(payload: { topic?: string; length?: 'short' | 'medium' | 'long'; context?: any }) {
+      return authedJson<{ summary: string; model?: string; fallbackUsed?: boolean }>('/api/ai/summarize', 'POST', payload);
+    },
+    generateMindMap(payload: { topic?: string; context?: any }) {
+      return authedJson<{ topic: string; nodes: Array<{ id: string; label: string }>; edges: Array<{ from: string; to: string }>; fallbackUsed?: boolean }>('/api/ai/mindmap', 'POST', payload);
+    },
+    simplifyLesson(payload: { topic?: string; grade?: string; context?: any }) {
+      return authedJson<{ simplified: string; fallbackUsed?: boolean }>('/api/ai/simplify', 'POST', payload);
+    },
+    solveSteps(payload: { problem: string; context?: any }) {
+      return authedJson<{ steps: string; fallbackUsed?: boolean }>('/api/ai/solve', 'POST', payload);
+    },
+    i3rab(payload: { sentence: string; context?: any }) {
+      return authedJson<{ i3rab: string; fallbackUsed?: boolean }>('/api/ai/arabic/i3rab', 'POST', payload);
+    },
+    tashkeel(payload: { text: string }) {
+      return authedJson<{ tashkeel: string; fallbackUsed?: boolean }>('/api/ai/arabic/tashkeel', 'POST', payload);
+    },
+    parentAsk(payload: { childId?: string; childName?: string; grade?: string; question: string; signals?: any }) {
+      return authedJson<{ answer: string; fallbackUsed?: boolean }>('/api/ai/parent/ask', 'POST', payload);
+    },
+    generatePresentation(payload: { topic: string; slides?: number; context?: any }) {
+      return authedJson<{ title: string; slides: Array<{ title: string; points: string[]; notes?: string }>; fallbackUsed?: boolean }>('/api/ai/presentation', 'POST', payload);
+    },
+    assessOpenAnswer(payload: { question: string; answer: string; rubric?: string; context?: any }) {
+      return authedJson<{ score: number; feedback: string; correctPoints: string[]; fallbackUsed?: boolean }>('/api/ai/assessment', 'POST', payload);
+    },
+    generateRubric(payload: { question?: string; context?: any }) {
+      return authedJson<{ levels: Array<{ score: number; criteria: string; description: string }>; fallbackUsed?: boolean }>('/api/ai/teacher/rubric', 'POST', payload);
+    },
+    generateFlashcards(payload: { count?: number; context?: any }) {
+      return authedJson<{ flashcards: Array<{ front: string; back: string }>; fallbackUsed?: boolean }>('/api/ai/teacher/flashcards', 'POST', payload);
+    },
+    generateWorksheet(payload: { title?: string; context?: any }) {
+      return authedJson<{ worksheets: Array<{ level: string; title: string; exercises: Array<{ question: string; hint: string }> }>; fallbackUsed?: boolean }>('/api/ai/teacher/worksheet', 'POST', payload);
+    },
+    submitFeedback(payload: {
+      rating: 'helpful' | 'too_hard' | 'too_easy' | 'inaccurate';
+      courseSlug?: string;
+      conversationId?: string;
+      note?: string;
+      recalibrate?: boolean;
+    }) {
+      return authedJson<{ ok?: boolean; rating?: string; newDifficulty?: string | null }>('/api/ai/feedback', 'POST', payload);
     },
   };
 }

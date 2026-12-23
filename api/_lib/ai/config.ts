@@ -14,11 +14,22 @@ export type LlmProviderName = 'deepseek' | 'gemini' | 'openai' | 'anthropic' | '
 export type LlmTaskKind =
   | 'tutor_chat'
   | 'mastery'
+  | 'practice'
   | 'lesson_plan'
   | 'exam'
   | 'classroom'
   | 'class_mgmt'
-  | 'cove_verify';
+  | 'cove_verify'
+  | 'presentation'
+  | 'assessment'
+  | 'summarize'
+  | 'parent'
+  | 'mindmap'
+  | 'arabic'
+  | 'solve'
+  | 'rubric'
+  | 'flashcards'
+  | 'worksheet';
 
 export interface ModelCreditRate {
   inputPer1k: number;
@@ -38,25 +49,30 @@ export const CREDIT_COST_TABLE: Record<string, ModelCreditRate> = {
 };
 
 export interface ProviderRouteCandidate {
-  provider: Exclude<LlmProviderName, 'offline-fallback'>;
+  provider: Exclude<LlmProviderName, 'offline-fallback' | 'demo'>;
   model: string;
 }
 
 export const TASK_MODEL_ROUTES: Record<LlmTaskKind, ProviderRouteCandidate[]> = {
   tutor_chat: [
-    { provider: 'gemini', model: 'gemini-3-flash-preview' },
     { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
     { provider: 'openai', model: 'gpt-4o-mini' },
     { provider: 'anthropic', model: 'claude-3-5-haiku-latest' },
   ],
   mastery: [
-    { provider: 'gemini', model: 'gemini-3-flash-preview' },
     { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
     { provider: 'openai', model: 'gpt-4o-mini' },
   ],
   cove_verify: [
     { provider: 'deepseek', model: 'deepseek-chat' },
     { provider: 'gemini', model: 'gemini-3-flash-preview' },
+  ],
+  practice: [
+    { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
+    { provider: 'openai', model: 'gpt-4o-mini' },
   ],
   lesson_plan: [
     { provider: 'deepseek', model: 'deepseek-chat' },
@@ -74,6 +90,50 @@ export const TASK_MODEL_ROUTES: Record<LlmTaskKind, ProviderRouteCandidate[]> = 
     { provider: 'anthropic', model: 'claude-3-5-haiku-latest' },
   ],
   class_mgmt: [
+    { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
+  ],
+  presentation: [
+    { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
+    { provider: 'openai', model: 'gpt-4o-mini' },
+  ],
+  assessment: [
+    { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
+  ],
+  summarize: [
+    { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
+    { provider: 'openai', model: 'gpt-4o-mini' },
+  ],
+  parent: [
+    { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
+  ],
+  mindmap: [
+    { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
+    { provider: 'openai', model: 'gpt-4o-mini' },
+  ],
+  arabic: [
+    { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
+  ],
+  solve: [
+    { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
+  ],
+  rubric: [
+    { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
+  ],
+  flashcards: [
+    { provider: 'deepseek', model: 'deepseek-chat' },
+    { provider: 'gemini', model: 'gemini-3-flash-preview' },
+    { provider: 'openai', model: 'gpt-4o-mini' },
+  ],
+  worksheet: [
     { provider: 'deepseek', model: 'deepseek-chat' },
     { provider: 'gemini', model: 'gemini-3-flash-preview' },
   ],

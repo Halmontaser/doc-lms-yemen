@@ -5,6 +5,7 @@ import path from 'node:path';
 import { getAllFeatures, getFeatureManifest } from '../src/features';
 import { createAiClient } from '../src/services/aiClient';
 import { generateSmartLessonPlanWithAI } from '../src/services/lessonPlanGenerator';
+import { renderKatexHtml, splitMathSegments } from '../src/components/DeepTutor/katexMath';
 
 test('Feature Manager registers DeepTutorManifest under canonical id deeptutor', () => {
   const manifest = getFeatureManifest('deeptutor');
@@ -167,7 +168,7 @@ test('Waves 2-4 sufficiency: real BKT practice/mastery/analytics, dynamic notes/
   const teacherSvc = fs.readFileSync(path.join(process.cwd(), 'src', 'services', 'teacherService.ts'), 'utf8');
 
   assert.strictEqual(practice.includes('قانون نيوتن الثاني'), false);
-  assert.match(practice, /getPracticeQuestions/);
+  assert.match(practice, /loadLessonPracticeQuestions/);
   assert.match(practice, /gradeMastery/);
   assert.match(mastery, /getMasterySummary/);
   assert.match(analytics, /getMasterySummary/);
@@ -187,10 +188,23 @@ test('Waves 2-4 sufficiency: real BKT practice/mastery/analytics, dynamic notes/
   const examTab = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'TeacherDashboard', 'QuizExamStudioTab.tsx'), 'utf8');
   assert.match(plugin, /messagesByLesson/);
   assert.match(plugin, /key=\{lessonKey\}/);
-  assert.match(chat, /loadedLessonRef\.current === lessonCode/);
+  assert.match(chat, /loadedLessonRef\.current === lessonScopeKey/);
   assert.match(chat, /historyReady && pendingPrompt/);
   assert.match(practice, /resetQuizWith/);
   assert.match(masteryQuiz, /if \(isPassed && isCorrect\)/);
   assert.match(redeemPage, /setPreview\(null\)/);
   assert.match(examTab, /aiClient\.fetchCredits\(\)\.then/);
+
+  // Auto-review offline KaTeX + student feedback + SuperAdmin feedback summary contracts
+  const opsTab = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'SuperAdmin', 'AiOperationsTab.tsx'), 'utf8');
+  assert.strictEqual(chat.includes('cdn.jsdelivr.net/npm/mathjax'), false, 'External MathJax CDN must not remain');
+  assert.match(chat, /katex\/dist\/katex\.min\.css/);
+  assert.match(chat, /submitFeedback/);
+  assert.match(opsTab, /feedbackSummary/);
+
+  const segs = splitMathSegments('احسب القوة $F = m \\times a$ ثم $$E = mc^2$$ في الفراغ');
+  assert.strictEqual(segs.filter((s) => s.type === 'math').length, 2);
+  assert.ok(renderKatexHtml('F = m \\times a', false).includes('katex'));
+  assert.match(chat, /renderLineWithKatex\(h\)/);
+  assert.match(chat, /renderLineWithKatex\(cell\)/);
 });

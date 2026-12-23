@@ -110,12 +110,28 @@ export async function reserveCredits(
     };
   }
 
-  const { data, error } = await admin.rpc('reserve_ai_credits', {
+  let reserveArgs = {
     p_user_id: userId,
     p_request_id: requestId,
     p_amount: Math.max(0, Math.floor(estimatedCredits)),
     p_metadata: meta,
-  });
+  };
+  let { data, error } = await admin.rpc('reserve_ai_credits', reserveArgs);
+
+  // First-time users may not have visited GET /api/ai/credits yet (the only place that
+  // used to grant the one-time starter credits). Grant them on demand here and retry once.
+  if (!error && data && !data.ok && String(data.error_code || '') === 'INSUFFICIENT_CREDITS') {
+    try {
+      const starter = await ensureStarterCredits(admin, userId, 20);
+      if (starter.granted) {
+        const retry = await admin.rpc('reserve_ai_credits', reserveArgs);
+        data = retry.data;
+        error = retry.error;
+      }
+    } catch {
+      // starter grant is best-effort; fall through to the original insufficient-credits response
+    }
+  }
 
   if (error) {
     return {

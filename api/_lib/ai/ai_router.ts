@@ -2,7 +2,13 @@ import crypto from 'crypto';
 import type { TutorPersona } from '../../../src/components/DeepTutor/deeptutor-types';
 import type { DeepTutorContextInput } from '../deeptutor_router';
 import { AI_GUARDRAILS_POLICY } from './guardrails-policy';
-import { checkUserBurstRateLimit } from './guardrails';
+import {
+  checkUserBurstRateLimit,
+  scrubOutputTelemetry,
+  shouldRunSelectiveCoVe,
+  verifyQuranQuotesAgainstContext,
+  verifyWithCoVe,
+} from './guardrails';
 import {
   computeCreditsForUsage,
   ensureStarterCredits,
@@ -12,7 +18,10 @@ import {
   reserveCredits,
   settleCredits,
 } from './credits';
-import { assembleTutorContext } from './context';
+import { assembleTutorContext, loadLearnerProfile } from './context';
+import { resolveK12Course } from '../../../src/lib/k12CourseResolver';
+import { buildAdaptiveSuggestions } from './prompt-adapter';
+import { executeChatWithFailover } from './provider-adapter';
 import {
   appendConversationTurn,
   getConversationMessages,
@@ -21,11 +30,20 @@ import {
   syncOfflineMessages,
 } from './history';
 import { runChatSkillStream } from './skills/chat';
-import { runMasteryGradeSkill, runMasteryNextSkill } from './skills/mastery';
+import { runMasteryGradeSkill, runMasteryNextSkill, runMasteryPlanSkill } from './skills/mastery';
 import { runLessonPlanSkill } from './skills/lesson_plan';
 import { runExamSkill } from './skills/exam';
 import { runClassroomSkill } from './skills/classroom';
 import { runClassMgmtSkill } from './skills/class_mgmt';
+import { runPresentationSkill } from './skills/presentation';
+import { runAssessmentSkill } from './skills/assessment';
+import { runSummarizeSkill } from './skills/summarize';
+import { runParentSkill } from './skills/parent';
+import { runMindmapSkill } from './skills/mindmap';
+import { runI3rabSkill, runTashkeelSkill, runSimplifySkill } from './skills/arabic';
+import { runSolveSkill } from './skills/study';
+import { runRubricSkill, runFlashcardsSkill, runWorksheetSkill } from './skills/teacher-extra';
+import { runPracticeQuestionsSkill } from './skills/practice';
 import { completeAiJob, createAiJob, getAiJob } from './jobs';
 
 export interface AiRouterOptions {
@@ -140,23 +158,17 @@ export function registerAiRoutes(
       });
     }
 
-    const history = await loadConversationWindow(admin(), userId, body.conversationId, 8);
-    let bktHint: string | undefined;
-    if (admin() && typeof admin().from === 'function' && ctxInput.courseSlug) {
-      try {
-        const { data: masteryRows } = await admin()
-          .from('ai_skill_mastery')
-          .select('skill_code, p_mastery')
-          .eq('user_id', userId)
-          .eq('course_slug', ctxInput.courseSlug)
-          .limit(3);
-        if (Array.isArray(masteryRows) && masteryRows.length > 0) {
-          bktHint = masteryRows
-            .map((r: any) => `${r.skill_code}: ${Math.round(Number(r.p_mastery ?? 0.15) * 100)}%`)
-            .join(' | ');
-        }
-      } catch {}
-    }
+    const [history, learnerProfile] = await Promise.all([
+      loadConversationWindow(admin(), userId, body.conversationId, 8),
+      loadLearnerProfile(admin(), userId, ctxInput.courseSlug),
+    ]);
+    const resolvedCourse = resolveK12Course({
+      courseSlug: ctxInput.courseSlug || ctxInput.subjectCode,
+      subject: ctxRes.lessonContext.subjectName,
+      title: ctxRes.lessonContext.lessonName,
+      profileGrade: learnerProfile.profileGrade,
+    });
+    const bktHint = learnerProfile.bktSummary;
 
     const abortCtrl = new AbortController();
     let clientClosed = false;
@@ -187,6 +199,9 @@ export function registerAiRoutes(
         chunks: ctxRes.chunks,
         history,
         bktHint,
+        course: resolvedCourse,
+        courseSlug: ctxInput.courseSlug,
+        learner: learnerProfile,
         signal: abortCtrl.signal,
         fetchImpl: options.fetchImpl,
         env: options.env,
@@ -217,6 +232,55 @@ export function registerAiRoutes(
         return;
       }
 
+      // Deterministic zero-latency Quran quote check + selective CoVe for strict Islamic/Quran accuracy
+      let coveGrounded = true;
+      if (resolvedCourse.subjectDomain === 'islamic_quran' && fullText.length > 10) {
+        const deterministicCheck = verifyQuranQuotesAgainstContext(fullText, ctxRes.chunks);
+        if (!deterministicCheck.grounded) {
+          coveGrounded = false;
+        }
+        if (
+          coveGrounded &&
+          !fallbackUsed &&
+          usedModel !== 'demo-grounded-v1' &&
+          shouldRunSelectiveCoVe(resolvedCourse.subjectDomain, ctxRes.chunks.length) &&
+          fullText.length > 20
+        ) {
+          const coveRes = await verifyWithCoVe(fullText, ctxRes.chunks, async (draft, fenced) => {
+            const check = await executeChatWithFailover({
+              task: 'cove_verify',
+              jsonMode: true,
+              messages: [
+                {
+                  role: 'system',
+                  content:
+                    'تحقق من تطابق أي آيات قرآنية أو أحاديث في المسودة مع السياق فقط. أرجع JSON: {"grounded": true|false, "correctedText": "..."}',
+                },
+                { role: 'user', content: `${fenced}\n\nالمسودة:\n${draft}` },
+              ],
+              fetchImpl: options.fetchImpl,
+              env: options.env,
+            });
+            try {
+              const m = check.text.match(/\{[\s\S]*\}/);
+              const parsed = m ? JSON.parse(m[0]) : { grounded: true };
+              return { grounded: Boolean(parsed.grounded), correctedText: parsed.correctedText };
+            } catch {
+              return { grounded: true };
+            }
+          });
+          coveGrounded = coveRes.grounded;
+        }
+        if (!coveGrounded) {
+          const note = '\n\n> ⚠️ تنبيه منهجي: يُرجى التحقق من نص الآية أو الحديث مباشرة من صفحة الدرس في الكتاب المدرسي.';
+          fullText += note;
+          res.write(`data: ${JSON.stringify({ delta: note })}\n\n`);
+        }
+      }
+
+      fullText = scrubOutputTelemetry(fullText);
+
+      const suggestions = buildAdaptiveSuggestions(resolvedCourse, persona, learnerProfile);
       const actualCredits = fallbackUsed
         ? 0
         : Math.min(estimatedCredits, computeCreditsForUsage(usedModel, tokensIn || Math.ceil(query.length / 4), tokensOut || Math.ceil(fullText.length / 4)));
@@ -263,6 +327,14 @@ export function registerAiRoutes(
           requestId,
           conversationId: savedConversationId,
           citations: ctxRes.citations,
+          suggestions,
+          k12: {
+            grade: resolvedCourse.grade,
+            stageBand: resolvedCourse.stageBand,
+            subjectDomain: resolvedCourse.subjectDomain,
+            track: resolvedCourse.track,
+          },
+          coveGrounded,
           model: usedModel,
           fallbackUsed,
           creditsCharged: actualCredits,
@@ -321,15 +393,26 @@ export function registerAiRoutes(
     }
 
     try {
-      const ctxRes = await assembleTutorContext(admin(), req.user, courseSlug, body.context || { courseSlug }, {
-        embedFn: options.embedFn,
-        nowMs: nowFn(),
-      });
+      const [ctxRes, learnerProfile] = await Promise.all([
+        assembleTutorContext(admin(), req.user, courseSlug, body.context || { courseSlug }, {
+          embedFn: options.embedFn,
+          nowMs: nowFn(),
+        }),
+        loadLearnerProfile(admin(), userId, courseSlug),
+      ]);
       if (!ctxRes.allowed) {
         await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: ctxRes.code });
         return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
       }
+      const resolvedCourse = resolveK12Course({
+        courseSlug,
+        subject: ctxRes.lessonContext.subjectName,
+        title: ctxRes.lessonContext.lessonName,
+        profileGrade: learnerProfile.profileGrade,
+      });
       const nextOut = await runMasteryNextSkill(admin(), userId, courseSlug, ctxRes.chunks, {
+        course: resolvedCourse,
+        learner: learnerProfile,
         fetchImpl: options.fetchImpl,
         env: options.env,
       });
@@ -400,10 +483,18 @@ export function registerAiRoutes(
         return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
       }
       const chunks = ctxRes.chunks;
+      const resolvedCourse = resolveK12Course({
+        courseSlug: body.courseSlug || body.subject,
+        subject: body.subject,
+        title: body.lessonName,
+        explicitGrade: body.grade,
+      });
       const out = await runLessonPlanSkill({
         lessonName: String(body.lessonName || 'درس منهجي'),
-        subject: String(body.subject || 'عام'),
-        grade: String(body.grade || '10'),
+        subject: String(body.subject || resolvedCourse.canonicalArabicSubject || 'عام'),
+        grade: String(body.grade || resolvedCourse.grade || '10'),
+        courseSlug: body.courseSlug,
+        course: resolvedCourse,
         durationMinutes: Number(body.durationMinutes || 45),
         teachingMode: body.teachingMode === 'traditional' ? 'traditional' : 'lms_yemen',
         chunks,
@@ -455,6 +546,11 @@ export function registerAiRoutes(
         return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
       }
       const chunks = ctxRes.chunks;
+      const resolvedCourse = resolveK12Course({
+        courseSlug,
+        subject: ctxRes.lessonContext.subjectName,
+        title,
+      });
       const out = await runExamSkill(admin(), userId, {
         courseSlug,
         unitCode: body.unitCode,
@@ -463,6 +559,7 @@ export function registerAiRoutes(
         title,
         numQuestions: Number(body.numQuestions || 5),
         difficulty: body.difficulty,
+        course: resolvedCourse,
         chunks,
         fetchImpl: options.fetchImpl,
         env: options.env,
@@ -518,10 +615,16 @@ export function registerAiRoutes(
         return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
       }
       const chunks = ctxRes.chunks;
+      const resolvedCourse = resolveK12Course({
+        courseSlug,
+        subject: ctxRes.lessonContext.subjectName,
+        title,
+      });
       const out = await runClassroomSkill(admin(), userId, {
         courseSlug,
         lessonCode: body.lessonCode,
         title,
+        course: resolvedCourse,
         chunks,
         fetchImpl: options.fetchImpl,
         env: options.env,
@@ -874,25 +977,40 @@ export function registerAiRoutes(
       });
     }
     try {
-      const [chunksRes, jobsRes, vouchersTotalRes, vouchersRedeemedRes, vouchersListRes, runsRes] = await Promise.all([
-        db.from('ai_curriculum_chunks').select('id', { count: 'exact', head: true }),
-        db.from('ai_jobs').select('id', { count: 'exact', head: true }),
-        db.from('ai_credit_vouchers').select('id', { count: 'exact', head: true }),
-        db.from('ai_credit_vouchers').select('id', { count: 'exact', head: true }).eq('is_redeemed', true),
-        db
-          .from('ai_credit_vouchers')
-          .select('id, code, credits, is_redeemed, redeemed_at, created_at')
-          .order('created_at', { ascending: false })
-          .limit(30),
-        db
-          .from('curriculum_build_runs')
-          .select('id, course_slug, status, chunks_written, lessons_skipped, created_at')
-          .order('created_at', { ascending: false })
-          .limit(10),
-      ]);
+      const [chunksRes, jobsRes, vouchersTotalRes, vouchersRedeemedRes, vouchersListRes, runsRes, feedbackRes] =
+        await Promise.all([
+          db.from('ai_curriculum_chunks').select('id', { count: 'exact', head: true }),
+          db.from('ai_jobs').select('id', { count: 'exact', head: true }),
+          db.from('ai_credit_vouchers').select('id', { count: 'exact', head: true }),
+          db.from('ai_credit_vouchers').select('id', { count: 'exact', head: true }).eq('is_redeemed', true),
+          db
+            .from('ai_credit_vouchers')
+            .select('id, code, credits, is_redeemed, redeemed_at, created_at')
+            .order('created_at', { ascending: false })
+            .limit(30),
+          db
+            .from('curriculum_build_runs')
+            .select('id, course_slug, status, chunks_written, lessons_skipped, created_at')
+            .order('created_at', { ascending: false })
+            .limit(10),
+          db
+            .from('system_config_audit_log')
+            .select('action')
+            .eq('config_key', 'ai_student_feedback')
+            .order('created_at', { ascending: false })
+            .limit(300),
+        ]);
       const vouchers = !vouchersListRes?.error && Array.isArray(vouchersListRes.data) ? vouchersListRes.data : [];
       const runs = !runsRes?.error && Array.isArray(runsRes.data) ? runsRes.data : [];
       const fallbackRedeemed = vouchers.filter((v: any) => Boolean(v?.is_redeemed)).length;
+      const fbRows = !feedbackRes?.error && Array.isArray(feedbackRes.data) ? feedbackRes.data : [];
+      const feedbackSummary = {
+        total: fbRows.length,
+        helpful: fbRows.filter((r: any) => r?.action === 'helpful').length,
+        too_hard: fbRows.filter((r: any) => r?.action === 'too_hard').length,
+        too_easy: fbRows.filter((r: any) => r?.action === 'too_easy').length,
+        inaccurate: fbRows.filter((r: any) => r?.action === 'inaccurate').length,
+      };
       return res.json({
         chunksCount: Number(chunksRes?.count ?? 0),
         jobsCount: Number(jobsRes?.count ?? 0),
@@ -901,6 +1019,7 @@ export function registerAiRoutes(
           typeof vouchersRedeemedRes?.count === 'number' ? vouchersRedeemedRes.count : fallbackRedeemed,
         buildRuns: runs,
         recentVouchers: vouchers,
+        feedbackSummary,
       });
     } catch {
       return res.status(500).json({ error: 'تعذر جلب إحصائيات الذكاء الاصطناعي حالياً.' });
@@ -937,6 +1056,455 @@ export function registerAiRoutes(
       return res.json({ vouchers: Array.isArray(data) && data.length > 0 ? data : rowsToInsert });
     } catch {
       return res.status(500).json({ error: 'تعذر إنشاء قسائم الذكاء الاصطناعي.' });
+    }
+  });
+
+  app.post('/api/ai/feedback', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const userId = String(req.user?.id || '');
+    const fbRate = checkUserBurstRateLimit(`feedback:${userId}`, 15, 60_000, burstStore, nowFn());
+    if (!fbRate.allowed) {
+      return res.status(429).json({ error: 'تم إرسال تقييمات كثيرة؛ انتظر دقيقة واحدة.', retryAfterSeconds: fbRate.retryAfterSeconds });
+    }
+
+    const body = req.body || {};
+    const rating = String(body.rating || '').trim();
+    const VALID_RATINGS = new Set(['helpful', 'too_hard', 'too_easy', 'inaccurate']);
+    if (!VALID_RATINGS.has(rating)) {
+      return res.status(400).json({ error: 'قيمة التقييم غير صالحة.' });
+    }
+    const courseSlug = body.courseSlug ? String(body.courseSlug).trim().slice(0, 64) : null;
+    const conversationId = body.conversationId ? String(body.conversationId).trim().slice(0, 80) : null;
+    const note = body.note ? String(body.note).trim().slice(0, 400) : null;
+    const recalibrate = Boolean(body.recalibrate);
+    const resolved = courseSlug ? resolveK12Course({ courseSlug }) : null;
+
+    let newDifficulty: string | null = null;
+    if (recalibrate && (rating === 'too_hard' || rating === 'too_easy')) {
+      newDifficulty = rating === 'too_hard' ? 'beginner' : 'advanced';
+    }
+
+    try {
+      const db = admin();
+      if (db && typeof db.from === 'function') {
+        await db.from('system_config_audit_log').insert({
+          config_key: 'ai_student_feedback',
+          action: rating,
+          target_user_id: userId || null,
+          actor_id: userId || null,
+          metadata: {
+            courseSlug,
+            grade: resolved?.grade ?? null,
+            subjectDomain: resolved?.subjectDomain ?? null,
+            conversationId,
+            note,
+            newDifficulty,
+          },
+        });
+
+        if (newDifficulty && userId) {
+          await db.from('user_learning_preferences').upsert(
+            {
+              user_id: userId,
+              difficulty_level: newDifficulty,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'user_id' }
+          );
+        }
+      }
+    } catch {
+      // Telemetry/recalibration write failure must never interrupt learner flow
+    }
+
+    return res.json({ ok: true, rating, courseSlug, grade: resolved?.grade ?? null, newDifficulty });
+  });
+
+  const resolveAudience = async (req: any, ctxRes: any) => {
+    const [learnerProfile] = await Promise.all([
+      loadLearnerProfile(admin(), String(req.user?.id || ''), String(req.body?.context?.courseSlug || '')).catch(() => null),
+    ]);
+    const resolvedCourse = resolveK12Course({
+      courseSlug: req.body?.context?.courseSlug,
+      subject: ctxRes.lessonContext?.subjectName,
+      title: ctxRes.lessonContext?.lessonName,
+      profileGrade: learnerProfile?.profileGrade,
+    });
+    return { learnerProfile, resolvedCourse };
+  };
+
+  // ── Presentation (teacher assistant) ──
+  app.post('/api/ai/presentation', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const role = await enforceTeacherRole(req, res);
+    if (!role) return;
+    const userId = String(req.user?.id || '');
+    const body = req.body || {};
+    const requestId = String(body.requestId || crypto.randomUUID());
+    const reserve = await reserveCredits(admin(), userId, requestId, 2, { skill: 'presentation', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
+    if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
+    try {
+      const topic = String(body.topic || body.query || body.context?.lessonName || '').trim();
+      const ctxRes = await assembleTutorContext(admin(), req.user, topic, body.context || {}, { embedFn: options.embedFn, nowMs: nowFn() });
+      if (!ctxRes.allowed) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: ctxRes.code });
+        return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
+      }
+      const { resolvedCourse } = await resolveAudience(req, ctxRes);
+      const out = await runPresentationSkill({ topic, slides: body.slides, chunks: ctxRes.chunks, course: resolvedCourse, fetchImpl: options.fetchImpl, env: options.env });
+      await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 2, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
+      return res.json(out);
+    } catch (err: any) {
+      await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: err?.message || 'skill_error' });
+      return res.status(502).json({ error: 'تعذر إكمال الطلب حالياً.' });
+    }
+  });
+
+  // ── Open-answer assessment (teacher assistant) ──
+  app.post('/api/ai/assessment', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const role = await enforceTeacherRole(req, res);
+    if (!role) return;
+    const userId = String(req.user?.id || '');
+    const body = req.body || {};
+    const requestId = String(body.requestId || crypto.randomUUID());
+    const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: 'assessment', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
+    if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
+    try {
+      const question = String(body.question || '').trim();
+      const answer = String(body.answer || '').trim();
+      if (!question || !answer) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: 'missing_inputs' });
+        return res.status(400).json({ error: 'نص السؤال وإجابة الطالب مطلوبان.' });
+      }
+      const ctxRes = await assembleTutorContext(admin(), req.user, question, body.context || {}, { embedFn: options.embedFn, nowMs: nowFn() });
+      if (!ctxRes.allowed) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: ctxRes.code });
+        return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
+      }
+      const { resolvedCourse } = await resolveAudience(req, ctxRes);
+      const out = await runAssessmentSkill({ question, answer, rubric: body.rubric, chunks: ctxRes.chunks, course: resolvedCourse, fetchImpl: options.fetchImpl, env: options.env });
+      await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
+      return res.json(out);
+    } catch (err: any) {
+      await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: err?.message || 'skill_error' });
+      return res.status(502).json({ error: 'تعذر إكمال الطلب حالياً.' });
+    }
+  });
+
+  // ── Summarize (all roles) ──
+  app.post('/api/ai/summarize', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const userId = String(req.user?.id || '');
+    const body = req.body || {};
+    const requestId = String(body.requestId || crypto.randomUUID());
+    const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: 'summarize', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
+    if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
+    try {
+      const topic = String(body.topic || body.query || body.context?.lessonName || '').trim();
+      const ctxRes = await assembleTutorContext(admin(), req.user, topic, body.context || {}, { embedFn: options.embedFn, nowMs: nowFn() });
+      if (!ctxRes.allowed) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: ctxRes.code });
+        return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
+      }
+      const { learnerProfile, resolvedCourse } = await resolveAudience(req, ctxRes);
+      const out = await runSummarizeSkill({ topic, length: body.length, chunks: ctxRes.chunks, course: resolvedCourse, learner: learnerProfile, fetchImpl: options.fetchImpl, env: options.env });
+      await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
+      return res.json(out);
+    } catch (err: any) {
+      await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: err?.message || 'skill_error' });
+      return res.status(502).json({ error: 'تعذر إكمال الطلب حالياً.' });
+    }
+  });
+
+  // ── Mindmap (all roles) ──
+  app.post('/api/ai/mindmap', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const userId = String(req.user?.id || '');
+    const body = req.body || {};
+    const requestId = String(body.requestId || crypto.randomUUID());
+    const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: 'mindmap', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
+    if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
+    try {
+      const topic = String(body.topic || body.query || body.context?.lessonName || '').trim();
+      const ctxRes = await assembleTutorContext(admin(), req.user, topic, body.context || {}, { embedFn: options.embedFn, nowMs: nowFn() });
+      if (!ctxRes.allowed) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: ctxRes.code });
+        return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
+      }
+      const { learnerProfile, resolvedCourse } = await resolveAudience(req, ctxRes);
+      const out = await runMindmapSkill({ topic, chunks: ctxRes.chunks, course: resolvedCourse, learner: learnerProfile, fetchImpl: options.fetchImpl, env: options.env });
+      await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
+      return res.json(out);
+    } catch (err: any) {
+      await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: err?.message || 'skill_error' });
+      return res.status(502).json({ error: 'تعذر إكمال الطلب حالياً.' });
+    }
+  });
+
+  // ── Step-by-step solve (all roles) ──
+  app.post('/api/ai/solve', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const userId = String(req.user?.id || '');
+    const body = req.body || {};
+    const requestId = String(body.requestId || crypto.randomUUID());
+    const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: 'solve', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
+    if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
+    try {
+      const problem = String(body.problem || body.query || '').trim();
+      if (!problem) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: 'missing_inputs' });
+        return res.status(400).json({ error: 'نص المسألة مطلوب.' });
+      }
+      const ctxRes = await assembleTutorContext(admin(), req.user, problem, body.context || {}, { embedFn: options.embedFn, nowMs: nowFn() });
+      if (!ctxRes.allowed) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: ctxRes.code });
+        return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
+      }
+      const { learnerProfile, resolvedCourse } = await resolveAudience(req, ctxRes);
+      const out = await runSolveSkill({ problem, chunks: ctxRes.chunks, course: resolvedCourse, learner: learnerProfile, fetchImpl: options.fetchImpl, env: options.env });
+      await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
+      return res.json(out);
+    } catch (err: any) {
+      await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: err?.message || 'skill_error' });
+      return res.status(502).json({ error: 'تعذر إكمال الطلب حالياً.' });
+    }
+  });
+
+  // ── Simplify by grade (all roles) ──
+  app.post('/api/ai/simplify', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const userId = String(req.user?.id || '');
+    const body = req.body || {};
+    const requestId = String(body.requestId || crypto.randomUUID());
+    const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: 'simplify', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
+    if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
+    try {
+      const topic = String(body.topic || body.query || body.context?.lessonName || '').trim();
+      const ctxRes = await assembleTutorContext(admin(), req.user, topic, body.context || {}, { embedFn: options.embedFn, nowMs: nowFn() });
+      if (!ctxRes.allowed) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: ctxRes.code });
+        return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
+      }
+      const { learnerProfile, resolvedCourse } = await resolveAudience(req, ctxRes);
+      const out = await runSimplifySkill({ topic, grade: body.grade, chunks: ctxRes.chunks, course: resolvedCourse, learner: learnerProfile, fetchImpl: options.fetchImpl, env: options.env });
+      await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
+      return res.json(out);
+    } catch (err: any) {
+      await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: err?.message || 'skill_error' });
+      return res.status(502).json({ error: 'تعذر إكمال الطلب حالياً.' });
+    }
+  });
+
+  // ── I'rab (all roles) ──
+  app.post('/api/ai/arabic/i3rab', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const userId = String(req.user?.id || '');
+    const body = req.body || {};
+    const requestId = String(body.requestId || crypto.randomUUID());
+    const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: 'i3rab', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
+    if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
+    try {
+      const sentence = String(body.sentence || body.query || '').trim();
+      if (!sentence) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: 'missing_inputs' });
+        return res.status(400).json({ error: 'نص الجملة المطلوب إعرابها مطلوب.' });
+      }
+      const ctxRes = await assembleTutorContext(admin(), req.user, sentence, body.context || {}, { embedFn: options.embedFn, nowMs: nowFn() });
+      if (!ctxRes.allowed) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: ctxRes.code });
+        return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
+      }
+      const { learnerProfile, resolvedCourse } = await resolveAudience(req, ctxRes);
+      const out = await runI3rabSkill({ sentence, chunks: ctxRes.chunks, course: resolvedCourse, learner: learnerProfile, fetchImpl: options.fetchImpl, env: options.env });
+      await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
+      return res.json(out);
+    } catch (err: any) {
+      await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: err?.message || 'skill_error' });
+      return res.status(502).json({ error: 'تعذر إكمال الطلب حالياً.' });
+    }
+  });
+
+  // ── Tashkeel (all roles, no curriculum context needed) ──
+  app.post('/api/ai/arabic/tashkeel', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const userId = String(req.user?.id || '');
+    const body = req.body || {};
+    const requestId = String(body.requestId || crypto.randomUUID());
+    const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: 'tashkeel', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
+    if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
+    try {
+      const text = String(body.text || '').trim();
+      if (!text) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: 'missing_inputs' });
+        return res.status(400).json({ error: 'النص المراد تشكيله مطلوب.' });
+      }
+      const out = await runTashkeelSkill({ text, fetchImpl: options.fetchImpl, env: options.env });
+      await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
+      return res.json(out);
+    } catch (err: any) {
+      await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: err?.message || 'skill_error' });
+      return res.status(502).json({ error: 'تعذر إكمال الطلب حالياً.' });
+    }
+  });
+
+  // ── Parent assistant (parent + teacher + admin) ──
+  app.post('/api/ai/parent/ask', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const role = await resolveUserRole(admin(), req.user);
+    if (!['parent', 'teacher', 'school_admin', 'super_admin', 'admin'].includes(role)) {
+      return res.status(403).json({ error: 'هذه الميزة متاحة لولي الأمر والمعلمين فقط.', code: 'OVERSEER_ROLE_REQUIRED' });
+    }
+    const userId = String(req.user?.id || '');
+    const body = req.body || {};
+    const requestId = String(body.requestId || crypto.randomUUID());
+    const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: 'parent', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
+    if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
+    try {
+      const question = String(body.question || '').trim();
+      if (!question) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: 'missing_inputs' });
+        return res.status(400).json({ error: 'سؤال ولي الأمر مطلوب.' });
+      }
+      const out = await runParentSkill({ childName: body.childName, grade: body.grade, question, signals: body.signals, fetchImpl: options.fetchImpl, env: options.env });
+      await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
+      return res.json(out);
+    } catch (err: any) {
+      await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: err?.message || 'skill_error' });
+      return res.status(502).json({ error: 'تعذر إكمال الطلب حالياً.' });
+    }
+  });
+
+  // ── Rubric / Flashcards / Worksheet (teacher assistant) ──
+  app.post('/api/ai/teacher/rubric', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const role = await enforceTeacherRole(req, res);
+    if (!role) return;
+    const userId = String(req.user?.id || '');
+    const body = req.body || {};
+    const requestId = String(body.requestId || crypto.randomUUID());
+    const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: 'rubric', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
+    if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
+    try {
+      const question = String(body.question || '').trim();
+      const ctxRes = await assembleTutorContext(admin(), req.user, question, body.context || {}, { embedFn: options.embedFn, nowMs: nowFn() });
+      if (!ctxRes.allowed) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: ctxRes.code });
+        return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
+      }
+      const { resolvedCourse } = await resolveAudience(req, ctxRes);
+      const out = await runRubricSkill({ question, chunks: ctxRes.chunks, course: resolvedCourse, fetchImpl: options.fetchImpl, env: options.env });
+      await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
+      return res.json(out);
+    } catch (err: any) {
+      await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: err?.message || 'skill_error' });
+      return res.status(502).json({ error: 'تعذر إكمال الطلب حالياً.' });
+    }
+  });
+
+  app.post('/api/ai/teacher/flashcards', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const role = await enforceTeacherRole(req, res);
+    if (!role) return;
+    const userId = String(req.user?.id || '');
+    const body = req.body || {};
+    const requestId = String(body.requestId || crypto.randomUUID());
+    const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: 'flashcards', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
+    if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
+    try {
+      const topic = String(body.topic || body.context?.lessonName || '').trim();
+      const ctxRes = await assembleTutorContext(admin(), req.user, topic, body.context || {}, { embedFn: options.embedFn, nowMs: nowFn() });
+      if (!ctxRes.allowed) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: ctxRes.code });
+        return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
+      }
+      const { resolvedCourse } = await resolveAudience(req, ctxRes);
+      const out = await runFlashcardsSkill({ count: body.count, chunks: ctxRes.chunks, course: resolvedCourse, fetchImpl: options.fetchImpl, env: options.env });
+      await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
+      return res.json(out);
+    } catch (err: any) {
+      await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: err?.message || 'skill_error' });
+      return res.status(502).json({ error: 'تعذر إكمال الطلب حالياً.' });
+    }
+  });
+
+  app.post('/api/ai/teacher/worksheet', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const role = await enforceTeacherRole(req, res);
+    if (!role) return;
+    const userId = String(req.user?.id || '');
+    const body = req.body || {};
+    const requestId = String(body.requestId || crypto.randomUUID());
+    const reserve = await reserveCredits(admin(), userId, requestId, 3, { skill: 'worksheet', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
+    if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
+    try {
+      const title = String(body.title || body.context?.lessonName || 'الدرس الحالي').trim();
+      const ctxRes = await assembleTutorContext(admin(), req.user, title, body.context || {}, { embedFn: options.embedFn, nowMs: nowFn() });
+      if (!ctxRes.allowed) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: ctxRes.code });
+        return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
+      }
+      const { resolvedCourse } = await resolveAudience(req, ctxRes);
+      const out = await runWorksheetSkill({ title, chunks: ctxRes.chunks, course: resolvedCourse, fetchImpl: options.fetchImpl, env: options.env });
+      await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 3, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
+      return res.json(out);
+    } catch (err: any) {
+      await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: err?.message || 'skill_error' });
+      return res.status(502).json({ error: 'تعذر إكمال الطلب حالياً.' });
+    }
+  });
+
+  // ── AI-generated practice questions (fallback when the question bank has none) ──
+  app.post('/api/ai/practice/generate', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const userId = String(req.user?.id || '');
+    const body = req.body || {};
+    const courseSlug = String(body.courseSlug || body.context?.courseSlug || '').trim();
+    if (!courseSlug) return res.status(400).json({ error: 'رمز المقرر (courseSlug) مطلوب.' });
+    const requestId = String(body.requestId || crypto.randomUUID());
+    const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: 'practice', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
+    if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
+    try {
+      const topic = String(body.topic || body.lessonName || body.context?.lessonName || '').trim();
+      const ctxRes = await assembleTutorContext(admin(), req.user, topic, body.context || { courseSlug }, { embedFn: options.embedFn, nowMs: nowFn() });
+      if (!ctxRes.allowed) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: ctxRes.code });
+        return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
+      }
+      const { learnerProfile, resolvedCourse } = await resolveAudience(req, ctxRes);
+      const out = await runPracticeQuestionsSkill({
+        topic: topic || ctxRes.lessonContext.lessonName,
+        count: Number(body.count) || 5,
+        chunks: ctxRes.chunks,
+        course: resolvedCourse,
+        learner: learnerProfile,
+        fetchImpl: options.fetchImpl,
+        env: options.env,
+      });
+      await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
+      return res.json(out);
+    } catch (err: any) {
+      await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: err?.message || 'skill_error' });
+      return res.status(502).json({ error: 'تعذر توليد أسئلة التدريب حالياً.' });
+    }
+  });
+
+  // ── AI-generated mastery study plan (4 stages + gate questions) ──
+  app.post('/api/ai/mastery/plan', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
+    const userId = String(req.user?.id || '');
+    const body = req.body || {};
+    const courseSlug = String(body.courseSlug || body.context?.courseSlug || '').trim();
+    if (!courseSlug) return res.status(400).json({ error: 'رمز المقرر (courseSlug) مطلوب.' });
+    const requestId = String(body.requestId || crypto.randomUUID());
+    const reserve = await reserveCredits(admin(), userId, requestId, 2, { skill: 'mastery', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
+    if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
+    try {
+      const topic = String(body.topic || body.lessonName || body.context?.lessonName || '').trim();
+      const ctxRes = await assembleTutorContext(admin(), req.user, topic, body.context || { courseSlug }, { embedFn: options.embedFn, nowMs: nowFn() });
+      if (!ctxRes.allowed) {
+        await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: ctxRes.code });
+        return res.status(403).json({ error: ctxRes.reason, code: ctxRes.code });
+      }
+      const { learnerProfile, resolvedCourse } = await resolveAudience(req, ctxRes);
+      const out = await runMasteryPlanSkill({
+        topic: topic || ctxRes.lessonContext.lessonName,
+        chunks: ctxRes.chunks,
+        course: resolvedCourse,
+        learner: learnerProfile,
+        fetchImpl: options.fetchImpl,
+        env: options.env,
+      });
+      await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 2, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
+      return res.json(out);
+    } catch (err: any) {
+      await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: err?.message || 'skill_error' });
+      return res.status(502).json({ error: 'تعذر توليد خطة الإتقان حالياً.' });
     }
   });
 }

@@ -1,9 +1,9 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Target, CheckCircle2, XCircle, Lightbulb, Trophy, RotateCcw, HelpCircle } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Target, CheckCircle2, XCircle, Lightbulb, Trophy, RotateCcw, HelpCircle, Loader2 } from 'lucide-react';
 import type { CourseLessonContext } from './deeptutor-types';
-import { extractKeywordsFromLesson } from './deeptutor-ai';
 import { DeepTutorClient, type DeepTutorServerQuestion } from './deeptutor-api-client';
 import { aiClient } from '../../services/aiClient';
+import { loadLessonPracticeQuestions } from './deeptutor-question-loader';
 
 interface DeepTutorPracticeProps {
   courseData?: CourseLessonContext;
@@ -30,54 +30,11 @@ function mapRawQuestion(q: any, idx: number, source: 'deeptutor-bank' | 'local')
   };
 }
 
-function buildLessonScopedPracticeQuestions(courseData?: CourseLessonContext): DeepTutorServerQuestion[] {
-  const lessonQs = (courseData?.questions || [])
-    .map((q, idx) => mapRawQuestion(q, idx, 'local'))
-    .filter((q): q is DeepTutorServerQuestion => Boolean(q));
-  if (lessonQs.length > 0) return lessonQs;
-
-  const keywords = extractKeywordsFromLesson(courseData);
-  const lessonTitle = courseData?.lesson_name || 'الدرس الحالي';
-  const subjectTitle = courseData?.subject_name || 'المادة الدراسية';
-  const k1 = keywords[0] || lessonTitle;
-  const k2 = keywords[1] || subjectTitle;
-
-  return [
-    {
-      id: 'scoped-1',
-      question: `ما الهدف المعرفي الرئيسي المرتبط بمفهوم "${k1}" في درس "${lessonTitle}"؟`,
-      options: [
-        `فهم العلاقة والشروط المنهجية التي يقوم عليها ${k1} وتطبيقها في التمارين`,
-        'تجاهل تعريف الدرس والاعتماد على التخمين',
-        'حفظ العناوين فقط دون تطبيق الأمثلة',
-        'الخلط بين المفاهيم دون التمييز بين المعطيات والنتائج',
-      ],
-      correctIndex: 0,
-      hint: `ارجع إلى بداية درس "${lessonTitle}" وتأمل التعريف الأساسي لمفهوم ${k1}.`,
-      explanation: `إتقان "${lessonTitle}" يبدأ بفهم تعريف ${k1} وشروط تطبيقه الصحيحة في مسائل ${subjectTitle}.`,
-      source: 'local',
-    },
-    {
-      id: 'scoped-2',
-      question: `كيف تربط بين "${k1}" و"${k2}" عند حل أسئلة درس "${lessonTitle}"؟`,
-      options: [
-        'لا توجد أي علاقة منهجية بينهما',
-        `تحليل المعطيات أولاً ثم التحقق من صحة تطبيق ${k1} وعلاقته بـ ${k2}`,
-        'الاكتفاء بنتيجة واحدة لكل المسائل دون برهان',
-        'إهمال خطوات التحقق والتبسيط',
-      ],
-      correctIndex: 1,
-      hint: `تأكد من تتبع خطوات الأمثلة المحلولة داخل درس "${lessonTitle}".`,
-      explanation: `الربط المنهجي بين ${k1} و${k2} يساعدك على تفادي الأخطاء الشائعة في اختبار ${subjectTitle}.`,
-      source: 'local',
-    },
-  ];
-}
-
 export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeProps) {
   const lessonTitle = courseData?.lesson_name || 'الدرس التفاعلي';
-  const initialScoped = useMemo(() => buildLessonScopedPracticeQuestions(courseData), [courseData?.lesson_code, courseData?.lesson_name]);
-  const [questions, setQuestions] = useState<DeepTutorServerQuestion[]>(initialScoped);
+  const [questions, setQuestions] = useState<DeepTutorServerQuestion[]>([]);
+  const [isLoadingQuestions, setIsLoadingQuestions] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
   const [masteryPct, setMasteryPct] = useState<number | null>(null);
 
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -97,28 +54,25 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
       setMasteryPct(null);
     };
 
-    resetQuizWith(initialScoped);
-
     let active = true;
-    const courseSlug = courseData?.subject_code;
-    if (courseSlug) {
-      aiClient
-        .getPracticeQuestions({
-          courseSlug,
-          unitCode: courseData?.unit_code,
-          lessonCode: courseData?.lesson_code,
-        })
-        .then((res) => {
-          if (!active || !res.ok || !Array.isArray(res.data?.questions) || res.data.questions.length === 0) return;
-          const mapped = res.data.questions
-            .map((q, idx) => mapRawQuestion(q, idx, 'deeptutor-bank'))
-            .filter((q): q is DeepTutorServerQuestion => Boolean(q));
-          if (mapped.length > 0) {
-            resetQuizWith(mapped);
-          }
-        })
-        .catch(() => {});
-    }
+    setIsLoadingQuestions(true);
+    setQuestions([]);
+    setCurrentIndex(0);
+
+    loadLessonPracticeQuestions(courseData)
+      .then((qs) => {
+        if (!active || !Array.isArray(qs) || qs.length === 0) return;
+        const mapped = qs
+          .map((q, idx) => mapRawQuestion(q, idx, (q as any).__generated ? 'local' : 'deeptutor-bank'))
+          .filter((q): q is DeepTutorServerQuestion => Boolean(q));
+        if (mapped.length > 0) {
+          resetQuizWith(mapped);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setIsLoadingQuestions(false);
+      });
 
     if ((import.meta as any)?.env?.VITE_DEEPTUTOR_LOCAL_DEV === 'true') {
       DeepTutorClient.fetchServerQuestions(courseData).then((serverQuestions) => {
@@ -128,7 +82,7 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
       });
     }
     return () => { active = false; };
-  }, [courseData?.subject_code, courseData?.unit_code, courseData?.lesson_code, initialScoped]);
+  }, [courseData?.subject_code, courseData?.unit_code, courseData?.lesson_code, reloadKey]);
 
   const currentQ = questions[currentIndex] || questions[0];
 
@@ -180,6 +134,42 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
     setShowHint(false);
     setScore(0);
   };
+
+  if (questions.length === 0) {
+    return (
+      <div className="flex flex-col h-full bg-slate-950/90 rounded-2xl overflow-hidden border border-slate-800/80 p-4 space-y-4 font-sans dir-rtl">
+        <div className="flex items-center gap-2 px-2">
+          <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
+            <Target className="w-4 h-4" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-slate-100">التدريب والأسئلة التكيّفية</h3>
+            <p className="text-[11px] text-slate-400">درس <span className="text-teal-300 font-semibold">{lessonTitle}</span></p>
+          </div>
+        </div>
+        <div className="flex-1 flex flex-col items-center justify-center text-center gap-3 p-5 rounded-xl border border-slate-800 bg-slate-900/60">
+          {isLoadingQuestions ? (
+            <>
+              <Loader2 className="w-6 h-6 animate-spin text-teal-400" />
+              <p className="text-xs font-bold text-slate-200">جارٍ توليد أسئلة الدرس بالذكاء الاصطناعي…</p>
+            </>
+          ) : (
+            <>
+              <p className="text-xs font-bold text-slate-200">لا توجد أسئلة جاهزة لهذا الدرس حالياً</p>
+              <p className="text-[11px] text-slate-400">لم يتوفر سؤال من بنك الأسئلة ولا من التوليد الذكي — أعد المحاولة.</p>
+              <button
+                type="button"
+                onClick={() => setReloadKey((k) => k + 1)}
+                className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold"
+              >
+                إعادة المحاولة
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full bg-slate-950/90 rounded-2xl overflow-hidden border border-slate-800/80 p-4 space-y-4 font-sans dir-rtl">

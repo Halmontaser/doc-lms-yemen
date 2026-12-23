@@ -65,6 +65,64 @@ export function scrubPiiAndInjections(raw: string): string {
   return clean.replace(/\s+/g, ' ').trim();
 }
 
+/** Detect attempts asking the tutor to dump direct homework/exam answers without guided learning. */
+export function detectHomeworkCheatingIntent(rawQuery: string): boolean {
+  const clean = String(rawQuery || '').trim();
+  if (!clean) return false;
+  return AI_GUARDRAILS_POLICY.cheatingIntentPatterns.some((re) => {
+    re.lastIndex = 0;
+    return re.test(clean);
+  });
+}
+
+/** Redact accidental PII/system-fence markers from generated assistant output while preserving formatting/newlines. */
+export function scrubOutputTelemetry(rawOutput: string): string {
+  let clean = String(rawOutput || '');
+  for (const re of AI_GUARDRAILS_POLICY.piiPatterns) {
+    clean = clean.replace(re, '[بيانات محجوبة]');
+  }
+  clean = clean.replace(/<\/?curriculum_context>/gi, '');
+  return clean.trim();
+}
+
+/** Selective CoVe gate for strict religious accuracy or sparse retrieved context. */
+export function shouldRunSelectiveCoVe(subjectDomain: string, chunksCount: number): boolean {
+  return subjectDomain === 'islamic_quran' || chunksCount <= 1;
+}
+
+function normalizeArabicLoose(raw: string): string {
+  return String(raw || '')
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Deterministic sub-millisecond check: ensures any bracketed Quranic ayah ﴿...﴾ appears in retrieved chunks. */
+export function verifyQuranQuotesAgainstContext(
+  draft: string,
+  chunks: RetrievedChunk[]
+): { grounded: boolean; unverifiedQuotes: string[] } {
+  const quoteRe = /﴿([^﴿﴾]{4,})﴾/g;
+  const matches: string[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = quoteRe.exec(String(draft || ''))) !== null) {
+    const inner = (m[1] || '').trim();
+    if (inner) matches.push(inner);
+  }
+  if (matches.length === 0) {
+    return { grounded: true, unverifiedQuotes: [] };
+  }
+  const corpusNorm = normalizeArabicLoose((chunks || []).map((c) => c.content).join(' '));
+  const unverifiedQuotes = matches.filter((q) => !corpusNorm.includes(normalizeArabicLoose(q)));
+  return {
+    grounded: unverifiedQuotes.length === 0,
+    unverifiedQuotes,
+  };
+}
+
 /**
  * Enforce minor safety, PII redaction, injection scrubbing, and <curriculum_context> isolation.
  */

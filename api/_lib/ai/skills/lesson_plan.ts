@@ -1,10 +1,15 @@
 import { executeChatWithFailover } from '../provider-adapter';
 import { sanitizeAndFencePrompt, validateSkillOutput, type RetrievedChunk, type ValidatedLessonPlanOutput } from '../guardrails';
+import { composeAdaptiveSystemBlocks, type LearnerProfile } from '../prompt-adapter';
+import type { ResolvedK12Course } from '../../../../src/lib/k12CourseResolver';
 
 export async function runLessonPlanSkill(params: {
   lessonName: string;
   subject: string;
   grade: string;
+  courseSlug?: string;
+  course?: ResolvedK12Course | null;
+  learner?: LearnerProfile | null;
   durationMinutes?: number;
   teachingMode?: 'lms_yemen' | 'traditional';
   chunks: RetrievedChunk[];
@@ -12,10 +17,21 @@ export async function runLessonPlanSkill(params: {
   env?: Record<string, string | undefined>;
 }) {
   const mode = params.teachingMode === 'traditional' ? 'traditional' : 'lms_yemen';
+  const adapted = composeAdaptiveSystemBlocks({
+    skill: 'lesson_plan',
+    course: params.course,
+    courseInput: {
+      courseSlug: params.courseSlug,
+      subject: params.subject,
+      title: params.lessonName,
+      explicitGrade: params.grade,
+    },
+    learner: params.learner,
+  });
   const query =
     mode === 'traditional'
-      ? `أعد دفتر تحضير صفي تقليدي بدون منصة أو أجهزة لدرس "${params.lessonName}" مادة "${params.subject}" الصف ${params.grade} مدة ${params.durationMinutes || 45} دقيقة.`
-      : `أعد دفتر تحضير ذكي وفق منصة المدرسة الرقمية لدرس "${params.lessonName}" مادة "${params.subject}" الصف ${params.grade} مدة ${params.durationMinutes || 45} دقيقة.`;
+      ? `أعد دفتر تحضير صفي تقليدي بدون منصة أو أجهزة لدرس "${params.lessonName}" مادة "${params.subject}" الصف ${adapted.course.grade} مدة ${params.durationMinutes || 45} دقيقة.`
+      : `أعد دفتر تحضير ذكي وفق منصة المدرسة الرقمية لدرس "${params.lessonName}" مادة "${params.subject}" الصف ${adapted.course.grade} مدة ${params.durationMinutes || 45} دقيقة.`;
 
   const bundle = sanitizeAndFencePrompt(query, params.chunks, 'teacher');
   const llmRes = await executeChatWithFailover({
@@ -29,6 +45,7 @@ export async function runLessonPlanSkill(params: {
           mode === 'traditional'
             ? 'يُمنع ذكر أي أدوات رقمية أو محاكاة PhET أو منصة إلكترونية؛ اقتصر على الكتاب المدرسي والسبورة.'
             : '',
+          adapted.pedagogyBlock,
           bundle.fencedContext,
         ]
           .filter(Boolean)

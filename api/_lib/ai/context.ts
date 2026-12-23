@@ -9,6 +9,12 @@ import {
 } from '../deeptutor_router';
 import { embedOne } from './embedding';
 import type { RetrievedChunk } from './guardrails';
+import {
+  DEFAULT_LEARNER_PROFILE,
+  type DifficultyPreference,
+  type LearnerProfile,
+  type PreferredStyle,
+} from './prompt-adapter';
 
 export interface SanitizedLessonMeta {
   subjectName: string;
@@ -245,5 +251,85 @@ export async function assembleTutorContext(
     },
     citations,
     lessonRow,
+  };
+}
+
+const VALID_STYLES = new Set<PreferredStyle>(['visual', 'auditory', 'reading', 'kinesthetic']);
+const VALID_DIFFS = new Set<DifficultyPreference>(['beginner', 'intermediate', 'advanced']);
+
+/**
+ * Load L2/L3 learner memory (user_learning_preferences + ai_skill_mastery + profiles.grade)
+ * in parallel without blocking AI requests if any row/table is missing.
+ */
+export async function loadLearnerProfile(
+  admin: any,
+  userId: string,
+  courseSlug?: string | null
+): Promise<LearnerProfile> {
+  if (!admin || typeof admin.from !== 'function' || !userId) {
+    return { ...DEFAULT_LEARNER_PROFILE, misconceptionTags: [], interests: [] };
+  }
+
+  const cleanSlug = String(courseSlug || '').trim();
+  const [prefRes, masteryRes, profileRes] = await Promise.allSettled([
+    admin
+      .from('user_learning_preferences')
+      .select('preferred_style, difficulty_level, interests')
+      .eq('user_id', userId)
+      .maybeSingle(),
+    cleanSlug
+      ? admin
+          .from('ai_skill_mastery')
+          .select('skill_code, p_mastery, misconception_tags')
+          .eq('user_id', userId)
+          .eq('course_slug', cleanSlug)
+          .limit(5)
+      : Promise.resolve({ data: [] }),
+    admin.from('profiles').select('grade').eq('id', userId).maybeSingle(),
+  ]);
+
+  const prefData = prefRes.status === 'fulfilled' ? prefRes.value?.data : null;
+  const masteryRows = masteryRes.status === 'fulfilled' && Array.isArray(masteryRes.value?.data) ? masteryRes.value.data : [];
+  const profileData = profileRes.status === 'fulfilled' ? profileRes.value?.data : null;
+
+  const preferredStyle: PreferredStyle = VALID_STYLES.has(prefData?.preferred_style)
+    ? prefData.preferred_style
+    : DEFAULT_LEARNER_PROFILE.preferredStyle;
+  const difficultyLevel: DifficultyPreference = VALID_DIFFS.has(prefData?.difficulty_level)
+    ? prefData.difficulty_level
+    : DEFAULT_LEARNER_PROFILE.difficultyLevel;
+  const interests = Array.isArray(prefData?.interests)
+    ? prefData.interests.map((x: any) => String(x || '').trim()).filter(Boolean).slice(0, 5)
+    : [];
+
+  const profileGradeRaw = profileData?.grade != null ? Number(String(profileData.grade).replace(/[^\d]/g, '')) : NaN;
+  const profileGrade = Number.isInteger(profileGradeRaw) && profileGradeRaw >= 1 && profileGradeRaw <= 12 ? profileGradeRaw : null;
+
+  const misconceptionSet = new Set<string>();
+  const masterySummaryParts: string[] = [];
+  let sumP = 0;
+
+  for (const row of masteryRows) {
+    const p = Number(row?.p_mastery ?? 0.15);
+    sumP += p;
+    if (row?.skill_code) {
+      masterySummaryParts.push(`${row.skill_code}: ${Math.round(p * 100)}%`);
+    }
+    if (Array.isArray(row?.misconception_tags)) {
+      for (const tag of row.misconception_tags) {
+        const cleanTag = String(tag || '').trim();
+        if (cleanTag) misconceptionSet.add(cleanTag);
+      }
+    }
+  }
+
+  return {
+    preferredStyle,
+    difficultyLevel,
+    interests,
+    profileGrade,
+    avgMastery: masteryRows.length > 0 ? Number((sumP / masteryRows.length).toFixed(3)) : null,
+    misconceptionTags: Array.from(misconceptionSet).slice(0, 5),
+    bktSummary: masterySummaryParts.length > 0 ? masterySummaryParts.join(' | ') : undefined,
   };
 }

@@ -718,21 +718,27 @@ export function registerSchoolAdminRoutes(app: any, getSupabaseAdmin?: () => any
       let childMap: Record<string, any[]> = {};
 
       if (parentIds.length > 0) {
+        // parent_student.student_id references auth.users(id), not public.profiles(id),
+        // so PostgREST cannot embed profiles directly — hydrate them with a second query.
         const { data: links } = await admin
           .from('parent_student')
-          .select(`
-            parent_id,
-            profiles:student_id (
-              id,
-              full_name,
-              grade
-            )
-          `)
+          .select('parent_id, student_id')
           .in('parent_id', parentIds);
 
-        (links || []).forEach((l: any) => {
+        const linkRows = links || [];
+        const studentIds = Array.from(new Set(linkRows.map((l: any) => l?.student_id).filter(Boolean)));
+        const profileById: Record<string, any> = {};
+        if (studentIds.length > 0) {
+          const { data: profs } = await admin
+            .from('profiles')
+            .select('id, full_name, grade')
+            .in('id', studentIds);
+          (profs || []).forEach((p: any) => { if (p?.id) profileById[p.id] = p; });
+        }
+        linkRows.forEach((l: any) => {
           if (!childMap[l.parent_id]) childMap[l.parent_id] = [];
-          if (l.profiles) childMap[l.parent_id].push(l.profiles);
+          const prof = profileById[l.student_id];
+          if (prof) childMap[l.parent_id].push(prof);
         });
       }
 

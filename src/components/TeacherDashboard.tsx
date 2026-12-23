@@ -52,6 +52,7 @@ import {
   Copy,
   MoreVertical
 } from 'lucide-react';
+import { AITeacherTools } from './TeacherDashboard/AITeacherTools';
 import { motion, AnimatePresence } from 'motion/react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
@@ -1292,6 +1293,9 @@ export const TeacherDashboard: React.FC = () => {
                     </button>
                   </Card>
                 </div>
+
+                {/* أدوات المعلم الذكية */}
+                <AITeacherTools />
 
                 {/* دليل خطوات البدء السريع للمعلم الجديد */}
                 {(plans.length === 0 || quizzes.length === 0 || classCount === 0) && (

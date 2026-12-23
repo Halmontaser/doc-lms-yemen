@@ -289,7 +289,7 @@ export class DeepTutorClient {
             courseSlug,
             subjectCode: courseSlug,
             unitCode,
-            lessonId: (courseData as any)?.lesson_id,
+            lessonId: (courseData as any)?.lesson_id || (courseData as any)?.id,
             lessonCode,
           },
         },
@@ -336,7 +336,10 @@ export class DeepTutorClient {
         return {
           text: sseRes.text,
           citations: sseRes.citations || [],
-          suggestions: ['اشرح لي مثالاً تطبيقياً', 'اختبر فهمي بسؤال قصير', 'لخّص أهم نقاط الدرس'],
+          suggestions:
+            Array.isArray(sseRes.suggestions) && sseRes.suggestions.length > 0
+              ? sseRes.suggestions
+              : ['اشرح لي مثالاً تطبيقياً', 'اختبر فهمي بسؤال قصير', 'لخّص أهم نقاط الدرس'],
           concepts: [courseData?.subject_name || 'DeepTutor Core', courseData?.lesson_name || 'الدرس'].filter(Boolean),
           creditsCharged: sseRes.creditsCharged,
           conversationId: sseRes.conversationId,
@@ -367,6 +370,7 @@ export class DeepTutorClient {
               unitName: courseData?.unit_name || selectedContexts?.[0]?.unit_name,
               lessonCode: courseData?.lesson_code || selectedContexts?.[0]?.lessons?.[0]?.lesson_code,
               lessonName: courseData?.lesson_name || selectedContexts?.[0]?.lessons?.[0]?.lesson_name,
+              lessonId: (courseData as any)?.lesson_id || (courseData as any)?.id,
               contentPages: courseData?.content_pages?.slice(0, 5).map((p) => ({
                 page_number: p.page_number,
                 text: sanitizeClientText(p.text),

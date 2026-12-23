@@ -6,6 +6,8 @@ import {
   type RetrievedChunk,
   type ValidatedExamItem,
 } from '../guardrails';
+import { composeAdaptiveSystemBlocks, type LearnerProfile } from '../prompt-adapter';
+import type { ResolvedK12Course } from '../../../../src/lib/k12CourseResolver';
 
 export async function runExamSkill(
   admin: any,
@@ -18,14 +20,23 @@ export async function runExamSkill(
     title: string;
     numQuestions?: number;
     difficulty?: 'easy' | 'medium' | 'hard';
+    course?: ResolvedK12Course | null;
+    learner?: LearnerProfile | null;
     chunks: RetrievedChunk[];
     fetchImpl?: typeof fetch;
     env?: Record<string, string | undefined>;
   }
 ) {
   const count = Math.max(1, Math.min(20, params.numQuestions || 5));
+  const adapted = composeAdaptiveSystemBlocks({
+    skill: 'exam',
+    course: params.course,
+    courseInput: { courseSlug: params.courseSlug, title: params.title },
+    learner: params.learner,
+    persona: 'quizmaster',
+  });
   const bundle = sanitizeAndFencePrompt(
-    `أنشئ ${count} أسئلة اختبارية لمقرر ${params.courseSlug} بعنوان "${params.title}" بمستوى ${params.difficulty || 'medium'}.`,
+    `أنشئ ${count} أسئلة اختبارية لمقرر ${params.courseSlug} (${adapted.course.canonicalArabicTitle}) بعنوان "${params.title}" بمستوى ${params.difficulty || 'medium'}.`,
     params.chunks,
     'teacher'
   );
@@ -36,7 +47,11 @@ export async function runExamSkill(
     messages: [
       {
         role: 'system',
-        content: `أنت خبير تقويم تربوي. أرجع JSON فقط بصيغة {"questions": [{"question_text": "...", "question_type": "mcq"|"true_false"|"short_answer", "options": ["..."], "correct_answer": "...", "explanation": "...", "difficulty": "easy"|"medium"|"hard"}]}.\n${bundle.fencedContext}`,
+        content: [
+          `أنت خبير تقويم تربوي. أرجع JSON فقط بصيغة {"questions": [{"question_text": "...", "question_type": "mcq"|"true_false"|"short_answer", "options": ["..."], "correct_answer": "...", "explanation": "...", "difficulty": "easy"|"medium"|"hard"}]}.`,
+          adapted.pedagogyBlock,
+          bundle.fencedContext,
+        ].join('\n\n'),
       },
       { role: 'user', content: bundle.safeQuery },
     ],

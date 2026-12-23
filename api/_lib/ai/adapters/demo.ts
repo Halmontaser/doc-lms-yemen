@@ -7,6 +7,9 @@ export const DEMO_MODEL_ID = 'demo-grounded-v1';
 interface ExtractedContextInfo {
   subject: string;
   lesson: string;
+  gradeLabel: string;
+  gradeNumber: number | null;
+  styleMode: string;
   lines: string[];
   questions: Array<{ stem: string; answer: string }>;
 }
@@ -25,8 +28,13 @@ function parseCurriculumContext(messages: AdapterMessage[], fallbackLesson?: str
 
   const subjectMatch = systemText.match(/المادة:\s*([^\n|]+)/);
   const lessonMatch = systemText.match(/الدرس:\s*([^\n|]+)/) || userText.match(/لدرس\s+"([^"]+)"/);
+  const gradeMatch = systemText.match(/الصف:\s*([^\n|(]+)\s*\((\d{1,2})\)/);
+  const styleMatch = systemText.match(/النمط:\s*([a-z]+\/[a-z]+)/i);
   const subject = subjectMatch?.[1]?.trim() || 'المنهج اليمني';
   const lesson = fallbackLesson || lessonMatch?.[1]?.trim() || 'الدرس التفاعلي';
+  const gradeLabel = gradeMatch?.[1]?.trim() || '';
+  const gradeNumber = gradeMatch?.[2] ? Number(gradeMatch[2]) : null;
+  const styleMode = styleMatch?.[1]?.trim() || 'visual/intermediate';
 
   // Use the last <curriculum_context> block so system-prompt safety wording mentioning "<curriculum_context>" is ignored.
   const openTag = '<curriculum_context>\n';
@@ -62,7 +70,15 @@ function parseCurriculumContext(messages: AdapterMessage[], fallbackLesson?: str
     lines.push(`يركز درس "${lesson}" على استيعاب المفاهيم الأساسية وتطبيقها بدقة.`);
   }
 
-  return { subject, lesson, lines: lines.slice(0, 6), questions: questions.slice(0, 4) };
+  return {
+    subject,
+    lesson,
+    gradeLabel,
+    gradeNumber,
+    styleMode,
+    lines: lines.slice(0, 6),
+    questions: questions.slice(0, 4),
+  };
 }
 
 function buildDemoChatText(params: {
@@ -80,14 +96,23 @@ function buildDemoChatText(params: {
   const snippet1 = ctx.lines[0] || `تتضمن فقرات ${ctx.lesson} التعريف الأساسي والقاعدة التطبيقية.`;
   const snippet2 = ctx.lines[1] || (ctx.questions[0] ? `${ctx.questions[0].stem} ← ${ctx.questions[0].answer}` : '');
   const persona = params.persona || 'socratic';
+  const badge = ctx.gradeLabel ? ` • ${ctx.gradeLabel}` : '';
+  const isEarlyPrimary = typeof ctx.gradeNumber === 'number' && ctx.gradeNumber <= 3;
+  const visualStyle = ctx.styleMode.startsWith('visual');
 
   if (persona === 'explainer') {
+    const header = isEarlyPrimary
+      ? `### 🌟 لنفهم معاً درس ${ctx.lesson}${badge} [وضع التجربة]`
+      : `### 📘 شرح ميسر لدرس ${ctx.lesson} (${ctx.subject}${badge}) [وضع التجربة]`;
+    const formatNote = visualStyle
+      ? `\n| العنصر | الخلاصة من الكتاب |\n| :--- | :--- |\n| الفكرة الرئيسية | ${snippet1.slice(0, 110)} |\n`
+      : `- **المقتطف المنهجي الأول:** ${snippet1}`;
     return [
-      `### 📘 شرح ميسر لدرس ${ctx.lesson} (${ctx.subject}) [وضع التجربة]`,
+      header,
       `بناءً على نصوص الكتاب المقررة حول **"${userQ.slice(0, 90)}"**:`,
-      `- **المقتطف المنهجي الأول:** ${snippet1}`,
+      formatNote,
       snippet2 ? `- **تطبيق عملي من الدرس:** ${snippet2}` : '',
-      `\nهل ترغب في حل مثال إضافي أم الانتقال إلى اختبار قصير؟`,
+      isEarlyPrimary ? `\nهل نحل لعبة صغيرة على هذه الفكرة معاً؟` : `\nهل ترغب في حل مثال إضافي أم الانتقال إلى اختبار قصير؟`,
     ]
       .filter(Boolean)
       .join('\n');

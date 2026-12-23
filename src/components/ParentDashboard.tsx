@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ParentActivityStream } from './ParentActivityStream';
+import { ParentAIAssistant } from './Parent/ParentAIAssistant';
 import { ParentChildAnalytics } from './ParentChildAnalytics';
 import { LinkChildModal } from './Parent/LinkChildModal';
 import { RewardChildModal } from './Parent/RewardChildModal';
@@ -843,6 +844,15 @@ https://lms-yemen.com/dashboard
             </button>
           </div>
         </div>
+
+        {/* ── مساعد ولي الأمر الذكي ── */}
+        {activeChild && (
+          <ParentAIAssistant
+            childId={activeChild.student.id}
+            childName={activeChild.student.full_name}
+            grade={(activeChild.student as any)?.grade}
+          />
+        )}
 
         {/* ── Family Summary Strip (when at least 1 child is linked) ── */}
         {children.length > 0 && (

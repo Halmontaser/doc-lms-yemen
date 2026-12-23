@@ -6,7 +6,7 @@ import {
   streamChatWithFailover,
 } from '../api/_lib/ai/provider-adapter';
 
-test('resolveProviderChain routes tutor_chat to Gemini first when GEMINI_API_KEY present and exam to DeepSeek first', () => {
+test('resolveProviderChain routes tutor_chat and exam DeepSeek-first (DeepSeek-first routing), with Gemini as failover', () => {
   const withBoth = {
     GEMINI_API_KEY: 'gem-key',
     DEEPSEEK_API_KEY: 'ds-key',
@@ -14,8 +14,8 @@ test('resolveProviderChain routes tutor_chat to Gemini first when GEMINI_API_KEY
   };
 
   const tutorChain = resolveProviderChain('tutor_chat', withBoth);
-  assert.strictEqual(tutorChain[0].provider, 'gemini');
-  assert.strictEqual(tutorChain[1].provider, 'deepseek');
+  assert.strictEqual(tutorChain[0].provider, 'deepseek');
+  assert.strictEqual(tutorChain[1].provider, 'gemini');
 
   const examChain = resolveProviderChain('exam', withBoth);
   assert.strictEqual(examChain[0].provider, 'deepseek');

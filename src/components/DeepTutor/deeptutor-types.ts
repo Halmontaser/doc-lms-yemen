@@ -1,4 +1,6 @@
 export interface CourseLessonContext {
+  id?: string;
+  course_slug?: string;
   subject_name?: string;
   subject_code?: string;
   unit_name?: string;

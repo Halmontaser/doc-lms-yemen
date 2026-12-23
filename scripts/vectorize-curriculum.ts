@@ -13,6 +13,7 @@ import {
   type LessonSourceRow,
 } from '../api/_lib/ai/curriculum-extractor';
 import { resolveDeepTutorServerUrl } from '../api/_lib/deeptutor_router';
+import { resolveK12Course } from '../src/lib/k12CourseResolver';
 
 dotenv.config();
 if (!process.env.SUPABASE_SERVICE_ROLE_KEY || (!process.env.SUPABASE_URL && !process.env.VITE_SUPABASE_URL)) {
@@ -26,6 +27,7 @@ interface CliOptions {
   onlyCourse: string | null;
   onlyUnit: string | null;
   onlyLesson: string | null;
+  onlyGrade: number | null;
   force: boolean;
   maxSpendUsd: number | undefined;
   withQuestions: boolean;
@@ -40,12 +42,16 @@ function parseArgs(argv: string[]): CliOptions {
   };
   const maxSpendRaw = getVal('--max-spend=');
   const batchRaw = getVal('--batch-size=');
+  const gradeRaw = getVal('--grade=');
+  const parsedGrade = gradeRaw ? Number(gradeRaw) : NaN;
+  const allBm25 = argv.includes('--all-bm25');
   return {
     dryRun: argv.includes('--dry-run'),
-    bm25Only: argv.includes('--bm25-only'),
+    bm25Only: allBm25 || argv.includes('--bm25-only'),
     onlyCourse: getVal('--only='),
     onlyUnit: getVal('--unit='),
     onlyLesson: getVal('--lesson='),
+    onlyGrade: Number.isInteger(parsedGrade) && parsedGrade >= 1 && parsedGrade <= 12 ? parsedGrade : null,
     force: argv.includes('--force'),
     maxSpendUsd: maxSpendRaw ? Number(maxSpendRaw) : undefined,
     withQuestions: argv.includes('--with-questions'),
@@ -138,24 +144,46 @@ async function main() {
 
   const admin = createClient(supabaseUrl, serviceKey);
   const embedTarget = AI_CONFIG.embedding.resolveTarget();
-  let query = admin.from('lessons').select('id, slug, title, academic_year, metadata');
-  if (opts.onlyLesson) {
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(opts.onlyLesson);
-    query = isUuid ? query.eq('id', opts.onlyLesson) : query.eq('slug', opts.onlyLesson);
-  } else if (opts.onlyCourse && opts.onlyUnit) {
-    const escapedC = opts.onlyCourse.replace(/[\\%_]/g, '\\$&');
-    const escapedU = opts.onlyUnit.replace(/[\\%_]/g, '\\$&');
-    query = query.ilike('slug', `${escapedC}\\_${escapedU}\\_%`);
-  } else if (opts.onlyCourse) {
-    const escaped = opts.onlyCourse.replace(/[\\%_]/g, '\\$&');
-    query = query.or(`slug.ilike.${escaped}\\_%,metadata->>course_slug.eq.${opts.onlyCourse}`);
+
+  async function fetchAllPaged<T = any>(makeQuery: () => any): Promise<T[]> {
+    const out: T[] = [];
+    const pageSize = 1000;
+    for (let from = 0; ; from += pageSize) {
+      const { data, error } = await makeQuery().range(from, from + pageSize - 1);
+      if (error) throw error;
+      if (!Array.isArray(data) || data.length === 0) break;
+      out.push(...data);
+      if (data.length < pageSize) break;
+    }
+    return out;
   }
 
-  const { data: lessons, error: lessonErr } = await query;
-  if (lessonErr) throw lessonErr;
-  const lessonRows = (lessons || []) as LessonSourceRow[];
+  const makeLessonQuery = () => {
+    let query = admin.from('lessons').select('id, slug, title, academic_year, metadata');
+    if (opts.onlyLesson) {
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(opts.onlyLesson);
+      query = isUuid ? query.eq('id', opts.onlyLesson) : query.eq('slug', opts.onlyLesson);
+    } else if (opts.onlyCourse && opts.onlyUnit) {
+      const escapedC = opts.onlyCourse.replace(/[\\%_]/g, '\\$&');
+      const escapedU = opts.onlyUnit.replace(/[\\%_]/g, '\\$&');
+      query = query.ilike('slug', `${escapedC}\\_${escapedU}\\_%`);
+    } else if (opts.onlyCourse) {
+      const escaped = opts.onlyCourse.replace(/[\\%_]/g, '\\$&');
+      query = query.or(`slug.ilike.${escaped}\\_%,metadata->>course_slug.eq.${opts.onlyCourse}`);
+    }
+    return query.order('id', { ascending: true });
+  };
 
-  // Preload textbook OCR rows from `lesson_texts` for courses present in the slice (handles Physics/Science courses where `metadata.content_pages` is empty).
+  const rawLessons = await fetchAllPaged<LessonSourceRow>(makeLessonQuery);
+  const lessonRows = opts.onlyGrade
+    ? rawLessons.filter((r) => {
+        const meta = r.metadata || {};
+        const cSlug = String(meta.course_slug || meta.activity_data?.course_slug || String(r.slug || '').split('_')[0] || '').trim();
+        return cSlug ? resolveK12Course({ courseSlug: cSlug, title: r.title }).grade === opts.onlyGrade : false;
+      })
+    : rawLessons;
+
+  // Preload textbook OCR rows from `lesson_texts` with paging (avoids 1000-row Supabase cap).
   const lessonTextsByCourse = new Map<string, Array<{ physical_page_offset: number; content: string }>>();
   const candidateCourses = Array.from(
     new Set(
@@ -165,13 +193,15 @@ async function main() {
     )
   );
   for (const cSlug of candidateCourses) {
-    const { data: ltRows } = await admin
-      .from('lesson_texts')
-      .select('physical_page_offset, content')
-      .eq('course_id', cSlug)
-      .order('physical_page_offset', { ascending: true });
-    if (Array.isArray(ltRows) && ltRows.length > 0) {
-      lessonTextsByCourse.set(cSlug, ltRows as Array<{ physical_page_offset: number; content: string }>);
+    const ltRows = await fetchAllPaged<{ physical_page_offset: number; content: string }>(() =>
+      admin
+        .from('lesson_texts')
+        .select('physical_page_offset, content')
+        .eq('course_id', cSlug)
+        .order('physical_page_offset', { ascending: true })
+    );
+    if (ltRows.length > 0) {
+      lessonTextsByCourse.set(cSlug, ltRows);
     }
   }
 
@@ -210,6 +240,7 @@ async function main() {
     onlyCourse: opts.onlyCourse,
     onlyUnit: opts.onlyUnit,
     onlyLesson: opts.onlyLesson,
+    onlyGrade: opts.onlyGrade,
     embeddingProvider: activeEmbedProvider,
     embeddingModel: activeEmbedModel,
     dimensions: opts.bm25Only ? 0 : AI_CONFIG.embedding.dimensions,

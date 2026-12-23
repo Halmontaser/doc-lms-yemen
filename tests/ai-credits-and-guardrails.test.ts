@@ -38,6 +38,21 @@ test('credit state machine rejects 0 balance with 402, stays idempotent on reque
   assert.strictEqual(computeCreditsForUsage('deepseek-chat', 1000, 500), 2);
 });
 
+test('reserveCredits auto-grants one-time starter credits on first use, then blocks again at 0', async () => {
+  const store = createInMemoryCreditStore({});
+  // Brand-new user (no balance row yet) → starter grant (20) → the reservation succeeds.
+  const first = await reserveCredits(store.adminMock, 'u-new', 'req-new-1', 5, {});
+  assert.strictEqual(first.ok, true);
+  assert.strictEqual(store.getBalance('u-new'), 15);
+  // Another request drains the rest, and the starter grant must NOT be repeated.
+  const drain = await reserveCredits(store.adminMock, 'u-new', 'req-new-2', 15, {});
+  assert.strictEqual(drain.ok, true);
+  const blocked = await reserveCredits(store.adminMock, 'u-new', 'req-new-3', 1, {});
+  assert.strictEqual(blocked.ok, false);
+  if (!blocked.ok) assert.strictEqual(blocked.status, 402);
+  assert.strictEqual(store.getBalance('u-new'), 0);
+});
+
 test('redeemCreditVoucher tops up balance once and rejects reuse', async () => {
   const store = createInMemoryCreditStore({ 'u-1': 5 }, { 'AI-YEM-100': 100 });
   const okRes = await redeemCreditVoucher(store.adminMock, 'u-1', 'ai-yem-100');

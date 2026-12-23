@@ -5,6 +5,8 @@ import {
   type RetrievedChunk,
   type ValidatedClassroomDsl,
 } from '../guardrails';
+import { composeAdaptiveSystemBlocks, type LearnerProfile } from '../prompt-adapter';
+import type { ResolvedK12Course } from '../../../../src/lib/k12CourseResolver';
 
 export async function runClassroomSkill(
   admin: any,
@@ -13,13 +15,22 @@ export async function runClassroomSkill(
     courseSlug: string;
     lessonCode?: string;
     title: string;
+    course?: ResolvedK12Course | null;
+    learner?: LearnerProfile | null;
     chunks: RetrievedChunk[];
     fetchImpl?: typeof fetch;
     env?: Record<string, string | undefined>;
   }
 ) {
+  const adapted = composeAdaptiveSystemBlocks({
+    skill: 'classroom',
+    course: params.course,
+    courseInput: { courseSlug: params.courseSlug, title: params.title },
+    learner: params.learner,
+    persona: 'explainer',
+  });
   const bundle = sanitizeAndFencePrompt(
-    `أنشئ عرضاً تفاعلياً بصيغة OpenMAIC DSL (scenes) لدرس "${params.title}" في مقرر ${params.courseSlug}.`,
+    `أنشئ عرضاً تفاعلياً بصيغة OpenMAIC DSL (scenes) لدرس "${params.title}" في مقرر ${params.courseSlug} (${adapted.course.canonicalArabicTitle}).`,
     params.chunks,
     'teacher'
   );
@@ -30,7 +41,11 @@ export async function runClassroomSkill(
     messages: [
       {
         role: 'system',
-        content: `أنت مصمم فصول افتراضية تفاعلية. أرجع JSON فقط يحتوي {"title":"...","scenes":[{"id":"sc-1","type":"slide","title":"...","content":{"blocks":[{"type":"text","text":"..."}]}}]}. لا تدرج أي روابط صوتية خارجية.\n${bundle.fencedContext}`,
+        content: [
+          `أنت مصمم فصول افتراضية تفاعلية. أرجع JSON فقط يحتوي {"title":"...","scenes":[{"id":"sc-1","type":"slide","title":"...","content":{"blocks":[{"type":"text","text":"..."}]}}]}. لا تدرج أي روابط صوتية خارجية.`,
+          adapted.pedagogyBlock,
+          bundle.fencedContext,
+        ].join('\n\n'),
       },
       { role: 'user', content: bundle.safeQuery },
     ],
