@@ -54,8 +54,18 @@ async function visible(page, loc) {
 /** Click a course row (courses-v2 list). */
 async function openCourse(page, title, preferText) {
   // Hidden mobile/desktop duplicates exist -> only match visible text, then click its cursor-pointer card.
-  const matches = page.getByText(title, { exact: true }).filter({ visible: true });
-  await matches.first().waitFor({ timeout: 20000 });
+  // The list can load in two views: root subjects (اللغة العربية) or child courses (النحو والصرف).
+  const titles = Array.isArray(title) ? title : [title];
+  let matches = null;
+  const deadline = Date.now() + 20000;
+  while (!matches && Date.now() < deadline) {
+    for (const tt of titles) {
+      const m = page.getByText(tt, { exact: true }).filter({ visible: true });
+      if ((await m.count()) > 0) { matches = m; break; }
+    }
+    if (!matches) await page.waitForTimeout(500);
+  }
+  if (!matches) throw new Error('course card not found: ' + titles.join(' | '));
   let chosen = null;
   if (preferText) {
     const n = await matches.count();
@@ -182,7 +192,7 @@ async function tokenFromPage(page) {
 
   // ── 03 — open Arabic course → branch → lesson ──────────────────────────
   await runTest('03 · فتح مقرر اللغة العربية → النحو والصرف → درس الفعل الصحيح والمعتل', async () => {
-    await openCourse(page, 'اللغة العربية');
+    await openCourse(page, ['اللغة العربية', 'النحو والصرف']);
     await enterFirstLesson(page);
     await page.getByText('قائمة الدروس').first().waitFor({ timeout: 20000 });
     const bodyText = await page.locator('body').innerText();
@@ -228,7 +238,7 @@ async function tokenFromPage(page) {
 
     await runTest('07 · طالب مسجّل: سؤال DeepTutor → رد DeepSeek حقيقي بلا «وضع عدم الاتصال المحلي»', async () => {
       await goToCourses(sp);
-      await openCourse(sp, 'اللغة العربية');
+      await openCourse(sp, ['اللغة العربية', 'النحو والصرف']);
       await enterFirstLesson(sp);
       await sp.getByText('قائمة الدروس').first().waitFor({ timeout: 20000 });
       await openDeepTutor(sp);
@@ -254,7 +264,7 @@ async function tokenFromPage(page) {
 
     await runTest('09 · سياق مقرر ثانٍ (التربية الإسلامية) → DeepTutor يفتح بدرس مختلف', async () => {
       await goToCourses(sp);
-      await openCourse(sp, 'التربية الإسلامية', 'الترم الأول');
+      await openCourse(sp, ['التربية الإسلامية'], 'الترم الأول');
       await enterFirstLesson(sp);
       await sp.getByText('قائمة الدروس').first().waitFor({ timeout: 20000 });
       await openDeepTutor(sp);
