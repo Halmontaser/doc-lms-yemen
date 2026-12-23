@@ -7,6 +7,7 @@ import { COURSEVIEWER_ASSETS_CHANGED_EVENT, listCvLocalLessons } from '../../../
 import { supabase } from '../../../lib/supabase';
 import { buildXApiStatement, createClientTrackingId } from '../xapiBuilder';
 import {
+  clearLocalTrackingSummary,
   enqueueTrackingItem,
   enqueueTrackingItemSync,
   getLocalTrackingSummary,
@@ -81,6 +82,7 @@ export interface StudentTrackingAgentOptions {
   getUserId?: () => string | null;
   fetcher?: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
   heartbeatIntervalMs?: number;
+  idleTimeoutMs?: number;
 }
 
 const DEFAULT_SUMMARY: StudentTrackingSummary = {
@@ -97,6 +99,7 @@ const DEFAULT_SUMMARY: StudentTrackingSummary = {
 export class StudentTrackingAgent {
   private activeSession: StudySessionRecord | null = null;
   private lastTickMs: number = Date.now();
+  private lastUserInteractionMs: number = Date.now();
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private isSyncing = false;
   private lastSyncedAt: string | null = null;
@@ -105,7 +108,9 @@ export class StudentTrackingAgent {
   private cachedRecentStatements: any[] = [];
   private listeners = new Set<(snapshot: TrackingAgentSnapshot) => void>();
   private initializedListeners = false;
+  private cleanupBrowserListeners: (() => void) | null = null;
   private hydratedUserId: string | null = null;
+  private cachedAccessToken: string | null = null;
   private assetSyncTimer: ReturnType<typeof setTimeout> | null = null;
   private lifecycleChain: Promise<void> = Promise.resolve();
 
@@ -122,6 +127,7 @@ export class StudentTrackingAgent {
   private readonly getUserId: () => string | null;
   private readonly fetcher: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
   private readonly heartbeatIntervalMs: number;
+  private readonly idleTimeoutMs: number;
 
   constructor(options: StudentTrackingAgentOptions = {}) {
     this.getAccessToken =
@@ -151,6 +157,7 @@ export class StudentTrackingAgent {
       ((input, init) => fetch(input, init));
 
     this.heartbeatIntervalMs = options.heartbeatIntervalMs ?? 30_000;
+    this.idleTimeoutMs = options.idleTimeoutMs ?? 5 * 60_000;
     this.bindBrowserEvents();
     void this.refreshPendingCount();
   }
@@ -169,11 +176,37 @@ export class StudentTrackingAgent {
       }
       this.emitChange();
     };
+    const onUserInteraction = () => {
+      const now = Date.now();
+      const isPausedVisible =
+        this.activeSession &&
+        this.activeSession.status === 'paused' &&
+        (typeof document === 'undefined' || document.visibilityState !== 'hidden');
+      if (!isPausedVisible && now - this.lastUserInteractionMs < 1000) return;
+      this.lastUserInteractionMs = now;
+      if (isPausedVisible && this.activeSession) {
+        this.lastTickMs = now;
+        this.activeSession.status = 'active';
+        this.activeSession.endedAt = undefined;
+        this.startHeartbeatLoop();
+        this.emitChange();
+      }
+    };
     const onVisibility = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
-        void this.heartbeat();
+        this.stopHeartbeatLoop();
+        if (this.activeSession) {
+          void this.heartbeat({ status: 'paused' });
+        }
       } else {
-        this.lastTickMs = Date.now();
+        const now = Date.now();
+        this.lastTickMs = now;
+        this.lastUserInteractionMs = now;
+        if (this.activeSession) {
+          this.activeSession.status = 'active';
+          this.activeSession.endedAt = undefined;
+          this.startHeartbeatLoop();
+        }
       }
     };
     const onPageHide = () => {
@@ -190,23 +223,61 @@ export class StudentTrackingAgent {
     const onQueueUpdated = () => {
       void this.refreshPendingCount();
     };
+    const onFeaturesUpdated = () => this.emitChange();
 
     window.addEventListener?.('online', onOnline);
     window.addEventListener?.('offline', onOffline);
     window.addEventListener?.('lms:connectivity-change', onOnline as EventListener);
     window.addEventListener?.('pagehide', onPageHide);
+    window.addEventListener?.('beforeunload', onPageHide);
+    window.addEventListener?.('pointerdown', onUserInteraction, { passive: true } as any);
+    window.addEventListener?.('keydown', onUserInteraction, { passive: true } as any);
+    window.addEventListener?.('touchstart', onUserInteraction, { passive: true } as any);
+    window.addEventListener?.('scroll', onUserInteraction, { passive: true } as any);
     window.addEventListener?.(COURSEVIEWER_ASSETS_CHANGED_EVENT, onAssetsChanged as EventListener);
     window.addEventListener?.(TRACKING_QUEUE_UPDATED_EVENT, onQueueUpdated as EventListener);
-    window.addEventListener?.(FEATURES_UPDATED_EVENT, () => this.emitChange());
+    window.addEventListener?.(FEATURES_UPDATED_EVENT, onFeaturesUpdated);
     if (typeof document !== 'undefined') {
       document.addEventListener?.('visibilitychange', onVisibility);
+      document.addEventListener?.('freeze', onPageHide);
     }
 
-    subscribeToFeatureChanges((featureId) => {
+    const unsubFeature = subscribeToFeatureChanges((featureId) => {
       if (featureId === 'student-tracking') {
         this.emitChange();
       }
     });
+
+    this.cleanupBrowserListeners = () => {
+      window.removeEventListener?.('online', onOnline);
+      window.removeEventListener?.('offline', onOffline);
+      window.removeEventListener?.('lms:connectivity-change', onOnline as EventListener);
+      window.removeEventListener?.('pagehide', onPageHide);
+      window.removeEventListener?.('beforeunload', onPageHide);
+      window.removeEventListener?.('pointerdown', onUserInteraction as EventListener);
+      window.removeEventListener?.('keydown', onUserInteraction as EventListener);
+      window.removeEventListener?.('touchstart', onUserInteraction as EventListener);
+      window.removeEventListener?.('scroll', onUserInteraction as EventListener);
+      window.removeEventListener?.(COURSEVIEWER_ASSETS_CHANGED_EVENT, onAssetsChanged as EventListener);
+      window.removeEventListener?.(TRACKING_QUEUE_UPDATED_EVENT, onQueueUpdated as EventListener);
+      window.removeEventListener?.(FEATURES_UPDATED_EVENT, onFeaturesUpdated);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener?.('visibilitychange', onVisibility);
+        document.removeEventListener?.('freeze', onPageHide);
+      }
+      unsubFeature();
+    };
+  }
+
+  public destroy(): void {
+    this.stopHeartbeatLoop();
+    if (this.assetSyncTimer) {
+      clearTimeout(this.assetSyncTimer);
+      this.assetSyncTimer = null;
+    }
+    this.cleanupBrowserListeners?.();
+    this.cleanupBrowserListeners = null;
+    this.initializedListeners = false;
   }
 
   private detectPlatform(): TrackingPlatform {
@@ -228,6 +299,22 @@ export class StudentTrackingAgent {
   }
 
   public hydrateUser(userId: string | null): void {
+    const prevUserId = this.hydratedUserId;
+    if (!userId && this.activeSession) {
+      void this.endSession({ completed: false });
+    } else if (!userId) {
+      this.stopHeartbeatLoop();
+    }
+    if (prevUserId !== userId) {
+      this.cachedSummary = null;
+      this.cachedRecentStatements = [];
+      if (!userId) {
+        this.cachedAccessToken = null;
+        if (prevUserId) {
+          clearLocalTrackingSummary(prevUserId);
+        }
+      }
+    }
     this.hydratedUserId = userId;
     if (typeof window !== 'undefined') {
       try {
@@ -239,6 +326,7 @@ export class StudentTrackingAgent {
       if (local && !this.cachedSummary) {
         this.cachedSummary = local;
       }
+      void this.resolveAccessToken();
       if (getIsOnlineNow() && this.isEnabled()) {
         void this.syncOfflineQueue();
         void this.syncCourseViewerAssets();
@@ -313,11 +401,27 @@ export class StudentTrackingAgent {
     this.emitChange();
 
     if (online) {
-      void this.postJson('/api/tracking/sync', {
+      const payload = {
         sessions: [session],
         statements: [suspendStmt],
         assets: [],
-      })
+      };
+      const syncPromise = this.cachedAccessToken
+        ? this.fetcher(toApiUrl('/api/tracking/sync'), {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${this.cachedAccessToken}`,
+            },
+            body: JSON.stringify(payload),
+            keepalive: true,
+          }).then((res) => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res;
+          })
+        : this.postJson('/api/tracking/sync', payload);
+
+      void syncPromise
         .then(() =>
           removeQueuedTrackingItems([session.clientSessionId, suspendStmt.clientStatementId])
         )
@@ -326,8 +430,18 @@ export class StudentTrackingAgent {
     }
   }
 
+  private async resolveAccessToken(): Promise<string | null> {
+    try {
+      const token = await this.getAccessToken();
+      if (token) this.cachedAccessToken = token;
+      return token;
+    } catch {
+      return this.cachedAccessToken;
+    }
+  }
+
   private async postJson(path: string, body: Record<string, any>): Promise<any> {
-    const token = await this.getAccessToken();
+    const token = await this.resolveAccessToken();
     if (!token) throw new Error('No access token');
 
     const res = await this.fetcher(toApiUrl(path), {
@@ -456,7 +570,9 @@ export class StudentTrackingAgent {
     };
 
     this.activeSession = session;
-    this.lastTickMs = Date.now();
+    const nowTick = Date.now();
+    this.lastTickMs = nowTick;
+    this.lastUserInteractionMs = nowTick;
     this.startHeartbeatLoop();
 
     const userKey = userId || 'local';
@@ -474,7 +590,6 @@ export class StudentTrackingAgent {
       try {
         await this.postJson('/api/tracking/session', session);
       } catch {
-        session.connectivityMode = 'offline';
         session.queuedOffline = true;
         await this.queueSessionOffline(session);
       }
@@ -521,24 +636,39 @@ export class StudentTrackingAgent {
     }
   }
 
-  public heartbeat(extra: { progressPercent?: number; assetSource?: AssetSource } = {}): Promise<void> {
+  public heartbeat(
+    extra: { progressPercent?: number; assetSource?: AssetSource; status?: 'active' | 'paused' } = {}
+  ): Promise<void> {
     return this.enqueueLifecycleOp(() => this.heartbeatInternal(extra));
   }
 
-  private async heartbeatInternal(extra: { progressPercent?: number; assetSource?: AssetSource } = {}): Promise<void> {
+  private async heartbeatInternal(
+    extra: { progressPercent?: number; assetSource?: AssetSource; status?: 'active' | 'paused' } = {}
+  ): Promise<void> {
     if (!this.isEnabled() || !this.activeSession) return;
 
     const nowMs = Date.now();
     const isVisible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
+    const isIdle = this.idleTimeoutMs > 0 && nowMs - this.lastUserInteractionMs > this.idleTimeoutMs;
     const elapsedSec = Math.max(0, Math.round((nowMs - this.lastTickMs) / 1000));
     this.lastTickMs = nowMs;
 
     this.activeSession.durationSeconds += elapsedSec;
-    if (isVisible) {
+    if (isVisible && !isIdle) {
       this.activeSession.activeSeconds += elapsedSec;
       this.updateOptimisticSummary(this.activeSession, elapsedSec);
     }
     this.activeSession.lastHeartbeatAt = new Date(nowMs).toISOString();
+    if (extra.status) {
+      this.activeSession.status = extra.status;
+      if (extra.status === 'paused') {
+        this.activeSession.endedAt = this.activeSession.lastHeartbeatAt;
+      }
+    } else if (isIdle) {
+      this.activeSession.status = 'paused';
+      this.activeSession.endedAt = this.activeSession.lastHeartbeatAt;
+      this.stopHeartbeatLoop();
+    }
     if (typeof extra.progressPercent === 'number') {
       this.activeSession.progressPercent = extra.progressPercent;
     }
@@ -727,10 +857,10 @@ export class StudentTrackingAgent {
     saveLocalTrackingSummary(userKey, this.cachedSummary);
     this.emitChange();
 
-    if (!getIsOnlineNow() || assets.length === 0) return;
+    if (!getIsOnlineNow() || (assets.length === 0 && (base.courseviewerAssetsCount || 0) === 0)) return;
 
     try {
-      await this.postJson('/api/tracking/sync', { sessions: [], statements: [], assets });
+      await this.postJson('/api/tracking/sync', { sessions: [], statements: [], assets, replaceAssets: true });
     } catch {
       // Best-effort asset inventory sync
     }
@@ -786,9 +916,11 @@ export class StudentTrackingAgent {
 
   public async fetchSummary(): Promise<StudentTrackingSummary | null> {
     if (!this.isEnabled()) return null;
+    const startHydratedUserId = this.hydratedUserId;
     const userId = await this.resolveUserId();
 
     if (!getIsOnlineNow()) {
+      if (this.hydratedUserId !== startHydratedUserId) return this.cachedSummary;
       const local = userId ? getLocalTrackingSummary(userId) : null;
       this.cachedSummary = local || this.cachedSummary;
       this.emitChange();
@@ -796,22 +928,34 @@ export class StudentTrackingAgent {
     }
 
     try {
-      const token = await this.getAccessToken();
+      const token = await this.resolveAccessToken();
       if (!token) return this.cachedSummary;
 
       const res = await this.fetcher(toApiUrl('/api/tracking/summary'), {
         headers: { Authorization: `Bearer ${token}` },
       });
+      if (this.hydratedUserId !== startHydratedUserId) {
+        return this.cachedSummary;
+      }
       if (res.ok && (res.headers.get('content-type') || '').includes('application/json')) {
         const json = await res.json();
+        if (this.hydratedUserId !== startHydratedUserId) {
+          return this.cachedSummary;
+        }
         if (Array.isArray(json?.recentStatements)) {
           this.cachedRecentStatements = json.recentStatements.slice(0, 6);
         }
         if (json?.summary) {
-          this.cachedSummary = json.summary;
-          if (userId) saveLocalTrackingSummary(userId, json.summary);
+          const nextSummary: StudentTrackingSummary = {
+            ...json.summary,
+            ...(Array.isArray(json?.courseProgress) && !Array.isArray(json.summary.courseProgress)
+              ? { courseProgress: json.courseProgress }
+              : {}),
+          };
+          this.cachedSummary = nextSummary;
+          if (userId) saveLocalTrackingSummary(userId, nextSummary);
           this.emitChange();
-          return json.summary;
+          return nextSummary;
         }
       }
     } catch {

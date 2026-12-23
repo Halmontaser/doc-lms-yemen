@@ -106,6 +106,47 @@ export interface OfflineTrackingQueueItem {
   attempts?: number;
 }
 
+export interface UnitTrackingProgress {
+  unitId?: string | null;
+  unitCode: string;
+  unitTitle: string;
+  orderIndex: number;
+  totalLessons: number;
+  completedLessons: number;
+  verifiedCompletedLessons: number;
+  inProgressLessons: number;
+  progressPercent: number;
+  studyMinutes: number;
+  onlineMinutes: number;
+  offlineMinutes: number;
+  sessionsCount: number;
+  averageScore: number | null;
+  offlineAssetsCount: number;
+  lastActiveAt: string | null;
+}
+
+export interface CourseTrackingProgress {
+  courseId?: string | null;
+  courseSlug: string;
+  courseTitle: string;
+  subjectCode?: string | null;
+  totalUnits: number;
+  completedUnits: number;
+  totalLessons: number;
+  completedLessons: number;
+  verifiedCompletedLessons: number;
+  inProgressLessons: number;
+  progressPercent: number;
+  studyMinutes: number;
+  onlineMinutes: number;
+  offlineMinutes: number;
+  sessionsCount: number;
+  averageScore: number | null;
+  offlineAssetsCount: number;
+  lastActiveAt: string | null;
+  units: UnitTrackingProgress[];
+}
+
 export interface StudentTrackingSummary {
   todayMinutes: number;
   weeklyMinutes: number;
@@ -132,7 +173,9 @@ export interface StudentTrackingSummary {
     id?: string;
     clientSessionId?: string;
     courseSlug?: string;
+    courseTitle?: string;
     unitCode?: string;
+    unitTitle?: string;
     lessonCode?: string;
     activityType?: string;
     connectivityMode: ConnectivityMode;
@@ -142,6 +185,7 @@ export interface StudentTrackingSummary {
     startedAt: string;
     endedAt?: string;
   }>;
+  courseProgress?: CourseTrackingProgress[];
 }
 
 export interface TrackingSyncResult {

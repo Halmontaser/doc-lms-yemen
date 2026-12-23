@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import type { FeatureGate } from './feature_controller_router';
 import {
   ingestXApiStatementRow,
+  reconcileOfflineXpEvent,
   upsertStudySessionRow,
 } from './student_tracking_router';
 
@@ -238,13 +239,17 @@ export function registerOfflineSyncRoutes(
           const studentId = authenticatedStudentId;
           if (admin && studentId) {
             try {
-              await ingestXApiStatementRow(admin, studentId, {
+              const normalizedStmt = {
                 ...payload,
                 clientStatementId: payload?.clientStatementId || idempotencyKey,
                 connectivityMode: 'offline',
                 queuedOffline: true,
                 occurredAt: payload?.occurredAt || (clientTimestamp ? new Date(clientTimestamp).toISOString() : undefined),
-              });
+              };
+              const result = await ingestXApiStatementRow(admin, studentId, normalizedStmt);
+              if (result.inserted) {
+                await reconcileOfflineXpEvent(admin, studentId, normalizedStmt);
+              }
             } catch (err: any) {
               console.warn('[OfflineSync] xapi_statements fallback:', err?.message);
               if (isTransientSyncFailure(err)) transientError = err;

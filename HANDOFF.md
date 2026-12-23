@@ -1,10 +1,20 @@
 # Agent Session Handoff (`lms_yemen`)
 
-> **Last Updated:** 2026-12-17 (Google Play rejection fixes + Expo SDK 54 `v1.0.16` / `versionCode 22` 16 KB page-size upgrade)  
+> **Last Updated:** 2026-12-22 (Progress Tracking Enhancement: Course → Unit → Percentage grouping on Web & backward-compatible Tracking API; `lms-yemen-expo/` untouched)  
 > **Active Branch:** `feat/teacher-mobile-play-v15` (syncing to `https://github.com/harbypeace/lms_yemen.git` `main`)  
 > **Production Web & API:** `https://lms-yemen.com` (Vercel single-project **`lms_yemen`**)  
 > **Android Release Target (`com.lmsyemen.expo`):** **`v1.0.16` (`versionCode: 22`) — Expo SDK 54 (`react-native 0.81.5`, `targetSdk 36`, `useLegacyPackaging=false`)** prepared to supersede `v1.0.15` (`21`) for 16 KB memory page compliance; live Google Play store graphics & metadata (`ar` & `en-US`) updated cleanly via Edit `03358217730848029789` (`icon`, clean `featureGraphic`, 6 distinct `phoneScreenshots`, `المدرسة الرقمية الذكية` / `Smart Digital School`, non-government disclaimer & MoE curriculum sources), plus `onRenderProcessGone` crash-loop circuit breaker & `AuthPage` non-government footer landed in source  
 > **Full Chronological History:** See [`PROGRESS_LOG.md`](file:///E:/Books/lms_yemen/PROGRESS_LOG.md)
+
+---
+
+## Progress Tracking: Course → Unit → Percentage Grouping *(2026-12-22)*
+
+- **Backward-compatible API + Web UI (Zero Mobile Release Required):**
+  - [`api/_lib/student_tracking_router.ts`](file:///E:/Books/lms_yemen/api/_lib/student_tracking_router.ts) exports `buildCourseUnitProgressTree()` & `fetchCourseUnitProgressForUser()` and returns `courseProgress` (grouped **Course → Unit → Percentage**) on `GET /api/tracking/summary` and `GET /api/parent/child-tracking/:studentId`, while enriching `recentSessions` / `recentStatements` with Arabic titles and keeping all legacy keys intact for installed Android APKs.
+  - [`src/components/ProgressTracker.tsx`](file:///E:/Books/lms_yemen/src/components/ProgressTracker.tsx) (`/progress`) and [`StudentTrackingSummaryCard.tsx`](file:///E:/Books/lms_yemen/src/features/student-tracking/components/StudentTrackingSummaryCard.tsx) render Course cards with expandable Unit rows, percentages, online/offline minutes, and quiz averages; [`StudentTrackingAgent.ts`](file:///E:/Books/lms_yemen/src/features/student-tracking/agent/StudentTrackingAgent.ts) clears cached summaries on sign-out and guards out-of-order `fetchSummary()` responses.
+  - `lms-yemen-expo/` was **not** modified or re-bundled; whenever the next planned Android APK/AAB release runs `npm run bundle:expo:local`, mobile will automatically pick up the new `/progress` UI.
+  - **Verified:** `npm run build:api`, `npm run test:tracking` (`45/45`), `npm run test:features` (`91/91`), `npx tsc --noEmit`, `npm run platform -- verify`, and `npm run build`.
 
 ---
 

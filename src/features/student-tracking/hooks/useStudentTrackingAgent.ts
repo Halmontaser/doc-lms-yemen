@@ -56,6 +56,7 @@ export function useStudentTrackingAgent() {
     isSyncing: snapshot.isSyncing,
     lastSyncedAt: snapshot.lastSyncedAt,
     summary: snapshot.summary,
+    courseProgress: snapshot.summary?.courseProgress || [],
     recentStatements: snapshot.recentStatements,
     startSession,
     recordActivity,

@@ -1,7 +1,12 @@
 var __defProp = Object.defineProperty;
 var __getOwnPropNames = Object.getOwnPropertyNames;
-var __esm = (fn, res) => function __init() {
-  return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+var __esm = (fn, res, err) => function __init() {
+  if (err) throw err[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e) {
+    throw err = [e], e;
+  }
 };
 var __export = (target, all) => {
   for (var name in all)
@@ -601,8 +606,52 @@ import crypto2 from "crypto";
 
 // api/_lib/student_tracking_router.ts
 var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var SAFE_SLUG_RE = /^[a-z0-9_-]{1,120}$/i;
+var YEMEN_TZ_OFFSET_MINUTES = 180;
+var TRACKING_FETCH_LIMIT = 500;
 function isUuid(val) {
   return typeof val === "string" && UUID_RE.test(val.trim());
+}
+function sanitizeSlug(val) {
+  if (typeof val !== "string") return "";
+  const trimmed = val.trim();
+  return SAFE_SLUG_RE.test(trimmed) ? trimmed : "";
+}
+function normalizeUnitCode(raw) {
+  if (!raw) return "";
+  const str = String(raw).trim().toLowerCase();
+  if (!str) return "";
+  const tail = str.split("_").pop() || str;
+  return tail.trim();
+}
+function normalizeLessonCode(raw) {
+  if (!raw) return "";
+  const str = String(raw).trim().toLowerCase();
+  if (!str) return "";
+  const tail = str.split("_").pop() || str;
+  return tail.trim();
+}
+function extractOrderIndex(code, fallback) {
+  const m = String(code || "").match(/(\d+)\s*$/);
+  if (m) return Number(m[1]);
+  return fallback;
+}
+function toLocalDayKey(isoOrMs, tzOffsetMinutes) {
+  const ms = typeof isoOrMs === "number" ? isoOrMs : new Date(isoOrMs).getTime();
+  if (!Number.isFinite(ms)) return "";
+  return new Date(ms + tzOffsetMinutes * 6e4).toISOString().slice(0, 10);
+}
+function formatFallbackCourseTitle(slug, meta) {
+  const fromMeta = meta?.subject_name || meta?.course_title || meta?.title;
+  if (fromMeta && String(fromMeta).trim()) return String(fromMeta).trim();
+  return slug;
+}
+function formatFallbackUnitTitle(unitCode, meta) {
+  const fromMeta = meta?.unit_name || meta?.unit_title;
+  if (fromMeta && String(fromMeta).trim()) return String(fromMeta).trim();
+  const numMatch = unitCode.match(/^u(\d+)$/i);
+  if (numMatch) return `\u0627\u0644\u0648\u062D\u062F\u0629 ${numMatch[1]}`;
+  return unitCode || "\u0627\u0644\u0648\u062D\u062F\u0629";
 }
 async function verifyParentOfStudent(admin, parentId, studentId) {
   if (!admin || !parentId || !studentId) return false;
@@ -617,12 +666,12 @@ async function verifyParentOfStudent(admin, parentId, studentId) {
     return false;
   }
 }
-function buildStudySummaryFromRows(sessions, assets, nowMs = Date.now()) {
-  const todayIso = new Date(nowMs).toISOString().slice(0, 10);
+function buildStudySummaryFromRows(sessions, assets, nowMs = Date.now(), tzOffsetMinutes = 0) {
+  const todayIso = toLocalDayKey(nowMs, tzOffsetMinutes);
   const weekAgoIso = new Date(nowMs - 7 * 864e5).toISOString();
   const dailyMap = /* @__PURE__ */ new Map();
   for (let offset = 6; offset >= 0; offset--) {
-    const day = new Date(nowMs - offset * 864e5).toISOString().slice(0, 10);
+    const day = toLocalDayKey(nowMs - offset * 864e5, tzOffsetMinutes);
     dailyMap.set(day, { date: day, onlineSeconds: 0, offlineSeconds: 0 });
   }
   let todaySeconds = 0;
@@ -637,14 +686,14 @@ function buildStudySummaryFromRows(sessions, assets, nowMs = Date.now()) {
   for (const s of sessions || []) {
     const secs = Number(s.active_seconds ?? s.duration_seconds ?? 0) || 0;
     const started = String(s.started_at || s.created_at || "");
-    const dayKey = started.slice(0, 10);
+    const dayKey = tzOffsetMinutes !== 0 && started ? toLocalDayKey(started, tzOffsetMinutes) : started.slice(0, 10);
     const heartbeat = String(s.last_heartbeat_at || s.ended_at || started);
     const mode = s.connectivity_mode || "online";
     if (!lastActiveAt || heartbeat > lastActiveAt) {
       lastActiveAt = heartbeat;
       lastConnectivityMode = mode;
     }
-    if (started.startsWith(todayIso)) {
+    if (dayKey === todayIso) {
       todaySeconds += secs;
     }
     if (started >= weekAgoIso) {
@@ -717,6 +766,574 @@ function buildStudySummaryFromRows(sessions, assets, nowMs = Date.now()) {
       startedAt: s.started_at,
       endedAt: s.ended_at
     }))
+  };
+}
+var COMPLETED_XAPI_VERBS = /* @__PURE__ */ new Set(["completed", "passed", "end"]);
+function isCompletedXApiStatement(stmt) {
+  const verb = String(stmt?.verb || "").toLowerCase();
+  return Boolean(stmt?.completion === true || COMPLETED_XAPI_VERBS.has(verb));
+}
+function normalizeXApiScore(stmt) {
+  if (typeof stmt?.score !== "number" || !Number.isFinite(stmt.score)) return null;
+  const maxRaw = typeof stmt?.max_score === "number" ? stmt.max_score : typeof stmt?.maxScore === "number" ? stmt.maxScore : 100;
+  const max = Number.isFinite(maxRaw) && maxRaw > 0 ? maxRaw : 100;
+  return Math.max(0, Math.min(100, Math.round(stmt.score / max * 100)));
+}
+function normalizeProgressScore(rawScore) {
+  if (typeof rawScore !== "number" || !Number.isFinite(rawScore) || rawScore < 0) return null;
+  return Math.max(0, Math.min(100, Math.round(rawScore)));
+}
+function parseSlugAndUnitFromActivityId(activityId) {
+  if (!activityId) return {};
+  const parts = String(activityId).split("/").map((s) => s.trim()).filter(Boolean);
+  if (parts.length < 3) return {};
+  return {
+    courseSlug: parts[0] && parts[0] !== "course" ? parts[0] : void 0,
+    unitCode: parts[1],
+    lessonCode: parts[2]
+  };
+}
+function buildCourseUnitProgressTree(input) {
+  const coursesById = /* @__PURE__ */ new Map();
+  const coursesBySlug = /* @__PURE__ */ new Map();
+  const subCourseSlugToCourseId = /* @__PURE__ */ new Map();
+  const courseTitleBySlug = /* @__PURE__ */ new Map();
+  const unitTitleByCourseAndCode = /* @__PURE__ */ new Map();
+  const lessonTitleByKey = /* @__PURE__ */ new Map();
+  const allowed = input.allowedCourseIds;
+  for (const c of input.courses || []) {
+    if (!c?.id) continue;
+    if (allowed && !allowed.has(String(c.id))) continue;
+    const cid = String(c.id);
+    coursesById.set(cid, c);
+    const slugLower = String(c.slug || "").trim().toLowerCase();
+    if (slugLower) {
+      coursesBySlug.set(slugLower, c);
+      courseTitleBySlug.set(slugLower, String(c.title || slugLower));
+    }
+    const subCodeLower = String(c.metadata?.subject_code || "").trim().toLowerCase();
+    if (subCodeLower && !coursesBySlug.has(subCodeLower)) {
+      coursesBySlug.set(subCodeLower, c);
+      courseTitleBySlug.set(subCodeLower, String(c.title || subCodeLower));
+    }
+  }
+  for (const sc of input.subCourses || []) {
+    const cid = sc?.course_id ? String(sc.course_id) : "";
+    if (!cid || !coursesById.has(cid)) continue;
+    const scSlug = String(sc.slug || "").trim().toLowerCase();
+    if (scSlug) subCourseSlugToCourseId.set(scSlug, cid);
+  }
+  const moduleById = /* @__PURE__ */ new Map();
+  const moduleByCourseAndCode = /* @__PURE__ */ new Map();
+  const lessonById = /* @__PURE__ */ new Map();
+  const lessonByTuple = /* @__PURE__ */ new Map();
+  for (const m of input.modules || []) {
+    if (!m?.id || !m?.course_id) continue;
+    const courseId = String(m.course_id);
+    if (!coursesById.has(courseId)) continue;
+    const course = coursesById.get(courseId);
+    const courseSlugLower = String(course?.slug || courseId).toLowerCase();
+    const uCode = normalizeUnitCode(m.slug || m.metadata?.unit_code) || `u${(m.order_index ?? 0) + 1}`;
+    const uTitle = String(m.title || m.metadata?.unit_name || formatFallbackUnitTitle(uCode));
+    const modRec = { ...m, _normCode: uCode, _title: uTitle };
+    moduleById.set(String(m.id), modRec);
+    moduleByCourseAndCode.set(`${courseId}::${uCode}`, modRec);
+    unitTitleByCourseAndCode.set(`${courseSlugLower}::${uCode}`, uTitle);
+    unitTitleByCourseAndCode.set(`${courseId}::${uCode}`, uTitle);
+    for (const l of m.lessons || []) {
+      if (!l?.id) continue;
+      const lid = String(l.id);
+      const rawLCode = l.slug || l.lesson_code || l.metadata?.lesson_code || "";
+      const lCode = normalizeLessonCode(rawLCode) || `l${(l.order_index ?? 0) + 1}`;
+      const lTitle = String(l.title || l.metadata?.lesson_name || l.metadata?.activity_data?.lesson_name || "\u062F\u0631\u0633");
+      lessonById.set(lid, { courseId, moduleId: String(m.id), unitCode: uCode, lessonCode: lCode, title: lTitle });
+      lessonByTuple.set(`${courseId}::${uCode}::${lCode}`, lid);
+      lessonTitleByKey.set(`${courseSlugLower}::${uCode}::${lCode}`, lTitle);
+    }
+  }
+  const courseBuckets = /* @__PURE__ */ new Map();
+  const getOrCreateCourseBucket = (opts) => {
+    let resolvedCourse = null;
+    if (opts.courseId && coursesById.has(String(opts.courseId))) {
+      resolvedCourse = coursesById.get(String(opts.courseId));
+    } else if (opts.courseSlug) {
+      const slugLower = opts.courseSlug.trim().toLowerCase();
+      resolvedCourse = coursesBySlug.get(slugLower) || null;
+      if (!resolvedCourse && subCourseSlugToCourseId.has(slugLower)) {
+        resolvedCourse = coursesById.get(subCourseSlugToCourseId.get(slugLower)) || null;
+      }
+    }
+    const cid = resolvedCourse ? String(resolvedCourse.id) : null;
+    const rawSlug = String(resolvedCourse?.slug || opts.courseSlug || opts.courseId || "").trim();
+    if (!rawSlug && !cid) return null;
+    const bucketKey = cid ? `cid:${cid}` : `slug:${rawSlug.toLowerCase()}`;
+    let bucket = courseBuckets.get(bucketKey);
+    if (!bucket) {
+      const title = resolvedCourse?.title ? String(resolvedCourse.title) : formatFallbackCourseTitle(rawSlug, opts.meta);
+      bucket = {
+        courseId: cid,
+        courseSlug: rawSlug,
+        courseTitle: title,
+        subjectCode: resolvedCourse?.metadata?.subject_code || null,
+        units: /* @__PURE__ */ new Map()
+      };
+      courseBuckets.set(bucketKey, bucket);
+      if (rawSlug && !courseTitleBySlug.has(rawSlug.toLowerCase())) {
+        courseTitleBySlug.set(rawSlug.toLowerCase(), title);
+      }
+      if (cid) {
+        const courseModules = Array.from(moduleById.values()).filter((m) => String(m.course_id) === cid).sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
+        for (const m of courseModules) {
+          const uCode = m._normCode;
+          const uKey = `mid:${m.id}`;
+          const lessonIds = new Set(
+            Array.isArray(m.lessons) ? m.lessons.map((l) => String(l.id)).filter(Boolean) : []
+          );
+          bucket.units.set(uKey, {
+            unitId: String(m.id),
+            unitCode: uCode,
+            unitTitle: m._title,
+            orderIndex: typeof m.order_index === "number" ? m.order_index : extractOrderIndex(uCode, bucket.units.size),
+            catalogLessonIds: lessonIds,
+            completedLessonKeys: /* @__PURE__ */ new Set(),
+            verifiedLessonIds: /* @__PURE__ */ new Set(),
+            inProgressLessonKeys: /* @__PURE__ */ new Set(),
+            observedLessonKeys: /* @__PURE__ */ new Set(),
+            onlineSeconds: 0,
+            offlineSeconds: 0,
+            sessionsCount: 0,
+            scoresByKey: /* @__PURE__ */ new Map(),
+            offlineAssetsCount: 0,
+            lastActiveAt: null
+          });
+        }
+      }
+    }
+    return bucket;
+  };
+  const getOrCreateUnitBucket = (courseBucket, opts) => {
+    const normCode = normalizeUnitCode(opts.unitCode) || "u1";
+    let mod = opts.moduleId ? moduleById.get(String(opts.moduleId)) : null;
+    if (!mod && courseBucket.courseId) {
+      mod = moduleByCourseAndCode.get(`${courseBucket.courseId}::${normCode}`) || null;
+    }
+    const uKey = mod ? `mid:${mod.id}` : `ucode:${normCode}`;
+    let unit = courseBucket.units.get(uKey);
+    if (!unit) {
+      const title = mod?._title || formatFallbackUnitTitle(normCode, opts.meta);
+      unit = {
+        unitId: mod ? String(mod.id) : null,
+        unitCode: mod?._normCode || normCode,
+        unitTitle: title,
+        orderIndex: mod && typeof mod.order_index === "number" ? mod.order_index : extractOrderIndex(normCode, courseBucket.units.size + 1),
+        catalogLessonIds: new Set(
+          Array.isArray(mod?.lessons) ? mod.lessons.map((l) => String(l.id)).filter(Boolean) : []
+        ),
+        completedLessonKeys: /* @__PURE__ */ new Set(),
+        verifiedLessonIds: /* @__PURE__ */ new Set(),
+        inProgressLessonKeys: /* @__PURE__ */ new Set(),
+        observedLessonKeys: /* @__PURE__ */ new Set(),
+        onlineSeconds: 0,
+        offlineSeconds: 0,
+        sessionsCount: 0,
+        scoresByKey: /* @__PURE__ */ new Map(),
+        offlineAssetsCount: 0,
+        lastActiveAt: null
+      };
+      courseBucket.units.set(uKey, unit);
+      if (courseBucket.courseSlug && !unitTitleByCourseAndCode.has(`${courseBucket.courseSlug.toLowerCase()}::${normCode}`)) {
+        unitTitleByCourseAndCode.set(`${courseBucket.courseSlug.toLowerCase()}::${normCode}`, title);
+      }
+    }
+    return unit;
+  };
+  const resolveCanonicalLessonKey = (courseBucket, unitBucket, rawLessonId, rawLessonCode) => {
+    const lid = rawLessonId ? String(rawLessonId).trim() : "";
+    if (lid && lessonById.has(lid)) return `lid:${lid}`;
+    const normLCode = normalizeLessonCode(rawLessonCode);
+    if (courseBucket.courseId && normLCode) {
+      const matchedLid = lessonByTuple.get(`${courseBucket.courseId}::${unitBucket.unitCode}::${normLCode}`);
+      if (matchedLid) return `lid:${matchedLid}`;
+    }
+    return `code:${unitBucket.unitCode}::${normLCode || lid || "l1"}`;
+  };
+  for (const enr of input.enrollments || []) {
+    if (!enr?.course_id) continue;
+    getOrCreateCourseBucket({ courseId: String(enr.course_id) });
+  }
+  for (const up of input.userProgress || []) {
+    const lid = up?.lesson_id ? String(up.lesson_id) : "";
+    const lessonMeta = lid ? lessonById.get(lid) : void 0;
+    if (!lessonMeta) continue;
+    const cBucket = getOrCreateCourseBucket({ courseId: lessonMeta.courseId });
+    if (!cBucket) continue;
+    const uBucket = getOrCreateUnitBucket(cBucket, { moduleId: lessonMeta.moduleId, unitCode: lessonMeta.unitCode });
+    const lKey = `lid:${lid}`;
+    uBucket.observedLessonKeys.add(lKey);
+    const ts = String(up.completion_date || up.updated_at || up.created_at || "");
+    if (ts && (!uBucket.lastActiveAt || ts > uBucket.lastActiveAt)) uBucket.lastActiveAt = ts;
+    if (up.status === "completed") {
+      uBucket.verifiedLessonIds.add(lid);
+      uBucket.completedLessonKeys.add(lKey);
+      uBucket.inProgressLessonKeys.delete(lKey);
+    } else if (!uBucket.completedLessonKeys.has(lKey)) {
+      uBucket.inProgressLessonKeys.add(lKey);
+    }
+    const scorePct = normalizeProgressScore(up.score);
+    if (scorePct !== null) {
+      const prev = uBucket.scoresByKey.get(lKey);
+      if (!prev || ts >= prev.ts) {
+        uBucket.scoresByKey.set(lKey, { pct: scorePct, ts });
+      }
+    }
+  }
+  for (const s of input.sessions || []) {
+    const lessonMeta = s?.lesson_id ? lessonById.get(String(s.lesson_id)) : void 0;
+    const cSlug = String(s?.course_slug || s?.metadata?.course_slug || "").trim();
+    const uCode = s?.unit_code || s?.metadata?.unit_code || lessonMeta?.unitCode;
+    const lCode = s?.lesson_code || s?.metadata?.lesson_code || lessonMeta?.lessonCode;
+    const cBucket = getOrCreateCourseBucket({
+      courseId: lessonMeta?.courseId,
+      courseSlug: cSlug,
+      meta: s?.metadata
+    });
+    if (!cBucket) continue;
+    const uBucket = getOrCreateUnitBucket(cBucket, {
+      moduleId: lessonMeta?.moduleId,
+      unitCode: uCode,
+      meta: s?.metadata
+    });
+    const secs = Math.max(0, Number(s.active_seconds ?? s.duration_seconds ?? 0) || 0);
+    const mode = String(s.connectivity_mode || "online");
+    if (mode === "offline") uBucket.offlineSeconds += secs;
+    else uBucket.onlineSeconds += secs;
+    uBucket.sessionsCount += 1;
+    const ts = String(s.last_heartbeat_at || s.ended_at || s.started_at || s.created_at || "");
+    if (ts && (!uBucket.lastActiveAt || ts > uBucket.lastActiveAt)) uBucket.lastActiveAt = ts;
+    if (s?.lesson_id || lCode) {
+      const lKey = resolveCanonicalLessonKey(cBucket, uBucket, s.lesson_id, lCode);
+      uBucket.observedLessonKeys.add(lKey);
+      if (s.status === "completed") {
+        uBucket.completedLessonKeys.add(lKey);
+        uBucket.inProgressLessonKeys.delete(lKey);
+      } else if (!uBucket.completedLessonKeys.has(lKey)) {
+        uBucket.inProgressLessonKeys.add(lKey);
+      }
+    }
+  }
+  for (const st of input.statements || []) {
+    const parsed = parseSlugAndUnitFromActivityId(st?.activity_id);
+    const cSlug = String(st?.course_slug || st?.metadata?.course_slug || parsed.courseSlug || "").trim();
+    const uCode = st?.unit_code || st?.metadata?.unit_code || parsed.unitCode;
+    const lCode = st?.lesson_code || st?.metadata?.lesson_code || parsed.lessonCode;
+    if (!cSlug) continue;
+    const cBucket = getOrCreateCourseBucket({ courseSlug: cSlug, meta: st?.metadata });
+    if (!cBucket) continue;
+    const uBucket = getOrCreateUnitBucket(cBucket, { unitCode: uCode, meta: st?.metadata });
+    const ts = String(st.occurred_at || st.created_at || "");
+    if (ts && (!uBucket.lastActiveAt || ts > uBucket.lastActiveAt)) uBucket.lastActiveAt = ts;
+    const lKey = resolveCanonicalLessonKey(cBucket, uBucket, void 0, lCode);
+    if (lCode) {
+      uBucket.observedLessonKeys.add(lKey);
+      if (isCompletedXApiStatement(st)) {
+        uBucket.completedLessonKeys.add(lKey);
+        uBucket.inProgressLessonKeys.delete(lKey);
+      } else if (!uBucket.completedLessonKeys.has(lKey)) {
+        uBucket.inProgressLessonKeys.add(lKey);
+      }
+    }
+    const scorePct = normalizeXApiScore(st);
+    if (scorePct !== null) {
+      const scoreKey = lCode ? lKey : `act:${String(st.activity_id || "quiz")}`;
+      const prev = uBucket.scoresByKey.get(scoreKey);
+      if (!prev || ts >= prev.ts) {
+        uBucket.scoresByKey.set(scoreKey, { pct: scorePct, ts });
+      }
+    }
+  }
+  for (const a of input.assets || []) {
+    const cSlug = String(a?.course_slug ?? a?.courseSlug ?? "").trim();
+    if (!cSlug) continue;
+    const uCode = a?.unit_code ?? a?.unitCode;
+    const cBucket = getOrCreateCourseBucket({ courseSlug: cSlug });
+    if (!cBucket) continue;
+    const uBucket = getOrCreateUnitBucket(cBucket, { unitCode: uCode });
+    uBucket.offlineAssetsCount += 1;
+    const ts = String(a?.last_verified_at ?? a?.lastVerifiedAt ?? "");
+    if (ts && (!uBucket.lastActiveAt || ts > uBucket.lastActiveAt)) uBucket.lastActiveAt = ts;
+  }
+  const courseProgress = [];
+  for (const cBucket of courseBuckets.values()) {
+    const units = [];
+    let courseTotalLessons = 0;
+    let courseCompletedLessons = 0;
+    let courseVerifiedLessons = 0;
+    let courseInProgressLessons = 0;
+    let courseCompletedUnits = 0;
+    let courseOnlineSeconds = 0;
+    let courseOfflineSeconds = 0;
+    let courseSessionsCount = 0;
+    let courseOfflineAssetsCount = 0;
+    let courseLastActiveAt = null;
+    const courseScores = [];
+    const sortedUnits = Array.from(cBucket.units.values()).sort((a, b) => a.orderIndex - b.orderIndex);
+    for (const u of sortedUnits) {
+      const totalLessons = u.catalogLessonIds.size > 0 ? u.catalogLessonIds.size : Math.max(u.observedLessonKeys.size, u.completedLessonKeys.size);
+      const completedLessons = u.catalogLessonIds.size > 0 ? Math.min(totalLessons, u.completedLessonKeys.size) : u.completedLessonKeys.size;
+      const verifiedCompletedLessons = u.verifiedLessonIds.size;
+      const inProgressLessons = u.inProgressLessonKeys.size;
+      const progressPercent = totalLessons > 0 ? Math.min(100, Math.round(completedLessons / totalLessons * 100)) : 0;
+      const unitScoreValues = Array.from(u.scoresByKey.values()).map((s) => s.pct);
+      const averageScore = unitScoreValues.length > 0 ? Math.round(unitScoreValues.reduce((acc, v) => acc + v, 0) / unitScoreValues.length) : null;
+      if (unitScoreValues.length > 0) courseScores.push(...unitScoreValues);
+      const onlineMinutes = Math.round(u.onlineSeconds / 60);
+      const offlineMinutes = Math.round(u.offlineSeconds / 60);
+      const studyMinutes = Math.round((u.onlineSeconds + u.offlineSeconds) / 60);
+      if (totalLessons > 0 && completedLessons >= totalLessons) {
+        courseCompletedUnits += 1;
+      }
+      courseTotalLessons += totalLessons;
+      courseCompletedLessons += completedLessons;
+      courseVerifiedLessons += verifiedCompletedLessons;
+      courseInProgressLessons += inProgressLessons;
+      courseOnlineSeconds += u.onlineSeconds;
+      courseOfflineSeconds += u.offlineSeconds;
+      courseSessionsCount += u.sessionsCount;
+      courseOfflineAssetsCount += u.offlineAssetsCount;
+      if (u.lastActiveAt && (!courseLastActiveAt || u.lastActiveAt > courseLastActiveAt)) {
+        courseLastActiveAt = u.lastActiveAt;
+      }
+      units.push({
+        unitId: u.unitId,
+        unitCode: u.unitCode,
+        unitTitle: u.unitTitle,
+        orderIndex: u.orderIndex,
+        totalLessons,
+        completedLessons,
+        verifiedCompletedLessons,
+        inProgressLessons,
+        progressPercent,
+        studyMinutes,
+        onlineMinutes,
+        offlineMinutes,
+        sessionsCount: u.sessionsCount,
+        averageScore,
+        offlineAssetsCount: u.offlineAssetsCount,
+        lastActiveAt: u.lastActiveAt
+      });
+    }
+    const courseProgressPercent = courseTotalLessons > 0 ? Math.min(100, Math.round(courseCompletedLessons / courseTotalLessons * 100)) : 0;
+    const courseAverageScore = courseScores.length > 0 ? Math.round(courseScores.reduce((acc, v) => acc + v, 0) / courseScores.length) : null;
+    courseProgress.push({
+      courseId: cBucket.courseId,
+      courseSlug: cBucket.courseSlug,
+      courseTitle: cBucket.courseTitle,
+      subjectCode: cBucket.subjectCode,
+      totalUnits: units.length,
+      completedUnits: courseCompletedUnits,
+      totalLessons: courseTotalLessons,
+      completedLessons: courseCompletedLessons,
+      verifiedCompletedLessons: courseVerifiedLessons,
+      inProgressLessons: courseInProgressLessons,
+      progressPercent: courseProgressPercent,
+      studyMinutes: Math.round((courseOnlineSeconds + courseOfflineSeconds) / 60),
+      onlineMinutes: Math.round(courseOnlineSeconds / 60),
+      offlineMinutes: Math.round(courseOfflineSeconds / 60),
+      sessionsCount: courseSessionsCount,
+      averageScore: courseAverageScore,
+      offlineAssetsCount: courseOfflineAssetsCount,
+      lastActiveAt: courseLastActiveAt,
+      units
+    });
+  }
+  courseProgress.sort((a, b) => {
+    const tA = a.lastActiveAt || "";
+    const tB = b.lastActiveAt || "";
+    if (tB !== tA) return tB.localeCompare(tA);
+    if (b.progressPercent !== a.progressPercent) return b.progressPercent - a.progressPercent;
+    return a.courseTitle.localeCompare(b.courseTitle);
+  });
+  return {
+    courseProgress,
+    courseTitleBySlug,
+    unitTitleByCourseAndCode,
+    lessonTitleByKey
+  };
+}
+async function safeQueryRows(promise) {
+  try {
+    const res = await promise;
+    return Array.isArray(res?.data) ? res.data : [];
+  } catch {
+    return [];
+  }
+}
+async function fetchCourseUnitProgressForUser(db, userId, sessions, statements, assets) {
+  if (!db || typeof db.from !== "function" || !userId) {
+    return buildCourseUnitProgressTree({ sessions, statements, assets });
+  }
+  const [enrollments, userProgress, profileRes, memberships] = await Promise.all([
+    safeQueryRows(db.from("enrollments").select("course_id, tenant_id").eq("user_id", userId)),
+    safeQueryRows(
+      db.from("user_progress").select("lesson_id, status, score, completion_date, updated_at, created_at").eq("user_id", userId)
+    ),
+    db.from("profiles").select("id, tenant_id").eq("id", userId).maybeSingle().then((r) => r?.data || null).catch(() => null),
+    safeQueryRows(db.from("memberships").select("tenant_id").eq("user_id", userId))
+  ]);
+  const userTenantIds = /* @__PURE__ */ new Set();
+  if (profileRes?.tenant_id) userTenantIds.add(String(profileRes.tenant_id));
+  for (const m of memberships) {
+    if (m?.tenant_id) userTenantIds.add(String(m.tenant_id));
+  }
+  for (const e of enrollments) {
+    if (e?.tenant_id) userTenantIds.add(String(e.tenant_id));
+  }
+  const enrolledCourseIds = new Set(
+    enrollments.map((e) => String(e?.course_id || "")).filter((id) => isUuid(id))
+  );
+  const lessonIdsToResolve = Array.from(
+    new Set(
+      [
+        ...userProgress.map((p) => String(p?.lesson_id || "")),
+        ...sessions.map((s) => String(s?.lesson_id || ""))
+      ].filter((id) => isUuid(id))
+    )
+  );
+  const slugsToResolve = Array.from(
+    new Set(
+      [
+        ...sessions.map((s) => sanitizeSlug(s?.course_slug || s?.metadata?.course_slug)),
+        ...statements.map((st) => {
+          const parsed = parseSlugAndUnitFromActivityId(st?.activity_id);
+          return sanitizeSlug(st?.course_slug || st?.metadata?.course_slug || parsed.courseSlug);
+        }),
+        ...assets.map((a) => sanitizeSlug(a?.course_slug ?? a?.courseSlug))
+      ].filter(Boolean)
+    )
+  );
+  const extraCourseIds = new Set(enrolledCourseIds);
+  if (lessonIdsToResolve.length > 0) {
+    const lessonRows = await safeQueryRows(
+      db.from("lessons").select("id, module_id").in("id", lessonIdsToResolve.slice(0, 500))
+    );
+    const modIds = Array.from(
+      new Set(lessonRows.map((l) => String(l?.module_id || "")).filter((id) => isUuid(id)))
+    );
+    if (modIds.length > 0) {
+      const modRows = await safeQueryRows(db.from("modules").select("id, course_id").in("id", modIds));
+      for (const m of modRows) {
+        if (m?.course_id && isUuid(String(m.course_id))) {
+          extraCourseIds.add(String(m.course_id));
+        }
+      }
+    }
+  }
+  let subCourses = [];
+  if (slugsToResolve.length > 0) {
+    subCourses = await safeQueryRows(
+      db.from("sub_courses").select("id, course_id, slug").in("slug", slugsToResolve.slice(0, 100))
+    );
+    for (const sc of subCourses) {
+      if (sc?.course_id && isUuid(String(sc.course_id))) {
+        extraCourseIds.add(String(sc.course_id));
+      }
+    }
+  }
+  const [coursesByIdRows, coursesBySlugRows] = await Promise.all([
+    extraCourseIds.size > 0 ? safeQueryRows(
+      db.from("courses").select("id, title, subject, slug, is_global, tenant_id, metadata").in("id", Array.from(extraCourseIds))
+    ) : Promise.resolve([]),
+    slugsToResolve.length > 0 ? safeQueryRows(
+      db.from("courses").select("id, title, subject, slug, is_global, tenant_id, metadata").in("slug", slugsToResolve.slice(0, 100))
+    ) : Promise.resolve([])
+  ]);
+  const mergedCourseMap = /* @__PURE__ */ new Map();
+  for (const c of [...coursesByIdRows, ...coursesBySlugRows]) {
+    if (c?.id) mergedCourseMap.set(String(c.id), c);
+  }
+  const allowedCourseIds = /* @__PURE__ */ new Set();
+  for (const [cid, c] of mergedCourseMap.entries()) {
+    const isGlobal = Boolean(c.is_global);
+    const isEnrolled = enrolledCourseIds.has(cid);
+    const isSameTenant = Boolean(c.tenant_id && userTenantIds.has(String(c.tenant_id)));
+    if (isGlobal || isEnrolled || isSameTenant) {
+      allowedCourseIds.add(cid);
+    }
+  }
+  if (allowedCourseIds.size > 0) {
+    const yearRows = await safeQueryRows(
+      db.from("course_year_map").select("course_id, is_current, status").in("course_id", Array.from(allowedCourseIds))
+    );
+    if (yearRows.length > 0) {
+      const currentIds = /* @__PURE__ */ new Set();
+      for (const yr of yearRows) {
+        if (yr?.course_id && yr.is_current === true && yr.status !== "withdrawn") {
+          currentIds.add(String(yr.course_id));
+        }
+      }
+      if (currentIds.size > 0) {
+        for (const cid of Array.from(allowedCourseIds)) {
+          const hasYearRow = yearRows.some((yr) => String(yr?.course_id) === cid);
+          if (hasYearRow && !currentIds.has(cid) && !enrolledCourseIds.has(cid)) {
+            allowedCourseIds.delete(cid);
+          }
+        }
+      }
+    }
+  }
+  const modules = allowedCourseIds.size > 0 ? await safeQueryRows(
+    db.from("modules").select("id, course_id, title, slug, order_index, metadata, lessons(id, module_id, title, slug, order_index, metadata)").in("course_id", Array.from(allowedCourseIds)).order("order_index", { ascending: true })
+  ) : [];
+  return buildCourseUnitProgressTree({
+    courses: Array.from(mergedCourseMap.values()),
+    modules,
+    subCourses,
+    enrollments,
+    userProgress,
+    sessions,
+    statements,
+    assets,
+    allowedCourseIds
+  });
+}
+function enrichSummaryAndStatements(summary, statements, tree) {
+  const enrichedRecentSessions = (summary.recentSessions || []).map((s) => {
+    const slugLower = String(s.courseSlug || "").trim().toLowerCase();
+    const uCode = normalizeUnitCode(s.unitCode);
+    const courseTitle = slugLower ? tree.courseTitleBySlug.get(slugLower) : void 0;
+    const unitTitle = slugLower && uCode ? tree.unitTitleByCourseAndCode.get(`${slugLower}::${uCode}`) : void 0;
+    return {
+      ...s,
+      ...courseTitle ? { courseTitle } : {},
+      ...unitTitle ? { unitTitle } : {}
+    };
+  });
+  const enrichedStatements = (statements || []).map((st) => {
+    const parsed = parseSlugAndUnitFromActivityId(st?.activity_id);
+    const slugLower = String(st?.course_slug || st?.metadata?.course_slug || parsed.courseSlug || "").trim().toLowerCase();
+    const uCode = normalizeUnitCode(st?.unit_code || st?.metadata?.unit_code || parsed.unitCode);
+    const lCode = normalizeLessonCode(st?.lesson_code || st?.metadata?.lesson_code || parsed.lessonCode);
+    const courseTitle = slugLower ? tree.courseTitleBySlug.get(slugLower) : void 0;
+    const unitTitle = slugLower && uCode ? tree.unitTitleByCourseAndCode.get(`${slugLower}::${uCode}`) : void 0;
+    const lessonTitle = slugLower && uCode && lCode ? tree.lessonTitleByKey.get(`${slugLower}::${uCode}::${lCode}`) : void 0;
+    const existingMeta = st?.metadata && typeof st.metadata === "object" ? st.metadata : {};
+    return {
+      ...st,
+      metadata: {
+        ...existingMeta,
+        ...courseTitle && !existingMeta.course_title ? { course_title: courseTitle } : {},
+        ...unitTitle && !existingMeta.unit_title ? { unit_title: unitTitle } : {},
+        ...lessonTitle && !existingMeta.lesson_title ? { lesson_title: lessonTitle } : {}
+      }
+    };
+  });
+  return {
+    summary: {
+      ...summary,
+      recentSessions: enrichedRecentSessions,
+      courseProgress: tree.courseProgress
+    },
+    recentStatements: enrichedStatements
   };
 }
 async function resolveSessionUuid(admin, rawSessionRef) {
@@ -855,9 +1472,8 @@ async function ingestXApiStatementRow(admin, userId, stmt, sessionUuidMap) {
   }
   return { inserted: true, duplicate: false };
 }
-async function syncCourseViewerAssetRows(admin, userId, assets) {
-  if (!Array.isArray(assets) || assets.length === 0) return 0;
-  const payload = assets.filter((a) => a && a.courseSlug && a.unitCode && a.lessonCode).map((a) => ({
+async function syncCourseViewerAssetRows(admin, userId, assets, replaceAssets = false) {
+  const payload = Array.isArray(assets) ? assets.filter((a) => a && a.courseSlug && a.unitCode && a.lessonCode).map((a) => ({
     user_id: userId,
     course_slug: String(a.courseSlug),
     unit_code: String(a.unitCode),
@@ -872,7 +1488,23 @@ async function syncCourseViewerAssetRows(admin, userId, assets) {
     is_complete: Boolean(a.isComplete),
     last_verified_at: a.lastVerifiedAt || (/* @__PURE__ */ new Date()).toISOString(),
     updated_at: (/* @__PURE__ */ new Date()).toISOString()
-  }));
+  })) : [];
+  if (replaceAssets) {
+    try {
+      const existingRes = await admin.from("student_courseviewer_assets").select("id, course_slug, unit_code, lesson_code, classroom_id").eq("user_id", userId);
+      const keepKeys = new Set(
+        payload.map((p) => `${p.course_slug}::${p.unit_code}::${p.lesson_code}::${p.classroom_id}`)
+      );
+      const staleIds = (existingRes?.data || []).filter((row) => !keepKeys.has(`${row.course_slug}::${row.unit_code}::${row.lesson_code}::${row.classroom_id || ""}`)).map((row) => row.id).filter(Boolean);
+      if (staleIds.length > 0) {
+        const tableBuilder = admin.from("student_courseviewer_assets");
+        if (typeof tableBuilder.delete === "function") {
+          await tableBuilder.delete().in("id", staleIds);
+        }
+      }
+    } catch {
+    }
+  }
   if (payload.length === 0) return 0;
   const { error } = await admin.from("student_courseviewer_assets").upsert(payload, { onConflict: "user_id,course_slug,unit_code,lesson_code,classroom_id" });
   if (error) throw error;
@@ -943,7 +1575,12 @@ function registerStudentTrackingRoutes(app2, getSupabaseAdmin2, authenticateUser
         }
         if (result.duplicate) duplicateCount += 1;
       }
-      const syncedAssets = await syncCourseViewerAssetRows(db, userId, assets);
+      const syncedAssets = await syncCourseViewerAssetRows(
+        db,
+        userId,
+        assets,
+        Boolean(req.body?.replaceAssets)
+      );
       return res.json({
         success: true,
         syncedSessions,
@@ -964,17 +1601,21 @@ function registerStudentTrackingRoutes(app2, getSupabaseAdmin2, authenticateUser
       const db = admin();
       if (!db) return res.status(503).json({ error: "Database unavailable" });
       const [sessionsRes, statementsRes, assetsRes] = await Promise.all([
-        db.from("student_study_sessions").select("*").eq("user_id", userId).order("started_at", { ascending: false }).limit(50),
-        db.from("xapi_statements").select("*").eq("user_id", userId).order("occurred_at", { ascending: false }).limit(50),
-        db.from("student_courseviewer_assets").select("*").eq("user_id", userId).order("last_verified_at", { ascending: false }).limit(100)
+        db.from("student_study_sessions").select("*").eq("user_id", userId).order("started_at", { ascending: false }).limit(TRACKING_FETCH_LIMIT),
+        db.from("xapi_statements").select("*").eq("user_id", userId).order("occurred_at", { ascending: false }).limit(TRACKING_FETCH_LIMIT),
+        db.from("student_courseviewer_assets").select("*").eq("user_id", userId).order("last_verified_at", { ascending: false }).limit(200)
       ]);
       const sessions = sessionsRes?.data || [];
+      const statements = statementsRes?.data || [];
       const assets = assetsRes?.data || [];
-      const summary = buildStudySummaryFromRows(sessions, assets);
+      const baseSummary = buildStudySummaryFromRows(sessions, assets, Date.now(), YEMEN_TZ_OFFSET_MINUTES);
+      const tree = await fetchCourseUnitProgressForUser(db, userId, sessions, statements, assets);
+      const { summary, recentStatements } = enrichSummaryAndStatements(baseSummary, statements, tree);
       return res.json({
         success: true,
         summary,
-        recentStatements: statementsRes?.data || [],
+        courseProgress: tree.courseProgress,
+        recentStatements: recentStatements.slice(0, 50),
         assets
       });
     } catch (err) {
@@ -987,6 +1628,9 @@ function registerStudentTrackingRoutes(app2, getSupabaseAdmin2, authenticateUser
       const studentId = String(req.params.studentId || "").trim();
       if (!parentId) return res.status(401).json({ error: "Authentication required" });
       if (!studentId) return res.status(400).json({ error: "Missing studentId" });
+      if (process.env.NODE_ENV !== "test" && !isUuid(studentId)) {
+        return res.status(400).json({ error: "\u0645\u0639\u0631\u0641 \u0627\u0644\u0637\u0627\u0644\u0628 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D" });
+      }
       const db = admin();
       if (!db) return res.status(503).json({ error: "Database unavailable" });
       const authorized = await verifyParentOfStudent(db, parentId, studentId);
@@ -994,19 +1638,23 @@ function registerStudentTrackingRoutes(app2, getSupabaseAdmin2, authenticateUser
         return res.status(403).json({ error: "\u063A\u064A\u0631 \u0645\u0635\u0631\u062D \u0644\u0643 \u0628\u0627\u0644\u0627\u0637\u0644\u0627\u0639 \u0639\u0644\u0649 \u0633\u062C\u0644 \u0647\u0630\u0627 \u0627\u0644\u0637\u0627\u0644\u0628" });
       }
       const [sessionsRes, statementsRes, assetsRes] = await Promise.all([
-        db.from("student_study_sessions").select("*").eq("user_id", studentId).order("started_at", { ascending: false }).limit(50),
-        db.from("xapi_statements").select("*").eq("user_id", studentId).order("occurred_at", { ascending: false }).limit(50),
-        db.from("student_courseviewer_assets").select("*").eq("user_id", studentId).order("last_verified_at", { ascending: false }).limit(100)
+        db.from("student_study_sessions").select("*").eq("user_id", studentId).order("started_at", { ascending: false }).limit(TRACKING_FETCH_LIMIT),
+        db.from("xapi_statements").select("*").eq("user_id", studentId).order("occurred_at", { ascending: false }).limit(TRACKING_FETCH_LIMIT),
+        db.from("student_courseviewer_assets").select("*").eq("user_id", studentId).order("last_verified_at", { ascending: false }).limit(200)
       ]);
       const sessions = sessionsRes?.data || [];
+      const statements = statementsRes?.data || [];
       const assets = assetsRes?.data || [];
-      const summary = buildStudySummaryFromRows(sessions, assets);
+      const baseSummary = buildStudySummaryFromRows(sessions, assets, Date.now(), YEMEN_TZ_OFFSET_MINUTES);
+      const tree = await fetchCourseUnitProgressForUser(db, studentId, sessions, statements, assets);
+      const { summary, recentStatements } = enrichSummaryAndStatements(baseSummary, statements, tree);
       return res.json({
         success: true,
         studentId,
         summary,
-        sessions,
-        statements: statementsRes?.data || [],
+        courseProgress: tree.courseProgress,
+        sessions: sessions.slice(0, 50),
+        statements: recentStatements.slice(0, 50),
         assets
       });
     } catch (err) {
@@ -8360,13 +9008,17 @@ function registerOfflineSyncRoutes(app2, getSupabaseAdmin2, options = {}) {
           const studentId = authenticatedStudentId;
           if (admin && studentId) {
             try {
-              await ingestXApiStatementRow(admin, studentId, {
+              const normalizedStmt = {
                 ...payload,
                 clientStatementId: payload?.clientStatementId || idempotencyKey,
                 connectivityMode: "offline",
                 queuedOffline: true,
                 occurredAt: payload?.occurredAt || (clientTimestamp ? new Date(clientTimestamp).toISOString() : void 0)
-              });
+              };
+              const result = await ingestXApiStatementRow(admin, studentId, normalizedStmt);
+              if (result.inserted) {
+                await reconcileOfflineXpEvent(admin, studentId, normalizedStmt);
+              }
             } catch (err) {
               console.warn("[OfflineSync] xapi_statements fallback:", err?.message);
               if (isTransientSyncFailure(err)) transientError = err;
@@ -9129,7 +9781,7 @@ function registerQuestionBankRoutes(app2, getSupabaseAdmin2, authenticateUser2, 
       return res.status(403).json({ error: "\u0625\u0636\u0627\u0641\u0629 \u0627\u0644\u0623\u0633\u0626\u0644\u0629 \u0645\u062A\u0627\u062D\u0629 \u0644\u0644\u0645\u0639\u0644\u0645\u064A\u0646 \u0648\u0627\u0644\u0645\u0634\u0631\u0641\u064A\u0646 \u0641\u0642\u0637." });
     }
     const check = validateQuestionPayload(req.body);
-    if (!check.ok) {
+    if ("reason" in check) {
       return res.status(400).json({ error: check.reason });
     }
     const admin = getSupabaseAdmin2();

@@ -212,4 +212,164 @@ describe('StudentTrackingAgent Lifecycle & Online/Offline Sync', () => {
     await agent.endSession({ completed: false });
     assert.strictEqual(agent.getStatusSnapshot().activeSession, null);
   });
+
+  it('6. hydrateUser clears cached summary on logout/switch and fetchSummary ignores stale out-of-order responses', async () => {
+    setFeatureEnabled('student-tracking', true);
+    (globalThis as any).window.__LMS_IS_CONNECTED__ = true;
+
+    let resolveSlowFetch!: (val: Response) => void;
+    const slowPromise = new Promise<Response>((resolve) => {
+      resolveSlowFetch = resolve;
+    });
+
+    const agent = new StudentTrackingAgent({
+      getAccessToken: async () => 'token-1',
+      fetcher: () => slowPromise,
+    });
+
+    agent.hydrateUser('user-A');
+    const pendingFetch = agent.fetchSummary();
+
+    // Switch to user-B before user-A response arrives
+    agent.hydrateUser('user-B');
+    resolveSlowFetch(
+      new Response(
+        JSON.stringify({
+          success: true,
+          summary: {
+            todayMinutes: 99,
+            weeklyMinutes: 99,
+            onlineSessionsCount: 9,
+            offlineSessionsCount: 0,
+            onlineMinutes: 99,
+            offlineMinutes: 0,
+            courseviewerAssetsCount: 0,
+            lastActiveAt: null,
+          },
+          recentStatements: [],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+
+    await pendingFetch;
+    assert.notStrictEqual(
+      agent.getStatusSnapshot().summary?.todayMinutes,
+      99,
+      'User-A stale summary must not overwrite User-B'
+    );
+
+    // Logout clears localStorage cache for user-B too
+    (globalThis as any).window.localStorage.setItem(
+      'lms_student_tracking_summary_v1_user-B',
+      JSON.stringify({ todayMinutes: 15 })
+    );
+    agent.hydrateUser(null);
+    assert.strictEqual(
+      (globalThis as any).window.localStorage.getItem('lms_student_tracking_summary_v1_user-B'),
+      null
+    );
+  });
+
+  it('7. visibilitychange hidden pauses session & stops background heartbeat, and hydrateUser(null) ends active session', async () => {
+    setFeatureEnabled('student-tracking', true);
+    (globalThis as any).window.__LMS_IS_CONNECTED__ = true;
+
+    const docListeners = new Map<string, Set<Function>>();
+    let visibilityState: 'visible' | 'hidden' = 'visible';
+    (globalThis as any).document = {
+      get visibilityState() {
+        return visibilityState;
+      },
+      addEventListener: (evt: string, fn: Function) => {
+        if (!docListeners.has(evt)) docListeners.set(evt, new Set());
+        docListeners.get(evt)!.add(fn);
+      },
+      removeEventListener: (evt: string, fn: Function) => {
+        docListeners.get(evt)?.delete(fn);
+      },
+    };
+
+    const calls: Array<{ url: string; body: any; keepalive?: boolean }> = [];
+    const agent = new StudentTrackingAgent({
+      getAccessToken: async () => 'tok-vis',
+      getUserId: () => 'student-vis',
+      heartbeatIntervalMs: 50,
+      fetcher: async (url, init) => {
+        calls.push({
+          url: String(url),
+          body: JSON.parse(String(init?.body || '{}')),
+          keepalive: init?.keepalive,
+        });
+        return new Response(JSON.stringify({ success: true }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      },
+    });
+
+    await agent.startSession({ courseSlug: 'bio10p1', unitCode: 'u1', lessonCode: 'l1' });
+    assert.strictEqual(agent.getStatusSnapshot().activeSession?.status, 'active');
+
+    // Switch tab / minimize -> pauses session and stops heartbeat timer
+    visibilityState = 'hidden';
+    docListeners.get('visibilitychange')?.forEach((fn) => fn());
+    await new Promise((r) => setTimeout(r, 30));
+
+    assert.strictEqual(agent.getStatusSnapshot().activeSession?.status, 'paused');
+    const countRightAfterHide = calls.length;
+    await new Promise((r) => setTimeout(r, 120));
+    assert.strictEqual(calls.length, countRightAfterHide, 'Heartbeat timer must NOT keep pinging while hidden');
+
+    // Return to tab -> resumes active
+    visibilityState = 'visible';
+    docListeners.get('visibilitychange')?.forEach((fn) => fn());
+    assert.strictEqual(agent.getStatusSnapshot().activeSession?.status, 'active');
+
+    // Logout -> ends active session & clears activeSession
+    agent.hydrateUser(null);
+    await new Promise((r) => setTimeout(r, 40));
+    assert.strictEqual(agent.getStatusSnapshot().activeSession, null);
+    agent.destroy();
+
+    delete (globalThis as any).document;
+  });
+
+  it('8. Idle timeout auto-pauses unattended session and stops background heartbeat until user interaction resumes', async () => {
+    setFeatureEnabled('student-tracking', true);
+    (globalThis as any).window.__LMS_IS_CONNECTED__ = true;
+
+    const calls: Array<{ url: string; body: any }> = [];
+    const agent = new StudentTrackingAgent({
+      getAccessToken: async () => 'tok-idle',
+      getUserId: () => 'student-idle',
+      heartbeatIntervalMs: 30,
+      idleTimeoutMs: 60,
+      fetcher: async (url, init) => {
+        calls.push({ url: String(url), body: JSON.parse(String(init?.body || '{}')) });
+        return new Response(JSON.stringify({ success: true }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      },
+    });
+
+    await agent.startSession({ courseSlug: 'math10p1', unitCode: 'u1', lessonCode: 'l1' });
+    assert.strictEqual(agent.getStatusSnapshot().activeSession?.status, 'active');
+
+    // Wait past idleTimeoutMs (60ms) so heartbeat auto-pauses and stops timer
+    await new Promise((r) => setTimeout(r, 120));
+    assert.strictEqual(agent.getStatusSnapshot().activeSession?.status, 'paused');
+
+    const countAfterIdlePause = calls.length;
+    await new Promise((r) => setTimeout(r, 100));
+    assert.strictEqual(calls.length, countAfterIdlePause, 'Idle paused session must stop ticking');
+
+    // User interaction resumes active session cleanly
+    (globalThis as any).window.dispatchEvent({ type: 'pointerdown' });
+    assert.strictEqual(agent.getStatusSnapshot().activeSession?.status, 'active');
+
+    await agent.endSession({ completed: false });
+    agent.destroy();
+  });
 });

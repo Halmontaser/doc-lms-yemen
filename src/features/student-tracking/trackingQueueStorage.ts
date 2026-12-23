@@ -215,3 +215,26 @@ export function getLocalTrackingSummary(userId: string): StudentTrackingSummary 
     return null;
   }
 }
+
+export function clearLocalTrackingSummary(userId?: string | null): void {
+  const ls = getLocalStorageSafe();
+  if (!ls) return;
+  try {
+    if (userId) {
+      ls.removeItem(`${LS_SUMMARY_PREFIX}${userId}`);
+      return;
+    }
+    if (typeof ls.length === 'number' && typeof ls.key === 'function') {
+      const toRemove: string[] = [];
+      for (let i = 0; i < ls.length; i++) {
+        const k = ls.key(i);
+        if (k && k.startsWith(LS_SUMMARY_PREFIX)) {
+          toRemove.push(k);
+        }
+      }
+      toRemove.forEach((k) => ls.removeItem(k));
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}

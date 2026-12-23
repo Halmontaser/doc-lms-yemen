@@ -29,6 +29,7 @@ import {
   studentTrackingAgent,
 } from '../features/student-tracking';
 import { printMoeDocument } from '../lib/printHelper';
+import { useModalBackHandler } from '../lib/modalBackStack';
 
 // On-demand lazy renderers (avoids bundling heavy video/quiz/classroom/sim viewers upfront)
 const PrintedPagesViewer = React.lazy(() =>
@@ -495,9 +496,35 @@ export function LessonActivityViewer({
         subject_name: data.subject_name,
       },
     });
+    void studentTrackingAgent.heartbeat(
+      isQualifiedCompletion ? { progressPercent: 100 } : {}
+    );
   }, [activeActivity, data?.lesson_code, data?.course_slug, data?.subject_code, data?.unit_code, data?.lesson_name, data?.subject_name, isOnline, effectiveOfflineStatus?.isDownloaded]);
 
-  // Handle browser back button to close the modal instead of leaving the page
+  const finalizeActiveActivityRef = useRef(finalizeActiveActivity);
+  finalizeActiveActivityRef.current = finalizeActiveActivity;
+
+  // Ensure open activity modal checks out xAPI cleanly if lesson changes or component unmounts
+  useEffect(() => {
+    return () => {
+      finalizeActiveActivityRef.current();
+    };
+  }, [data?.lesson_code]);
+
+  const closeActivityModal = useCallback(() => {
+    finalizeActiveActivity();
+    if (typeof window !== 'undefined' && window.location.hash === '#activity') {
+      window.history.back();
+    } else {
+      setIsActivityModalOpen(false);
+      setActiveActivity(null);
+    }
+  }, [finalizeActiveActivity]);
+
+  // Register activity modal on global LIFO back/Escape stack (takes priority over CourseViewerV2)
+  useModalBackHandler(isActivityModalOpen, closeActivityModal, 'lesson-activity-modal');
+
+  // Handle browser back button to close & check out the activity modal cleanly
   useEffect(() => {
     const handlePopState = () => {
       if (isActivityModalOpen) {
@@ -516,16 +543,6 @@ export function LessonActivityViewer({
       window.removeEventListener('popstate', handlePopState);
     };
   }, [isActivityModalOpen, finalizeActiveActivity]);
-
-  const closeActivityModal = () => {
-    finalizeActiveActivity();
-    if (window.location.hash === '#activity') {
-      window.history.back();
-    } else {
-      setIsActivityModalOpen(false);
-      setActiveActivity(null);
-    }
-  };
 
   const lessonMastery = data?.lesson_code ? getLessonMastery(data.lesson_code) : 0;
 
@@ -1310,7 +1327,13 @@ export function LessonActivityViewer({
 
       {/* Full-screen Dialogue / Modal for Activity viewing */}
       {typeof document !== 'undefined' && isActivityModalOpen && createPortal(
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/95 p-0" dir="rtl">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={currentPhase?.activities.find(a => a.id === activeActivity)?.label || 'النشاط'}
+          className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/95 p-0"
+          dir="rtl"
+        >
           <div
             className="w-full h-full max-w-none max-h-none rounded-none border-none bg-slate-900 shadow-2xl flex flex-col overflow-hidden relative"
           >
@@ -1371,6 +1394,8 @@ export function LessonActivityViewer({
 
                 <button
                   onClick={closeActivityModal}
+                  data-modal-close="true"
+                  aria-label="إغلاق النشاط"
                   className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-800/90 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400 border border-white/10 flex items-center justify-center transition-all active:scale-95 shadow-md group"
                   title="إغلاق النشاط"
                 >

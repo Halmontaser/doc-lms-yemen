@@ -113,7 +113,19 @@ export const ClassPlayer: React.FC<ClassPlayerProps> = ({
     });
 
     const unsubNativeExit = onNativeMessage('EXIT_CLASSPLAYER', () => {
-      exitedRef.current = true;
+      if (!exitedRef.current) {
+        exitedRef.current = true;
+        emitCourseViewerAssetEvent({
+          activityType: 'classrooms',
+          action: 'exited_classplayer',
+          subject: s,
+          unit: u,
+          lesson: l,
+          classroomId,
+          isOfflinePlaying: Boolean(classroomId && versionOfflineMap[classroomId] && !isOnline),
+          metadata: { lesson_title: title, forced_landscape: forceLandscape },
+        });
+      }
       void exitNativeLandscapeClassPlayer().finally(() => {
         onExitRef.current();
       });
@@ -130,6 +142,17 @@ export const ClassPlayer: React.FC<ClassPlayerProps> = ({
       unsubNativeExit();
       window.removeEventListener('keydown', onKeyDown);
       if (!exitedRef.current) {
+        exitedRef.current = true;
+        emitCourseViewerAssetEvent({
+          activityType: 'classrooms',
+          action: 'exited_classplayer',
+          subject: s,
+          unit: u,
+          lesson: l,
+          classroomId,
+          isOfflinePlaying: Boolean(classroomId && versionOfflineMap[classroomId] && !isOnline),
+          metadata: { lesson_title: title, forced_landscape: forceLandscape, reason: 'unmount' },
+        });
         void exitNativeLandscapeClassPlayer();
       }
     };

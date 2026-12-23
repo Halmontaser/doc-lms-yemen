@@ -3,7 +3,11 @@ import assert from 'node:assert';
 import express from 'express';
 import http from 'node:http';
 import { createFeatureGate } from '../api/_lib/feature_controller_router';
-import { registerStudentTrackingRoutes, resolveSessionUuid } from '../api/_lib/student_tracking_router';
+import {
+  buildCourseUnitProgressTree,
+  registerStudentTrackingRoutes,
+  resolveSessionUuid,
+} from '../api/_lib/student_tracking_router';
 import { registerOfflineSyncRoutes } from '../api/_lib/offline_sync_router';
 
 function createMockSupabase() {
@@ -455,5 +459,159 @@ describe('Student Tracking Backend API & Feature Gate', () => {
       client_session_id: 'sess_linked_1',
     });
     assert.strictEqual(await resolveSessionUuid(mockDb.client, 'sess_linked_1'), directUuid);
+  });
+
+  it('7. buildCourseUnitProgressTree groups by Course -> Unit -> Percentage with dedup, score normalization, and tenant isolation', () => {
+    const c1 = '11111111-1111-1111-1111-111111111111';
+    const c2 = '22222222-2222-2222-2222-222222222222';
+    const cPrivateOther = '33333333-3333-3333-3333-333333333333';
+
+    const { courseProgress } = buildCourseUnitProgressTree({
+      allowedCourseIds: new Set([c1, c2]),
+      courses: [
+        { id: c1, slug: 'ar10p1', title: 'اللغة العربية - ج1', is_global: true },
+        { id: c2, slug: 'ar10p2', title: 'اللغة العربية - ج2', is_global: true },
+        { id: cPrivateOther, slug: 'secret-school', title: 'Secret Tenant Course', is_global: false },
+      ],
+      modules: [
+        {
+          id: 'mod-1',
+          course_id: c1,
+          title: 'الوحدة الأولى: النحو',
+          slug: 'ar10p1_u1',
+          order_index: 1,
+          lessons: [
+            { id: 'les-1', module_id: 'mod-1', title: 'المبتدأ', slug: 'ar10p1_u1_l1', order_index: 1 },
+            { id: 'les-2', module_id: 'mod-1', title: 'الخبر', slug: 'ar10p1_u1_l2', order_index: 2 },
+          ],
+        },
+        {
+          id: 'mod-2',
+          course_id: c2,
+          title: 'الوحدة الأولى: الأدب',
+          slug: 'ar10p2_u1',
+          order_index: 1,
+          lessons: [
+            { id: 'les-3', module_id: 'mod-2', title: 'الشعر الجاهلي', slug: 'ar10p2_u1_l1', order_index: 1 },
+          ],
+        },
+        {
+          id: 'mod-secret',
+          course_id: cPrivateOther,
+          title: 'Hidden Module',
+          slug: 'secret_u1',
+          order_index: 1,
+          lessons: [{ id: 'les-secret', module_id: 'mod-secret', title: 'Hidden', slug: 'l1', order_index: 1 }],
+        },
+      ],
+      userProgress: [
+        { lesson_id: 'les-1', status: 'completed', score: 80, updated_at: '2026-12-20T10:00:00.000Z' },
+      ],
+      sessions: [
+        // Same lesson (les-1) also completed in session -> must NOT double-count beyond 1/2 (50%)
+        {
+          course_slug: 'ar10p1',
+          unit_code: 'u1',
+          lesson_code: 'l1',
+          lesson_id: 'les-1',
+          connectivity_mode: 'online',
+          active_seconds: 300,
+          status: 'completed',
+          started_at: '2026-12-20T10:00:00.000Z',
+        },
+        // Subcourse 2 unit u1 must stay separate from subcourse 1 unit u1
+        {
+          course_slug: 'ar10p2',
+          unit_code: 'u1',
+          lesson_code: 'l1',
+          connectivity_mode: 'offline',
+          active_seconds: 180,
+          status: 'completed',
+          started_at: '2026-12-21T10:00:00.000Z',
+        },
+        // Unowned private course slug should NOT leak Secret Tenant Course title
+        {
+          course_slug: 'secret-school',
+          unit_code: 'u1',
+          lesson_code: 'l1',
+          connectivity_mode: 'online',
+          active_seconds: 60,
+          status: 'active',
+          started_at: '2026-12-21T11:00:00.000Z',
+        },
+      ],
+      statements: [
+        {
+          course_slug: 'ar10p1',
+          unit_code: 'u1',
+          lesson_code: 'l1',
+          verb: 'completed',
+          completion: true,
+          score: 18,
+          max_score: 20, // 90%
+          occurred_at: '2026-12-20T10:05:00.000Z',
+        },
+      ],
+      assets: [
+        { course_slug: 'ar10p2', unit_code: 'u1', lesson_code: 'l1', is_complete: true },
+      ],
+    });
+
+    const ar1 = courseProgress.find((c) => c.courseSlug === 'ar10p1');
+    const ar2 = courseProgress.find((c) => c.courseSlug === 'ar10p2');
+    const secret = courseProgress.find((c) => c.courseSlug === 'secret-school');
+
+    assert.ok(ar1 && ar2);
+    assert.strictEqual(ar1.courseTitle, 'اللغة العربية - ج1');
+    assert.strictEqual(ar1.totalLessons, 2);
+    assert.strictEqual(ar1.completedLessons, 1);
+    assert.strictEqual(ar1.progressPercent, 50);
+    assert.strictEqual(ar1.units.length, 1);
+    assert.strictEqual(ar1.units[0].unitTitle, 'الوحدة الأولى: النحو');
+    assert.strictEqual(ar1.units[0].progressPercent, 50);
+    assert.strictEqual(ar1.units[0].averageScore, 90);
+    assert.strictEqual(ar1.onlineMinutes, 5);
+
+    assert.strictEqual(ar2.courseTitle, 'اللغة العربية - ج2');
+    assert.strictEqual(ar2.completedLessons, 1);
+    assert.strictEqual(ar2.progressPercent, 100);
+    assert.strictEqual(ar2.completedUnits, 1);
+    assert.strictEqual(ar2.offlineMinutes, 3);
+    assert.strictEqual(ar2.offlineAssetsCount, 1);
+
+    // Private unowned course must fall back to raw slug and NOT reveal 'Secret Tenant Course'
+    assert.ok(secret);
+    assert.strictEqual(secret.courseTitle, 'secret-school');
+    assert.notStrictEqual(secret.courseTitle, 'Secret Tenant Course');
+  });
+
+  it('8. GET /api/tracking/summary returns courseProgress grouped by course and unit alongside legacy keys', async () => {
+    mockDb.tables.student_study_sessions.push({
+      id: 'sess-sum-1',
+      client_session_id: 'cs-sum-1',
+      user_id: 'student-1',
+      course_slug: 'bio10p1',
+      unit_code: 'u1',
+      lesson_code: 'l1',
+      connectivity_mode: 'online',
+      asset_source: 'online_r2',
+      active_seconds: 240,
+      status: 'completed',
+      started_at: new Date().toISOString(),
+      metadata: { subject_name: 'الأحياء', unit_name: 'الخلية' },
+    });
+
+    const res = await fetch(`${baseUrl}/api/tracking/summary`, {
+      headers: { 'x-user-id': 'student-1' },
+    });
+    assert.strictEqual(res.status, 200);
+    const json = await res.json();
+    assert.strictEqual(json.success, true);
+    assert.strictEqual(typeof json.summary.todayMinutes, 'number');
+    assert.ok(Array.isArray(json.courseProgress));
+    assert.strictEqual(json.courseProgress.length, 1);
+    assert.strictEqual(json.courseProgress[0].courseTitle, 'الأحياء');
+    assert.strictEqual(json.courseProgress[0].units[0].unitTitle, 'الخلية');
+    assert.strictEqual(json.courseProgress[0].units[0].progressPercent, 100);
   });
 });

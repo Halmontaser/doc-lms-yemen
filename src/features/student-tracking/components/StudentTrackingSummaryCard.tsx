@@ -18,12 +18,14 @@ export interface StudentTrackingSummaryCardProps {
   variant?: 'compact' | 'detailed';
   summaryOverride?: StudentTrackingSummary | null;
   pendingSyncCountOverride?: number;
+  showCourseProgress?: boolean;
 }
 
 export const StudentTrackingSummaryCard: React.FC<StudentTrackingSummaryCardProps> = ({
   variant = 'compact',
   summaryOverride,
   pendingSyncCountOverride,
+  showCourseProgress = true,
 }) => {
   const navigate = useNavigate();
   const {
@@ -188,6 +190,50 @@ export const StudentTrackingSummaryCard: React.FC<StudentTrackingSummaryCardProp
             </div>
           </div>
 
+          {showCourseProgress && summary.courseProgress && summary.courseProgress.length > 0 && (
+            <div className="space-y-2.5 pt-2">
+              <h4 className="text-xs font-black text-slate-600 dark:text-slate-300">
+                التقدم حسب المادة والوحدة
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {summary.courseProgress.slice(0, 4).map((course, idx) => (
+                  <div
+                    key={course.courseSlug || course.courseId || idx}
+                    className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-black text-slate-900 dark:text-white truncate">
+                        {course.courseTitle}
+                      </span>
+                      <span className="text-xs font-black text-sky-600 dark:text-sky-400 shrink-0">
+                        {course.progressPercent}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-sky-500 rounded-full"
+                        style={{ width: `${course.progressPercent}%` }}
+                      />
+                    </div>
+                    {course.units.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {course.units.slice(0, 4).map((u, uIdx) => (
+                          <span
+                            key={u.unitId || u.unitCode || uIdx}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                          >
+                            <span className="truncate max-w-[160px]">{u.unitTitle}</span>
+                            <span className="text-sky-600 dark:text-sky-400 font-mono">{u.progressPercent}%</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {summary.recentSessions && summary.recentSessions.length > 0 && (
             <div className="space-y-2 pt-2">
               <h4 className="text-xs font-black text-slate-600 dark:text-slate-300">أحدث جلسات المذاكرة</h4>
@@ -208,7 +254,7 @@ export const StudentTrackingSummaryCard: React.FC<StudentTrackingSummaryCardProp
                         {s.connectivityMode === 'offline' ? 'أوفلاين' : 'متصل'}
                       </span>
                       <span className="font-bold text-slate-800 dark:text-slate-200 truncate">
-                        {s.courseSlug || 'مقرر'} • {s.lessonCode || s.activityType || 'جلسة'}
+                        {s.courseTitle || s.courseSlug || 'مقرر'} • {s.unitTitle || s.lessonCode || s.activityType || 'جلسة'}
                       </span>
                     </div>
                     <div className="flex items-center gap-3 shrink-0 text-slate-500">
@@ -239,7 +285,7 @@ export const StudentTrackingSummaryCard: React.FC<StudentTrackingSummaryCardProp
                         {(st.connectivity_mode || 'online') === 'offline' ? 'أوفلاين' : 'متصل'}
                       </span>
                       <span className="font-bold text-slate-700 dark:text-slate-200 truncate">
-                        {st.metadata?.lesson_title || st.activity_id}
+                        {st.metadata?.lesson_title || st.metadata?.unit_title || st.metadata?.course_title || st.activity_id}
                       </span>
                     </div>
                     <span className="text-slate-400 shrink-0 font-mono">

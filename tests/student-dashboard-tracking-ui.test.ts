@@ -25,6 +25,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { setFeatureEnabled } from '../src/features/core/featureManager';
 import { StudentTrackingSummaryCard } from '../src/features/student-tracking/components/StudentTrackingSummaryCard';
+import { ProgressTracker } from '../src/components/ProgressTracker';
 
 describe('Student Dashboard & ProgressTracker Tracking UI', () => {
   beforeEach(() => {
@@ -76,5 +77,148 @@ describe('Student Dashboard & ProgressTracker Tracking UI', () => {
     );
 
     assert.strictEqual(html.includes('وقت المذاكرة اليوم'), false);
+  });
+
+  it('3. StudentTrackingSummaryCard renders courseProgress course and unit percentages when present', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(
+        MemoryRouter,
+        null,
+        React.createElement(StudentTrackingSummaryCard, {
+          variant: 'detailed',
+          summaryOverride: {
+            todayMinutes: 25,
+            weeklyMinutes: 80,
+            onlineSessionsCount: 3,
+            offlineSessionsCount: 1,
+            onlineMinutes: 60,
+            offlineMinutes: 20,
+            courseviewerAssetsCount: 4,
+            lastActiveAt: '2026-12-22T08:00:00.000Z',
+            courseProgress: [
+              {
+                courseSlug: 'bio10p1',
+                courseTitle: 'الأحياء - الأول الثانوي',
+                totalUnits: 2,
+                completedUnits: 1,
+                totalLessons: 6,
+                completedLessons: 3,
+                verifiedCompletedLessons: 2,
+                inProgressLessons: 1,
+                progressPercent: 50,
+                studyMinutes: 80,
+                onlineMinutes: 60,
+                offlineMinutes: 20,
+                sessionsCount: 4,
+                averageScore: 88,
+                offlineAssetsCount: 2,
+                lastActiveAt: '2026-12-22T08:00:00.000Z',
+                units: [
+                  {
+                    unitCode: 'u1',
+                    unitTitle: 'تركيب الخلية',
+                    orderIndex: 1,
+                    totalLessons: 3,
+                    completedLessons: 3,
+                    verifiedCompletedLessons: 2,
+                    inProgressLessons: 0,
+                    progressPercent: 100,
+                    studyMinutes: 50,
+                    onlineMinutes: 40,
+                    offlineMinutes: 10,
+                    sessionsCount: 3,
+                    averageScore: 92,
+                    offlineAssetsCount: 1,
+                    lastActiveAt: '2026-12-22T08:00:00.000Z',
+                  },
+                ],
+              },
+            ],
+          },
+        })
+      )
+    );
+
+    assert.ok(html.includes('التقدم حسب المادة والوحدة'));
+    assert.ok(html.includes('الأحياء - الأول الثانوي'));
+    assert.ok(html.includes('تركيب الخلية'));
+    assert.ok(html.includes('100%'));
+  });
+
+  it('4. ProgressTracker renders grouped Course -> Unit -> Percentage cards', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(
+        MemoryRouter,
+        null,
+        React.createElement(ProgressTracker, {
+          initialCourses: [
+            {
+              courseId: 'c-bio-10',
+              courseSlug: 'bio10p1',
+              courseTitle: 'الأحياء - الأول الثانوي',
+              totalUnits: 2,
+              completedUnits: 1,
+              totalLessons: 4,
+              completedLessons: 3,
+              verifiedCompletedLessons: 3,
+              inProgressLessons: 0,
+              progressPercent: 75,
+              studyMinutes: 45,
+              onlineMinutes: 30,
+              offlineMinutes: 15,
+              sessionsCount: 4,
+              averageScore: 90,
+              offlineAssetsCount: 2,
+              lastActiveAt: '2026-12-22T08:00:00.000Z',
+              units: [
+                {
+                  unitId: 'u-1',
+                  unitCode: 'u1',
+                  unitTitle: 'الوحدة الأولى: الخلية',
+                  orderIndex: 1,
+                  totalLessons: 2,
+                  completedLessons: 2,
+                  verifiedCompletedLessons: 2,
+                  inProgressLessons: 0,
+                  progressPercent: 100,
+                  studyMinutes: 30,
+                  onlineMinutes: 20,
+                  offlineMinutes: 10,
+                  sessionsCount: 3,
+                  averageScore: 95,
+                  offlineAssetsCount: 1,
+                  lastActiveAt: '2026-12-22T08:00:00.000Z',
+                },
+                {
+                  unitId: 'u-2',
+                  unitCode: 'u2',
+                  unitTitle: 'الوحدة الثانية: الأنسجة',
+                  orderIndex: 2,
+                  totalLessons: 2,
+                  completedLessons: 1,
+                  verifiedCompletedLessons: 1,
+                  inProgressLessons: 0,
+                  progressPercent: 50,
+                  studyMinutes: 15,
+                  onlineMinutes: 10,
+                  offlineMinutes: 5,
+                  sessionsCount: 1,
+                  averageScore: 85,
+                  offlineAssetsCount: 1,
+                  lastActiveAt: '2026-12-22T07:00:00.000Z',
+                },
+              ],
+            },
+          ],
+        })
+      )
+    );
+
+    assert.ok(html.includes('الأحياء - الأول الثانوي'));
+    assert.ok(html.includes('75%'));
+    assert.ok(html.includes('الوحدة الأولى: الخلية'));
+    assert.ok(html.includes('100%'));
+    assert.ok(html.includes('الوحدة الثانية: الأنسجة'));
+    assert.ok(html.includes('50%'));
   });
 });
