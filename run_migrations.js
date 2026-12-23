@@ -4,6 +4,10 @@ import fs from 'fs';
 import path from 'path';
 
 dotenv.config();
+if (!process.env.SUPABASE_DB_PASSWORD) {
+  const rootEnv = path.resolve(process.cwd(), '..', '..', '.env');
+  if (fs.existsSync(rootEnv)) dotenv.config({ path: rootEnv });
+}
 
 const { Client } = pg;
 
@@ -14,11 +18,30 @@ async function runMigrations() {
     return;
   }
 
-  const connectionString = `postgresql://postgres:${password}@db.okpruwomwojoshrbdewg.supabase.co:5432/postgres`;
-  const client = new Client({ connectionString });
+  const candidates = [
+    process.env.DATABASE_URL,
+    process.env.SUPABASE_POOLER_URL,
+    `postgresql://postgres:${encodeURIComponent(password)}@db.okpruwomwojoshrbdewg.supabase.co:5432/postgres`,
+    `postgresql://postgres.okpruwomwojoshrbdewg:${encodeURIComponent(password)}@aws-1-ap-northeast-1.pooler.supabase.com:5432/postgres`,
+    `postgresql://postgres.okpruwomwojoshrbdewg:${encodeURIComponent(password)}@aws-0-us-west-1.pooler.supabase.com:5432/postgres`,
+  ].filter(Boolean);
+
+  let client = null;
+  for (const connStr of candidates) {
+    const candidateClient = new Client({ connectionString: connStr });
+    try {
+      await candidateClient.connect();
+      client = candidateClient;
+      break;
+    } catch (err) {
+      try { await candidateClient.end(); } catch {}
+    }
+  }
+  if (!client) {
+    throw new Error('Could not connect to any Supabase direct or IPv4 pooler host.');
+  }
 
   try {
-    await client.connect();
     console.log('Connected to Supabase DB.');
 
     const migrationsDir = path.join(process.cwd(), 'supabase', 'migrations');
@@ -41,7 +64,10 @@ async function runMigrations() {
       '20261010000000_public_quiz_results_and_analytics.sql',
       '20261205000000_platform_features_controller.sql',
       '20261207000000_xapi_student_tracking_core.sql',
-      '20261208000000_feature_ui_config_sync.sql'
+      '20261208000000_feature_ui_config_sync.sql',
+      '20261215000000_ai_curriculum_chunks.sql',
+      '20261216000000_ai_platform_trust_core.sql',
+      '20261217000000_ai_user_sufficiency.sql'
     ];
 
     const onlyArg = process.argv.find((a) => a.startsWith('--only='));
@@ -61,6 +87,7 @@ async function runMigrations() {
           console.log(`Skipping already applied migration or overlapping statements in ${file}`);
         } else {
           console.error(`Error running ${file}:`, e.message);
+          process.exitCode = 1;
         }
       }
     }

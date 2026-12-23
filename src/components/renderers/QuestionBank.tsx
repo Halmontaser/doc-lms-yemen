@@ -9,6 +9,7 @@ import {
   CheckSquare
 } from 'lucide-react';
 import { EmptyState } from './EmptyState';
+import { MathText } from './MathText';
 
 const ARABIC_LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح'];
 
@@ -152,7 +153,7 @@ export function QuestionBank({
                 </span>
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-white font-black text-base sm:text-xl leading-relaxed tracking-wide pt-0.5">{qText}</p>
+                    <p className="text-white font-black text-base sm:text-xl leading-relaxed tracking-wide pt-0.5"><MathText text={String(qText)} /></p>
                     {q.is_custom && (
                       <span className="text-[10px] font-bold text-amber-300 bg-amber-950/80 border border-amber-500/40 px-2 py-0.5 rounded-full shrink-0">
                         ⭐ مضاف بواسطة {q.added_by_name || 'المعلم'}
@@ -209,7 +210,7 @@ export function QuestionBank({
                           <span className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0 border ${badgeClass} transition-colors`}>
                             {letter}
                           </span>
-                          <span className="leading-relaxed truncate-3-lines">{opt}</span>
+                          <span className="leading-relaxed truncate-3-lines"><MathText text={String(opt ?? '')} /></span>
                         </div>
                         {statusLabel}
                       </button>
@@ -248,7 +249,7 @@ export function QuestionBank({
                         <CheckCircle className="w-4 h-4" />
                         <span>الإجابة النموذجية المعتمدة:</span>
                       </div>
-                      <p className="font-extrabold pr-6">{qAnswer}</p>
+                      <p className="font-extrabold pr-6"><MathText text={String(qAnswer)} /></p>
                     </motion.div>
                   )}
                 </div>

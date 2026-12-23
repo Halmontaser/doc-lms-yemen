@@ -17,7 +17,7 @@ sra11p2_final.json,الدراسات الإسلامية (منهج كامل شام
 ar4p1_final.json,لغتي العربية,لغتي العربية,ar4p1,,No,4,1,0,0,No,No,No,No,No,No,No,
 ar4p2_final.json,لغتي العربية,لغتي العربية,ar4p2,,No,4,2,13,67,Yes,No,Yes,Yes,Yes,Yes,Yes,https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev/ar4p2/ar4p2_u13l1/ar4p2_p31_img0-w{width}.webp
 ar5p1_final.json,لغتي العربية,لغتي العربية,ar5p1,,No,5,1,10,43,Yes,No,Yes,Yes,Yes,Yes,Yes,https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev/ar5p1/ar5p1_u1l1/ar5p1_p13_img0-w{width}.webp
-ar5p2_final.json,غير معروف,غير معروف,ar5p2,,No,5,2,1,0,No,No,No,No,No,No,No,
+ar5p2_final.json,لغتي العربية (الخامس الأساسي - الجزء الثاني),لغتي العربية,ar5p2,,No,5,2,1,0,No,No,No,No,No,No,No,
 ar6p1_final.json,لغتي العربية,لغتي العربية,ar6p1,,No,6,1,10,46,Yes,No,Yes,Yes,Yes,Yes,Yes,
 ar6p2_final.json,لغتي العربية,لغتي العربية,ar6p2,,No,6,2,20,73,Yes,No,Yes,Yes,No,Yes,Yes,
 ar7p1_final.json,لغتي العربية,لغتي العربية,ar7p1,,No,7,1,12,36,Yes,Yes,Yes,Yes,Yes,Yes,Yes,ara7u7l1p81_3.jpeg
@@ -26,7 +26,7 @@ ar8p1_final.json,لغتي العربية,لغتي العربية,ar8p1,,No,8,1,1
 ar8p2_final.json,لغتي العربية,لغتي العربية,ar8p2,,No,8,2,12,36,Yes,Yes,Yes,Yes,Yes,Yes,Yes,ara8u13l1p12_4.jpeg
 ar9p1_final.json,لغتي العربية,لغتي العربية,ar9p1,,No,9,1,12,36,Yes,Yes,Yes,No,No,Yes,Yes,
 ar9p2_final.json,لغتي العربية,لغتي العربية,ar9p2,,No,9,2,12,37,Yes,Yes,Yes,Yes,Yes,Yes,Yes,
-arabic5p1_final.json,لُغَتِي العَرَبِيَّة,لُغَتِي العَرَبِيَّة,arabic5p1,,No,1,0,10,41,Yes,No,Yes,Yes,Yes,Yes,Yes,https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev/ar5p1/ar5p1_u1l1/ar5p1_p13_img0-w{width}.webp
+arabic5p1_final.json,لُغَتِي العَرَبِيَّة,لُغَتِي العَرَبِيَّة,arabic5p1,,No,5,0,10,41,Yes,No,Yes,Yes,Yes,Yes,Yes,https://pub-82c5ce36837a4c7e8093a3bb8ff74057.r2.dev/ar5p1/ar5p1_u1l1/ar5p1_p13_img0-w{width}.webp
 bio10p1_final.json,علم الأحياء وعلم الأرض,علم الأحياء وعلم الأرض,bio10p1,,No,10,0,7,48,Yes,Yes,Yes,Yes,Yes,Yes,Yes,bioearth10u1l1p8_12.jpeg
 bio11p1_final.json,علم الأحياء وعلم الأرض,علم الأحياء وعلم الأرض,bio11p1,,No,11,0,7,37,Yes,Yes,Yes,Yes,Yes,Yes,Yes,bioearth11u1l2p9_5.jpeg
 bio12p1_final.json,علم الأحياء وعلم الأرض,علم الأحياء وعلم الأرض,bio12p1,,No,12,0,8,50,Yes,Yes,Yes,Yes,Yes,Yes,Yes,bioearth12u1l1p10_8.jpeg
@@ -36,35 +36,35 @@ chm12p1_final.json,الكيمياء,الكيمياء,chm12p1,,No,12,0,9,61,Yes,Y
 comp10p1_final.json,الحاسوب,الحاسوب,comp10p1,,No,10,0,5,27,Yes,No,Yes,Yes,Yes,No,No,
 comp11p1_final.json,الحاسوب,الحاسوب,comp11p1,,No,11,0,5,28,Yes,No,Yes,Yes,Yes,No,Yes,
 eco11p1_final.json,الاقتصاد,الاقتصاد,eco11p1,,No,11,0,5,14,Yes,No,Yes,Yes,Yes,No,No,
-eng10p1_final.json,ENG10P1,ENG10P1,eng10p1,,No,10,0,7,112,Yes,No,No,Yes,Yes,Yes,Yes,
-eng11p1_final.json,ENG11P1,ENG11P1,eng11p1,,No,11,0,6,75,Yes,No,No,Yes,Yes,Yes,Yes,
-eng12p1_final.json,ENG12P1,ENG12P1,eng12p1,,No,12,0,6,77,Yes,No,No,Yes,Yes,Yes,Yes,
-eng7p1_final.json,ENG7P1,ENG7P1,eng7p1,,No,7,0,8,123,Yes,Yes,No,Yes,Yes,Yes,Yes,placeholder
-eng8p1_final.json,ENG8P1,ENG8P1,eng8p1,,No,8,0,7,114,Yes,Yes,No,Yes,Yes,No,Yes,
-eng9p1_final.json,ENG9P1,ENG9P1,eng9p1,,No,9,0,8,126,Yes,Yes,No,Yes,Yes,No,Yes,
+eng10p1_final.json,اللغة الإنجليزية (Crescent) (الأول الثانوي - الجزء الأول),اللغة الإنجليزية (Crescent),eng10p1,,No,10,0,7,112,Yes,No,No,Yes,Yes,Yes,Yes,
+eng11p1_final.json,اللغة الإنجليزية (Crescent) (الثاني الثانوي - الجزء الأول),اللغة الإنجليزية (Crescent),eng11p1,,No,11,0,6,75,Yes,No,No,Yes,Yes,Yes,Yes,
+eng12p1_final.json,اللغة الإنجليزية (Crescent) (الثالث الثانوي - الجزء الأول),اللغة الإنجليزية (Crescent),eng12p1,,No,12,0,6,77,Yes,No,No,Yes,Yes,Yes,Yes,
+eng7p1_final.json,اللغة الإنجليزية (Crescent) (السابع الأساسي - الجزء الأول),اللغة الإنجليزية (Crescent),eng7p1,,No,7,0,8,123,Yes,Yes,No,Yes,Yes,Yes,Yes,placeholder
+eng8p1_final.json,اللغة الإنجليزية (Crescent) (الثامن الأساسي - الجزء الأول),اللغة الإنجليزية (Crescent),eng8p1,,No,8,0,7,114,Yes,Yes,No,Yes,Yes,No,Yes,
+eng9p1_final.json,اللغة الإنجليزية (Crescent) (التاسع الأساسي - الجزء الأول),اللغة الإنجليزية (Crescent),eng9p1,,No,9,0,8,126,Yes,Yes,No,Yes,Yes,No,Yes,
 geo10p1_final.json,جغرافية الإنسان والبيئة,جغرافية الإنسان والبيئة,geo10p1,,No,10,0,6,29,Yes,Yes,Yes,Yes,Yes,Yes,No,geo10u1l1p8_3.jpeg
 geo11p1_final.json,جغرافية,جغرافية,geo11p1,,No,11,0,6,32,Yes,No,Yes,Yes,Yes,Yes,No,
 geo12p1_final.json,جغرافية العالم المعاصر,جغرافية العالم المعاصر,geo12p1,,No,12,0,6,17,Yes,No,Yes,Yes,Yes,Yes,No,
 geo6p1_final.json,جغرافية الوطن العربي,جغرافية الوطن العربي,geo6p1,,No,6,0,6,19,Yes,No,Yes,Yes,Yes,Yes,No,
 hst10p1_final.json,تاريخ حضارات العالم القديم,تاريخ حضارات العالم القديم,hst10p1,,No,10,0,6,22,Yes,No,Yes,Yes,Yes,Yes,No,hist10u1l1p7_16.jpeg
 hst11p1_final.json,تاريخ,تاريخ,hst11p1,,No,11,1,3,13,Yes,No,Yes,Yes,Yes,Yes,No,
-hst11p2_final.json,HST11P2,HST11P2,hst11p2,,No,1,2,0,0,No,No,No,No,No,No,No,
+hst11p2_final.json,التاريخ (الثاني الثانوي - الجزء الثاني),التاريخ,hst11p2,,No,11,2,0,0,No,No,No,No,No,No,No,
 hst12p1_final.json,تاريخ,تاريخ,hst12p1,,No,12,0,6,24,Yes,No,Yes,Yes,Yes,Yes,No,
 hst6p1_final.json,تاريخ العرب الإسلامي,تاريخ العرب الإسلامي,hst6p1,,No,6,0,5,21,Yes,No,Yes,No,No,Yes,No,
 islamic1p1_final.json,التربية الإسلامية,التربية الإسلامية,islamic1p1,,No,1,0,1,6,Yes,No,Yes,No,No,No,No,
 islm1p1_final.json,التربية الإسلامية,التربية الإسلامية,islm1p1,,No,1,0,2,15,Yes,No,Yes,No,No,No,No,
 islm2p1_final.json,التربية الإسلامية,التربية الإسلامية,islm2p1,,No,2,0,6,32,Yes,No,Yes,No,No,No,No,
 islm3p1_final.json,التربية الإسلامية,التربية الإسلامية,islm3p1,,No,3,0,6,36,Yes,No,Yes,Yes,No,No,No,
-islm4p1_final.json,ISLM4P1,ISLM4P1,islm4p1,,No,1,0,0,0,No,No,No,No,No,No,No,
+islm4p1_final.json,التربية الإسلامية (الرابع الأساسي - الجزء الأول),التربية الإسلامية,islm4p1,,No,4,0,0,0,No,No,No,No,No,No,No,
 islm5p1_final.json,التربية الإسلامية,التربية الإسلامية,islm5p1,,No,5,0,8,38,Yes,No,Yes,No,No,No,No,
 islm6p1_final.json,التربية الإسلامية,التربية الإسلامية,islm6p1,,No,6,0,8,44,Yes,No,Yes,Yes,No,No,No,
-islm7p1_final.json,ISLM7P1,ISLM7P1,islm7p1,,No,,1,0,0,No,No,No,No,No,No,No,https://e-learning-moe.edu.ye/image/books/7/islamic_part1_7th.jpg
+islm7p1_final.json,التربية الإسلامية (السابع الأساسي - الجزء الأول),التربية الإسلامية,islm7p1,,No,7,1,0,0,No,No,No,No,No,No,No,https://e-learning-moe.edu.ye/image/books/7/islamic_part1_7th.jpg
 islm7p2_final.json,التربية الإسلامية,التربية الإسلامية,islm7p2,,No,7,2,5,31,Yes,Yes,Yes,Yes,Yes,No,No,islamic7u3l1p10_11.jpeg
 islm8p1_final.json,التربية الإسلامية,التربية الإسلامية,islm8p1,,No,8,1,5,31,Yes,Yes,Yes,No,No,No,No,islamic8u3l7p76_14.jpeg
 islm8p2_final.json,التربية الإسلامية,التربية الإسلامية,islm8p2,,No,8,2,6,31,Yes,Yes,Yes,No,No,No,No,islamic8u7qsp40_14.jpeg
 islm9p1_final.json,التربية الإسلامية,التربية الإسلامية,islm9p1,,No,9,1,5,32,Yes,Yes,Yes,No,No,No,No,islamic9u2qsp39_13.jpeg
 islm9p2_final.json,التربية الإسلامية,التربية الإسلامية,islm9p2,,No,9,2,4,31,Yes,No,Yes,No,No,No,No,islamic9u6l1p8_14.jpeg
-log12p1_final.json,الرياضيات,الرياضيات,log12p1,,No,12,0,3,5,Yes,No,Yes,Yes,Yes,No,Yes,
+log12p1_final.json,المنطق الرياضي (الثالث الثانوي - الجزء الأول),المنطق الرياضي,log12p1,,No,12,0,3,5,Yes,No,Yes,Yes,Yes,No,Yes,
 map12p1_final.json,جغرافيا,جغرافيا,map12p1,,No,12,0,3,12,Yes,No,Yes,Yes,No,No,No,
 math10p1_final.json,الرياضيات,الرياضيات,math10p1,,No,10,1,5,24,Yes,Yes,Yes,Yes,No,Yes,Yes,graph_placeholder.png
 math10p2_final.json,الرياضيات,الرياضيات,math10p2,,No,10,2,5,31,Yes,No,Yes,Yes,No,Yes,Yes,image.png شكل (٦-١٨)
@@ -73,16 +73,16 @@ math11p2_final.json,الرياضيات,الرياضيات,math11p2,,No,11,2,5,24
 math12p1_final.json,الرياضيات,الرياضيات,math12p1,,No,12,0,7,42,Yes,Yes,Yes,Yes,No,Yes,Yes,math12u1l1p6_3.jpeg
 math1p1_final.json,الرياضيات,الرياضيات,math1p1,,No,1,1,9,38,Yes,No,Yes,Yes,Yes,Yes,Yes,
 math1p2_final.json,الرياضيات,الرياضيات,math1p2,,No,1,2,5,33,Yes,No,Yes,Yes,No,Yes,Yes,
-math2p2_final.json,الرياضيات,الرياضيات,math2p2,,No,1,1,6,52,Yes,No,Yes,No,No,Yes,Yes,
-math3p1_final.json,الرياضيات,الرياضيات,math3p1,,No,1,1,5,45,Yes,No,Yes,Yes,No,Yes,Yes,
-math3p2_final.json,الرياضيات,الرياضيات,math3p2,,No,1,1,5,17,Yes,No,Yes,Yes,No,Yes,Yes,
-math4p1_final.json,MATH4P1,MATH4P1,math4p1,,No,1,1,0,0,No,No,No,No,No,No,No,
+math2p2_final.json,الرياضيات,الرياضيات,math2p2,,No,2,2,6,52,Yes,No,Yes,No,No,Yes,Yes,
+math3p1_final.json,الرياضيات,الرياضيات,math3p1,,No,3,1,5,45,Yes,No,Yes,Yes,No,Yes,Yes,
+math3p2_final.json,الرياضيات,الرياضيات,math3p2,,No,3,2,5,17,Yes,No,Yes,Yes,No,Yes,Yes,
+math4p1_final.json,الرياضيات (الرابع الأساسي - الجزء الأول),الرياضيات,math4p1,,No,4,1,0,0,No,No,No,No,No,No,No,
 math4p2_final.json,الرياضيات,الرياضيات,math4p2,,No,4,2,4,28,Yes,No,Yes,Yes,No,Yes,Yes,
 math5p1_final.json,الرياضيات,الرياضيات,math5p1,,No,5,1,4,35,Yes,No,Yes,No,No,Yes,Yes,
 math5p2_final.json,الرياضيات,الرياضيات,math5p2,,No,5,2,4,26,Yes,No,Yes,Yes,No,Yes,Yes,
 math6p1_final.json,الرياضيات,الرياضيات,math6p1,,No,6,1,4,23,Yes,No,Yes,Yes,No,Yes,Yes,
 math6p2_final.json,الرياضيات,الرياضيات,math6p2,,No,6,2,1,11,Yes,No,Yes,Yes,No,Yes,Yes,
-math7p1_final.json,MATH7P1,MATH7P1,math7p1,,No,,0,0,0,No,Yes,No,No,No,No,No,https://e-learning-moe.edu.ye/image/books/7/mathematics_7th.jpg
+math7p1_final.json,الرياضيات (السابع الأساسي - الجزء الأول),الرياضيات,math7p1,,No,7,0,0,0,No,Yes,No,No,No,No,No,https://e-learning-moe.edu.ye/image/books/7/mathematics_7th.jpg
 math8p1_final.json,الرياضيات,الرياضيات,math8p1,,No,8,1,5,28,Yes,Yes,Yes,Yes,No,Yes,Yes,math8u1l1p8_8.jpeg
 math8p2_final.json,الرياضيات,الرياضيات,math8p2,,No,8,2,4,22,Yes,Yes,Yes,Yes,No,Yes,Yes,math8u6l1p8_7.jpeg
 math9p1_final.json,الرياضيات,الرياضيات,math9p1,,No,9,1,4,22,Yes,Yes,Yes,Yes,No,Yes,Yes,math9u1l2p10_6.jpeg
@@ -98,10 +98,10 @@ psy12p1_final.json,علم النفس,علم النفس,psy12p1,,No,12,1,4,12,Yes
 qrn10p1_final.json,القرآن الكريم وعلومه,القرآن الكريم وعلومه,qrn10p1,,No,10,0,2,20,Yes,Yes,Yes,No,No,No,No,
 qrn11p1_final.json,القرآن الكريم وعلومه,القرآن الكريم وعلومه,qrn11p1,,No,11,0,2,20,Yes,Yes,Yes,No,No,No,No,quran11u1l4p34_0.jpeg
 qrn12p1_final.json,القرآن الكريم وعلومه,القرآن الكريم وعلومه,qrn12p1,,No,12,1,3,17,Yes,Yes,Yes,No,No,No,No,quran12u1l1p11_11.jpeg
-qrn1p1_final.json,QRN1P1,QRN1P1,qrn1p1,,No,,0,1,10,Yes,No,Yes,Yes,No,No,Yes,
+qrn1p1_final.json,القرآن الكريم وعلومه (الأول الأساسي - الجزء الأول),القرآن الكريم وعلومه,qrn1p1,,No,1,0,1,10,Yes,No,Yes,Yes,No,No,Yes,
 qrn2p1_final.json,القُرْآنُ الكَرِيمُ وعُلُومُه,القُرْآنُ الكَرِيمُ وعُلُومُه,qrn2p1,,No,2,1,6,34,Yes,No,Yes,Yes,No,No,Yes,
-qrn3p1_final.json,QRN3P1,QRN3P1,qrn3p1,,No,,0,1,10,Yes,No,Yes,Yes,No,No,Yes,
-qrn4p1_final.json,QRN4P1,QRN4P1,qrn4p1,,No,1,1,0,0,No,No,No,No,No,No,No,
+qrn3p1_final.json,القرآن الكريم وعلومه (الثالث الأساسي - الجزء الأول),القرآن الكريم وعلومه,qrn3p1,,No,3,0,1,10,Yes,No,Yes,Yes,No,No,Yes,
+qrn4p1_final.json,القرآن الكريم وعلومه (الرابع الأساسي - الجزء الأول),القرآن الكريم وعلومه,qrn4p1,,No,4,1,0,0,No,No,No,No,No,No,No,
 qrn5p1_final.json,القرآن الكريم,القرآن الكريم,qrn5p1,,No,5,1,7,52,Yes,No,Yes,Yes,No,No,Yes,
 qrn6p1_final.json,القرآن الكريم,القرآن الكريم,qrn6p1,,No,6,1,4,1,Yes,No,Yes,No,No,No,Yes,
 qrn7p1_final.json,القرآن الكريم وعلومه,القرآن الكريم وعلومه,qrn7p1,,No,7,1,12,42,Yes,Yes,Yes,No,No,No,Yes,https://e-learning-moe.edu.ye/image/books/7/quran_7th.jpg
@@ -128,9 +128,9 @@ sci4p1_final.json,علوم,علوم,sci4p1,,No,4,1,5,24,Yes,No,Yes,No,No,Yes,Yes
 sci4p2_final.json,علوم,علوم,sci4p2,,No,4,2,11,53,Yes,No,Yes,Yes,No,Yes,Yes,
 sci5p1_final.json,العلوم,العلوم,sci5p1,,No,5,1,6,18,Yes,No,Yes,Yes,No,Yes,Yes,
 sci5p2_final.json,العلوم,العلوم,sci5p2,,No,5,2,4,17,Yes,No,Yes,No,No,Yes,Yes,
-sci6p1_final.json,SCI6P1,SCI6P1,sci6p1,,No,,0,6,19,Yes,No,Yes,Yes,No,No,Yes,
-sci6p2_final.json,SCI6P2,SCI6P2,sci6p2,,No,,0,6,19,Yes,No,Yes,No,No,No,Yes,
-sci7p1_final.json,SCI7P1,SCI7P1,sci7p1,,No,,0,0,0,No,No,No,No,No,No,No,https://e-learning-moe.edu.ye/image/books/7/science_part1_7th.jpg
+sci6p1_final.json,العلوم (السادس الأساسي - الجزء الأول),العلوم,sci6p1,,No,6,0,6,19,Yes,No,Yes,Yes,No,No,Yes,
+sci6p2_final.json,العلوم (السادس الأساسي - الجزء الثاني),العلوم,sci6p2,,No,6,0,6,19,Yes,No,Yes,No,No,No,Yes,
+sci7p1_final.json,العلوم (السابع الأساسي - الجزء الأول),العلوم,sci7p1,,No,7,0,0,0,No,No,No,No,No,No,No,https://e-learning-moe.edu.ye/image/books/7/science_part1_7th.jpg
 sci7p2_final.json,العلوم,العلوم,sci7p2,,No,7,2,6,21,Yes,Yes,Yes,No,No,Yes,Yes,https://e-learning-moe.edu.ye/image/books/7/science_part2_7th.jpg
 sci8p1_final.json,العلوم,العلوم,sci8p1,,No,8,1,9,30,Yes,Yes,Yes,No,No,Yes,Yes,https://e-learning-moe.edu.ye/image/books/8/science_part1_8th.jpg
 sci8p2_final.json,العلوم,العلوم,sci8p2,,No,8,2,6,19,Yes,Yes,Yes,No,No,Yes,Yes,https://e-learning-moe.edu.ye/image/books/8/science_part2_8th.jpg

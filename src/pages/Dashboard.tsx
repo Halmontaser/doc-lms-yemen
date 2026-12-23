@@ -267,9 +267,11 @@ export const Dashboard: React.FC = () => {
   const studyPartyAccess = evaluateFeature('study-party');
   const socialHubAccess = evaluateFeature('social-hub');
   const chatAccess = evaluateFeature('chat');
+  const deeptutorAccess = evaluateFeature('deeptutor');
   const isStudyPartyEnabled = !studyPartyAccess.isHidden;
   const isSocialHubEnabled = !socialHubAccess.isHidden;
   const isChatEnabled = !chatAccess.isHidden;
+  const isDeepTutorEnabled = !deeptutorAccess.isHidden;
   void isStudyPartyEnabled;
 
   // Immersive mode for courses (when course viewer is active), deeptutor, quiz studio, lesson plans, or exam mode
@@ -573,6 +575,25 @@ export const Dashboard: React.FC = () => {
                 active={activeTab === 'courses-v2'} 
                 onClick={() => handleTabChange('courses-v2')}
               />
+              {isDeepTutorEnabled && (
+                <SidebarItem 
+                  icon={Sparkles} 
+                  label="المعلم الذكي AI" 
+                  active={activeTab === 'deeptutor'} 
+                  lockBadge={isGuest || deeptutorAccess.isLocked ? '🔒' : undefined}
+                  onClick={() => {
+                    if (isGuest) {
+                      setGuestLockModal({
+                        isOpen: true,
+                        title: 'المعلم الذكي DeepTutor متاح للطلاب المسجلين',
+                        description: 'سجّل حسابك المجاني في ثوانٍ لطرح أسئلتك والحصول على شرح فوري مرتبط بالمنهج اليمني!'
+                      });
+                      return;
+                    }
+                    handleTabChange('deeptutor');
+                  }}
+                />
+              )}
               <SidebarItem 
                 icon={Trophy} 
                 label="تقدمي الدراسي" 
@@ -828,6 +849,15 @@ export const Dashboard: React.FC = () => {
                   active={activeTab === 'chat'} 
                   lockBadge={chatAccess.isLocked ? '🔒' : undefined}
                   onClick={() => handleTabChange('chat')}
+                />
+              )}
+              {isDeepTutorEnabled && (
+                <SidebarItem 
+                  icon={Sparkles} 
+                  label="المعلم الذكي AI" 
+                  active={activeTab === 'deeptutor'} 
+                  lockBadge={deeptutorAccess.isLocked ? '🔒' : undefined}
+                  onClick={() => handleTabChange('deeptutor')}
                 />
               )}
               {isSuperAdmin && (

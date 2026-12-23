@@ -8,7 +8,7 @@ interface LinkChildModalProps {
   isOpen: boolean;
   onClose: () => void;
   tenantId?: string;
-  onSuccess: () => void;
+  onSuccess: (linkedStudentId?: string) => void;
 }
 
 export const LinkChildModal: React.FC<LinkChildModalProps> = ({

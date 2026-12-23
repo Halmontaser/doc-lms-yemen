@@ -1,80 +1,41 @@
 import { useState, useEffect } from 'react';
-import { Target, CheckCircle2, XCircle, Lightbulb, Trophy, RotateCcw, HelpCircle } from 'lucide-react';
+import { Target, CheckCircle2, XCircle, Lightbulb, Trophy, RotateCcw, HelpCircle, Loader2 } from 'lucide-react';
 import type { CourseLessonContext } from './deeptutor-types';
-import { extractKeywordsFromLesson } from './deeptutor-ai';
 import { DeepTutorClient, type DeepTutorServerQuestion } from './deeptutor-api-client';
+import { aiClient } from '../../services/aiClient';
+import { loadLessonPracticeQuestions } from './deeptutor-question-loader';
 
 interface DeepTutorPracticeProps {
   courseData?: CourseLessonContext;
   onXPEarned?: (amount: number) => void;
 }
 
+function mapRawQuestion(q: any, idx: number, source: 'deeptutor-bank' | 'local'): DeepTutorServerQuestion | null {
+  const qText = String(q?.question_text || q?.question || '').trim();
+  if (!qText) return null;
+  const opts: string[] = Array.isArray(q?.options) && q.options.length > 1
+    ? q.options.map((o: any) => String(o))
+    : [String(q?.correct_answer || q?.expected_answer || 'إجابة صحيحة'), 'خيار غير دقيق', 'لا شيء مما سبق'];
+  const answerStr = String(q?.correct_answer || q?.expected_answer || '');
+  let correctIndex = typeof q?.correct_index === 'number' ? q.correct_index : opts.findIndex((o) => o.trim() === answerStr.trim());
+  if (correctIndex < 0) correctIndex = 0;
+  return {
+    id: String(q?.id || `q-${idx}`),
+    question: qText,
+    options: opts,
+    correctIndex,
+    hint: String(q?.hint || 'راجع الفقرة الأساسية في كتاب الدرس للتحقق من الإجابة.'),
+    explanation: String(q?.explanation || `الإجابة المعتمدة: ${opts[correctIndex]}`),
+    source,
+  };
+}
+
 export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeProps) {
-  const keywords = extractKeywordsFromLesson(courseData);
   const lessonTitle = courseData?.lesson_name || 'الدرس التفاعلي';
-
-  // Fallback Quiz Questions based on lesson keywords & content
-  const fallbackQuestions: DeepTutorServerQuestion[] = [
-    {
-      id: 'local-1',
-      question: `ما العلاقة الأساسية التي تحكم ${keywords[0] || 'المفهوم الأول'} في درس ${lessonTitle}؟`,
-      options: [
-        'علاقة طردية مباشرة بين القوة والتسارع ($F = m \\cdot a$)',
-        'علاقة عكسية تربيعية بدون كتلة',
-        'تأثير ثابت لا يتغير بتغير الظروف',
-        'علاقة عشوائية غير محسوبة'
-      ],
-      correctIndex: 0,
-      hint: `فكر في قانون نيوتن الثاني: زيادة القوة المؤثرة تؤدي لزيادة التسارع بنفس النسبة ($F = m \\cdot a$).`,
-      explanation: `ينص قانون نيوتن الثاني على أن تسارع الجسم يتناسب طردياً مع القوة المحصلة المؤثرة فيه ويكون في اتجاهها، ويتناسب عكسياً مع كتلته.`,
-      source: 'local'
-    },
-    {
-      id: 'local-2',
-      question: `إذا تضاعفت القوة المؤثرة على جسم كتلته ثابتة، فماذا يحدث لتسارعه؟`,
-      options: [
-        'يقل إلى النصف',
-        'يتضاعف التسارع إلى المِثلين',
-        'يبقى ثابتاً دون تغيير',
-        'ينعدم التسارع تماماً'
-      ],
-      correctIndex: 1,
-      hint: `التناسب طردي خطي بين القوة والتسارع ($a = \\frac{F}{m}$).`,
-      explanation: `بما أن $a = \\frac{F}{m}$، فعند مضاعفة القوة $F$ مع ثبات الكتلة $m$، فإن التسارع $a$ يتضاعف تلقائياً بنفس النسبة.`,
-      source: 'local'
-    },
-    {
-      id: 'local-3',
-      question: `ما وحدة قياس القوة في النظام الدولي للوحدات (SI)؟`,
-      options: [
-        'الجول (Joule)',
-        'النيوتن ($N = kg \\cdot m/s^2$)',
-        'الوات (Watt)',
-        'الباسكال (Pascal)'
-      ],
-      correctIndex: 1,
-      hint: `تُقاس القوة بوحدة سُميت تيمناً بالعالم الذي وضع قوانين الحركة.`,
-      explanation: `وحدة النيوتن (N) هي القوة التي إذا أثرت على جسم كتلته $1\\text{ kg}$ أكسبته تسارعاً مقداره $1\\text{ m/s}^2$.`,
-      source: 'local'
-    }
-  ];
-
-  const [questions, setQuestions] = useState<DeepTutorServerQuestion[]>(fallbackQuestions);
-
-  useEffect(() => {
-    let active = true;
-    DeepTutorClient.fetchServerQuestions(courseData).then((serverQuestions) => {
-      if (active && serverQuestions && serverQuestions.length > 0) {
-        setQuestions(serverQuestions);
-        setCurrentIndex(0);
-        setSelectedOption(null);
-        setIsSubmitted(false);
-        setShowHint(false);
-        setScore(0);
-      }
-    });
-    return () => { active = false; };
-  }, [courseData?.subject_code, courseData?.lesson_code]);
+  const [questions, setQuestions] = useState<DeepTutorServerQuestion[]>([]);
+  const [isLoadingQuestions, setIsLoadingQuestions] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [masteryPct, setMasteryPct] = useState<number | null>(null);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
@@ -82,7 +43,48 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
   const [showHint, setShowHint] = useState(false);
   const [score, setScore] = useState(0);
 
-  const currentQ = questions[currentIndex];
+  useEffect(() => {
+    const resetQuizWith = (nextQuestions: DeepTutorServerQuestion[]) => {
+      setQuestions(nextQuestions);
+      setCurrentIndex(0);
+      setSelectedOption(null);
+      setIsSubmitted(false);
+      setShowHint(false);
+      setScore(0);
+      setMasteryPct(null);
+    };
+
+    let active = true;
+    setIsLoadingQuestions(true);
+    setQuestions([]);
+    setCurrentIndex(0);
+
+    loadLessonPracticeQuestions(courseData)
+      .then((qs) => {
+        if (!active || !Array.isArray(qs) || qs.length === 0) return;
+        const mapped = qs
+          .map((q, idx) => mapRawQuestion(q, idx, (q as any).__generated ? 'local' : 'deeptutor-bank'))
+          .filter((q): q is DeepTutorServerQuestion => Boolean(q));
+        if (mapped.length > 0) {
+          resetQuizWith(mapped);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setIsLoadingQuestions(false);
+      });
+
+    if ((import.meta as any)?.env?.VITE_DEEPTUTOR_LOCAL_DEV === 'true') {
+      DeepTutorClient.fetchServerQuestions(courseData).then((serverQuestions) => {
+        if (active && serverQuestions && serverQuestions.length > 0) {
+          resetQuizWith(serverQuestions);
+        }
+      });
+    }
+    return () => { active = false; };
+  }, [courseData?.subject_code, courseData?.unit_code, courseData?.lesson_code, reloadKey]);
+
+  const currentQ = questions[currentIndex] || questions[0];
 
   const handleSelect = (index: number) => {
     if (isSubmitted) return;
@@ -90,11 +92,29 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
   };
 
   const handleSubmit = () => {
-    if (selectedOption === null) return;
+    if (selectedOption === null || !currentQ) return;
+    const isCorrect = selectedOption === currentQ.correctIndex;
     setIsSubmitted(true);
-    if (selectedOption === currentQ.correctIndex) {
+    if (isCorrect) {
       setScore(prev => prev + 1);
       if (onXPEarned) onXPEarned(15);
+    }
+
+    const courseSlug = courseData?.subject_code;
+    if (courseSlug) {
+      aiClient
+        .gradeMastery({
+          courseSlug,
+          skillCode: `${courseData?.lesson_code || 'lesson'}_practice_${currentQ.id}`,
+          isCorrect,
+        })
+        .then((res) => {
+          const m = (res.data as any)?.mastery;
+          if (res.ok && typeof m === 'number') {
+            setMasteryPct(Math.round(m * 100));
+          }
+        })
+        .catch(() => {});
     }
   };
 
@@ -115,6 +135,42 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
     setScore(0);
   };
 
+  if (questions.length === 0) {
+    return (
+      <div className="flex flex-col h-full bg-slate-950/90 rounded-2xl overflow-hidden border border-slate-800/80 p-4 space-y-4 font-sans dir-rtl">
+        <div className="flex items-center gap-2 px-2">
+          <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
+            <Target className="w-4 h-4" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-slate-100">التدريب والأسئلة التكيّفية</h3>
+            <p className="text-[11px] text-slate-400">درس <span className="text-teal-300 font-semibold">{lessonTitle}</span></p>
+          </div>
+        </div>
+        <div className="flex-1 flex flex-col items-center justify-center text-center gap-3 p-5 rounded-xl border border-slate-800 bg-slate-900/60">
+          {isLoadingQuestions ? (
+            <>
+              <Loader2 className="w-6 h-6 animate-spin text-teal-400" />
+              <p className="text-xs font-bold text-slate-200">جارٍ توليد أسئلة الدرس بالذكاء الاصطناعي…</p>
+            </>
+          ) : (
+            <>
+              <p className="text-xs font-bold text-slate-200">لا توجد أسئلة جاهزة لهذا الدرس حالياً</p>
+              <p className="text-[11px] text-slate-400">لم يتوفر سؤال من بنك الأسئلة ولا من التوليد الذكي — أعد المحاولة.</p>
+              <button
+                type="button"
+                onClick={() => setReloadKey((k) => k + 1)}
+                className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold"
+              >
+                إعادة المحاولة
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col h-full bg-slate-950/90 rounded-2xl overflow-hidden border border-slate-800/80 p-4 space-y-4 font-sans dir-rtl">
       {/* Top Header */}
@@ -127,11 +183,14 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
             <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
               التدريب والأسئلة التكيّفية
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-400 border border-teal-500/20">
-                Adaptive Quiz Engine
+                {currentQ?.source === 'deeptutor-bank' ? 'بنك المنهج المعتمد' : 'أسئلة الدرس'}
               </span>
             </h3>
             <p className="text-[11px] text-slate-400">
               اختبر استيعابك الذاتي لدرس <span className="text-teal-300 font-semibold">{lessonTitle}</span>
+              {masteryPct !== null && (
+                <span className="mr-2 text-emerald-300 font-bold">• مستوى الإتقان الحالي: {masteryPct}%</span>
+              )}
             </p>
           </div>
         </div>
@@ -147,12 +206,12 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
       <div className="flex-1 bg-slate-900/60 rounded-xl border border-slate-800 p-5 flex flex-col justify-between space-y-4">
         <div className="space-y-4">
           <h4 className="text-sm font-extrabold text-white leading-relaxed">
-            {currentQ.question}
+            {currentQ?.question}
           </h4>
 
           {/* Options */}
           <div className="space-y-2.5">
-            {currentQ.options.map((opt, idx) => {
+            {(currentQ?.options || []).map((opt, idx) => {
               const isSelected = selectedOption === idx;
               const isCorrect = idx === currentQ.correctIndex;
 
@@ -192,8 +251,8 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
             <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-300 text-xs flex items-start gap-2 animate-fadeIn">
               <Lightbulb className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
               <div>
-                <span className="font-bold block mb-0.5">تلميح DeepTutor:</span>
-                <span>{currentQ.hint}</span>
+                <span className="font-bold block mb-0.5">تلميح المعلم الذكي:</span>
+                <span>{currentQ?.hint}</span>
               </div>
             </div>
           )}
@@ -205,7 +264,7 @@ export function DeepTutorPractice({ courseData, onXPEarned }: DeepTutorPracticeP
                 <HelpCircle className="w-3.5 h-3.5" />
                 الشرح والتحليل العلمي:
               </span>
-              <p className="text-slate-300 text-[11px] leading-relaxed">{currentQ.explanation}</p>
+              <p className="text-slate-300 text-[11px] leading-relaxed">{currentQ?.explanation}</p>
             </div>
           )}
         </div>

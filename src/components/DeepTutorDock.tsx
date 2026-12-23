@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Brain, X, ChevronLeft, Minus, Maximize2, Minimize2, MoreVertical, Lock } from 'lucide-react';
 import type { CourseLessonContext } from './DeepTutor/deeptutor-types';
 import { FeatureGuard, useDynamicFeature, useUiSetting } from '../features/core';
@@ -65,9 +65,10 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
           <button
             onClick={() => setIsMobileSheetOpen(true)}
             aria-label="فتح المعلم الذكي AI"
-            className="lg:hidden fixed left-4 bottom-5 z-40 min-w-[44px] min-h-[44px] w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center active:scale-95 transition-transform border border-white/25 cursor-pointer"
+            className="lg:hidden fixed left-4 bottom-5 z-40 min-h-[44px] h-12 px-3.5 rounded-2xl bg-indigo-600 text-white flex items-center justify-center gap-2 active:scale-95 transition-transform border border-white/25 cursor-pointer shadow-lg shadow-indigo-950/50"
           >
             <Brain className="w-6 h-6" />
+            <span className="text-[11px] font-black whitespace-nowrap">اسأل المعلم الذكي</span>
             {deeptutorAccess.isLocked && (
               <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center border border-slate-900 shadow-sm">
                 <Lock className="w-3 h-3" />
@@ -221,9 +222,10 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
         <button
           onClick={() => setIsMobileSheetOpen(true)}
           aria-label="فتح المعلم الذكي AI"
-          className="lg:hidden fixed left-4 bottom-5 z-40 min-w-[44px] min-h-[44px] w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center active:scale-95 transition-transform border border-white/25 cursor-pointer"
+          className="lg:hidden fixed left-4 bottom-5 z-40 min-h-[44px] h-12 px-3.5 rounded-2xl bg-indigo-600 text-white flex items-center justify-center gap-2 active:scale-95 transition-transform border border-white/25 cursor-pointer shadow-lg shadow-indigo-950/50"
         >
           <Brain className="w-6 h-6" />
+          <span className="text-[11px] font-black whitespace-nowrap">اسأل المعلم الذكي</span>
         </button>
       )}
 
@@ -237,6 +239,8 @@ export function DeepTutorDock({ courseData }: DeepTutorDockProps) {
 // ─── Mobile Bottom Sheet: Clean, focused, decluttered ─────────────────
 function MobileDeepTutorSheet({ courseData, onClose }: { courseData?: CourseLessonContext; onClose: () => void }) {
   const [isFullScreen, setIsFullScreen] = useState(false);
+  const [dragY, setDragY] = useState(0);
+  const touchStartY = useRef<number | null>(null);
 
   return (
     <>
@@ -246,12 +250,20 @@ function MobileDeepTutorSheet({ courseData, onClose }: { courseData?: CourseLess
       />
       <div
         className={`fixed bottom-0 left-0 right-0 z-50 bg-slate-900 border-t border-sky-500/30 rounded-t-3xl flex flex-col overflow-hidden shadow-2xl ${
-          isFullScreen ? 'h-screen max-h-screen rounded-none border-t-0' : 'h-[88vh] max-h-[88vh]'
+          isFullScreen ? 'h-screen max-h-screen rounded-none border-t-0' : 'h-[88dvh] max-h-[88dvh]'
         }`}
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)', transform: dragY > 0 ? 'translateY(' + dragY + 'px)' : undefined, transition: dragY > 0 ? 'none' : 'transform 180ms ease' }}
       >
-        {/* Subtle Drag Handle */}
+        {/* Drag Handle — swipe down to close */}
         {!isFullScreen && (
-          <div className="w-10 h-1 bg-white/20 rounded-full mx-auto my-2.5 shrink-0" />
+          <div
+            className="shrink-0 pt-2.5 pb-1 flex justify-center touch-none"
+            onTouchStart={(e) => { touchStartY.current = e.touches[0].clientY; }}
+            onTouchMove={(e) => { if (touchStartY.current !== null) { setDragY(Math.max(0, e.touches[0].clientY - touchStartY.current)); } }}
+            onTouchEnd={() => { const d = dragY; touchStartY.current = null; setDragY(0); if (d > 90) onClose(); }}
+          >
+            <div className="w-10 h-1.5 bg-white/25 rounded-full" />
+          </div>
         )}
 
         {/* Clean, decluttered Header Bar */}

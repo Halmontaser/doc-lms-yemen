@@ -1,4 +1,6 @@
 export interface CourseLessonContext {
+  id?: string;
+  course_slug?: string;
   subject_name?: string;
   subject_code?: string;
   unit_name?: string;
@@ -45,6 +47,9 @@ export interface ChatMessage {
   citations?: Array<{ sourceType: string; label: string; pageNumber?: number }>;
   sourceMode?: 'bridge' | 'direct-ws' | 'offline-fallback';
   isUnavailable?: boolean;
+  needsVoucher?: boolean;
+  creditsCharged?: number;
+  conversationId?: string;
 }
 
 export interface DeepTutorNote {

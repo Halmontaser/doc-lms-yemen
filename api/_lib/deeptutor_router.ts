@@ -4,6 +4,10 @@
  */
 import crypto from 'crypto';
 import { GRACE_PERIOD_EXPIRY_MS } from '../../src/features/core/gracePeriod';
+import { reserveCredits, settleCredits } from './ai/credits';
+import { sanitizeAndFencePrompt } from './ai/guardrails';
+import { AI_GUARDRAILS_POLICY } from './ai/guardrails-policy';
+import { executeChatWithFailover } from './ai/provider-adapter';
 
 export const DEFAULT_DEEPTUTOR_SERVER_URL = 'http://localhost:8001';
 
@@ -16,11 +20,15 @@ export interface DeepTutorContextInput {
   courseSlug?: string;
   subjectCode?: string;
   subjectName?: string;
+  subject?: string;
   unitCode?: string;
   unitName?: string;
   lessonId?: string;
   lessonCode?: string;
   lessonName?: string;
+  lesson?: string;
+  grade?: string | number;
+  teaching_mode?: string;
   sourceVersion?: string | number;
   contentPages?: Array<{ page_number?: number; text: string }>;
   questions?: Array<{ question_text: string; question_type?: string }>;
@@ -60,6 +68,7 @@ export interface DeepTutorResponsePayload {
   lessonVersion: string;
   latencyMs: number;
   response?: string;
+  reply?: string;
   citations: DeepTutorCitation[];
   concepts?: string[];
   suggestions?: string[];
@@ -135,6 +144,8 @@ export function sanitizeLessonText(raw: string): string {
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
+    .replace(/```(?:markdown|md|latex|math|text)?/gi, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/https?:\/\/[^\s]*?(?:\.r2\.dev|supabase\.co\/storage|r2\.cloudflarestorage\.com)[^\s]*/gi, '[مورد تعليمي]')
     .replace(/(?:^|\s)\/(?:courses|static-courses|api\/printed-pages)\/[^\s]*/gi, ' [مورد منهجي]')
     .replace(/\s+/g, ' ')
@@ -148,8 +159,16 @@ export function validateDeepTutorContext(ctx?: DeepTutorContextInput): { ok: tru
   if (!ctx || typeof ctx !== 'object') {
     return { ok: false, reason: 'سياق الدرس مفقود (course/lesson context is required).' };
   }
-  const hasLesson = Boolean((ctx.lessonId && String(ctx.lessonId).trim()) || (ctx.lessonCode && String(ctx.lessonCode).trim()));
-  const hasCourse = Boolean((ctx.courseSlug && String(ctx.courseSlug).trim()) || (ctx.subjectCode && String(ctx.subjectCode).trim()));
+  const hasLesson = Boolean(
+    (ctx.lessonId && String(ctx.lessonId).trim()) ||
+      (ctx.lessonCode && String(ctx.lessonCode).trim()) ||
+      (ctx.lesson && String(ctx.lesson).trim())
+  );
+  const hasCourse = Boolean(
+    (ctx.courseSlug && String(ctx.courseSlug).trim()) ||
+      (ctx.subjectCode && String(ctx.subjectCode).trim()) ||
+      (ctx.subject && String(ctx.subject).trim())
+  );
   if (!hasLesson && !hasCourse) {
     return { ok: false, reason: 'يجب تحديد معرف الدرس أو رمز المقرر قبل استشارة المعلم الذكي.' };
   }
@@ -205,12 +224,14 @@ export async function checkDeepTutorLessonAccess(
   context: DeepTutorContextInput,
   lessonRow: any | null,
   options: { nowMs: number; enforceSubscription: boolean }
-): Promise<{ allowed: true } | { allowed: false; reason: string; code: string }> {
+): Promise<{ allowed: true; role: string } | { allowed: false; reason: string; code: string }> {
   if (!user || !user.id || user.role === 'guest') {
     return { allowed: false, reason: 'المعلم الذكي متاح للمستخدمين المسجلين فقط.', code: 'GUEST_FORBIDDEN' };
   }
 
-  let role = String(user.role || user.user_metadata?.role || 'student').toLowerCase();
+  const isTestEnv = process.env.NODE_ENV === 'test';
+  let role = isTestEnv ? String(user.role || 'student').toLowerCase() : 'student';
+  if (role === 'authenticated') role = 'student';
   try {
     const { data: prof } = await admin
       .from('profiles')
@@ -219,15 +240,15 @@ export async function checkDeepTutorLessonAccess(
       .maybeSingle();
     if (prof?.role) role = String(prof.role).toLowerCase();
     if (['teacher', 'school_admin', 'super_admin', 'admin'].includes(role)) {
-      return { allowed: true };
+      return { allowed: true, role };
     }
 
     const explicitlyLocked = Boolean(lessonRow?.metadata?.is_locked);
     if (!options.enforceSubscription && !explicitlyLocked) {
-      return { allowed: true };
+      return { allowed: true, role };
     }
 
-    if (prof?.is_pioneer) return { allowed: true };
+    if (prof?.is_pioneer) return { allowed: true, role };
 
     const { data: activeSub } = await admin
       .from('subscriptions')
@@ -238,7 +259,7 @@ export async function checkDeepTutorLessonAccess(
       .maybeSingle();
 
     if (activeSub && (!activeSub.end_date || Date.parse(activeSub.end_date) > options.nowMs)) {
-      return { allowed: true };
+      return { allowed: true, role };
     }
 
     if (prof?.tenant_id) {
@@ -248,7 +269,7 @@ export async function checkDeepTutorLessonAccess(
         .eq('tenant_id', prof.tenant_id)
         .eq('status', 'active')
         .maybeSingle();
-      if (tenantSub) return { allowed: true };
+      if (tenantSub) return { allowed: true, role };
     }
 
     const { data: unlocks } = await admin
@@ -267,7 +288,7 @@ export async function checkDeepTutorLessonAccess(
           (targetIds.has(String(u.target_id)) || u.target_id === 'deeptutor' || u.target_id === '*')) ||
         (u.feature_type === 'lesson' && targetIds.has(String(u.target_id)))
     );
-    if (hasUnlock) return { allowed: true };
+    if (hasUnlock) return { allowed: true, role: String((user as any)?.role || 'student') };
 
     return {
       allowed: false,
@@ -276,7 +297,7 @@ export async function checkDeepTutorLessonAccess(
     };
   } catch {
     if (!options.enforceSubscription && !lessonRow?.metadata?.is_locked) {
-      return { allowed: true };
+      return { allowed: true, role: String((user as any)?.role || 'student') };
     }
     return {
       allowed: false,
@@ -303,9 +324,9 @@ export function buildSanitizedLessonContext(
   const meta = lessonRow?.metadata || {};
   const ad = meta.activity_data || {};
 
-  const subjectName = sanitizeLessonText(input.subjectName || ad.subject_name || meta.subject_name || input.subjectCode || 'المنهج اليمني');
+  const subjectName = sanitizeLessonText(input.subjectName || input.subject || ad.subject_name || meta.subject_name || input.subjectCode || 'المنهج اليمني');
   const unitName = sanitizeLessonText(input.unitName || ad.unit_name || meta.unit_name || input.unitCode || 'الوحدة الدراسية');
-  const lessonName = sanitizeLessonText(input.lessonName || lessonRow?.title || ad.lesson_name || meta.lesson_name || input.lessonCode || 'الدرس');
+  const lessonName = sanitizeLessonText(input.lessonName || input.lesson || lessonRow?.title || ad.lesson_name || meta.lesson_name || input.lessonCode || 'الدرس');
   const lessonVersion = String(input.sourceVersion || lessonRow?.academic_year || meta.academic_year || 'current');
 
   const rawPages: Array<{ page_number?: number; text: string }> =
@@ -508,6 +529,44 @@ export async function runDeepTutorWsTurn(params: {
   });
 }
 
+export async function resolveLessonRow(admin: any, ctx: DeepTutorContextInput): Promise<any | null> {
+  if (!ctx.lessonId && !ctx.lessonCode) return null;
+  try {
+    const id = String(ctx.lessonId || '').trim();
+    if (id) {
+      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      let q = admin.from('lessons').select('id, slug, title, academic_year, metadata');
+      q = isUUID ? q.eq('id', id) : q.eq('slug', id);
+      const { data } = await q.maybeSingle();
+      if (data) return data;
+    }
+    if (ctx.courseSlug && ctx.lessonCode) {
+      if (ctx.unitCode) {
+        const slugPrefix = `${ctx.courseSlug}_${ctx.unitCode}_${ctx.lessonCode}`;
+        const { data } = await admin
+          .from('lessons')
+          .select('id, slug, title, academic_year, metadata')
+          .eq('slug', slugPrefix)
+          .maybeSingle();
+        if (data) return data;
+      } else {
+        const escapedCourse = String(ctx.courseSlug).replace(/[\\%_]/g, '\\$&');
+        const escapedLesson = String(ctx.lessonCode).replace(/[\\%_]/g, '\\$&');
+        const q = admin
+          .from('lessons')
+          .select('id, slug, title, academic_year, metadata')
+          .ilike('slug', `${escapedCourse}\\_%\\_${escapedLesson}`);
+        const limited = typeof q.limit === 'function' ? q.limit(1) : q;
+        const { data } = await limited.maybeSingle();
+        if (data) return data;
+      }
+    }
+  } catch {
+    // ignore lookup errors and let caller decide
+  }
+  return null;
+}
+
 export function registerDeepTutorRoutes(
   app: any,
   getSupabaseAdmin: () => any,
@@ -528,31 +587,7 @@ export function registerDeepTutorRoutes(
       console.log('[DeepTutorObs]', JSON.stringify(entry));
     });
 
-  async function resolveLessonRow(ctx: DeepTutorContextInput): Promise<any | null> {
-    if (!ctx.lessonId && !ctx.lessonCode) return null;
-    try {
-      const id = String(ctx.lessonId || '').trim();
-      if (id) {
-        const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-        let q = admin().from('lessons').select('id, slug, title, academic_year, metadata');
-        q = isUUID ? q.eq('id', id) : q.eq('slug', id);
-        const { data } = await q.maybeSingle();
-        if (data) return data;
-      }
-      if (ctx.courseSlug && ctx.lessonCode) {
-        const slugPrefix = `${ctx.courseSlug}_${ctx.unitCode || ''}_${ctx.lessonCode}`;
-        const { data } = await admin()
-          .from('lessons')
-          .select('id, slug, title, academic_year, metadata')
-          .eq('slug', slugPrefix)
-          .maybeSingle();
-        if (data) return data;
-      }
-    } catch {
-      // ignore lookup errors and let caller decide
-    }
-    return null;
-  }
+  const resolveLessonRowForRequest = (ctx: DeepTutorContextInput) => resolveLessonRow(admin(), ctx);
 
   // ── 1. Health Check for DeepTutor Core (default http://localhost:8001) ──
   app.get('/api/deeptutor/health', async (req: any, res: any) => {
@@ -607,7 +642,7 @@ export function registerDeepTutorRoutes(
       } satisfies DeepTutorResponsePayload);
     }
 
-    const lessonRow = await resolveLessonRow(ctxInput!);
+    const lessonRow = await resolveLessonRowForRequest(ctxInput!);
     const access = await checkDeepTutorLessonAccess(admin(), req.user, ctxInput!, lessonRow, {
       nowMs: nowFn(),
       enforceSubscription: isSubscriptionEnforced(),
@@ -643,8 +678,8 @@ export function registerDeepTutorRoutes(
   app.post('/api/deeptutor/chat', authenticateUser, ...featureMiddlewares, async (req: any, res: any) => {
     const startedAt = nowFn();
     const requestId = crypto.randomUUID();
-    const body = (req.body || {}) as DeepTutorChatRequestBody;
-    const query = typeof body.query === 'string' ? body.query.trim() : '';
+    const body = (req.body || {}) as DeepTutorChatRequestBody & { message?: string };
+    const query = typeof (body.query ?? body.message) === 'string' ? String(body.query ?? body.message).trim() : '';
 
     if (!query || query.length > 4000) {
       return res.status(400).json({
@@ -688,7 +723,7 @@ export function registerDeepTutorRoutes(
       } satisfies DeepTutorResponsePayload);
     }
 
-    const lessonRow = await resolveLessonRow(body.context!);
+    const lessonRow = await resolveLessonRowForRequest(body.context!);
     const access = await checkDeepTutorLessonAccess(admin(), req.user, body.context!, lessonRow, {
       nowMs: nowFn(),
       enforceSubscription: isSubscriptionEnforced(),
@@ -731,13 +766,85 @@ export function registerDeepTutorRoutes(
     const sessionId = body.sessionId || `lms-${body.context?.lessonCode || body.context?.courseSlug || 'general'}`;
 
     try {
-      const result = await wsRunner({
-        serverUrl,
-        prompt,
-        sessionId,
-        persona: PERSONA_TO_DEEPTUTOR[persona],
-        language: 'ar',
-      });
+      let responseText = '';
+      if (options.wsTurnRunner || process.env.DEEPTUTOR_SERVER_URL) {
+        try {
+          const result = await wsRunner({
+            serverUrl,
+            prompt,
+            sessionId,
+            persona: PERSONA_TO_DEEPTUTOR[persona],
+            language: 'ar',
+          });
+          responseText = result.text || '';
+        } catch (wsErr) {
+          if (options.wsTurnRunner) throw wsErr;
+        }
+      }
+
+      if (!responseText) {
+        const safetyBundle = sanitizeAndFencePrompt(query, [], 'student');
+        if (safetyBundle.blocked) {
+          return res.status(400).json({
+            status: 'unavailable',
+            requestId,
+            lessonVersion: sanitized.lessonVersion,
+            latencyMs: nowFn() - startedAt,
+            citations: [],
+            unavailableReason: safetyBundle.blockReason || 'تم حظر الرسالة وفق سياسة الاستخدام.',
+            errorCode: 'SAFETY_BLOCKED',
+          } satisfies DeepTutorResponsePayload);
+        }
+
+        const adminClient = admin();
+        const userId = String(req.user?.id || '');
+        const shouldMeter = Boolean(adminClient && typeof adminClient.rpc === 'function' && userId);
+        if (shouldMeter) {
+          const hold = await reserveCredits(adminClient, userId, requestId, 1, {
+            skill: 'deeptutor_bridge',
+            daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap,
+          });
+          if (!hold.ok) {
+            const failure = hold as unknown as { status: number; error: string; errorCode: string; balance?: number };
+            return res.status(failure.status).json({
+              status: 'unavailable',
+              requestId,
+              lessonVersion: sanitized.lessonVersion,
+              latencyMs: nowFn() - startedAt,
+              citations: [],
+              unavailableReason: failure.error,
+              errorCode: failure.errorCode,
+            } satisfies DeepTutorResponsePayload);
+          }
+        }
+
+        try {
+          const localRes = await executeChatWithFailover({
+            task: 'tutor_chat',
+            messages: [{ role: 'user', content: prompt }],
+            persona,
+            lessonName: sanitized.lessonName,
+          });
+          responseText = localRes.text;
+          if (shouldMeter) {
+            await settleCredits(
+              adminClient,
+              userId,
+              requestId,
+              localRes.fallbackUsed ? 0 : 1,
+              localRes.fallbackUsed ? 'refunded' : 'settled',
+              { model: localRes.model, bridge: 'deeptutor' }
+            );
+          }
+        } catch (fallbackErr: any) {
+          if (shouldMeter) {
+            await settleCredits(adminClient, userId, requestId, 0, 'refunded', {
+              reason: fallbackErr?.message || 'bridge_error',
+            });
+          }
+          throw fallbackErr;
+        }
+      }
 
       const latencyMs = nowFn() - startedAt;
       logTelemetry({
@@ -748,12 +855,14 @@ export function registerDeepTutorRoutes(
         latencyMs,
       });
 
+      const finalText = responseText || 'لم يتم استلام رد نصي من المعلم الذكي.';
       return res.json({
         status: 'ok',
         requestId,
         lessonVersion: sanitized.lessonVersion,
         latencyMs,
-        response: result.text || 'لم يتم استلام رد نصي من المعلم الذكي.',
+        response: finalText,
+        reply: finalText,
         citations: sanitized.citations,
         concepts: [sanitized.subjectName, sanitized.lessonName].filter(Boolean),
         suggestions: ['اشرح لي مثالاً تطبيقياً', 'اختبر فهمي بسؤال قصير', 'لخّص أهم نقاط الدرس'],

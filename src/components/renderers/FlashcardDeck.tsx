@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Layers } from 'lucide-react';
 import { EmptyState } from './EmptyState';
+import { MathText } from './MathText';
 
 export function resolveFlashcardCompletion(
   visited: Set<number>,
@@ -81,7 +82,7 @@ export function FlashcardDeck({
           </span>
         )}
         <p className={"text-white text-lg sm:text-xl font-bold leading-relaxed " + (flip ? "[transform:rotateY(180deg)] text-emerald-300" : "")}>
-          {flip ? card.back : card.front}
+          <MathText text={String(flip ? card.back : card.front || '')} />
         </p>
         <span className="absolute bottom-3 right-4 text-[10px] text-slate-500 font-bold">
           {flip ? 'الوجه الخلفي (الإجابة)' : 'انقر لقلب البطاقة ↺'}

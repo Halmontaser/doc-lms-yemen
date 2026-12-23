@@ -22,6 +22,7 @@ import { registerStudyPartyRoutes } from '../src/features/study-party/server/rou
 import { registerSocialHubRoutes } from '../src/features/social-hub/server/router';
 import { registerContentProtectionRoutes } from './_lib/content_protection_router';
 import { registerDeepTutorRoutes } from './_lib/deeptutor_router';
+import { registerAiRoutes } from './_lib/ai/ai_router';
 import { createFeatureGate, registerFeatureControllerRoutes } from './_lib/feature_controller_router';
 import { registerFeatureConfigSyncRoutes } from './_lib/feature_config_sync';
 import { registerSchoolAdminRoutes } from './_lib/school_admin_router';
@@ -300,6 +301,7 @@ registerSuperAdminRoutes(app, getSupabaseAdmin, authenticateUser);
 registerMoeSupervisionRoutes(app, getSupabaseAdmin, authenticateUser);
 registerContentProtectionRoutes(app, getSupabaseAdmin, authenticateUser);
 registerDeepTutorRoutes(app, getSupabaseAdmin, authenticateUser, { featureMiddleware: featureGate.require('deeptutor') });
+registerAiRoutes(app, getSupabaseAdmin, authenticateUser, { featureMiddleware: featureGate.require('deeptutor') });
 const requireTracking = featureGate.require('student-tracking');
 registerStudentTrackingRoutes(app, getSupabaseAdmin, authenticateUser, featureGate);
 registerOfflineSyncRoutes(app, getSupabaseAdmin, { featureGate });

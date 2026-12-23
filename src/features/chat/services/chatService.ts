@@ -286,12 +286,16 @@ class ChatService {
         if (activeRole === 'parent') {
           const { data: links } = await supabase
             .from('parent_student')
-            .select('student_id, profiles!parent_student_student_id_fkey(*)')
+            .select('student_id')
             .eq('parent_id', currentUserId);
 
-          if (links) {
-            links.forEach((l: any) => {
-              const student = l.profiles;
+          const studentIds = Array.from(new Set((links || []).map((l: any) => l?.student_id).filter(Boolean)));
+          if (studentIds.length > 0) {
+            const { data: profs } = await supabase
+              .from('profiles')
+              .select('*')
+              .in('id', studentIds);
+            (profs || []).forEach((student: any) => {
               if (student && !contacts.some(c => c.id === student.id)) {
                 contacts.push({
                   id: student.id,

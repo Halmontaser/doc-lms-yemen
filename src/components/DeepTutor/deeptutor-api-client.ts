@@ -1,6 +1,8 @@
 import type { CourseLessonContext, ChatMessage, TutorPersona, SelectedUnitContext } from './deeptutor-types';
 import { generateTutorResponse } from './deeptutor-ai';
 import { supabase } from '../../lib/supabase';
+import { toApiUrl } from '../../lib/apiConfig';
+import { aiClient } from '../../services/aiClient';
 
 export interface DeepTutorBackendStatus {
   isConnected: boolean;
@@ -266,15 +268,90 @@ export class DeepTutorClient {
     courseData?: CourseLessonContext,
     persona: TutorPersona = 'socratic',
     sessionId?: string,
-    selectedContexts?: SelectedUnitContext[]
+    selectedContexts?: SelectedUnitContext[],
+    onDelta?: (partialText: string) => void
   ): Promise<Partial<ChatMessage>> {
     const serverUrl = this.getServerUrl();
     const token = await getAccessToken();
+    const courseSlug = courseData?.subject_code || selectedContexts?.[0]?.course_slug;
+    const lessonCode = courseData?.lesson_code || selectedContexts?.[0]?.lessons?.[0]?.lesson_code;
+    const unitCode = courseData?.unit_code || selectedContexts?.[0]?.unit_code;
 
-    // 1. Contract-validated LMS backend bridge (when user session exists)
+    // 1. Native TypeScript LocalDeepTutor SSE endpoint (/api/ai/chat)
+    if (token) {
+      let accumulated = '';
+      const sseRes = await aiClient.streamChat(
+        {
+          query,
+          persona,
+          conversationId: sessionId && !sessionId.startsWith('lms-') ? sessionId : undefined,
+          context: {
+            courseSlug,
+            subjectCode: courseSlug,
+            unitCode,
+            lessonId: (courseData as any)?.lesson_id || (courseData as any)?.id,
+            lessonCode,
+          },
+        },
+        (delta) => {
+          accumulated += delta;
+          onDelta?.(accumulated);
+        }
+      );
+
+      if (sseRes.statusCode === 402) {
+        return {
+          text: `💳 ${sseRes.error || 'رصيد نقاط الذكاء الاصطناعي غير كافٍ؛ يرجى شحن قسيمة للمتابعة.'}`,
+          citations: [],
+          suggestions: [],
+          concepts: [],
+          isUnavailable: true,
+          needsVoucher: true,
+          sourceMode: 'bridge',
+        };
+      }
+
+      if (sseRes.statusCode === 403 || sseRes.statusCode === 429 || sseRes.statusCode === 400) {
+        return {
+          text: sseRes.error || 'تعذر تنفيذ الطلب وفق ضوابط المنصة.',
+          citations: [],
+          suggestions: [],
+          concepts: [],
+          isUnavailable: true,
+          sourceMode: 'bridge',
+        };
+      }
+
+      if (sseRes.queuedOffline) {
+        return {
+          text: '📶 تعذر الاتصال بالخادم حالياً؛ تم حفظ سؤالك محلياً وسيتم إرساله ومزامنته فور عودة الإنترنت.',
+          citations: [],
+          suggestions: [],
+          concepts: [],
+          sourceMode: 'offline-fallback',
+        };
+      }
+
+      if (sseRes.text) {
+        return {
+          text: sseRes.text,
+          citations: sseRes.citations || [],
+          suggestions:
+            Array.isArray(sseRes.suggestions) && sseRes.suggestions.length > 0
+              ? sseRes.suggestions
+              : ['اشرح لي مثالاً تطبيقياً', 'اختبر فهمي بسؤال قصير', 'لخّص أهم نقاط الدرس'],
+          concepts: [courseData?.subject_name || 'DeepTutor Core', courseData?.lesson_name || 'الدرس'].filter(Boolean),
+          creditsCharged: sseRes.creditsCharged,
+          conversationId: sseRes.conversationId,
+          sourceMode: sseRes.fallbackUsed ? 'offline-fallback' : 'bridge',
+        };
+      }
+    }
+
+    // 2. Legacy contract bridge fallback (/api/deeptutor/chat)
     if (token && (courseData?.lesson_code || courseData?.subject_code || selectedContexts?.length)) {
       try {
-        const res = await fetch('/api/deeptutor/chat', {
+        const res = await fetch(toApiUrl('/api/deeptutor/chat'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -293,6 +370,7 @@ export class DeepTutorClient {
               unitName: courseData?.unit_name || selectedContexts?.[0]?.unit_name,
               lessonCode: courseData?.lesson_code || selectedContexts?.[0]?.lessons?.[0]?.lesson_code,
               lessonName: courseData?.lesson_name || selectedContexts?.[0]?.lessons?.[0]?.lesson_name,
+              lessonId: (courseData as any)?.lesson_id || (courseData as any)?.id,
               contentPages: courseData?.content_pages?.slice(0, 5).map((p) => ({
                 page_number: p.page_number,
                 text: sanitizeClientText(p.text),

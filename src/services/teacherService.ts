@@ -129,6 +129,7 @@ export interface LessonPlan {
   homework: string;
   is_public: boolean;
   is_master?: boolean;
+  generated_by_ai?: boolean;
   teaching_mode?: 'lms_yemen' | 'traditional';
   custom_activities?: CustomActivityAssets;
   school_name?: string;
@@ -1404,6 +1405,7 @@ export const teacherService = {
       evaluation: newPlan.evaluation,
       homework: newPlan.homework,
       is_public: newPlan.is_public,
+      generated_by_ai: Boolean(plan.generated_by_ai),
       metadata: planMeta,
       created_at: newPlan.created_at,
       updated_at: newPlan.updated_at,
@@ -1411,8 +1413,8 @@ export const teacherService = {
 
     try {
       const { error: upsertErr } = await supabase.from('lesson_plans').upsert(dbLessonPlanRow);
-      if (upsertErr && /metadata|column|PGRST204|42703/i.test(`${upsertErr.code || ''} ${upsertErr.message || ''}`)) {
-        const { metadata: _meta, ...legacyRow } = dbLessonPlanRow;
+      if (upsertErr && /metadata|generated_by_ai|column|PGRST204|42703/i.test(`${upsertErr.code || ''} ${upsertErr.message || ''}`)) {
+        const { metadata: _meta, generated_by_ai: _ai, ...legacyRow } = dbLessonPlanRow;
         await supabase.from('lesson_plans').upsert(legacyRow);
       }
     } catch (e) {

@@ -5,10 +5,10 @@
   "installCommand": "npm install --ignore-scripts",
   "functions": {
     "api/server.mjs": {
-      "maxDuration": 30
+      "maxDuration": 60
     },
     "api/index.ts": {
-      "maxDuration": 30
+      "maxDuration": 60
     },
     "api/health.ts": {
       "maxDuration": 10
