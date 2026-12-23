@@ -3,6 +3,26 @@
 > Chronological ledger of shipped fixes, production releases, verified test runs, and completed one-off migrations.
 > For active handoff context and next actions, see [`HANDOFF.md`](file:///E:/Books/lms_yemen/HANDOFF.md).
 
+## 2026-12-23 — Mobile Offline Sync Parity & Web Bundle Sync (`lms-yemen-expo` `1.0.16` / `versionCode 22`, Pre-Build Verification)
+
+- **Mobile Offline Queue Parity ([`nativeSyncQueue.ts`](file:///E:/Books/lms_yemen/lms-yemen-expo/services/nativeSyncQueue.ts)):**
+  - Extended `ActionType` with `'XAPI_STATEMENT' | 'STUDY_SESSION'` to match the WebView bridge ([`mobileBridge.ts`](file:///E:/Books/lms_yemen/src/lib/mobileBridge.ts)).
+- **Embedded Web Bundle Regenerated (`npm run bundle:expo:local`):**
+  - Rebuilt mobile edition web bundle into `lms-yemen-expo/android/app/src/main/assets/web/` at **8.93 MB** (< 12 MB invariant, `courses/` stripped), picking up the Course → Unit → Percentage progress UI and xAPI modal/lifecycle hardening.
+- **No-Submit Signed AAB CI Workflow ([`.github/workflows/build-expo-aab.yml`](file:///E:/Books/lms_yemen/.github/workflows/build-expo-aab.yml)):**
+  - Added quota-free Ubuntu CI workflow (`eas build --platform android --profile "$BUILD_PROFILE" --local --non-interactive`) supporting `production` (`.aab`) and `apk` (`.apk`), checking `EXPO_TOKEN`, bundling the `<12 MB` web shell, and uploading `/tmp/lms-yemen-release.*` as a GitHub Actions artifact with zero Google Play submission (runs alongside [`.github/workflows/build-expo-apk.yml`](file:///E:/Books/lms_yemen/.github/workflows/build-expo-apk.yml)).
+- **Verification (post-edit):**
+  - `npm run test:mobile:multitest` (`47/47` pass across 9 suites, including root + `lms-yemen-expo` `tsc --noEmit`) ✓
+  - `npm run test:google-play:e2e` (`7/7` pass) ✓
+  - `npm run test:google-play` (`8/8` pass) ✓
+  - `npm run test:mobile-qa` (Pixel 7 Android WebView emulation + Desktop `TeacherDashboard` Playwright QA on local `dist/`) ✓
+  - `npm run test:mobile-ui` (`5/5` screens verified on Pixel 7 viewport) ✓
+  - `npm run play:status` verified live Google Play tracks unchanged (`production`: `1.0.15` / `21`, `alpha`: `1.0.11` / `17`, `internal`: `1.0.10` / `16`) and aligned `1.0.16` / `versionCode 22` in `app.json` + `android/app/build.gradle`.
+  - `npx expo-doctor`: `17/18` checks pass (1 expected non-CNG notice because native `android/` directory exists).
+- **EAS Cloud Build Attempt (No Google Play Submission):**
+  - Ran `EAS_NO_VCS=1 npx eas-cli build -p android --profile production --non-interactive`; uploaded `163 MB` and computed fingerprint cleanly, then failed at EAS quota gate (`This account has used its Android builds from the Free plan this month, which will reset in 8 days (on Fri Jan 01 2027)` on `lms-yemens-team`).
+  - Local machine (Windows + Java `1.8.0_513`, no Android SDK) and WSL Ubuntu-24.04 (no `java` / Android SDK) cannot run local Gradle/`eas build --local`; quota-free CI path documented in [`HANDOFF.md`](file:///E:/Books/lms_yemen/HANDOFF.md).
+
 ## 2026-12-22 — Progress Tracking Enhancement: Course → Unit → Percentage Grouping (Web + Backward-Compatible API)
 
 - **Backend Tracking API & Security Hardening ([`student_tracking_router.ts`](file:///E:/Books/lms_yemen/api/_lib/student_tracking_router.ts)):**

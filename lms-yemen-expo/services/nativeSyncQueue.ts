@@ -1,7 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo, { NetInfoState } from '@react-native-community/netinfo';
 
-export type ActionType = 'QUIZ_SUBMISSION' | 'LESSON_PROGRESS' | 'UNIT_COMPLETION' | 'POINTS_AWARD';
+export type ActionType =
+  | 'QUIZ_SUBMISSION'
+  | 'LESSON_PROGRESS'
+  | 'UNIT_COMPLETION'
+  | 'POINTS_AWARD'
+  | 'XAPI_STATEMENT'
+  | 'STUDY_SESSION';
 
 export interface SyncQueueItem {
   id: string;

@@ -1,10 +1,22 @@
 # Agent Session Handoff (`lms_yemen`)
 
-> **Last Updated:** 2026-12-22 (Progress Tracking Enhancement: Course → Unit → Percentage grouping on Web & backward-compatible Tracking API; `lms-yemen-expo/` untouched)  
-> **Active Branch:** `feat/teacher-mobile-play-v15` (syncing to `https://github.com/harbypeace/lms_yemen.git` `main`)  
+> **Last Updated:** 2026-12-23 (`lms-yemen-expo` `1.0.16` / `22` updated with `nativeSyncQueue.ts` xAPI parity + 8.93 MB web bundle & verified; EAS Cloud Android monthly Free quota exhausted until `Fri Jan 01 2027`)  
+> **Active Branch:** `feat/teacher-mobile-play-v15` (syncing to `https://github.com/Halmontaser/doc-lms-yemen.git` / `main`)  
 > **Production Web & API:** `https://lms-yemen.com` (Vercel single-project **`lms_yemen`**)  
 > **Android Release Target (`com.lmsyemen.expo`):** **`v1.0.16` (`versionCode: 22`) — Expo SDK 54 (`react-native 0.81.5`, `targetSdk 36`, `useLegacyPackaging=false`)** prepared to supersede `v1.0.15` (`21`) for 16 KB memory page compliance; live Google Play store graphics & metadata (`ar` & `en-US`) updated cleanly via Edit `03358217730848029789` (`icon`, clean `featureGraphic`, 6 distinct `phoneScreenshots`, `المدرسة الرقمية الذكية` / `Smart Digital School`, non-government disclaimer & MoE curriculum sources), plus `onRenderProcessGone` crash-loop circuit breaker & `AuthPage` non-government footer landed in source  
 > **Full Chronological History:** See [`PROGRESS_LOG.md`](file:///E:/Books/lms_yemen/PROGRESS_LOG.md)
+
+---
+
+## Mobile Sync & Pre-Build Readiness (`v1.0.16` / `22`, No Play Release) *(2026-12-23)*
+
+- **Completed in workspace (`lms-yemen-expo/` + CI):**
+  - Updated [`lms-yemen-expo/services/nativeSyncQueue.ts`](file:///E:/Books/lms_yemen/lms-yemen-expo/services/nativeSyncQueue.ts) `ActionType` with `'XAPI_STATEMENT' | 'STUDY_SESSION'`.
+  - Re-bundled offline web shell via `npm run bundle:expo:local` -> `lms-yemen-expo/android/app/src/main/assets/web/` (**8.93 MB**, `courses/` stripped).
+  - Added [`.github/workflows/build-expo-aab.yml`](file:///E:/Books/lms_yemen/.github/workflows/build-expo-aab.yml) (`eas build --local` on `ubuntu-latest`, builds Expo-keystore-signed `.aab`/`.apk` artifacts with zero EAS quota and zero Google Play submission; requires `EXPO_TOKEN` repo secret), alongside [`.github/workflows/build-expo-apk.yml`](file:///E:/Books/lms_yemen/.github/workflows/build-expo-apk.yml).
+  - Verified all mobile/Play readiness suites (`test:mobile:multitest` `47/47`, `test:google-play:e2e` `7/7`, `test:google-play` `8/8`, `test:mobile-qa` PASS, `test:mobile-ui` `5/5` PASS, `play:status` confirms Play Store untouched at `production` `1.0.15` / `21`).
+- **EAS Cloud Build Status:**
+  - `npx eas-cli build -p android --profile production --non-interactive` blocked by Expo Free plan monthly Android build limit on `lms-yemens-team` (resets **Fri Jan 01 2027**); GitHub Actions CI builds `.apk` (and `.aab` with `EXPO_TOKEN` secret) without touching Google Play Console.
 
 ---
 

@@ -1,0 +1,87 @@
+name: Build Signed Expo Android AAB (No Play Release)
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'EAS Android build profile (production builds .aab, apk builds .apk)'
+        required: false
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - apk
+  push:
+    paths:
+      - 'lms-yemen-expo/**'
+      - '.github/workflows/build-expo-aab.yml'
+
+concurrency:
+  group: build-expo-aab-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-signed-android:
+    name: Quota-Free Signed Android Build (No Play Submit)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Verify EXPO_TOKEN secret
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::EXPO_TOKEN repository secret is required to fetch Expo keystore (ucnG-EOUzY) for eas build --local."
+            exit 1
+          fi
+
+      - name: Setup Expo and EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies and verify TypeScript + <12MB web bundle
+        run: |
+          npm install --no-audit --no-fund
+          npm --prefix lms-yemen-expo install --legacy-peer-deps --no-audit --no-fund
+          npx tsc --noEmit
+          npm --prefix lms-yemen-expo run check
+          npm run bundle:expo:local
+
+      - name: Build signed Android artifact locally (quota-free, no Play release)
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_NO_VCS: '1'
+          BUILD_PROFILE: ${{ github.event.inputs.profile || 'production' }}
+        run: |
+          set -o pipefail
+          EXT="aab"
+          if [ "$BUILD_PROFILE" = "apk" ]; then
+            EXT="apk"
+          fi
+          cd lms-yemen-expo
+          eas build --platform android --profile "$BUILD_PROFILE" --local --non-interactive --output="/tmp/lms-yemen-release.$EXT"
+          ls -lh "/tmp/lms-yemen-release.$EXT"
+
+      - name: Upload Signed Android Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lms-yemen-signed-${{ github.event.inputs.profile || 'production' }}
+          path: /tmp/lms-yemen-release.*
+          retention-days: 30
