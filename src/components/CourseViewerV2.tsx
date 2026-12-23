@@ -562,7 +562,7 @@ export const CourseViewerV2: React.FC = () => {
               title="العودة إلى قائمة الدروس"
             >
               <ArrowRight className="w-4 h-4 text-sky-400" />
-              <span className="text-xs font-bold">قائمة الدروس</span>
+              <span className="hidden sm:inline text-xs font-bold">قائمة الدروس</span>
             </button>
 
             {/* Quick in-lesson syllabus toggle */}
@@ -608,7 +608,7 @@ export const CourseViewerV2: React.FC = () => {
               </button>
             )}
 
-            {/* Study Party for this Lesson Button (Desktop & Tablet) */}
+            {/* Study Party for this Lesson Button (all screens — icon-only on mobile) */}
             {isStudyPartyEnabled && (
               <button
                 onClick={() => {
@@ -633,11 +633,11 @@ export const CourseViewerV2: React.FC = () => {
                   setIsStudyPartyOpen(true);
                 }}
                 aria-label="بدء سهرة مذاكرة تفاعلية"
-                className="hidden md:flex min-h-[40px] px-2.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 items-center gap-1.5 text-xs font-bold transition-all shadow-sm active:scale-95 shrink-0 cursor-pointer"
+                className="flex min-h-[40px] min-w-[40px] justify-center px-2.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 items-center gap-1.5 text-xs font-bold transition-all shadow-sm active:scale-95 shrink-0 cursor-pointer"
                 title="بدء سهرة مذاكرة تفاعلية بالصوت أو الفيديو لهذا الدرس مع الزملاء"
               >
                 <Users className="w-4 h-4 text-indigo-400" />
-                <span>غرفة مذاكرة</span>
+                <span className="hidden md:inline">غرفة مذاكرة</span>
               </button>
             )}
 
@@ -667,7 +667,7 @@ export const CourseViewerV2: React.FC = () => {
             {/* Mastery indicator */}
             {userRole === 'student' && currentLessonSummary && (
               <div
-                className="relative w-8 h-8 flex items-center justify-center shrink-0 mr-0.5"
+                className="hidden sm:flex relative w-8 h-8 items-center justify-center shrink-0 mr-0.5"
                 title={`نسبة إتقان الدرس: ${lessonMastery}%`}
               >
                 <svg className="w-8 h-8 -rotate-90" viewBox="0 0 44 44">

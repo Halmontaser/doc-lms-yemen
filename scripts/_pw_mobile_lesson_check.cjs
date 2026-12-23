@@ -1,0 +1,22 @@
+const { chromium } = require('playwright');
+(async () => {
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'ar-YE' });
+  const page = await ctx.newPage(); page.setDefaultTimeout(20000);
+  await page.goto('http://localhost:3200/auth', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(1500);
+  await page.locator('input[placeholder*="البريد"]').first().fill('e2e.ai.test.1797557668979@lms-yemen.test');
+  await page.locator('input[type="password"]').first().fill('E2e!f0t1yer8A1');
+  await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).last().click();
+  await page.waitForTimeout(5000);
+  await page.goto('http://localhost:3200/courses-v2/nhw10p2/u1/l1?grade=10&term=1', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(8000);
+  await page.screenshot({ path: 'E:/Books/lms_yemen/scratch/pw-mobile-lesson2.png' });
+  const sp = page.locator('[aria-label="بدء سهرة مذاكرة تفاعلية"]').first();
+  console.log('visible:', await sp.isVisible().catch(()=>false));
+  await sp.click(); await page.waitForTimeout(3000);
+  const body = await page.locator('body').innerText();
+  console.log('modal open? body has study party words:', /مذاكرة|سهرة|Study/.test(body.slice(-2000)), '| body tail:', JSON.stringify(body.slice(-300)));
+  await page.screenshot({ path: 'E:/Books/lms_yemen/scratch/pw-mobile-study-party.png' });
+  await browser.close();
+})().catch(e => { console.error(e); process.exit(1); });
