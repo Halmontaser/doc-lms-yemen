@@ -1,6 +1,6 @@
 {
   "name": "lms-yemen-expo",
-  "version": "1.0.15",
+  "version": "1.0.16",
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",

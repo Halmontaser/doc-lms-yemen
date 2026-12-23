@@ -93,7 +93,7 @@ export const NativeMoreSheet: React.FC<NativeMoreSheetProps> = ({
   visible,
   onClose,
   onNavigateRoute,
-  appVersion = '1.0.15',
+  appVersion = '1.0.16',
   userRole = 'student',
   themeMode = 'dark',
 }) => {

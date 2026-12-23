@@ -87,8 +87,8 @@ describe('Mobile Interface Enhancement, Duplicate Bottom Bar Removal & Inline Pl
       'Expo App must expose native container flag'
     );
     assert.ok(
-      expoAppSource.includes('function isCourseViewerUrl(url)'),
-      'Expo App must detect Cloudflare CourseViewer iframes'
+      expoAppSource.includes('isYouTubeEmbedUrl(src)'),
+      'Expo App must detect embed iframes for the native viewer'
     );
     assert.ok(
       expoAppSource.includes('interceptIframe'),
@@ -123,7 +123,7 @@ describe('Mobile Interface Enhancement, Duplicate Bottom Bar Removal & Inline Pl
 
     // Conditional rendering of NativeBottomTabs
     assert.ok(
-      expoAppSource.includes('{!isImmersiveMode && ('),
+      expoAppSource.includes('!isImmersiveMode && !isClassPlayerLandscape && !isAuthRoute && ('),
       'NativeBottomTabs must be hidden when isImmersiveMode is true'
     );
 

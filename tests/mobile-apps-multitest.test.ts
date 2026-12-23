@@ -65,14 +65,14 @@ describe('LMS Yemen Mobile App Multi-Test Suite', () => {
 
     it('1.5 handleShouldStartLoadWithRequest allows YouTube embed URLs and subframes', () => {
       assert.ok(
-        appTsxSource.includes("url.includes('youtube.com/embed') ||") ||
-        appTsxSource.includes("url.includes('youtube-nocookie.com/embed')"),
+        appTsxSource.includes('function isYouTubeEmbedUrl(url)') &&
+          appTsxSource.includes('youtube.com/embed/') &&
+          appTsxSource.includes('youtube-nocookie.com/embed/'),
         'Must whitelist YouTube embed URLs'
       );
       assert.ok(
-        appTsxSource.includes('!request.isTopFrame') ||
-        appTsxSource.includes('request.isTopFrame === false'),
-        'Must allow subframe requests through'
+        appTsxSource.includes('shouldRouteOutOfWebView(url, request.isTopFrame)'),
+        'Must pass the top-frame flag into the URL routing guard (subframes allowed)'
       );
     });
 
@@ -319,7 +319,7 @@ describe('LMS Yemen Mobile App Multi-Test Suite', () => {
   describe('6. Mobile Declutter, Auto-Hide Header & Smart Offline Icons', () => {
     it('6.1 Expo NativeHeader hides on immersive routes and auto-hides on scroll', () => {
       const appSource = fs.readFileSync('lms-yemen-expo/App.tsx', 'utf8');
-      assert.ok(appSource.includes('!isImmersiveMode && isHeaderVisible'), 'NativeHeader must hide in immersive routes and scroll-down');
+      assert.ok(appSource.includes('!isImmersiveMode && !isClassPlayerLandscape && isHeaderVisible'), 'NativeHeader must hide in immersive routes and scroll-down');
       assert.ok(appSource.includes("case 'HEADER_VISIBILITY':"), 'App.tsx must handle HEADER_VISIBILITY bridge messages');
       assert.ok(appSource.includes('closeEmbeddedViewer'), 'Closing fullscreen viewer must clean up active web modal');
     });
