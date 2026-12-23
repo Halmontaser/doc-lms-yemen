@@ -6299,6 +6299,7 @@ async function appendConversationTurn(admin, params) {
       course_slug: params.courseSlug || null,
       lesson_id: params.lessonId || null,
       lesson_code: params.lessonCode || null,
+      unit_code: params.unitCode || null,
       persona: params.persona || "socratic",
       title: params.userMessage.slice(0, 80)
     }).select("id").maybeSingle();
@@ -6385,6 +6386,7 @@ async function listUserConversations(admin, userId, options = {}) {
   try {
     let q = admin.from("ai_conversations").select("id, course_slug, lesson_id, lesson_code, persona, title, created_at, updated_at").eq("user_id", userId);
     if (options.courseSlug && typeof q.eq === "function") q = q.eq("course_slug", options.courseSlug);
+    if (options.unitCode && typeof q.eq === "function") q = q.eq("unit_code", options.unitCode);
     if (options.lessonCode && typeof q.eq === "function") q = q.eq("lesson_code", options.lessonCode);
     if (typeof q.order === "function") q = q.order("updated_at", { ascending: false });
     if (typeof q.limit === "function") q = q.limit(Math.max(1, Math.min(options.limit ?? 20, 50)));
@@ -6408,6 +6410,55 @@ async function getConversationMessages(admin, userId, conversationId, limit = 60
     return { conversation: conv, messages: data };
   } catch {
     return null;
+  }
+}
+
+// api/_lib/ai/cache.ts
+var AI_ARTIFACT_SCHEMA_VERSION = 1;
+function buildArtifactScopeKey(ctx) {
+  const c = ctx || {};
+  const lessonId = String(c?.lessonId || "").trim();
+  if (lessonId) return `lesson:${lessonId}`;
+  const course = String(c?.courseSlug || "").trim() || String(c?.subjectCode || "").trim();
+  const subject = String(c?.subjectCode || "").trim();
+  const unit = String(c?.unitCode || "").trim();
+  const lesson = String(c?.lessonCode || "").trim();
+  const base = [course, subject && subject !== course ? subject : "", unit, lesson].filter(Boolean).join("::");
+  return base || "general";
+}
+function artifactCacheKey(task, ctx) {
+  return `${task}::${buildArtifactScopeKey(ctx)}::v${AI_ARTIFACT_SCHEMA_VERSION}`;
+}
+async function getCachedArtifact(admin, cacheKey) {
+  if (!admin || typeof admin.from !== "function") return null;
+  try {
+    const { data, error } = await admin.from("ai_generated_cache").select("payload").eq("cache_key", cacheKey).maybeSingle();
+    if (error || !data) return null;
+    try {
+      await admin.from("ai_generated_cache").update({ hit_count: data.hit_count + 1 }).eq("cache_key", cacheKey);
+    } catch {
+    }
+    return data.payload;
+  } catch {
+    return null;
+  }
+}
+async function setCachedArtifact(admin, cacheKey, payload, opts = {}) {
+  if (!admin || typeof admin.from !== "function") return;
+  try {
+    await admin.from("ai_generated_cache").upsert(
+      {
+        cache_key: cacheKey,
+        task: opts.task || null,
+        scope_key: opts.scopeKey || null,
+        payload,
+        model: opts.model || null,
+        hit_count: 0,
+        updated_at: (/* @__PURE__ */ new Date()).toISOString()
+      },
+      { onConflict: "cache_key" }
+    );
+  } catch {
   }
 }
 
@@ -7676,6 +7727,7 @@ ${draft}` }
           courseSlug: ctxInput.courseSlug || null,
           lessonId: ctxRes.lessonRow?.id || null,
           lessonCode: ctxInput.lessonCode || null,
+          unitCode: ctxInput.unitCode || null,
           persona,
           userMessage: query,
           assistantMessage: fullText,
@@ -8472,6 +8524,13 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     const userId = String(req.user?.id || "");
     const body = req.body || {};
     const requestId = String(body.requestId || crypto6.randomUUID());
+    const cacheKey = artifactCacheKey("summarize", body.context || {});
+    const cached = await getCachedArtifact(admin(), cacheKey);
+    if (cached) {
+      res.setHeader("X-Cache", "HIT");
+      res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
+      return res.json({ ...cached, cached: true });
+    }
     const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: "summarize", daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -8483,6 +8542,10 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
       }
       const { learnerProfile, resolvedCourse } = await resolveAudience(req, ctxRes);
       const out = await runSummarizeSkill({ topic, length: body.length, chunks: ctxRes.chunks, course: resolvedCourse, learner: learnerProfile, fetchImpl: options.fetchImpl, env: options.env });
+      if (!out.fallbackUsed) {
+        await setCachedArtifact(admin(), cacheKey, out, { task: "summarize", scopeKey: buildArtifactScopeKey(body.context || {}), model: out.model });
+      }
+      res.setHeader("X-Cache", "MISS");
       await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? "refunded" : "settled", { model: out.model });
       return res.json(out);
     } catch (err) {
@@ -8494,6 +8557,13 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     const userId = String(req.user?.id || "");
     const body = req.body || {};
     const requestId = String(body.requestId || crypto6.randomUUID());
+    const cacheKey = artifactCacheKey("mindmap", body.context || {});
+    const cached = await getCachedArtifact(admin(), cacheKey);
+    if (cached) {
+      res.setHeader("X-Cache", "HIT");
+      res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
+      return res.json({ ...cached, cached: true });
+    }
     const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: "mindmap", daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -8505,6 +8575,10 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
       }
       const { learnerProfile, resolvedCourse } = await resolveAudience(req, ctxRes);
       const out = await runMindmapSkill({ topic, chunks: ctxRes.chunks, course: resolvedCourse, learner: learnerProfile, fetchImpl: options.fetchImpl, env: options.env });
+      if (!out.fallbackUsed) {
+        await setCachedArtifact(admin(), cacheKey, out, { task: "mindmap", scopeKey: buildArtifactScopeKey(body.context || {}), model: out.model });
+      }
+      res.setHeader("X-Cache", "MISS");
       await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? "refunded" : "settled", { model: out.model });
       return res.json(out);
     } catch (err) {
@@ -8708,6 +8782,13 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     const courseSlug = String(body.courseSlug || body.context?.courseSlug || "").trim();
     if (!courseSlug) return res.status(400).json({ error: "\u0631\u0645\u0632 \u0627\u0644\u0645\u0642\u0631\u0631 (courseSlug) \u0645\u0637\u0644\u0648\u0628." });
     const requestId = String(body.requestId || crypto6.randomUUID());
+    const cacheKey = artifactCacheKey("practice", { ...body.context || {}, courseSlug });
+    const cached = await getCachedArtifact(admin(), cacheKey);
+    if (cached) {
+      res.setHeader("X-Cache", "HIT");
+      res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
+      return res.json({ ...cached, cached: true });
+    }
     const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: "practice", daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -8727,6 +8808,10 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
         fetchImpl: options.fetchImpl,
         env: options.env
       });
+      if (!out.fallbackUsed) {
+        await setCachedArtifact(admin(), cacheKey, out, { task: "practice", scopeKey: buildArtifactScopeKey({ ...body.context || {}, courseSlug }), model: out.model });
+      }
+      res.setHeader("X-Cache", "MISS");
       await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? "refunded" : "settled", { model: out.model });
       return res.json(out);
     } catch (err) {
@@ -8740,6 +8825,13 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     const courseSlug = String(body.courseSlug || body.context?.courseSlug || "").trim();
     if (!courseSlug) return res.status(400).json({ error: "\u0631\u0645\u0632 \u0627\u0644\u0645\u0642\u0631\u0631 (courseSlug) \u0645\u0637\u0644\u0648\u0628." });
     const requestId = String(body.requestId || crypto6.randomUUID());
+    const cacheKey = artifactCacheKey("mastery", { ...body.context || {}, courseSlug });
+    const cached = await getCachedArtifact(admin(), cacheKey);
+    if (cached) {
+      res.setHeader("X-Cache", "HIT");
+      res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
+      return res.json({ ...cached, cached: true });
+    }
     const reserve = await reserveCredits(admin(), userId, requestId, 2, { skill: "mastery", daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -8758,6 +8850,10 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
         fetchImpl: options.fetchImpl,
         env: options.env
       });
+      if (!out.fallbackUsed) {
+        await setCachedArtifact(admin(), cacheKey, out, { task: "mastery", scopeKey: buildArtifactScopeKey({ ...body.context || {}, courseSlug }), model: out.model });
+      }
+      res.setHeader("X-Cache", "MISS");
       await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 2, out.fallbackUsed ? "refunded" : "settled", { model: out.model });
       return res.json(out);
     } catch (err) {

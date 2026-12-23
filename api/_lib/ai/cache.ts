@@ -15,13 +15,16 @@ export const AI_ARTIFACT_SCHEMA_VERSION = 1;
 
 export function buildArtifactScopeKey(ctx: any): string {
   const c = ctx || {};
+  // lessonId (UUID) is the single source of truth — unique across every course/unit,
+  // so system pre-warm and per-user requests always produce the same cache key.
+  const lessonId = String(c?.lessonId || '').trim();
+  if (lessonId) return `lesson:${lessonId}`;
   const course = String(c?.courseSlug || '').trim() || String(c?.subjectCode || '').trim();
   const subject = String(c?.subjectCode || '').trim();
   const unit = String(c?.unitCode || '').trim();
   const lesson = String(c?.lessonCode || '').trim();
-  const lessonId = String(c?.lessonId || '').trim();
   const base = [course, subject && subject !== course ? subject : '', unit, lesson].filter(Boolean).join('::');
-  return base || lessonId || 'general';
+  return base || 'general';
 }
 
 export function artifactCacheKey(task: string, ctx: any): string {
