@@ -1141,6 +1141,13 @@ export function registerAiRoutes(
     const userId = String(req.user?.id || '');
     const body = req.body || {};
     const requestId = String(body.requestId || crypto.randomUUID());
+    const cacheKey = artifactCacheKey('presentation', { ...(body.context || {}), topic: body.topic || body.context?.lessonName });
+    const cached = await getCachedArtifact(admin(), cacheKey);
+    if (cached) {
+      res.setHeader('X-Cache', 'HIT');
+      res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+      return res.json({ ...cached, cached: true });
+    }
     const reserve = await reserveCredits(admin(), userId, requestId, 2, { skill: 'presentation', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -1152,6 +1159,11 @@ export function registerAiRoutes(
       }
       const { resolvedCourse } = await resolveAudience(req, ctxRes);
       const out = await runPresentationSkill({ topic, slides: body.slides, chunks: ctxRes.chunks, course: resolvedCourse, fetchImpl: options.fetchImpl, env: options.env });
+      if (!out.fallbackUsed) {
+        await setCachedArtifact(admin(), cacheKey, out, { task: 'presentation', scopeKey: buildArtifactScopeKey({ ...(body.context || {}), topic: body.topic || body.context?.lessonName }), model: out.model });
+      }
+      res.setHeader('X-Cache', 'MISS');
+
       await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 2, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
       return res.json(out);
     } catch (err: any) {
@@ -1423,6 +1435,13 @@ export function registerAiRoutes(
     const userId = String(req.user?.id || '');
     const body = req.body || {};
     const requestId = String(body.requestId || crypto.randomUUID());
+    const cacheKey = artifactCacheKey('flashcards', { ...(body.context || {}), topic: body.topic || body.context?.lessonName });
+    const cached = await getCachedArtifact(admin(), cacheKey);
+    if (cached) {
+      res.setHeader('X-Cache', 'HIT');
+      res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+      return res.json({ ...cached, cached: true });
+    }
     const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: 'flashcards', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -1434,6 +1453,11 @@ export function registerAiRoutes(
       }
       const { resolvedCourse } = await resolveAudience(req, ctxRes);
       const out = await runFlashcardsSkill({ count: body.count, chunks: ctxRes.chunks, course: resolvedCourse, fetchImpl: options.fetchImpl, env: options.env });
+      if (!out.fallbackUsed) {
+        await setCachedArtifact(admin(), cacheKey, out, { task: 'flashcards', scopeKey: buildArtifactScopeKey({ ...(body.context || {}), topic: body.topic || body.context?.lessonName }), model: out.model });
+      }
+      res.setHeader('X-Cache', 'MISS');
+
       await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 1, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
       return res.json(out);
     } catch (err: any) {
@@ -1448,6 +1472,13 @@ export function registerAiRoutes(
     const userId = String(req.user?.id || '');
     const body = req.body || {};
     const requestId = String(body.requestId || crypto.randomUUID());
+    const cacheKey = artifactCacheKey('worksheet', { ...(body.context || {}), topic: body.title || body.context?.lessonName });
+    const cached = await getCachedArtifact(admin(), cacheKey);
+    if (cached) {
+      res.setHeader('X-Cache', 'HIT');
+      res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+      return res.json({ ...cached, cached: true });
+    }
     const reserve = await reserveCredits(admin(), userId, requestId, 3, { skill: 'worksheet', daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -1459,6 +1490,11 @@ export function registerAiRoutes(
       }
       const { resolvedCourse } = await resolveAudience(req, ctxRes);
       const out = await runWorksheetSkill({ title, chunks: ctxRes.chunks, course: resolvedCourse, fetchImpl: options.fetchImpl, env: options.env });
+      if (!out.fallbackUsed) {
+        await setCachedArtifact(admin(), cacheKey, out, { task: 'worksheet', scopeKey: buildArtifactScopeKey({ ...(body.context || {}), topic: body.title || body.context?.lessonName }), model: out.model });
+      }
+      res.setHeader('X-Cache', 'MISS');
+
       await settleCredits(admin(), userId, requestId, out.fallbackUsed ? 0 : 3, out.fallbackUsed ? 'refunded' : 'settled', { model: out.model });
       return res.json(out);
     } catch (err: any) {
@@ -1556,5 +1592,22 @@ export function registerAiRoutes(
       await settleCredits(admin(), userId, requestId, 0, 'refunded', { reason: err?.message || 'skill_error' });
       return res.status(502).json({ error: 'تعذر توليد خطة الإتقان حالياً.' });
     }
+  });
+
+  // ── Public CDN-cached read endpoints (low-latency, no LLM, no credits) ──
+  // Serves a pre-warmed artifact for a lessonId. Content is user-agnostic and
+  // curriculum-scoped, so it is safe to cache publicly at the Vercel edge.
+  const ARTIFACT_KINDS = new Set(['summary', 'mindmap', 'mastery', 'practice']);
+  app.get('/api/ai/artifact/:kind', async (req: any, res: any) => {
+    const kind = String(req.params.kind || '').trim();
+    const lessonId = String(req.query.lessonId || req.query.lesson_id || '').trim();
+    if (!ARTIFACT_KINDS.has(kind)) return res.status(400).json({ error: 'نوع غير صالح.', code: 'INVALID_KIND' });
+    if (!lessonId) return res.status(400).json({ error: 'lessonId مطلوب.', code: 'MISSING_LESSON_ID' });
+    const cacheKey = artifactCacheKey(kind, { lessonId });
+    const cached = await getCachedArtifact(admin(), cacheKey);
+    if (!cached) return res.status(404).json({ cached: false, kind, lessonId });
+    res.setHeader('X-Cache', 'HIT');
+    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+    return res.json({ ...cached, cached: true });
   });
 }
