@@ -1196,7 +1196,7 @@ export function registerAiRoutes(
     const userId = String(req.user?.id || '');
     const body = req.body || {};
     const requestId = String(body.requestId || crypto.randomUUID());
-    const cacheKey = artifactCacheKey('summarize', body.context || {});
+    const cacheKey = artifactCacheKey('summary', body.context || {});
     const cached = await getCachedArtifact(admin(), cacheKey);
     if (cached) {
       res.setHeader('X-Cache', 'HIT');
@@ -1215,7 +1215,7 @@ export function registerAiRoutes(
       const { learnerProfile, resolvedCourse } = await resolveAudience(req, ctxRes);
       const out = await runSummarizeSkill({ topic, length: body.length, chunks: ctxRes.chunks, course: resolvedCourse, learner: learnerProfile, fetchImpl: options.fetchImpl, env: options.env });
       if (!out.fallbackUsed) {
-        await setCachedArtifact(admin(), cacheKey, out, { task: 'summarize', scopeKey: buildArtifactScopeKey(body.context || {}), model: out.model });
+        await setCachedArtifact(admin(), cacheKey, out, { task: 'summary', scopeKey: buildArtifactScopeKey(body.context || {}), model: out.model });
       }
       res.setHeader('X-Cache', 'MISS');
 
