@@ -59,3 +59,8 @@ tutorial/05_AUTOMATION_TOOLKIT/rendered_videos/
 tutorial/05_AUTOMATION_TOOLKIT/__pycache__/
 play-readiness-report.md
 readiness.json
+
+# AI UI E2E artifacts (screenshots/results)
+.agents/test-artifacts/
+# sandbox-only vite config
+vite.config.sandbox.ts
