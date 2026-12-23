@@ -314,7 +314,8 @@ export default defineConfig(({ mode }) => {
               }
               // 3. Animation Engine
               if (normalized.includes('/node_modules/motion/') || normalized.includes('/node_modules/framer-motion/')) {
-                return 'vendor-motion';
+                // Renamed from 'vendor-motion' to bust a stale Cloudflare CDN cache entry (HTML served for that asset URL)
+                return 'vendor-motion2';
               }
               // 4. Supabase Client
               if (normalized.includes('/node_modules/@supabase/')) {
