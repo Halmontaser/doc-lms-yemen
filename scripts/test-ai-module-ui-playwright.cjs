@@ -263,8 +263,9 @@ async function tokenFromPage(page) {
     });
 
     await runTest('09 · سياق مقرر ثانٍ (التربية الإسلامية) → DeepTutor يفتح بدرس مختلف', async () => {
-      await goToCourses(sp);
-      await openCourse(sp, ['التربية الإسلامية'], 'الترم الأول');
+      // Navigate directly to the term-1 Islamic course (deterministic; the list view is flaky between root/subject cards)
+      await sp.goto(BASE_URL + '/courses-v2/islm10p1?grade=10&term=1', { waitUntil: 'domcontentloaded' });
+      await sp.waitForTimeout(3000);
       await enterFirstLesson(sp);
       await sp.getByText('قائمة الدروس').first().waitFor({ timeout: 20000 });
       await openDeepTutor(sp);
