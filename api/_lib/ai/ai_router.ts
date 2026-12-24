@@ -31,6 +31,7 @@ import {
 } from './history';
 import { artifactCacheKey, buildArtifactScopeKey, getCachedArtifact, setCachedArtifact } from './cache';
 import { createServiceAccount, listServiceAccounts, setProviderKey, buyCredits, sellCredits, buyPoints, sellPoints, listLedger } from './service-credits';
+import { listPackages, savePackage, listProviders, saveProviderSettings, createOrder, confirmManualOrder, handleProviderWebhook } from '../payments';
 import { runChatSkillStream } from './skills/chat';
 import { runMasteryGradeSkill, runMasteryNextSkill, runMasteryPlanSkill } from './skills/mastery';
 import { runLessonPlanSkill } from './skills/lesson_plan';
@@ -1681,5 +1682,63 @@ export function registerAiRoutes(
     const role = await enforceSuperAdminRole(req, res);
     if (!role) return;
     try { return res.json(await listLedger(admin(), String(req.params.id))); } catch (e: any) { return res.status(502).json({ error: e?.message || 'failed' }); }
+  });
+
+  // ── 9. Payments (sell AI credits / points in Yemen — Cash Plus / Hasad / manual) ──
+  app.get('/api/payments/packages', async (req: any, res: any) => {
+    try { return res.json(await listPackages(admin())); } catch (e: any) { return res.status(502).json({ error: e?.message || 'failed' }); }
+  });
+
+  app.post('/api/payments/packages', authenticateUser, async (req: any, res: any) => {
+    const role = await enforceSuperAdminRole(req, res); if (!role) return;
+    try {
+      const out = await savePackage(admin(), {
+        id: req.body?.id || undefined,
+        kind: req.body?.kind === 'point' ? 'point' : 'credit',
+        name: String(req.body?.name || '').trim(),
+        amount: Number(req.body?.amount || 0),
+        priceUsdMicros: Number(req.body?.priceUsdMicros || 0),
+        currency: req.body?.currency || 'YER',
+        isActive: req.body?.isActive !== false,
+        sortOrder: Number(req.body?.sortOrder || 0),
+      });
+      return res.json(out);
+    } catch (e: any) { return res.status(400).json({ error: e?.message || 'failed' }); }
+  });
+
+  app.post('/api/payments/orders', authenticateUser, async (req: any, res: any) => {
+    const userId = String(req.user?.id || '');
+    if (!userId) return res.status(401).json({ error: 'UNAUTHORIZED' });
+    try { return res.json(await createOrder(admin(), { userId, packageId: String(req.body?.packageId || '') })); }
+    catch (e: any) { return res.status(400).json({ error: e?.message || 'failed' }); }
+  });
+
+  app.post('/api/payments/webhook/:provider', async (req: any, res: any) => {
+    try {
+      const out = await handleProviderWebhook(admin(), {
+        providerCode: String(req.params.provider),
+        orderId: String(req.body?.orderId || ''),
+        status: String(req.body?.status || ''),
+        signature: String(req.get('x-payment-signature') || ''),
+      });
+      return res.json(out);
+    } catch (e: any) { return res.status(400).json({ error: e?.message || 'failed' }); }
+  });
+
+  app.get('/api/payments/providers', authenticateUser, async (req: any, res: any) => {
+    const role = await enforceSuperAdminRole(req, res); if (!role) return;
+    try { return res.json(await listProviders(admin())); } catch (e: any) { return res.status(502).json({ error: e?.message || 'failed' }); }
+  });
+
+  app.put('/api/payments/providers', authenticateUser, async (req: any, res: any) => {
+    const role = await enforceSuperAdminRole(req, res); if (!role) return;
+    try { return res.json(await saveProviderSettings(admin(), { code: String(req.body?.code || ''), name: req.body?.name, enabled: Boolean(req.body?.enabled), isSandbox: Boolean(req.body?.isSandbox), secret: req.body?.secret || undefined })); }
+    catch (e: any) { return res.status(400).json({ error: e?.message || 'failed' }); }
+  });
+
+  app.post('/api/payments/orders/:id/confirm', authenticateUser, async (req: any, res: any) => {
+    const role = await enforceSuperAdminRole(req, res); if (!role) return;
+    try { return res.json(await confirmManualOrder(admin(), String(req.params.id))); }
+    catch (e: any) { return res.status(400).json({ error: e?.message || 'failed' }); }
   });
 }
