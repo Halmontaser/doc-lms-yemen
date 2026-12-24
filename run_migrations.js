@@ -68,7 +68,8 @@ async function runMigrations() {
       '20261215000000_ai_curriculum_chunks.sql',
       '20261216000000_ai_platform_trust_core.sql',
       '20261217000000_ai_user_sufficiency.sql',
-      '20261223000000_ai_generated_cache.sql'
+      '20261223000000_ai_generated_cache.sql',
+      '20261224000000_ai_service_credits.sql'
     ];
 
     const onlyArg = process.argv.find((a) => a.startsWith('--only='));

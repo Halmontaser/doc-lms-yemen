@@ -30,6 +30,7 @@ import {
   syncOfflineMessages,
 } from './history';
 import { artifactCacheKey, buildArtifactScopeKey, getCachedArtifact, setCachedArtifact } from './cache';
+import { createServiceAccount, listServiceAccounts, setProviderKey, buyCredits, sellCredits, buyPoints, sellPoints, listLedger } from './service-credits';
 import { runChatSkillStream } from './skills/chat';
 import { runMasteryGradeSkill, runMasteryNextSkill, runMasteryPlanSkill } from './skills/mastery';
 import { runLessonPlanSkill } from './skills/lesson_plan';
@@ -1609,5 +1610,76 @@ export function registerAiRoutes(
     res.setHeader('X-Cache', 'HIT');
     res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
     return res.json({ ...cached, cached: true });
+  });
+
+  // ── 8. AI Credit Services Accounts (super admin) — secure buy/sell (credits & points) ──
+  app.get('/api/ai/service-accounts', authenticateUser, async (req: any, res: any) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    try { return res.json(await listServiceAccounts(admin())); } catch (e: any) { return res.status(502).json({ error: e?.message || 'failed' }); }
+  });
+
+  app.post('/api/ai/service-accounts', authenticateUser, async (req: any, res: any) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    try {
+      const name = String(req.body?.name || '').trim();
+      if (!name) throw new Error('NAME_REQUIRED');
+      const account = await createServiceAccount(admin(), { name, provider: req.body?.provider === 'openai' ? 'openai' : 'deepseek' });
+      return res.json(account);
+    } catch (e: any) { return res.status(400).json({ error: e?.message || 'failed' }); }
+  });
+
+  app.post('/api/ai/service-accounts/:id/provider-key', authenticateUser, async (req: any, res: any) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    try {
+      const apiKey = String(req.body?.apiKey || '').trim();
+      if (!apiKey) throw new Error('API_KEY_REQUIRED');
+      const out = await setProviderKey(admin(), { serviceAccountId: String(req.params.id), provider: req.body?.provider === 'openai' ? 'openai' : 'deepseek', apiKey });
+      return res.json(out); // returns only the hint, never the key
+    } catch (e: any) { return res.status(400).json({ error: e?.message || 'failed' }); }
+  });
+
+  app.post('/api/ai/service-accounts/:id/buy', authenticateUser, async (req: any, res: any) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    try {
+      const out = await buyCredits(admin(), { serviceAccountId: String(req.params.id), credits: Number(req.body?.credits || 0), amountUsdMicros: Number(req.body?.amountUsdMicros || 0), provider: req.body?.provider });
+      return res.json(out);
+    } catch (e: any) { return res.status(400).json({ error: e?.message || 'failed' }); }
+  });
+
+  app.post('/api/ai/service-accounts/:id/sell', authenticateUser, async (req: any, res: any) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    try {
+      const out = await sellCredits(admin(), { serviceAccountId: String(req.params.id), userId: String(req.body?.userId || '').trim(), credits: Number(req.body?.credits || 0), amountUsdMicros: Number(req.body?.amountUsdMicros || 0) });
+      return res.json(out);
+    } catch (e: any) { return res.status(400).json({ error: e?.message || 'failed' }); }
+  });
+
+  app.post('/api/ai/service-accounts/:id/buy-points', authenticateUser, async (req: any, res: any) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    try {
+      const out = await buyPoints(admin(), { serviceAccountId: String(req.params.id), points: Number(req.body?.points || 0), amountUsdMicros: Number(req.body?.amountUsdMicros || 0) });
+      return res.json(out);
+    } catch (e: any) { return res.status(400).json({ error: e?.message || 'failed' }); }
+  });
+
+  app.post('/api/ai/service-accounts/:id/sell-points', authenticateUser, async (req: any, res: any) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    try {
+      const out = await sellPoints(admin(), { serviceAccountId: String(req.params.id), userId: String(req.body?.userId || '').trim(), points: Number(req.body?.points || 0), amountUsdMicros: Number(req.body?.amountUsdMicros || 0) });
+      return res.json(out);
+    } catch (e: any) { return res.status(400).json({ error: e?.message || 'failed' }); }
+  });
+
+  app.get('/api/ai/service-accounts/:id/ledger', authenticateUser, async (req: any, res: any) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    try { return res.json(await listLedger(admin(), String(req.params.id))); } catch (e: any) { return res.status(502).json({ error: e?.message || 'failed' }); }
   });
 }
