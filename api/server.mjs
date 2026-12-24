@@ -354,7 +354,7 @@ var init_legacy_endpoints = __esm({
 });
 
 // api/index.ts
-import crypto12 from "crypto";
+import crypto13 from "crypto";
 import { S3Client, PutObjectCommand, GetObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import express2 from "express";
@@ -5508,7 +5508,7 @@ function registerDeepTutorRoutes(app2, getSupabaseAdmin2, authenticateUser2, opt
 }
 
 // api/_lib/ai/ai_router.ts
-import crypto6 from "crypto";
+import crypto7 from "crypto";
 
 // api/_lib/ai/embedding.ts
 import crypto4 from "crypto";
@@ -6467,6 +6467,179 @@ async function setCachedArtifact(admin, cacheKey, payload, opts = {}) {
   }
 }
 
+// api/_lib/ai/credit-crypto.ts
+import crypto5 from "node:crypto";
+function getMasterKey() {
+  const raw = process.env.AI_CREDIT_MASTER_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  return crypto5.createHash("sha256").update(raw + ":lms-yemen:ai-credit-vault:v1").digest();
+}
+function encryptSecret(plain) {
+  const iv = crypto5.randomBytes(12);
+  const cipher = crypto5.createCipheriv("aes-256-gcm", getMasterKey(), iv);
+  const enc = Buffer.concat([cipher.update(String(plain ?? ""), "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return Buffer.concat([iv, tag, enc]).toString("base64");
+}
+function integrityHash(fields) {
+  return crypto5.createHash("sha256").update(fields.map((f) => String(f ?? "")).join("|")).digest("hex");
+}
+function keyHint(secret) {
+  const s = String(secret ?? "").trim();
+  return s.length <= 4 ? "\u2022\u2022\u2022\u2022" : s.slice(-4);
+}
+
+// api/_lib/ai/service-credits.ts
+async function createServiceAccount(admin, input) {
+  const provider = input.provider === "openai" ? "openai" : "deepseek";
+  const { data, error } = await admin.from("ai_service_accounts").insert({ name: input.name, provider }).select("*").single();
+  if (error) throw new Error(error.message);
+  return data;
+}
+async function listServiceAccounts(admin) {
+  const { data, error } = await admin.from("ai_service_accounts").select("*").order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return data || [];
+}
+async function setProviderKey(admin, input) {
+  const ciphertext = encryptSecret(input.apiKey);
+  const { error } = await admin.from("ai_provider_api_keys").upsert(
+    {
+      service_account_id: input.serviceAccountId,
+      provider: input.provider,
+      key_ciphertext: ciphertext,
+      key_hint: keyHint(input.apiKey),
+      updated_at: (/* @__PURE__ */ new Date()).toISOString()
+    },
+    { onConflict: "service_account_id,provider" }
+  );
+  if (error) throw new Error(error.message);
+  return { ok: true, keyHint: keyHint(input.apiKey) };
+}
+async function appendLedgerRow(admin, row) {
+  const metaCipher = encryptSecret(JSON.stringify(row.meta));
+  const txHash = integrityHash([
+    row.serviceAccountId,
+    row.direction,
+    row.credits,
+    row.amountUsdMicros,
+    row.counterParty,
+    metaCipher
+  ]);
+  const { error } = await admin.from("ai_service_credit_ledger").insert({
+    service_account_id: row.serviceAccountId,
+    direction: row.direction,
+    unit: row.unit,
+    credits: row.credits,
+    amount_usd_micros: row.amountUsdMicros,
+    counter_party: row.counterParty,
+    user_id: row.userId || null,
+    meta_ciphertext: metaCipher,
+    tx_hash: txHash
+  });
+  if (error) throw new Error(error.message);
+}
+async function buyCredits(admin, input) {
+  if (!(input.credits > 0) || input.amountUsdMicros < 0) throw new Error("INVALID_BUY_INPUT");
+  const { data: acc, error } = await admin.from("ai_service_accounts").select("*").eq("id", input.serviceAccountId).single();
+  if (error || !acc) throw new Error("SERVICE_ACCOUNT_NOT_FOUND");
+  const newBalance = Number(acc.balance_credits) + Number(input.credits);
+  const newCost = Number(acc.cost_usd_micros) + Number(input.amountUsdMicros);
+  const { error: updErr } = await admin.from("ai_service_accounts").update({ balance_credits: newBalance, cost_usd_micros: newCost, updated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", input.serviceAccountId);
+  if (updErr) throw new Error(updErr.message);
+  await appendLedgerRow(admin, {
+    serviceAccountId: input.serviceAccountId,
+    direction: "buy",
+    unit: "credit",
+    credits: input.credits,
+    amountUsdMicros: input.amountUsdMicros,
+    counterParty: "provider:" + (input.provider || acc.provider),
+    meta: { provider: input.provider || acc.provider }
+  });
+  return { balance_credits: newBalance };
+}
+async function sellCredits(admin, input) {
+  if (!(input.credits > 0) || input.amountUsdMicros < 0 || !input.userId) throw new Error("INVALID_SELL_INPUT");
+  const { data: acc, error } = await admin.from("ai_service_accounts").select("*").eq("id", input.serviceAccountId).single();
+  if (error || !acc) throw new Error("SERVICE_ACCOUNT_NOT_FOUND");
+  if (Number(acc.balance_credits) < Number(input.credits)) throw new Error("INSUFFICIENT_POOL");
+  const newBalance = Number(acc.balance_credits) - Number(input.credits);
+  const newRevenue = Number(acc.revenue_usd_micros) + Number(input.amountUsdMicros);
+  const { error: poolErr } = await admin.from("ai_service_accounts").update({ balance_credits: newBalance, revenue_usd_micros: newRevenue, updated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", input.serviceAccountId);
+  if (poolErr) throw new Error(poolErr.message);
+  const { data: bal } = await admin.from("ai_credit_balances").select("balance").eq("user_id", input.userId).maybeSingle();
+  const userBalance = Number(bal?.balance || 0) + Number(input.credits);
+  const { error: balErr } = await admin.from("ai_credit_balances").upsert({ user_id: input.userId, balance: userBalance, daily_spent: bal?.daily_spent ?? 0, updated_at: (/* @__PURE__ */ new Date()).toISOString() }, { onConflict: "user_id" });
+  if (balErr) throw new Error(balErr.message);
+  const { error: txErr } = await admin.from("ai_credit_transactions").insert({
+    user_id: input.userId,
+    tx_type: "admin_grant",
+    amount: input.credits,
+    balance_after: userBalance,
+    metadata: { source: "service_account", service_account_id: input.serviceAccountId }
+  });
+  if (txErr) throw new Error(txErr.message);
+  await appendLedgerRow(admin, {
+    serviceAccountId: input.serviceAccountId,
+    direction: "sell",
+    unit: "credit",
+    credits: input.credits,
+    amountUsdMicros: input.amountUsdMicros,
+    counterParty: input.userId,
+    userId: input.userId,
+    meta: { userId: input.userId }
+  });
+  return { balance_credits: newBalance, userBalance };
+}
+async function buyPoints(admin, input) {
+  if (!(input.points > 0) || input.amountUsdMicros < 0) throw new Error("INVALID_BUY_INPUT");
+  const { data: acc, error } = await admin.from("ai_service_accounts").select("*").eq("id", input.serviceAccountId).single();
+  if (error || !acc) throw new Error("SERVICE_ACCOUNT_NOT_FOUND");
+  const newPoints = Number(acc.balance_points) + Number(input.points);
+  const newCost = Number(acc.cost_usd_micros) + Number(input.amountUsdMicros);
+  const { error: updErr } = await admin.from("ai_service_accounts").update({ balance_points: newPoints, cost_usd_micros: newCost, updated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", input.serviceAccountId);
+  if (updErr) throw new Error(updErr.message);
+  await appendLedgerRow(admin, {
+    serviceAccountId: input.serviceAccountId,
+    direction: "buy",
+    unit: "point",
+    credits: input.points,
+    amountUsdMicros: input.amountUsdMicros,
+    counterParty: "provider:" + acc.provider,
+    meta: { provider: acc.provider }
+  });
+  return { balance_points: newPoints };
+}
+async function sellPoints(admin, input) {
+  if (!(input.points > 0) || input.amountUsdMicros < 0 || !input.userId) throw new Error("INVALID_SELL_INPUT");
+  const { data: acc, error } = await admin.from("ai_service_accounts").select("*").eq("id", input.serviceAccountId).single();
+  if (error || !acc) throw new Error("SERVICE_ACCOUNT_NOT_FOUND");
+  if (Number(acc.balance_points) < Number(input.points)) throw new Error("INSUFFICIENT_POINT_POOL");
+  const newPoints = Number(acc.balance_points) - Number(input.points);
+  const newRevenue = Number(acc.revenue_usd_micros) + Number(input.amountUsdMicros);
+  const { error: poolErr } = await admin.from("ai_service_accounts").update({ balance_points: newPoints, revenue_usd_micros: newRevenue, updated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", input.serviceAccountId);
+  if (poolErr) throw new Error(poolErr.message);
+  const { data: stats2 } = await admin.from("user_stats").select("gems").eq("user_id", input.userId).maybeSingle();
+  const userGems = Number(stats2?.gems || 0) + Number(input.points);
+  const { error: gemsErr } = await admin.from("user_stats").upsert({ user_id: input.userId, gems: userGems, updated_at: (/* @__PURE__ */ new Date()).toISOString() }, { onConflict: "user_id" });
+  if (gemsErr) throw new Error(gemsErr.message);
+  await appendLedgerRow(admin, {
+    serviceAccountId: input.serviceAccountId,
+    direction: "sell",
+    unit: "point",
+    credits: input.points,
+    amountUsdMicros: input.amountUsdMicros,
+    counterParty: input.userId,
+    userId: input.userId,
+    meta: { userId: input.userId }
+  });
+  return { balance_points: newPoints, userGems };
+}
+async function listLedger(admin, serviceAccountId) {
+  const { data, error } = await admin.from("ai_service_credit_ledger").select("id, direction, unit, credits, amount_usd_micros, counter_party, user_id, tx_hash, created_at").eq("service_account_id", serviceAccountId).order("created_at", { ascending: false }).limit(100);
+  if (error) throw new Error(error.message);
+  return data || [];
+}
+
 // api/_lib/ai/skills/chat.ts
 function buildTutorSystemPrompt(params) {
   const adapted = composeAdaptiveSystemBlocks({
@@ -6821,12 +6994,12 @@ async function runLessonPlanSkill(params) {
 }
 
 // api/_lib/ai/curriculum-extractor.ts
-import crypto5 from "crypto";
+import crypto6 from "crypto";
 var ARABIC_DIACRITICS_RE = /[\u064B-\u065F\u0670\u0640]/g;
 function normalizeQuestionHash(lessonKey, questionText) {
   const normalizedQuestion = String(questionText || "").replace(ARABIC_DIACRITICS_RE, "").replace(/[أإآ]/g, "\u0627").replace(/ى/g, "\u064A").replace(/ة/g, "\u0647").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim().toLowerCase();
   const normalizedKey = String(lessonKey || "").trim().toLowerCase();
-  return crypto5.createHash("sha256").update(`${normalizedKey}::${normalizedQuestion}`).digest("hex");
+  return crypto6.createHash("sha256").update(`${normalizedKey}::${normalizedQuestion}`).digest("hex");
 }
 
 // api/_lib/ai/skills/exam.ts
@@ -7576,7 +7749,7 @@ function registerAiRoutes(app2, getSupabaseAdmin2, authenticateUser2, options = 
     }
     const body = req.body || {};
     const query = String(body.query ?? body.message ?? "").trim();
-    const requestId = String(body.requestId || crypto6.randomUUID()).trim();
+    const requestId = String(body.requestId || crypto7.randomUUID()).trim();
     const persona = VALID_PERSONAS2.has(body.persona) ? body.persona : "socratic";
     const ctxInput = body.context || {
       courseSlug: body.courseSlug,
@@ -7825,7 +7998,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     const body = req.body || {};
     const courseSlug = String(body.courseSlug || body.context?.courseSlug || "").trim();
     if (!courseSlug) return res.status(400).json({ error: "\u0631\u0645\u0632 \u0627\u0644\u0645\u0642\u0631\u0631 (courseSlug) \u0645\u0637\u0644\u0648\u0628." });
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const reserve = await reserveCredits(admin(), userId, requestId, 1, {
       skill: "mastery_next",
       daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap
@@ -7891,7 +8064,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     if (!role) return;
     const userId = String(req.user?.id || "");
     const body = req.body || {};
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const reserve = await reserveCredits(admin(), userId, requestId, 2, {
       skill: "lesson_plan",
       daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap
@@ -7955,7 +8128,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     const courseSlug = String(body.courseSlug || "").trim();
     const title = String(body.title || "\u0627\u062E\u062A\u0628\u0627\u0631 \u0645\u0642\u062A\u0631\u062D").trim();
     if (!courseSlug) return res.status(400).json({ error: "\u0631\u0645\u0632 \u0627\u0644\u0645\u0642\u0631\u0631 (courseSlug) \u0645\u0637\u0644\u0648\u0628." });
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const reserve = await reserveCredits(admin(), userId, requestId, 3, {
       skill: "exam",
       daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap
@@ -8020,7 +8193,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     const courseSlug = String(body.courseSlug || "").trim();
     const title = String(body.title || "\u0641\u0635\u0644 \u0627\u0641\u062A\u0631\u0627\u0636\u064A").trim();
     if (!courseSlug) return res.status(400).json({ error: "\u0631\u0645\u0632 \u0627\u0644\u0645\u0642\u0631\u0631 (courseSlug) \u0645\u0637\u0644\u0648\u0628." });
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const reserve = await reserveCredits(admin(), userId, requestId, 3, {
       skill: "classroom",
       daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap
@@ -8082,7 +8255,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     }
     const userId = String(req.user?.id || "");
     const body = req.body || {};
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const reserve = await reserveCredits(admin(), userId, requestId, 1, {
       skill: `class_${action}`,
       daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap
@@ -8392,7 +8565,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
       return res.status(500).json({ error: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u0644\u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0642\u0633\u0627\u0626\u0645." });
     }
     const rowsToInsert = Array.from({ length: count }, () => ({
-      code: `${prefix}-${crypto6.randomBytes(3).toString("hex").toUpperCase()}`,
+      code: `${prefix}-${crypto7.randomBytes(3).toString("hex").toUpperCase()}`,
       credits,
       is_redeemed: false
     }));
@@ -8477,7 +8650,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     if (!role) return;
     const userId = String(req.user?.id || "");
     const body = req.body || {};
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const cacheKey = artifactCacheKey("presentation", { ...body.context || {}, topic: body.topic || body.context?.lessonName });
     const cached = await getCachedArtifact(admin(), cacheKey);
     if (cached) {
@@ -8512,7 +8685,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     if (!role) return;
     const userId = String(req.user?.id || "");
     const body = req.body || {};
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: "assessment", daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -8539,7 +8712,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
   app2.post("/api/ai/summarize", authenticateUser2, ...featureMiddlewares, async (req, res) => {
     const userId = String(req.user?.id || "");
     const body = req.body || {};
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const cacheKey = artifactCacheKey("summary", body.context || {});
     const cached = await getCachedArtifact(admin(), cacheKey);
     if (cached) {
@@ -8572,7 +8745,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
   app2.post("/api/ai/mindmap", authenticateUser2, ...featureMiddlewares, async (req, res) => {
     const userId = String(req.user?.id || "");
     const body = req.body || {};
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const cacheKey = artifactCacheKey("mindmap", body.context || {});
     const cached = await getCachedArtifact(admin(), cacheKey);
     if (cached) {
@@ -8605,7 +8778,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
   app2.post("/api/ai/solve", authenticateUser2, ...featureMiddlewares, async (req, res) => {
     const userId = String(req.user?.id || "");
     const body = req.body || {};
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: "solve", daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -8631,7 +8804,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
   app2.post("/api/ai/simplify", authenticateUser2, ...featureMiddlewares, async (req, res) => {
     const userId = String(req.user?.id || "");
     const body = req.body || {};
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: "simplify", daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -8653,7 +8826,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
   app2.post("/api/ai/arabic/i3rab", authenticateUser2, ...featureMiddlewares, async (req, res) => {
     const userId = String(req.user?.id || "");
     const body = req.body || {};
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: "i3rab", daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -8679,7 +8852,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
   app2.post("/api/ai/arabic/tashkeel", authenticateUser2, ...featureMiddlewares, async (req, res) => {
     const userId = String(req.user?.id || "");
     const body = req.body || {};
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: "tashkeel", daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -8703,7 +8876,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     }
     const userId = String(req.user?.id || "");
     const body = req.body || {};
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: "parent", daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -8725,7 +8898,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     if (!role) return;
     const userId = String(req.user?.id || "");
     const body = req.body || {};
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const reserve = await reserveCredits(admin(), userId, requestId, 1, { skill: "rubric", daily_cap: AI_GUARDRAILS_POLICY.perUserDailyCreditCap });
     if (!reserve.ok) return res.status(reserve.status).json({ error: reserve.error, code: reserve.errorCode, balance: reserve.balance ?? 0 });
     try {
@@ -8749,7 +8922,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     if (!role) return;
     const userId = String(req.user?.id || "");
     const body = req.body || {};
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const cacheKey = artifactCacheKey("flashcards", { ...body.context || {}, topic: body.topic || body.context?.lessonName });
     const cached = await getCachedArtifact(admin(), cacheKey);
     if (cached) {
@@ -8784,7 +8957,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     if (!role) return;
     const userId = String(req.user?.id || "");
     const body = req.body || {};
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const cacheKey = artifactCacheKey("worksheet", { ...body.context || {}, topic: body.title || body.context?.lessonName });
     const cached = await getCachedArtifact(admin(), cacheKey);
     if (cached) {
@@ -8819,7 +8992,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     const body = req.body || {};
     const courseSlug = String(body.courseSlug || body.context?.courseSlug || "").trim();
     if (!courseSlug) return res.status(400).json({ error: "\u0631\u0645\u0632 \u0627\u0644\u0645\u0642\u0631\u0631 (courseSlug) \u0645\u0637\u0644\u0648\u0628." });
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const cacheKey = artifactCacheKey("practice", { ...body.context || {}, courseSlug });
     const cached = await getCachedArtifact(admin(), cacheKey);
     if (cached) {
@@ -8862,7 +9035,7 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     const body = req.body || {};
     const courseSlug = String(body.courseSlug || body.context?.courseSlug || "").trim();
     if (!courseSlug) return res.status(400).json({ error: "\u0631\u0645\u0632 \u0627\u0644\u0645\u0642\u0631\u0631 (courseSlug) \u0645\u0637\u0644\u0648\u0628." });
-    const requestId = String(body.requestId || crypto6.randomUUID());
+    const requestId = String(body.requestId || crypto7.randomUUID());
     const cacheKey = artifactCacheKey("mastery", { ...body.context || {}, courseSlug });
     const cached = await getCachedArtifact(admin(), cacheKey);
     if (cached) {
@@ -8911,6 +9084,88 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
     res.setHeader("X-Cache", "HIT");
     res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
     return res.json({ ...cached, cached: true });
+  });
+  app2.get("/api/ai/service-accounts", authenticateUser2, async (req, res) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    try {
+      return res.json(await listServiceAccounts(admin()));
+    } catch (e) {
+      return res.status(502).json({ error: e?.message || "failed" });
+    }
+  });
+  app2.post("/api/ai/service-accounts", authenticateUser2, async (req, res) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    try {
+      const name = String(req.body?.name || "").trim();
+      if (!name) throw new Error("NAME_REQUIRED");
+      const account = await createServiceAccount(admin(), { name, provider: req.body?.provider === "openai" ? "openai" : "deepseek" });
+      return res.json(account);
+    } catch (e) {
+      return res.status(400).json({ error: e?.message || "failed" });
+    }
+  });
+  app2.post("/api/ai/service-accounts/:id/provider-key", authenticateUser2, async (req, res) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    try {
+      const apiKey = String(req.body?.apiKey || "").trim();
+      if (!apiKey) throw new Error("API_KEY_REQUIRED");
+      const out = await setProviderKey(admin(), { serviceAccountId: String(req.params.id), provider: req.body?.provider === "openai" ? "openai" : "deepseek", apiKey });
+      return res.json(out);
+    } catch (e) {
+      return res.status(400).json({ error: e?.message || "failed" });
+    }
+  });
+  app2.post("/api/ai/service-accounts/:id/buy", authenticateUser2, async (req, res) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    try {
+      const out = await buyCredits(admin(), { serviceAccountId: String(req.params.id), credits: Number(req.body?.credits || 0), amountUsdMicros: Number(req.body?.amountUsdMicros || 0), provider: req.body?.provider });
+      return res.json(out);
+    } catch (e) {
+      return res.status(400).json({ error: e?.message || "failed" });
+    }
+  });
+  app2.post("/api/ai/service-accounts/:id/sell", authenticateUser2, async (req, res) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    try {
+      const out = await sellCredits(admin(), { serviceAccountId: String(req.params.id), userId: String(req.body?.userId || "").trim(), credits: Number(req.body?.credits || 0), amountUsdMicros: Number(req.body?.amountUsdMicros || 0) });
+      return res.json(out);
+    } catch (e) {
+      return res.status(400).json({ error: e?.message || "failed" });
+    }
+  });
+  app2.post("/api/ai/service-accounts/:id/buy-points", authenticateUser2, async (req, res) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    try {
+      const out = await buyPoints(admin(), { serviceAccountId: String(req.params.id), points: Number(req.body?.points || 0), amountUsdMicros: Number(req.body?.amountUsdMicros || 0) });
+      return res.json(out);
+    } catch (e) {
+      return res.status(400).json({ error: e?.message || "failed" });
+    }
+  });
+  app2.post("/api/ai/service-accounts/:id/sell-points", authenticateUser2, async (req, res) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    try {
+      const out = await sellPoints(admin(), { serviceAccountId: String(req.params.id), userId: String(req.body?.userId || "").trim(), points: Number(req.body?.points || 0), amountUsdMicros: Number(req.body?.amountUsdMicros || 0) });
+      return res.json(out);
+    } catch (e) {
+      return res.status(400).json({ error: e?.message || "failed" });
+    }
+  });
+  app2.get("/api/ai/service-accounts/:id/ledger", authenticateUser2, async (req, res) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    try {
+      return res.json(await listLedger(admin(), String(req.params.id)));
+    } catch (e) {
+      return res.status(502).json({ error: e?.message || "failed" });
+    }
   });
 }
 
@@ -9467,7 +9722,7 @@ function registerFeatureControllerRoutes(app2, getSupabaseAdmin2, authenticateUs
 }
 
 // api/_lib/yemen_privacy_router.ts
-import crypto7 from "crypto";
+import crypto8 from "crypto";
 var configCache = /* @__PURE__ */ new Map();
 var CACHE_TTL_MS2 = 5 * 60 * 1e3;
 function invalidateSystemConfigCache(key) {
@@ -9538,7 +9793,7 @@ function computeDeviceHash(req, clientFingerprint) {
   const ip = req.headers["x-forwarded-for"] || req.socket.remoteAddress || "127.0.0.1";
   const userAgent = req.headers["user-agent"] || "unknown-client";
   const source = clientFingerprint ? `${clientFingerprint}:${userAgent}` : `${ip}:${userAgent}`;
-  return crypto7.createHash("sha256").update(source).digest("hex");
+  return crypto8.createHash("sha256").update(source).digest("hex");
 }
 function registerYemenPrivacyAndConfigRoutes(app2, getSupabaseAdmin2, authenticateUser2) {
   const admin = () => getSupabaseAdmin2();
@@ -10408,7 +10663,7 @@ function registerFeatureConfigSyncRoutes(app2, getSupabaseAdmin2, authenticateUs
 }
 
 // api/_lib/school_admin_router.ts
-import crypto8 from "crypto";
+import crypto9 from "crypto";
 import { Router } from "express";
 var inMemorySchoolProfiles = {
   "al-rowad": {
@@ -10721,7 +10976,7 @@ function registerSchoolAdminRoutes(app2, getSupabaseAdmin2, authenticateUser2) {
           linkedParentId = existingParent.id;
         } else {
           linkedParentId = `par_${Date.now()}_${Math.floor(Math.random() * 1e3)}`;
-          parentTempPassword = crypto8.randomBytes(5).toString("hex");
+          parentTempPassword = crypto9.randomBytes(5).toString("hex");
           const parentEmail = `parent_${normalizedParentPhone.replace("+", "")}@lms-yemen.com`;
           try {
             await admin.auth.admin.createUser({
@@ -11464,7 +11719,7 @@ function registerSchoolAdminRoutes(app2, getSupabaseAdmin2, authenticateUser2) {
 }
 
 // api/_lib/super_admin_router.ts
-import crypto9 from "crypto";
+import crypto10 from "crypto";
 import { Router as Router2 } from "express";
 var inMemorySchools = [
   {
@@ -12031,8 +12286,8 @@ function registerSuperAdminRoutes(app2, getSupabaseAdmin2, authenticateUser2) {
       const voucherRows = [];
       const generatedCodes = [];
       for (let i = 0; i < totalCount; i++) {
-        const rand = crypto9.randomBytes(3).toString("hex").toUpperCase();
-        const rand2 = crypto9.randomBytes(3).toString("hex").toUpperCase();
+        const rand = crypto10.randomBytes(3).toString("hex").toUpperCase();
+        const rand2 = crypto10.randomBytes(3).toString("hex").toUpperCase();
         const code = `${prefix}-${ptsAmount}-${rand}-${rand2}`;
         generatedCodes.push(code);
         voucherRows.push({
@@ -12311,8 +12566,8 @@ function registerSuperAdminRoutes(app2, getSupabaseAdmin2, authenticateUser2) {
       const voucherRows = [];
       const generatedCodes = [];
       for (let i = 0; i < totalCount; i++) {
-        const rand = crypto9.randomBytes(3).toString("hex").toUpperCase();
-        const rand2 = crypto9.randomBytes(3).toString("hex").toUpperCase();
+        const rand = crypto10.randomBytes(3).toString("hex").toUpperCase();
+        const rand2 = crypto10.randomBytes(3).toString("hex").toUpperCase();
         const code = `${prefix}-${rand}-${rand2}`;
         generatedCodes.push(code);
         voucherRows.push({
@@ -12504,7 +12759,7 @@ function registerSuperAdminRoutes(app2, getSupabaseAdmin2, authenticateUser2) {
 }
 
 // api/_lib/moe_supervision_router.ts
-import crypto10 from "crypto";
+import crypto11 from "crypto";
 import { Router as Router3 } from "express";
 function calculate4DaySlaDeadline(startDate = /* @__PURE__ */ new Date()) {
   const d = new Date(startDate);
@@ -12820,7 +13075,7 @@ function registerMoeSupervisionRoutes(app2, getSupabaseAdminOrAuth, optionalAuth
   router.post("/api/moe-supervision/amendments", auth, async (req, res) => {
     try {
       const data = req.body;
-      const id = `amend_${Date.now()}_${crypto10.randomBytes(3).toString("hex")}`;
+      const id = `amend_${Date.now()}_${crypto11.randomBytes(3).toString("hex")}`;
       const now = /* @__PURE__ */ new Date();
       const sla_deadline = calculate4DaySlaDeadline(now);
       const grade = String(data.grade || "12");
@@ -12898,7 +13153,7 @@ function registerMoeSupervisionRoutes(app2, getSupabaseAdminOrAuth, optionalAuth
   router.post("/api/moe-supervision/resources", auth, async (req, res) => {
     try {
       const data = req.body;
-      const id = `res_${Date.now()}_${crypto10.randomBytes(3).toString("hex")}`;
+      const id = `res_${Date.now()}_${crypto11.randomBytes(3).toString("hex")}`;
       const newResource = {
         id,
         specialization_code: data.specialization_code || "phy",
@@ -12972,7 +13227,7 @@ function registerMoeSupervisionRoutes(app2, getSupabaseAdminOrAuth, optionalAuth
       if (exists) {
         return res.status(409).json({ error: "\u0627\u0644\u0628\u0631\u064A\u062F \u0627\u0644\u0625\u0644\u0643\u062A\u0631\u0648\u0646\u064A \u0623\u0648 \u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0648\u0638\u064A\u0641\u064A \u0645\u0633\u062A\u062E\u062F\u0645 \u0645\u0633\u0628\u0642\u0627\u064B \u0644\u0645\u0648\u062C\u0647 \u0622\u062E\u0631." });
       }
-      const id = `sup_${Date.now()}_${crypto10.randomBytes(3).toString("hex")}`;
+      const id = `sup_${Date.now()}_${crypto11.randomBytes(3).toString("hex")}`;
       const newSupervisor = {
         id,
         full_name: data.full_name.trim(),
@@ -13556,7 +13811,7 @@ function registerTelemetryRoutes(app2, getSupabaseAdmin2) {
 }
 
 // api/_lib/play_release_router.ts
-import crypto11 from "crypto";
+import crypto12 from "crypto";
 var DEFAULT_PACKAGE = "com.lmsyemen.expo";
 var DEFAULT_GROUP = "lms-yemen-testers@googlegroups.com";
 var OPT_IN_URL = `https://play.google.com/apps/testing/${DEFAULT_PACKAGE}`;
@@ -13568,7 +13823,7 @@ function normalizeEmailForHash(email) {
 }
 function hashEmailForCohort(email) {
   const normalized = normalizeEmailForHash(email);
-  return crypto11.createHash("sha256").update(normalized).digest("hex");
+  return crypto12.createHash("sha256").update(normalized).digest("hex");
 }
 function maskEmail(email) {
   const normalized = normalizeEmailForHash(email);
@@ -13662,7 +13917,7 @@ function registerPlayReleaseRoutes(app2, getSupabaseAdmin2, authenticateUser2, r
       alreadyEnrolled = memoryTesters.has(emailHash);
       const existingMem = memoryTesters.get(emailHash);
       memoryTesters.set(emailHash, {
-        id: existingMem?.id || crypto11.randomUUID(),
+        id: existingMem?.id || crypto12.randomUUID(),
         email_hash: emailHash,
         masked_email: masked,
         display_name: displayName || existingMem?.display_name || null,
@@ -13708,7 +13963,7 @@ function registerPlayReleaseRoutes(app2, getSupabaseAdmin2, authenticateUser2, r
         return Number.isFinite(n) && n >= 1 && n <= 5 ? Math.round(n) : null;
       };
       const record = {
-        id: crypto11.randomUUID(),
+        id: crypto12.randomUUID(),
         tester_id: null,
         user_id: userId || null,
         rating_offline: clampRating(ratingOffline),
@@ -15213,7 +15468,7 @@ app.post("/api/admin/bulk-import", authenticateUser, async (req, res) => {
       try {
         const { email, password, fullName, role, grade } = user;
         const safeRole = role === "teacher" || role === "parent" ? role : "student";
-        const securePassword = password || crypto12.randomBytes(6).toString("hex") + "!Aa1";
+        const securePassword = password || crypto13.randomBytes(6).toString("hex") + "!Aa1";
         const { data: authData, error: authError } = await getSupabaseAdmin().auth.admin.createUser({
           email: email.toLowerCase(),
           password: securePassword,
