@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-24 — SuperAdmin Reorg: Administrative & Finance Pages
+
+- **Reorganized super-admin surface:** split the former `economics` / `features` / `ai_ops` tabs into two new page components.
+- **Finance (`SuperAdminFinancePage.tsx`):** الاشتراكات (`SubscriptionManagement`), الخطط والأسعار والنقاط (`SuperadminPlansStudio`), الذكاء الاصطناعي والمدفوعات (`AiBillingAdmin`).
+- **Administrative (`SuperAdminAdministrativePage.tsx`):** التحكم بالميزات (`FeatureControllerTab`), عمليات الذكاء الاصطناعي (`AiOperationsTab`).
+- `SuperAdminDashboard` now hosts `المالية والمبيعات` + `الإدارة والمنظومة` tabs; `AiBillingAdmin` moved out of `SubscriptionManagement`.
+- Contract test updated to assert the new pages (AI ops still covered). Verification: contract 8/8, tracking 38/38, tsc 0.
+
+---
 ## 2026-12-24 — AI Services Accounts, Points & Yemen Payments
 
 - **Services accounts (credits + points):** `api/_lib/ai/credit-crypto.ts` (AES-256-GCM + SHA-256 integrity hash), `api/_lib/ai/service-credits.ts` (create account, encrypted provider-key vault, buy/sell credits & points via `ai_service_credit_ledger`), migration `20261224000000_ai_service_credits.sql`. Super-admin endpoints under `/api/ai/service-accounts/*`.

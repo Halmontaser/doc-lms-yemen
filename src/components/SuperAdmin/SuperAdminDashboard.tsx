@@ -44,20 +44,17 @@ const SystemHealthTab = React.lazy(() =>
 const PlayReleaseControlTab = React.lazy(() =>
   import('./PlayReleaseControlTab').then(m => ({ default: m.PlayReleaseControlTab }))
 );
-const AiOperationsTab = React.lazy(() =>
-  import('./AiOperationsTab').then(m => ({ default: m.AiOperationsTab }))
+const SuperAdminFinancePage = React.lazy(() =>
+  import('./SuperAdminFinancePage').then(m => ({ default: m.SuperAdminFinancePage }))
 );
-const SuperadminPlansStudio = React.lazy(() => 
-  import('../Subscription/SuperadminPlansStudio').then(m => ({ default: m.SuperadminPlansStudio }))
-);
-const FeatureControllerTab = React.lazy(() => 
-  import('./FeatureControllerTab').then(m => ({ default: m.FeatureControllerTab }))
+const SuperAdminAdministrativePage = React.lazy(() =>
+  import('./SuperAdminAdministrativePage').then(m => ({ default: m.SuperAdminAdministrativePage }))
 );
 
 export const SuperAdminDashboard: React.FC = () => {
   const { user } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'schools' | 'users' | 'curriculum' | 'economics' | 'features' | 'ai_ops' | 'broadcasts' | 'health' | 'play_release'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'schools' | 'users' | 'curriculum' | 'finance' | 'administrative' | 'broadcasts' | 'health' | 'play_release'>('overview');
   const [stats, setStats] = useState<NationalStats | null>(null);
   const [schools, setSchools] = useState<NationalSchoolItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -97,9 +94,8 @@ export const SuperAdminDashboard: React.FC = () => {
     { id: 'schools', label: `حوكمة واعتماد المدارس (${schools.length})`, icon: Building2 },
     { id: 'users', label: 'الدليل الوطني والمستخدمون', icon: Users },
     { id: 'curriculum', label: 'المناهج والمعامل الذكية', icon: BookOpen },
-    { id: 'economics', label: 'استوديو الخطط والنقاط', icon: CreditCard },
-    { id: 'features', label: 'التحكم بالميزات والصلاحيات', icon: Sliders },
-    { id: 'ai_ops', label: 'الذكاء الاصطناعي والقسائم', icon: Sparkles },
+    { id: 'finance', label: 'المالية والمبيعات', icon: CreditCard },
+    { id: 'administrative', label: 'الإدارة والمنظومة', icon: Sliders },
     { id: 'broadcasts', label: 'الإذاعة والتعاميم الوطنية', icon: Radio },
     { id: 'health', label: 'صحة النظام وسحابة R2', icon: Activity },
     { id: 'play_release', label: 'إصدار Google Play والمختبرون', icon: Rocket }
@@ -230,18 +226,12 @@ export const SuperAdminDashboard: React.FC = () => {
             <CurriculumOversightTab />
           )}
 
-          {activeTab === 'economics' && (
-            <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 md:p-6 shadow-sm">
-              <SuperadminPlansStudio />
-            </div>
+          {activeTab === 'finance' && (
+            <SuperAdminFinancePage />
           )}
 
-          {activeTab === 'features' && (
-            <FeatureControllerTab />
-          )}
-
-          {activeTab === 'ai_ops' && (
-            <AiOperationsTab />
+          {activeTab === 'administrative' && (
+            <SuperAdminAdministrativePage />
           )}
 
           {activeTab === 'broadcasts' && (
