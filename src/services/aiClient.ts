@@ -176,7 +176,7 @@ export function createAiClient(options: AiClientOptions = {}) {
     }
   };
 
-  async function authedJson<T = any>(path: string, method: 'GET' | 'POST', body?: unknown): Promise<{ ok: boolean; status: number; data: T }> {
+  async function authedJson<T = any>(path: string, method: 'GET' | 'POST' | 'PUT', body?: unknown): Promise<{ ok: boolean; status: number; data: T }> {
     const token = await getToken();
     const res = await fetchFn(toApiUrl(path), {
       method,
@@ -355,6 +355,54 @@ export function createAiClient(options: AiClientOptions = {}) {
 
     fetchCredits() {
       return authedJson<{ balance: number; dailySpent: number; granted?: boolean }>('/api/ai/credits', 'GET');
+    },
+    listCreditPackages() {
+      return authedJson<{ id: string; kind: 'credit' | 'point'; name: string; amount: number; price_usd_micros: number; currency: string }[]>('/api/payments/packages', 'GET');
+    },
+
+    createPaymentOrder(packageId: string) {
+      return authedJson<{ order: any; checkout: { provider: string; instructions: string }; error?: string }>('/api/payments/orders', 'POST', { packageId });
+    },
+
+    // ── Super-admin: AI services accounts & payments ──
+    listServiceAccounts() {
+      return authedJson<any[]>('/api/ai/service-accounts', 'GET');
+    },
+    createServiceAccount(payload: { name: string; provider?: 'deepseek' | 'openai' }) {
+      return authedJson<any>('/api/ai/service-accounts', 'POST', payload);
+    },
+    setServiceProviderKey(payload: { serviceAccountId: string; provider: 'deepseek' | 'openai'; apiKey: string }) {
+      return authedJson<{ ok: boolean; keyHint: string }>('/api/ai/service-accounts/' + encodeURIComponent(payload.serviceAccountId) + '/provider-key', 'POST', payload);
+    },
+    buyServiceCredits(serviceAccountId: string, payload: { credits: number; amountUsdMicros: number }) {
+      return authedJson<any>('/api/ai/service-accounts/' + encodeURIComponent(serviceAccountId) + '/buy', 'POST', payload);
+    },
+    sellServiceCredits(serviceAccountId: string, payload: { userId: string; credits: number; amountUsdMicros: number }) {
+      return authedJson<any>('/api/ai/service-accounts/' + encodeURIComponent(serviceAccountId) + '/sell', 'POST', payload);
+    },
+    buyServicePoints(serviceAccountId: string, payload: { points: number; amountUsdMicros: number }) {
+      return authedJson<any>('/api/ai/service-accounts/' + encodeURIComponent(serviceAccountId) + '/buy-points', 'POST', payload);
+    },
+    sellServicePoints(serviceAccountId: string, payload: { userId: string; points: number; amountUsdMicros: number }) {
+      return authedJson<any>('/api/ai/service-accounts/' + encodeURIComponent(serviceAccountId) + '/sell-points', 'POST', payload);
+    },
+    listServiceLedger(serviceAccountId: string) {
+      return authedJson<any[]>('/api/ai/service-accounts/' + encodeURIComponent(serviceAccountId) + '/ledger', 'GET');
+    },
+    listPaymentProviders() {
+      return authedJson<any[]>('/api/payments/providers', 'GET');
+    },
+    savePaymentProvider(payload: { code: string; name?: string; enabled: boolean; isSandbox: boolean; secret?: string }) {
+      return authedJson<any>('/api/payments/providers', 'PUT', payload);
+    },
+    saveCreditPackage(payload: any) {
+      return authedJson<any>('/api/payments/packages', 'POST', payload);
+    },
+    confirmPaymentOrder(orderId: string) {
+      return authedJson<any>('/api/payments/orders/' + encodeURIComponent(orderId) + '/confirm', 'POST', {});
+    },
+    listPaymentOrders(status?: string) {
+      return authedJson<any[]>('/api/payments/orders' + (status ? '?status=' + encodeURIComponent(status) : ''), 'GET');
     },
 
     async previewCreditVoucher(code: string): Promise<{ found: boolean; type?: 'ai_credits'; code?: string; credits?: number; isRedeemed?: boolean }> {

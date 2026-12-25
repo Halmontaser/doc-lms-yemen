@@ -31,7 +31,7 @@ import {
 } from './history';
 import { artifactCacheKey, buildArtifactScopeKey, getCachedArtifact, setCachedArtifact } from './cache';
 import { createServiceAccount, listServiceAccounts, setProviderKey, buyCredits, sellCredits, buyPoints, sellPoints, listLedger } from './service-credits';
-import { listPackages, savePackage, listProviders, saveProviderSettings, createOrder, confirmManualOrder, handleProviderWebhook } from '../payments';
+import { listPackages, savePackage, listProviders, saveProviderSettings, createOrder, listPaymentOrders, confirmManualOrder, handleProviderWebhook } from '../payments';
 import { runChatSkillStream } from './skills/chat';
 import { runMasteryGradeSkill, runMasteryNextSkill, runMasteryPlanSkill } from './skills/mastery';
 import { runLessonPlanSkill } from './skills/lesson_plan';
@@ -1704,6 +1704,12 @@ export function registerAiRoutes(
       });
       return res.json(out);
     } catch (e: any) { return res.status(400).json({ error: e?.message || 'failed' }); }
+  });
+
+  app.get('/api/payments/orders', authenticateUser, async (req: any, res: any) => {
+    const role = await enforceSuperAdminRole(req, res); if (!role) return;
+    try { return res.json(await listPaymentOrders(admin(), req.query.status || undefined)); }
+    catch (e: any) { return res.status(502).json({ error: e?.message || 'failed' }); }
   });
 
   app.post('/api/payments/orders', authenticateUser, async (req: any, res: any) => {

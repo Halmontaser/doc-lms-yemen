@@ -1,10 +1,20 @@
 # Agent Session Handoff (`lms_yemen`)
 
-> **Last Updated:** 2026-12-16 (`feat/ai-platform-deeptutor` — DeepTutor Unified AI Platform Tasks 1–7 on isolated worktree branch off `main` `0460242`)  
+> **Last Updated:** 2026-12-24 (`feat/ai-platform-deeptutor` — AI services accounts, points & Yemen payments)
+> **Last Updated (prior):** 2026-12-16 (`feat/ai-platform-deeptutor` — DeepTutor Unified AI Platform Tasks 1–7 on isolated worktree branch off `main` `0460242`)  
 > **Active Branch:** `feat/ai-platform-deeptutor` (worktree `.worktrees/ai-platform` off `main` `0460242`; merge to `main` is optional)  
 > **Production Web & API:** `https://lms-yemen.com` (Vercel single-project **`lms_yemen`**)  
 > **AI DB Migrations & Demo Mode Status:** `20261215000000_ai_curriculum_chunks.sql`, `20261216000000_ai_platform_trust_core.sql`, and `20261217000000_ai_user_sufficiency.sql` **applied live** to Supabase (`math10p1` Unit `u1` `160` BM25 chunks indexed; `DEMO-AI-100` unredeemed `100`-credit demo voucher seeded; new users receive one-time `20` starter AI credits). `AI_DEMO_MODE=true` in local gitignored `.env` enables free grounded browser testing (`demo-grounded-v1`); remove `AI_DEMO_MODE` and top up `DEEPSEEK_API_KEY` / add `OPENAI_API_KEY` or `GEMINI_API_KEY` for live paid inference and dense vectors.  
 > **Full Chronological History:** See [`PROGRESS_LOG.md`](file:///E:/Books/lms_yemen/PROGRESS_LOG.md)
+
+---
+
+## B. AI Billing, Points & Yemen Payments (2026-12-24)
+
+- **Services accounts:** buy/sell AI credits AND points (gems) via super-admin endpoints `/api/ai/service-accounts/*`; provider keys AES-256-GCM encrypted, ledger SHA-256 hashed.
+- **Yemen payments:** `/api/payments/*` (packages, providers with encrypted secrets, orders, HMAC webhook, manual confirm) — Cash Plus (YouCan Pay) / Hasad Pay / manual. Docs: `docs/PAYMENTS.md`.
+- **Frontend:** `src/components/Billing/BuyCreditsModal.tsx` (wired in DeepTutorChat) + `src/components/Billing/AiBillingAdmin.tsx` (wired in SubscriptionManagement admin studio).
+- **Verification:** test:tracking 38/38, test:features 91/91, build:api OK, tsc 0. Merged PR #15. **Not deployed yet.**
 
 ---
 

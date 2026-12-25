@@ -6627,9 +6627,18 @@ async function sellPoints(admin, input) {
   const newRevenue = Number(acc.revenue_usd_micros) + Number(input.amountUsdMicros);
   const { error: poolErr } = await admin.from("ai_service_accounts").update({ balance_points: newPoints, revenue_usd_micros: newRevenue, updated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", input.serviceAccountId);
   if (poolErr) throw new Error(poolErr.message);
-  const { data: stats2 } = await admin.from("user_stats").select("gems").eq("user_id", input.userId).maybeSingle();
+  const { data: stats2 } = await admin.from("user_stats").select("*").eq("user_id", input.userId).maybeSingle();
   const userGems = Number(stats2?.gems || 0) + Number(input.points);
-  const { error: gemsErr } = await admin.from("user_stats").upsert({ user_id: input.userId, gems: userGems, updated_at: (/* @__PURE__ */ new Date()).toISOString() }, { onConflict: "user_id" });
+  const { error: gemsErr } = await admin.from("user_stats").upsert({
+    user_id: input.userId,
+    gems: userGems,
+    total_xp: stats2?.total_xp ?? 0,
+    level: stats2?.level ?? 1,
+    current_streak: stats2?.current_streak ?? 0,
+    longest_streak: stats2?.longest_streak ?? 0,
+    hearts: stats2?.hearts ?? 5,
+    updated_at: (/* @__PURE__ */ new Date()).toISOString()
+  }, { onConflict: "user_id" });
   if (gemsErr) throw new Error(gemsErr.message);
   await appendLedgerRow(admin, {
     serviceAccountId: input.serviceAccountId,
@@ -6667,11 +6676,15 @@ async function savePackage(admin, input) {
 async function listProviders(admin) {
   const { data, error } = await admin.from("payment_providers").select("id, code, name, enabled, is_sandbox, config");
   if (error) throw new Error(error.message);
-  return (data || []).map((p) => ({ id: p.id, code: p.code, name: p.name, enabled: p.enabled, is_sandbox: p.is_sandbox, hasSecret: !!p.config?.secret_cipher, secretHint: p.config?.secret_cipher ? keyHint("" + p.config.secret_cipher) : null }));
+  return (data || []).map((p) => ({ id: p.id, code: p.code, name: p.name, enabled: p.enabled, is_sandbox: p.is_sandbox, hasSecret: !!p.config?.secret_cipher, secretHint: p.config?.secret_hint || null }));
 }
 async function saveProviderSettings(admin, input) {
-  const cfg = {};
-  if (input.secret) cfg.secret_cipher = encryptSecret(input.secret);
+  const existing = await admin.from("payment_providers").select("config").eq("code", input.code).maybeSingle();
+  const cfg = { ...existing?.data?.config || {} };
+  if (input.secret) {
+    cfg.secret_cipher = encryptSecret(input.secret);
+    cfg.secret_hint = keyHint(input.secret);
+  }
   const { data, error } = await admin.from("payment_providers").upsert(
     { code: input.code, name: input.name || input.code, enabled: input.enabled, is_sandbox: input.isSandbox, config: cfg, updated_at: (/* @__PURE__ */ new Date()).toISOString() },
     { onConflict: "code" }
@@ -6682,7 +6695,8 @@ async function saveProviderSettings(admin, input) {
 async function createOrder(admin, input) {
   const { data: pkg, error } = await admin.from("credit_packages").select("*").eq("id", input.packageId).eq("is_active", true).single();
   if (error || !pkg) throw new Error("PACKAGE_NOT_FOUND");
-  const providerCode = "manual";
+  const { data: providers } = await admin.from("payment_providers").select("code").eq("enabled", true).limit(1);
+  const providerCode = providers?.[0]?.code || "manual";
   const { data: order, error: insErr } = await admin.from("payment_orders").insert({
     user_id: input.userId,
     package_id: pkg.id,
@@ -6713,6 +6727,13 @@ async function grantPaidOrder(admin, orderId) {
   }
   await admin.from("payment_orders").update({ status: "paid", paid_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", orderId);
   return { ok: true };
+}
+async function listPaymentOrders(admin, status) {
+  let q = admin.from("payment_orders").select("*").order("created_at", { ascending: false }).limit(100);
+  if (status) q = q.eq("status", status);
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return data || [];
 }
 async function confirmManualOrder(admin, orderId) {
   return grantPaidOrder(admin, orderId);
@@ -9281,6 +9302,15 @@ data: ${JSON.stringify({ error: "\u062A\u0639\u0630\u0631 \u0625\u0643\u0645\u06
       return res.json(out);
     } catch (e) {
       return res.status(400).json({ error: e?.message || "failed" });
+    }
+  });
+  app2.get("/api/payments/orders", authenticateUser2, async (req, res) => {
+    const role = await enforceSuperAdminRole(req, res);
+    if (!role) return;
+    try {
+      return res.json(await listPaymentOrders(admin(), req.query.status || void 0));
+    } catch (e) {
+      return res.status(502).json({ error: e?.message || "failed" });
     }
   });
   app2.post("/api/payments/orders", authenticateUser2, async (req, res) => {
