@@ -11,6 +11,7 @@ import { DeepTutorClient } from './deeptutor-api-client';
 import { DeepTutorMemoryManager } from './deeptutor-memory';
 import { copyTextToClipboard } from '../../lib/clipboard';
 import { aiClient } from '../../services/aiClient';
+import BuyCreditsModal from '../Billing/BuyCreditsModal';
 import { renderKatexHtml, splitMathSegments } from './katexMath';
 import { getLessonScopeKey } from './deeptutor-scope';
 import { useOptionalAuth } from '../../context/AuthContext';
@@ -48,6 +49,7 @@ export function DeepTutorChat({
   const [showSim, setShowSim] = useState(false);
   const [creditBalance, setCreditBalance] = useState<number | null>(null);
   const [showVoucherBar, setShowVoucherBar] = useState(false);
+  const [showBuyModal, setShowBuyModal] = useState(false);
   const [voucherCode, setVoucherCode] = useState('');
   const [voucherMsg, setVoucherMsg] = useState<string | null>(null);
   const [conversationId, setConversationId] = useState<string | undefined>(undefined);
@@ -672,8 +674,11 @@ export function DeepTutorChat({
             شحن الرصيد
           </button>
           {voucherMsg && <span className="text-[11px] text-amber-200 w-full">{voucherMsg}</span>}
+          <button onClick={() => setShowBuyModal(true)} className="px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-bold text-xs hover:bg-cyan-400">شراء رصيد/نقاط</button>
         </div>
       )}
+
+      {showBuyModal && <BuyCreditsModal onClose={() => setShowBuyModal(false)} onBalanceChanged={setCreditBalance} />}
 
       {/* Physics Interactive Simulation Box Drawer */}
       <AnimatePresence>

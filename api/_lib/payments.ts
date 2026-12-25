@@ -25,12 +25,13 @@ export async function savePackage(admin: any, input: { id?: string; kind: 'credi
 export async function listProviders(admin: any) {
   const { data, error } = await admin.from('payment_providers').select('id, code, name, enabled, is_sandbox, config');
   if (error) throw new Error(error.message);
-  return (data || []).map((p: any) => ({ id: p.id, code: p.code, name: p.name, enabled: p.enabled, is_sandbox: p.is_sandbox, hasSecret: !!p.config?.secret_cipher, secretHint: p.config?.secret_cipher ? keyHint('' + p.config.secret_cipher) : null }));
+  return (data || []).map((p: any) => ({ id: p.id, code: p.code, name: p.name, enabled: p.enabled, is_sandbox: p.is_sandbox, hasSecret: !!p.config?.secret_cipher, secretHint: p.config?.secret_hint || null }));
 }
 
 export async function saveProviderSettings(admin: any, input: { code: string; name?: string; enabled: boolean; isSandbox: boolean; secret?: string }) {
-  const cfg: any = {};
-  if (input.secret) cfg.secret_cipher = encryptSecret(input.secret);
+  const existing = await admin.from('payment_providers').select('config').eq('code', input.code).maybeSingle();
+  const cfg: any = { ...(existing?.data?.config || {}) };
+  if (input.secret) { cfg.secret_cipher = encryptSecret(input.secret); cfg.secret_hint = keyHint(input.secret); }
   const { data, error } = await admin.from('payment_providers').upsert(
     { code: input.code, name: input.name || input.code, enabled: input.enabled, is_sandbox: input.isSandbox, config: cfg, updated_at: new Date().toISOString() },
     { onConflict: 'code' }
@@ -42,7 +43,8 @@ export async function saveProviderSettings(admin: any, input: { code: string; na
 export async function createOrder(admin: any, input: { userId: string; packageId: string }) {
   const { data: pkg, error } = await admin.from('credit_packages').select('*').eq('id', input.packageId).eq('is_active', true).single();
   if (error || !pkg) throw new Error('PACKAGE_NOT_FOUND');
-  const providerCode = 'manual'; // default; a live gateway can be chosen per provider availability
+  const { data: providers } = await admin.from('payment_providers').select('code').eq('enabled', true).limit(1);
+  const providerCode = providers?.[0]?.code || 'manual';
   const { data: order, error: insErr } = await admin.from('payment_orders').insert({
     user_id: input.userId, package_id: pkg.id, kind: pkg.kind, amount: pkg.amount, price_usd_micros: pkg.price_usd_micros, currency: pkg.currency, provider_code: providerCode, status: 'pending',
   }).select('*').single();
@@ -69,6 +71,14 @@ export async function grantPaidOrder(admin: any, orderId: string): Promise<{ ok:
   }
   await admin.from('payment_orders').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', orderId);
   return { ok: true };
+}
+
+export async function listPaymentOrders(admin: any, status?: string) {
+  let q = admin.from('payment_orders').select('*').order('created_at', { ascending: false }).limit(100);
+  if (status) q = q.eq('status', status);
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return data || [];
 }
 
 /** Super-admin manual confirmation (offline Cash Plus / bank transfer). */

@@ -225,11 +225,20 @@ export async function sellPoints(
     .eq('id', input.serviceAccountId);
   if (poolErr) throw new Error(poolErr.message);
 
-  const { data: stats } = await admin.from('user_stats').select('gems').eq('user_id', input.userId).maybeSingle();
+  const { data: stats } = await admin.from('user_stats').select('*').eq('user_id', input.userId).maybeSingle();
   const userGems = Number(stats?.gems || 0) + Number(input.points);
   const { error: gemsErr } = await admin
     .from('user_stats')
-    .upsert({ user_id: input.userId, gems: userGems, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+    .upsert({
+      user_id: input.userId,
+      gems: userGems,
+      total_xp: stats?.total_xp ?? 0,
+      level: stats?.level ?? 1,
+      current_streak: stats?.current_streak ?? 0,
+      longest_streak: stats?.longest_streak ?? 0,
+      hearts: stats?.hearts ?? 5,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'user_id' });
   if (gemsErr) throw new Error(gemsErr.message);
 
   await appendLedgerRow(admin, {

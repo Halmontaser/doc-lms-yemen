@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-24 — AI Services Accounts, Points & Yemen Payments
+
+- **Services accounts (credits + points):** `api/_lib/ai/credit-crypto.ts` (AES-256-GCM + SHA-256 integrity hash), `api/_lib/ai/service-credits.ts` (create account, encrypted provider-key vault, buy/sell credits & points via `ai_service_credit_ledger`), migration `20261224000000_ai_service_credits.sql`. Super-admin endpoints under `/api/ai/service-accounts/*`.
+- **Yemen payments:** migration `20261225000000_payments.sql` (`credit_packages`, `payment_providers` with encrypted secrets, `payment_orders`); `api/_lib/payments.ts` (packages/providers/orders, HMAC webhook, manual confirm → grants through the services-account ledger); docs `docs/PAYMENTS.md`. Providers: Cash Plus (via YouCan Pay), Hasad Pay, manual/offline.
+- **Frontend:** `BuyCreditsModal.tsx` (user buys credits/points; wired into DeepTutorChat «شراء رصيد/نقاط») + `AiBillingAdmin.tsx` (super-admin service accounts/provider keys/ledger/payment providers/pending-order confirm; wired into SubscriptionManagement admin studio).
+- **Fixes:** sellPoints user_stats upsert hardened (safe defaults); listProviders secret hint; saveProviderSettings config merge; createOrder picks enabled provider; summarize cache task aligned to `summary`.
+- **Verification (2026-12-24):** test:tracking 38/38, test:features 91/91, build:api OK, tsc 0. Merged PR #15.
+
+---
 ## 2026-12-17 — Pending-Capability Completion + Platform Core v3 Bridge
 
 - **10 missing capabilities ported into the AI layer** — new skills: presentation, assessment (open-answer 0-4 rubric), summarize, parent assistant (role-gated), mindmap, i3rab/tashkeel/simplify, solve (Socratic steps), rubric, flashcards, worksheet (8 files under `api/_lib/ai/skills/`).
