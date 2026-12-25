@@ -61,7 +61,7 @@ function parseGrade(g: any): number | null {
 
 async function main() {
   let q = admin.from('courses').select('id, slug, title, subject, grade').order('grade', { ascending: true }).limit(2000);
-  if (gradeFilter) q = q.eq('grade', gradeFilter);
+  if (gradeFilter) q = q.ilike('grade', 'Grade ' + gradeFilter);
   if (courseFilter) q = q.eq('slug', courseFilter);
   const { data: courses, error } = await q;
   if (error || !courses) { console.error('courses error', error?.message); return; }

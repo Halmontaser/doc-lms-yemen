@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-12-24 — Grade-12 Vectorization + Prewarm (BM25-only)
+
+- **Vectorized grade 12:** `vectorize-curriculum.ts --grade=12 --all-bm25` → 328 lessons, 6,717 BM25 chunks, $0 (no embeddings).
+- **Gemini key invalid:** `VITE_GEMINI_API_KEY`/ `geminiapi` are the same expired key (HTTP 400 "API key not valid") → dense embeddings blocked until a valid `GEMINI_API_KEY` (or `OPENAI_API_KEY`) is provided. BM25-only path used as fallback.
+- **Prewarm grade 12:** `prewarm-ai-cache.ts --grade=12` (4 artifacts × 328 lessons, resumable). Fixed grade filter to `ilike('grade','Grade '+n)` (column is text "Grade 12").
+- **Verification:** tsc 0; dry-run enumerated 20 courses / 328 lessons.
+
+---
 ## 2026-12-24 — SuperAdmin Reorg: Administrative & Finance Pages
 
 - **Reorganized super-admin surface:** split the former `economics` / `features` / `ai_ops` tabs into two new page components.
