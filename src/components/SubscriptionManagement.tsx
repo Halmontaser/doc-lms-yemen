@@ -6,7 +6,6 @@ import { GracePeriodBanner } from './Subscription/GracePeriodBanner';
 import { YemenPaymentGuideCard } from './Subscription/YemenPaymentGuideCard';
 import { ReferralRewardsCard } from './Subscription/ReferralRewardsCard';
 import { SuperadminPlansStudio } from './Subscription/SuperadminPlansStudio';
-import AiBillingAdmin from './Billing/AiBillingAdmin';
 import { PointsGiftModal } from './Points/PointsGiftModal';
 import { RedeemPointVoucherModal } from './Points/RedeemPointVoucherModal';
 import {
@@ -97,7 +96,6 @@ export const SubscriptionManagement: React.FC = () => {
     return (
       <div className="space-y-6 max-w-7xl mx-auto p-4 sm:p-6 text-right font-sans" dir="rtl">
         <SuperadminPlansStudio onBackToUserView={() => setViewMode('user')} />
-        <AiBillingAdmin />
       </div>
     );
   }

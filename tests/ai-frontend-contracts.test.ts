@@ -179,7 +179,11 @@ test('Waves 2-4 sufficiency: real BKT practice/mastery/analytics, dynamic notes/
   assert.match(classTab, /publishClassroomDraft/);
   assert.match(classTab, /'groups'/);
   assert.match(classTab, /'schedule'/);
-  assert.match(adminDash, /AiOperationsTab/);
+  assert.match(adminDash, /SuperAdminAdministrativePage/);
+  assert.match(adminDash, /SuperAdminFinancePage/);
+  const adminPage = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'SuperAdmin', 'SuperAdminAdministrativePage.tsx'), 'utf8');
+  assert.match(adminPage, /AiOperationsTab/);
+  assert.match(adminPage, /FeatureControllerTab/);
   assert.match(teacherSvc, /generated_by_ai/);
 
   // Regression contracts from caveman-review fixes
