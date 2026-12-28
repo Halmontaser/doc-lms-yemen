@@ -4,6 +4,7 @@ dist/
 dist-check/
 dist-check-hbc/
 dist-verify-*/
+build-artifacts/
 %SystemDrive%/
 preview-screens/
 *.log

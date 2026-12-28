@@ -125,13 +125,17 @@ export async function loadCourseStructure(slug: string): Promise<LoadResult<Cour
         progress: Number(payload.progress ?? 0),
         lessonsCount: rawUnits.reduce((sum, u) => sum + (Array.isArray(u.lessons) ? u.lessons.length : 0), 0),
         units: rawUnits.map((u, ui) => ({
-          id: String(u.id || u.code || `u${ui + 1}`),
-          title: String(u.title || u.name || `الوحدة ${ui + 1}`),
+          id: String(u.id || u.unit_code || u.code || `u${ui + 1}`),
+          title: String(u.unit_name || u.title || u.name || `الوحدة ${ui + 1}`),
           lessons: Array.isArray(u.lessons)
             ? u.lessons.map((l: any, li: number) => ({
-                id: String(l.id || l.code || `${safeSlug}-u${ui + 1}-l${li + 1}`),
-                title: String(l.title || l.name || `الدرس ${li + 1}`),
-                duration: String(l.duration || '15 دقيقة'),
+                id: String(l.id || l.lesson_code || l.code || `${safeSlug}-u${ui + 1}-l${li + 1}`),
+                title: String(l.lesson_name || l.title || l.name || `الدرس ${li + 1}`),
+                duration: String(
+                  l.start_page && l.end_page
+                    ? `ص ${l.start_page}–${l.end_page}`
+                    : l.duration || 'درس تفاعلي'
+                ),
                 status: l.status === 'done' ? 'done' : l.status === 'locked' ? 'locked' : 'current',
                 progress: Number(l.progress ?? 0),
               }))

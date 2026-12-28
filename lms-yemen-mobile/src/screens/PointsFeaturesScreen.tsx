@@ -1,16 +1,23 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, font, radii, shadows, spacing, touch } from '../theme/tokens';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { getSyncedFeatures, canAccessFeature } from '../services/featureService';
-import { POINTS_RULES, isGracePeriodActive } from '../services/pointsService';
+import { getSyncedFeatures, getLiveGracePeriod, syncFeaturesFromServer, canAccessFeature, FeatureInfo } from '../services/featureService';
+import { POINTS_RULES } from '../services/pointsService';
 
 export const PointsFeaturesScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const [points] = useState(2450);
+  const [points] = useState(0);
   const [subscribed, setSubscribed] = useState(false);
-  const grace = isGracePeriodActive();
-  const features = getSyncedFeatures();
+  const [features, setFeatures] = useState<FeatureInfo[]>(getSyncedFeatures());
+  const [grace, setGrace] = useState<boolean>(getLiveGracePeriod());
+
+  useEffect(() => {
+    syncFeaturesFromServer().then(() => {
+      setFeatures([...getSyncedFeatures()]);
+      setGrace(getLiveGracePeriod());
+    }).catch(() => {});
+  }, []);
 
   return (
     <View style={styles.root}>

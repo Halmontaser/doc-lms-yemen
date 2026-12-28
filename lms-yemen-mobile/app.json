@@ -3,8 +3,8 @@
     "name": "المدرسة الذكية V2",
     "slug": "lms-yemen-mobile",
     "scheme": "com.lmsyemen.mobile",
-    "version": "0.2.0",
-    "orientation": "portrait",
+    "version": "0.3.0",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "splash": {
@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.lmsyemen.mobile",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#061A38"
@@ -28,7 +28,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.lmsyemen.mobile",
-      "buildNumber": "2"
+      "buildNumber": "3"
     },
     "extra": {
       "apiBaseUrl": "https://lms-yemen.com",

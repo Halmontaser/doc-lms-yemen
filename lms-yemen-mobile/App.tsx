@@ -1,44 +1,21 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, I18nManager, ActivityIndicator } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, I18nManager, Linking } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
-import { AppShell } from './src/components/AppShell';
+import * as SecureStore from 'expo-secure-store';
+import { LivePlatformView, LivePlatformHandle } from './src/components/LivePlatformView';
 import { BrandHeader } from './src/components/BrandHeader';
-import { TabKey } from './src/components/BottomNav';
+import { BottomNav, TabKey } from './src/components/BottomNav';
 import { Sheet } from './src/components/Sheet';
-import { colors, font, radii, touch } from './src/theme/tokens';
-import { HomeScreen } from './src/screens/HomeScreen';
-import { CoursesScreen } from './src/screens/CoursesScreen';
-import { ProgressScreen } from './src/screens/ProgressScreen';
-import { ProfileScreen } from './src/screens/ProfileScreen';
-import { TeacherHomeScreen } from './src/screens/teacher/TeacherHomeScreen';
-import { TeacherClassesScreen } from './src/screens/teacher/TeacherClassesScreen';
-import { TeacherPrepScreen } from './src/screens/teacher/TeacherPrepScreen';
-import { TeacherQuizzesScreen } from './src/screens/teacher/TeacherQuizzesScreen';
-import { TeacherLessonPlanScreen } from './src/screens/teacher/TeacherLessonPlanScreen';
-import { TeacherQuizStudioScreen } from './src/screens/teacher/TeacherQuizStudioScreen';
-import { TeacherLiveScreen } from './src/screens/teacher/TeacherLiveScreen';
-import { TeacherReportsScreen } from './src/screens/teacher/TeacherReportsScreen';
 import { PointsFeaturesScreen } from './src/screens/PointsFeaturesScreen';
-import { PlatformFeaturesScreen } from './src/screens/PlatformFeaturesScreen';
-import { TeachersScreen } from './src/screens/TeachersScreen';
-import { BookingsScreen } from './src/screens/BookingsScreen';
-import { TeacherReservationsScreen } from './src/screens/TeacherReservationsScreen';
-import { SocialScreen } from './src/screens/SocialScreen';
-import { ChatScreen } from './src/screens/ChatScreen';
-import { ParentDashboardScreen } from './src/screens/ParentDashboardScreen';
-import { PublicPagesScreen } from './src/screens/PublicPagesScreen';
-import { NotificationsScreen } from './src/screens/NotificationsScreen';
-import { AuthScreen } from './src/screens/AuthScreen';
 import { CourseDetailScreen } from './src/screens/CourseDetailScreen';
-import { LessonScreen } from './src/screens/LessonScreen';
-import { ActivityScreen } from './src/screens/ActivityScreen';
-import { getSession, signOut as authSignOut, AppSession } from './src/services/authService';
-import { configureNotifications, registerPushToken } from './src/services/pushNotificationService';
+import { colors, font, radii, touch } from './src/theme/tokens';
+import { APP_CONFIG } from './src/services/config';
+import { configureNotifications } from './src/services/pushNotificationService';
 import { syncFeaturesFromServer } from './src/services/featureService';
 import { flushTrackingQueue, getTrackingQueue, recordXApiEvent } from './src/services/trackingService';
-import { MOCK_COURSE, LessonActivity } from './src/data/mockCourse';
+import { MOCK_COURSE } from './src/data/mockCourse';
 
 try {
   I18nManager.allowRTL(true);
@@ -48,18 +25,7 @@ try {
 } catch {}
 
 type Role = 'student' | 'teacher' | 'parent';
-type TeacherStudio = 'lessonplan' | 'quizstudio' | 'live' | 'reports' | null;
-type OverlayScreen =
-  | null
-  | 'points'
-  | 'platform'
-  | 'teachers'
-  | 'bookings'
-  | 'teacherReservations'
-  | 'social'
-  | 'chat'
-  | 'public'
-  | 'notifications';
+type NativeModal = null | 'features' | 'liveCourse';
 
 interface SheetAction {
   icon: keyof typeof Ionicons.glyphMap;
@@ -69,432 +35,351 @@ interface SheetAction {
   onPress: () => void;
 }
 
+const SESSION_KEY = 'lms_mobile_session_v2';
+
+function mapPathToTab(pathname: string, role: Role): TabKey {
+  const clean = pathname.toLowerCase();
+  if (role === 'teacher') {
+    if (clean.includes('tab=classes')) return 'classes';
+    if (clean.includes('tab=lesson-planner')) return 'prep';
+    if (clean.includes('tab=quiz-studio')) return 'quizzes';
+    return 'home';
+  }
+  if (role === 'parent') {
+    if (clean.startsWith('/courses')) return 'courses';
+    if (clean.startsWith('/settings') || clean.startsWith('/profile')) return 'profile';
+    return 'overview';
+  }
+  if (clean.startsWith('/courses')) return 'courses';
+  if (clean.startsWith('/progress')) return 'progress';
+  if (clean.startsWith('/settings') || clean.startsWith('/profile')) return 'profile';
+  return 'home';
+}
+
+function mapTabToPath(tab: TabKey, role: Role): string {
+  if (role === 'teacher') {
+    if (tab === 'classes') return '/teacher-dashboard?tab=classes';
+    if (tab === 'prep') return '/teacher-dashboard?tab=lesson-planner';
+    if (tab === 'quizzes') return '/teacher-dashboard?tab=quiz-studio';
+    return '/teacher-dashboard';
+  }
+  if (role === 'parent') {
+    if (tab === 'courses') return '/courses-v2';
+    if (tab === 'profile') return '/settings';
+    return '/children';
+  }
+  if (tab === 'courses') return '/courses-v2';
+  if (tab === 'progress') return '/progress';
+  if (tab === 'profile') return '/settings';
+  return '/dashboard';
+}
+
 export default function App() {
+  const liveRef = useRef<LivePlatformHandle | null>(null);
   const [role, setRole] = useState<Role>('student');
-  const [active, setActive] = useState<TabKey>('home');
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [selectedCourseSlug, setSelectedCourseSlug] = useState<string | null>(null);
-  const [lessonState, setLessonState] = useState<{ id: string; title: string } | null>(null);
-  const [activity, setActivity] = useState<LessonActivity | null>(null);
-  const [teacherStudio, setTeacherStudio] = useState<TeacherStudio>(null);
-  const [overlay, setOverlay] = useState<OverlayScreen>(null);
-  const [session, setSession] = useState<AppSession | null | undefined>(undefined);
-  const [pendingSyncCount, setPendingSyncCount] = useState(0);
-  const [unreadCount] = useState(3);
-  const [points] = useState(2450);
+  const [activeTab, setActiveTab] = useState<TabKey>('home');
+  const [userName, setUserName] = useState<string>('المدرسة الذكية V2');
+  const [points, setPoints] = useState<number>(0);
+  const [unreadCount, setUnreadCount] = useState<number>(0);
+  const [pendingSyncCount, setPendingSyncCount] = useState<number>(0);
+  const [currentPath, setCurrentPath] = useState<string>('/');
+  const [immersive, setImmersive] = useState<boolean>(false);
+  const [moreOpen, setMoreOpen] = useState<boolean>(false);
+  const [nativeModal, setNativeModal] = useState<NativeModal>(null);
+  const [syncLabel, setSyncLabel] = useState<string>('متصل بالمنصة المباشرة');
 
-  const resetStack = useCallback(() => {
-    setSelectedCourseSlug(null);
-    setLessonState(null);
-    setActivity(null);
-    setTeacherStudio(null);
-    setOverlay(null);
-  }, []);
-
-  const refreshSyncState = useCallback(async () => {
+  const refreshQueueCount = useCallback(async () => {
     const q = await getTrackingQueue();
     setPendingSyncCount(q.length);
   }, []);
 
-  const bootstrapSession = useCallback(async (s: AppSession) => {
-    setSession(s);
-    setRole(s.role);
-    setActive(s.role === 'parent' ? 'overview' : 'home');
-    if (!s.isDemo) {
-      registerPushToken(s.userId).catch(() => {});
-      flushTrackingQueue().then(() => refreshSyncState()).catch(() => {});
-    }
-    syncFeaturesFromServer().catch(() => {});
-    refreshSyncState();
-  }, [refreshSyncState]);
-
   useEffect(() => {
-    let mounted = true;
-    configureNotifications().then(() => {
-      getSession().then((s) => {
-        if (!mounted) return;
-        if (s) {
-          bootstrapSession(s);
-        } else {
-          setSession(null);
+    configureNotifications().catch(() => {});
+    syncFeaturesFromServer().catch(() => {});
+    refreshQueueCount();
+
+    SecureStore.getItemAsync(SESSION_KEY)
+      .then((raw) => {
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed?.nameAr) setUserName(String(parsed.nameAr));
+        if (parsed?.role === 'teacher' || parsed?.role === 'parent' || parsed?.role === 'student') {
+          setRole(parsed.role);
         }
-      });
-    });
-    return () => {
-      mounted = false;
-    };
-  }, [bootstrapSession]);
+      })
+      .catch(() => {});
+  }, [refreshQueueCount]);
 
-  const handleTabChange = (key: TabKey) => {
-    if (key === 'more') {
-      setMoreOpen(true);
-      return;
-    }
-    setActive(key);
-    resetStack();
-  };
-
-  const switchRole = (r: Role) => {
-    setRole(r);
-    setActive(r === 'parent' ? 'overview' : 'home');
+  const navigateLive = useCallback((path: string) => {
     setMoreOpen(false);
-    resetStack();
-  };
+    setNativeModal(null);
+    liveRef.current?.navigate(path);
+  }, []);
 
-  const openCourse = (slug: string = 'phy10') => {
-    setSelectedCourseSlug(slug);
-    recordXApiEvent({
-      verb: 'experienced',
-      objectId: `course:${slug}`,
-      courseSlug: slug,
-      connectivityMode: 'online',
-      assetSource: 'lms-yemen-mobile',
-    }).catch(() => {});
-  };
-
-  const openLesson = (lessonId: string, lessonTitle?: string) => {
-    let title = lessonTitle || '';
-    if (!title) {
-      for (const unit of MOCK_COURSE.units) {
-        const found = unit.lessons.find((l) => l.id === lessonId);
-        if (found) {
-          title = found.title;
-          break;
-        }
+  const handleTabChange = useCallback(
+    (key: TabKey) => {
+      if (key === 'more') {
+        setMoreOpen(true);
+        return;
       }
-    }
-    setLessonState({ id: lessonId, title: title || 'درس' });
-    recordXApiEvent({
-      verb: 'launched',
-      objectId: `lesson:${lessonId}`,
-      objectName: title || lessonId,
-      courseSlug: selectedCourseSlug || 'phy10',
-      lessonCode: lessonId,
-      connectivityMode: 'online',
-      assetSource: 'lms-yemen-mobile',
-    }).catch(() => {});
-  };
+      setActiveTab(key);
+      navigateLive(mapTabToPath(key, role));
+    },
+    [navigateLive, role]
+  );
 
-  const openActivity = (act: LessonActivity) => {
-    setActivity(act);
-    recordXApiEvent({
-      verb: 'interacted',
-      objectId: `activity:${act.id}`,
-      objectName: act.title,
-      courseSlug: selectedCourseSlug || 'phy10',
-      lessonCode: lessonState?.id,
-      activityType: act.type,
-      connectivityMode: act.type === 'offline' ? 'offline' : 'online',
-      assetSource: 'lms-yemen-mobile',
-    }).catch(() => {});
-  };
+  const handleRouteChange = useCallback(
+    (pathname: string) => {
+      setCurrentPath(pathname);
+      setActiveTab(mapPathToTab(pathname, role));
+      const isPlayer = pathname.toLowerCase().includes('/classplayer');
+      if (isPlayer) setImmersive(true);
+      else if (immersive && !pathname.toLowerCase().includes('/classplayer')) setImmersive(false);
+    },
+    [role, immersive]
+  );
 
-  const handleSignOut = async () => {
+  const handleUserProfile = useCallback(
+    (profile: { userId?: string; nameAr?: string; email?: string; role?: Role }) => {
+      if (profile.nameAr) setUserName(profile.nameAr);
+      if (profile.role) setRole(profile.role);
+      setSyncLabel(profile.role === 'teacher' ? 'حساب معلم · مباشر' : profile.role === 'parent' ? 'حساب ولي أمر · مباشر' : 'حساب طالب · مباشر');
+    },
+    []
+  );
+
+  const handleAuthSync = useCallback(
+    async (payload: { accessToken?: string; refreshToken?: string; user?: any }) => {
+      const user = payload?.user;
+      const meta = user?.user_metadata || {};
+      const nextRole: Role = String(meta.role || role).toLowerCase().includes('teacher')
+        ? 'teacher'
+        : String(meta.role || role).toLowerCase().includes('parent')
+        ? 'parent'
+        : 'student';
+      const session = {
+        userId: user?.id || 'live-user',
+        email: user?.email || '',
+        role: nextRole,
+        nameAr: meta.full_name || meta.name_ar || user?.email || userName,
+        accessToken: payload.accessToken,
+        refreshToken: payload.refreshToken,
+        isDemo: false,
+      };
+      await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session)).catch(() => {});
+      setUserName(session.nameAr);
+      setRole(nextRole);
+      syncFeaturesFromServer().catch(() => {});
+      flushTrackingQueue().then(() => refreshQueueCount()).catch(() => {});
+    },
+    [role, userName, refreshQueueCount]
+  );
+
+  const handleAuthClear = useCallback(async () => {
+    await SecureStore.deleteItemAsync(SESSION_KEY).catch(() => {});
+    setUserName('المدرسة الذكية V2');
+    setRole('student');
+    setPoints(0);
+    setUnreadCount(0);
+    setSyncLabel('غير مسجل · وضع الزائر');
+  }, []);
+
+  const handleOfflineAction = useCallback(
+    async (actionType: string, data: any) => {
+      await recordXApiEvent({
+        verb: actionType.toLowerCase(),
+        objectId: String(data?.object_id || data?.lessonId || data?.id || actionType),
+        objectName: data?.title || data?.object_name,
+        courseSlug: data?.courseSlug || data?.course_slug,
+        lessonCode: data?.lessonCode || data?.lesson_code,
+        activityType: data?.activityType || data?.activity_type || actionType,
+        connectivityMode: 'online',
+        assetSource: 'lms-yemen-mobile-v2',
+        scoreScaled: typeof data?.score === 'number' ? data.score : undefined,
+        durationSeconds: typeof data?.duration === 'number' ? data.duration : undefined,
+      }).catch(() => {});
+      refreshQueueCount();
+    },
+    [refreshQueueCount]
+  );
+
+  const handleManualSync = useCallback(async () => {
     setMoreOpen(false);
-    resetStack();
-    await authSignOut();
-    setSession(null);
-  };
+    await syncFeaturesFromServer().catch(() => {});
+    const res = await flushTrackingQueue().catch(() => ({ flushed: 0, remaining: pendingSyncCount, ok: false }));
+    setPendingSyncCount(res.remaining);
+    setSyncLabel(res.ok ? 'تمت المزامنة الآن' : 'تعذرت المزامنة — محفوظة محلياً');
+  }, [pendingSyncCount]);
 
-  const openOverlay = (next: OverlayScreen) => {
-    setMoreOpen(false);
-    setOverlay(next);
-  };
-
-  // Boot loading
-  if (session === undefined) {
+  if (nativeModal === 'features') {
     return (
       <SafeAreaProvider>
         <StatusBar style="light" />
-        <View style={styles.loadingRoot}>
-          <ActivityIndicator size="large" color={colors.sky} />
-          <Text style={styles.loadingText}>جاري تجهيز المدرسة الذكية V2...</Text>
-        </View>
+        <SafeAreaView style={styles.modalSafe} edges={['top', 'left', 'right', 'bottom']}>
+          <PointsFeaturesScreen onBack={() => setNativeModal(null)} />
+        </SafeAreaView>
       </SafeAreaProvider>
     );
   }
 
-  // Auth gate (real unified login + explicit Demo Mode button inside AuthScreen)
-  if (!session) {
+  if (nativeModal === 'liveCourse') {
     return (
       <SafeAreaProvider>
         <StatusBar style="light" />
-        <AuthScreen onAuthed={bootstrapSession} />
+        <SafeAreaView style={styles.modalSafe} edges={['top', 'left', 'right', 'bottom']}>
+          <CourseDetailScreen
+            courseSlug="phy10"
+            course={MOCK_COURSE}
+            onBack={() => setNativeModal(null)}
+            onOpenLesson={(_id) => {
+              setNativeModal(null);
+              navigateLive('/courses-v2/phy10');
+            }}
+          />
+        </SafeAreaView>
       </SafeAreaProvider>
     );
   }
 
-  // Teacher studio full-screen routes
-  if (role === 'teacher' && teacherStudio === 'lessonplan') {
-    return <SafeAreaProvider><StatusBar style="light" /><TeacherLessonPlanScreen onBack={() => setTeacherStudio(null)} /></SafeAreaProvider>;
-  }
-  if (role === 'teacher' && teacherStudio === 'quizstudio') {
-    return <SafeAreaProvider><StatusBar style="light" /><TeacherQuizStudioScreen onBack={() => setTeacherStudio(null)} /></SafeAreaProvider>;
-  }
-  if (role === 'teacher' && teacherStudio === 'live') {
-    return <SafeAreaProvider><StatusBar style="light" /><TeacherLiveScreen onBack={() => setTeacherStudio(null)} /></SafeAreaProvider>;
-  }
-  if (role === 'teacher' && teacherStudio === 'reports') {
-    return <SafeAreaProvider><StatusBar style="light" /><TeacherReportsScreen onBack={() => setTeacherStudio(null)} /></SafeAreaProvider>;
-  }
-
-  // Secondary overlays
-  if (overlay === 'points') return <SafeAreaProvider><StatusBar style="light" /><PointsFeaturesScreen onBack={() => setOverlay(null)} /></SafeAreaProvider>;
-  if (overlay === 'platform') return <SafeAreaProvider><StatusBar style="light" /><PlatformFeaturesScreen onBack={() => setOverlay(null)} /></SafeAreaProvider>;
-  if (overlay === 'teachers') return <SafeAreaProvider><StatusBar style="light" /><TeachersScreen onBack={() => setOverlay(null)} onBook={() => setOverlay('bookings')} /></SafeAreaProvider>;
-  if (overlay === 'bookings') return <SafeAreaProvider><StatusBar style="light" /><BookingsScreen onBack={() => setOverlay(null)} /></SafeAreaProvider>;
-  if (overlay === 'teacherReservations') return <SafeAreaProvider><StatusBar style="light" /><TeacherReservationsScreen onBack={() => setOverlay(null)} /></SafeAreaProvider>;
-  if (overlay === 'social') return <SafeAreaProvider><StatusBar style="light" /><SocialScreen onBack={() => setOverlay(null)} /></SafeAreaProvider>;
-  if (overlay === 'chat') return <SafeAreaProvider><StatusBar style="light" /><ChatScreen onBack={() => setOverlay(null)} /></SafeAreaProvider>;
-  if (overlay === 'public') return <SafeAreaProvider><StatusBar style="light" /><PublicPagesScreen onBack={() => setOverlay(null)} /></SafeAreaProvider>;
-  if (overlay === 'notifications') return <SafeAreaProvider><StatusBar style="light" /><NotificationsScreen onBack={() => setOverlay(null)} /></SafeAreaProvider>;
-
-  // Course / Lesson / Activity drill-down stack
-  if (activity) {
-    return (
-      <SafeAreaProvider>
-        <StatusBar style="light" />
-        <ActivityScreen activity={activity} onBack={() => setActivity(null)} lessonId={lessonState?.id} />
-      </SafeAreaProvider>
-    );
-  }
-  if (lessonState) {
-    return (
-      <SafeAreaProvider>
-        <StatusBar style="light" />
-        <LessonScreen
-          lessonTitle={lessonState.title}
-          onBack={() => setLessonState(null)}
-          onOpenActivity={openActivity}
-        />
-      </SafeAreaProvider>
-    );
-  }
-  if (selectedCourseSlug) {
-    return (
-      <SafeAreaProvider>
-        <StatusBar style="light" />
-        <CourseDetailScreen
-          courseSlug={selectedCourseSlug}
-          course={MOCK_COURSE}
-          onBack={() => setSelectedCourseSlug(null)}
-          onOpenLesson={openLesson}
-        />
-      </SafeAreaProvider>
-    );
-  }
-
-  const teacherActions: SheetAction[] = [
-    { icon: 'document-text-outline', label: 'استوديو خطة الدرس', sub: 'تحضير A4 جاهز', onPress: () => { setMoreOpen(false); setTeacherStudio('lessonplan'); } },
-    { icon: 'clipboard-outline', label: 'استوديو الاختبارات', sub: 'بناء ونشر سريع', onPress: () => { setMoreOpen(false); setTeacherStudio('quizstudio'); } },
-    { icon: 'radio-outline', label: 'الحصص المباشرة', sub: 'القاعة الافتراضية', onPress: () => { setMoreOpen(false); setTeacherStudio('live'); } },
-    { icon: 'bar-chart-outline', label: 'مركز التقارير والنتائج', onPress: () => { setMoreOpen(false); setTeacherStudio('reports'); } },
-    { icon: 'calendar-outline', label: 'حجوزات الطلاب', onPress: () => openOverlay('teacherReservations') },
+  const primaryRoutes: SheetAction[] = [
+    { icon: 'sparkles-outline', label: 'المعلم الذكي DeepTutor', sub: 'شرح ذكي مرتبط بالمنهج اليمني', color: colors.violet, onPress: () => navigateLive('/deeptutor') },
+    { icon: 'flask-outline', label: 'المعامل والمحاكاة', sub: 'تجارب PhET التفاعلية', color: colors.successLight, onPress: () => navigateLive('/simulators') },
+    { icon: 'timer-outline', label: 'غرف المذاكرة الجماعية', sub: 'مؤقت بومودورو وغرف التركيز', onPress: () => navigateLive('/study-party') },
+    { icon: 'chatbubbles-outline', label: 'ملتقى الطلاب', sub: 'مشاركة الملخصات والأسئلة', onPress: () => navigateLive('/social') },
+    { icon: 'mail-outline', label: 'المحادثات وجهات الاتصال', sub: 'تواصل مباشر مع المعلمين والطلاب', onPress: () => navigateLive('/chat') },
+    { icon: 'people-outline', label: 'دليل المعلمين', sub: 'معلمون موثقون للمنهج', onPress: () => navigateLive('/teachers') },
+    { icon: 'calendar-outline', label: 'حجوزاتي ومواعيدي', sub: 'إدارة جلسات التقوية', onPress: () => navigateLive('/my-bookings') },
   ];
 
-  const sharedActions: SheetAction[] = [
-    { icon: 'people-outline', label: 'دليل المعلمين', onPress: () => openOverlay('teachers') },
-    { icon: 'calendar-clear-outline', label: 'حجوزاتي', onPress: () => openOverlay('bookings') },
-    { icon: 'chatbubbles-outline', label: 'ملتقى الطلاب', onPress: () => openOverlay('social') },
-    { icon: 'mail-outline', label: 'المحادثات', onPress: () => openOverlay('chat') },
-    { icon: 'notifications-outline', label: 'الإشعارات والإعلانات', onPress: () => openOverlay('notifications') },
-    { icon: 'star-outline', label: 'الميزات والنقاط', color: colors.gold, onPress: () => openOverlay('points') },
-    { icon: 'extension-puzzle-outline', label: 'قدرات المنصة', onPress: () => openOverlay('platform') },
-    { icon: 'globe-outline', label: 'الصفحات العامة', onPress: () => openOverlay('public') },
-    { icon: 'log-out-outline', label: 'تسجيل الخروج', color: colors.danger, onPress: handleSignOut },
+  const workspaceRoutes: SheetAction[] = [
+    { icon: 'school-outline', label: 'لوحة المعلم', sub: 'الفصول، التحضير، الاختبارات، التقارير', color: colors.sky, onPress: () => navigateLive('/teacher-dashboard') },
+    { icon: 'people-circle-outline', label: 'لوحة ولي الأمر', sub: 'متابعة الأبناء والأهداف والتقارير', onPress: () => navigateLive('/children') },
+    { icon: 'card-outline', label: 'الاشتراكات والنقاط', sub: 'باقات المنصة واقتصاد النقاط', color: colors.gold, onPress: () => navigateLive('/subscriptions') },
+    { icon: 'notifications-outline', label: 'الإشعارات والإعلانات', onPress: () => navigateLive('/notifications') },
   ];
 
-  const sheetItems = role === 'teacher' ? [...teacherActions, ...sharedActions] : sharedActions;
+  const nativeTools: SheetAction[] = [
+    { icon: 'extension-puzzle-outline', label: 'حالة الميزات المتزامنة', sub: 'عرض حي من /api/features/resolved', onPress: () => { setMoreOpen(false); setNativeModal('features'); } },
+    { icon: 'library-outline', label: 'عرض منهج فيزياء 10 (أصلي)', sub: 'بيانات حية من API مع حفظ أوفلاين', onPress: () => { setMoreOpen(false); setNativeModal('liveCourse'); } },
+    { icon: 'cloud-upload-outline', label: 'مزامنة الأنشطة (xAPI)', sub: pendingSyncCount > 0 ? `${pendingSyncCount} نشاط بانتظار الإرسال` : 'كل الأنشطة متزامنة', color: pendingSyncCount > 0 ? colors.gold : colors.successLight, onPress: handleManualSync },
+    { icon: 'refresh-outline', label: 'إعادة تحميل الصفحة', onPress: () => { setMoreOpen(false); liveRef.current?.reload(); } },
+    { icon: 'open-outline', label: 'فتح في المتصفح الخارجي', onPress: () => { setMoreOpen(false); Linking.openURL(`${APP_CONFIG.apiBaseUrl}${currentPath}`).catch(() => {}); } },
+  ];
 
-  const roleLabel = role === 'teacher' ? 'وضع المعلم' : role === 'parent' ? 'وضع ولي الأمر' : 'وضع الطالب';
-  const headerSubtitle = session.isDemo ? `${roleLabel} · وضع تجريبي` : `${roleLabel} · متصل`;
-
-  let body: React.ReactNode;
-  if (role === 'teacher') {
-    if (active === 'classes') {
-      body = (
-        <TeacherClassesScreen
-          onOpenLive={() => setTeacherStudio('live')}
-          onOpenReports={() => setTeacherStudio('reports')}
-        />
-      );
-    } else if (active === 'prep') body = <TeacherPrepScreen onOpenLessonPlan={() => setTeacherStudio('lessonplan')} />;
-    else if (active === 'quizzes') {
-      body = (
-        <TeacherQuizzesScreen
-          onOpenQuizStudio={() => setTeacherStudio('quizstudio')}
-          onOpenReports={() => setTeacherStudio('reports')}
-        />
-      );
-    } else {
-      body = (
-        <TeacherHomeScreen
-          onOpenLessonPlan={() => setTeacherStudio('lessonplan')}
-          onOpenQuizStudio={() => setTeacherStudio('quizstudio')}
-          onOpenLive={() => setTeacherStudio('live')}
-          onOpenReports={() => setTeacherStudio('reports')}
-          onOpenClasses={() => setActive('classes')}
-        />
-      );
-    }
-  } else if (role === 'parent') {
-    if (active === 'courses') body = <CoursesScreen onOpenCourse={openCourse} />;
-    else if (active === 'profile') {
-      body = (
-        <ProfileScreen
-          session={session}
-          pendingSyncCount={pendingSyncCount}
-          onSyncNow={() => flushTrackingQueue().then(() => refreshSyncState())}
-          onOpenOverlay={openOverlay}
-          onSignOut={handleSignOut}
-        />
-      );
-    } else body = <ParentDashboardScreen />;
-  } else {
-    if (active === 'courses') body = <CoursesScreen onOpenCourse={openCourse} />;
-    else if (active === 'progress') body = <ProgressScreen isDemo={session.isDemo} />;
-    else if (active === 'profile') {
-      body = (
-        <ProfileScreen
-          session={session}
-          pendingSyncCount={pendingSyncCount}
-          onSyncNow={() => flushTrackingQueue().then(() => refreshSyncState())}
-          onOpenOverlay={openOverlay}
-          onSignOut={handleSignOut}
-        />
-      );
-    } else {
-      body = (
-        <HomeScreen
-          userName={session.nameAr}
-          isDemo={session.isDemo}
-          onOpenCourse={openCourse}
-          onNavigateTab={handleTabChange}
-          onOpenFeature={(type) => {
-            if (type === 'courses') handleTabChange('courses');
-            else if (type === 'progress') handleTabChange('progress');
-            else if (type === 'teachers') openOverlay('teachers');
-            else openCourse('phy10');
-          }}
-        />
-      );
-    }
-  }
+  const isAuthScreen = currentPath.startsWith('/auth') || currentPath.startsWith('/login');
+  const showChrome = !immersive && !isAuthScreen;
 
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
-      <AppShell
-        active={active}
-        onChange={handleTabChange}
-        role={role}
-        header={
+      <SafeAreaView style={styles.safe} edges={showChrome ? ['top', 'left', 'right', 'bottom'] : ['left', 'right']}>
+        {showChrome ? (
           <BrandHeader
-            greeting={`أهلاً، ${session.nameAr}`}
-            subtitle={headerSubtitle}
+            greeting={userName}
+            subtitle={syncLabel}
             points={points}
             unreadCount={unreadCount}
             pendingSyncCount={pendingSyncCount}
-            onOpenNotifications={() => openOverlay('notifications')}
-            onOpenPoints={() => openOverlay('points')}
+            onOpenNotifications={() => navigateLive('/notifications')}
+            onOpenPoints={() => navigateLive('/subscriptions')}
           />
-        }
-      >
-        <View style={styles.roleWrap}>
-          <View style={styles.roleRow}>
-            {([
-              { key: 'student', label: 'طالب' },
-              { key: 'teacher', label: 'معلم' },
-              { key: 'parent', label: 'ولي أمر' },
-            ] as const).map((item) => {
-              const isSelected = role === item.key;
-              return (
-                <TouchableOpacity
-                  key={item.key}
-                  style={[styles.roleBtn, isSelected && styles.roleBtnActive]}
-                  onPress={() => switchRole(item.key)}
-                  activeOpacity={0.75}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
-                >
-                  <Text style={[styles.roleText, isSelected && styles.roleTextActive]}>{item.label}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
-        {body}
-      </AppShell>
+        ) : null}
 
-      <Sheet visible={moreOpen} title={role === 'teacher' ? 'أدوات المعلم والمزيد' : 'المزيد'} onClose={() => setMoreOpen(false)}>
-        <View>
-          {sheetItems.map((item) => (
-            <TouchableOpacity key={item.label} style={styles.sheetRow} onPress={item.onPress} activeOpacity={0.78}>
-              <View style={[styles.sheetIconWrap, item.color === colors.danger && { backgroundColor: colors.dangerSoft, borderColor: colors.dangerBorder }]}>
-                <Ionicons name={item.icon} size={19} color={item.color || colors.sky} />
-              </View>
-              <View style={styles.sheetTextWrap}>
-                <Text style={[styles.sheetRowText, item.color ? { color: item.color } : null]}>{item.label}</Text>
-                {item.sub ? <Text style={styles.sheetRowSub}>{item.sub}</Text> : null}
-              </View>
-              <Ionicons name="chevron-back" size={16} color={colors.textMuted} />
-            </TouchableOpacity>
-          ))}
+        <View style={styles.webWrap}>
+          <LivePlatformView
+            ref={liveRef}
+            initialPath="/dashboard"
+            onRouteChange={handleRouteChange}
+            onUserProfile={handleUserProfile}
+            onPointsChange={setPoints}
+            onNotificationCount={setUnreadCount}
+            onImmersiveChange={setImmersive}
+            onOfflineAction={handleOfflineAction}
+            onAuthSync={handleAuthSync}
+            onAuthClear={handleAuthClear}
+            onOpenNativeCourses={() => setNativeModal('liveCourse')}
+          />
         </View>
+
+        {showChrome ? (
+          <View style={styles.navBarWrap}>
+            <BottomNav active={activeTab} onChange={handleTabChange} role={role} />
+          </View>
+        ) : null}
+      </SafeAreaView>
+
+      <Sheet visible={moreOpen} title="جميع ميزات المدرسة الذكية V2" onClose={() => setMoreOpen(false)}>
+        <Text style={styles.groupLabel}>أدوات التعلم والتفاعل</Text>
+        {primaryRoutes.map((item) => (
+          <TouchableOpacity key={item.label} style={styles.sheetRow} onPress={item.onPress} activeOpacity={0.78}>
+            <View style={styles.sheetIconWrap}>
+              <Ionicons name={item.icon} size={19} color={item.color || colors.sky} />
+            </View>
+            <View style={styles.sheetTextWrap}>
+              <Text style={styles.sheetRowText}>{item.label}</Text>
+              {item.sub ? <Text style={styles.sheetRowSub}>{item.sub}</Text> : null}
+            </View>
+            <Ionicons name="chevron-back" size={16} color={colors.textMuted} />
+          </TouchableOpacity>
+        ))}
+
+        <Text style={styles.groupLabel}>مساحات الأدوار والإدارة</Text>
+        {workspaceRoutes.map((item) => (
+          <TouchableOpacity key={item.label} style={styles.sheetRow} onPress={item.onPress} activeOpacity={0.78}>
+            <View style={styles.sheetIconWrap}>
+              <Ionicons name={item.icon} size={19} color={item.color || colors.sky} />
+            </View>
+            <View style={styles.sheetTextWrap}>
+              <Text style={styles.sheetRowText}>{item.label}</Text>
+              {item.sub ? <Text style={styles.sheetRowSub}>{item.sub}</Text> : null}
+            </View>
+            <Ionicons name="chevron-back" size={16} color={colors.textMuted} />
+          </TouchableOpacity>
+        ))}
+
+        <Text style={styles.groupLabel}>أدوات التطبيق الموازي ({APP_CONFIG.version})</Text>
+        {nativeTools.map((item) => (
+          <TouchableOpacity key={item.label} style={styles.sheetRow} onPress={item.onPress} activeOpacity={0.78}>
+            <View style={styles.sheetIconWrap}>
+              <Ionicons name={item.icon} size={19} color={item.color || colors.sky} />
+            </View>
+            <View style={styles.sheetTextWrap}>
+              <Text style={styles.sheetRowText}>{item.label}</Text>
+              {item.sub ? <Text style={styles.sheetRowSub}>{item.sub}</Text> : null}
+            </View>
+            <Ionicons name="chevron-back" size={16} color={colors.textMuted} />
+          </TouchableOpacity>
+        ))}
+
+        <Text style={styles.footerInfo}>
+          يعمل {APP_CONFIG.packageId} بالتوازي مع {APP_CONFIG.parallelExpoPackageId} · متصل بـ {APP_CONFIG.apiBaseUrl}
+        </Text>
       </Sheet>
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  loadingRoot: {
-    flex: 1,
-    backgroundColor: colors.navyDeep,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 14,
+  safe: { flex: 1, backgroundColor: colors.navyAbyss },
+  modalSafe: { flex: 1, backgroundColor: colors.navyDeep },
+  webWrap: { flex: 1, backgroundColor: colors.navyDeep },
+  navBarWrap: {
+    backgroundColor: colors.navyAbyss,
+    paddingHorizontal: 10,
+    paddingTop: 6,
+    paddingBottom: 6,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
-  loadingText: {
-    color: colors.textSoft,
-    fontSize: font.sizes.body,
-    fontWeight: '700',
-  },
-  roleWrap: {
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 4,
-  },
-  roleRow: {
-    flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radii.pill,
-    padding: 4,
-  },
-  roleBtn: {
-    flex: 1,
-    minHeight: touch.min,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.pill,
-  },
-  roleBtnActive: {
-    backgroundColor: colors.skySoft,
-    borderWidth: 1,
-    borderColor: colors.skyBorder,
-  },
-  roleText: {
-    color: colors.textDim,
-    fontSize: font.sizes.small,
-    fontWeight: '700',
-  },
-  roleTextActive: {
+  groupLabel: {
     color: colors.sky,
+    fontSize: font.sizes.micro,
     fontWeight: '800',
+    marginTop: 10,
+    marginBottom: 6,
   },
   sheetRow: {
-    minHeight: 54,
+    minHeight: touch.min + 8,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -503,8 +388,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radii.control,
     paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 8,
+    paddingVertical: 9,
+    marginBottom: 7,
   },
   sheetIconWrap: {
     width: 36,
@@ -519,4 +404,11 @@ const styles = StyleSheet.create({
   sheetTextWrap: { flex: 1, minWidth: 0 },
   sheetRowText: { color: colors.text, fontSize: font.sizes.small, fontWeight: '800' },
   sheetRowSub: { color: colors.textDim, fontSize: font.sizes.micro, fontWeight: '600', marginTop: 1 },
+  footerInfo: {
+    color: colors.textMuted,
+    fontSize: font.sizes.micro,
+    textAlign: 'center',
+    marginTop: 10,
+    lineHeight: 18,
+  },
 });

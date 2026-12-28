@@ -3,8 +3,8 @@ export const APP_CONFIG = {
   packageId: 'com.lmsyemen.mobile',
   scheme: 'com.lmsyemen.mobile',
   parallelExpoPackageId: 'com.lmsyemen.expo',
-  version: '0.2.0',
-  buildNumber: 2,
+  version: '0.3.0',
+  buildNumber: 3,
   apiBaseUrl: (process.env.EXPO_PUBLIC_API_BASE_URL || 'https://lms-yemen.com').replace(/\/+$/, ''),
   requestTimeoutMs: 12000,
 } as const;

@@ -3,6 +3,23 @@
 > Chronological ledger of shipped fixes, production releases, verified test runs, and completed one-off migrations.
 > For active handoff context and next actions, see [`HANDOFF.md`](file:///E:/Books/lms_yemen/HANDOFF.md).
 
+## 2026-12-28 — `lms-yemen-mobile` V2 `0.3.0` (`versionCode 3`): Live Full-Feature Platform Bridge (Zero Mock Flow)
+
+- **Root Cause Fixed (User On-Device Review):** v0.2.0 still showed hardcoded template arrays in the main native flow; replaced with the **real live LMS Yemen platform (`https://lms-yemen.com`)** hosted inside the elevated V2 ocean/navy/sky/gold native shell (`com.lmsyemen.mobile`, parallel to `com.lmsyemen.expo`).
+- **Live WebView Bridge ([`LivePlatformView.tsx`](file:///E:/Books/lms_yemen/.worktrees/mobile-design-shift/lms-yemen-mobile/src/components/LivePlatformView.tsx), [`externalUrlGuard.ts`](file:///E:/Books/lms_yemen/.worktrees/mobile-design-shift/lms-yemen-mobile/src/lib/externalUrlGuard.ts)):**
+  - Injects `__LMS_NATIVE_CONTAINER__ = true`, `__LMS_NATIVE_PLATFORM__`, `LMSYemenApp/V2/0.3.0` user agent, route history listener (`pushState`/`replaceState`/`popstate`/`hashchange`), and Supabase session token auto-sync.
+  - Handles `NAVIGATION_STATE_CHANGE`, `USER_PROFILE`, `POINTS_CHANGE`, `NOTIFICATION_COUNT`, `HAPTIC_FEEDBACK`, `SET_IMMERSIVE_MODE`, `HEADER_VISIBILITY`, `QUEUE_OFFLINE_ACTION`, `SYNC_AUTH_SESSION`, `CLEAR_AUTH_SESSION`, and `OPEN_EXTERNAL_URL`.
+  - Ported `externalUrlGuard.ts` security rules (WhatsApp/Telegram/YouTube external routing, blocking `javascript:`/`data:`/`intent:`), Android hardware back history navigation, crash-loop circuit breaker (`onRenderProcessGone`), pull-to-refresh, and offline retry UI with fallback to native API course browser.
+- **Exact Live API Schemas & Unified Shell ([`App.tsx`](file:///E:/Books/lms_yemen/.worktrees/mobile-design-shift/lms-yemen-mobile/App.tsx), [`dataService.ts`](file:///E:/Books/lms_yemen/.worktrees/mobile-design-shift/lms-yemen-mobile/src/services/dataService.ts), [`featureService.ts`](file:///E:/Books/lms_yemen/.worktrees/mobile-design-shift/lms-yemen-mobile/src/services/featureService.ts), [`PointsFeaturesScreen.tsx`](file:///E:/Books/lms_yemen/.worktrees/mobile-design-shift/lms-yemen-mobile/src/screens/PointsFeaturesScreen.tsx)):**
+  - Fixed `loadCourseStructure()` to parse live `GET /api/course-v2/:slug/structure` fields (`unit_name`, `unit_code`, `lesson_name`, `lesson_code`, `start_page`, `end_page`).
+  - Rebuilt `syncFeaturesFromServer()` to parse live `GET /api/features/resolved` (`state`, `stateSource`, `nameAr`, `descriptionAr`, `unlockCost`, `requiresSubscription`, `isCore`, `context.isGracePeriodActive`).
+  - Connected every V2 bottom tab (`اليوم`, `المناهج`, `إنجازاتي`, `حسابي`, `المزيد` + teacher/parent roles) and full More sheet directly to live routes (`/dashboard`, `/courses-v2`, `/progress`, `/settings`, `/deeptutor`, `/simulators`, `/study-party`, `/social`, `/chat`, `/teachers`, `/my-bookings`, `/children`, `/teacher-dashboard`, `/subscriptions`, `/notifications`).
+  - Bumped version to **`0.3.0` (`versionCode 3`)** in `app.json`, `android/app/build.gradle`, and `src/services/config.ts`.
+- **Verification (post-edit):**
+  - Live API probes: `/api/health` (`200`), `/api/course-v2/phy10/structure` (`200`), `/api/features/resolved` (`200`), `/`, `/dashboard`, `/courses-v2` (`200`) ✓
+  - `tsc --noEmit` (`V3_TSC:0`) ✓
+  - `npx expo export --platform android --no-bytecode --output-dir dist-verify-13` (`V3_EXPORT:0`, `879 modules`, `2.17 MB` JS bundle) ✓
+
 ## 2026-12-28 — `lms-yemen-mobile` V2 Visual Elevation, Live API/xAPI Parity & Parallel Setup (`com.lmsyemen.mobile`)
 
 - **Parallel Identity & Android Config (Side-by-Side with `lms-yemen-expo`):**
@@ -23,6 +40,10 @@
   - `npx expo export --platform android --no-bytecode --output-dir dist-verify-12` (`FINAL_EXPORT:0`, `1028 modules`, `2.55 MB` JS bundle + `assets/icon.png` + 19 icon fonts) ✓
   - `node agents/run-all-agents.cjs` (`status 0` across all 8 agents: Route `27/27 | expo 26`, Feature `17/17`, UX `100`, Build `deps OK | tsc OK`, Icons `21/21`, Responsive `4 viewports overflow 0`, Activity `10/10`, Feature Implementer `24/24`) ✓
   - Static screen audit across all 26 screens verified 0 dead headers, 0 empty handlers, and 0 sub-12px fonts (resolved the final 2 lines in `ActivityScreen.tsx`) ✓
+- **APK Build & GitHub Release (`Halmontaser/doc-lms-yemen`):**
+  - Pushed `mobile-design-shift` (`8e30808`) with [`.github/workflows/build-mobile-v2-apk.yml`](file:///E:/Books/lms_yemen/.worktrees/mobile-design-shift/.github/workflows/build-mobile-v2-apk.yml) (leaving `main` and `lms-yemen-expo` untouched).
+  - GitHub Actions Run [`52350396875`](https://github.com/Halmontaser/doc-lms-yemen/actions/runs/52350396875) succeeded in **7m 9s** (`app-release.apk`, **38,007,488 bytes / 36.2 MB**, `arm64-v8a` + `armeabi-v7a`).
+  - Published prerelease **`mobile-v2-v0.2.0`**: https://github.com/Halmontaser/doc-lms-yemen/releases/tag/mobile-v2-v0.2.0 with asset `lms-yemen-mobile-v2-0.2.0.apk` (also downloaded locally to `lms-yemen-mobile/build-artifacts/`).
 
 ## 2026-12-23 — Mobile Offline Sync Parity & Web Bundle Sync (`lms-yemen-expo` `1.0.16` / `versionCode 22`, Pre-Build Verification)
 
