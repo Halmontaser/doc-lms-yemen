@@ -1,0 +1,27 @@
+{
+  "generatedAt": "2026-12-27T22:45:50.156Z",
+  "score": 100,
+  "pass": true,
+  "results": {
+    "agent-suite": {
+      "status": 0,
+      "output": "{\n  \"generatedAt\": \"2026-12-27T22:44:28.303Z\",\n  \"results\": [\n    {\n      \"script\": \"01-route-coverage-agent.cjs\",\n      \"status\": 0,\n      \"output\": \"ROUTE COVERAGE PASS | screens 27/27 | expo 26\"\n    },\n    {\n      \"script\": \"02-feature-readiness-agent.cjs\",\n      \"status\": 0,\n      \"output\": \"FEATURE READINESS PASS | 17/17\"\n    },\n    {\n      \"script\": \"03-ux-quality-agent.cjs\",\n      \"status\": 0,\n      \"output\": \"UX QUALITY PASS | score 100\"\n    },\n    {\n      \"script\": \"04-build-readiness-agent.cjs\",\n      \"status\": 0,\n      \"output\": \"BUILD READINESS PASS | deps OK | tsc OK\"\n    },\n    {\n      \"script\": \"05-icon-registry-agent.cjs\",\n      \"status\": 0,\n      \"output\": \"ICON REGISTRY PASS | activities 21 | missing 0\"\n    },\n    {\n      \"script\": \"06-responsive-agent.cjs\",\n      \"status"
+    },
+    "visual-test": {
+      "status": 0,
+      "output": "PASS Student home is active by default\nPASS Student bottom nav has 4 items\nPASS Student bottom nav is visible\nPASS Page has no horizontal overflow (delta=0)\nPASS Course detail screen opens from course card\nPASS Bottom nav enters immersive mode in course detail\nPASS Lesson screen opens from lesson row\nPASS Activity viewer opens from activity card\nPASS Back returns to lesson\nPASS Practice phase shows its activity\nPASS Flashcards activity opens\nPASS Flashcard flips on tap\nPASS Phase learn has activity cards (7)\nPASS Activity renders: learn[0]\nPASS Activity body not empty: learn[0]\nPASS Activity renders: learn[1]\nPASS Activity body not empty: learn[1]\nPASS Classroom join opens live classroom\nPASS Classroom mic toggles\nPASS Classroom leave returns to join screen\nPASS Activity renders: learn[2]\n"
+    },
+    "typecheck": {
+      "status": 0,
+      "output": ""
+    }
+  },
+  "missingDeps": [],
+  "missingServices": [],
+  "featureManifest": {
+    "readyCount": 22,
+    "stubCount": 0,
+    "missingCount": 0
+  },
+  "verdict": "READY — the new app is professionally integrated and tested."
+}

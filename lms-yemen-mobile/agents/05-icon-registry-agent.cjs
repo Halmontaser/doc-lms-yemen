@@ -1,0 +1,12 @@
+const fs = require('fs');
+const path = require('path');
+const appDir = path.join(__dirname, '..');
+const icons = fs.readFileSync(path.join(appDir, 'src', 'theme', 'icons.ts'), 'utf8');
+const mock = fs.readFileSync(path.join(appDir, 'src', 'data', 'mockCourse.ts'), 'utf8');
+const activityTypes = [...new Set([...mock.matchAll(/type: '([^']+)'/g)].map((m) => m[1]))];
+const missing = activityTypes.filter((t) => !icons.includes(t + ':'));
+const report = { generatedAt: new Date().toISOString(), activityTypes, missing, pass: missing.length === 0 };
+const out = path.join(__dirname, 'reports', '05-icon-registry.json');
+fs.mkdirSync(path.dirname(out), { recursive: true });
+fs.writeFileSync(out, JSON.stringify(report, null, 2));
+console.log('ICON REGISTRY', report.pass ? 'PASS' : 'FAIL', '| activities', activityTypes.length, '| missing', missing.length);

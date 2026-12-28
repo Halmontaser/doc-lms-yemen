@@ -1,0 +1,310 @@
+{
+  "generatedAt": "2026-12-28T17:40:14.873Z",
+  "results": [
+    {
+      "viewport": {
+        "name": "small-phone",
+        "width": 360,
+        "height": 720
+      },
+      "metrics": {
+        "phoneWidth": 360,
+        "phoneHeight": 720,
+        "stageWidth": 360,
+        "overflow": 0
+      },
+      "screens": [
+        {
+          "label": "home",
+          "screen": "screen-home",
+          "overflow": 0
+        },
+        {
+          "label": "courses",
+          "screen": "screen-courses",
+          "overflow": 0
+        },
+        {
+          "label": "teacher-home",
+          "screen": "screen-thome",
+          "overflow": 0
+        },
+        {
+          "label": "lesson-plan-studio",
+          "screen": "screen-tlessonplan",
+          "overflow": 0
+        },
+        {
+          "label": "course-detail",
+          "screen": "screen-course",
+          "overflow": 0
+        },
+        {
+          "label": "lesson",
+          "screen": "screen-lesson",
+          "overflow": 0
+        },
+        {
+          "label": "activity-video",
+          "screen": "screen-activity",
+          "overflow": 0
+        },
+        {
+          "label": "teachers",
+          "screen": "screen-teachers",
+          "overflow": 0
+        },
+        {
+          "label": "bookings",
+          "screen": "screen-bookings",
+          "overflow": 0
+        },
+        {
+          "label": "social",
+          "screen": "screen-social",
+          "overflow": 0
+        },
+        {
+          "label": "chat",
+          "screen": "screen-chat",
+          "overflow": 0
+        },
+        {
+          "label": "parent",
+          "screen": "screen-phome",
+          "overflow": 0
+        }
+      ],
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "large-phone",
+        "width": 430,
+        "height": 932
+      },
+      "metrics": {
+        "phoneWidth": 420,
+        "phoneHeight": 932,
+        "stageWidth": 420,
+        "overflow": 0
+      },
+      "screens": [
+        {
+          "label": "home",
+          "screen": "screen-home",
+          "overflow": 0
+        },
+        {
+          "label": "courses",
+          "screen": "screen-courses",
+          "overflow": 0
+        },
+        {
+          "label": "teacher-home",
+          "screen": "screen-thome",
+          "overflow": 0
+        },
+        {
+          "label": "lesson-plan-studio",
+          "screen": "screen-tlessonplan",
+          "overflow": 0
+        },
+        {
+          "label": "course-detail",
+          "screen": "screen-course",
+          "overflow": 0
+        },
+        {
+          "label": "lesson",
+          "screen": "screen-lesson",
+          "overflow": 0
+        },
+        {
+          "label": "activity-video",
+          "screen": "screen-activity",
+          "overflow": 0
+        },
+        {
+          "label": "teachers",
+          "screen": "screen-teachers",
+          "overflow": 0
+        },
+        {
+          "label": "bookings",
+          "screen": "screen-bookings",
+          "overflow": 0
+        },
+        {
+          "label": "social",
+          "screen": "screen-social",
+          "overflow": 0
+        },
+        {
+          "label": "chat",
+          "screen": "screen-chat",
+          "overflow": 0
+        },
+        {
+          "label": "parent",
+          "screen": "screen-phome",
+          "overflow": 0
+        }
+      ],
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "tablet",
+        "width": 768,
+        "height": 1024
+      },
+      "metrics": {
+        "phoneWidth": 744,
+        "phoneHeight": 900,
+        "stageWidth": 744,
+        "overflow": 0
+      },
+      "screens": [
+        {
+          "label": "home",
+          "screen": "screen-home",
+          "overflow": 0
+        },
+        {
+          "label": "courses",
+          "screen": "screen-courses",
+          "overflow": 0
+        },
+        {
+          "label": "teacher-home",
+          "screen": "screen-thome",
+          "overflow": 0
+        },
+        {
+          "label": "lesson-plan-studio",
+          "screen": "screen-tlessonplan",
+          "overflow": 0
+        },
+        {
+          "label": "course-detail",
+          "screen": "screen-course",
+          "overflow": 0
+        },
+        {
+          "label": "lesson",
+          "screen": "screen-lesson",
+          "overflow": 0
+        },
+        {
+          "label": "activity-video",
+          "screen": "screen-activity",
+          "overflow": 0
+        },
+        {
+          "label": "teachers",
+          "screen": "screen-teachers",
+          "overflow": 0
+        },
+        {
+          "label": "bookings",
+          "screen": "screen-bookings",
+          "overflow": 0
+        },
+        {
+          "label": "social",
+          "screen": "screen-social",
+          "overflow": 0
+        },
+        {
+          "label": "chat",
+          "screen": "screen-chat",
+          "overflow": 0
+        },
+        {
+          "label": "parent",
+          "screen": "screen-phome",
+          "overflow": 0
+        }
+      ],
+      "pass": true
+    },
+    {
+      "viewport": {
+        "name": "desktop",
+        "width": 1280,
+        "height": 900
+      },
+      "metrics": {
+        "phoneWidth": 980,
+        "phoneHeight": 844,
+        "stageWidth": 980,
+        "overflow": 0
+      },
+      "screens": [
+        {
+          "label": "home",
+          "screen": "screen-home",
+          "overflow": 0
+        },
+        {
+          "label": "courses",
+          "screen": "screen-courses",
+          "overflow": 0
+        },
+        {
+          "label": "teacher-home",
+          "screen": "screen-thome",
+          "overflow": 0
+        },
+        {
+          "label": "lesson-plan-studio",
+          "screen": "screen-tlessonplan",
+          "overflow": 0
+        },
+        {
+          "label": "course-detail",
+          "screen": "screen-course",
+          "overflow": 0
+        },
+        {
+          "label": "lesson",
+          "screen": "screen-lesson",
+          "overflow": 0
+        },
+        {
+          "label": "activity-video",
+          "screen": "screen-activity",
+          "overflow": 0
+        },
+        {
+          "label": "teachers",
+          "screen": "screen-teachers",
+          "overflow": 0
+        },
+        {
+          "label": "bookings",
+          "screen": "screen-bookings",
+          "overflow": 0
+        },
+        {
+          "label": "social",
+          "screen": "screen-social",
+          "overflow": 0
+        },
+        {
+          "label": "chat",
+          "screen": "screen-chat",
+          "overflow": 0
+        },
+        {
+          "label": "parent",
+          "screen": "screen-phome",
+          "overflow": 0
+        }
+      ],
+      "pass": true
+    }
+  ],
+  "pass": true
+}

@@ -1,0 +1,353 @@
+{
+  "generatedAt": "2026-12-27T22:36:12.590Z",
+  "viewport": "390x844",
+  "screens": [
+    {
+      "label": "student-home",
+      "screen": "screen-home",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "student-courses",
+      "screen": "screen-courses",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "student-progress",
+      "screen": "screen-progress",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "student-profile",
+      "screen": "screen-profile",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "course-detail",
+      "screen": "screen-course",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "lesson",
+      "screen": "screen-lesson",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-video",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-classroom",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-pages",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-html",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-slides",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-flashcards",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-simulation",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-game",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-exercises",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-quiz",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-challenge",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-solutions",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-exam",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-tutor",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-notes",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-party",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-offline",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-contentreader",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-questionbank",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-whiteboard",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "activity-engyup",
+      "screen": "screen-activity",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "teachers-directory",
+      "screen": "screen-teachers",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "bookings",
+      "screen": "screen-bookings",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "social",
+      "screen": "screen-social",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "chat",
+      "screen": "screen-chat",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "public-pages",
+      "screen": "screen-public",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "public-auth",
+      "screen": "screen-publicpage",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "points",
+      "screen": "screen-points",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "platform",
+      "screen": "screen-platform",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "notifications",
+      "screen": "screen-notifications",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "ui-states",
+      "screen": "screen-states",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "teacher-home",
+      "screen": "screen-thome",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "teacher-classes",
+      "screen": "screen-tclasses",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "teacher-prep",
+      "screen": "screen-tprep",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "teacher-quizzes",
+      "screen": "screen-tquizzes",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "teacher-lesson-plan",
+      "screen": "screen-tlessonplan",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "teacher-quiz-studio",
+      "screen": "screen-tquizstudio",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "teacher-live",
+      "screen": "screen-tlive",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "teacher-reports",
+      "screen": "screen-treports",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "teacher-reservations",
+      "screen": "screen-treservations",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "parent-home",
+      "screen": "screen-phome",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "parent-courses",
+      "screen": "screen-courses",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    },
+    {
+      "label": "parent-settings",
+      "screen": "none",
+      "overflow": 0,
+      "smallTargets": 0,
+      "smallText": 0
+    }
+  ],
+  "issues": [],
+  "consoleErrors": [],
+  "score": 100,
+  "pass": true
+}

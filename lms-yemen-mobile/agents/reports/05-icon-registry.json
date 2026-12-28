@@ -1,0 +1,28 @@
+{
+  "generatedAt": "2026-12-28T17:40:05.670Z",
+  "activityTypes": [
+    "video",
+    "classroom",
+    "pages",
+    "html",
+    "slides",
+    "flashcards",
+    "simulation",
+    "game",
+    "exercises",
+    "quiz",
+    "challenge",
+    "solutions",
+    "exam",
+    "tutor",
+    "notes",
+    "party",
+    "offline",
+    "contentreader",
+    "questionbank",
+    "whiteboard",
+    "engyup"
+  ],
+  "missing": [],
+  "pass": true
+}

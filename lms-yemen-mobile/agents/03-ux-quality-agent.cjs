@@ -1,0 +1,14 @@
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const appDir = path.join(__dirname, '..');
+const uxAgent = path.join(appDir, 'ux-evaluation-agent.cjs');
+const r = spawnSync(process.execPath, [uxAgent], { cwd: appDir, encoding: 'utf8', timeout: 240000, maxBuffer: 20 * 1024 * 1024 });
+const stdout = r.stdout || '';
+const m = stdout.match(/UX AGENT SCORE:\s*(\d+)/);
+const score = m ? Number(m[1]) : null;
+const report = { generatedAt: new Date().toISOString(), score, raw: stdout.slice(0, 4000), pass: score !== null && score >= 90 };
+const out = path.join(__dirname, 'reports', '03-ux-quality.json');
+fs.mkdirSync(path.dirname(out), { recursive: true });
+fs.writeFileSync(out, JSON.stringify(report, null, 2));
+console.log('UX QUALITY', report.pass ? 'PASS' : 'FAIL', '| score', score);

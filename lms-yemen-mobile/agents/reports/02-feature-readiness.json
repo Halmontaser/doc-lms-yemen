@@ -1,0 +1,74 @@
+{
+  "generatedAt": "2026-12-28T17:38:56.913Z",
+  "checks": [
+    {
+      "id": "feature-service",
+      "ok": true
+    },
+    {
+      "id": "points-service",
+      "ok": true
+    },
+    {
+      "id": "offline-service",
+      "ok": true
+    },
+    {
+      "id": "content-urls",
+      "ok": true
+    },
+    {
+      "id": "features-screen",
+      "ok": true
+    },
+    {
+      "id": "platform-screen",
+      "ok": true
+    },
+    {
+      "id": "lock-support",
+      "ok": true
+    },
+    {
+      "id": "notifications-section",
+      "ok": true
+    },
+    {
+      "id": "announcements-section",
+      "ok": true
+    },
+    {
+      "id": "teacher-directory",
+      "ok": true
+    },
+    {
+      "id": "student-bookings",
+      "ok": true
+    },
+    {
+      "id": "teacher-reservations",
+      "ok": true
+    },
+    {
+      "id": "social-hub",
+      "ok": true
+    },
+    {
+      "id": "chat",
+      "ok": true
+    },
+    {
+      "id": "parent-dashboard",
+      "ok": true
+    },
+    {
+      "id": "public-pages",
+      "ok": true
+    },
+    {
+      "id": "notifications-center",
+      "ok": true
+    }
+  ],
+  "pass": true
+}

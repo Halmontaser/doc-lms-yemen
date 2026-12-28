@@ -1,0 +1,199 @@
+{
+  "generatedAt": "2026-12-28T17:40:15.115Z",
+  "features": [
+    {
+      "id": "student-home",
+      "html": "screen-home",
+      "expo": "HomeScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "courses",
+      "html": "screen-courses",
+      "expo": "CoursesScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "course-detail",
+      "html": "screen-course",
+      "expo": "CourseDetailScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "lesson-player",
+      "html": "screen-lesson",
+      "expo": "LessonScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "activities",
+      "html": "screen-activity",
+      "expo": "ActivityScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "progress",
+      "html": "screen-progress",
+      "expo": "ProgressScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "settings",
+      "html": "screen-profile",
+      "expo": "ProfileScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "teacher-home",
+      "html": "screen-thome",
+      "expo": "teacher/TeacherHomeScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "teacher-classes",
+      "html": "screen-tclasses",
+      "expo": "teacher/TeacherClassesScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "lesson-planner",
+      "html": "screen-tlessonplan",
+      "expo": "teacher/TeacherLessonPlanScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "quiz-studio",
+      "html": "screen-tquizstudio",
+      "expo": "teacher/TeacherQuizStudioScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "live-classes",
+      "html": "screen-tlive",
+      "expo": "teacher/TeacherLiveScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "teacher-reports",
+      "html": "screen-treports",
+      "expo": "teacher/TeacherReportsScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "points-features",
+      "html": "screen-points",
+      "expo": "PointsFeaturesScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "platform",
+      "html": "screen-platform",
+      "expo": "PlatformFeaturesScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "notifications",
+      "html": "screen-notifications",
+      "expo": "NotificationsScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "teachers-directory",
+      "html": "screen-teachers",
+      "expo": "TeachersScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "bookings",
+      "html": "screen-bookings",
+      "expo": "BookingsScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "teacher-reservations",
+      "html": "screen-treservations",
+      "expo": "TeacherReservationsScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "social-hub",
+      "html": "screen-social",
+      "expo": "SocialScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "chat",
+      "html": "screen-chat",
+      "expo": "ChatScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "parent-dashboard",
+      "html": "screen-phome",
+      "expo": "ParentDashboardScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "public-pages",
+      "html": "screen-public",
+      "expo": "PublicPagesScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    },
+    {
+      "id": "auth",
+      "html": "screen-publicpage",
+      "expo": "AuthScreen",
+      "hasHtml": true,
+      "hasExpo": true,
+      "complete": true
+    }
+  ],
+  "missing": [],
+  "pass": true
+}

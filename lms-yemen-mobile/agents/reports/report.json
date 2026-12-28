@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-12-28T17:40:15.132Z",
+  "results": [
+    {
+      "script": "01-route-coverage-agent.cjs",
+      "status": 0,
+      "output": "ROUTE COVERAGE PASS | screens 27/27 | expo 26"
+    },
+    {
+      "script": "02-feature-readiness-agent.cjs",
+      "status": 0,
+      "output": "FEATURE READINESS PASS | 17/17"
+    },
+    {
+      "script": "03-ux-quality-agent.cjs",
+      "status": 0,
+      "output": "UX QUALITY PASS | score 100"
+    },
+    {
+      "script": "04-build-readiness-agent.cjs",
+      "status": 0,
+      "output": "BUILD READINESS PASS | deps OK | tsc OK"
+    },
+    {
+      "script": "05-icon-registry-agent.cjs",
+      "status": 0,
+      "output": "ICON REGISTRY PASS | activities 21 | missing 0"
+    },
+    {
+      "script": "06-responsive-agent.cjs",
+      "status": 0,
+      "output": "RESPONSIVE PASS | viewports 4\n  small-phone 360x720 overflow 0 screens home,courses,teacher-home,lesson-plan-studio,course-detail,lesson,activity-video,teachers,bookings,social,chat,parent\n  large-phone 420x932 overflow 0 screens home,courses,teacher-home,lesson-plan-studio,course-detail,lesson,acti"
+    },
+    {
+      "script": "07-activity-completion-agent.cjs",
+      "status": 0,
+      "output": "ACTIVITY COMPLETION PASS | renderers 10 | complete 10 | missing none"
+    },
+    {
+      "script": "09-feature-implementer.cjs",
+      "status": 0,
+      "output": "FEATURE IMPLEMENTER PASS | features 24 | complete 24 | missing none\n  student-home OK\n  courses OK\n  course-detail OK\n  lesson-player OK\n  activities OK\n  progress OK\n  settings OK\n  teacher-home OK\n  teacher-classes OK\n  lesson-planner OK\n  quiz-studio OK\n  live-classes OK\n  teacher-reports OK\n  po"
+    }
+  ]
+}

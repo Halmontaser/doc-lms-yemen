@@ -1,10 +1,19 @@
 # Agent Session Handoff (`lms_yemen`)
 
-> **Last Updated:** 2026-12-23 (`lms-yemen-expo` `1.0.16` / `22` updated with `nativeSyncQueue.ts` xAPI parity + 8.93 MB web bundle & verified; EAS Cloud Android monthly Free quota exhausted until `Fri Jan 01 2027`)  
-> **Active Branch:** `feat/teacher-mobile-play-v15` (syncing to `https://github.com/Halmontaser/doc-lms-yemen.git` / `main`)  
+> **Last Updated:** 2026-12-28 (`lms-yemen-mobile` V2 `0.2.0` / `2` `com.lmsyemen.mobile` visually elevated, wired to live LMS Yemen API/xAPI/Feature Manager, all 26 Expo screens completed & verified in parallel with untouched `lms-yemen-expo` `com.lmsyemen.expo`)  
+> **Active Branch:** `mobile-design-shift` (standalone `lms-yemen-mobile/` alongside `lms-yemen-expo/` `1.0.16` / `22`)  
 > **Production Web & API:** `https://lms-yemen.com` (Vercel single-project **`lms_yemen`**)  
 > **Android Release Target (`com.lmsyemen.expo`):** **`v1.0.16` (`versionCode: 22`) — Expo SDK 54 (`react-native 0.81.5`, `targetSdk 36`, `useLegacyPackaging=false`)** prepared to supersede `v1.0.15` (`21`) for 16 KB memory page compliance; live Google Play store graphics & metadata (`ar` & `en-US`) updated cleanly via Edit `03358217730848029789` (`icon`, clean `featureGraphic`, 6 distinct `phoneScreenshots`, `المدرسة الرقمية الذكية` / `Smart Digital School`, non-government disclaimer & MoE curriculum sources), plus `onRenderProcessGone` crash-loop circuit breaker & `AuthPage` non-government footer landed in source  
 > **Full Chronological History:** See [`PROGRESS_LOG.md`](file:///E:/Books/lms_yemen/PROGRESS_LOG.md)
+
+---
+
+## `lms-yemen-mobile` V2 Parallel App Completed (`com.lmsyemen.mobile` `0.2.0` / `2`) *(2026-12-28)*
+
+- **Parallel operation verified:** `lms-yemen-mobile` (`com.lmsyemen.mobile`, scheme `com.lmsyemen.mobile`, launcher `المدرسة الذكية V2`) runs side-by-side with untouched `lms-yemen-expo` (`com.lmsyemen.expo`, scheme `com.lmsyemen.expo`).
+- **Completed:** Ocean-glass elevated design system (`tokens.ts`, `ScreenHeader`, `BrandHeader`, `StateView`, upgraded `AppShell`/`BottomNav`/`CourseCard`/`Chip`/`Sheet`/`ProgressRing`), live API/xAPI/Feature services (`apiClient.ts`, `authService.ts` unified `POST /api/auth/login`, `trackingService.ts`, `featureService.ts`, `dataService.ts`, `teacherStorage.ts`), fixed `App.tsx` role-aware More sheet & xAPI navigation telemetry, and polished all 26 screens (core, secondary, and all 7 teacher screens + attendance/quiz/plan persistence).
+- **Verified:** `tsc --noEmit` (`0`), `npx expo export --platform android --no-bytecode --output-dir dist-verify-12` (`1028 modules`, `2.55 MB` JS bundle), `agents/run-all-agents.cjs` (`8/8` PASS, UX `100/100`), `DISTINCT_PKG=True DISTINCT_SCHEME=True`.
+- **Next build command (when ready for APK):** `cd lms-yemen-mobile && npx eas-cli build -p android --profile preview` (note Expo Free monthly Android quota resets `Fri Jan 01 2027`) or open `lms-yemen-mobile/android` in Android Studio with JDK 17 + Android SDK.
 
 ---
 

@@ -1,0 +1,10 @@
+node_modules/
+.expo/
+dist/
+dist-check/
+dist-check-hbc/
+dist-verify-*/
+%SystemDrive%/
+preview-screens/
+*.log
+.DS_Store

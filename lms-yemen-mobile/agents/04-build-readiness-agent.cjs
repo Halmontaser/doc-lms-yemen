@@ -1,0 +1,15 @@
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const appDir = path.join(__dirname, '..');
+const pkg = JSON.parse(fs.readFileSync(path.join(appDir, 'package.json'), 'utf8'));
+const deps = pkg.dependencies || {};
+const required = ['react-native-webview', 'expo-file-system', '@react-native-async-storage/async-storage', 'react-native-svg'];
+const missingDeps = required.filter((d) => !deps[d] || !fs.existsSync(path.join(appDir, 'node_modules', d)));
+const tsc = spawnSync(process.execPath, [path.join(appDir, 'node_modules', 'typescript', 'bin', 'tsc'), '--noEmit'], { cwd: appDir, encoding: 'utf8', timeout: 240000, maxBuffer: 20 * 1024 * 1024 });
+const tscOk = tsc.status === 0;
+const report = { generatedAt: new Date().toISOString(), missingDeps, tscOk, tscOutput: (tsc.stdout || tsc.stderr || '').slice(0, 2000), pass: missingDeps.length === 0 && tscOk };
+const out = path.join(__dirname, 'reports', '04-build-readiness.json');
+fs.mkdirSync(path.dirname(out), { recursive: true });
+fs.writeFileSync(out, JSON.stringify(report, null, 2));
+console.log('BUILD READINESS', report.pass ? 'PASS' : 'FAIL', '| deps', missingDeps.length ? missingDeps.join(',') : 'OK', '| tsc', tscOk ? 'OK' : 'FAIL');

@@ -1,0 +1,1249 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>قالب واجهة LMS Yemen Mobile</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --navy:#032D67; --navy-deep:#061A38; --surface:#0B1B33; --surface2:#0F2344;
+  --ocean:#0EA5E9; --sky:#38BDF8; --gold:#FBBF24;
+  --text:#F1F5F9; --text-dim:#94A3B8; --border:rgba(255,255,255,0.10);
+  --radius-card:20px; --radius-control:14px; --radius-sheet:24px;
+  --shadow-card:0 8px 30px rgba(0,0,0,0.35);
+  --font:"Tajawal", system-ui, -apple-system, sans-serif;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; padding:0; background:#020617; font-family:var(--font); color:var(--text);}
+body{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px 12px;}
+.stage{width:100%; max-width:420px;}
+.stage-note{text-align:center; color:#64748b; font-size:12px; margin-bottom:10px;}
+.phone{position:relative; width:100%; height:min(844px, calc(100vh - 90px)); min-height:640px; background:var(--navy-deep); border-radius:44px; border:1px solid rgba(255,255,255,0.08); overflow:hidden; box-shadow:0 40px 80px rgba(0,0,0,0.6); display:flex; flex-direction:column;}
+.statusbar{height:34px; display:flex; align-items:center; justify-content:space-between; padding:0 22px; color:#cbd5e1; font-size:11px; font-weight:700; background:transparent; flex:none;}
+.app-scroll{flex:1; overflow-y:auto; scroll-behavior:smooth; padding:8px 16px 110px;}
+.app-scroll::-webkit-scrollbar{display:none;}
+.chrome{position:absolute; left:0; right:0; z-index:5; transition:transform .28s ease, opacity .28s ease;}
+.header{top:0; height:64px; display:flex; align-items:center; justify-content:space-between; padding:6px 14px 6px 10px; background:linear-gradient(180deg, rgba(6,26,56,0.98) 55%, rgba(6,26,56,0)); }
+.header .brand{display:flex; align-items:center; gap:8px; min-width:0;}
+.header .brand img{width:38px; height:38px; border-radius:12px; background:#fff; padding:2px; object-fit:contain;}
+.header .title{font-size:16px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.header .subtitle{display:block; font-size:10px; color:var(--sky); font-weight:700;}
+.points-chip{display:flex; align-items:center; gap:5px; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.35); border-radius:999px; padding:6px 10px; color:var(--gold); font-weight:800; font-size:12px; white-space:nowrap;}
+.bottomnav{position:absolute; bottom:0; left:12px; right:12px; height:78px; z-index:5; display:flex; align-items:flex-start; justify-content:space-around; background:rgba(6,26,56,0.92); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); border:1px solid var(--border); border-radius:24px; margin-bottom:14px; padding:8px 4px 6px; box-shadow:0 20px 50px rgba(0,0,0,0.5);}
+.nav-item{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; background:none; border:0; color:var(--text-dim); font-family:var(--font); font-size:11px; font-weight:700; cursor:pointer; padding:4px 0; position:relative; transition:color .2s;}
+.nav-item .nav-icon{width:40px; height:30px; display:flex; align-items:center; justify-content:center; border-radius:10px; transition:background .2s, transform .2s;}
+.nav-item.active{color:var(--sky); font-weight:800;}
+.nav-item.active .nav-icon{background:rgba(14,165,233,0.16); border:1px solid rgba(56,189,248,0.35); transform:translateY(-1px);}
+.nav-item.active::before{content:""; position:absolute; top:-8px; width:22px; height:3px; border-radius:2px; background:var(--sky); box-shadow:0 0 10px rgba(56,189,248,0.8);}
+.chrome-hidden .header{transform:translateY(-110%); opacity:0; pointer-events:none;}
+.chrome-hidden .bottomnav{transform:translateY(130%); opacity:0; pointer-events:none;}
+.screen{display:none;}
+.screen.active{display:block;}
+.section-title{font-size:15px; font-weight:800; margin:18px 4px 10px;}
+.suggestion{position:relative; overflow:hidden; border-radius:24px; padding:18px; background:linear-gradient(135deg, var(--navy) 0%, #0A3A78 55%, #0B4A8F 100%); border:1px solid rgba(56,189,248,0.35); box-shadow:var(--shadow-card); margin-top:14px;}
+.suggestion::after{content:""; position:absolute; left:-40px; top:-40px; width:130px; height:130px; background:radial-gradient(circle, rgba(56,189,248,0.35), transparent 70%); border-radius:50%;}
+.suggestion .kicker{display:inline-flex; align-items:center; gap:6px; background:rgba(251,191,36,0.15); border:1px solid rgba(251,191,36,0.4); color:var(--gold); font-size:11px; font-weight:800; border-radius:999px; padding:4px 10px;}
+.suggestion h2{font-size:20px; font-weight:800; margin:10px 0 4px; line-height:1.4;}
+.suggestion p{font-size:13px; color:#cfe3f7; margin:0 0 14px; line-height:1.7;}
+.suggestion .cta{display:inline-flex; align-items:center; gap:8px; background:var(--gold); color:#061A38; font-weight:800; font-size:13px; border-radius:14px; padding:11px 16px; border:0; cursor:pointer;}
+.quick-row{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px;}
+.quick{display:flex; flex-direction:column; align-items:center; gap:7px; background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:12px 4px; cursor:pointer; transition:transform .15s, border-color .15s;}
+.quick:hover{transform:translateY(-2px); border-color:rgba(56,189,248,0.5);}
+.quick .q-icon{width:42px; height:42px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:20px;}
+.quick .q-label{font-size:11px; font-weight:700; color:var(--text);}
+.chips-row{display:flex; gap:8px; overflow-x:auto; padding:4px 2px 8px; scrollbar-width:none;}
+.chips-row::-webkit-scrollbar{display:none;}
+.chip{flex:none; display:inline-flex; align-items:center; gap:6px; background:var(--surface); border:1px solid var(--border); color:var(--text-dim); border-radius:999px; padding:8px 13px; font-size:12px; font-weight:700; cursor:pointer; transition:all .18s;}
+.chip.active{background:rgba(14,165,233,0.16); border-color:rgba(56,189,248,0.45); color:var(--sky);}
+.course-card{display:flex; align-items:center; gap:12px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-card); padding:12px; margin-bottom:10px; cursor:pointer; transition:border-color .18s, transform .18s;}
+.course-card:hover{border-color:rgba(56,189,248,0.45); transform:translateY(-1px);}
+.course-icon{width:48px; height:48px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:22px; flex:none;}
+.course-meta{flex:1; min-width:0;}
+.course-meta .name{font-size:14px; font-weight:800; margin:0 0 3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.course-meta .sub{font-size:11px; color:var(--text-dim); font-weight:600;}
+.progress-track{height:6px; border-radius:999px; background:rgba(255,255,255,0.08); margin-top:7px; overflow:hidden;}
+.progress-fill{height:100%; border-radius:999px; background:linear-gradient(90deg, var(--ocean), var(--sky));}
+.course-pct{font-size:12px; font-weight:800; color:var(--sky); flex:none;}
+.search{display:flex; align-items:center; gap:8px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:0 12px; height:48px; margin-top:14px;}
+.search input{flex:1; background:none; border:0; outline:none; color:var(--text); font-family:var(--font); font-size:14px;}
+.search input::placeholder{color:var(--text-dim);}
+.ring-wrap{display:flex; flex-direction:column; align-items:center; margin-top:16px;}
+.ring{position:relative; width:160px; height:160px;}
+.ring svg{transform:rotate(-90deg);}
+.ring .ring-val{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+.ring-val b{font-size:30px; font-weight:800; color:var(--sky);}
+.ring-val span{font-size:11px; color:var(--text-dim); font-weight:700;}
+.stat-row{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:16px;}
+.stat{background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:12px; text-align:center;}
+.stat b{display:block; font-size:18px; font-weight:800;}
+.stat span{font-size:11px; color:var(--text-dim); font-weight:700;}
+.bar-row{display:flex; align-items:center; gap:10px; margin-bottom:9px;}
+.bar-label{width:64px; font-size:11px; color:var(--text-dim); font-weight:700; text-align:left;}
+.bar-track{flex:1; height:10px; background:rgba(255,255,255,0.08); border-radius:999px; overflow:hidden;}
+.bar-fill{height:100%; border-radius:999px; background:linear-gradient(90deg, var(--gold), #F59E0B);}
+.profile-card{display:flex; align-items:center; gap:14px; background:linear-gradient(135deg, var(--navy), #0A3A78); border:1px solid rgba(56,189,248,0.3); border-radius:24px; padding:18px; margin-top:14px;}
+.avatar{width:58px; height:58px; border-radius:20px; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.2); display:flex; align-items:center; justify-content:center; font-size:28px; flex:none;}
+.list{margin-top:16px;}
+.list-row{display:flex; align-items:center; gap:12px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:13px; margin-bottom:9px; cursor:pointer; min-height:52px;}
+.list-row .l-icon{width:38px; height:38px; border-radius:12px; background:rgba(14,165,233,0.12); border:1px solid rgba(56,189,248,0.3); display:flex; align-items:center; justify-content:center; font-size:18px;}
+.list-row .l-text{flex:1; font-size:13px; font-weight:700;}
+.list-row .l-sub{font-size:11px; color:var(--text-dim); font-weight:600;}
+.backdrop{position:absolute; inset:0; background:rgba(0,0,0,0.55); backdrop-filter:blur(3px); opacity:0; pointer-events:none; transition:opacity .25s; z-index:10;}
+.backdrop.show{opacity:1; pointer-events:auto;}
+.sheet{position:absolute; left:10px; right:10px; bottom:10px; background:#0B1B33; border:1px solid var(--border); border-radius:var(--radius-sheet); padding:10px 16px 24px; transform:translateY(120%); transition:transform .3s ease; z-index:11; box-shadow:0 30px 60px rgba(0,0,0,0.6);}
+.sheet.show{transform:translateY(0);}
+.grabber{width:44px; height:4px; border-radius:999px; background:rgba(255,255,255,0.2); margin:0 auto 14px;}
+.sheet h3{font-size:15px; font-weight:800; margin:0 0 10px;}
+@media (max-width:480px){ body{padding:0;} .phone{height:100vh; min-height:100vh; border-radius:0; border:none;} .stage-note{display:none;} }
+.role-switch{display:flex; justify-content:center; gap:8px; margin:0 auto 10px; background:#0B1B33; border:1px solid var(--border); border-radius:999px; padding:4px; width:max-content;}
+.role-btn{background:none; border:0; color:var(--text-dim); font-family:var(--font); font-size:13px; font-weight:700; padding:8px 18px; border-radius:999px; cursor:pointer; transition:all .2s;}
+.role-btn.active{background:rgba(14,165,233,0.16); color:var(--sky); border:1px solid rgba(56,189,248,0.35);}
+.session-card{position:relative; overflow:hidden; border-radius:24px; padding:18px; background:linear-gradient(135deg, var(--navy) 0%, #0A3A78 55%, #0B4A8F 100%); border:1px solid rgba(56,189,248,0.35); box-shadow:var(--shadow-card); margin-top:14px;}
+.session-card .kicker{display:inline-flex; align-items:center; gap:6px; background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.4); color:#34D399; font-size:11px; font-weight:800; border-radius:999px; padding:4px 10px;}
+.session-card h2{font-size:20px; font-weight:800; margin:10px 0 4px; line-height:1.4;}
+.session-card p{font-size:13px; color:#cfe3f7; margin:0 0 14px; line-height:1.7;}
+.mini-stats{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px;}
+.mini-stat{background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:12px; text-align:center;}
+.mini-stat b{display:block; font-size:18px; font-weight:800;}
+.mini-stat span{font-size:11px; color:var(--text-dim); font-weight:700;}
+.class-card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-card); padding:14px; margin-bottom:10px;}
+.class-card .row1{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;}
+.class-card .cls-name{font-size:14px; font-weight:800;}
+.class-card .cls-meta{font-size:11px; color:var(--text-dim); font-weight:600; margin-top:3px;}
+.class-card .cls-actions{display:flex; gap:8px; margin-top:10px;}
+.mini-btn{background:rgba(14,165,233,0.12); border:1px solid rgba(56,189,248,0.35); color:var(--sky); border-radius:12px; padding:8px 12px; font-family:var(--font); font-size:11px; font-weight:800; cursor:pointer;}
+.mini-btn.gold{background:rgba(251,191,36,0.12); border-color:rgba(251,191,36,0.4); color:var(--gold);}
+.prep-card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-card); padding:14px; margin-bottom:10px;}
+.prep-card .row1{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;}
+.status-chip{font-size:10px; font-weight:800; border-radius:999px; padding:4px 9px;}
+.status-ready{background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.4); color:#34D399;}
+.status-draft{background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.4); color:var(--gold);}
+.prep-title{font-size:14px; font-weight:800;}
+.prep-meta{font-size:11px; color:var(--text-dim); font-weight:600; margin-top:3px;}
+
+.phone.immersive .bottomnav{transform:translateY(140%); opacity:0; pointer-events:none;}
+.detail-header{display:flex; align-items:center; justify-content:space-between; height:52px; margin:6px 0 8px;}
+.back-btn{width:44px; height:44px; border-radius:14px; background:var(--surface); border:1px solid var(--border); color:var(--text); font-size:26px; line-height:1; cursor:pointer; font-family:var(--font);}
+.detail-title{font-size:15px; font-weight:800; flex:1; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 8px;}
+.course-hero{border-radius:24px; padding:18px; text-align:center; background:linear-gradient(135deg, var(--navy), #0A3A78); border:1px solid rgba(56,189,248,0.35);}
+.course-hero .hero-emoji{font-size:42px;}
+.course-hero h2{font-size:19px; font-weight:800; margin:8px 0 4px;}
+.course-hero p{font-size:12px; color:var(--text-dim); margin:0; font-weight:600;}
+.hero-pct{font-size:12px; font-weight:800; color:var(--sky); margin-top:8px;}
+.lesson-row{display:flex; align-items:center; gap:12px; background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:13px; margin-bottom:9px; cursor:pointer; min-height:58px;}
+.lesson-row:active{transform:scale(.99);}
+.lesson-row .l-status{font-size:18px; width:26px; text-align:center; flex:none;}
+.lesson-row .l-body{flex:1; min-width:0;}
+.lesson-row .l-body b{display:block; font-size:13px; font-weight:800;}
+.lesson-row .l-body span{display:block; font-size:11px; color:var(--text-dim); font-weight:600; margin-top:3px;}
+.lesson-row .chev{font-size:22px; color:var(--text-dim);}
+.lesson-row.locked{opacity:.55;}
+.phase-row{display:flex; gap:10px; margin:8px 0 6px;}
+.phase-btn{flex:1; display:flex; flex-direction:column; align-items:center; gap:5px; background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:12px 4px; color:var(--text-dim); font-family:var(--font); font-size:12px; font-weight:700; cursor:pointer;}
+.phase-btn.active{background:rgba(14,165,233,0.16); border-color:rgba(56,189,248,0.45); color:var(--sky); font-weight:800;}
+.activity-card{display:flex; align-items:center; gap:12px; background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:13px; margin-bottom:10px; cursor:pointer;}
+.activity-card:active{transform:scale(.99);}
+.a-icon{width:48px; height:48px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:22px; flex:none;}
+.a-body{flex:1; min-width:0;}
+.a-body b{display:block; font-size:13px; font-weight:800;}
+.a-body span{display:block; font-size:11px; color:var(--text-dim); font-weight:600; margin-top:3px;}
+.a-chev{font-size:22px; color:var(--text-dim);}
+.activity-view{padding-top:6px;}
+.video-mock{border-radius:24px; padding:24px; text-align:center; background:rgba(14,165,233,0.10); border:1px solid rgba(56,189,248,0.35); margin-top:16px;}
+.sim-mock{border-radius:24px; padding:24px; text-align:center; background:rgba(16,185,129,0.10); border:1px solid rgba(16,185,129,0.35); margin-top:16px;}
+.mock-emoji{font-size:44px;}
+.video-mock h3,.sim-mock h3{font-size:16px; font-weight:800; margin:10px 0 4px;}
+.video-mock p,.sim-mock p{font-size:12px; color:var(--text-dim); line-height:1.8; margin:0 0 14px;}
+.mock-hint{text-align:center; color:var(--text-dim); font-size:12px; line-height:1.8; margin-top:14px;}
+.flashcard{position:relative; margin:18px auto 0; max-width:300px; min-height:190px; border-radius:24px; padding:22px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; background:rgba(251,191,36,0.10); border:1px solid rgba(251,191,36,0.4); cursor:pointer;}
+.flashcard .fc-front,.flashcard .fc-back{font-size:16px; font-weight:800; line-height:1.7;}
+.flashcard .fc-back{display:none; color:var(--gold);}
+.flashcard.flipped .fc-front{display:none;}
+.flashcard.flipped .fc-back{display:block;}
+.flashcard .fc-hint{font-size:11px; color:var(--text-dim); font-weight:600;}
+.quiz-q{font-size:16px; font-weight:800; line-height:1.7; margin:16px 0 12px;}
+.quiz-choice{display:block; width:100%; text-align:right; background:var(--surface); border:1px solid var(--border); color:var(--text); border-radius:14px; padding:14px; font-family:var(--font); font-size:13px; font-weight:700; margin-bottom:10px; cursor:pointer;}
+.quiz-choice.selected{border-color:var(--sky); background:rgba(14,165,233,0.12);}
+.quiz-choice.correct{border-color:#34D399; background:rgba(16,185,129,0.12);}
+.quiz-choice.wrong{border-color:#F43F5E; background:rgba(244,63,94,0.12);}
+.quiz-result{font-size:13px; font-weight:800; margin-top:6px;}
+
+.support-row{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;}
+.support-chip{background:var(--surface); border:1px solid var(--border); color:var(--sky); border-radius:999px; padding:9px 13px; font-family:var(--font); font-size:12px; font-weight:700; cursor:pointer;}
+.support-chip:active{transform:scale(.97);}
+.player-bar{height:6px; border-radius:999px; background:rgba(255,255,255,0.12); margin-top:16px; overflow:hidden;}
+.player-fill{height:100%; width:28%; border-radius:999px; background:var(--sky);}
+.player-time{display:flex; justify-content:space-between; color:var(--text-dim); font-size:11px; font-weight:700; margin-top:6px;}
+.mini-list{margin-top:6px;}
+.mini-item{display:flex; justify-content:space-between; gap:8px; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:11px 13px; margin-bottom:8px; font-size:12px; font-weight:700; color:var(--text);}
+.mini-item.active{border-color:rgba(56,189,248,0.45); background:rgba(14,165,233,0.12); color:var(--sky);}
+.mini-item span{color:var(--text-dim); font-weight:600;}
+.page-view{background:#f8fafc; color:#0f172a; border-radius:20px; padding:20px; margin-top:14px; box-shadow:0 12px 30px rgba(0,0,0,0.35);}
+.page-head{font-size:11px; font-weight:800; color:#0369A1; margin-bottom:10px;}
+.page-view h3{font-size:18px; font-weight:800; margin:0 0 10px; color:#0f172a;}
+.page-view p{font-size:13px; line-height:1.9; color:#334155; margin:0 0 10px;}
+.formula{background:#e0f2fe; border:1px solid #7dd3fc; color:#075985; border-radius:12px; padding:12px; text-align:center; font-size:16px; font-weight:800; margin:10px 0;}
+.page-nav{display:flex; align-items:center; justify-content:space-between; margin-top:12px; color:var(--text-dim); font-size:12px; font-weight:700;}
+.html-lesson,.game-box,.exam-box,.party-box,.offline-box,.notes-box{background:var(--surface); border:1px solid var(--border); border-radius:22px; padding:18px; margin-top:14px;}
+.html-lesson h3,.game-box h3,.exam-box h3,.party-box h3,.offline-box h3{font-size:16px; font-weight:800; margin:0 0 8px;}
+.html-lesson p,.game-box p,.exam-box p,.party-box p,.offline-box p{font-size:12px; color:var(--text-dim); line-height:1.9; margin:0 0 10px;}
+.check-box{background:rgba(14,165,233,0.10); border:1px solid rgba(56,189,248,0.3); border-radius:14px; padding:13px; font-size:12px; line-height:1.9; margin-top:10px;}
+.slide-box{background:linear-gradient(135deg, var(--navy), #0A3A78); border:1px solid rgba(56,189,248,0.35); border-radius:22px; padding:20px; margin-top:14px; min-height:210px;}
+.slide-count{font-size:11px; color:var(--sky); font-weight:800; margin-bottom:8px;}
+.slide-box h3{font-size:18px; font-weight:800; margin:0 0 12px;}
+.slide-box ul{margin:0; padding:0 18px 0 0;}
+.slide-box li{font-size:13px; line-height:2; color:#dbeafe; font-weight:600;}
+.sim-track{position:relative; height:48px; border-radius:14px; background:rgba(255,255,255,0.06); border:1px solid var(--border); margin:16px 0 10px; overflow:hidden;}
+.sim-ball{position:absolute; top:11px; left:0; width:24px; height:24px; border-radius:50%; background:var(--sky); box-shadow:0 0 18px rgba(56,189,248,0.7); animation:simMove 2.4s linear infinite alternate;}
+@keyframes simMove{from{left:4px}to{left:calc(100% - 28px)}}
+.sim-label{display:block; font-size:12px; color:var(--text-dim); font-weight:700; margin-top:8px;}
+.game-top{display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; color:var(--sky); margin-bottom:12px;}
+.game-q{font-size:16px; font-weight:800; text-align:center; padding:18px 10px; background:rgba(14,165,233,0.10); border:1px solid rgba(56,189,248,0.3); border-radius:16px; margin-bottom:12px;}
+.game-btns{display:flex; gap:10px;}
+.game-btns .cta{flex:1; justify-content:center;}
+.exercise-list{margin-top:14px;}
+.exercise{background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:14px; margin-bottom:10px; font-size:12px; font-weight:700; line-height:1.9;}
+.sol{display:block; background:rgba(16,185,129,0.10); border:1px solid rgba(16,185,129,0.35); color:#6ee7b7; border-radius:12px; padding:10px; margin:10px 0; font-size:12px; font-weight:700;}
+.chat-wrap{margin-top:14px;}
+.bubble{border-radius:18px; padding:12px 14px; font-size:12px; line-height:1.9; margin-bottom:10px; max-width:88%;}
+.bubble.ai{background:var(--surface); border:1px solid var(--border); align-self:flex-start;}
+.bubble.user{background:rgba(14,165,233,0.16); border:1px solid rgba(56,189,248,0.4); margin-right:auto;}
+.chat-input{display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:10px 12px; color:var(--text-dim); font-size:12px; margin-top:10px;}
+.notes-head{font-size:13px; font-weight:800; margin-bottom:10px;}
+.notes-area{width:100%; min-height:120px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:14px; color:var(--text); font-family:var(--font); font-size:13px; line-height:1.9; padding:12px; resize:none; outline:none;}
+.progress-track{height:8px;}
+
+/* ══════════════════════════════════════════════════════
+   ENTERPRISE UI/UX POLISH — Arabic-first, WCAG AA, 44px targets
+   ══════════════════════════════════════════════════════ */
+:root { --touch: 44px; --fs-caption: 12px; --fs-body: 14px; --fs-title: 16px; }
+html { -webkit-text-size-adjust: 100%; }
+body { font-family: "Tajawal", "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif; }
+button, [onclick], a, input, textarea, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button, [onclick] { cursor: pointer; }
+button { font-family: var(--font); }
+button:focus-visible, [onclick]:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; border-radius: 8px; }
+.header .title { margin: 0; }
+/* Safe areas */
+.statusbar { height: calc(34px + env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); }
+.app-scroll { padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
+.bottomnav { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); min-height: 78px; height: auto; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+.sheet { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+/* Touch targets */
+.role-btn, .cta, .mini-btn, .chip, .support-chip, .phase-btn, .quiz-choice, .back-btn, .nav-item, .list-row, .course-card, .activity-card, .lesson-row, .quick { min-height: 44px; }
+.cta, .mini-btn, .chip, .support-chip, .role-btn { display: inline-flex; align-items: center; justify-content: center; }
+.cta { padding-top: 13px; padding-bottom: 13px; }
+.chip { padding-top: 10px; padding-bottom: 10px; }
+.mini-btn { padding-top: 10px; padding-bottom: 10px; }
+.support-chip { padding-top: 10px; padding-bottom: 10px; }
+.nav-item { min-height: 60px; }
+/* Arabic typography floors */
+.subtitle, .kicker, .q-label, .course-meta .sub, .a-body span, .lesson-row .l-body span, .l-sub, .statusbar, .nav-item, .prep-meta, .cls-meta, .class-card .cls-meta, .hero-meta, .mini-item span, .player-time, .page-head, .slide-count, .status-chip, .hero-pct { font-size: 12px; }
+.course-meta .sub, .a-body span, .lesson-row .l-body span { line-height: 1.6; }
+.suggestion p, .session-card p, .course-hero p, .heroBody { font-size: 14px; line-height: 1.8; }
+.section-title { font-size: 16px; }
+.course-meta .name, .a-body b, .lesson-row .l-body b, .prep-title, .cardTitle { font-size: 14px; }
+.course-pct, .classTime { font-size: 13px; }
+.header .subtitle { font-size: 12px; }
+.suggestion .kicker, .session-card .kicker { font-size: 12px; }
+.quick .q-label { font-size: 12px; }
+.list-row .l-sub { font-size: 12px; }
+
+/* Interactive feedback */
+.cta:active, .mini-btn:active, .chip:active, .role-btn:active, .quick:active, .course-card:active, .activity-card:active, .lesson-row:active, .list-row:active, .phase-btn:active, .quiz-choice:active { transform: scale(0.975); }
+.cta, .mini-btn, .chip, .role-btn, .quick, .course-card, .activity-card, .lesson-row, .list-row, .phase-btn, .quiz-choice, .nav-item, .support-chip { transition: transform .16s ease, background .2s ease, border-color .2s ease, color .2s ease; }
+.quick { font-family: var(--font); color: var(--text); border: 1px solid var(--border); }
+/* UI states */
+.skeleton { position: relative; overflow: hidden; background: rgba(255,255,255,0.06); border-radius: 12px; min-height: 14px; }
+.skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,0.10), transparent); animation: shimmer 1.4s infinite; }
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+.empty-state, .error-state, .offline-banner, .success-banner { border-radius: 18px; padding: 16px; border: 1px solid var(--border); background: var(--surface); text-align: center; margin-top: 12px; }
+.error-state { border-color: rgba(244,63,94,0.4); background: rgba(244,63,94,0.08); }
+.offline-banner { border-color: rgba(56,189,248,0.4); background: rgba(14,165,233,0.08); text-align: right; display: flex; gap: 10px; align-items: center; }
+.success-banner { border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.08); color: #6ee7b7; font-weight: 800; }
+.state-title { font-size: 15px; font-weight: 800; margin-bottom: 6px; }
+.state-text { font-size: 13px; color: var(--text-dim); line-height: 1.8; }
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+
+/* Real media: YouTube, printed book pages, PhET */
+.yt-wrap{position:relative; width:100%; padding-top:56.25%; border-radius:18px; overflow:hidden; background:#000; border:1px solid var(--border); box-shadow:var(--shadow-card);}
+.yt-frame{position:absolute; inset:0; width:100%; height:100%; border:0;}
+.yt-fallback{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:#e2e8f0; background:linear-gradient(135deg,#0b1b33,#032D67); font-size:13px; font-weight:700; pointer-events:none;}
+.yt-fallback .play{width:56px; height:56px; border-radius:50%; background:var(--gold); color:var(--navy-deep); display:flex; align-items:center; justify-content:center; font-size:22px;}
+.book-frame{background:#fff; border-radius:18px; padding:8px; border:1px solid var(--border); box-shadow:var(--shadow-card);}
+.book-page-img{display:block; width:100%; height:auto; border-radius:12px; background:#fff;}
+.page-caption{font-size:12px; color:var(--text-dim); text-align:center; line-height:1.9; margin-top:10px; font-weight:600;}
+.phet-wrap{position:relative; width:100%; padding-top:74%; border-radius:18px; overflow:hidden; background:#000; border:1px solid var(--border); box-shadow:var(--shadow-card);}
+.phet-frame{position:absolute; inset:0; width:100%; height:100%; border:0;}
+.chat-messages{max-height:320px; overflow-y:auto; padding:4px 2px; margin-bottom:6px;}
+.chat-field{flex:1; background:none; border:0; outline:none; color:var(--text); font-family:var(--font); font-size:13px; text-align:right; min-height:32px;}
+.chat-field::placeholder{color:var(--text-dim);}
+.chat-input{gap:8px;}
+.party-people{display:flex; flex-wrap:wrap; gap:8px; margin:12px 0;}
+.party-person{display:flex; align-items:center; gap:6px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:999px; padding:6px 10px; font-size:12px; font-weight:700;}
+.party-controls{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 14px;}
+.mini-btn.off{opacity:.75; border-color:rgba(244,63,94,0.4); color:#fda4af;}
+.mini-btn.on{border-color:rgba(251,191,36,0.5); color:var(--gold);}
+.live-dot{display:inline-block; width:8px; height:8px; border-radius:50%; background:#F43F5E; margin-left:6px; box-shadow:0 0 10px rgba(244,63,94,.8); animation:pulseLive 1.4s infinite;}
+@keyframes pulseLive{0%,100%{opacity:1}50%{opacity:.4}}
+.support-chip.active{background:rgba(14,165,233,0.16); border-color:rgba(56,189,248,0.45); color:var(--sky);}
+
+/* Teacher studio templates */
+.field-label{display:block; font-size:12px; font-weight:800; color:var(--text); margin:12px 0 6px;}
+.field-input,.field-select,.field-area{width:100%; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:14px; color:var(--text); font-family:var(--font); font-size:13px; font-weight:600; padding:12px; outline:none; text-align:right;}
+.field-input:focus,.field-select:focus,.field-area:focus{border-color:rgba(56,189,248,0.55); box-shadow:0 0 0 3px rgba(56,189,248,0.12);}
+.field-area{min-height:92px; resize:vertical; line-height:1.9;}
+.field-row{display:flex; gap:10px;}
+.field-row > div{flex:1;}
+.strategy-chips{display:flex; flex-wrap:wrap; gap:8px;}
+.strategy-chip{background:var(--surface); border:1px solid var(--border); color:var(--text-dim); border-radius:999px; padding:9px 13px; font-family:var(--font); font-size:12px; font-weight:700; cursor:pointer; min-height:44px;}
+.strategy-chip.active{background:rgba(14,165,233,0.16); border-color:rgba(56,189,248,0.45); color:var(--sky);}
+.studio-actions{display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;}
+.studio-actions .cta{flex:1; justify-content:center;}
+.quiz-option-row{display:flex; align-items:center; gap:8px; margin-bottom:8px;}
+.quiz-option-row input[type=radio]{accent-color:var(--sky); width:18px; height:18px;}
+.question-item{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:13px; margin-bottom:9px; font-size:12px; line-height:1.9;}
+.question-item b{display:block; font-size:13px; color:var(--text);}
+.question-item .q-meta{font-size:12px; color:var(--text-dim); font-weight:700; margin-top:4px;}
+.print-preview{background:#fff; color:#0f172a; border-radius:14px; padding:18px; margin-top:14px; border:1px solid #cbd5e1;}
+.print-preview h3{color:#0f172a; font-size:17px; font-weight:800; margin:0 0 8px;}
+.print-preview .pp-meta{font-size:12px; color:#475569; font-weight:700; margin-bottom:10px;}
+.print-preview .pp-section{font-size:12px; line-height:1.9; margin-bottom:8px; color:#1e293b;}
+.print-preview .pp-section b{color:#0369A1;}
+.live-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;}
+.live-tile{aspect-ratio:1.2; border-radius:18px; background:linear-gradient(135deg,var(--navy),#0A3A78); border:1px solid rgba(56,189,248,.35); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-size:12px; font-weight:800;}
+.live-tile.teacher{border-color:rgba(251,191,36,.45); background:linear-gradient(135deg,#032D67,#0A3A78 60%,#3b2a05);}
+.live-tile .av{width:48px; height:48px; border-radius:50%; background:rgba(255,255,255,.12); display:flex; align-items:center; justify-content:center; font-size:24px;}
+.live-controls{display:flex; gap:8px; justify-content:center; margin-top:14px; flex-wrap:wrap;}
+.live-controls button{min-height:46px; min-width:46px; border-radius:16px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-family:var(--font); font-size:12px; font-weight:800; padding:10px 14px; cursor:pointer;}
+.live-controls button.danger{background:rgba(244,63,94,.15); border-color:rgba(244,63,94,.45); color:#fda4af;}
+.live-controls button.on{background:rgba(14,165,233,.16); border-color:rgba(56,189,248,.45); color:var(--sky);}
+
+.teacher-only{display:none;}
+.sheet{max-height:82vh; overflow-y:auto; overscroll-behavior:contain;}
+.sheet::-webkit-scrollbar{display:none;}
+.live-controls button.off{background:rgba(244,63,94,.12); border-color:rgba(244,63,94,.45); color:#fda4af;}
+.points-card{background:linear-gradient(135deg,var(--navy),#0A3A78); border:1px solid rgba(251,191,36,.4); border-radius:24px; padding:18px; text-align:center;}
+.points-value{color:var(--gold); font-size:26px; font-weight:800;}
+.points-label{color:var(--text-dim); font-size:12px; font-weight:700; margin-top:4px;}
+.announce-card{display:flex; gap:10px; align-items:center; background:rgba(251,191,36,.10); border:1px solid rgba(251,191,36,.4); border-radius:16px; padding:13px; margin-top:10px;}
+.announce-card .l-icon{width:38px;height:38px;border-radius:12px;background:rgba(251,191,36,.15);display:flex;align-items:center;justify-content:center;font-size:18px;}
+.announce-card .l-text{flex:1;color:var(--text);font-size:12px;line-height:1.9;font-weight:700;}
+.mini-btn{font-size:12px !important;}
+.mini-item{min-height:44px; align-items:center;}
+.bar-label{font-size:12px !important;}
+.fc-hint{font-size:12px !important;}
+.cls-meta,.prep-meta{font-size:12px !important;}
+.stat span,.mini-stat span{font-size:12px !important;}
+/* Tablet & desktop responsive shell (small phone stays the priority) */
+@media (min-width: 768px) {
+  .stage { max-width: 760px; }
+  .phone { height: min(900px, calc(100vh - 48px)); border-radius: 36px; }
+  .statusbar { height: 42px; padding: 0 28px; font-size: 13px; }
+  .header { padding: 10px 18px; }
+  .header .brand img { width: 46px; height: 46px; }
+  .header .title { font-size: 18px; }
+  .points-chip { font-size: 14px; }
+  .bottomnav { left: 20px; right: 20px; bottom: 20px; }
+  .app-scroll { padding-bottom: 140px; }
+  .quick-row { gap: 12px; }
+  .mini-stats, .stat-row { gap: 12px; }
+  .course-card, .class-card, .prep-card, .lesson-row, .activity-card { padding: 16px; margin-bottom: 12px; }
+  .section-title { font-size: 17px; }
+  .suggestion h2, .session-card h2 { font-size: 24px; }
+}
+@media (min-width: 1024px) {
+  .stage { max-width: 980px; }
+  .phone { height: min(920px, calc(100vh - 56px)); }
+  .suggestion h2, .session-card h2 { font-size: 26px; }
+}
+
+.teacher-card{display:flex;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:14px;margin-bottom:10px;}
+.teacher-avatar{width:52px;height:52px;border-radius:18px;background:rgba(14,165,233,.12);display:flex;align-items:center;justify-content:center;font-size:26px;flex:none;}
+.teacher-body{flex:1;min-width:0;}
+.verified-chip{font-size:11px;color:#34D399;border:1px solid rgba(16,185,129,.4);background:rgba(16,185,129,.1);border-radius:999px;padding:2px 8px;font-weight:800;}
+.post-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:14px;margin-bottom:10px;}
+.post-actions{display:flex;gap:8px;margin-top:10px;}
+.status-dot{width:10px;height:10px;border-radius:50%;background:#34D399;}
+.goal-row{display:flex;justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:8px;font-size:12px;font-weight:700;color:var(--text);}
+.card-body{color:var(--text-dim);font-size:13px;line-height:1.9;margin-top:6px;}
+.ring-val span{font-size:12px !important;}
+.verified-chip{font-size:12px !important;}
+.mini-btn{min-width:48px;}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="stage-note">نسخة المراجعة المؤسسية — RTL عربي · WCAG AA · أهداف لمس 44px · Safe Area · حالات واجهة</div>
+<div class="role-switch">
+  <button class="role-btn active" id="roleStudent" onclick="switchRole('student')">طالب</button>
+  <button class="role-btn" id="roleTeacher" onclick="switchRole('teacher')">معلم</button>
+  <button class="role-btn" id="roleParent" onclick="switchRole('parent')">ولي أمر</button>
+</div>
+  <div class="phone" id="phone">
+    <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+    <div class="chrome header" id="header">
+      <div class="brand">
+        <img src="assets/logo.svg" alt="LMS Yemen Logo" />
+        <h1 class="title" id="headerTitle">اليوم <span class="subtitle">الذكي يقترح عليك</span></h1>
+      </div>
+      <div class="points-chip">⭐ 2,450</div>
+    </div>
+    <div class="app-scroll" id="appScroll">
+      <div class="screen active" id="screen-home">
+        <div class="suggestion">
+          <span class="kicker">✨ اقتراح اليوم</span>
+          <h2>أكمل درس "قوانين الحركة"</h2>
+          <p>أنت في منتصف الدرس. 12 دقيقة متبقية وستكسب 25 نقطة عند الإكمال.</p>
+          <button class="cta">▶ استئناف التعلم</button>
+        </div>
+        <div class="quick-row">
+          <button type="button" class="quick" data-action="courses" onclick="quickOpen(this)"><div class="q-icon" style="background:rgba(14,165,233,0.15)">📚</div><span class="q-label">المناهج</span></button>
+          <button type="button" class="quick" data-action="review" onclick="quickOpen(this)"><div class="q-icon" style="background:rgba(251,191,36,0.15)">📝</div><span class="q-label">مراجعة</span></button>
+          <button type="button" class="quick" data-action="simulation" onclick="quickOpen(this)"><div class="q-icon" style="background:rgba(16,185,129,0.15)">🔬</div><span class="q-label">محاكاة</span></button>
+          <button type="button" class="quick" data-action="tutor" onclick="quickOpen(this)"><div class="q-icon" style="background:rgba(167,139,250,0.15)">🧠</div><span class="q-label">معلم ذكي</span></button>
+        </div>
+        <div class="section-title">متابعة التعلم</div>
+        <div class="course-card" role="button" tabindex="0" onclick="openCourse()">
+          <div class="course-icon" style="background:rgba(14,165,233,0.15)">⚛️</div>
+          <div class="course-meta"><p class="name">الفيزياء — الصف العاشر</p><span class="sub">الوحدة 3 · 4 دروس متبقية</span><div class="progress-track"><div class="progress-fill" style="width:62%"></div></div></div>
+          <div class="course-pct">62%</div>
+        </div>
+        <div class="course-card" role="button" tabindex="0" onclick="openCourse()">
+          <div class="course-icon" style="background:rgba(251,191,36,0.15)">🧮</div>
+          <div class="course-meta"><p class="name">الرياضيات — التفاضل</p><span class="sub">الوحدة 5 · 2 دروس متبقية</span><div class="progress-track"><div class="progress-fill" style="width:38%; background:linear-gradient(90deg,#FBBF24,#F59E0B)"></div></div></div>
+          <div class="course-pct" style="color:var(--gold)">38%</div>
+        </div>
+      </div>
+      <div class="screen" id="screen-courses">
+        <div class="search"><span>🔍</span><input placeholder="ابحث عن درس أو وحدة..." /></div>
+        <div class="section-title">الصف</div>
+        <div class="chips-row">
+          <button class="chip">السابع</button><button class="chip">الثامن</button><button class="chip">التاسع</button><button class="chip active">الأول ثانوي</button><button class="chip">الثاني ثانوي</button><button class="chip">الثالث ثانوي</button>
+        </div>
+        <div class="section-title">المادة</div>
+        <div class="chips-row">
+          <button class="chip active">الفيزياء</button><button class="chip">الكيمياء</button><button class="chip">الأحياء</button><button class="chip">الرياضيات</button><button class="chip">القرآن</button><button class="chip">الإنجليزية</button>
+        </div>
+        <div class="section-title">المقررات</div>
+        <div class="course-card" role="button" tabindex="0" onclick="openCourse()"><div class="course-icon" style="background:rgba(14,165,233,0.15)">⚛️</div><div class="course-meta"><p class="name">فيزياء 10 — الفصل الأول</p><span class="sub">8 وحدات · 24 درس</span><div class="progress-track"><div class="progress-fill" style="width:70%"></div></div></div><div class="course-pct">70%</div></div>
+        <div class="course-card" role="button" tabindex="0" onclick="openCourse()"><div class="course-icon" style="background:rgba(16,185,129,0.15)">🧪</div><div class="course-meta"><p class="name">كيمياء 10 — الفصل الأول</p><span class="sub">6 وحدات · 18 درس</span><div class="progress-track"><div class="progress-fill" style="width:45%; background:linear-gradient(90deg,#10B981,#34D399)"></div></div></div><div class="course-pct" style="color:#34D399">45%</div></div>
+      </div>
+      <div class="screen" id="screen-progress">
+        <div class="ring-wrap"><div class="ring"><svg width="160" height="160" viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="12"/><circle cx="80" cy="80" r="70" fill="none" stroke="#38BDF8" stroke-width="12" stroke-linecap="round" stroke-dasharray="440" stroke-dashoffset="132"/></svg><div class="ring-val"><b>70%</b><span>إتقان عام</span></div></div></div>
+        <div class="stat-row"><div class="stat"><b>🔥 12</b><span>يوم متتالي</span></div><div class="stat"><b>🏆 24</b><span>وسام</span></div><div class="stat"><b>⭐ 2,450</b><span>نقطة</span></div></div>
+        <div class="section-title">نشاط الأسبوع</div>
+        <div class="bar-row"><span class="bar-label">السبت</span><div class="bar-track"><div class="bar-fill" style="width:80%"></div></div></div>
+        <div class="bar-row"><span class="bar-label">الأحد</span><div class="bar-track"><div class="bar-fill" style="width:55%"></div></div></div>
+        <div class="bar-row"><span class="bar-label">الاثنين</span><div class="bar-track"><div class="bar-fill" style="width:90%"></div></div></div>
+        <div class="bar-row"><span class="bar-label">الثلاثاء</span><div class="bar-track"><div class="bar-fill" style="width:40%"></div></div></div>
+        <div class="bar-row"><span class="bar-label">الأربعاء</span><div class="bar-track"><div class="bar-fill" style="width:65%"></div></div></div>
+      </div>
+      <div class="screen" id="screen-profile">
+        <div class="profile-card"><div class="avatar">🧑‍🎓</div><div><div style="font-weight:800; font-size:16px;">أحمد محمد</div><div style="font-size:12px; color:var(--text-dim); margin-top:4px;">الصف العاشر — ثانوية النهضة</div></div></div>
+        <div class="list">
+          <div class="list-row"><div class="l-icon">👨‍👩‍👧‍👦</div><div class="l-text">حسابات الأبناء</div><span style="color:var(--text-dim)">‹</span></div>
+          <div class="list-row"><div class="l-icon">💳</div><div class="l-text">الاشتراك والفوترة</div><span style="color:var(--text-dim)">‹</span></div>
+          <div class="list-row"><div class="l-icon">🔔</div><div class="l-text">التنبيهات</div><span style="color:var(--text-dim)">‹</span></div>
+          <div class="list-row"><div class="l-icon">🛡️</div><div class="l-text">الخصوصية والأمان</div><span style="color:var(--text-dim)">‹</span></div>
+          <div class="list-row" role="button" tabindex="0" onclick="openSheet()"><div class="l-icon">⚙️</div><div class="l-text">المزيد</div><span style="color:var(--text-dim)">‹</span></div>
+        </div>
+      </div>
+      <div class="screen" id="screen-thome">
+        <div class="session-card">
+          <span class="kicker">🔴 حصة اليوم</span>
+          <h2>فيزياء 10 — قوانين الحركة</h2>
+          <p>الصف العاشر (أ) · 12:30 ظهراً · 28 طالب · القاعة الافتراضية جاهزة</p>
+          <button class="cta" onclick="openTeacherLive()">▶ بدء الحصة الآن</button>
+        </div>
+        <div class="quick-row">
+          <button type="button" class="quick" data-action="lessonplan" onclick="quickOpen(this)"><div class="q-icon" style="background:rgba(14,165,233,0.15)">📝</div><span class="q-label">تحضير</span></button>
+          <button type="button" class="quick" data-action="quizstudio" onclick="quickOpen(this)"><div class="q-icon" style="background:rgba(251,191,36,0.15)">📋</div><span class="q-label">اختبار</span></button>
+          <button type="button" class="quick" data-action="classes" onclick="quickOpen(this)"><div class="q-icon" style="background:rgba(16,185,129,0.15)">🏫</div><span class="q-label">فصل</span></button>
+          <button type="button" class="quick" data-action="live" onclick="quickOpen(this)"><div class="q-icon" style="background:rgba(167,139,250,0.15)">📊</div><span class="q-label">بث مباشر</span></button>
+        </div>
+        <div class="mini-stats">
+          <div class="mini-stat"><b>4</b><span>فصول</span></div>
+          <div class="mini-stat"><b>126</b><span>طالب</span></div>
+          <div class="mini-stat"><b>8</b><span>اختبارات</span></div>
+        </div>
+        <div class="section-title">فصول اليوم</div>
+        <div class="class-card">
+          <div class="row1"><span class="cls-name">فيزياء 10 — شعبة أ</span><span class="course-pct">12:30</span></div>
+          <div class="cls-meta">28 طالب · الوحدة 3 · الدرس 4</div>
+          <div class="cls-actions"><button class="mini-btn">بدء الحصة</button><button class="mini-btn gold" onclick="openTeacherReports()">تقرير</button></div>
+        </div>
+        <div class="class-card">
+          <div class="row1"><span class="cls-name">كيمياء 11 — شعبة ب</span><span class="course-pct">14:00</span></div>
+          <div class="cls-meta">31 طالب · الوحدة 2 · الدرس 1</div>
+          <div class="cls-actions"><button class="mini-btn">بدء الحصة</button><button class="mini-btn gold" onclick="openTeacherReports()">تقرير</button></div>
+        </div>
+      </div>
+      <div class="screen" id="screen-tclasses">
+        <div class="search"><span>🔍</span><input placeholder="ابحث عن فصل أو شعبة..." /></div>
+        <div class="section-title">الصف</div>
+        <div class="chips-row"><button class="chip">العاشر</button><button class="chip active">الحادي عشر</button><button class="chip">الثاني عشر</button></div>
+        <div class="section-title">الفصول</div>
+        <div class="class-card"><div class="row1"><span class="cls-name">فيزياء 10 — شعبة أ</span><span class="course-pct">28 طالب</span></div><div class="cls-meta">الأحد · الثلاثاء · الخميس — 12:30</div><div class="cls-actions"><button class="mini-btn">بدء حصة</button><button class="mini-btn gold">كشف الطلاب</button></div></div>
+        <div class="class-card"><div class="row1"><span class="cls-name">فيزياء 10 — شعبة ب</span><span class="course-pct">26 طالب</span></div><div class="cls-meta">الأحد · الثلاثاء · الخميس — 13:15</div><div class="cls-actions"><button class="mini-btn">بدء حصة</button><button class="mini-btn gold">كشف الطلاب</button></div></div>
+      </div>
+      <div class="screen" id="screen-tprep">
+        <div class="section-title" style="margin-top:14px">خطط التحضير</div>
+        <div class="prep-card"><div class="row1"><span class="prep-title">تحضير فيزياء 10 — قوانين الحركة</span><span class="status-chip status-ready">جاهز</span></div><div class="prep-meta">الوحدة 3 · الدرس 4 · مطابق للوزارة</div><div class="cls-actions" style="margin-top:10px"><button class="mini-btn">معاينة A4</button><button class="mini-btn gold">تعديل</button></div></div>
+        <div class="prep-card"><div class="row1"><span class="prep-title">تحضير كيمياء 11 — الاتزان الكيميائي</span><span class="status-chip status-draft">مسودة</span></div><div class="prep-meta">الوحدة 2 · الدرس 1 · لم يكتمل</div><div class="cls-actions" style="margin-top:10px"><button class="mini-btn">إكمال</button><button class="mini-btn gold">حذف</button></div></div>
+        <button class="cta" style="width:100%; justify-content:center; margin-top:14px" onclick="openTeacherLessonPlan()">+ تحضير جديد</button>
+      </div>
+      <div class="screen" id="screen-tquizzes">
+        <div class="section-title" style="margin-top:14px">الاختبارات</div>
+        <div class="prep-card"><div class="row1"><span class="prep-title">اختبار فيزياء 10 — الوحدة 3</span><span class="status-chip status-ready">منشور</span></div><div class="prep-meta">20 سؤال · 28 طالب · 14 أجابوا</div><div class="cls-actions" style="margin-top:10px"><button class="mini-btn">معاينة وطباعة</button><button class="mini-btn gold">نتائج</button></div></div>
+        <div class="prep-card"><div class="row1"><span class="prep-title">اختبار كيمياء 11 — الاتزان</span><span class="status-chip status-draft">مسودة</span></div><div class="prep-meta">15 سؤال · لم يُنشر</div><div class="cls-actions" style="margin-top:10px"><button class="mini-btn">إكمال</button><button class="mini-btn gold">حذف</button></div></div>
+        <button class="cta" style="width:100%; justify-content:center; margin-top:14px" onclick="openTeacherQuizStudio()">+ اختبار جديد</button>
+      </div>
+      <div class="screen" id="screen-course">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title">تفاصيل المقرر</span><span style="width:44px"></span></div>
+        <div class="course-hero">
+          <div class="hero-emoji">⚛️</div>
+          <h2>الفيزياء — الصف العاشر</h2>
+          <p>الصف العاشر · 24 درس · 8 وحدات</p>
+          <div class="progress-track" style="margin-top:14px"><div class="progress-fill" style="width:62%"></div></div>
+          <div class="hero-pct">62% مكتمل</div>
+        </div>
+        <button class="cta" style="width:100%; justify-content:center; margin-top:14px">▶ استئناف التعلم</button>
+        <div class="section-title">الوحدة الأولى: المدخل إلى علم الفيزياء</div>
+        <div class="lesson-row" role="button" tabindex="0" onclick="openLesson('القياس والوحدات')"><span class="l-status">✅</span><div class="l-body"><b>القياس والوحدات</b><span>12 دقيقة · مكتمل</span></div><span class="chev">‹</span></div>
+        <div class="lesson-row" role="button" tabindex="0" onclick="openLesson('الحركة في خط مستقيم')"><span class="l-status">▶️</span><div class="l-body"><b>الحركة في خط مستقيم</b><span>15 دقيقة · 62%</span><div class="progress-track" style="margin-top:7px"><div class="progress-fill" style="width:62%"></div></div></div><span class="chev">‹</span></div>
+        <div class="lesson-row locked"><span class="l-status">🔒</span><div class="l-body"><b>القوى والحركة</b><span>18 دقيقة · مقفل</span></div><span class="chev">‹</span></div>
+        <div class="section-title">الوحدة الثانية: قوانين الحركة</div>
+        <div class="lesson-row locked"><span class="l-status">🔒</span><div class="l-body"><b>قوانين نيوتن للحركة</b><span>20 دقيقة · مقفل</span></div><span class="chev">‹</span></div>
+        <div class="lesson-row locked"><span class="l-status">🔒</span><div class="l-body"><b>تطبيقات على قوانين نيوتن</b><span>16 دقيقة · مقفل</span></div><span class="chev">‹</span></div>
+      </div>
+      <div class="screen" id="screen-lesson">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title" id="lessonTitle">الحركة في خط مستقيم</span><span style="width:44px"></span></div>
+        <div class="phase-row">
+          <button class="phase-btn active" onclick="setPhase(this,'learn')">📖 التعلم</button>
+          <button class="phase-btn" onclick="setPhase(this,'practice')">✏️ التدريب</button>
+          <button class="phase-btn" onclick="setPhase(this,'apply')">🏆 التقييم</button>
+        </div>
+        <div class="section-title">أنشطة المرحلة</div>
+        <div id="phase-learn">
+          <div class="activity-card" role="button" tabindex="0" onclick="openActivity('video')"><div class="a-icon" style="background:rgba(14,165,233,0.15)">🎬</div><div class="a-body"><b>فيديو شرح الدرس</b><span>8 دقائق · معتمد وزارياً</span></div><span class="a-chev">‹</span></div>
+          <div class="activity-card" role="button" tabindex="0" onclick="openActivity('classroom')"><div class="a-icon" style="background:rgba(16,185,129,0.15)">🏫</div><div class="a-body"><b>الحصة الافتراضية</b><span>بث مباشر · 28 طالباً</span></div><span class="a-chev">‹</span></div>
+          <div class="activity-card" role="button" tabindex="0" onclick="openActivity('pages')"><div class="a-icon" style="background:rgba(14,165,233,0.15)">📖</div><div class="a-body"><b>الكتاب المدرسي</b><span>الصفحات المقررة · 68 صفحة</span></div><span class="a-chev">‹</span></div>
+          <div class="activity-card" role="button" tabindex="0" onclick="openActivity('html')"><div class="a-icon" style="background:rgba(167,139,250,0.15)">💻</div><div class="a-body"><b>الدرس التفاعلي</b><span>شرح تفاعلي مع تحقق من الفهم</span></div><span class="a-chev">‹</span></div>
+          <div class="activity-card" role="button" tabindex="0" onclick="openActivity('slides')"><div class="a-icon" style="background:rgba(251,191,36,0.15)">📊</div><div class="a-body"><b>الشرائح والعروض</b><span>4 شرائح تلخيصية</span></div><span class="a-chev">‹</span></div>
+          <div class="activity-card" role="button" tabindex="0" onclick="openActivity('whiteboard')"><div class="a-icon" style="background:rgba(251,191,36,0.15)">🖊️</div><div class="a-body"><b>السبورة التفاعلية</b><span>ارسم واشرح بحرية</span></div><span class="a-chev">‹</span></div>
+          <div class="activity-card" role="button" tabindex="0" onclick="openActivity('engyup')"><div class="a-icon" style="background:rgba(16,185,129,0.15)">🧪</div><div class="a-body"><b>عارض Engyup</b><span>محتوى تفاعلي خارجي</span></div><span class="a-chev">‹</span></div>
+        </div>
+        <div id="phase-practice" style="display:none">
+          <div class="activity-card" role="button" tabindex="0" onclick="openActivity('flashcards')"><div class="a-icon" style="background:rgba(251,191,36,0.15)">🃏</div><div class="a-body"><b>بطاقات المفاهيم</b><span>12 بطاقة مراجعة</span></div><span class="a-chev">‹</span></div>
+          <div class="activity-card" role="button" tabindex="0" onclick="openActivity('simulation')"><div class="a-icon" style="background:rgba(16,185,129,0.15)">🔬</div><div class="a-body"><b>المعمل الافتراضي</b><span>محاكاة الحركة · PhET</span></div><span class="a-chev">‹</span></div>
+          <div class="activity-card" role="button" tabindex="0" onclick="openActivity('game')"><div class="a-icon" style="background:rgba(244,63,94,0.15)">🎮</div><div class="a-body"><b>الألعاب التعليمية</b><span>تحدي صح أم خطأ</span></div><span class="a-chev">‹</span></div>
+          <div class="activity-card" role="button" tabindex="0" onclick="openActivity('exercises')"><div class="a-icon" style="background:rgba(14,165,233,0.15)">✏️</div><div class="a-body"><b>التمارين والأنشطة</b><span>3 تمارين مع الحل</span></div><span class="a-chev">‹</span></div>
+          <div class="activity-card" role="button" tabindex="0" onclick="openActivity('contentreader')"><div class="a-icon" style="background:rgba(14,165,233,0.15)">📄</div><div class="a-body"><b>قارئ المحتوى</b><span>مذكرات ونصوص مريحة</span></div><span class="a-chev">‹</span></div>
+        </div>
+        <div id="phase-apply" style="display:none">
+          <div class="activity-card" role="button" tabindex="0" onclick="openActivity('quiz')"><div class="a-icon" style="background:rgba(167,139,250,0.15)">📝</div><div class="a-body"><b>الاختبار التقييمي</b><span>5 أسئلة · 25 نقطة</span></div><span class="a-chev">‹</span></div>
+          <div class="activity-card" role="button" tabindex="0" onclick="openActivity('challenge')"><div class="a-icon" style="background:rgba(251,191,36,0.15)">🏆</div><div class="a-body"><b>التحديات التنافسية</b><span>تحدي مع زملائك</span></div><span class="a-chev">‹</span></div>
+          <div class="activity-card" role="button" tabindex="0" onclick="openActivity('solutions')"><div class="a-icon" style="background:rgba(16,185,129,0.15)">📘</div><div class="a-body"><b>حلول الكتاب</b><span>حلول خطوة بخطوة</span></div><span class="a-chev">‹</span></div>
+          <div class="activity-card" role="button" tabindex="0" onclick="openActivity('exam')"><div class="a-icon" style="background:rgba(14,165,233,0.15)">🎓</div><div class="a-body"><b>الاختبار الوزاري المتأهب</b><span>20 سؤالاً · 30 دقيقة</span></div><span class="a-chev">‹</span></div>
+          <div class="activity-card" role="button" tabindex="0" onclick="openActivity('questionbank')"><div class="a-icon" style="background:rgba(167,139,250,0.15)">❓</div><div class="a-body"><b>بنك الأسئلة</b><span>أسئلة وزارية مع الحلول</span></div><span class="a-chev">‹</span></div>
+        </div>
+        <div class="section-title">أدوات مساندة</div>
+        <div class="support-row">
+          <button class="support-chip" onclick="openActivity('tutor')">🧠 المعلم الذكي</button>
+          <button class="support-chip" onclick="openActivity('notes')">📝 ملاحظاتي</button>
+          <button class="support-chip" onclick="openActivity('party')">🎉 سهرة مذاكرة</button>
+          <button class="support-chip" onclick="openActivity('offline')">📥 تحميل أوفلاين</button>
+        </div>
+      </div>
+      <div class="screen" id="screen-activity">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title" id="activityTitle">النشاط</span><span style="width:44px"></span></div>
+        <div class="activity-view" id="activityBody" aria-live="polite"></div>
+      </div>
+      <div class="screen" id="screen-states">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title">حالات الواجهة</span><span style="width:44px"></span></div>
+        <div class="section-title">تحميل (Skeleton)</div>
+        <div class="course-card"><div class="skeleton" style="width:48px;height:48px;border-radius:16px"></div><div style="flex:1"><div class="skeleton" style="width:70%;height:14px"></div><div class="skeleton" style="width:45%;height:10px;margin-top:8px"></div></div></div>
+        <div class="section-title">فراغ (Empty State)</div>
+        <div class="empty-state"><div style="font-size:32px">📭</div><div class="state-title">لا توجد دروس محملة</div><div class="state-text">حمّل درساً من صفحة الدرس لتعمل بدون إنترنت.</div><button class="mini-btn" style="margin-top:10px" onclick="openCourse()">تصفح المناهج</button></div>
+        <div class="section-title">خطأ (Error State)</div>
+        <div class="error-state"><div style="font-size:30px">⚠️</div><div class="state-title">تعذر تحميل المحتوى</div><div class="state-text">تحقق من الاتصال أو أعد المحاولة.</div><button class="mini-btn" style="margin-top:10px">إعادة المحاولة</button></div>
+        <div class="section-title">بدون اتصال (Offline)</div>
+        <div class="offline-banner"><span style="font-size:20px">📡</span><div><b>أنت في وضع الأوفلاين</b><div class="state-text">الدروس المحملة متاحة للمتابعة.</div></div></div>
+        <div class="section-title">نجاح (Success)</div>
+        <div class="success-banner">✅ تم حفظ تقدمك بنجاح · +25 نقطة</div>
+      </div>
+      <div class="screen" id="screen-tlessonplan">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title">استوديو خطة الدرس</span><span style="width:44px"></span></div>
+        <div class="field-row">
+          <div><label class="field-label">المادة</label><select class="field-select" id="lpSubject"><option>الفيزياء</option><option>الكيمياء</option><option>الأحياء</option></select></div>
+          <div><label class="field-label">الصف</label><select class="field-select" id="lpGrade"><option>الصف العاشر</option><option>الصف الحادي عشر</option><option>الصف الثاني عشر</option></select></div>
+        </div>
+        <label class="field-label">عنوان الدرس</label>
+        <input class="field-input" id="lpTitle" value="الحركة في خط مستقيم — السرعة" />
+        <label class="field-label">الأهداف التعليمية</label>
+        <textarea class="field-area" id="lpObjectives">1. أن يعرّف الطالب السرعة المتوسطة واللحظية.&#10;2. أن يحسب السرعة من المعادلة ع = ف ÷ ز.&#10;3. أن يميز بين المسافة والإزاحة.</textarea>
+        <label class="field-label">الاستراتيجيات</label>
+        <div class="strategy-chips" id="lpStrategies">
+          <button type="button" class="strategy-chip active" onclick="this.classList.toggle('active')">التعلم النشط</button>
+          <button type="button" class="strategy-chip active" onclick="this.classList.toggle('active')">العمل الجماعي</button>
+          <button type="button" class="strategy-chip" onclick="this.classList.toggle('active')">الاستقصاء</button>
+          <button type="button" class="strategy-chip" onclick="this.classList.toggle('active')">التقويم التكويني</button>
+          <button type="button" class="strategy-chip" onclick="this.classList.toggle('active')">حل المشكلات</button>
+        </div>
+        <label class="field-label">الأنشطة والإجراءات</label>
+        <textarea class="field-area" id="lpActivities">تهيئة: سؤال عن سرعة سيارة.&#10;عرض: شرح قانون السرعة مع أمثلة.&#10;تطبيق: حل تمارين الكتاب.&#10;تقويم: اختبار قصير من 3 أسئلة.</textarea>
+        <label class="field-label">التقويم والواجب</label>
+        <textarea class="field-area" id="lpAssessment">ورقة عمل: 3 مسائل حسابية + سؤال مفهومي.</textarea>
+        <div class="studio-actions">
+          <button class="cta" onclick="saveLessonPlan()">💾 حفظ الخطة</button>
+          <button class="mini-btn" onclick="previewLessonPlan()">👁️ معاينة للطباعة A4</button>
+        </div>
+        <div id="lpFeedback"></div>
+        <div id="lpPreview"></div>
+      </div>
+      <div class="screen" id="screen-tquizstudio">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title">استوديو الاختبارات</span><span style="width:44px"></span></div>
+        <label class="field-label">عنوان الاختبار</label>
+        <input class="field-input" id="qsTitle" value="اختبار الحركة على خط مستقيم" />
+        <label class="field-label">نص السؤال</label>
+        <textarea class="field-area" id="qsQuestion">ما وحدة قياس السرعة في النظام الدولي؟</textarea>
+        <label class="field-label">الخيارات (حدد الإجابة الصحيحة)</label>
+        <div class="quiz-option-row"><input type="radio" name="qsCorrect" value="0" /><input class="field-input" id="qsOpt0" value="كم/ساعة" /></div>
+        <div class="quiz-option-row"><input type="radio" name="qsCorrect" value="1" checked /><input class="field-input" id="qsOpt1" value="م/ث" /></div>
+        <div class="quiz-option-row"><input type="radio" name="qsCorrect" value="2" /><input class="field-input" id="qsOpt2" value="نيوتن" /></div>
+        <div class="quiz-option-row"><input type="radio" name="qsCorrect" value="3" /><input class="field-input" id="qsOpt3" value="جول" /></div>
+        <div class="studio-actions">
+          <button class="cta" onclick="addQuizQuestion()">➕ إضافة سؤال</button>
+          <button class="mini-btn" onclick="publishQuiz()">🚀 نشر الاختبار</button>
+        </div>
+        <div id="qsFeedback"></div>
+        <div class="section-title">أسئلة الاختبار (<span id="qsCount">0</span>)</div>
+        <div id="qsList"></div>
+      </div>
+      <div class="screen" id="screen-tlive">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title">الحصص المباشرة</span><span style="width:44px"></span></div>
+        <div id="liveList">
+          <div id="liveSummary"></div>
+          <div class="session-card"><span class="kicker">🔴 حصة اليوم</span><h2>فيزياء 10 — الحركة على خط مستقيم</h2><p>الصف العاشر (أ) · 12:30 ظهراً · 28 طالب · القاعة جاهزة</p><button class="cta" onclick="startLiveClass()">▶ بدء الحصة الآن</button></div>
+          <div class="section-title">الحصص القادمة</div>
+          <div class="class-card"><div class="row1"><span class="cls-name">فيزياء 10 — شعبة أ</span><span class="course-pct">12:30</span></div><div class="cls-meta">28 طالب · القاعة الافتراضية</div><div class="cls-actions"><button class="mini-btn" onclick="startLiveClass()">بدء الحصة</button><button class="mini-btn gold">جدولة</button></div></div>
+          <div class="class-card"><div class="row1"><span class="cls-name">كيمياء 11 — شعبة ب</span><span class="course-pct">14:00</span></div><div class="cls-meta">31 طالب · الوحدة 2</div><div class="cls-actions"><button class="mini-btn" onclick="startLiveClass()">بدء الحصة</button><button class="mini-btn gold">جدولة</button></div></div>
+        </div>
+        <div id="liveRoom" style="display:none">
+          <div class="game-top"><span>🔴 بث مباشر <span class="live-dot"></span></span><span id="liveTimer">00:00</span></div>
+          <div class="live-grid">
+            <div class="live-tile teacher"><div class="av">👩‍🏫</div><span>المعلم — أنت</span></div>
+            <div class="live-tile"><div class="av">🧑‍🎓</div><span>أحمد</span></div>
+            <div class="live-tile"><div class="av">👩‍🎓</div><span>سارة</span></div>
+            <div class="live-tile"><div class="av">🧑‍🎓</div><span>خالد</span></div>
+          </div>
+          <div class="live-controls">
+            <button id="liveMicBtn" class="on" onclick="liveToggleMic()">🎙️ الميكروفون</button>
+            <button id="liveCamBtn" class="on" onclick="liveToggleCam()">🎥 الكاميرا</button>
+            <button onclick="liveShareScreen()">🖥️ مشاركة الشاشة</button>
+            <button id="liveEndBtn" class="danger" onclick="endLiveClass()">⏹ إنهاء الحصة</button>
+          </div>
+          <div class="section-title">الطلاب (28)</div>
+          <div class="chips-row"><span class="chip">✅ 24 حاضر</span><span class="chip">⏳ 4 متأخر</span><span class="chip">✋ 2 طلبوا الكلمة</span></div>
+          <div class="section-title">الدردشة المباشرة</div>
+          <div class="game-q" id="liveChat">👩‍🎓 سارة: أستاذ، هل يمكن إعادة مثال السرعة؟</div>
+        </div>
+      </div>
+      <div class="screen" id="screen-treports">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title">مركز التقارير والنتائج</span><span style="width:44px"></span></div>
+        <div class="chips-row" style="margin-top:6px">
+          <button class="chip active" onclick="selectReportClass(this, 'فيزياء 10 — شعبة أ')">فيزياء 10 — شعبة أ</button>
+          <button class="chip" onclick="selectReportClass(this, 'فيزياء 10 — شعبة ب')">فيزياء 10 — شعبة ب</button>
+        </div>
+        <div class="mini-stats">
+          <div class="mini-stat"><b>82%</b><span>متوسط الدرجات</span></div>
+          <div class="mini-stat"><b>76%</b><span>نسبة الإتمام</span></div>
+          <div class="mini-stat"><b>93%</b><span>الحضور</span></div>
+        </div>
+        <div class="section-title">تقدم الطلاب — <span id="reportClassName">فيزياء 10 — شعبة أ</span></div>
+        <div id="reportList"></div>
+        <div class="studio-actions">
+          <button class="cta" onclick="exportReportsCsv()">⬇️ تصدير CSV</button>
+          <button class="mini-btn" onclick="printReports()">🖨️ طباعة التقرير</button>
+        </div>
+        <div id="reportFeedback"></div>
+      </div>
+      <div class="screen" id="screen-points">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title">الميزات والنقاط</span><span style="width:44px"></span></div>
+        <div class="points-card"><div class="points-value">⭐ 2,450</div><div class="points-label">رصيدك الحالي من النقاط</div><div class="success-banner" style="margin-top:10px">🎁 الفترة الترويجية مفعّلة — لا تُخصم نقاط الآن</div></div>
+        <div class="section-title">تكسب نقاط</div>
+        <div class="mini-item">إكمال درس <span>+15</span></div>
+        <div class="mini-item">إتقان درس (100%) <span>+25</span></div>
+        <div class="mini-item">نجاح في اختبار (80%+) <span>+40</span></div>
+        <div class="mini-item">جلسة محاكاة <span>+20</span></div>
+        <div class="mini-item">دعوة صديق <span>+100</span></div>
+        <div class="section-title">تنفق نقاط</div>
+        <div class="mini-item">فتح درس مقفل <span>20</span></div>
+        <div class="mini-item">اختبار المتأهب الوزاري <span>50</span></div>
+        <div class="mini-item">الفصل الافتراضي <span>100</span></div>
+        <div class="mini-item">كشف حلول الكتاب <span>30</span></div>
+        <div class="section-title">إدارة الميزات</div>
+        <div class="list-row"><div class="l-icon">📈</div><div class="l-text">تتبع نشاط الطالب <span class="l-sub">أساسية · مفعّلة</span></div></div>
+        <div class="list-row"><div class="l-icon">👥</div><div class="l-text">ملتقى الطلاب <span class="l-sub">مفعّلة</span></div></div>
+        <div class="list-row"><div class="l-icon">💬</div><div class="l-text">المحادثات والتواصل <span class="l-sub">مفعّلة</span></div></div>
+        <div class="list-row"><div class="l-icon">⏱️</div><div class="l-text">غرف المذاكرة الجماعية <span class="l-sub">مفعّلة</span></div></div>
+        <div class="list-row"><div class="l-icon">🏫</div><div class="l-text">الفصول الافتراضية الذكية <span class="l-sub">أساسية · OpenMAIC</span></div></div>
+        <div class="list-row"><div class="l-icon">🔬</div><div class="l-text">المعامل والمحاكاة <span class="l-sub">مفعّلة</span></div></div>
+        <div class="list-row" style="opacity:.75;border-color:rgba(251,191,36,.4)"><div class="l-icon">🧠</div><div class="l-text">المعلم الذكي DeepTutor <span class="l-sub">مقفلة · تتطلب اشتراكاً</span></div></div>
+      </div>
+      <div class="screen" id="screen-platform">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title">قدرات المنصة</span><span style="width:44px"></span></div>
+        <div class="section-title">جاهزية المنصة</div>
+        <div class="list-row"><div class="l-icon">🧩</div><div class="l-text">إدارة الميزات <span class="l-sub">Feature Manager</span></div><span class="status-chip" style="color:#34D399">مفعّلة</span></div>
+        <div class="list-row"><div class="l-icon">🔒</div><div class="l-text">قفل وإخفاء الأنشطة <span class="l-sub">locked / hidden لكل نشاط</span></div><span class="status-chip" style="color:#34D399">مفعّلة</span></div>
+        <div class="list-row"><div class="l-icon">📈</div><div class="l-text">إدارة التتبع <span class="l-sub">xAPI · الجلسات والأصول</span></div><span class="status-chip" style="color:#34D399">مفعّلة</span></div>
+        <div class="list-row"><div class="l-icon">🎟️</div><div class="l-text">التسجيل والمقاعد <span class="l-sub">Enrollment</span></div><span class="status-chip" style="color:#34D399">28 طالب</span></div>
+        <div class="list-row"><div class="l-icon">🏆</div><div class="l-text">تقدم الطلاب <span class="l-sub">Student Progress</span></div><span class="status-chip" style="color:#34D399">مفعّلة</span></div>
+        <div class="list-row"><div class="l-icon">🔔</div><div class="l-text">الإشعارات <span class="l-sub">Notifications</span></div><span class="status-chip" style="color:var(--sky)">3 غير مقروءة</span></div>
+        <div class="list-row"><div class="l-icon">📢</div><div class="l-text">الإعلانات <span class="l-sub">Announcements</span></div><span class="status-chip" style="color:#34D399">مفعّلة</span></div>
+        <div class="section-title">الإشعارات والإعلانات</div>
+        <div class="list-row"><div class="l-icon">🔔</div><div class="l-text">تم تصحيح اختبار الفيزياء <span class="l-sub">منذ 5 دقائق</span></div><span style="width:8px;height:8px;border-radius:50%;background:var(--sky)"></span></div>
+        <div class="list-row"><div class="l-icon">📢</div><div class="l-text">إعلان: جدول المراجعة النهائية <span class="l-sub">منذ ساعة</span></div><span style="width:8px;height:8px;border-radius:50%;background:var(--sky)"></span></div>
+        <div class="list-row"><div class="l-icon">🏆</div><div class="l-text">أحمد محمد حصل على 100 نقطة <span class="l-sub">منذ ساعتين</span></div><span style="width:8px;height:8px;border-radius:50%;background:var(--sky)"></span></div>
+        <div class="announce-card"><div class="l-icon">📢</div><div class="l-text">جدول المراجعة النهائية متاح الآن — تبدأ اختبارات الوحدة الثالثة الأحد القادم.</div></div>
+      </div>
+      <div class="screen" id="screen-teachers">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title">دليل المعلمين</span><span style="width:44px"></span></div>
+        <div class="search"><span>🔍</span><input placeholder="ابحث عن معلم أو مادة..." /></div>
+        <div class="section-title">التخصص</div>
+        <div class="chips-row"><button class="chip active">الفيزياء</button><button class="chip">الكيمياء</button><button class="chip">الرياضيات</button><button class="chip">الإنجليزية</button></div>
+        <div class="teacher-card"><div class="teacher-avatar">👩‍🏫</div><div class="teacher-body"><div class="row1"><span class="cls-name">أ. سارة الحميري <span class="verified-chip">✅ موثق</span></span><span class="course-pct">$5 / حصة</span></div><div class="cls-meta">فيزياء · خبرة 8 سنوات · 4.9 ★ (120 تقييم)</div><div class="cls-actions"><button class="mini-btn" onclick="openBookings()">احجز الآن</button><button class="mini-btn gold" onclick="openPublicPage('teacher')">عرض الملف</button></div></div></div>
+        <div class="teacher-card"><div class="teacher-avatar">👨‍🏫</div><div class="teacher-body"><div class="row1"><span class="cls-name">أ. محمد العريقي <span class="verified-chip">✅ موثق</span></span><span class="course-pct">$4 / حصة</span></div><div class="cls-meta">كيمياء · خبرة 6 سنوات · 4.8 ★ (95 تقييم)</div><div class="cls-actions"><button class="mini-btn" onclick="openBookings()">احجز الآن</button><button class="mini-btn gold" onclick="openPublicPage('teacher')">عرض الملف</button></div></div></div>
+      </div>
+      <div class="screen" id="screen-bookings">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title">حجوزاتي</span><span style="width:44px"></span></div>
+        <div class="chips-row"><button class="chip active">القادمة</button><button class="chip">السابقة</button></div>
+        <div id="bookingFeedback"></div>
+        <div class="class-card"><div class="row1"><span class="cls-name">حصة فيزياء — أ. سارة</span><span class="course-pct">اليوم 4:00 م</span></div><div class="cls-meta">مراجعة الوحدة الثانية · قاعة Google Meet</div><div class="cls-actions"><button class="mini-btn" onclick="rescheduleBooking()">إعادة جدولة</button><button class="mini-btn gold" onclick="cancelBooking()">إلغاء</button><button class="mini-btn" onclick="showBookingWhatsApp()">واتساب</button></div></div>
+        <div class="class-card"><div class="row1"><span class="cls-name">حصة كيمياء — أ. محمد</span><span class="course-pct">الأحد 6:00 م</span></div><div class="cls-meta">حل تمارين الوحدة الأولى</div><div class="cls-actions"><button class="mini-btn" onclick="rescheduleBooking()">إعادة جدولة</button><button class="mini-btn gold" onclick="cancelBooking()">إلغاء</button><button class="mini-btn" onclick="showBookingWhatsApp()">واتساب</button></div></div>
+      </div>
+      <div class="screen" id="screen-treservations">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title">حجوزات الطلاب</span><span style="width:44px"></span></div>
+        <div id="reservationFeedback"></div>
+        <div class="class-card"><div class="row1"><span class="cls-name">أحمد محمد — فيزياء 10</span><span class="course-pct">اليوم 4:00 م</span></div><div class="cls-meta">طلب حصة مراجعة · 28 طالب</div><div class="cls-actions"><button class="mini-btn" onclick="confirmReservation(this)">تأكيد</button><button class="mini-btn gold" onclick="rejectReservation(this)">اعتذار</button><button class="mini-btn" onclick="showBookingWhatsApp()">واتساب</button></div></div>
+        <div class="class-card"><div class="row1"><span class="cls-name">سارة علي — كيمياء 11</span><span class="course-pct">الأحد 6:00 م</span></div><div class="cls-meta">طلب حصة جديدة</div><div class="cls-actions"><button class="mini-btn" onclick="confirmReservation(this)">تأكيد</button><button class="mini-btn gold" onclick="rejectReservation(this)">اعتذار</button><button class="mini-btn" onclick="showBookingWhatsApp()">واتساب</button></div></div>
+      </div>
+      <div class="screen" id="screen-social">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title">ملتقى الطلاب</span><span style="width:44px"></span></div>
+        <div class="chips-row"><button class="chip active">الكل</button><button class="chip">ملخصات</button><button class="chip">أسئلة</button><button class="chip">مصادر</button></div>
+        <div class="post-card"><div class="row1"><span class="cls-name">أحمد محمد</span><span class="course-pct">منذ 10 د</span></div><div class="cls-meta">ملخص قوانين الحركة للوحدة الثانية — شاركته للجميع.</div><div class="post-actions"><button class="mini-btn" onclick="toggleLike(this)">❤️ <span>12</span></button><button class="mini-btn" onclick="this.innerText = this.innerText === '💬' ? '💬 1' : '💬'">💬</button></div></div>
+        <div class="post-card"><div class="row1"><span class="cls-name">سارة علي</span><span class="course-pct">منذ ساعة</span></div><div class="cls-meta">سؤال: ما الفرق بين السرعة المتوسطة واللحظية؟</div><div class="post-actions"><button class="mini-btn" onclick="toggleLike(this)">❤️ <span>5</span></button><button class="mini-btn" onclick="this.innerText = this.innerText === '💬' ? '💬 1' : '💬'">💬</button></div></div>
+      </div>
+      <div class="screen" id="screen-chat">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title">المحادثات</span><span style="width:44px"></span></div>
+        <div id="chatContacts">
+          <div class="search"><span>🔍</span><input placeholder="ابحث في جهات الاتصال..." /></div>
+          <div class="list-row" role="button" tabindex="0" onclick="openChatRoom('أ. سارة الحميري')"><div class="l-icon">👩‍🏫</div><div class="l-text">أ. سارة الحميري <span class="l-sub">فيزياء · متصلة الآن</span></div><span class="status-dot"></span></div>
+          <div class="list-row" role="button" tabindex="0" onclick="openChatRoom('أحمد محمد')"><div class="l-icon">🧑‍🎓</div><div class="l-text">أحمد محمد <span class="l-sub">زميل شعبة</span></div><span class="status-dot"></span></div>
+          <div class="list-row" role="button" tabindex="0" onclick="openChatRoom('دعم المنصة')"><div class="l-icon">💬</div><div class="l-text">دعم المنصة <span class="l-sub">ردود سريعة</span></div></div>
+        </div>
+        <div id="chatRoom" style="display:none">
+          <div class="chat-messages" id="chatMessages"><div class="bubble ai">👋 أهلاً! كيف أقدر أساعدك؟</div></div>
+          <div class="chat-input"><input id="chatInput" class="chat-field" placeholder="اكتب رسالة..." onkeydown="chatKey(event)" /><button class="mini-btn" onclick="sendChatMessage()">إرسال</button></div>
+          <button class="mini-btn" style="margin-top:8px" onclick="closeChatRoom()">‹ رجوع لجهات الاتصال</button>
+        </div>
+      </div>
+      <div class="screen" id="screen-phome">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title">لوحة متابعة الأبناء</span><span style="width:44px"></span></div>
+        <div class="chips-row"><button class="chip active">أحمد — الصف العاشر</button><button class="chip">سارة — الصف السابع</button><button class="chip" onclick="this.innerText='✅ تم ربط طالب جديد'">+ ربط طالب</button></div>
+        <div class="mini-stats"><div class="mini-stat"><b>85%</b><span>إتقان عام</span></div><div class="mini-stat"><b>12</b><span>دروس هذا الأسبوع</span></div><div class="mini-stat"><b>240</b><span>نقطة</span></div></div>
+        <div class="section-title">النشاط الأخير</div>
+        <div class="class-card"><div class="row1"><span class="cls-name">أكمل درس السرعة</span><span class="course-pct">اليوم</span></div><div class="cls-meta">فيزياء 10 · حصل على +15 نقطة</div></div>
+        <div class="class-card"><div class="row1"><span class="cls-name">اختبار قصير في الحركة</span><span class="course-pct">أمس</span></div><div class="cls-meta">النتيجة 80%</div></div>
+        <div class="section-title">الأهداف والمكافآت</div>
+        <div class="goal-row"><span>🎯 إنهاء الوحدة الثانية</span><span>70%</span></div>
+        <div class="goal-row"><span>🎁 مكافأة عند 90%</span><span>انتظار</span></div>
+      </div>
+      <div class="screen" id="screen-public">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title">الصفحات العامة</span><span style="width:44px"></span></div>
+        <div class="section-title">معاينات جاهزة</div>
+        <div class="list-row" role="button" tabindex="0" onclick="openPublicPage('auth')"><div class="l-icon">🔐</div><div class="l-text">تسجيل الدخول <span class="l-sub">Auth page</span></div><span class="chev">‹</span></div>
+        <div class="list-row" role="button" tabindex="0" onclick="openPublicPage('share')"><div class="l-icon">🔗</div><div class="l-text">مشاركة درس <span class="l-sub">Shared lesson</span></div><span class="chev">‹</span></div>
+        <div class="list-row" role="button" tabindex="0" onclick="openPublicPage('quiz')"><div class="l-icon">📝</div><div class="l-text">اختبار عام <span class="l-sub">Public quiz</span></div><span class="chev">‹</span></div>
+        <div class="list-row" role="button" tabindex="0" onclick="openPublicPage('teacher')"><div class="l-icon">👩‍🏫</div><div class="l-text">ملف معلم عام <span class="l-sub">Public teacher profile</span></div><span class="chev">‹</span></div>
+        <div class="list-row" role="button" tabindex="0" onclick="openPublicPage('school')"><div class="l-icon">🏫</div><div class="l-text">صفحة مدرسة <span class="l-sub">Public school page</span></div><span class="chev">‹</span></div>
+      </div>
+      <div class="screen" id="screen-publicpage">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title" id="publicTitle">صفحة عامة</span><span style="width:44px"></span></div>
+        <div id="publicBody"></div>
+      </div>
+      <div class="screen" id="screen-notifications">
+        <div class="detail-header"><button class="back-btn" aria-label="رجوع" onclick="goBack()">‹</button><span class="detail-title">الإشعارات والإعلانات</span><span style="width:44px"></span></div>
+        <div class="chips-row"><button class="chip active">الكل</button><button class="chip">غير المقروءة</button><button class="chip">الإعلانات</button></div>
+        <button class="mini-btn" style="margin-bottom:12px" onclick="markAllRead(this)">تحديد الكل كمقروء ✓</button>
+        <div id="notifList">
+          <div class="list-row"><div class="l-icon">🔔</div><div class="l-text">تم تصحيح اختبار الفيزياء <span class="l-sub">منذ 5 دقائق</span></div><span class="status-dot"></span></div>
+          <div class="list-row"><div class="l-icon">📢</div><div class="l-text">إعلان: جدول المراجعة النهائية <span class="l-sub">منذ ساعة</span></div><span class="status-dot"></span></div>
+          <div class="list-row"><div class="l-icon">🏆</div><div class="l-text">أحمد محمد حصل على 100 نقطة <span class="l-sub">منذ ساعتين</span></div><span class="status-dot"></span></div>
+          <div class="list-row"><div class="l-icon">📝</div><div class="l-text">تذكير: غداً اختبار الوحدة الثالثة <span class="l-sub">أمس</span></div></div>
+        </div>
+        <div class="section-title">كتابة إعلان</div>
+        <textarea class="chat-field" style="width:100%;min-height:80px;color:var(--text)" placeholder="نص الإعلان للمجموعة..."></textarea>
+        <button class="cta" style="width:100%;justify-content:center;margin-top:10px" onclick="this.innerText='✅ تم نشر الإعلان'">نشر إعلان</button>
+      </div>
+    </div>
+    <div class="chrome bottomnav" id="bottomnav" role="navigation" aria-label="التنقل الرئيسي">
+      <button class="nav-item active" data-screen="home" onclick="switchTab('home')"><span class="nav-icon">🏠</span>اليوم</button>
+      <button class="nav-item" data-screen="courses" onclick="switchTab('courses')"><span class="nav-icon">📚</span>المناهج</button>
+      <button class="nav-item" data-screen="progress" onclick="switchTab('progress')"><span class="nav-icon">🏆</span>إنجازاتي</button>
+      <button class="nav-item" data-screen="profile" onclick="switchTab('profile')"><span class="nav-icon">👤</span>حسابي</button>
+    </div>
+    <div class="chrome bottomnav" id="bottomnavTeacher" role="navigation" aria-label="تنقل المعلم" style="display:none">
+      <button class="nav-item active" data-screen="home" onclick="switchTab('home')"><span class="nav-icon">📊</span>الرئيسية</button>
+      <button class="nav-item" data-screen="classes" onclick="switchTab('classes')"><span class="nav-icon">🏫</span>الفصول</button>
+      <button class="nav-item" data-screen="prep" onclick="switchTab('prep')"><span class="nav-icon">📝</span>التحضير</button>
+      <button class="nav-item" data-screen="quizzes" onclick="switchTab('quizzes')"><span class="nav-icon">📋</span>الاختبارات</button>
+      <button class="nav-item" data-screen="more" onclick="openSheet()"><span class="nav-icon">⚙️</span>المزيد</button>
+    </div>
+    <div class="chrome bottomnav" id="bottomnavParent" role="navigation" aria-label="تنقل ولي الأمر" style="display:none">
+      <button class="nav-item active" data-screen="overview" onclick="switchTab('overview')"><span class="nav-icon">👨‍👩‍👧‍👦</span>لوحة الأبناء</button>
+      <button class="nav-item" data-screen="courses" onclick="switchTab('courses')"><span class="nav-icon">📚</span>المناهج</button>
+      <button class="nav-item" data-screen="settings" onclick="switchTab('settings')"><span class="nav-icon">⚙️</span>الإعدادات</button>
+    </div>
+    <div class="backdrop" id="backdrop" onclick="closeSheet()"></div>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="المزيد">
+      <div class="grabber"></div>
+      <h3>المزيد</h3>
+      <div class="list-row"><div class="l-icon">📥</div><div class="l-text">الدروس المحملة <span class="l-sub">تعمل بدون إنترنت</span></div></div>
+      <div class="list-row"><div class="l-icon">🔄</div><div class="l-text">مزامنة الآن</div></div>
+      <div class="list-row"><div class="l-icon">💬</div><div class="l-text">الدعم الفني</div></div>
+      <div class="list-row" role="button" tabindex="0" onclick="openTeachers()"><div class="l-icon">👩‍🏫</div><div class="l-text">دليل المعلمين <span class="l-sub">بحث · توثيق · حجز</span></div></div>
+      <div class="list-row" role="button" tabindex="0" onclick="openBookings()"><div class="l-icon">📅</div><div class="l-text">حجوزاتي <span class="l-sub">قادمة وسابقة</span></div></div>
+      <div class="list-row" role="button" tabindex="0" onclick="openSocial()"><div class="l-icon">👥</div><div class="l-text">ملتقى الطلاب <span class="l-sub">منشورات وملخصات</span></div></div>
+      <div class="list-row" role="button" tabindex="0" onclick="openChat()"><div class="l-icon">💬</div><div class="l-text">المحادثات <span class="l-sub">تواصل مباشر</span></div></div>
+      <div class="list-row" role="button" tabindex="0" onclick="openPublic()"><div class="l-icon">🌐</div><div class="l-text">الصفحات العامة <span class="l-sub">دخول · مشاركة · اختبار عام</span></div></div>
+      <div class="list-row teacher-only" role="button" tabindex="0" onclick="openTeacherLessonPlan()"><div class="l-icon">📝</div><div class="l-text">استوديو خطة الدرس <span class="l-sub">تحضير · معاينة A4</span></div></div>
+      <div class="list-row teacher-only" role="button" tabindex="0" onclick="openTeacherQuizStudio()"><div class="l-icon">📋</div><div class="l-text">استوديو الاختبارات <span class="l-sub">بناء الأسئلة والنشر</span></div></div>
+      <div class="list-row teacher-only" role="button" tabindex="0" onclick="openTeacherLive()"><div class="l-icon">🔴</div><div class="l-text">الحصص المباشرة <span class="l-sub">بدء البث وإدارة القاعة</span></div></div>
+      <div class="list-row teacher-only" role="button" tabindex="0" onclick="openTeacherReports()"><div class="l-icon">📊</div><div class="l-text">مركز التقارير والنتائج <span class="l-sub">تقدم الطلاب · تصدير CSV</span></div></div>
+      <div class="list-row teacher-only" role="button" tabindex="0" onclick="openTeacherReservations()"><div class="l-icon">📅</div><div class="l-text">حجوزات الطلاب <span class="l-sub">تأكيد · اعتذار · واتساب</span></div></div>
+      <div class="list-row" role="button" tabindex="0" onclick="openNotifications()"><div class="l-icon">🔔</div><div class="l-text">الإشعارات والإعلانات <span class="l-sub">Notifications Center</span></div></div>
+      <div class="list-row" role="button" tabindex="0" onclick="openPlatform()"><div class="l-icon">🧩</div><div class="l-text">قدرات المنصة <span class="l-sub">Feature Manager · Lock/Hide · Tracking · Notifications</span></div></div>
+      <div class="list-row" role="button" tabindex="0" onclick="openPoints()"><div class="l-icon">⭐</div><div class="l-text">الميزات والنقاط <span class="l-sub">Feature Manager · Points Economy</span></div></div>
+      <div class="list-row" role="button" tabindex="0" onclick="openStates()"><div class="l-icon">🧪</div><div class="l-text">حالات الواجهة <span class="l-sub">Skeleton · Empty · Error · Offline</span></div></div>
+    </div>
+  </div>
+</div>
+<script>
+var role = "student";
+var historyStack = [];
+var currentScreen = "screen-home";
+var quizIdx = 0, quizScore = 0, quizAnswered = false;
+var flashIdx = 0, slideIdx = 0, gameIdx = 0, gameScore = 0, pageNum = 42;
+var titles = { home:"اليوم", courses:"المناهج", progress:"إنجازاتي", profile:"حسابي", overview:"لوحة الأبناء", classes:"الفصول", prep:"التحضير", quizzes:"الاختبارات" };
+var YT_VIDEOS = [{ id: "ZJIz_otgprw", title: "الحركة في خط مستقيم — الجزء الأول" }, { id: "yAaFyyRYIq0", title: "حل معادلات الحركة بسهولة" }];
+var tutorMessages = [];
+var partyState = { joined: false, mic: true, hand: false, messages: [] };
+var QUIZ_STUDIO = [{ q: "ما وحدة قياس السرعة في النظام الدولي؟", opts: ["كم/ساعة", "م/ث", "نيوتن", "جول"], correct: 1 }, { q: "السرعة = المسافة ÷ الزمن", opts: ["صح", "خطأ", "لا ينطبق", "غير ذلك"], correct: 0 }];
+var liveState = { active: false, mic: true, cam: true, timer: null, seconds: 0 };
+var CHALLENGE_QUESTIONS = [{ q: "ما وحدة قياس السرعة؟", c: ["كم/ساعة", "م/ث", "نيوتن", "جول"], a: 1 }, { q: "السرعة = المسافة ÷ الزمن", c: ["صح", "خطأ", "أحياناً", "لا شيء"], a: 0 }, { q: "سيارة قطعت 100 كم في ساعتين، سرعتها:", c: ["25 كم/س", "50 كم/س", "100 كم/س", "200 كم/س"], a: 1 }];
+var challengeState = { started: false, idx: 0, score: 0, time: 45, timer: null, answered: false };
+var EXAM_QUESTIONS = [{ q: "ما وحدة قياس السرعة في النظام الدولي؟", c: ["كم/ساعة", "م/ث", "نيوتن", "جول"], a: 1 }, { q: "جسم قطع 20 م في 4 ثوانٍ، سرعته:", c: ["4 م/ث", "5 م/ث", "20 م/ث", "80 م/ث"], a: 1 }, { q: "المسافة كمية:", c: ["متجهة", "قياسية", "وزنية", "لا تقاس"], a: 1 }];
+var examState = { started: false, idx: 0, score: 0, answered: false };
+var classState = { joined: false, mic: true, hand: false };
+var FLASHCARDS = [
+  { q: "ما هو قانون السرعة؟", a: "السرعة = المسافة ÷ الزمن" },
+  { q: "ما وحدة قياس السرعة في النظام الدولي؟", a: "المتر لكل ثانية (م/ث)" },
+  { q: "ما الفرق بين المسافة والإزاحة؟", a: "المسافة كمية قياسية، والإزاحة كمية متجهة" },
+  { q: "متى تكون السرعة المتوسطة مساوية للسرعة اللحظية؟", a: "عندما تكون السرعة ثابتة" }
+];
+var QUIZ = [
+  { q: "أي مما يلي يمثل قانون السرعة؟", c: ["السرعة × الزمن", "المسافة ÷ الزمن", "الكتلة × التسارع", "القوة ÷ الكتلة"], a: 1 },
+  { q: "إذا قطعت سيارة 100 كم في ساعتين فما سرعتها؟", c: ["25 كم/س", "50 كم/س", "100 كم/س", "200 كم/س"], a: 1 },
+  { q: "وحدة قياس السرعة في النظام الدولي هي:", c: ["كم/ساعة", "م/ث", "نيوتن", "جول"], a: 1 },
+  { q: "الجسم الذي يتحرك بسرعة ثابتة تكون سرعته اللحظية:", c: ["تساوي المتوسطة", "أكبر من المتوسطة", "أصغر من المتوسطة", "صفراً"], a: 0 },
+  { q: "المسافة كمية:", c: ["متجهة", "قياسية", "لا تقاس", "وزنية"], a: 1 }
+];
+var SLIDES = [
+  { t: "ما هي الحركة؟", b: ["تغير موضع الجسم بالنسبة لنقطة مرجعية.", "تقاس المسافة بالأمتار.", "الزمن بالثواني."] },
+  { t: "السرعة", b: ["السرعة = المسافة ÷ الزمن.", "وحدة القياس: م/ث.", "السرعة كمية قياسية."] },
+  { t: "السرعة المتوسطة واللحظية", b: ["المتوسطة = المسافة الكلية ÷ الزمن الكلي.", "اللحظية = السرعة في لحظة معينة."] },
+  { t: "أمثلة تطبيقية", b: ["سيارة قطعت 150 كم في 3 ساعات: السرعة 50 كم/س.", "عدّاء قطع 100 م في 10 ثوانٍ: السرعة 10 م/ث."] }
+];
+var GAME = [
+  { q: "السرعة = المسافة ÷ الزمن", a: true },
+  { q: "وحدة قياس السرعة هي النيوتن", a: false },
+  { q: "المسافة كمية قياسية", a: true },
+  { q: "السرعة اللحظية تكون دائماً أكبر من المتوسطة", a: false }
+];
+function showScreen(id, immersive){
+  document.querySelectorAll(".screen").forEach(function(s){ s.classList.remove("active"); });
+  var el = document.getElementById(id); if (el) el.classList.add("active");
+  currentScreen = id;
+  var phone = document.getElementById("phone");
+  phone.classList.toggle("immersive", !!immersive);
+  phone.classList.remove("chrome-hidden");
+  var sc = document.getElementById("appScroll"); sc.scrollTop = 0;
+}
+function setHeader(title){ document.getElementById("headerTitle").innerHTML = title + ' <span class="subtitle">الذكي يقترح عليك</span>'; }
+function setActiveNav(key){
+  var navId = role === "teacher" ? "bottomnavTeacher" : role === "parent" ? "bottomnavParent" : "bottomnav";
+  var nav = document.getElementById(navId);
+  nav.querySelectorAll(".nav-item").forEach(function(n){ var on = n.dataset.screen === key; n.classList.toggle("active", on); n.setAttribute("aria-current", on ? "page" : "false"); });
+}
+function switchRole(r){
+  role = r; historyStack = [];
+  document.getElementById("roleStudent").classList.toggle("active", r === "student");
+  document.getElementById("roleTeacher").classList.toggle("active", r === "teacher");
+  document.getElementById("roleParent").classList.toggle("active", r === "parent");
+  document.getElementById("bottomnav").style.display = r === "student" ? "flex" : "none";
+  document.getElementById("bottomnavTeacher").style.display = r === "teacher" ? "flex" : "none";
+  document.getElementById("bottomnavParent").style.display = r === "parent" ? "flex" : "none";
+  document.querySelectorAll(".teacher-only").forEach(function(el){ el.style.display = r === "teacher" ? "flex" : "none"; });
+  switchTab(r === "parent" ? "overview" : "home");
+}
+function switchTab(key){
+  if ((role === "teacher" || role === "parent") && key === "more") { openSheet(); return; }
+  historyStack = [];
+  var screenKey = key;
+  if (role === "teacher") screenKey = "t" + key;
+  else if (role === "parent" && key === "overview") screenKey = "phome";
+  showScreen("screen-" + screenKey, false);
+  setActiveNav(key);
+  setHeader(titles[key] || "");
+  closeSheet();
+}
+function openCourse(){ historyStack.push(currentScreen); showScreen("screen-course", true); setHeader("تفاصيل المقرر"); }
+function quickOpen(btn){
+  var action = btn && btn.dataset ? btn.dataset.action : "";
+  if (role === "teacher") {
+    if (action === "lessonplan") return openTeacherLessonPlan();
+    if (action === "quizstudio") return openTeacherQuizStudio();
+    if (action === "classes") return switchTab("classes");
+    if (action === "live") return openTeacherLive();
+    return;
+  }
+  if (action === "courses") return switchTab("courses");
+  if (action === "review") return openCourse();
+  if (action === "simulation") return openActivity("simulation");
+  if (action === "tutor") return openActivity("tutor");
+}
+function openStates(){ closeSheet(); historyStack.push(currentScreen); showScreen("screen-states", true); setHeader("حالات الواجهة"); }
+function openLesson(title){
+  historyStack.push(currentScreen);
+  document.getElementById("lessonTitle").textContent = title;
+  document.querySelectorAll(".phase-btn").forEach(function(b,i){ b.classList.toggle("active", i === 0); });
+  ["learn","practice","apply"].forEach(function(k,i){ var el = document.getElementById("phase-" + k); if (el) el.style.display = i === 0 ? "block" : "none"; });
+  showScreen("screen-lesson", true); setHeader("الدرس");
+}
+function setPhase(btn, phase){
+  document.querySelectorAll(".phase-btn").forEach(function(b){ b.classList.remove("active"); });
+  btn.classList.add("active");
+  ["learn","practice","apply"].forEach(function(k){ var el = document.getElementById("phase-" + k); if (el) el.style.display = k === phase ? "block" : "none"; });
+}
+function goBack(){
+  stopChallengeTimer();
+  if (currentScreen === "screen-tlive") stopLiveTimer();
+  var prev = historyStack.pop() || (role === "teacher" ? "screen-thome" : role === "parent" ? "screen-phome" : "screen-home");
+  var immersive = prev === "screen-course" || prev === "screen-lesson" || prev === "screen-activity" || prev === "screen-states" || prev === "screen-tlessonplan" || prev === "screen-tquizstudio" || prev === "screen-tlive" || prev === "screen-treports" || prev === "screen-points" || prev === "screen-platform" || prev === "screen-teachers" || prev === "screen-bookings" || prev === "screen-treservations" || prev === "screen-social" || prev === "screen-chat" || prev === "screen-public" || prev === "screen-publicpage" || prev === "screen-notifications";
+  showScreen(prev, immersive);
+  if (!immersive) { var key = prev.replace("screen-", ""); if (role === "teacher") key = key.replace(/^t/, ""); if (role === "parent" && key === "phome") key = "overview"; setActiveNav(key); setHeader(titles[key] || ""); }
+  else if (prev === "screen-course") setHeader("تفاصيل المقرر");
+  else if (prev === "screen-lesson") setHeader("الدرس");
+  else if (prev === "screen-states") setHeader("حالات الواجهة");
+  else if (prev === "screen-tlessonplan") setHeader("استوديو خطة الدرس");
+  else if (prev === "screen-tquizstudio") setHeader("استوديو الاختبارات");
+  else if (prev === "screen-tlive") setHeader("الحصص المباشرة");
+  else if (prev === "screen-treports") setHeader("مركز التقارير والنتائج");
+  else if (prev === "screen-points") setHeader("الميزات والنقاط");
+  else if (prev === "screen-platform") setHeader("قدرات المنصة");
+  else if (prev === "screen-teachers") setHeader("دليل المعلمين");
+  else if (prev === "screen-bookings") setHeader("حجوزاتي");
+  else if (prev === "screen-treservations") setHeader("حجوزات الطلاب");
+  else if (prev === "screen-social") setHeader("ملتقى الطلاب");
+  else if (prev === "screen-chat") setHeader("المحادثات");
+  else if (prev === "screen-public") setHeader("الصفحات العامة");
+  else if (prev === "screen-publicpage") setHeader("صفحة عامة");
+  else if (prev === "screen-notifications") setHeader("الإشعارات والإعلانات");
+  else setHeader("النشاط");
+}
+function openSheet(){ document.getElementById("backdrop").classList.add("show"); document.getElementById("sheet").classList.add("show"); }
+function closeSheet(){ document.getElementById("backdrop").classList.remove("show"); document.getElementById("sheet").classList.remove("show"); }
+function flashFlip(){ var el = document.querySelector(".flashcard"); if (el) el.classList.toggle("flipped"); }
+function renderFlashcard(){
+  var body = document.getElementById("activityBody");
+  var c = FLASHCARDS[flashIdx];
+  body.innerHTML = `<div class="flashcard" role="button" tabindex="0" aria-label="بطاقة مراجعة" onclick="flashFlip()"><div class="fc-front">` + c.q + `</div><div class="fc-back">` + c.a + `</div><div class="fc-hint">اضغط لقلب البطاقة</div></div><div class="page-nav"><button class="mini-btn" onclick="flashMove(-1)">‹ السابق</button><span class="fc-count">` + (flashIdx + 1) + ` / ` + FLASHCARDS.length + `</span><button class="mini-btn" onclick="flashMove(1)">التالي ›</button></div>`;
+}
+function flashMove(d){ flashIdx = (flashIdx + d + FLASHCARDS.length) % FLASHCARDS.length; renderFlashcard(); }
+function changePage(d){ pageNum = Math.min(42, Math.max(36, pageNum + d)); var img = document.getElementById("bookPageImg"); if (img) { img.src = "assets/course/phy10/u2/l2/page-" + pageNum + ".webp"; img.alt = "صفحة الكتاب المدرسي " + pageNum; } var el = document.getElementById("pageNum"); if (el) el.textContent = pageNum + " / 42"; }
+function playVideo(i){ var v = YT_VIDEOS[i] || YT_VIDEOS[0]; var f = document.getElementById("ytPlayer"); if (f) f.src = "https://www.youtube.com/embed/" + v.id + "?rel=0&modestbranding=1"; var ttl = document.getElementById("ytTitle"); if (ttl) ttl.textContent = v.title; var lnk = document.getElementById("ytLink"); if (lnk) lnk.href = "https://www.youtube.com/watch?v=" + v.id; var map = [0, 1, 0]; document.querySelectorAll("#activityBody .mini-item").forEach(function(it, idx){ it.classList.toggle("active", map[idx] === i); }); }
+function revealHtmlAnswer(){ var el = document.getElementById("htmlAns"); if (el) el.textContent = "الإجابة: 50 كم/ساعة ✅"; }
+function moveSlide(d){
+  slideIdx = (slideIdx + d + SLIDES.length) % SLIDES.length;
+  var s = SLIDES[slideIdx];
+  var c = document.getElementById("slideCount"); if (c) c.textContent = (slideIdx + 1) + " / " + SLIDES.length;
+  var ti = document.getElementById("slideTitle"); if (ti) ti.textContent = s.t;
+  var ul = document.getElementById("slideBullets"); if (ul) ul.innerHTML = s.b.map(function(x){ return "<li>" + x + "</li>"; }).join("");
+}
+function simSpeed(v){ var el = document.getElementById("simVal"); if (el) el.textContent = v; var b = document.getElementById("simBall"); if (b) b.style.animationDuration = (12 / v) + "s"; }
+function gameAnswer(val){
+  var cur = GAME[gameIdx];
+  if (val === cur.a) gameScore += 10;
+  var sc = document.getElementById("gameScore"); if (sc) sc.textContent = "النقاط: " + gameScore;
+  var res = document.getElementById("gameResult"); if (res) { res.textContent = val === cur.a ? "✅ إجابة صحيحة! +10" : "❌ إجابة خاطئة"; res.style.color = val === cur.a ? "#34D399" : "#F43F5E"; }
+  gameIdx = (gameIdx + 1) % GAME.length;
+  var q = document.getElementById("gameQ"); if (q) q.textContent = GAME[gameIdx].q;
+}
+function renderQuiz(){
+  var body = document.getElementById("activityBody");
+  if (quizIdx >= QUIZ.length) {
+    var pct = Math.round((quizScore / QUIZ.length) * 100);
+    body.innerHTML = `<div class="exam-box"><div class="mock-emoji">🏆</div><h3>نتيجتك: ` + quizScore + ` / ` + QUIZ.length + `</h3><p>نسبة الإتقان: ` + pct + `% · نقاط مكتسبة: ` + (quizScore * 5) + `</p><button class="cta" style="width:100%;justify-content:center;margin-top:12px" onclick="quizRestart()">إعادة الاختبار</button></div>`;
+    return;
+  }
+  var q = QUIZ[quizIdx];
+  var choices = q.c.map(function(c, i){ return `<button class="quiz-choice" onclick="quizAnswer(` + i + `)">` + c + `</button>`; }).join("");
+  body.innerHTML = `<div class="quiz-q">` + (quizIdx + 1) + `. ` + q.q + `</div>` + choices + `<div class="quiz-result" id="quizResult"></div><button class="cta" id="quizNextBtn" style="display:none;width:100%;justify-content:center;margin-top:8px" onclick="quizNext()">السؤال التالي</button>`;
+}
+function quizAnswer(i){
+  if (quizAnswered) return; quizAnswered = true;
+  var q = QUIZ[quizIdx];
+  if (i === q.a) quizScore++;
+  var btns = document.querySelectorAll(".quiz-choice");
+  btns.forEach(function(b, idx){ if (idx === q.a) b.classList.add("correct"); else if (idx === i) b.classList.add("wrong"); });
+  var r = document.getElementById("quizResult"); if (r) { r.textContent = i === q.a ? "✅ إجابة صحيحة! +5 نقاط" : "❌ الإجابة الصحيحة: " + q.c[q.a]; r.style.color = i === q.a ? "#34D399" : "#F43F5E"; }
+  var nb = document.getElementById("quizNextBtn"); if (nb) nb.style.display = "block";
+}
+function quizNext(){ quizIdx++; quizAnswered = false; renderQuiz(); }
+function quizRestart(){ quizIdx = 0; quizScore = 0; quizAnswered = false; renderQuiz(); }
+function openActivity(type){
+  stopChallengeTimer();
+  historyStack.push(currentScreen);
+  quizIdx = 0; quizScore = 0; quizAnswered = false; flashIdx = 0; slideIdx = 0; gameIdx = 0; gameScore = 0; pageNum = 36;
+  var body = document.getElementById("activityBody"); var title = "النشاط";
+  if (type === "video") { title = "فيديو شرح الدرس"; body.innerHTML = `<div class="yt-wrap"><iframe id="ytPlayer" class="yt-frame" src="https://www.youtube.com/embed/ZJIz_otgprw?rel=0&modestbranding=1" title="فيديو شرح الدرس" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div><div class="betweenRow" style="margin-top:10px"><span class="dimSmall" id="ytTitle">الحركة في خط مستقيم — الجزء الأول</span><a class="mini-btn" id="ytLink" href="https://www.youtube.com/watch?v=ZJIz_otgprw" target="_blank" rel="noopener">فتح على يوتيوب ↗</a></div><div class="section-title">قائمة التشغيل</div><div class="mini-item active" onclick="playVideo(0)">1. الحركة في خط مستقيم — الجزء الأول <span>▶</span></div><div class="mini-item" onclick="playVideo(1)">2. حل معادلات الحركة بسهولة <span>▶</span></div><div class="mini-item" onclick="playVideo(0)">3. ملخص الدرس <span>▶</span></div>`; }
+  else if (type === "classroom") { title = "الحصة الافتراضية"; renderClassroom(); }
+  else if (type === "pages") { title = "الكتاب المدرسي"; body.innerHTML = `<div class="book-frame"><img id="bookPageImg" class="book-page-img" src="assets/course/phy10/u2/l2/page-36.webp" alt="صفحة الكتاب المدرسي 36" /></div><div class="page-nav"><button class="mini-btn" onclick="changePage(-1)">‹ السابق</button><span id="pageNum">36 / 42</span><button class="mini-btn" onclick="changePage(1)">التالي ›</button></div><div class="page-caption">الكتاب المدرسي الرسمي — الوحدة الثانية: الحركة على خط مستقيم · درس السرعة (صفحات 36–42)</div>`; }
+  else if (type === "html") { title = "الدرس التفاعلي"; body.innerHTML = `<div class="phet-wrap"><iframe class="phet-frame" src="https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev/10th/physical_10th/clean/phy10u1l2.html" title="الدرس التفاعلي الرسمي" allowfullscreen></iframe></div><div class="betweenRow"><span class="dimSmall">الدرس التفاعلي الرسمي — فيزياء 10</span><a class="mini-btn" href="https://pub-a7d6ac39d1654484ad48d9a264e93d51.r2.dev/10th/physical_10th/clean/phy10u1l2.html" target="_blank" rel="noopener">فتح في المتصفح ↗</a></div><div class="check-box"><b>تحقق من فهمك:</b> إذا قطعت سيارة 100 كم في ساعتين، فما سرعتها؟<div class="quiz-result" id="htmlAns"></div><button class="mini-btn" onclick="revealHtmlAnswer()">اعرض الإجابة</button></div>`; }
+  else if (type === "slides") { title = "الشرائح والعروض"; body.innerHTML = `<div class="slide-box"><div class="slide-count" id="slideCount">1 / ` + SLIDES.length + `</div><h3 id="slideTitle">` + SLIDES[0].t + `</h3><ul id="slideBullets">` + SLIDES[0].b.map(function(x){ return "<li>" + x + "</li>"; }).join("") + `</ul></div><div class="page-nav"><button class="mini-btn" onclick="moveSlide(-1)">‹ السابق</button><span>عرض تقديمي</span><button class="mini-btn" onclick="moveSlide(1)">التالي ›</button></div>`; }
+  else if (type === "flashcards") { title = "بطاقات المفاهيم"; renderFlashcard(); }
+  else if (type === "simulation") { title = "المعمل الافتراضي"; body.innerHTML = `<div class="phet-wrap"><iframe class="phet-frame" src="https://phet.colorado.edu/sims/html/forces-and-motion-basics/latest/forces-and-motion-basics_all.html?locale=ar" title="محاكاة القوى والحركة" allowfullscreen></iframe></div><div class="betweenRow" style="margin-top:10px"><span class="dimSmall">مختبر PhET التفاعلي — القوى والحركة</span><a class="mini-btn" href="https://phet.colorado.edu/ar/simulations/forces-and-motion-basics" target="_blank" rel="noopener">فتح في نافذة جديدة ↗</a></div><div class="section-title">تجربة سريعة: السرعة</div><div class="sim-mock"><h3>محاكاة الحركة</h3><p>غيّر السرعة ولاحظ حركة الكرة على المسار.</p><div class="sim-track"><div class="sim-ball" id="simBall"></div></div><label class="sim-label">السرعة: <span id="simVal">5</span> م/ث</label><input type="range" min="1" max="10" value="5" oninput="simSpeed(this.value)" style="width:100%" /></div>`; }
+  else if (type === "game") { title = "الألعاب التعليمية"; body.innerHTML = `<div class="game-box"><div class="game-top"><span>🎮 تحدي السرعة</span><span id="gameScore">النقاط: 0</span></div><div class="game-q" id="gameQ">` + GAME[0].q + `</div><div class="game-btns"><button class="cta" style="background:#34D399;color:#061A38" onclick="gameAnswer(true)">صحيح</button><button class="cta" style="background:#F43F5E;color:#fff" onclick="gameAnswer(false)">خطأ</button></div><div class="quiz-result" id="gameResult"></div></div>`; }
+  else if (type === "exercises") { title = "التمارين والأنشطة"; body.innerHTML = `<div class="exercise-list"><div class="exercise"><b>1. احسب سرعة سيارة قطعت 150 كم في 3 ساعات.</b><button class="mini-btn" onclick="toggleSolution(this)">اعرض الحل</button><div class="sol" style="display:none">الحل: ع = 150 ÷ 3 = 50 كم/ساعة</div></div><div class="exercise"><b>2. جسم تحرك بسرعة 10 م/ث لمدة 5 ثوانٍ. احسب المسافة.</b><button class="mini-btn" onclick="toggleSolution(this)">اعرض الحل</button><div class="sol" style="display:none">الحل: ف = ع × ز = 10 × 5 = 50 متراً</div></div><div class="exercise"><b>3. متى تكون السرعة المتوسطة مساوية للسرعة اللحظية؟</b><button class="mini-btn" onclick="toggleSolution(this)">اعرض الحل</button><div class="sol" style="display:none">الحل: عندما تكون السرعة ثابتة خلال فترة الحركة</div></div></div>`; }
+  else if (type === "quiz") { title = "الاختبار التقييمي"; renderQuiz(); }
+  else if (type === "challenge") { title = "التحديات التنافسية"; renderChallenge(); }
+  else if (type === "solutions") { title = "حلول الكتاب"; body.innerHTML = `<div class="exercise-list"><div class="exercise"><b>مسألة 1: جسم يتحرك بسرعة 10 م/ث لمدة 5 ثوانٍ. احسب المسافة.</b><button class="mini-btn" onclick="toggleSolution(this)">اعرض الحل</button><div class="sol" style="display:none">الحل: ف = ع × ز = 10 × 5 = 50 متراً</div></div><div class="exercise"><b>مسألة 2: سيارة قطعت 200 كم في 4 ساعات. احسب سرعتها.</b><button class="mini-btn" onclick="toggleSolution(this)">اعرض الحل</button><div class="sol" style="display:none">الحل: ع = 200 ÷ 4 = 50 كم/ساعة</div></div><div class="exercise"><b>مسألة 3: عدّاء قطع 100 م في 10 ثوانٍ. احسب سرعته.</b><button class="mini-btn" onclick="toggleSolution(this)">اعرض الحل</button><div class="sol" style="display:none">الحل: ع = 100 ÷ 10 = 10 م/ث</div></div></div>`; }
+  else if (type === "exam") { title = "الاختبار الوزاري المتأهب"; renderExam(); }
+  else if (type === "tutor") { title = "المعلم الذكي"; if (tutorMessages.length === 0) { tutorMessages = [{ role: "ai", text: "👋 مرحباً! أنا المعلم الذكي. اسألني عن الحركة والسرعة، أو اختر سؤالاً سريعاً." }]; } renderTutor(); }
+  else if (type === "notes") { title = "ملاحظاتي"; body.innerHTML = `<div class="notes-box"><div class="notes-head">📝 ملاحظاتي على الدرس</div><textarea class="notes-area" id="noteArea">السرعة = المسافة ÷ الزمن. تذكر تحويل الوحدات إلى المتر والثانية.</textarea><button class="mini-btn gold" style="margin-top:10px" onclick="saveNote()">حفظ الملاحظة</button><div id="noteSaved"></div></div>`; }
+  else if (type === "party") { title = "سهرة مذاكرة"; renderParty(); }
+  else if (type === "contentreader") { title = "قارئ المحتوى"; body.innerHTML = `<div class="card"><h3>مذكرة الدرس: الحركة في خط مستقيم</h3><p class="card-body">الحركة هي تغير موضع الجسم بالنسبة لنقطة مرجعية مع مرور الزمن. أهم مفاهيمها: الإزاحة، السرعة، والتسارع.</p><div class="formula">السرعة = المسافة ÷ الزمن</div><button class="mini-btn" onclick="document.querySelector('.card-body').style.fontSize = '18px'">تكبير الخط</button></div>`; }
+  else if (type === "questionbank") { title = "بنك الأسئلة"; body.innerHTML = `<div class="exercise-list"><div class="exercise"><b>1. ما وحدة قياس السرعة؟</b><button class="mini-btn" onclick="toggleSolution(this)">اعرض الحل</button><div class="sol" style="display:none">م/ث</div></div><div class="exercise"><b>2. سيارة قطعت 100 كم في ساعتين. سرعتها؟</b><button class="mini-btn" onclick="toggleSolution(this)">اعرض الحل</button><div class="sol" style="display:none">50 كم/ساعة</div></div><div class="exercise"><b>3. متى تتساوى السرعة المتوسطة مع اللحظية؟</b><button class="mini-btn" onclick="toggleSolution(this)">اعرض الحل</button><div class="sol" style="display:none">عندما تكون السرعة ثابتة</div></div></div>`; }
+  else if (type === "whiteboard") { title = "السبورة التفاعلية"; body.innerHTML = `<div class="game-box"><h3>🖊️ السبورة</h3><div class="formula" style="font-size:26px">ع = ف ÷ ز</div><div class="chips-row"><span class="chip" style="background:#38BDF8">أزرق</span><span class="chip" style="background:#FBBF24">أصفر</span><span class="chip" style="background:#F43F5E">أحمر</span><span class="chip" style="background:#34D399">أخضر</span><button class="mini-btn" onclick="this.innerText='✅ تم مسح السبورة'">مسح</button></div></div>`; }
+  else if (type === "engyup") { title = "عارض Engyup"; body.innerHTML = `<div class="exam-box"><div class="mock-emoji">🧪</div><h3>عارض Engyup</h3><p>محتوى تفاعلي خارجي جاهز للعرض.</p><a class="cta" href="https://engyup.com" target="_blank" rel="noopener" style="width:100%;justify-content:center;margin-top:12px">فتح العارض ↗</a></div>`; }
+  else if (type === "offline") { title = "تحميل أوفلاين"; body.innerHTML = `<div class="offline-box"><div class="mock-emoji">📥</div><h3>تحميل الدرس أوفلاين</h3><p>حمّل الفيديو والبطاقات والاختبار لتعمل بدون إنترنت.</p><div class="progress-track"><div class="progress-fill" id="offlineFill" style="width:0%"></div></div><div class="dimSmall" id="offlineText" style="margin-top:8px;text-align:center">0% — لم يبدأ التحميل</div><button class="cta" style="width:100%;justify-content:center;margin-top:14px" id="offlineBtn" onclick="startOfflineDownload()">تحميل الدرس</button></div>`; }
+  document.getElementById("activityTitle").textContent = title;
+  showScreen("screen-activity", true); setHeader("النشاط");
+}
+function renderTutor(){
+  var body = document.getElementById("activityBody");
+  var msgs = tutorMessages.map(function(m){ return `<div class="bubble ${m.role}">${m.text}</div>`; }).join("");
+  body.innerHTML = `<div class="chat-wrap"><div class="chat-messages" id="tutorMessages">${msgs}</div><div class="chat-input"><input id="tutorInput" class="chat-field" placeholder="اكتب سؤالك..." onkeydown="tutorKey(event)" /><button class="mini-btn" onclick="tutorSend()">إرسال</button></div><div class="chips-row" style="margin-top:10px"><button class="chip" onclick="tutorQuick(0)">اشرح قانون السرعة</button><button class="chip" onclick="tutorQuick(1)">أعطني مثالاً</button><button class="chip" onclick="tutorQuick(2)">اختبرني</button><button class="chip" onclick="tutorQuick(3)">ما هو التسارع؟</button></div></div>`;
+  var m = document.getElementById("tutorMessages"); if (m) m.scrollTop = m.scrollHeight;
+}
+function tutorKey(e){ if (e.key === "Enter") { e.preventDefault(); tutorSend(); } }
+function tutorSend(){ var input = document.getElementById("tutorInput"); if (!input) return; var text = input.value.trim(); if (!text) return; tutorAsk(text); }
+function tutorQuick(i){ var qs = ["اشرح قانون السرعة", "أعطني مثالاً على حساب السرعة", "اختبرني في درس الحركة", "ما هو التسارع؟"]; tutorAsk(qs[i]); }
+function tutorAsk(text){ tutorMessages.push({ role: "user", text: text }); tutorMessages.push({ role: "ai", text: tutorReply(text) }); renderTutor(); }
+function tutorReply(text){
+  var s = text.toLowerCase();
+  if (s.indexOf("تسارع") !== -1) return "التسارع هو تغير السرعة خلال وحدة الزمن: ت = (ع₂ − ع₁) ÷ ز. وحدته م/ث². عندما تزيد السرعة يكون التسارع موجباً، وعندما تقل يكون سالباً.";
+  if (s.indexOf("اختبر") !== -1) return "سؤال سريع: سيارة قطعت 150 كم في 3 ساعات. ما سرعتها؟ اكتب إجابتك وسأصححها لك. 💡";
+  if (s.indexOf("مثال") !== -1) return "مثال: سيارة قطعت 100 كم في ساعتين. السرعة = المسافة ÷ الزمن = 100 ÷ 2 = 50 كم/ساعة.";
+  if (s.indexOf("سرعة") !== -1 || s.indexOf("قانون") !== -1) return "قانون السرعة: السرعة = المسافة ÷ الزمن (ع = ف ÷ ز). وحدتها في النظام الدولي المتر لكل ثانية (م/ث). مثال: جسم قطع 20 م في 4 ثوانٍ → ع = 20 ÷ 4 = 5 م/ث.";
+  if (s.indexOf("مسافة") !== -1) return "المسافة = السرعة × الزمن (ف = ع × ز). إذا تحرك جسم بسرعة 10 م/ث لمدة 5 ثوانٍ فالمسافة = 10 × 5 = 50 متراً.";
+  if (s.indexOf("زمن") !== -1) return "الزمن = المسافة ÷ السرعة (ز = ف ÷ ع). مثال: سيارة قطعت 200 كم بسرعة 50 كم/س → الزمن = 200 ÷ 50 = 4 ساعات.";
+  if (s.indexOf("نيوتن") !== -1) return "قوانين نيوتن: 1) الجسم الساكن يبقى ساكناً ما لم تؤثر عليه قوة. 2) القوة = الكتلة × التسارع (ق = ك × ت). 3) لكل فعل رد فعل مساوٍ له في المقدار ومضاد في الاتجاه.";
+  if (s.indexOf("حركة") !== -1) return "الحركة هي تغير موضع الجسم بالنسبة لنقطة مرجعية مع مرور الزمن. أهم مفاهيمها: الإزاحة، السرعة، والتسارع.";
+  return "سؤال جيد! أنا متخصص في درس الحركة على خط مستقيم: السرعة، المسافة، الزمن، التسارع وقوانين نيوتن. اختر أحد الأسئلة السريعة أو أعد صياغة سؤالك.";
+}
+function renderParty(){
+  var body = document.getElementById("activityBody");
+  if (!partyState.joined) {
+    body.innerHTML = `<div class="party-box"><div class="mock-emoji">🎉</div><h3>سهرة مذاكرة جماعية</h3><p>3 أصدقاء يذاكرون الآن · غرفة صوتية خفيفة على البيانات.</p><div class="party-people"><span class="party-person">🧑‍🎓 أحمد</span><span class="party-person">👩‍🎓 سارة</span><span class="party-person">🧑‍🎓 خالد</span><span class="party-person">👩‍🏫 المعلم</span></div><div class="chips-row"><span class="chip">👥 4 أعضاء</span><span class="chip">🎙️ صوتي</span><span class="chip">📶 خفيف</span></div><button class="cta" style="width:100%;justify-content:center;margin-top:12px" onclick="partyJoin()">▶ انضم للسهرة</button></div>`;
+    return;
+  }
+  var msgs = partyState.messages.map(function(m){ return `<div class="bubble ${m.role === "me" ? "user" : "ai"}">${m.text}</div>`; }).join("");
+  body.innerHTML = `<div class="party-box"><div class="game-top"><span>🎉 سهرة مذاكرة — مباشر <span class="live-dot"></span></span><span>🟢 4 أعضاء</span></div><div class="party-people"><span class="party-person">🧑‍🎓 أحمد</span><span class="party-person">👩‍🎓 سارة</span><span class="party-person">🧑‍🎓 خالد</span><span class="party-person">👩‍🏫 المعلم</span></div><div class="party-controls"><button class="mini-btn ${partyState.mic ? "on" : "off"}" onclick="partyMicToggle()">${partyState.mic ? "🎙️ الميكروفون مفتوح" : "🔇 الميكروفون مكتوم"}</button><button class="mini-btn ${partyState.hand ? "on" : ""}" onclick="partyHandToggle()">✋ ${partyState.hand ? "يدك مرفوعة" : "ارفع يدك"}</button><button class="mini-btn" onclick="partyLeave()">🚪 مغادرة</button></div><div class="game-q">الجميع يراجع: السرعة = المسافة ÷ الزمن</div><div class="chat-messages" id="partyMessages">${msgs}</div><div class="chat-input"><input id="partyInput" class="chat-field" placeholder="اكتب رسالة..." onkeydown="partyKey(event)" /><button class="mini-btn" onclick="partySend()">إرسال</button></div></div>`;
+  var m = document.getElementById("partyMessages"); if (m) m.scrollTop = m.scrollHeight;
+}
+function partyJoin(){ partyState.joined = true; if (partyState.messages.length === 0) { partyState.messages = [{ role: "other", text: "👩‍🎓 سارة: أهلاً بك! نراجع قانون السرعة الآن." }, { role: "other", text: "🧑‍🎓 أحمد: تفضّل بكتابة ملاحظاتك أو اسأل." }]; } renderParty(); }
+function partyLeave(){ partyState.joined = false; renderParty(); }
+function partyMicToggle(){ partyState.mic = !partyState.mic; renderParty(); }
+function partyHandToggle(){ partyState.hand = !partyState.hand; renderParty(); }
+function partyKey(e){ if (e.key === "Enter") { e.preventDefault(); partySend(); } }
+function partySend(){ var input = document.getElementById("partyInput"); if (!input) return; var text = input.value.trim(); if (!text) return; partyState.messages.push({ role: "me", text: "🧑‍🎓 أنت: " + text }); partyState.messages.push({ role: "other", text: "👩‍🏫 المعلم: أحسنت! هذه ملاحظة مهمة، سنراجعها معاً." }); renderParty(); }
+function esc(s){ return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function openTeacherLessonPlan(){ closeSheet(); historyStack.push(currentScreen); showScreen("screen-tlessonplan", true); setHeader("استوديو خطة الدرس"); }
+function saveLessonPlan(){ var f = document.getElementById("lpFeedback"); if (f) f.innerHTML = `<div class="success-banner" style="margin-top:12px">✅ تم حفظ خطة الدرس بنجاح — جاهزة للاعتماد والطباعة.</div>`; }
+function previewLessonPlan(){
+  var subject = document.getElementById("lpSubject").value;
+  var grade = document.getElementById("lpGrade").value;
+  var title = document.getElementById("lpTitle").value;
+  var objectives = esc(document.getElementById("lpObjectives").value).replace(/\n/g, "<br>");
+  var activities = esc(document.getElementById("lpActivities").value).replace(/\n/g, "<br>");
+  var assessment = esc(document.getElementById("lpAssessment").value).replace(/\n/g, "<br>");
+  var strategies = Array.from(document.querySelectorAll("#lpStrategies .strategy-chip.active")).map(function(b){ return b.textContent; }).join(" · ");
+  var pv = document.getElementById("lpPreview");
+  if (pv) pv.innerHTML = `<div class="print-preview"><div class="pp-meta">الجمهورية اليمنية — وزارة التربية والتعليم · خطة درس</div><h3>` + esc(title) + `</h3><div class="pp-meta">` + esc(subject) + ` · ` + esc(grade) + `</div><div class="pp-section"><b>الأهداف:</b><br>` + objectives + `</div><div class="pp-section"><b>الاستراتيجيات:</b> ` + esc(strategies) + `</div><div class="pp-section"><b>الأنشطة والإجراءات:</b><br>` + activities + `</div><div class="pp-section"><b>التقويم والواجب:</b><br>` + assessment + `</div></div>`;
+}
+function openTeacherQuizStudio(){ closeSheet(); historyStack.push(currentScreen); showScreen("screen-tquizstudio", true); setHeader("استوديو الاختبارات"); renderQuizStudio(); }
+function renderQuizStudio(){
+  var list = document.getElementById("qsList"); if (!list) return;
+  list.innerHTML = QUIZ_STUDIO.map(function(q, i){ return `<div class="question-item"><b>` + (i + 1) + `. ` + esc(q.q) + `</b><div class="q-meta">الإجابة الصحيحة: ` + esc(q.opts[q.correct]) + `</div></div>`; }).join("");
+  var c = document.getElementById("qsCount"); if (c) c.textContent = QUIZ_STUDIO.length;
+}
+function addQuizQuestion(){
+  var qEl = document.getElementById("qsQuestion"); var q = qEl ? qEl.value.trim() : "";
+  var opts = [0,1,2,3].map(function(i){ var el = document.getElementById("qsOpt" + i); return el ? el.value.trim() : ""; });
+  var sel = document.querySelector("input[name=qsCorrect]:checked"); var correct = sel ? parseInt(sel.value, 10) : 0;
+  var fb = document.getElementById("qsFeedback");
+  if (!q || opts.some(function(o){ return !o; })) { if (fb) fb.innerHTML = `<div class="error-state" style="margin-top:12px"><div class="state-title">أكمل السؤال وجميع الخيارات</div></div>`; return; }
+  QUIZ_STUDIO.push({ q: q, opts: opts, correct: correct });
+  if (qEl) qEl.value = "";
+  if (fb) fb.innerHTML = `<div class="success-banner" style="margin-top:12px">✅ تمت إضافة السؤال إلى الاختبار.</div>`;
+  renderQuizStudio();
+}
+function publishQuiz(){
+  var fb = document.getElementById("qsFeedback");
+  if (QUIZ_STUDIO.length === 0) { if (fb) fb.innerHTML = `<div class="error-state" style="margin-top:12px"><div class="state-title">أضف سؤالاً واحداً على الأقل قبل النشر</div></div>`; return; }
+  if (fb) fb.innerHTML = `<div class="success-banner" style="margin-top:12px">🚀 تم نشر الاختبار على 28 طالباً — ` + QUIZ_STUDIO.length + ` أسئلة.</div>`;
+}
+function openTeacherLive(){ closeSheet(); historyStack.push(currentScreen); showScreen("screen-tlive", true); setHeader("الحصص المباشرة"); stopLiveTimer(); var ll = document.getElementById("liveList"); var lr = document.getElementById("liveRoom"); if (ll) ll.style.display = "block"; if (lr) lr.style.display = "none"; }
+function liveTick(){ liveState.seconds++; var m = String(Math.floor(liveState.seconds / 60)).padStart(2, "0"); var s = String(liveState.seconds % 60).padStart(2, "0"); var el = document.getElementById("liveTimer"); if (el) el.textContent = m + ":" + s; }
+function stopLiveTimer(){ if (liveState.timer) { clearInterval(liveState.timer); liveState.timer = null; } liveState.active = false; }
+function startLiveClass(){ stopLiveTimer(); liveState.active = true; liveState.seconds = 0; var sum = document.getElementById("liveSummary"); if (sum) sum.innerHTML = ""; var ll = document.getElementById("liveList"); var lr = document.getElementById("liveRoom"); if (ll) ll.style.display = "none"; if (lr) lr.style.display = "block"; setHeader("الحصة المباشرة"); liveState.timer = setInterval(liveTick, 1000); liveTick(); }
+function liveToggleMic(){ liveState.mic = !liveState.mic; var b = document.getElementById("liveMicBtn"); if (b) { b.classList.toggle("on", liveState.mic); b.classList.toggle("danger", !liveState.mic); b.textContent = liveState.mic ? "🎙️ الميكروفون" : "🔇 الميكروفون"; } }
+function liveToggleCam(){ liveState.cam = !liveState.cam; var b = document.getElementById("liveCamBtn"); if (b) { b.classList.toggle("on", liveState.cam); b.classList.toggle("danger", !liveState.cam); b.textContent = liveState.cam ? "🎥 الكاميرا" : "📷 الكاميرا مغلقة"; } }
+function liveShareScreen(){ var c = document.getElementById("liveChat"); if (c) c.textContent = "🖥️ تمت مشاركة شاشة الكتاب المدرسي مع الطلاب"; }
+function endLiveClass(){ stopLiveTimer(); var ll = document.getElementById("liveList"); var lr = document.getElementById("liveRoom"); if (lr) lr.style.display = "none"; if (ll) ll.style.display = "block"; setHeader("الحصص المباشرة"); var sum = document.getElementById("liveSummary"); if (sum) sum.innerHTML = `<div class="success-banner" style="margin-bottom:10px">✅ انتهت الحصة — تم حفظ الحضور (24 حاضر · 4 متأخر)</div>`; }
+function renderClassroom(){
+  var body = document.getElementById("activityBody");
+  if (!classState.joined) {
+    body.innerHTML = `<div class="sim-mock"><div class="mock-emoji">🏫</div><h3>الحصة الافتراضية</h3><p>بث مباشر مع المعلم — 28 طالباً في القاعة الآن.</p><button class="cta" style="background:#34D399;color:#061A38" onclick="classJoin()">▶ دخول القاعة</button></div><div class="section-title">الحضور</div><div class="chips-row"><span class="chip">👩‍🏫 المعلم</span><span class="chip">28 طالب</span><span class="chip">🎙️ صوت</span><span class="chip">📶 خفيف</span></div>`;
+    return;
+  }
+  body.innerHTML = `<div class="game-box"><div class="game-top"><span>🏫 الحصة الافتراضية — أنت في القاعة <span class="live-dot"></span></span><span>🟢 29 حاضر</span></div><div class="live-grid"><div class="live-tile teacher"><div class="av">👩‍🏫</div><span>المعلم</span></div><div class="live-tile"><div class="av">🧑‍🎓</div><span>أنت</span></div></div><div class="live-controls"><button class="${classState.mic ? "on" : "off"}" onclick="classMicToggle()">${classState.mic ? "🎙️ الميكروفون" : "🔇 الميكروفون"}</button><button class="${classState.hand ? "on" : ""}" onclick="classHandToggle()">✋ ${classState.hand ? "يدك مرفوعة" : "ارفع يدك"}</button><button id="classLeaveBtn" class="danger" onclick="classLeave()">🚪 مغادرة القاعة</button></div><div class="game-q">👩‍🏫 المعلم: راجعوا قانون السرعة قبل بدء الشرح.</div><a class="mini-btn" href="https://lms-yemen.com/classplayer/phy10/u2/l2" target="_blank" rel="noopener" style="margin-top:12px">تشغيل الفصل الافتراضي OpenMAIC ↗</a></div>`;
+}
+function classJoin(){ classState.joined = true; renderClassroom(); }
+function classLeave(){ classState.joined = false; classState.hand = false; renderClassroom(); }
+function classMicToggle(){ classState.mic = !classState.mic; renderClassroom(); }
+function classHandToggle(){ classState.hand = !classState.hand; renderClassroom(); }
+
+function stopChallengeTimer(){ if (challengeState.timer) { clearInterval(challengeState.timer); challengeState.timer = null; } challengeState.started = false; }
+function challengeStart(){ stopChallengeTimer(); challengeState.started = true; challengeState.idx = 0; challengeState.score = 0; challengeState.time = 45; challengeState.answered = false; renderChallenge(); challengeState.timer = setInterval(function(){ if (!challengeState.started) return; challengeState.time--; if (challengeState.time <= 0) { challengeState.time = 0; stopChallengeTimer(); var body = document.getElementById("activityBody"); if (body) body.innerHTML = `<div class="exam-box"><div class="mock-emoji">⏱️</div><h3>انتهى الوقت!</h3><p>نتيجتك: ` + challengeState.score + ` نقطة</p><button class="cta" style="width:100%;justify-content:center;margin-top:12px" onclick="challengeStart()">إعادة التحدي</button></div>`; } else { var el = document.querySelector("#activityBody .game-top span:last-child"); if (el) el.textContent = "⏱️ " + challengeState.time + "ث · النقاط: " + challengeState.score; } }, 1000); }
+function renderChallenge(){
+  var body = document.getElementById("activityBody");
+  if (!challengeState.started) {
+    body.innerHTML = `<div class="game-box"><div class="game-top"><span>🏆 تحدي تنافسي</span><span>⏱️ 00:45</span></div><p>أجب بأسرع وقت وتصدّر لوحة المتصدرين!</p><div class="mini-item active">1. أحمد — 120 نقطة</div><div class="mini-item">2. سارة — 100 نقطة</div><div class="mini-item">3. أنت — 80 نقطة</div><button class="cta" style="width:100%;justify-content:center;margin-top:12px" onclick="challengeStart()">▶ ابدأ التحدي</button></div>`;
+    return;
+  }
+  if (challengeState.idx >= CHALLENGE_QUESTIONS.length) {
+    body.innerHTML = `<div class="exam-box"><div class="mock-emoji">🏆</div><h3>انتهى التحدي!</h3><p>نتيجتك: ` + challengeState.score + ` من ` + CHALLENGE_QUESTIONS.length + ` · نقاطك: ` + (80 + challengeState.score * 20) + `</p><button class="cta" style="width:100%;justify-content:center;margin-top:12px" onclick="challengeStart()">تحدٍ جديد</button></div>`;
+    return;
+  }
+  var q = CHALLENGE_QUESTIONS[challengeState.idx];
+  var choices = q.c.map(function(c, i){ return `<button class="quiz-choice" onclick="challengeAnswer(` + i + `)">` + c + `</button>`; }).join("");
+  body.innerHTML = `<div class="game-box"><div class="game-top"><span>🏆 تحدي تنافسي</span><span>⏱️ ` + challengeState.time + `ث · النقاط: ` + challengeState.score + `</span></div><div class="quiz-q">` + (challengeState.idx + 1) + `. ` + q.q + `</div>` + choices + `<div class="quiz-result" id="challengeResult"></div></div>`;
+}
+function challengeAnswer(i){ if (challengeState.answered) return; challengeState.answered = true; var q = CHALLENGE_QUESTIONS[challengeState.idx]; if (i === q.a) challengeState.score += 20; var r = document.getElementById("challengeResult"); if (r) { r.textContent = i === q.a ? "✅ صحيح! +20 نقطة" : "❌ الإجابة الصحيحة: " + q.c[q.a]; r.style.color = i === q.a ? "#34D399" : "#F43F5E"; } challengeState.idx++; setTimeout(function(){ challengeState.answered = false; renderChallenge(); }, 900); }
+
+function renderExam(){
+  var body = document.getElementById("activityBody");
+  if (!examState.started) {
+    body.innerHTML = `<div class="exam-box"><div class="mock-emoji">🎓</div><h3>الاختبار الوزاري المتأهب</h3><p>20 سؤالاً · 30 دقيقة · 50 نقطة · يشمل جميع دروس الوحدة.</p><div class="mini-item">✅ الأسئلة الموضوعية: 15</div><div class="mini-item">✍️ الأسئلة المقالية: 5</div><button class="cta" style="width:100%;justify-content:center;margin-top:12px" onclick="examStart()">▶ بدء الاختبار</button></div>`;
+    return;
+  }
+  if (examState.idx >= EXAM_QUESTIONS.length) {
+    var pct = Math.round((examState.score / EXAM_QUESTIONS.length) * 100);
+    body.innerHTML = `<div class="exam-box"><div class="mock-emoji">🏅</div><h3>نتيجة الاختبار التجريبي: ` + examState.score + ` / ` + EXAM_QUESTIONS.length + `</h3><p>نسبة الإتقان: ` + pct + `% · هذه معاينة تجريبية للاختبار الوزاري.</p><button class="cta" style="width:100%;justify-content:center;margin-top:12px" onclick="examRestart()">إعادة المعاينة</button></div>`;
+    return;
+  }
+  var q = EXAM_QUESTIONS[examState.idx];
+  var choices = q.c.map(function(c, i){ return `<button class="quiz-choice" onclick="examAnswer(` + i + `)">` + c + `</button>`; }).join("");
+  body.innerHTML = `<div class="game-top"><span>🎓 السؤال ` + (examState.idx + 1) + ` من ` + EXAM_QUESTIONS.length + `</span><span>⏱️ 29:41</span></div><div class="quiz-q">` + q.q + `</div>` + choices + `<div class="quiz-result" id="examResult"></div><button class="cta" id="examNextBtn" style="display:none;width:100%;justify-content:center;margin-top:8px" onclick="examNext()">السؤال التالي</button>`;
+}
+function examStart(){ examState.started = true; examState.idx = 0; examState.score = 0; examState.answered = false; renderExam(); }
+function examRestart(){ examState.started = false; renderExam(); }
+function examAnswer(i){ if (examState.answered) return; examState.answered = true; var q = EXAM_QUESTIONS[examState.idx]; if (i === q.a) examState.score++; document.querySelectorAll("#activityBody .quiz-choice").forEach(function(b, idx){ if (idx === q.a) b.classList.add("correct"); else if (idx === i) b.classList.add("wrong"); }); var r = document.getElementById("examResult"); if (r) { r.textContent = i === q.a ? "✅ إجابة صحيحة" : "❌ الإجابة الصحيحة: " + q.c[q.a]; r.style.color = i === q.a ? "#34D399" : "#F43F5E"; } var nb = document.getElementById("examNextBtn"); if (nb) nb.style.display = "block"; }
+function examNext(){ examState.idx++; examState.answered = false; renderExam(); }
+
+function saveNote(){ var el = document.getElementById("noteSaved"); if (el) el.innerHTML = `<div class="success-banner" style="margin-top:10px">✅ تم حفظ الملاحظة على هذا الجهاز.</div>`; }
+function startOfflineDownload(){ var f = document.getElementById("offlineFill"); var t = document.getElementById("offlineText"); var b = document.getElementById("offlineBtn"); if (f) f.style.width = "100%"; if (t) t.textContent = "100% — تم تحميل الدرس بنجاح ✅"; if (b) { b.textContent = "✅ تم التحميل"; b.disabled = true; } }
+function toggleSolution(btn){ var el = btn ? btn.nextElementSibling : null; if (!el) return; var hidden = el.style.display === "none" || !el.style.display; el.style.display = hidden ? "block" : "none"; btn.textContent = hidden ? "إخفاء الحل" : "اعرض الحل"; }
+var REPORT_STUDENTS = [{ name: "أحمد محمد", progress: 92, grade: 95, status: "متفوق" }, { name: "سارة علي", progress: 78, grade: 84, status: "جيد جداً" }, { name: "خالد عمر", progress: 64, grade: 71, status: "جيد" }, { name: "مريم صالح", progress: 45, grade: 58, status: "يحتاج متابعة" }];
+var reportClassName = "فيزياء 10 — شعبة أ";
+function renderReports(){
+  var list = document.getElementById("reportList"); if (!list) return;
+  var nameEl = document.getElementById("reportClassName"); if (nameEl) nameEl.textContent = reportClassName;
+  list.innerHTML = REPORT_STUDENTS.map(function(s, i){
+    var color = s.progress >= 80 ? "#34D399" : s.progress >= 60 ? "#38BDF8" : "#FBBF24";
+    return `<div class="class-card"><div class="row1"><span class="cls-name">` + (i + 1) + `. ` + s.name + `</span><span class="status-chip" style="color:` + color + `;border-color:` + color + `55;background:rgba(255,255,255,0.04)">` + s.status + `</span></div><div class="cls-meta">الدرجة: ` + s.grade + `% · إتمام المنهج: ` + s.progress + `%</div><div class="progress-track" style="margin-top:8px"><div class="progress-fill" style="width:` + s.progress + `%; background:` + color + `"></div></div></div>`;
+  }).join("");
+}
+function openTeacherReports(){ closeSheet(); historyStack.push(currentScreen); showScreen("screen-treports", true); setHeader("مركز التقارير والنتائج"); renderReports(); }
+function selectReportClass(btn, name){ reportClassName = name; document.querySelectorAll("#screen-treports .chips-row .chip").forEach(function(c){ c.classList.remove("active"); }); btn.classList.add("active"); renderReports(); }
+function exportReportsCsv(){ var rows = ["الطالب,التقدم,الدرجة,الحالة"].concat(REPORT_STUDENTS.map(function(s){ return s.name + "," + s.progress + "," + s.grade + "," + s.status; })); var blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" }); var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "تقرير-فيزياء-10.csv"; a.click(); URL.revokeObjectURL(a.href); var fb = document.getElementById("reportFeedback"); if (fb) fb.innerHTML = `<div class="success-banner" style="margin-top:12px">✅ تم تجهيز تقرير CSV وتنزيله.</div>`; }
+function printReports(){ var fb = document.getElementById("reportFeedback"); if (fb) fb.innerHTML = `<div class="success-banner" style="margin-top:12px">🖨️ تم تجهيز نسخة الطباعة (A4).</div>`; }
+function openPoints(){ closeSheet(); historyStack.push(currentScreen); showScreen("screen-points", true); setHeader("الميزات والنقاط"); }
+function openPlatform(){ closeSheet(); historyStack.push(currentScreen); showScreen("screen-platform", true); setHeader("قدرات المنصة"); }
+function openTeachers(){ closeSheet(); historyStack.push(currentScreen); showScreen("screen-teachers", true); setHeader("دليل المعلمين"); }
+function openBookings(){ closeSheet(); historyStack.push(currentScreen); showScreen("screen-bookings", true); setHeader("حجوزاتي"); }
+function openTeacherReservations(){ closeSheet(); historyStack.push(currentScreen); showScreen("screen-treservations", true); setHeader("حجوزات الطلاب"); }
+function openSocial(){ closeSheet(); historyStack.push(currentScreen); showScreen("screen-social", true); setHeader("ملتقى الطلاب"); }
+function openChat(){ closeSheet(); historyStack.push(currentScreen); showScreen("screen-chat", true); setHeader("المحادثات"); }
+function openPublic(){ closeSheet(); historyStack.push(currentScreen); showScreen("screen-public", true); setHeader("الصفحات العامة"); }
+function openPublicPage(type){ historyStack.push(currentScreen); var title = "صفحة عامة"; var body = document.getElementById("publicBody");
+  if (type === "auth") { title = "تسجيل الدخول"; body.innerHTML = `<div class="card" style="margin-top:14px"><div class="field-label">البريد أو الهاتف</div><input class="field-input" value="student@lms-yemen.com" /><div class="field-label">كلمة المرور</div><input class="field-input" type="password" value="123456" /><button class="cta" style="width:100%;justify-content:center;margin-top:14px" onclick="this.innerText='✅ تم تسجيل الدخول بنجاح'">دخول</button></div>`; }
+  else if (type === "share") { title = "مشاركة درس"; body.innerHTML = `<div class="course-hero"><div class="hero-emoji">⚛️</div><h2>الحركة في خط مستقيم</h2><p>فيزياء 10 · الوحدة الثانية · رابط مشاركة مؤقت</p><div class="formula">https://lms-yemen.com/share/phy10-u2l2</div><button class="mini-btn" onclick="this.innerText='✅ تم نسخ الرابط'">نسخ الرابط</button></div>`; }
+  else if (type === "quiz") { title = "اختبار عام"; body.innerHTML = `<div class="quiz-q">ما وحدة قياس السرعة؟</div><button class="quiz-choice" onclick="this.classList.add('correct')">م/ث</button><button class="quiz-choice" onclick="this.classList.add('wrong')">نيوتن</button><button class="quiz-choice" onclick="this.classList.add('wrong')">جول</button><button class="quiz-choice" onclick="this.classList.add('wrong')">كم/ساعة</button>`; }
+  else if (type === "teacher") { title = "ملف معلم عام"; body.innerHTML = `<div class="profile-card"><div class="avatar">👩‍🏫</div><div><div style="font-weight:800">أ. سارة الحميري</div><div style="font-size:12px;color:var(--text-dim)">فيزياء · 8 سنوات خبرة · <span class="verified-chip">✅ موثقة</span></div></div></div><div class="section-title">التقييمات</div><div class="mini-item">أحمد: شرح ممتاز ومرتب ⭐⭐⭐⭐⭐</div><div class="mini-item">سارة: أفادتني جداً في الفيزياء ⭐⭐⭐⭐</div><button class="cta" style="width:100%;justify-content:center;margin-top:12px" onclick="openBookings()">احجز حصة</button>`; }
+  else if (type === "school") { title = "صفحة مدرسة"; body.innerHTML = `<div class="course-hero"><div class="hero-emoji">🏫</div><h2>ثانوية النهضة الرقمية</h2><p>أمانة العاصمة · 24 معلماً · 600 طالب</p><div class="chips-row" style="margin-top:10px"><span class="chip">📞 01-234567</span><span class="chip">📍 صنعاء</span></div><button class="mini-btn" onclick="this.innerText='✅ تم إرسال طلب تواصل'">تواصل مع المدرسة</button></div>`; }
+  document.getElementById("publicTitle").textContent = title;
+  showScreen("screen-publicpage", true); setHeader(title);
+}
+var chatName = "";
+function openChatRoom(name){ chatName = name; document.getElementById("chatContacts").style.display = "none"; document.getElementById("chatRoom").style.display = "block"; var m = document.getElementById("chatMessages"); if (m) m.innerHTML = `<div class="bubble ai">👋 أهلاً! أنا ${name}. كيف أقدر أساعدك؟</div>`; }
+function closeChatRoom(){ document.getElementById("chatContacts").style.display = "block"; document.getElementById("chatRoom").style.display = "none"; }
+function sendChatMessage(){ var input = document.getElementById("chatInput"); if (!input) return; var text = input.value.trim(); if (!text) return; var m = document.getElementById("chatMessages"); if (m) { m.insertAdjacentHTML("beforeend", `<div class="bubble user">${text}</div><div class="bubble ai">تم استلام رسالتك وسيتم الرد قريباً.</div>`); m.scrollTop = m.scrollHeight; } input.value = ""; }
+function chatKey(e){ if (e.key === "Enter") { e.preventDefault(); sendChatMessage(); } }
+function toggleLike(btn){ if (!btn) return; var span = btn.querySelector("span"); var current = span ? parseInt(span.textContent, 10) || 0 : 0; var liked = btn.classList.contains("liked"); btn.classList.toggle("liked", !liked); if (span) span.textContent = liked ? current - 1 : current + 1; }
+function cancelBooking(){ var fb = document.getElementById("bookingFeedback"); if (fb) fb.innerHTML = `<div class="error-state" style="margin-top:10px">تم إلغاء الحجز بنجاح.</div>`; }
+function rescheduleBooking(){ var fb = document.getElementById("bookingFeedback"); if (fb) fb.innerHTML = `<div class="success-banner" style="margin-top:10px">تمت إعادة الجدولة — سنرسل لك الموعد الجديد.</div>`; }
+function showBookingWhatsApp(){ var fb = document.getElementById("bookingFeedback"); if (fb) fb.innerHTML = `<div class="success-banner" style="margin-top:10px">💬 سيتم فتح واتساب للتواصل مع المعلم.</div>`; }
+function confirmReservation(btn){ var fb = document.getElementById("reservationFeedback"); if (fb) fb.innerHTML = `<div class="success-banner" style="margin-top:10px">✅ تم تأكيد الحجز وإشعار الطالب.</div>`; if (btn) btn.textContent = "تم التأكيد"; }
+function rejectReservation(btn){ var fb = document.getElementById("reservationFeedback"); if (fb) fb.innerHTML = `<div class="error-state" style="margin-top:10px">تم الاعتذار عن الحجز.</div>`; if (btn) btn.textContent = "تم الاعتذار"; }
+function openNotifications(){ closeSheet(); historyStack.push(currentScreen); showScreen("screen-notifications", true); setHeader("الإشعارات والإعلانات"); }
+function markAllRead(btn){ var list = document.getElementById("notifList"); if (list) list.querySelectorAll(".status-dot").forEach(function(d){ d.style.display = "none"; }); if (btn) btn.textContent = "✅ تم تحديد الكل كمقروء"; }
+(function(){
+  var sc = document.getElementById("appScroll"); var last = 0;
+  sc.addEventListener("scroll", function(){
+    var y = sc.scrollTop; var delta = y - last;
+    if (y > 60 && delta > 0) { document.getElementById("phone").classList.add("chrome-hidden"); }
+    else if (delta < 0 || y < 40) { document.getElementById("phone").classList.remove("chrome-hidden"); }
+    last = y;
+  });
+  document.querySelectorAll(".chip").forEach(function(c){ c.addEventListener("click", function(){ c.classList.toggle("active"); }); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Enter" || e.key === " ") {
+      var el = document.activeElement;
+      if (el && el.getAttribute("role") === "button" && typeof el.click === "function") { e.preventDefault(); el.click(); }
+    }
+  });
+  setActiveNav("home");
+  setHeader("اليوم");
+})();
+</script>
+</body>
+</html>

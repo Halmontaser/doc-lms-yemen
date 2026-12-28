@@ -1,0 +1,107 @@
+{
+  "generatedAt": "2026-12-28T17:40:15.040Z",
+  "rows": [
+    {
+      "renderer": "VideoPlayer",
+      "type": "video",
+      "hasData": true,
+      "hasIcon": true,
+      "hasExpoCase": true,
+      "hasHtmlCard": true,
+      "hasHtmlBranch": true,
+      "complete": true
+    },
+    {
+      "renderer": "ClassroomViewer",
+      "type": "classroom",
+      "hasData": true,
+      "hasIcon": true,
+      "hasExpoCase": true,
+      "hasHtmlCard": true,
+      "hasHtmlBranch": true,
+      "complete": true
+    },
+    {
+      "renderer": "PrintedPagesViewer",
+      "type": "pages",
+      "hasData": true,
+      "hasIcon": true,
+      "hasExpoCase": true,
+      "hasHtmlCard": true,
+      "hasHtmlBranch": true,
+      "complete": true
+    },
+    {
+      "renderer": "HtmlViewer",
+      "type": "html",
+      "hasData": true,
+      "hasIcon": true,
+      "hasExpoCase": true,
+      "hasHtmlCard": true,
+      "hasHtmlBranch": true,
+      "complete": true
+    },
+    {
+      "renderer": "ContentReader",
+      "type": "contentreader",
+      "hasData": true,
+      "hasIcon": true,
+      "hasExpoCase": true,
+      "hasHtmlCard": true,
+      "hasHtmlBranch": true,
+      "complete": true
+    },
+    {
+      "renderer": "FlashcardDeck",
+      "type": "flashcards",
+      "hasData": true,
+      "hasIcon": true,
+      "hasExpoCase": true,
+      "hasHtmlCard": true,
+      "hasHtmlBranch": true,
+      "complete": true
+    },
+    {
+      "renderer": "SimulationViewer",
+      "type": "simulation",
+      "hasData": true,
+      "hasIcon": true,
+      "hasExpoCase": true,
+      "hasHtmlCard": true,
+      "hasHtmlBranch": true,
+      "complete": true
+    },
+    {
+      "renderer": "QuestionBank",
+      "type": "questionbank",
+      "hasData": true,
+      "hasIcon": true,
+      "hasExpoCase": true,
+      "hasHtmlCard": true,
+      "hasHtmlBranch": true,
+      "complete": true
+    },
+    {
+      "renderer": "WhiteboardCanvas",
+      "type": "whiteboard",
+      "hasData": true,
+      "hasIcon": true,
+      "hasExpoCase": true,
+      "hasHtmlCard": true,
+      "hasHtmlBranch": true,
+      "complete": true
+    },
+    {
+      "renderer": "EngyupViewer",
+      "type": "engyup",
+      "hasData": true,
+      "hasIcon": true,
+      "hasExpoCase": true,
+      "hasHtmlCard": true,
+      "hasHtmlBranch": true,
+      "complete": true
+    }
+  ],
+  "missing": [],
+  "pass": true
+}

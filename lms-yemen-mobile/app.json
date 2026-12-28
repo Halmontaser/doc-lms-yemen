@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "المدرسة الذكية V2",
+    "slug": "lms-yemen-mobile",
+    "scheme": "com.lmsyemen.mobile",
+    "version": "0.2.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#061A38"
+    },
+    "android": {
+      "package": "com.lmsyemen.mobile",
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#061A38"
+      },
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.lmsyemen.mobile",
+      "buildNumber": "2"
+    },
+    "extra": {
+      "apiBaseUrl": "https://lms-yemen.com",
+      "parallelTo": "com.lmsyemen.expo"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-notifications"
+    ]
+  }
+}
